@@ -257,7 +257,11 @@ class RouterTests(unittest.TestCase):
         self.assertGreater(checked, 6)
 
     def test_the_route_anchors_the_navigator_prints_exist(self):
-        printed = set(re.findall(r"ROUTE#([a-z][a-z_-]*[a-z])", (SCRIPTS / "shiploop_navigator.py").read_text(encoding="utf-8")))
+        printed = set(re.findall(
+            r"ROUTE#([a-z][a-z_-]*[a-z])",
+            (SCRIPTS / "shiploop_navigator.py").read_text(encoding="utf-8")
+            + (SCRIPTS / "shiploop_improve_flow.py").read_text(encoding="utf-8"),
+        ))
         self.assertTrue(printed)
         self.assertLessEqual(printed, anchors(ROUTE))
 

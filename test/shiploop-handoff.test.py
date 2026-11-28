@@ -3809,10 +3809,10 @@ class StepScopeTests(RepoCase):
         for line in criteria[1:]:
             self.assertIn("    " + line[2:], block)
         self.assertNotIn("test_cases (W1 test-spec):", reviewed)
-        source = Path(navigator.__file__).read_text(encoding="utf-8")
-        handoff = source[source.index("def improve_handoff_text"):source.index("def ", source.index("def improve_handoff_text") + 4)]
+        import inspect
+        handoff = inspect.getsource(navigator.improve_handoff_text)
         self.assertNotIn("_consumer_lines", handoff)
-        self.assertIn("*_reviewed_input_lines(root, state, stage, workitem),", handoff)
+        self.assertIn("_reviewed_input_lines(root, state, stage, workitem),", handoff)
 
     def test_reviewed_input_lines_surface_named_platform_guides_when_present(self) -> None:
         state = self.step_state(TWO_STEPS)

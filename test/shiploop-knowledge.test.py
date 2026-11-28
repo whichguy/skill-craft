@@ -2542,6 +2542,27 @@ class CaseSpecAndRetentionTests(HomeFixture):
         self.assertEqual(packet_format._one_line(0), "0")
         self.assertEqual(navigator._one_line("a\n  b"), "a b")
 
+    def test_navigator_submodules_import_reexport_and_honor_monkeypatches(self) -> None:
+        import shiploop_handoff_gates as handoff_gates
+        import shiploop_improve_flow as improve_flow
+        import shiploop_report_render as report
+        import shiploop_results as results
+        import shiploop_status_view as status_view
+
+        self.assertIs(navigator._render_report, report._render_report)
+        self.assertIs(navigator.status_block, status_view.status_block)
+        self.assertIs(navigator.handoff_sources, handoff_gates.handoff_sources)
+        self.assertIs(navigator._canonical_result, results._canonical_result)
+        self.assertIs(navigator._improve_pass, improve_flow._improve_pass)
+
+        # Monkeypatching shiploop_navigator symbols must propagate into the extracted modules.
+        with mock.patch.object(navigator, "_utc_now", return_value="2026-01-01T10:00:00Z"):
+            self.assertEqual(status_view._nav()._utc_now(), "2026-01-01T10:00:00Z")
+        with mock.patch.object(navigator, "step_scope", return_value=None) as patched_scope:
+            state = navigator.new_state(str(self.repo), "Synthesize")
+            handoff_gates.handoff_sources(self.repo, state, "implement")
+            self.assertGreaterEqual(patched_scope.call_count, 1)
+
     def test_document_step_reflection_marks_do_not_promote_unchanged_master_requirements(self) -> None:
         home = self.repo / "docs/shiploop"
         home.mkdir(parents=True, exist_ok=True)

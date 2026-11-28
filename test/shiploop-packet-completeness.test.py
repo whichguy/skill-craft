@@ -1060,7 +1060,7 @@ class PrintedInterpreterTests(unittest.TestCase):
 
     def test_the_only_sys_executable_left_in_the_navigator_and_the_loops_runs_a_subprocess(self) -> None:
         """The two generators print commands; an interpreter path is allowed only where the script itself starts a process."""
-        for name in ("shiploop_navigator.py", "shiploop_loops.py"):
+        for name in ("shiploop_navigator.py", "shiploop_improve_flow.py", "shiploop_loops.py"):
             source = (ROOT / "skills/shiploop/scripts" / name).read_text(encoding="utf-8")
             for number, line in enumerate(source.splitlines(), 1):
                 if "sys.executable" in line:

@@ -1004,6 +1004,10 @@ class PacketSourceSelectionTest(unittest.TestCase):
     SOURCES = (
         "skills/shiploop/scripts/shiploop_prompts.py",
         "skills/shiploop/scripts/shiploop_navigator.py",
+        "skills/shiploop/scripts/shiploop_report_render.py",
+        "skills/shiploop/scripts/shiploop_status_view.py",
+        "skills/shiploop/scripts/shiploop_results.py",
+        "skills/shiploop/scripts/shiploop_improve_flow.py",
         "skills/shiploop/scripts/shiploop_stage_spec.py",
         "skills/shiploop/scripts/shiploop_loops.py",
         "skills/shiploop/scripts/shiploop_narrative.py",

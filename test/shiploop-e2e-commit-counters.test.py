@@ -732,7 +732,8 @@ class ShipLoopOwnedSubjectsTest(unittest.TestCase):
         self.assertIn("chore(shiploop): commit files written after the last ", workspace)
         self.assertIn("work item, before the return", workspace)
         navigator = (scripts / "shiploop_navigator.py").read_text()
-        self.assertIn("\"Committed this review's changes as \" + head[:12]", navigator)
+        improve_flow = (scripts / "shiploop_improve_flow.py").read_text()
+        self.assertIn("\"Committed this review's changes as \" + head[:12]", improve_flow)
         # The item commit's announcement is gone from the source (design T §9.1 2c-1: every route commits step by step);
         # counters.py still matches it, for the runs that were saved with it.
         self.assertNotIn("\"'s changes (its declared paths and documentation) as \"", navigator)
