@@ -25,15 +25,16 @@ Tracks skills ported from `claude-craft`. Native skills authored directly in
 | architect | planning-suite | Wave 2 |
 | plan-test | planning-suite (`test`) | Renamed leaf to avoid generic `test` |
 | compare-prompts | review-bench | Wave 2 |
-| improve-system-prompt | review-bench | Wave 2 (Sheets Chat specific) |
-| review-fix-bench | review-bench | Wave 2 |
-| review-coverage | (native) | Post-ship residual×2 directive + CLI |
 
 **Retired:** `derive-questions` and `question-bench` (review-bench, Wave 2) were
 removed from skill-craft together with the question-ID review-plan contract they
 served. `devloop` (the autonomous-engine shim) and its offline companion
 `evidence-gates` were archived on 2026-09-26 (owner decision); their source,
 engine and local projects are in `~/src-archive/2026-09-26/devloop/`.
+`improve-system-prompt` (Sheets Chat / GAS specific; stays in claude-craft),
+`review-fix-bench` (unbundled external runner), and `review-coverage` (depended
+on nonexistent `review-converge`, `review-plan`, and `improve-loop` skills) were
+retired on 2026-11-28.
 
 **External (not monorepo):** [lennox-s40](https://github.com/whichguy/lennox-s40) — local LAN thermostat control; `catalog/external-plugins.json` pins the standalone repo.
 

@@ -19,8 +19,6 @@ PROMPT_LEAVES = (
     "architect",
     "plan-test",
     "compare-prompts",
-    "review-fix-bench",
-    "improve-system-prompt",
     "c-plan",
     "prompt-align",
     "prompt-audit",
@@ -65,30 +63,6 @@ class PromptMarketplaceContractTests(unittest.TestCase):
         self.assertNotRegex(body, re.compile(r"claude-[A-Za-z0-9_.-]+", re.I))
         self.assertIn("host-default model", body)
         self.assertIn("fresh independent session", body)
-
-    def test_review_fix_bench_requires_explicit_external_runner_inputs(self) -> None:
-        body = card("review-fix-bench")
-        for forbidden in (
-            "plugins/review-suite",
-            "REVIEW_SUITE_AGENTS_DIR",
-            "plugin.json#dependencies",
-            "claude /plugin",
-        ):
-            self.assertNotIn(forbidden, body)
-        for required in ("--target", "--runner", "--fixtures", "--judge", "separately installed"):
-            self.assertIn(required, body)
-        self.assertIn("No installed runner is bundled", body)
-        self.assertIn("blocked prerequisite", body)
-        self.assertIn("fresh\nindependent session", body)
-
-    def test_improve_system_prompt_requires_explicit_product_configuration(self) -> None:
-        body = card("improve-system-prompt")
-        self.assertNotIn("1Y72rigcMUAwRd7bwl3CR57O6ENo5sKTn0xAl2C4HoZys75N5utGfkCUG", body)
-        self.assertNotRegex(body, re.compile(r"^model:\s*", re.M))
-        self.assertIn("--gas-project", body)
-        self.assertIn("authorization preflight", body)
-        self.assertIn("product-specific", body)
-        self.assertIn("mcp__gas__exec", body)
 
     def test_prompt_suite_resolves_siblings_and_detects_target_tests(self) -> None:
         for leaf in ("c-plan", "prompt-align", "prompt-audit", "prompt-migrate", "prompt-refine"):

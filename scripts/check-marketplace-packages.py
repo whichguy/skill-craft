@@ -42,7 +42,6 @@ NATIVE_SCRIPT_ENTRYPOINTS: dict[str, dict[str, str]] = {
     "ask-agent": {"scripts/ask_agent_workspace.py": "python3"},
     "plan-dispatcher": {"scripts/dispatch.js": "node"},
     "improve": {"runtime/until-loop/scripts/until_loop_ephemeral.py": "python3"},
-    "review-coverage": {"scripts/review-coverage": "python3"},
     "shiploop": {"scripts/shiploop": "python3"},
     "skill-interop": {
         "scripts/marketplace-run.sh": "bash",

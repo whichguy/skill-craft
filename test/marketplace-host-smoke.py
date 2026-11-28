@@ -24,7 +24,7 @@ import package_build
 ROOT = Path(__file__).resolve().parents[1]
 # Every skill ships in the one plugins/skill-craft bundle; these are the
 # bundled skills this smoke exercises, not separate installable plugins.
-LEAVES = ("skill-interop", "review-coverage")
+LEAVES = ("skill-interop", "rubric-eval")
 ASK_AGENT = "ask-agent"
 PLUGIN_NAME = "skill-craft"
 GIT_CONTEXT_ENVIRONMENT = frozenset({
@@ -226,14 +226,14 @@ def run_smoke(host: str, binary: str) -> dict:
         listed = call(wrapper + ["plugins", "list", "--json"])
         if PLUGIN_NAME not in listed:
             raise RuntimeError("installed wrapper did not list the installed plugin")
-        card = installed_skill("review-coverage")
-        cli = card.parent / "scripts/review-coverage"
-        expected_cli = market / "plugins" / PLUGIN_NAME / "skills/review-coverage/scripts/review-coverage"
+        card = installed_skill("rubric-eval")
+        cli = card.parent / "scripts/rubric-eval"
+        expected_cli = market / "plugins" / PLUGIN_NAME / "skills/rubric-eval/scripts/rubric-eval"
         if digest(cli) != digest(expected_cli):
             raise RuntimeError("installed bundled script mismatch")
-        output = call(["python3", str(cli), "template", "--short"])
-        if "Review Coverage" not in output:
-            raise RuntimeError("installed template helper did not return the expected artifact")
+        output = call(["python3", str(cli), "--help"])
+        if "usage: rubric-eval" not in output:
+            raise RuntimeError("installed rubric-eval helper did not return the expected help output")
         before_remove = {"card_sha256": digest(card), "script_sha256": digest(cli)}
         # The whole bundle is one plugin, so removing it removes every skill;
         # verify via the raw host CLI rather than the wrapper the bundle owns

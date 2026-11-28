@@ -1051,12 +1051,6 @@ class QuickSelectionNameCollisionTest(unittest.TestCase):
                      "skills/adversarial-review/SPEC.md"):
             self.assertFalse(self.selected(path) & self.E2E_SPEC_READERS, path)
 
-    def test_a_file_named_review_does_not_select_review_coverage(self) -> None:
-        for path in ("test/experiments/shiploop_service_discovery_20260919/evidence/final/review.json",
-                     "skills/rubric-eval/suites/architecture-v4/frames/review.txt",
-                     "test/shiploop_e2e/review.py"):
-            self.assertNotIn("review-coverage", self.selected(path), path)
-
     def test_the_e2e_spec_still_selects_every_suite_that_reads_it(self) -> None:
         # The real SPEC.md has real readers (shiploop-e2e, shiploop-navigator-contract and shiploop-run-review each
         # open test/shiploop_e2e/SPEC.md), so it is named explicitly instead of by its common file name.
@@ -1069,7 +1063,6 @@ class QuickSelectionNameCollisionTest(unittest.TestCase):
             "skills/plan-dispatcher/SKILL.md": self.PLAN_DISPATCHER,
             "skills/rubric-eval/SPEC.md": {"rubric-eval"},
             "skills/rubric-eval/suites/architecture-v4/frames/review.txt": {"rubric-eval"},
-            "skills/review-coverage/SKILL.md": {"review-coverage"},
         }
         for path, expected in cases.items():
             with self.subTest(path=path):

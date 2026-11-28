@@ -29,7 +29,6 @@ ROOT = Path(__file__).resolve().parents[1]
 # plugins/ is release output; package tests read a build of the current source.
 PLUGINS = package_build.plugins()
 LEAVES = (
-    "review-coverage",
     "skill-interop",
     "shiploop",
     "improve",
@@ -39,12 +38,6 @@ LEAVES = (
 
 class InstalledSkillInvocationTest(unittest.TestCase):
     """Exercise bundled CLIs without a checkout-relative or ambient-skill path."""
-
-    def test_review_campaign_dependency_is_not_silently_invented(self) -> None:
-        body = (self.package("review-coverage") / "SKILL.md").read_text()
-        self.assertIn("driver is an external skill, not bundled", body)
-        self.assertIn("missing prerequisite", body)
-        self.assertIn("status-only `update_goal` tool cannot", body)
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -163,11 +156,6 @@ class InstalledSkillInvocationTest(unittest.TestCase):
 
     def test_card_contracts_bind_selected_loaded_skill(self) -> None:
         expected = {
-            "review-coverage": (
-                "selected, loaded",
-                'CLI="$SKILL_ROOT/scripts/review-coverage"',
-                "Do not infer",
-            ),
             "skill-interop": (
                 "selected,\nloaded",
                 'MARKETPLACE_RUN="$SKILL_ROOT/scripts/marketplace-run.sh"',
@@ -203,43 +191,6 @@ class InstalledSkillInvocationTest(unittest.TestCase):
                 "https://github.com/whichguy/skill-craft/blob/main/docs/ARCHITECTURE.md",
                 text,
             )
-
-    def test_review_coverage_cli_from_read_only_copy(self) -> None:
-        package = self.package("review-coverage")
-        cli = package / "scripts/review-coverage"
-
-        template = self.invoke_python(cli, "template", "--short")
-        self.assert_ok(template, "review-coverage template")
-        self.assertIn("## Review Coverage", template.stdout)
-        self.assertIn("residual", template.stdout.lower())
-
-        plan = self.consumer / "filled plan.md"
-        plan.write_text(
-            """## Review Coverage
-
-| Field | Value |
-|-------|-------|
-| Base ref | abcdef1234567890deadbeef |
-| Repo | /tmp/consumer-repo |
-| Target paths | src/example.py |
-| Test command | python3 -m unittest |
-| Materiality bar | material (P0/P1) |
-| Driver | review-converge under /goal |
-
-1. Forward audit of specs to code.
-2. Reverse audit of code vs base.
-two consecutive clean residual rounds with green suite
-""",
-            encoding="utf-8",
-        )
-        validate = self.invoke_python(cli, "validate", str(plan))
-        self.assert_ok(validate, "review-coverage validate")
-        self.assertEqual(validate.stdout.strip(), "ok")
-
-        missing = self.invoke_python(cli, "validate", str(self.consumer / "missing plan.md"))
-        self.assertEqual(missing.returncode, 2, missing.stderr)
-        self.assertIn("cannot read", missing.stderr)
-        self.assert_no_bytecode()
 
     def test_skill_interop_facade_routes_from_read_only_copy(self) -> None:
         package = self.package("skill-interop")

@@ -313,7 +313,6 @@ _CORE_SUITES = (
     _suite("improve-runtime", "core", "test/improve-runtime.test.py", "python3", "test/improve-runtime.test.py"),
     _suite("improve-route", "core", "test/improve-route.test.py", "python3", "-B", "test/improve-route.test.py"),
     _suite("until-loop-vendor", "core", "test/until-loop-vendor.test.py", "python3", "test/until-loop-vendor.test.py"),
-    _suite("review-coverage", "core", "test/review-coverage.test.sh", "bash", "test/review-coverage.test.sh"),
     _suite("rubric-eval", "core", "test/rubric-eval.test.py", "python3", "test/rubric-eval.test.py"),
     _suite("closed-loop", "core", "test/closed-loop.test.py", "python3", "test/closed-loop.test.py"),
     _suite("dual-body-guard", "core", "test/dual-body-guard.test.sh", "bash", "test/dual-body-guard.test.sh"),
