@@ -1609,14 +1609,13 @@ Change no product file in this stage.
    sites and earlier items' committed seams in WORKTREE alongside `follows`, the Run records index (`## Planning basis`,
    including recorded `spec` defaults, `plan` assumptions and `RUN/experiments/` decisions) and KNOWLEDGE/architecture.md
    (`### Design basis` and `AD-<n>`). Check shared prerequisites against the supplier's recorded result and current
-   architecture/environment evidence. Reuse established state; implement only the item's remaining change, and route
-   missing prerequisites outside the item through the blocked route below. If the plan no longer requires it, report
+   architecture/environment evidence. Reuse established state and plan only the item's remaining change inside the item's
+   scope (available APIs and other parts of the request do not widen it). If the plan no longer requires it, report
    blocked (`awaiting` an answer: drop or keep) citing the superseding result; never skip the item or repair the queue
-   here. Keep the change inside the item: available APIs and other parts of the request do not widen it. A prerequisite
-   outside the item gets its supplier route in the summary and the blocked outcome.
+   here. A prerequisite outside the item gets its supplier route in the summary and the blocked outcome.
    - **Confidence triage.** When every load-bearing choice for this item is already evidenced and high-confidence, draft
      the step plan directly in one pass with zero experiments. Only when a load-bearing choice — a subtle earlier-item
-     seam, an unfamiliar runtime/governor edge, or a now-testable due assumption (`A<n>`) — is low-confidence and could
+     seam, an unfamiliar runtime/API edge, or a now-testable due assumption (`A<n>`) — is low-confidence and could
      change step boundaries, interfaces or checks, settle it first via primary docs or a small isolated probe under
      `RUN/experiments/<exp-id>/` (`decision.md` with `Stage: step-plan`, question, command, saved output and effect, or
      in a disposable temp copy outside WORKTREE; change no product file).
@@ -1658,12 +1657,11 @@ Change no product file in this stage.
      `criteria` it satisfies and its `proof`; its `task` cites IDs, not their text. Every criterion is satisfied by
      some step. Its `paths` (inside the item's) name every file it changes.
    - `proof`: the one command, from the repository root, that proves the step's criteria with only this step and
-     accepted earlier ones; ShipLoop reruns it at the step's done, so make it safe to repeat. It needs no later step,
-     unwritten test or release artifact (reuse a recorded command that proves them); `proof` runs at the end of
-     `implement` before `test` writes new test files, so never cite unwritten test files or nest unescaped backticks
-     inside double-quoted shell strings; skipping a missing file, or
-     asserting only that a file exists where behaviour is asked, proves nothing. Remote-only target: the recorded test
-     route only; steps share one proof script. None runs now: change the step boundary.
+     accepted earlier ones; ShipLoop reruns it at the step's done, so make it safe to repeat. It needs no later step or
+     release artifact (reuse a recorded command that proves them), and runs at the end of `implement` before `test`
+     writes new test files (never cite unwritten test files or nest unescaped backticks in double-quoted shell strings);
+     skipping a missing file, or asserting only that a file exists where behaviour is asked, proves nothing. Remote-only
+     target: the recorded test route only; steps share one proof script. None runs now: change the step boundary.
    - `skills`: reread the host's skills and the repository's skill index (an earlier item may have added one). List
      `{"name", "why", "locator", "stages"}` for each with a concrete use in the step, else []. Prefer a
      repository-local skill reused unchanged. `locator`: an existing SKILL.md or card; `stages`: implement (default),
@@ -1690,9 +1688,8 @@ Change no product file in this stage.
      new path (including any newly created standalone `proof` script) is `absent` (its place is free).
    - `check`: one read-only command from the repository root that exits 0 while the state holds. For `broken`, the
      reported failure still reproduces: `! npm test -- -t TC-3` or `node cli.js 2>&1 | grep -q 'TypeError'`.
-   - Settle every due-item open `assumptions` (`A<n>`): when one is now cheaply testable in the prepared workspace
-     or built W1 baseline and affects steps, probe it in `RUN/experiments/<exp-id>/` first; settle it by citing bare
-     `"from": "<id>"` on an executed criterion, or on an expectation for a fact that exists; nowhere else.
+   - Settle every due open assumption (`A<n>`, probing first per item 1 if needed) via bare `"from": "<id>"` on an
+     executed criterion, or on an expectation for a fact that exists; nowhere else.
 7. **`paths`**: every file the item changes (repository-relative files or globs), including the test files the test
    stage writes. The item commit takes these, the changed documentation and KNOWLEDGE/. No test command and only non-code
    paths skips the test stage; a diff touching no code or test path skips document. A new check script is a durable

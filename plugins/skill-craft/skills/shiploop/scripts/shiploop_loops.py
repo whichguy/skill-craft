@@ -85,15 +85,14 @@ WORK: Mapping[str, str] = {
         "iteration checks whether secondary unknowns remain until clean and no material experiment remains; then "
         + _CHECK + "."),
     "step-plan": (
-        "Do duty items {items} of {run}/packets/{action}.md: inspect the item's touched code and earlier items' seams "
-        "in {repo}, triage load-bearing item unknowns (when every load-bearing choice is high-confidence, draft the "
-        "step plan directly at {run}/inbox/{action}.md with zero experiments; when a load-bearing seam, runtime/API "
-        "behaviour, or testable due assumption could materially change steps, interfaces or checks, run a small "
-        "isolated probe under {run}/experiments/<exp-id>/ with a short decision.md note naming Stage: step-plan (or a "
-        "disposable temp copy outside {repo}; change no product file in {repo}), fold the finding into "
-        "{run}/inbox/{action}.md and KNOWLEDGE/architecture.md, and close that probe pass with classification "
-        '"non-trivial", exit_assessment "unsatisfied", and a 1-line finding in handoff so the next iteration confirms '
-        "cleanly until no material probe or secondary unknown remains); then " + _CHECK + "."),
+        "Do duty items {items} of {run}/packets/{action}.md: inspect the item's touched code and earlier seams "
+        "in {repo}; when every load-bearing choice is high-confidence, draft {run}/inbox/{action}.md directly with "
+        "zero experiments; when a load-bearing seam, runtime/API behaviour or testable due assumption could change "
+        "steps, interfaces or checks, run a small isolated probe under {run}/experiments/<exp-id>/ with decision.md "
+        "naming Stage: step-plan (or a disposable temp copy outside {repo}; change no product file in {repo}) and "
+        "fold the finding into {run}/inbox/{action}.md and KNOWLEDGE/architecture.md (if a probe exposes a secondary "
+        'unknown, close the pass with classification "non-trivial", exit_assessment "unsatisfied", and a 1-line '
+        "finding in handoff to probe next); then " + _CHECK + "."),
     "test-spec": (
         "Do duty items {items} of {run}/packets/{action}.md, one `test_cases` row per case; then " + _CHECK + "."),
     "validate-existing": (
@@ -136,13 +135,12 @@ REPEAT: Mapping[str, str] = {
         "pass confirms no secondary unknown remains before closing satisfied. Stop blocked only when a person or an "
         "outside service must act (access, authority, or a decision) before planning can proceed. " + _NEVER_CANCEL),
     "step-plan": (
-        "Repeat while a worthwhile isolated probe ran or remains for a low-confidence load-bearing item seam or "
-        "testable due assumption, the check says no, or an exit condition above does not hold; " + _NO_LIMIT
-        + " Complete on iteration 1 only when every load-bearing item choice is already high-confidence (zero probes "
-        "needed) and every exit condition holds; when isolated probes ran, finish the probe pass unsatisfied so a "
-        "clean confirmation pass verifies no secondary unknown remains before closing satisfied. Stop blocked only "
-        "when the plan no longer requires the item, or when a done step's accepted case proves a clause this plan must "
-        "rewrite. " + _NEVER_CANCEL),
+        "Repeat while a worthwhile isolated probe or secondary unknown remains for a low-confidence load-bearing item "
+        "seam or testable due assumption, the check says no, or an exit condition above does not hold; " + _NO_LIMIT
+        + " Complete once every load-bearing item choice is settled (iteration 1 when high-confidence with zero "
+        "probes, or once a probe's finding is folded in with no secondary unknown left) and every exit condition "
+        "holds. Stop blocked only when the plan no longer requires the item, or when a done step's accepted case "
+        "proves a clause this plan must rewrite. " + _NEVER_CANCEL),
     "test-spec": (
         "Repeat while a criterion has no entry, an entry lacks a field, or the check refuses an id; " + _NO_LIMIT
         + " Stop blocked when a criterion cannot be tested as written (the stage then reports send-back). "

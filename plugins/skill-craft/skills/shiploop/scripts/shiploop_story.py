@@ -461,6 +461,45 @@ def build(root, state, timeline, *, previous=None, observed_at=None, captured=No
     # only names that exist become candidates: most stages write none of them.
     test_names = _listing(root, "tests")
     listed = {directory: set(_listing(root, directory)) for directory in ("loops", "checks", "expectations")}
+    plan_exps, plan_snaps = (), ()
+    step_plan_visits = [v for v in visits if v.get("stage") == "step-plan" and v.get("action")]
+    if any(v.get("stage") in ("plan", "step-plan") and v.get("action") for v in visits):
+        import shiploop_planning_status as planning_status
+        plan_exps, plan_snaps = planning_status.scan_experiments(root, state)
+
+    def _step_plan_owns_exp(exp, target_visit):
+        if len(step_plan_visits) <= 1:
+            return True
+        rel = str(exp.get("relative") or "")
+        exp_dir = rel.rsplit("/", 1)[0] if "/" in rel else rel
+        exp_id = str(exp.get("id") or "")
+        accepted_map = state.get("accepted") or {}
+
+        def _cited_in(act_id):
+            res = accepted_map.get(act_id)
+            refs = res.get("evidence_refs") if isinstance(res, dict) else None
+            if not isinstance(refs, list):
+                return False
+            return any(
+                isinstance(r, str) and (rel in r or (exp_dir and exp_dir in r) or (exp_id and f"/{exp_id}/" in r))
+                for r in refs
+            )
+
+        if _cited_in(target_visit["action"]):
+            return True
+        if any(_cited_in(other["action"]) for other in step_plan_visits if other["action"] != target_visit["action"]):
+            return False
+        item_id = str(target_visit.get("item") or "")
+        blob = f"{exp_id} {exp.get('summary') or ''}"
+        if item_id and re.search(rf"\b{re.escape(item_id)}\b", blob):
+            return True
+        if any(
+            other.get("item") and re.search(rf"\b{re.escape(str(other['item']))}\b", blob)
+            for other in step_plan_visits if other["action"] != target_visit["action"]
+        ):
+            return False
+        return target_visit["action"] == current or target_visit is step_plan_visits[-1]
+
     structured = []
     for recency, visit in enumerate(reversed(visits)):
         action = visit["action"]
@@ -477,15 +516,19 @@ def build(root, state, timeline, *, previous=None, observed_at=None, captured=No
         names = ["tests/" + name for name in test_names if name.startswith(action + "-") and name.endswith(".md")]
         candidates += names
         if visit["stage"] in ("plan", "step-plan"):
-            import shiploop_planning_status as planning_status
-            plan_exps, plan_snaps = planning_status.scan_experiments(root, state)
             expected_origin = visit["stage"]
-            for exp in plan_exps[:4]:
-                rel = exp.get("relative")
-                if exp.get("origin") == expected_origin and isinstance(rel, str) and rel.endswith("decision.md"):
-                    eid = add_evidence(rel, "Experiment finding (" + str(exp.get("id")) + ")", priority=(2, recency))
-                    if eid:
-                        visit["evidence"].append(eid)
+            matched_exps = [
+                exp for exp in plan_exps
+                if exp.get("origin") == expected_origin
+                and isinstance(exp.get("relative"), str)
+                and exp["relative"].endswith("decision.md")
+                and (expected_origin != "step-plan" or _step_plan_owns_exp(exp, visit))
+            ]
+            for exp in matched_exps[:4]:
+                eid = add_evidence(exp["relative"], "Experiment finding (" + str(exp.get("id")) + ")",
+                                   priority=(2, recency))
+                if eid:
+                    visit["evidence"].append(eid)
             if visit["stage"] == "plan":
                 for snap in plan_snaps[:4]:
                     rel = snap.get("relative")

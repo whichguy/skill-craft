@@ -20,7 +20,7 @@ Planning experiments happen in three complementary places:
    and its `improve-reconcile` route while keeping `plan`'s own Until Loop and assumption gates).
 3. **Inside `step-plan`'s Until Loop** (proportional item-scoped probes only): when every load-bearing choice for the
    item is already evidenced and high-confidence, `step-plan` drafts directly with zero experiments in one pass. Only
-   when a load-bearing item seam, runtime/governor detail, or now-testable `due_item` assumption (`A<n>`) after
+   when a load-bearing item seam, runtime/API detail, or now-testable `due_item` assumption (`A<n>`) after
    `prepare`/`W1` is low-confidence and could change step boundaries, interfaces, or checks, `step-plan` runs a small
    isolated probe under `RUN/experiments/<exp-id>/` (`decision.md` with `Stage: step-plan`, never mutating product
    files in `WORKTREE`, never replacing the active queue graph) and folds the finding into `AD-<n>` and step criteria.
