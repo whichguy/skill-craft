@@ -1581,7 +1581,17 @@ class PrimaryGateTests(RepoCase):
                               self.refused(lambda: self.check(state, [dict(self.UNIT, requirement=ident)])))
         # A spec result without primary (unmeasured): no row needs a passed test.
         self.check(self.run_state(cases=self.CASES, record=None), [dict(self.UNIT, lower_layer_check="a reason")])
-        # The shape: one R-<n> per row, checked with the other fields at the CLI gate.
+        # NFR-<n> entries under ## Non-functional requirements are also valid targets in unverified/settled.
+        self.home("spec.md", "## Requirements\n\n- R-1: One.\n- R-2: Two.\n\n## Non-functional requirements\n\n"
+                             "- NFR-1: Light theme first.\n\n## Retired\n\n- R-4: Old.\n- NFR-2: Old NFR.\n")
+        self.check(self.run_state(cases=self.CASES, record=None),
+                   [dict(self.UNIT, requirement="NFR-1", lower_layer_check="theme visual check deferred")])
+        for ident in ("NFR-9", "NFR-2"):
+            with self.subTest(nfr=ident):
+                self.assertIn("unverified[0].requirement " + ident + " has no current entry in",
+                              self.refused(lambda: self.check(self.run_state(cases=self.CASES, record=None),
+                                                              [dict(self.UNIT, requirement=ident)])))
+        # The shape: one R-<n> or NFR-<n> per row, checked with the other fields at the CLI gate.
         with self.assertRaisesRegex(unverified.UnverifiedError, "is not one requirement ID"):
             unverified.check_submitted("product-acceptance", {"outcome": "done", "unverified": [
                 dict(self.UNIT, requirement="R-1, R-2")]})
@@ -3803,6 +3813,16 @@ class StepScopeTests(RepoCase):
         handoff = source[source.index("def improve_handoff_text"):source.index("def ", source.index("def improve_handoff_text") + 4)]
         self.assertNotIn("_consumer_lines", handoff)
         self.assertIn("*_reviewed_input_lines(root, state, stage, workitem),", handoff)
+
+    def test_reviewed_input_lines_surface_named_platform_guides_when_present(self) -> None:
+        state = self.step_state(TWO_STEPS)
+        self.home("environment.md", "# Environment\n\n## Targets and runtimes\n\n"
+                                    "- app: GUIDES/platforms/vercel.md\n"
+                                    "- llm: GUIDES/platforms/llm-and-agents.md\n\n## Commands\n")
+        state["active_improve"] = {"stage": "implement", "action_id": "nav-reviewed", "improve_action": "nav-review",
+                                   "skill": "improve"}
+        reviewed = navigator._reviewed_input_lines(self.root, state, "implement", "W1")
+        self.assertIn("- Platform guides: GUIDES/platforms/vercel.md, GUIDES/platforms/llm-and-agents.md.", reviewed)
 
 
 class ItemRecordsTests(RepoCase):

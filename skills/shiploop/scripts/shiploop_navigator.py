@@ -6880,6 +6880,11 @@ def _cited_guides(core: Any, root: Path, state: Mapping[str, Any], stage: str, s
                if label in stage_text and label not in labels]
     guides += _platform_guide_lines(core, state, stage)
     guides += _platform_testing_lines(core, state, stage)
+    if stage == "discovery":
+        platforms_dir = _reference_dir(core) / "platforms"
+        stems = sorted(path.stem for path in platforms_dir.glob("*.md"))
+        if stems:
+            guides.append("Available platform guides: " + str(platforms_dir) + "/ (" + ", ".join(stems) + ")")
     backchain = _backchain_lines(core, root, state, stage)
     cited = [line for line in backchain if not line.startswith("Loop resources ") or "Loop resources" in stage_text]
     return CitedGuides(guides, cited, [line for line in every if line not in guides],
@@ -6895,13 +6900,7 @@ _PLATFORM_CARD = re.compile(r"platforms/([a-z0-9-]+)\.md")
 
 def platform_cards(repo: Any, cards: Path) -> list[str]:
     """The platform cards KNOWLEDGE/environment.md's ## Targets and runtimes names (``platforms/<name>.md``) that exist."""
-    try:
-        text = (Path(str(repo)) / knowledge.HOME / "environment.md").read_text(encoding="utf-8")
-    except OSError:
-        return []
-    section = text.split("## Targets and runtimes", 1)[1].split("\n## ", 1)[0] if "## Targets and runtimes" in text else ""
-    names = list(dict.fromkeys(_PLATFORM_CARD.findall(section)))
-    return [name for name in names if (cards / (name + ".md")).is_file()]
+    return knowledge.platform_cards(repo, cards)
 
 
 def _platform_guide_lines(core: Any, state: Mapping[str, Any], stage: str) -> list[str]:
@@ -7566,7 +7565,7 @@ def prose_symbols(text: str, core: Any, root: Path, state: Mapping[str, Any], *,
         return text
     paths = reference_paths(root, state, core, child)
     anywhere = "|".join(re.escape(path) for path in paths.values())
-    guide = re.compile(r"[^:\n]{3,80}: " + re.escape(paths["GUIDES"]) + r"/[\w./-]+(?:#[\w-]+)?")
+    guide = re.compile(r"[^:\n]{3,80}: " + re.escape(paths["GUIDES"]) + r"/[\w./-]+(?:#[\w-]+)?(?:\s+\([^)\n]+\))?")
     entry = re.compile(r"- (?:[\w-]+: )?(?:" + anywhere + r")(?![\w.@+~-])\S*(?:[;] .*)?")  # a bullet that is a path
     rows = []
     request_end = None  # the END marker of the quoted original request: its lines are the user's own words, kept as written
@@ -8883,6 +8882,9 @@ def _reviewed_input_lines(root: Path, state: Mapping[str, Any], stage: str, work
         lines.append("- Knowledge files, listed there by contents: " + "; ".join(
             "KNOWLEDGE/" + quote.file + " (" + (_size(quote.text) if quote.text is not None else "not written yet") + ")"
             for quote in quotes) + ".")
+    cards = knowledge.platform_cards(state["repo"], Path(__file__).resolve().parent.parent / "references" / "platforms")
+    if cards:
+        lines.append("- Platform guides: " + ", ".join("GUIDES/platforms/" + name + ".md" for name in cards) + ".")
     keys = [key for key in CONSUMES.get(stage, ()) if key != "criteria"]
     if keys:
         lines.append("- Hand-offs, quoted there by value: " + ", ".join(keys) + ".")

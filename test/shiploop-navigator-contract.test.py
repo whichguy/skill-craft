@@ -4546,6 +4546,11 @@ class PlatformTestingGuideTests(unittest.TestCase):
         import shiploop_prompts as prompts
         self.assertIn("the platform guide each target follows (GUIDES/platforms/<name>.md), or none",
                       " ".join(prompts.DUTIES["discovery"].split()))
+        pkt = self.packet_at("discovery", "# Environment\n\n## Targets and runtimes\n\nnone\n")
+        self.assertIn("Coding decision guide: GUIDES/coding-guidance.md#conditional-index", pkt)
+        self.assertIn("Available platform guides: GUIDES/platforms/ (", pkt)
+        for stem in ("llm-and-agents", "sql-and-migrations", "cli-and-packages", "containers-and-workers", "salesforce"):
+            self.assertIn(stem, pkt)
 
 
 class InterfaceCriteriaDutyTests(unittest.TestCase):

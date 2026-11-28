@@ -564,7 +564,7 @@ class RevisionTests(DefaultsCase):
                      "We Revised R-1: x"):
             with self.subTest(text):
                 self.assertIsNone(module.REVISED_SUMMARY.match(text))
-        for text in ("Revised R-1: x", "Revised R-12 and R-13: x", "Revised R-4 — x"):
+        for text in ("Revised R-1: x", "Revised NFR-1: light theme.", "Revised R-12 and R-13: x", "Revised R-4 — x"):
             self.assertIsNotNone(module.REVISED_SUMMARY.match(text), text)
 
 

@@ -2621,11 +2621,55 @@ class CaseSpecAndRetentionTests(HomeFixture):
         )
         self.assertIn("Stack", knowledge.check(s2, "plan"))
         git(self.repo, "checkout", "--", "docs/shiploop/architecture.md")
+        # Moving NFR-1 to Retired while leaving ## Non-functional requirements empty refuses the lost section;
+        # dropping NFR-1 completely without retiring it refuses the dropped NFR-<n> ID.
         (home / "spec.md").write_text(
-            (home / "spec.md").read_text(encoding="utf-8").replace("## Non-functional requirements\n- NFR-1: Sub-second response.", "## Non-functional requirements"),
+            (home / "spec.md").read_text(encoding="utf-8")
+            .replace("## Non-functional requirements\n- NFR-1: Sub-second response.", "## Non-functional requirements")
+            .replace("## Retired\nnone", "## Retired\n- NFR-1: Sub-second response (superseded)."),
             encoding="utf-8",
         )
         self.assertIn("Non-functional requirements", knowledge.check(s2, "spec"))
+        (home / "spec.md").write_text(
+            (home / "spec.md").read_text(encoding="utf-8").replace("- NFR-1: Sub-second response (superseded).", "none"),
+            encoding="utf-8",
+        )
+        nfr_refusal = knowledge.check(s2, "spec")
+        self.assertIn("Restore the lost NFR-<n>", nfr_refusal)
+        self.assertIn("NFR-1", nfr_refusal)
+        git(self.repo, "checkout", "--", "docs/shiploop/spec.md")
+
+        # step_spec_refusal accepts inline (W1/S1) additions inside committed NFR-<n> entries.
+        (home / "spec.md").write_text(
+            (home / "spec.md").read_text(encoding="utf-8").replace(
+                "- NFR-1: Sub-second response.",
+                "- NFR-1: Sub-second response.\n  - Measured p95 180ms (W1/S1).",
+            ),
+            encoding="utf-8",
+        )
+        self.assertEqual(knowledge.step_spec_refusal(self.repo, "W1/S1"), "")
+        git(self.repo, "checkout", "--", "docs/shiploop/spec.md")
+
+        # CaseDelta & write_case_spec() render NFR-<n> deltas when added/modified/retired.
+        root_nfr = Path(tempfile.mkdtemp(prefix="shiploop-nfr-delta-"))
+        self.addCleanup(lambda: subprocess.run(["rm", "-rf", str(root_nfr)], check=False))
+        knowledge.record_baseline(root_nfr, s2)
+        (home / "spec.md").write_text(
+            (home / "spec.md").read_text(encoding="utf-8").replace(
+                "- NFR-1: Sub-second response.",
+                "- NFR-1: Sub-250ms response.\n- NFR-2: Accessible focus states.",
+            ),
+            encoding="utf-8",
+        )
+        nfr_delta = knowledge.case_delta(root_nfr, s2)
+        assert nfr_delta is not None
+        self.assertEqual(nfr_delta.added_nfrs, ("NFR-2",))
+        self.assertIn("NFR-1", nfr_delta.modified_nfrs or {})
+        knowledge.write_case_spec(root_nfr, s2)
+        nfr_case_text = (root_nfr / knowledge.CASE_SPEC_FILE).read_text(encoding="utf-8")
+        self.assertIn("## Non-Functional Requirements Delta", nfr_case_text)
+        self.assertIn("### NFR-2", nfr_case_text)
+        self.assertIn("### NFR-1 (full master context in KNOWLEDGE/spec.md)", nfr_case_text)
         git(self.repo, "checkout", "--", "docs/shiploop/spec.md")
 
         # write_case_spec() renders line-level [-] / [+] diffs for modified AD-<n>.

@@ -277,6 +277,7 @@ STAGE_REFERENCES: dict[str, tuple[tuple[str, str], ...]] = {
         ("Delivery authority guidance", "delivery-authority.md#ask-at-the-first-concrete-boundary"),
         ("House-style guidance", "house-style.md#extract-the-house-style"),
         ("Lint catalog", "lint-catalog.md#preparing-and-evaluating-linters"),
+        ("Coding decision guide", "coding-guidance.md#conditional-index"),
     ),
     "research": (
         ("Access-readiness policy", "research-loop.md#early-access-readiness"),
@@ -1038,7 +1039,8 @@ DUTIES = {
 3. Inspect Git and worktree state, instructions, code, tests, docs, consumers and project knowledge. Record in
    KNOWLEDGE/environment.md, each with a source locator and marked binding requirement, observed practice or proposal:
    - ## Targets and runtimes: development, test, integration and delivery boundaries; runtime and dependency
-     versions; the platform guide each target follows (GUIDES/platforms/<name>.md), or none;
+     versions; the platform guide each target follows (GUIDES/platforms/<name>.md), or none (list every applicable
+     runtime and capability card from the Coding decision guide);
    - ## Commands: linters, formatters, type checkers, test runners (Lint catalog);
    - ## Platform facts: conventions, canonical code and test examples, MCP and API contracts, reusable libraries,
      house style (House-style guidance).
@@ -1199,8 +1201,9 @@ DUTIES = {
    status lines that later steps cannot edit in place; open implementation/check obligations belong in `summary` or
    `assumptions`). Title spec.md for the product, not for one request.
    ShipLoop derives the added, changed and retired IDs from the spec diff; list none by hand.
-6. Assess non-functional requirements under KNOWLEDGE/spec.md ## Non-functional requirements (Requirements definition
-   guide): operating conditions, a numeric bound inside any hard platform limit or an observable acceptance line,
+6. Assess non-functional requirements under KNOWLEDGE/spec.md ## Non-functional requirements as NFR-<n> entries
+   (Requirements definition guide): operating conditions, a numeric bound inside any hard platform limit or an
+   observable acceptance line,
    verification method, justified exclusion, or an unresolved bound. Invent no bound. A material requirement conflict goes in `summary` as open and
    keeps dependent work unready. A deliverable with a user interface (a page, an app screen, a rendered report, a
    terminal interface) gets a non-functional requirement for a deliberately designed, polished interface, not
@@ -1636,7 +1639,9 @@ Change no product file in this stage.
      repository-local skill reused unchanged. `locator`: an existing SKILL.md or card; `stages`: implement (default),
      test, document, improve.
 5. **`test_commands`**, run from the repository root.
-   - focused: this item's cases, an ID for each executed criterion it names, and a runner flag that prints test names
+   - focused: this item's cases, an ID for each executed criterion it names (including public-entrypoint integration,
+     `N >= 2` collection/variant coverage, and local rendered/DOM UI cases where applicable), and a runner flag that
+     prints test names
      (Jest `--verbose`, pytest `-v`, others: GUIDES/platforms/; never dot or junit); a hand-written check prints its ID
      and outcome on every exit. """ + ID_WORD_RULE + """ `min_tests`
      where a command must run at least that many. A run that executed no test is refused, so check the filter.
@@ -1994,7 +1999,8 @@ preparatory commit); a mismatch there is a send-back.
    (item 7). On a follow-on run, author new system cases for Case C-<n>'s added/modified requirements
    (`RUN/case-spec.md`) and touched integration boundaries while relying on retained regression suites to preserve
    unchanged master requirements. Triage forwarded `test_findings` (especially `impact: "system-test"`) and `not-exercisable` mutants into
-   integrated system checks or explicit open items. Add cases for the real integration, consumer, runtime, security,
+   integrated system checks or explicit open items. Add cases for the real integration (including cross-item
+   producer-to-consumer seams), consumer, runtime, security,
    accessibility, migration, compatibility and operational boundaries that apply; reconcile suite membership and
    prerequisites first. Reassess changed security boundaries in the integrated candidate, including later-added work,
    even if the plan's security row says no or is absent. N/A only with the reason; missing access is not N/A.
@@ -2116,7 +2122,7 @@ preparatory commit); a mismatch there is a send-back.
    live-integration outcome `unverified` until OS browser install paths, host browser tools, existing platform
    credential bindings, env var names without values, and authorized CLI setup have been checked, and include guided
    navigation in every remaining person-owned `settle`). Each `unverified` entry:
-   `outcome`, the `requirement` (R-<n>) it maps to, named `reason`, `lower_layer_check` (the passed unit or component
+   `outcome`, the `requirement` (R-<n>) it maps to (or NFR-<n>), named `reason`, `lower_layer_check` (the passed unit or component
    test of its logic, from the Primary requirements lines; a requirement not in `primary` may give why none exists),
    the `settle` its owner does and reports, the `owner`, the `due_stage` that reports it (handoff, or the stage whose
    external effect it gates). Carry in the open items earlier stages recorded
@@ -2777,6 +2783,8 @@ input, then review the change against the rubric below and for:
   not-exercisable) that a later edit made untrue, or a kill claimed with no run.
 - on follow-on Case C-<n>, edits or new checks that reimplement unchanged master
   work instead of scoping to RUN/case-spec.md's delta;
+- unwired cross-item entrypoints, hollow async/readback seams, stubs, or variant/
+  `[0]` drops;
 Fix violations within scope; each fix comes with a test that fails before it.
 Leave spec.md as the steps, step-plan rewrites and owner-note rewrites left it;
 route a gap to the queue or an open item.

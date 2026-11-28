@@ -15,3 +15,7 @@ Use readable test reporters (`pytest -v`, `python -m unittest -v`, `node --test`
 In addition to unit tests of internal modules, always execute:
 1. Subprocess CLI tests invoking the real binary/module entrypoint with positive, invalid-flag, missing-input, non-TTY, and `--json` stream-separation assertions (`stdout` parses cleanly as JSON while errors go to `stderr`);
 2. A clean-room distribution smoke check (`npm pack` / `python -m build` installed into a fresh temporary venv/directory outside the source tree) confirming every runtime asset, data file, and entrypoint resolves from the built package without touching repo-relative paths.
+
+## Tool state
+
+Packaging and build tools write artifacts inside the project: `dist/`, `build/`, `*.egg-info/`, and packed `*.tgz` / `*.whl` tarballs belong in `.gitignore`; unignored, clean-room distribution tests leave tracked/untracked build files that read as product changes to ShipLoop's checks.

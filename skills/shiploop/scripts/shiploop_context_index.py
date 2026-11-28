@@ -225,6 +225,9 @@ def render(
         "",
         f"- Case: {state.get('case_id') or 'C-1'} (RUN/{knowledge.CASE_SPEC_FILE})",
     ]
+    cards = knowledge.platform_cards(state["repo"], GUIDES / "platforms")
+    if cards:
+        lines.append("- Platform guides: " + ", ".join(str(GUIDES / "platforms" / (name + ".md")) for name in cards))
     for root_stage in _ROOT_STAGES:
         lines.extend(_entry_lines(state, root, root_stage, current.get((None, root_stage))))
     spec_defaults = defaults.recorded(state)

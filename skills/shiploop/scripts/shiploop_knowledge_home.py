@@ -165,11 +165,13 @@ def next_close(stage: str, name: str) -> Optional[str]:
 
 
 _REQUIREMENT_ID = re.compile(r"\b(R-\d+)\b")
+_NFR_ID = re.compile(r"\b(NFR-\d+)\b")
 _DECISION_ID = re.compile(r"\b(AD-\d+)\b")
 # The living files whose stable IDs a later version must keep: the file under HOME, its ID pattern, the refusal's name for the
 # file and word for one ID, and the heading a dropped one moves under (with its reason).  AD-, not D-: a spec may number its
 # own product decisions D-<n>, and neither file's check reads the other's numbering.
 _RETAINED = (("spec.md", _REQUIREMENT_ID, "living spec", "requirement", "Retired"),
+             ("spec.md", _NFR_ID, "living spec", "non-functional requirement", "Retired"),
              (ARCHITECTURE, _DECISION_ID, "architecture", "decision", "Superseded"))
 
 
@@ -691,17 +693,50 @@ def entries(repo: Path, name: str) -> Dict[str, Entry]:
     return _entries(text, prefix) if text.strip() else {}
 
 
+def spec_entries_from_text(text: str) -> Dict[str, Entry]:
+    """Every ``R-<n>`` and ``NFR-<n>`` entry parsed from ``spec.md`` text."""
+    if not text.strip():
+        return {}
+    found = dict(_entries(text, "R", "retired"))
+    found.update(_entries(text, "NFR", "retired"))
+    return found
+
+
+def spec_entries(repo: Path) -> Dict[str, Entry]:
+    """Current ``R-<n>`` and ``NFR-<n>`` entries of ``docs/shiploop/spec.md`` in ``repo``; {} when absent or blank."""
+    path = Path(repo) / HOME / "spec.md"
+    try:
+        text = path.read_text(encoding="utf-8-sig", errors="replace") if path.is_file() else ""
+    except OSError:
+        text = ""
+    return spec_entries_from_text(text)
+
+
+_PLATFORM_CARD = re.compile(r"platforms/([a-z0-9-]+)\.md")
+
+
+def platform_cards(repo: Any, cards: Path) -> List[str]:
+    """The platform cards KNOWLEDGE/environment.md's ## Targets and runtimes names (``platforms/<name>.md``) that exist."""
+    try:
+        text = (Path(str(repo)) / HOME / "environment.md").read_text(encoding="utf-8")
+    except OSError:
+        return []
+    section = text.split("## Targets and runtimes", 1)[1].split("\n## ", 1)[0] if "## Targets and runtimes" in text else ""
+    names = list(dict.fromkeys(_PLATFORM_CARD.findall(section)))
+    return [name for name in names if (Path(cards) / (name + ".md")).is_file()]
+
+
 def step_spec_refusal(repo: Path, marker: str) -> str:
     """Refusal text when an inline step's uncommitted spec.md edit does more than add requirement lines ('' when it
     adds only those, or leaves spec.md as HEAD holds it).  Implement and document check it at their complete, and the
     step's review at its import, so the step's commit holds the tree a gate ran on (design T §9.1 2b-3).
 
     A step learns what a requirement should say and records it where the next reader of the spec finds it (build plan
-    S3.3): a new line inside an existing, current R-<n> entry, ending ``(<marker>)`` (``W1/S2``), so the line names the
-    step that added it and its commit.  Existing means the committed spec holds the entry: an entry the edit adds is a
-    new requirement, not a line inside one.  Changing or removing a line of the committed spec, or adding a requirement,
-    changes the contract, which is the step plan's to decide: the refusal names send-back.  Earlier steps' lines are
-    committed with their steps, so HEAD is this step's baseline.
+    S3.3): a new line inside an existing, current R-<n> (or NFR-<n>) entry, ending ``(<marker>)`` (``W1/S2``), so the
+    line names the step that added it and its commit.  Existing means the committed spec holds the entry: an entry the
+    edit adds is a new requirement, not a line inside one.  Changing or removing a line of the committed spec, or adding
+    a requirement, changes the contract, which is the step plan's to decide: the refusal names send-back.  Earlier
+    steps' lines are committed with their steps, so HEAD is this step's baseline.
     """
     path = Path(repo) / HOME / "spec.md"
     old = _committed(Path(repo), "spec.md")
@@ -709,8 +744,8 @@ def step_spec_refusal(repo: Path, marker: str) -> str:
     if old == new or not old.strip():
         return ""
     before, after = old.splitlines(), new.splitlines()
-    held = {ident for ident, entry in _entries(old, "R").items() if not entry.retired}
-    spans = [entry.text.splitlines() for ident, entry in _entries(new, "R").items()
+    held = {ident for ident, entry in spec_entries_from_text(old).items() if not entry.retired}
+    spans = [entry.text.splitlines() for ident, entry in spec_entries_from_text(new).items()
              if not entry.retired and ident in held]
     changed: List[str] = []
     unmarked: List[str] = []
@@ -1310,14 +1345,21 @@ class CaseDelta(NamedTuple):
     unchanged_decisions: Tuple[str, ...]
     environment_changed: bool
     starting_environment_present: bool = False
+    added_nfrs: Tuple[str, ...] = ()
+    modified_nfrs: Optional[Dict[str, EntryDelta]] = None
+    retired_nfrs: Tuple[str, ...] = ()
 
 
-def _id_sort_key(ident: str) -> int:
-    return int(ident.split("-")[1])
+_PREFIX_ORDER = {"R": 0, "NFR": 1, "AD": 2}
+
+
+def _id_sort_key(ident: str) -> Tuple[int, int]:
+    prefix, num = ident.split("-", 1)
+    return _PREFIX_ORDER.get(prefix, 3), int(num)
 
 
 def sort_ids(ids: Iterable[str]) -> List[str]:
-    """Return ``R-<n>`` or ``AD-<n>`` IDs ordered numerically by suffix."""
+    """Return ``R-<n>``, ``NFR-<n>``, or ``AD-<n>`` IDs ordered deterministically by prefix and numeric suffix."""
     return sorted(ids, key=_id_sort_key)
 
 
@@ -1352,8 +1394,9 @@ def _entry_line_delta(before_text: str, after_text: str, *, ignore_step_marks: b
 def _classify_entries(before_text: str, after_text: str, prefix: str) -> Tuple[
     Tuple[str, ...], Dict[str, EntryDelta], Tuple[str, ...], Tuple[str, ...]
 ]:
-    before = _entries(before_text, prefix) if before_text.strip() else {}
-    after = _entries(after_text, prefix) if after_text.strip() else {}
+    moved = "superseded" if prefix == "AD" else "retired"
+    before = _entries(before_text, prefix, moved) if before_text.strip() else {}
+    after = _entries(after_text, prefix, moved) if after_text.strip() else {}
     added: List[str] = []
     modified: Dict[str, EntryDelta] = {}
     retired: List[str] = []
@@ -1373,7 +1416,7 @@ def _classify_entries(before_text: str, after_text: str, prefix: str) -> Tuple[
         if cur is None or cur.retired:
             retired.append(ident)
         elif old.text != cur.text:
-            ed = _entry_line_delta(old.text, cur.text, ignore_step_marks=(prefix == "R"))
+            ed = _entry_line_delta(old.text, cur.text, ignore_step_marks=(prefix in ("R", "NFR")))
             if ed.added_lines or ed.removed_lines:
                 modified[ident] = ed
             else:
@@ -1412,6 +1455,7 @@ def case_delta(root: Path, state: Mapping[str, Any]) -> Optional[CaseDelta]:
 
     is_follow_on = bool(before_spec.strip()) and bool(_entries(before_spec, "R") if before_spec.strip() else False)
     r_added, r_mod, r_ret, r_unchanged = _classify_entries(before_spec, now_spec, "R")
+    nfr_added, nfr_mod, nfr_ret, _nfr_unchanged = _classify_entries(before_spec, now_spec, "NFR")
     ad_added, ad_mod, ad_sup, ad_unchanged = _classify_entries(before_arch, now_arch, "AD")
     return CaseDelta(
         case_id=case_id,
@@ -1426,6 +1470,9 @@ def case_delta(root: Path, state: Mapping[str, Any]) -> Optional[CaseDelta]:
         unchanged_decisions=ad_unchanged,
         environment_changed=(before_env != now_env),
         starting_environment_present=bool(before_env.strip()),
+        added_nfrs=nfr_added,
+        modified_nfrs=nfr_mod,
+        retired_nfrs=nfr_ret,
     )
 
 
@@ -1437,7 +1484,7 @@ def write_case_spec(root: Path, state: Mapping[str, Any]) -> Optional[Path]:
     if delta is None:
         return None
     repo = Path(str(state["repo"]))
-    spec_entries = entries(repo, "spec.md")
+    all_spec_entries = spec_entries(repo)
     arch_entries = entries(repo, ARCHITECTURE)
     try:
         baseline = (Path(root) / RUN_BASELINE).read_text(encoding="utf-8").strip()[:12]
@@ -1460,7 +1507,7 @@ def write_case_spec(root: Path, state: Mapping[str, Any]) -> Optional[Path]:
         lines.append("none")
     else:
         for ident in delta.added_requirements:
-            entry = spec_entries.get(ident)
+            entry = all_spec_entries.get(ident)
             lines.append(f"### {ident}")
             lines.append(entry.text if entry is not None else "(missing from KNOWLEDGE/spec.md)")
             lines.append("")
@@ -1480,7 +1527,26 @@ def write_case_spec(root: Path, state: Mapping[str, Any]) -> Optional[Path]:
         lines.append("none")
     else:
         for ident in delta.retired_requirements:
-            entry = spec_entries.get(ident)
+            entry = all_spec_entries.get(ident)
+            lines.append(f"### {ident}")
+            lines.append(entry.text if entry is not None else "(retired)")
+            lines.append("")
+    if delta.added_nfrs or delta.modified_nfrs or delta.retired_nfrs:
+        lines += ["", "## Non-Functional Requirements Delta", ""]
+        for ident in delta.added_nfrs:
+            entry = all_spec_entries.get(ident)
+            lines.append(f"### {ident}")
+            lines.append(entry.text if entry is not None else "(missing from KNOWLEDGE/spec.md)")
+            lines.append("")
+        for ident, edelta in (delta.modified_nfrs or {}).items():
+            lines.append(f"### {ident} (full master context in KNOWLEDGE/spec.md)")
+            for line in edelta.removed_lines:
+                lines.append("- `-` " + line)
+            for line in edelta.added_lines:
+                lines.append("- `+` " + line)
+            lines.append("")
+        for ident in delta.retired_nfrs:
+            entry = all_spec_entries.get(ident)
             lines.append(f"### {ident}")
             lines.append(entry.text if entry is not None else "(retired)")
             lines.append("")
@@ -1590,6 +1656,7 @@ __all__ = ("ARCHITECTURE",
            "next_close",
            "outline",
            "placement_notices",
+           "platform_cards",
            "reads_quotes",
            "recent_commits",
            "record_baseline",
@@ -1599,6 +1666,8 @@ __all__ = ("ARCHITECTURE",
            "section_notices",
            "sort_ids",
            "spec_diff",
+           "spec_entries",
+           "spec_entries_from_text",
            "stage_lines",
            "unnamed_commands",
            "write_case_spec")

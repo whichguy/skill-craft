@@ -3787,9 +3787,13 @@ class ProgressiveStateArrivalElaborationTests(unittest.TestCase):
         self.assertIn("runs at the end of `implement` before `test` writes new test files", step_plan)
         self.assertIn("the Run records index (`## Planning basis`", step_plan)
         self.assertIn("KNOWLEDGE/architecture.md (`### Design basis` and `AD-<n>`)", step_plan)
+        self.assertIn("public-entrypoint integration, `N >= 2` collection/variant coverage", step_plan)
 
         plan_prompt = normalized(prompts.prompt("plan"))
         self.assertIn("`### Design basis` subsection under KNOWLEDGE/architecture.md ## Interfaces and boundaries", plan_prompt)
+
+        system_test_author = normalized(prompts.prompt("system-test-author"))
+        self.assertIn("cross-item producer-to-consumer seams", system_test_author)
 
         acceptance = normalized(prompts.prompt("product-acceptance"))
         self.assertIn("UI/API Entrypoint Reachability", acceptance)
@@ -3799,6 +3803,7 @@ class ProgressiveStateArrivalElaborationTests(unittest.TestCase):
         review_focus = normalized(prompts.IMPLEMENT_STEP_REVIEW_FOCUS)
         self.assertIn("hollow async/readback seams or stubs, partial variant or `[0]` truncation", review_focus)
         self.assertIn("unregistered UI surfaces, or internal-only proof of a public R-<n>", review_focus)
+        self.assertIn("unwired cross-item entrypoints, hollow async/readback seams", normalized(prompts.END_REVIEW_FOCUS_HEAD))
 
         sf_doc = (REFERENCES / "platforms" / "salesforce.md").read_text(encoding="utf-8")
         sf_norm = normalized(sf_doc)

@@ -100,6 +100,21 @@ class IndexTests(unittest.TestCase):
         self.assertNotIn("verify", context_index.STAGE_READS)
         self.assertTrue({"product-acceptance", "operations"} <= set(context_index.STAGE_READS["handoff"]))
 
+    def test_context_index_lists_active_platform_guides_in_planning_basis(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "run"
+            repo = Path(temporary) / "repo"
+            (repo / "docs" / "shiploop").mkdir(parents=True)
+            (repo / "docs" / "shiploop" / "environment.md").write_text(
+                "# Environment\n\n## Targets and runtimes\n\n"
+                "- service: GUIDES/platforms/sql-and-migrations.md\n\n## Commands\n",
+                encoding="utf-8",
+            )
+            state = nav.new_state(str(repo), "Index platform guides.")
+            text = context_index.render(state, root, "spec")
+            self.assertIn("sql-and-migrations.md", text)
+            self.assertIn("- Platform guides:", text)
+
 
 class MasterIndexTests(unittest.TestCase):
     """context-index.md is the run's master index (owner, 2026-10-16): every producer packet's References block names it

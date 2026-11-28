@@ -42,3 +42,7 @@ Recheck all of these against the linked pages when they matter to a decision.
 - False: Cache API honors `stale-while-revalidate`. Correction: explicitly unsupported by `cache.put`/`match`. ([docs](https://developers.cloudflare.com/workers/runtime-apis/cache/))
 - False: hibernating DO WebSockets keep accruing duration billing. Correction: hibernation exists so duration doesn't accrue while evicted. ([docs](https://developers.cloudflare.com/durable-objects/best-practices/websockets/))
 - False: local `wrangler dev` proves you're under the production CPU-time limit. Correction: local timing includes I/O wait and doesn't enforce the real cap; only a deployed/`--remote` run does.
+
+## Tool state
+
+Wrangler writes local state under `.wrangler/`, and local secret overrides live in `.dev.vars`; both belong in `.gitignore` and must never be committed.

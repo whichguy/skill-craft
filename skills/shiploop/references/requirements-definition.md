@@ -109,7 +109,7 @@ Consider proportionately:
 - Maintainability, testability, and constraints on dependencies or future changes.
 
 For applicable requirements, retain an existing ID/section (or a stable new
-reference), source/decision basis, affected behavior/component, relevant operating
+`NFR-<n>` entry under `## Non-functional requirements`, moving dropped ones under `## Retired` with their reason), source/decision basis, affected behavior/component, relevant operating
 conditions or workload, required response, measurable bound or observable
 pass/fail criterion, and a verification method/surface. Record priority/tradeoffs
 when they affect the design. Separate accepted requirements from proposed targets,
