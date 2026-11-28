@@ -8294,9 +8294,8 @@ def _test_evidence_lines(root: Path, state: Mapping[str, Any], stage: str, work_
             ids = ", ".join(str(row.get("id")) for row in due_assumptions if isinstance(row, Mapping) and row.get("id"))
             if ids:
                 lines.append(
-                    f"Open plan assumptions due at {work_item}: {ids} — probe in RUN/experiments/ if now testable "
-                    'and cite bare `"from": "<id>"` on each settling executed criterion or base expectation '
-                    "(details in Handed off below)."
+                    f"Open plan assumptions due at {work_item}: {ids} — probe in RUN/experiments/ if low-confidence; "
+                    'settle via bare `"from": "<id>"` (details in Handed off).'
                 )
         completed = [str(ident) for ident in state.get("completed_work_items") or ()]
         if completed:

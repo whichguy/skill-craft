@@ -953,6 +953,46 @@ class PlanningLoopStatusAndObservabilityTests(PlanningLoopCliBase):
         self.cli("complete", "--run-dir", fast_run_dir, "--action", fsp_act, "--result", fsp_path)
         self.assertEqual(nav.current_stage(self.saved(fast_run_dir)), "test-spec")
 
+    def test_story_keeps_step_plan_experiments_past_four_plan_sandboxes_and_scopes_to_owning_item(self) -> None:
+        """shiploop_story filters experiments by origin before slicing [:4] and attributes step-plan probes to the
+        owning work item's step-plan visit rather than cross-attaching across W1 and W2."""
+        import shiploop_story as story
+
+        repo = self.init_repo(name="repo-story")
+        run_dir = self.init_run(repo, name="run-story", planning_review="none")
+        for idx in range(1, 6):
+            pdir = run_dir / "experiments" / f"0{idx}-plan-q{idx}"
+            pdir.mkdir(parents=True, exist_ok=True)
+            (pdir / "decision.md").write_text(f"Stage: plan\nQuestion: Q{idx}\nPlan probe {idx}.\n", encoding="utf-8")
+        sp_dir = run_dir / "experiments" / "99-w2-seam"
+        sp_dir.mkdir(parents=True, exist_ok=True)
+        sp_dec = sp_dir / "decision.md"
+        sp_dec.write_text("Stage: step-plan\nAssumption: A2\nProbed W2 batch cap.\n", encoding="utf-8")
+
+        state = dict(self.saved(run_dir))
+        state["history"] = [
+            {"action": "a-plan", "stage": "plan", "workitem": None, "outcome": "done"},
+            {"action": "a-sp-w1", "stage": "step-plan", "workitem": "W1", "outcome": "done"},
+            {"action": "a-sp-w2", "stage": "step-plan", "workitem": "W2", "outcome": "done"},
+        ]
+        state["accepted"] = {
+            "a-plan": {"outcome": "done", "summary": "Planned W1 and W2.", "evidence_refs": []},
+            "a-sp-w1": {"outcome": "done", "summary": "High-confidence W1.", "evidence_refs": ["docs/shiploop/spec.md"]},
+            "a-sp-w2": {"outcome": "done", "summary": "Probed W2 seam.", "evidence_refs": [str(sp_dec)]},
+        }
+        built, _ = story.build(run_dir, state, {"started": "2026-11-28T00:00:00Z", "entered": {}, "accepted": {}})
+        ev_by_id = {row["id"]: row for row in built["evidence"]}
+        visits_by_action = {v["action"]: v for v in built["visits"]}
+
+        plan_rels = [ev_by_id[eid]["relative_path"] for eid in visits_by_action["a-plan"]["evidence"] if eid in ev_by_id]
+        w1_rels = [ev_by_id[eid]["relative_path"] for eid in visits_by_action["a-sp-w1"]["evidence"] if eid in ev_by_id]
+        w2_rels = [ev_by_id[eid]["relative_path"] for eid in visits_by_action["a-sp-w2"]["evidence"] if eid in ev_by_id]
+
+        self.assertEqual(len(plan_rels), 4)
+        self.assertTrue(all("plan-q" in r for r in plan_rels))
+        self.assertNotIn("experiments/99-w2-seam/decision.md", w1_rels)
+        self.assertIn("experiments/99-w2-seam/decision.md", w2_rels)
+
 
 if __name__ == "__main__":
     unittest.main()

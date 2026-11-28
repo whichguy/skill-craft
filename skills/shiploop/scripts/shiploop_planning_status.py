@@ -463,7 +463,10 @@ def status_lines(observability: Mapping[str, Any]) -> list[str]:
         loop_info = observability.get("loop")
         if isinstance(loop_info, Mapping):
             parts.append(f"iter {loop_info.get('action_number', 1)} ({loop_info.get('status', 'active')})")
-        experiments = observability.get("experiments") or ()
+        experiments = [
+            row for row in (observability.get("experiments") or ())
+            if isinstance(row, Mapping) and row.get("origin") in ("plan", "Plan Improve")
+        ]
         if experiments:
             names = ", ".join(str(exp.get("id"))[:24] for exp in experiments[:3])
             more = f" (+{len(experiments) - 3})" if len(experiments) > 3 else ""
