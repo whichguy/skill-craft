@@ -7,9 +7,9 @@ description: >-
   named scope, then widening to more cases when stuck. Everything specific to a subject lives in an adapter: this checks that
   cases, a way to grade a run and a way to call the improvement stage exist before any run is spent, and can have a reviewer
   propose the missing parts. Triggers: "closed loop", "self-improving loop", "run it, review it, improve it, repeat", "iterate on
-  <subject> with cases", "widen the cases". Not for reviewing a repository change (use improve) and not for a test-driven
-  repository campaign (the improve-loop skill).
-version: 0.1.1
+  <subject> with cases", "widen the cases". Not for reviewing a repository change (use improve) and not for a repository
+  delivery campaign (use shiploop).
+version: 0.1.2
 license: MIT
 platforms:
   - linux

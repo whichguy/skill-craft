@@ -14,7 +14,11 @@ Background work needs its own retry and idempotency story. Cloud Tasks retries w
 
 Check current quotas rather than remembered numbers: [Cloud Run](https://docs.cloud.google.com/run/quotas), [Firestore](https://docs.cloud.google.com/firestore/quotas), [Pub/Sub](https://docs.cloud.google.com/pubsub/quotas), [Cloud Tasks](https://docs.cloud.google.com/tasks/docs/quotas), [Secret Manager](https://docs.cloud.google.com/secret-manager/quotas), [Cloud SQL](https://docs.cloud.google.com/sql/docs/quotas).
 
-Local development does not prove production behavior. The Firestore emulator does not enforce all production limits, does not track compound indexes, and can hold contention locks up to 30 seconds; the Cloud Storage emulator lacks bucket-level config and Pub/Sub notifications ([Firestore emulator](https://docs.cloud.google.com/firestore/native/docs/emulator), [Emulator Suite](https://firebase.google.com/docs/emulator-suite/connect_storage)). None of it proves real IAM enforcement, quota or throttling behavior, Cloud Run autoscaling or cold-start timing, or VPC/Memorystore latency — those require testing against real deployed resources.
+## Testing
+
+Use readable per-test reporters (`pytest -v`, `python -m unittest -v`, `node --test`, Jest `--verbose`) and isolate emulator-backed tests cleanly between runs so Firestore/Storage state does not bleed across cases. Test Pub/Sub consumer idempotency against duplicate delivery and verify server-side token/IAP verification explicitly.
+
+Local development does not prove production behavior. The Firestore emulator does not enforce all production limits, does not track compound indexes, and can hold contention locks up to 30 seconds; the Cloud Storage emulator lacks bucket-level config and Pub/Sub notifications ([Firestore emulator](https://docs.cloud.google.com/firestore/native/docs/emulator), [Emulator Suite](https://firebase.google.com/docs/emulator-suite/connect_storage)). None of it proves real IAM enforcement, quota or throttling behavior, Cloud Run autoscaling or cold-start timing, or VPC/Memorystore latency — those require testing against real deployed resources in separate target-bound commands.
 
 ## Current facts (as of 2026-09-26)
 

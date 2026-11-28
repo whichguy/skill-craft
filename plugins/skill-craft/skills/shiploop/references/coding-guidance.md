@@ -59,6 +59,10 @@ change.
 | [Google Cloud](platforms/gcp.md) | Cloud Run, Firestore, Identity Platform, Pub/Sub, Tasks, or Scheduler boundary. |
 | [Node.js and Express](platforms/node-express.md) | A self-hosted Node server: sessions, storage, sockets, jobs, or process boundary. |
 | [Web UI frameworks](platforms/ui-frameworks.md) | Bootstrap, Material Design 3, React, Next.js, Vue, Svelte, Tailwind, or a framework in a restricted host. |
+| [LLM and agentic systems](platforms/llm-and-agents.md) | Multi-provider LLM adapters, write-only secrets, readiness probes, multi-tool loops, approvals, or background turns. |
+| [SQL and migrations](platforms/sql-and-migrations.md) | Relational schemas, expand-and-contract migrations, connection pooling, WAL/locks, or optimistic concurrency. |
+| [CLI and reusable packages](platforms/cli-and-packages.md) | Public library APIs, CLI flags, stdout/stderr streams, exit codes, XDG paths, or packaged installs. |
+| [Containers and workers](platforms/containers-and-workers.md) | Container builds, `SIGTERM` drain, job queues, worker leases, dead-letter retries, or schedulers. |
 | [Python](platforms/python.md) | Runtime, subprocess, resources, async work, or automated fix. |
 | [Bash](platforms/bash.md) | Script, command boundary, cleanup, or pipeline behavior. |
 

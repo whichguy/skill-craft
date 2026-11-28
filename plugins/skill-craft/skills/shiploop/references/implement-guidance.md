@@ -14,8 +14,10 @@ the packet. A consideration the step does not touch needs no line.
 
 1. **Whole step** (the criteria; architecture.md ## Structure): everything the assigned criteria need at the step's
    boundary, meaning the change and its connections (entry points, registration, wiring, configuration, permissions,
-   content, the documentation a criterion requires), placed per ## Structure. Note changed usage or operations for the
-   document stage.
+   content, the documentation a criterion requires), placed per ## Structure. Register or activate every added UI
+   surface or route in the application's navigation, router, or host shell (never leave an unreferenced component or page
+   file), and handle every declared variant and full variable-length list (never silently drop categories or truncate a
+   collection to `[0]`). Note changed usage or operations for the document stage.
 2. **Interactions** (the criteria; ## Interfaces and boundaries; interaction AD-n). People: what they see and do;
    only the art-direction, task-hierarchy and visual-state choices selected by this step's criteria, including the
    visual choices of the AD sections they explicitly select; use the cited AD ID and knowledge-file section. Waiting, error and empty
@@ -30,7 +32,10 @@ the packet. A consideration the step does not touch needs no line.
 5. **State** (## Structure; storage AD-n; spec.md ## Non-functional requirements): what the step reads, creates or
    changes, with its owner and shape before and after; compatibility with stored state; ordering, atomicity, concurrent
    updates. A transition it needs is prepared, applied only where authorized, safe to rerun and recoverable from a
-   partial failure. Invent no storage.
+   partial failure. Maintain the **closed producer-consumer and readback invariant**: whenever a step enqueues
+   background work or writes a delayed timer, wire its active dispatcher/scheduler wakeup so work never sits dormant;
+   on UI open or context switch, read persisted history back rather than resetting client state to empty; never leave
+   hardcoded keyword/placeholder stubs in production decision paths. Invent no storage.
 6. **Operating** (## Non-functional requirements; ## Conventions; ## Platform facts): what an operator can see and
    diagnose; cost, limits, capacity; independent work in parallel where the platform allows it and it pays; secrets and
    permissions over time; retention, cleanup, owner.

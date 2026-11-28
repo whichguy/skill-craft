@@ -6878,6 +6878,7 @@ def _cited_guides(core: Any, root: Path, state: Mapping[str, Any], stage: str, s
               if line.split(": ", 1)[0] not in located]
     guides += [label + ": " + str(reference_dir / target) for label, target in run_reference.POLICIES
                if label in stage_text and label not in labels]
+    guides += _platform_guide_lines(core, state, stage)
     guides += _platform_testing_lines(core, state, stage)
     backchain = _backchain_lines(core, root, state, stage)
     cited = [line for line in backchain if not line.startswith("Loop resources ") or "Loop resources" in stage_text]
@@ -6885,10 +6886,10 @@ def _cited_guides(core: Any, root: Path, state: Mapping[str, Any], stage: str, s
                        [line for line in backchain if line not in cited])
 
 
-# The stages that decide tests read the target platform's testing rules (build plan S2.3, run-insights G1): the run
-# analysis found a platform card's rules (deploy before test, the reporter ShipLoop reads) never reached test-strategy,
-# plan or step-plan, and the test stage then refused runs those rules explain.
-PLATFORM_TESTING_STAGES = ("test-strategy", "plan", "prepare", "step-plan")
+# The stages that decide architecture, plans, implementations, or acceptance read each selected target's full
+# platform guide; the test-deciding and outer stages also read its ``## Testing`` section directly.
+PLATFORM_GUIDE_STAGES = ("research", "spec", "plan", "step-plan", "implement", "system-test-author", "product-acceptance")
+PLATFORM_TESTING_STAGES = ("test-strategy", "plan", "prepare", "step-plan", "test", "system-test-author", "release-plan")
 _PLATFORM_CARD = re.compile(r"platforms/([a-z0-9-]+)\.md")
 
 
@@ -6901,6 +6902,15 @@ def platform_cards(repo: Any, cards: Path) -> list[str]:
     section = text.split("## Targets and runtimes", 1)[1].split("\n## ", 1)[0] if "## Targets and runtimes" in text else ""
     names = list(dict.fromkeys(_PLATFORM_CARD.findall(section)))
     return [name for name in names if (cards / (name + ".md")).is_file()]
+
+
+def _platform_guide_lines(core: Any, state: Mapping[str, Any], stage: str) -> list[str]:
+    """``Platform guide: <card>`` for each named card in environment.md ## Targets and runtimes."""
+    if stage not in PLATFORM_GUIDE_STAGES:
+        return []
+    cards = _reference_dir(core) / "platforms"
+    return ["Platform guide: " + str(cards / (name + ".md"))
+            for name in platform_cards(state["repo"], cards)]
 
 
 def _platform_testing_lines(core: Any, state: Mapping[str, Any], stage: str) -> list[str]:

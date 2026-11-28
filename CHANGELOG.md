@@ -4,6 +4,22 @@ Written by scripts/release.py.
 
 ## 2026-11-28
 
+### skill-craft 4.21.0
+
+- Skills: closed-loop 0.1.2, rubric-eval 0.1.3, shiploop 2.22.0
+
+### closed-loop 0.1.2
+
+- Point `closed-loop` description at `shiploop` instead of the nonexistent `improve-loop` skill.
+
+### rubric-eval 0.1.3
+
+- Remove superseded `architecture-v2` and `architecture-v3` rubric suites (keeping `architecture` and `architecture-v4`).
+
+### shiploop 2.22.0
+
+- Inject discovered `platforms/<name>.md` guides across planning, implementation, system-test, and acceptance stages; standardize `## Testing` across existing platform cards and add `llm-and-agents.md`, `sql-and-migrations.md`, `cli-and-packages.md`, and `containers-and-workers.md`; generalize ShipLoop prompts, `implement-guidance.md`, and Improve step review for local rendered-UI harnesses, closed producer-consumer/readback seams, public-entrypoint integration tests, exhaustive variant/`N >= 2` collection coverage, and `product-acceptance` call-chain witnesses; and accept `NFR-<n>` alongside `R-<n>` in `spec` `defaults`.
+
 ### skill-craft 4.20.11
 
 - Skills: shiploop 2.21.8

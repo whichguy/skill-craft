@@ -12,11 +12,15 @@ Secrets marked "sensitive" are encrypted at rest and never shown again after cre
 
 For scheduled work, Cron Jobs allow up to 100 per project on every plan, but Hobby is capped to once a day with hour-only UTC accuracy and failed invocations are not auto-retried ([Cron Jobs](https://vercel.com/docs/cron-jobs)). `after()`/`waitUntil()` run trailing work bounded by the invocation's own `maxDuration` ([`after()`](https://nextjs.org/docs/app/api-reference/functions/after)). Vercel Queues auto-retries failed handlers and requires producer idempotency keys with consumer-side dedupe ([Queues concepts](https://vercel.com/docs/queues/concepts)). Vercel Workflows provide durable execution with no fixed duration cap, event-log replay on restart, and encrypted step I/O for work exceeding `maxDuration` ([Workflows](https://vercel.com/docs/workflows)).
 
-Locally, `next dev` doesn't reproduce multi-region routing, real CDN caching, Fluid compute's cross-invocation concurrency, Firewall/WAF, or actual cron firing. `vercel dev` replicates more but is not a full production emulator, and Vercel recommends skipping it when the framework's own dev command suffices ([`vercel dev`](https://vercel.com/docs/cli/dev)). Preview Deployments are real, fully built, network-reachable per-branch deployments with their own env vars, making them the closest genuine pre-prod verification surface ([Environments](https://vercel.com/docs/deployments/environments)).
-
 Limits to check before committing to a design: [Functions limits](https://vercel.com/docs/functions/limitations), [Platform limits](https://vercel.com/docs/limits), [Cron usage/pricing](https://vercel.com/docs/cron-jobs/usage-and-pricing), [Workflows pricing/limits](https://vercel.com/docs/workflows/pricing), [CDN cache limits](https://vercel.com/docs/caching/cdn-cache#limits).
 
 A single-user, client-only product needs none of the server-side storage, locking, caching, or scheduling machinery above.
+
+## Testing
+
+Verify changed routes, Server Actions, and data access layers using runners whose reporters print each test name with its outcome (`--verbose` for Jest/Vitest, default spec or `--test-reporter=tap` for `node --test`, `-v` for `pytest`), exercising real authorization inside handlers/DALs (never relying on Middleware checks alone) and cache-invalidation behavior.
+
+Locally, `next dev` doesn't reproduce multi-region routing, real CDN caching, Fluid compute's cross-invocation concurrency, Firewall/WAF, or actual cron firing. `vercel dev` replicates more but is not a full production emulator, and Vercel recommends skipping it when the framework's own dev command suffices ([`vercel dev`](https://vercel.com/docs/cli/dev)). Preview Deployments are real, fully built, network-reachable per-branch deployments with their own env vars, making them the closest genuine pre-prod verification surface ([Environments](https://vercel.com/docs/deployments/environments)). Keep local unit/mock suites separate from Preview/deployed checks rather than claiming local runs prove production CDN, Cron, Workflow, or WebSocket behavior.
 
 ## Current facts (as of 2026-09-26)
 

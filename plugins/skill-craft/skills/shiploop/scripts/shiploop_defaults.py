@@ -55,7 +55,7 @@ FIELDS = ("requirement", "question", "default", "alternative", "why")
 # a row edited in one field only is refused as the whole row copied is, and a text that merely starts and ends with
 # angle brackets ("<details> opens on a click on its <summary>") is not.
 TEMPLATE_ROW = {
-    "requirement": "<R-<n> (not NFR-<n>) whose clause states this choice>",
+    "requirement": "<R-<n> or NFR-<n> whose clause states this choice>",
     "question": "<what the request leaves open, as the requester would ask it>",
     "default": "<what that person sees or must do, and what happens if they do not>",
     "alternative": "<one workable other answer, and what it would change for that person>",
@@ -63,16 +63,16 @@ TEMPLATE_ROW = {
 }
 WHAT = ("each acceptance line of this specification that states what the request does not and that a person who "
         "uses or runs the product would notice (what they see, a step they must take, something refused)")
-SHAPE = ("each entry is {requirement, question, default, alternative, why}: the R-<n> whose clause states the choice; "
-         "what the request leaves open; what that person sees or must do, and what happens if they do not; one "
-         "workable other answer, with what it would change for them; and why this one")
+SHAPE = ("each entry is {requirement, question, default, alternative, why}: the R-<n> or NFR-<n> whose clause states "
+         "the choice; what the request leaves open; what that person sees or must do, and what happens if they do not; "
+         "one workable other answer, with what it would change for them; and why this one")
 EMPTY = "[] when it chose none"
 HEADING = "Decided for you"
 # Display: the characters of rows the packet of ``SHOWN_AT`` prints by value (five or six rows of the size the template
 # asks for).  A longer list prints the rows that fit and names the run file that holds every row whole
 # (``shiploop_fields``); nothing is refused for its length.
 ROWS_PRINT = 2_400
-_REQUIREMENT = re.compile(r"^R-\d+$")
+_REQUIREMENT = re.compile(r"^(?:R|NFR)-\d+$")
 _PLACEHOLDERS = frozenset(" ".join(text.split()) for text in TEMPLATE_ROW.values())
 
 
@@ -110,6 +110,24 @@ def recorded(state: Mapping[str, Any]) -> list[Mapping[str, str]] | None:
     return list(entries) if isinstance(entries, list) else None
 
 
+def _spec_entries(text: str) -> dict[str, knowledge.Entry]:
+    """Current ``R-<n>`` and ``NFR-<n>`` entries from ``spec.md`` text."""
+    if not text.strip():
+        return {}
+    found = dict(knowledge._entries(text, "R", "retired"))
+    found.update(knowledge._entries(text, "NFR", "retired"))
+    return found
+
+
+def _read_spec_entries(repo: Path) -> dict[str, knowledge.Entry]:
+    path = Path(repo) / knowledge.HOME / "spec.md"
+    try:
+        text = path.read_text(encoding="utf-8-sig", errors="replace") if path.is_file() else ""
+    except OSError:
+        text = ""
+    return _spec_entries(text)
+
+
 def check_submitted(repo: Path, stage: str, result: Any) -> None:
     """Refuse a submitted done spec result without a usable list; runs at the CLI gates only.
 
@@ -139,16 +157,17 @@ def check_submitted(repo: Path, stage: str, result: Any) -> None:
                   f"delete the row when this specification did not choose it ({EMPTY})")
         requirement = entry["requirement"].strip()
         _need(_REQUIREMENT.fullmatch(requirement) is not None, f"{label}.requirement {requirement!r} is not one "
-              "requirement ID: name the R-<n> whose clause states the choice; a choice two requirements touch is "
-              "listed under the one that states it")
+              "requirement ID: name the R-<n> or NFR-<n> whose clause states the choice; a choice two requirements "
+              "touch is listed under the one that states it")
         if held is None:
-            held = knowledge.entries(Path(repo), "spec.md")
+            held = _read_spec_entries(Path(repo))
         _need(requirement in held and not held[requirement].retired,
               f"{label}.requirement {requirement} has no current entry in "
               + str(Path(repo) / knowledge.HOME / "spec.md") + ": state the choice in a clause of an R-<n> under "
-              "## Requirements and name that ID (current: "
+              "## Requirements or NFR-<n> under ## Non-functional requirements and name that ID (current: "
               + (", ".join(sorted((key for key, found in held.items() if not found.retired),
-                                  key=lambda key: int(key.split("-")[1]))) or "none") + ")")
+                                  key=lambda key: (0 if key.startswith("R-") else 1, int(key.split("-")[1]))))
+                 or "none") + ")")
 
 
 def _text(value: Any) -> str:
@@ -181,8 +200,9 @@ def changed(state: Mapping[str, Any]) -> set[str] | None:
     told (no checkout, no such commit): unmeasured, not unchanged."""
     entries = recorded(state)
     try:
-        then = knowledge.entries_after(state, "spec", "spec.md")
-        now = knowledge.entries(Path(str(state.get("repo") or "")), "spec.md") if then is not None else None
+        then_text = knowledge.committed_file_after(state, "spec", "spec.md")
+        then = _spec_entries(then_text) if then_text is not None else None
+        now = _read_spec_entries(Path(str(state.get("repo") or ""))) if then is not None else None
     except (OSError, ValueError):
         return None
     if not entries or then is None or now is None:
