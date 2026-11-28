@@ -26,9 +26,9 @@ usage() {
   printf '  --dry-run             # print actions only, no writes\n' >&2
   printf '\n' >&2
   printf 'Default (no host flags): OpenCode only, the one host without a skill\n' >&2
-  printf '  marketplace. Claude, Grok, Codex and Cursor get every skill from the\n' >&2
-  printf '  skill-craft@whichguy marketplace plugin; link them only for development,\n' >&2
-  printf '  with an explicit host flag or --all. Hermes needs --hermes-only or --all.\n' >&2
+  printf '  marketplace. Claude, Grok, Codex and Cursor get public skills from the\n' >&2
+  printf '  shiploop@whichguy and skill-craft@whichguy plugins; link them only for\n' >&2
+  printf '  development, with an explicit host flag or --all. Hermes needs --hermes-only or --all.\n' >&2
   printf 'Default (no --skill/--from): install every skills/<leaf> with SKILL.md.\n' >&2
   printf 'Default action: install. --status / --uninstall are exclusive with each other.\n' >&2
   printf '\n' >&2
@@ -912,11 +912,29 @@ claude_plugin_track_line() {
 
   # python3 always available in this stack; parse inventory without jq.
   local rc=0
-  CLAUDE_PLUGIN_INV_PATH="$inv_path" python3 - <<'PY' || rc=$?
+  CLAUDE_PLUGIN_INV_PATH="$inv_path" CLAUDE_PLUGIN_LEAF="$leaf" SKILL_CRAFT_CATALOG="${repo_dir}/catalog/plugins.json" python3 - <<'PY' || rc=$?
 import json, os, sys
 from pathlib import Path
 
 path = Path(os.environ["CLAUDE_PLUGIN_INV_PATH"])
+leaf = os.environ["CLAUDE_PLUGIN_LEAF"]
+catalog_path = Path(os.environ.get("SKILL_CRAFT_CATALOG", ""))
+
+owner_plugin = None
+known_plugins = {"skill-craft"}
+if catalog_path.is_file():
+    try:
+        cat = json.loads(catalog_path.read_text(encoding="utf-8"))
+        for p in cat.get("plugins") or []:
+            pname = p.get("name")
+            if pname:
+                known_plugins.add(pname)
+                if leaf in (p.get("skills") or []):
+                    owner_plugin = pname
+        if leaf in (cat.get("internalSkills") or []):
+            owner_plugin = ""
+    except (OSError, ValueError):
+        pass
 
 
 def unsupported(reason):
@@ -948,7 +966,15 @@ def consider(plugin_id, record):
     if "@" not in plugin_id:
         return
     name = plugin_id.split("@", 1)[0]
-    if name != "skill-craft":
+    if name not in known_plugins:
+        return
+    install_path = record.get("installPath")
+    has_leaf_on_disk = bool(
+        isinstance(install_path, str) and install_path and (Path(install_path) / "skills" / leaf / "SKILL.md").is_file()
+    )
+    if owner_plugin == "" and not has_leaf_on_disk:
+        return
+    if owner_plugin and name != owner_plugin and not has_leaf_on_disk:
         return
     version = str(record.get("version") or "")
     enabled_value = record.get("enabled")

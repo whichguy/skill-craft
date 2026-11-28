@@ -3131,8 +3131,9 @@ def build_run(out: Path, key: str | None = None, name: str | None = None,
     effort = _text(invocation.get("effort")) or _text(result.get("effort"))
     case = _text(invocation.get("case")) or _text(result.get("case"))
     plugin, shiploop = _text(versions.get("plugin_version")), _text(versions.get("shiploop_version"))
-    release = (f"skill-craft {plugin}, ShipLoop {shiploop}" if plugin and shiploop
-               else f"skill-craft {plugin}" if plugin else f"ShipLoop {shiploop}" if shiploop else "unknown")
+    plugin_name = _text(versions.get("plugin_name")) or "skill-craft"
+    release = (f"{plugin_name} {plugin}, ShipLoop {shiploop}" if plugin and shiploop
+               else f"{plugin_name} {plugin}" if plugin else f"ShipLoop {shiploop}" if shiploop else "unknown")
     first = started or (stamped[0][0] if stamped else None)
     key = _clean_key(key or "-".join([host or "unknown", model or "unknown", plugin or "unknown", *(["slice"] if sliced else []),
                                       case or "unknown", first.strftime("%Y%m%d") if first else "undated"]))

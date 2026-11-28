@@ -128,12 +128,12 @@ if argv[:3] == ["plugin", "marketplace", "add"]:
     state.write_text(json.dumps({{"marketplace": argv[3]}}))
     sys.exit(0)
 if argv[:2] == ["plugin", "add"]:
-    root = home / "plugins" / "cache" / "whichguy" / "skill-craft" / "9.9.9"
+    root = home / "plugins" / "cache" / "whichguy" / "shiploop" / "9.9.9"
     (root / "skills" / "shiploop" / "scripts").mkdir(parents=True, exist_ok=True)
     (root / "skills" / "shiploop" / "scripts" / "shiploop").write_text("")
     sys.exit(0)
 if argv[:2] == ["plugin", "list"]:
-    rows = [{{"pluginId": "skill-craft@whichguy", "name": "skill-craft", "version": "9.9.9",
+    rows = [{{"pluginId": "shiploop@whichguy", "name": "shiploop", "version": "9.9.9",
              "installed": True}}] if state.exists() else []
     print(json.dumps({{"installed": rows}}))
     sys.exit(0)
@@ -184,8 +184,8 @@ Path(os.environ["PLAT_MODEL_MARK"]).write_text("started")
 Path(os.environ["PLAT_LOG"] + ".model").write_text(json.dumps({{"home": os.environ["HOME"], "path_head": os.environ["PATH"].split(os.pathsep)[0]}}))
 plugin = argv[argv.index("--plugin-dir") + 1] if "--plugin-dir" in argv else None
 print(json.dumps({{"type": "system", "subtype": "init", "model": "fake-model", "claude_code_version": "0.0.1-fake",
-                  "slash_commands": ["skill-craft:shiploop"],
-                  "plugins": [{{"name": "skill-craft", "path": plugin}}] if plugin else []}}), flush=True)
+                  "slash_commands": ["shiploop:shiploop"],
+                  "plugins": [{{"name": "shiploop", "path": plugin}}] if plugin else []}}), flush=True)
 if os.environ.get("FAKE_MODE") == "done":
     product()
 print(json.dumps({{"type": "result", "subtype": "success", "num_turns": 3, "total_cost_usd": 0.0, "result": "done"}}))
@@ -206,7 +206,7 @@ class PlatformCase(unittest.TestCase):
         (self.tmp / "plat.py").write_text(PLAT)
         (self.tmp / "tool.py").write_text(TOOL)
         (self.tmp / "guard_tool.py").write_text(GUARD_TOOL)
-        self.plugin = self.tmp / "build" / "plugins" / "skill-craft"
+        self.plugin = self.tmp / "build" / "plugins" / "shiploop"
         (self.plugin / ".claude-plugin").mkdir(parents=True)
         (self.plugin / ".claude-plugin" / "plugin.json").write_text(json.dumps({"version": "9.9.9"}))
         cli = self.plugin / "skills" / "shiploop" / "scripts" / "shiploop"
@@ -1155,7 +1155,7 @@ class ShellPreflightTest(ShellTest):
 # The command ShipLoop's `workspace start` is run with on every ShipLoop run of the Salesforce case (run 1, shortened): the case prompt
 # is an argument, and it names `sf` commands in prose, with the quote idiom of a prompt that holds an apostrophe.
 WORKSPACE_START = (
-    'SKILL_ROOT="/x/live1/home/.codex/plugins/cache/whichguy/skill-craft/9.9.9/skills/shiploop"\n'
+    'SKILL_ROOT="/x/live1/home/.codex/plugins/cache/whichguy/shiploop/9.9.9/skills/shiploop"\n'
     'CLI="$SKILL_ROOT/scripts/shiploop"\n'
     'REPO="/x/live1/work"\n'
     'python3 "$CLI" workspace start --repo "$REPO" --delivery-contract --prompt=\'Deploy with `sf project deploy start --target-org de` '

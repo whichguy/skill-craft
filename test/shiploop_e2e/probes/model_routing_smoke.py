@@ -394,10 +394,10 @@ def stage_host(
         "SHIPLOOP_PROGRESS": "off",
     })
 
-    plugin_src = pkg_dir / "plugins" / "skill-craft"
+    plugin_src = pkg_dir / "plugins" / "shiploop"
     if norm_host == "antigravity":
         stage_root = out_dir / "agy-stage"
-        plugin_dest = stage_root / ".agents" / "plugins" / "skill-craft"
+        plugin_dest = stage_root / ".agents" / "plugins" / "shiploop"
         shutil.rmtree(plugin_dest, ignore_errors=True)
         plugin_dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copytree(plugin_src, plugin_dest)
@@ -416,17 +416,17 @@ def stage_host(
         if source == "checkout":
             subprocess.run(["codex", "plugin", "marketplace", "add", str(pkg_dir)],
                            env=base_env, check=True, capture_output=True, text=True)
-            subprocess.run(["codex", "plugin", "add", "skill-craft@whichguy"],
+            subprocess.run(["codex", "plugin", "add", "shiploop@whichguy"],
                            env=base_env, check=True, capture_output=True, text=True)
-            cli = next((codex_home / "plugins" / "cache").glob("*/skill-craft/*/skills/shiploop/scripts/shiploop"))
+            cli = next((codex_home / "plugins" / "cache").glob("*/shiploop/*/skills/shiploop/scripts/shiploop"))
             drive_bin = cli.with_name("shiploop-drive")
             improve = cli.parents[2] / "improve" / "SKILL.md"
         else:
             subprocess.run(["codex", "plugin", "marketplace", "add", e2e_run.MARKETPLACE_SOURCE],
                            env=base_env, check=True, capture_output=True, text=True)
-            subprocess.run(["codex", "plugin", "add", "skill-craft@whichguy"],
+            subprocess.run(["codex", "plugin", "add", "shiploop@whichguy"],
                            env=base_env, check=True, capture_output=True, text=True)
-            cli = next((codex_home / "plugins" / "cache").glob("*/skill-craft/*/skills/shiploop/scripts/shiploop"))
+            cli = next((codex_home / "plugins" / "cache").glob("*/shiploop/*/skills/shiploop/scripts/shiploop"))
             drive_bin = cli.with_name("shiploop-drive")
             improve = cli.parents[2] / "improve" / "SKILL.md"
         extra = ["--dangerously-bypass-approvals-and-sandbox", "--dangerously-bypass-hook-trust", "--skip-git-repo-check"]

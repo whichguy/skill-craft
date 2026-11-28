@@ -241,7 +241,7 @@ class PromptDigestTest(unittest.TestCase):
     """run.masked_prompt_digest: the prompt with the run's own output folder replaced, so one prompt is one hash."""
 
     def test_a_prompt_naming_the_run_folder_hashes_alike_in_another_folder(self):
-        prompt = "Build it. Use --improve-skill {out}/build/plugins/skill-craft/skills/improve/SKILL.md first.\n"
+        prompt = "Build it. Use --improve-skill {out}/build/plugins/shiploop/skills/improve/SKILL.md first.\n"
         a = run.masked_prompt_digest(prompt.format(out="/x/run-a"), Path("/x/run-a"))
         b = run.masked_prompt_digest(prompt.format(out="/x/run-b"), Path("/x/run-b"))
         self.assertEqual(a, b)
@@ -1893,7 +1893,7 @@ class ReleaseGateTest(unittest.TestCase):
         self.assertIsNone(gate["styles"]["hosted-platform"])
         self.assertIsNone(gate["styles"]["brownfield"])
         text = run.render_release_gate(gate)
-        self.assertIn("origin/main publishes skill-craft 2.9.0 / ShipLoop 1.9.0", text)
+        self.assertIn("origin/main publishes shiploop 2.9.0 / ShipLoop 1.9.0", text)
         self.assertIn("smoke             hello 2026-10-10, skill-craft 1.27.0 / ShipLoop 0.59.0 (claude/claude-sonnet-5-5/-); "
                       "2 ShipLoop release(s) since", text)
         self.assertIn("brownfield        no marketplace pass recorded", text)

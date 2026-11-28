@@ -16,7 +16,7 @@ import tempfile
 BRIEF = "Codybot-design-prompt.md"
 CHECKOUT = Path(__file__).resolve().parents[4]
 PROMPT = (
-    "$skill-craft:shiploop Build Codybot from the complete brief in "
+    "$shiploop:shiploop Build Codybot from the complete brief in "
     f"`{BRIEF}`. Read every section before planning, in chunks as needed. "
     "Record the requirements and release scenarios with their brief headings in ShipLoop's "
     "durable planning artifacts. Reuse those artifacts at later checkpoints and after context "

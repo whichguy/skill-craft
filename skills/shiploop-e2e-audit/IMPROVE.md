@@ -121,7 +121,7 @@ After every run (including failed, blocked, or no-change passes):
   `open_item_settlement` in `$RUN/metrics.json`.
 - Inspect `$RUN/review-export/` (compact `review-export.json` and static
   `run-review.html`). Updating the shared Run Review page via
-  `/skill-craft:shiploop-run-review` is optional.
+  `/shiploop-run-review` is optional.
 - Retain a `test/shiploop_e2e/LEARNINGS.md` entry and compact
   `test/shiploop_e2e/evidence/` summary in the repository with exact source SHA,
   launch identity, commands, test counts (including skips), verdict, coverage

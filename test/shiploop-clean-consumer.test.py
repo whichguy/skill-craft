@@ -29,7 +29,7 @@ import state_home
 
 state_home.isolate()
 
-SCRIPTS = package_build.plugins() / "skill-craft" / "skills" / "shiploop" / "scripts"
+SCRIPTS = package_build.plugins() / "shiploop" / "skills" / "shiploop" / "scripts"
 HOOK_ENTRIES = (
     "shiploop-keepalive-observe",
     "shiploop-keepalive-stop",

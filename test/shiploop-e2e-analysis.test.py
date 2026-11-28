@@ -1239,7 +1239,7 @@ class ReviewAdviseLineTest(unittest.TestCase):
     def test_the_step_after_the_learnings_commit_names_the_advise_mode_and_the_run_directory(self):
         self.assertEqual(iterate.review_line(2, Path("/out/iter-2/run")),
                          "== iteration 2: update the Run Review page: "
-                         "/skill-craft:shiploop-run-review advise /out/iter-2/run")
+                         "/shiploop-run-review advise /out/iter-2/run")
 
 
 class GradeIdentityTest(unittest.TestCase):
@@ -3302,11 +3302,11 @@ class PlanningReviewBaselineThroughMainTest(PrintedCase):
 
     def test_an_earlier_row_with_no_mode_compares_as_stage_only_when_its_plugin_predates_the_option(self):
         self.run_with("stage")
-        self.earlier_row(planning_review=None, plugin_version="1.21.0")
+        self.earlier_row(planning_review=None, plugin_name=None, plugin_version="1.21.0")
         _, printed = self.run_with("stage")
         self.assertIn("planning_review stage): turns ", printed)
         self.assertIn("            the earlier row records no mode, read as stage because plugin 1.21.0 predates the option", printed)
-        self.earlier_row(planning_review=None, plugin_version="1.21.0")
+        self.earlier_row(planning_review=None, plugin_name=None, plugin_version="1.21.0")
         _, printed = self.run_with("none")
         self.assertIn("  baseline  not compared across planning_review modes (none vs stage); no earlier row of mode none; ", printed)
         self.assertIn("; it records no mode, read as stage because plugin 1.21.0 predates the option", printed)
@@ -3318,7 +3318,7 @@ class PlanningReviewBaselineThroughMainTest(PrintedCase):
 
     def test_an_old_row_still_serves_as_the_stage_row_after_a_none_run_has_been_recorded_after_it(self):
         self.run_with("stage")
-        self.earlier_row(planning_review=None, plugin_version="1.21.0", turns=555)
+        self.earlier_row(planning_review=None, plugin_name=None, plugin_version="1.21.0", turns=555)
         _, printed = self.run_with("none")
         self.assertIn("(none vs stage); no earlier row of mode none; ", printed)
         _, printed = self.run_with("stage")  # [old row, none row] then stage: the old row, read as stage

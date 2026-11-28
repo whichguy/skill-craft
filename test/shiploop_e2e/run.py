@@ -170,7 +170,7 @@ CASES = HERE / "cases.json"
 SUITES = HERE / "suites.json"
 BASELINES = HERE / "baselines.jsonl"
 REVIEW_EXPORTER = ROOT / "skills" / "shiploop-run-review" / "scripts" / "export.py"
-PLUGIN_NAME = "skill-craft"
+PLUGIN_NAME = "shiploop"
 # How often a running host is checked for its deadline, a requested stop and an interrupt.
 POLL_SECONDS = 2
 EXIT_POLL_SECONDS = 0.1  # how soon the end of a host session is seen (its leader is polled, not reaped, until its group is ended)
@@ -609,7 +609,7 @@ def version_gate(released: dict, plugin_version: str | None, shiploop_version: s
         problems.append(f"local HEAD {released['local_head'][:8]} has commits origin/main "
                         f"{released['origin_main'][:8]} does not: publish them first")
     if plugin_version != released["catalog_version"]:
-        problems.append(f"installed skill-craft {plugin_version} is not the catalog's {released['catalog_version']}")
+        problems.append(f"installed {PLUGIN_NAME} {plugin_version} is not the catalog's {released['catalog_version']}")
     if shiploop_version != released["shiploop_version"]:
         problems.append(f"installed ShipLoop {shiploop_version} is not the released {released['shiploop_version']}")
     return problems
@@ -726,10 +726,12 @@ def masked_prompt_digest(prompt: str, out: Path, requested: Path | None = None) 
 
 
 def installed_versions(plugin_dir: Path) -> dict:
-    """The skill-craft and ShipLoop versions of the plugin a host will actually load, and the digest of its tree."""
+    """The plugin and ShipLoop versions a host will actually load, and the digest of its tree."""
     manifest = plugin_dir / ".claude-plugin" / "plugin.json"
     digest, why = tree_digest_checked(plugin_dir)
-    return {"plugin_version": json.loads(manifest.read_text()).get("version") if manifest.is_file() else None,
+    parsed = json.loads(manifest.read_text()) if manifest.is_file() else {}
+    return {"plugin_name": parsed.get("name") or PLUGIN_NAME,
+            "plugin_version": parsed.get("version"),
             "shiploop_version": card_version(plugin_dir / "skills" / "shiploop" / "SKILL.md"),
             "plugin_sha256": digest, **({"plugin_sha256_unmeasured": why} if why else {})}
 
@@ -782,9 +784,10 @@ def marketplace_preflight(args, out: Path, env: dict) -> tuple[Path, dict | None
 
 def preflight_line(versions: dict) -> str:
     released = versions["released"]
-    return (f"marketplace preflight: origin/main {released['origin_main'][:8]} publishes skill-craft "
+    pname = versions.get("plugin_name") or PLUGIN_NAME
+    return (f"marketplace preflight: origin/main {released['origin_main'][:8]} publishes {PLUGIN_NAME} "
             f"{released['catalog_version']} / ShipLoop {released['shiploop_version']}; "
-            f"{versions['installed_by']} got skill-craft {versions['plugin_version']} / ShipLoop "
+            f"{versions['installed_by']} got {pname} {versions['plugin_version']} / ShipLoop "
             f"{versions['shiploop_version']}; unreleased notes: {len(released.get('unreleased') or [])}; "
             f"main CI: {released.get('ci', 'unknown')}; "
             + ("OK" if not versions["gate"] else "REFUSED: " + "; ".join(versions["gate"])))
@@ -3035,7 +3038,9 @@ def baseline_row(result: dict, style: str | None, suite: str | None,
             "suite": suite, "host": result.get("host"), "model": result.get("model"),
             "effort": result.get("effort"), "stages": baseline_stages(m.get("stages")),
             "termination": row_termination(result.get("termination")), "unmeasured": sorted(m.get("unmeasured") or {}),
-            "source": versions.get("source"), "plugin_version": versions.get("plugin_version"),
+            "source": versions.get("source"),
+            "plugin_name": versions.get("plugin_name"),
+            "plugin_version": versions.get("plugin_version"),
             "shiploop_version": versions.get("shiploop_version"), "planning_review": planning_review,
             "delegation": delegation,
             "pass": result.get("pass"),
@@ -3094,7 +3099,7 @@ def row_planning_review(row: dict) -> tuple[str, str]:
         return (recorded if isinstance(recorded, str) else json.dumps(recorded)), ""
     version = row.get("plugin_version")
     placed = _release(version)
-    if placed is not None and placed < _release(PLANNING_REVIEW_FIRST_RELEASE):
+    if row.get("plugin_name") in (None, "skill-craft") and placed is not None and placed < _release(PLANNING_REVIEW_FIRST_RELEASE):
         return "stage", f"records no mode, read as stage because plugin {version} predates the option"
     return (metrics.NOT_RECORDED, "records no mode and " + (
         f"plugin {version} does not predate the option" if placed is not None
@@ -3687,7 +3692,7 @@ def render_report(report: dict) -> str:
 
 
 RELEASE_GATE_CLASSES = ("counted", "no driver recorded")  # a finished run that passed; an old row names no driver
-SHIPLOOP_RELEASE = re.compile(r"\bshiploop \d")  # a release commit's subject names each skill it shipped with its version
+SHIPLOOP_RELEASE = re.compile(r"(?<!plugin:)\bshiploop \d")  # a release commit's subject names each skill it shipped with its version
 
 
 def release_commits() -> list[tuple[float, str]]:
@@ -3733,6 +3738,7 @@ def release_gate(baseline: Path | None, published: dict | None = None,
         since = (None if releases is None or when is None
                  else sum(1 for stamp, subject in releases if stamp > when and SHIPLOOP_RELEASE.search(subject)))
         by_style[style] = {"case": last.get("case"), "date": str(last.get("date") or "")[:10] or None,
+                           "plugin_name": last.get("plugin_name"),
                            "plugin_version": last.get("plugin_version"), "shiploop_version": last.get("shiploop_version"),
                            "driver": "/".join(str(last.get(k) or "-") for k in ("host", "model", "effort")) if last.get("host") else None,
                            "shiploop_releases_since": since}
@@ -3742,7 +3748,8 @@ def release_gate(baseline: Path | None, published: dict | None = None,
 def render_release_gate(gate: dict) -> str:
     """The release gate as text: one line per style."""
     published = gate["published"]
-    head = (f"origin/main publishes skill-craft {published['catalog_version']} / ShipLoop {published['shiploop_version']}"
+    published_plugin = (published.get("plugin_name") or PLUGIN_NAME) if published else PLUGIN_NAME
+    head = (f"origin/main publishes {published_plugin} {published['catalog_version']} / ShipLoop {published['shiploop_version']}"
             if published else f"origin/main could not be read ({gate['unread']})")
     lines = [f"release gate: {head}; the last marketplace pass per style in {gate['baseline']}"]
     for style, last in gate["styles"].items():
@@ -3750,7 +3757,8 @@ def render_release_gate(gate: dict) -> str:
             lines.append(f"  {style:<17} no marketplace pass recorded")
             continue
         since = last["shiploop_releases_since"]
-        lines.append(f"  {style:<17} {last['case']} {last['date']}, skill-craft {last['plugin_version']} / ShipLoop "
+        plugin_name = last.get("plugin_name") or "skill-craft"
+        lines.append(f"  {style:<17} {last['case']} {last['date']}, {plugin_name} {last['plugin_version']} / ShipLoop "
                      f"{last['shiploop_version']} ({last['driver'] or 'driver not recorded'}); "
                      + ("ShipLoop releases since not known" if since is None else f"{since} ShipLoop release(s) since"))
     return "\n".join(lines) + "\n"
@@ -5363,7 +5371,8 @@ def _main(argv: list[str] | None, held: list, guard: "PlatformGuard | None" = No
     mark = lambda ok: "PASS" if ok else "FAIL"  # noqa: E731
     print(f"{'STOPPED' if stop_seen and not runner_pass else mark(runner_pass)}  "
           f"shiploop e2e case={name} host={args.host}  output={out}")
-    print(f"  versions  {versions['source']}: skill-craft {versions['plugin_version']}, "
+    pname = versions.get("plugin_name") or PLUGIN_NAME
+    print(f"  versions  {versions['source']}: {pname} {versions['plugin_version']}, "
           f"ShipLoop {versions['shiploop_version']}")
     print(f"  invoked   {mark(invoked['pass'])}  /{args.skill}")
     print(f"  plugin    {mark(plugin['pass'])}  {', '.join(map(str, plugin['loaded'])) or 'none loaded'}")

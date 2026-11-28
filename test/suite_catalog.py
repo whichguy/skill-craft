@@ -478,12 +478,15 @@ _PATH_SUITE_IDS = {
     "test/run-all.sh": ("test-groups",),
     "install.sh": ("install-targets", "install-arbitrary-skill", "install-status-uninstall"),
     "scripts/antigravity-zip.py": ("sync-plugin-views", "native-marketplace-adapters", "marketplace-package", "release-push"),
+    "scripts/gemini-archive.py": ("marketplace-package", "release-push"),
     "scripts/build-packages.py": ("marketplace-package",),
     "scripts/check-release-boundary.py": ("release-boundary",),
     "scripts/release-push.py": ("release-push",),
     "scripts/release-refresh.py": ("release-refresh",),
     "catalog/external-plugins.json": ("marketplace-package", "native-marketplace-adapters"),
-    "catalog/skill-craft-plugin.json": ("marketplace-package", "native-marketplace-adapters", "release-flow"),
+    "catalog/plugins.json": ("marketplace-package", "native-marketplace-adapters", "release-flow"),
+    "catalog/assets/shiploop-icon.png": ("sync-plugin-views", "marketplace-package"),
+    "catalog/assets/skill-craft-icon.png": ("sync-plugin-views", "marketplace-package"),
     # Comparison loads the boundary suite's fixture. Cataloged suite paths bypass reference lookup.
     "test/shiploop-e2e-planning-boundary.test.py": ("planning-comparison",),
     # Names without separators and transitive planning dependencies need exact rows.

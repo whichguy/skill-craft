@@ -60,14 +60,14 @@ inventory and `CHANGELOG.md`.
 5. **Publish** with [guarded publication](#guarded-publication), then refresh all
    installed hosts together with `python3 scripts/release-refresh.py --repo /Users/dadleet/src/skill-craft`
    (see [Refreshing after a release](distribution.md#refreshing-after-a-release)).
-   It checks for live runs before touching Codex, Antigravity, or Grok, updates
-   Claude Code (`marketplace update` + `plugin update`), Codex (`marketplace upgrade`),
-   Antigravity (`agy plugin install` from `tree/main/plugins/skill-craft`), and Grok
-   (`marketplace update` + `plugin update`), verifies Cursor's Claude-imported copy
-   is unshadowed, and reads back every host's outer `skill-craft` version, `shiploop`
-   version, and full bundled skill inventory so newly added or updated skills are
-   confirmed across every service. Skill-directory users (`./install.sh`) track the
-   checkout and need no release.
+   It updates `skill-craft` before `shiploop` (preventing duplicate skills when
+   upgrading from pre-split `4.x`), checks for live runs before touching Codex,
+   Antigravity, or Grok, updates/installs both plugins on Claude Code, Codex,
+   Antigravity (`tree/main/plugins/<plugin>`), and Grok, verifies Cursor's
+   Claude-imported copies are unshadowed, and reads back every host's plugin
+   versions, `shiploop` version, and full bundled skill inventories so newly
+   added or updated skills are confirmed across every service. Skill-directory
+   users (`./install.sh`) track the checkout and need no release.
 
 A change with a note always ships at a new version; a source change carrying
 `No-Change-Note` ships with the next release at its unchanged version and
@@ -117,10 +117,12 @@ The checks are operator-selected argument arrays, executed sequentially without
 a shell. They supplement the recorded qualification evidence; the helper does
 not select tests or independently certify that evidence. A failing check stops
 the operation. When pushing a `Skill-Craft-Release:` commit to GitHub,
-`release-push.py` also builds the deterministic `skill-craft-<version>.zip`
-archive via `scripts/antigravity-zip.py`, verifies its `sha256` matches
-`.antigravity-plugin/marketplace.json` before pushing, creates/updates the
-`v<version>` GitHub Release with that `.zip` asset after pushing, and with
+`release-push.py` also builds deterministic `<plugin>-<version>.zip` archives via
+`scripts/antigravity-zip.py` for each released plugin, verifies their `sha256`
+matches `.antigravity-plugin/marketplace.json` before pushing, creates/updates
+`<plugin>-v<version>` GitHub Releases (`--latest=false`) after pushing, builds
+`skill-craft-gemini-<version>.tar.gz` via `scripts/gemini-archive.py` for
+`gemini-v<version>` (`--latest`) when `gemini@<version>` is in the release, and with
 `--refresh-hosts` runs `scripts/release-refresh.py` afterwards. The helper rechecks the candidate, clean state and remote base
 before one non-forced push of the frozen commit. A divergent remote update racing
 the push is rejected by Git. It does not bypass hooks, server policy, or required

@@ -175,8 +175,8 @@ Path(os.environ["FAKE_LOG"]).write_text(json.dumps({{"argv": argv, "cwd_listing"
 mode = os.environ.get("FAKE_MODE")
 plugin = argv[argv.index("--plugin-dir") + 1] if "--plugin-dir" in argv else None
 print(json.dumps({{"type": "system", "subtype": "init", "model": "fake-model", "claude_code_version": "0.0.1-fake",
-                  "slash_commands": [] if mode == "no-skill" else ["skill-craft:shiploop"],
-                  "plugins": [{{"name": "skill-craft", "path": plugin}}] if plugin else []}}), flush=True)
+                  "slash_commands": [] if mode == "no-skill" else ["shiploop:shiploop"],
+                  "plugins": [{{"name": "shiploop", "path": plugin}}] if plugin else []}}), flush=True)
 print(json.dumps({{"type": "assistant", "message": {{"content": [{{"type": "tool_use", "name": "Bash",
                   "input": {{"command": "shiploop next"}}}}]}}}}))
 if os.environ.get("FAKE_COMMAND"):  # one more tool call, for a test that needs the run to do something
@@ -215,12 +215,12 @@ if argv[:3] == ["plugin", "marketplace", "add"]:
     state.write_text(json.dumps({{"marketplace": argv[3]}}))
     sys.exit(0)
 if argv[:2] == ["plugin", "add"]:
-    root = home / "plugins" / "cache" / "whichguy" / "skill-craft" / "9.9.9"
+    root = home / "plugins" / "cache" / "whichguy" / "shiploop" / "9.9.9"
     (root / "skills" / "shiploop" / "scripts").mkdir(parents=True, exist_ok=True)
     (root / "skills" / "shiploop" / "scripts" / "shiploop").write_text("")
     sys.exit(0)
 if argv[:2] == ["plugin", "list"]:
-    rows = [{{"pluginId": "skill-craft@whichguy", "name": "skill-craft", "version": "9.9.9",
+    rows = [{{"pluginId": "shiploop@whichguy", "name": "shiploop", "version": "9.9.9",
              "installed": True}}] if state.exists() else []
     print(json.dumps({{"installed": rows}}))
     sys.exit(0)
@@ -289,7 +289,7 @@ class HarnessCase(unittest.TestCase):
             path.write_text(body)
             path.chmod(path.stat().st_mode | stat.S_IXUSR)
             self.fakes[name] = path
-        self.plugin = self.tmp / "build" / "plugins" / "skill-craft"
+        self.plugin = self.tmp / "build" / "plugins" / "shiploop"
         (self.plugin / ".claude-plugin").mkdir(parents=True)
         (self.plugin / ".claude-plugin" / "plugin.json").write_text("{}")
         # The CLI file a resume prompt names (run.shiploop_cli): a plugin build always carries one.
@@ -661,7 +661,7 @@ import shiploop_store as store
 argv = sys.argv[1:]
 plugin = argv[argv.index("--plugin-dir") + 1]
 print(json.dumps({{"type": "system", "subtype": "init", "model": "fake-model",
-                  "slash_commands": ["skill-craft:shiploop"], "plugins": [{{"name": "skill-craft", "path": plugin}}]}}))
+                  "slash_commands": ["shiploop:shiploop"], "plugins": [{{"name": "shiploop", "path": plugin}}]}}))
 print(json.dumps({{"type": "assistant", "message": {{"content": [{{"type": "tool_use", "name": "Bash",
                   "input": {{"command": "shiploop next"}}}}]}}}}))
 subprocess.run(["git", "init", "-q"], check=True)

@@ -437,8 +437,8 @@ class ModelRoutingSmokeGraderAndStagingTests(unittest.TestCase):
 
         def fake_run(argv, **kwargs):
             if argv and argv[0] == "codex" and argv[1] == "plugin":
-                codex_cache = Path(kwargs["env"]["CODEX_HOME"]) / "plugins" / "cache" / "whichguy" / "skill-craft" / "4.18.0"
-                shutil.copytree(pkg / "plugins" / "skill-craft", codex_cache, dirs_exist_ok=True)
+                codex_cache = Path(kwargs["env"]["CODEX_HOME"]) / "plugins" / "cache" / "whichguy" / "shiploop" / "1.0.0"
+                shutil.copytree(pkg / "plugins" / "shiploop", codex_cache, dirs_exist_ok=True)
                 return subprocess.CompletedProcess(argv, 0, "ok", "")
             return orig_run(argv, **kwargs)
 

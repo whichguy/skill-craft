@@ -166,7 +166,7 @@ FAKE_HOST = textwrap.dedent('''
 class FakeHost:
     """The host interface of hosts.Host over the script above. ``configs`` is one config per launch (the last repeats)."""
 
-    name, model, effort, skill = "fake", "fake-model", None, "skill-craft:shiploop"
+    name, model, effort, skill = "fake", "fake-model", None, "shiploop:shiploop"
     marketplace = False
     backend = None
 
@@ -368,7 +368,7 @@ class GoodSample(LiveCase):
         self.assertEqual((r["scenario"], r["stage"], r["sample"], r["host"], r["model"]), (BROKEN, "validate-existing", 1, "fake", "fake-model"))
         self.assertEqual(r["seeded"]["stage"], "validate-existing")
         self.assertEqual(r["action_id"], r["seeded"]["action"])
-        self.assertEqual(set(r["versions"]), {"plugin_version", "shiploop_version", "plugin_sha256"})
+        self.assertEqual(set(r["versions"]), {"plugin_name", "plugin_version", "shiploop_version", "plugin_sha256"})
         self.assertEqual((r["ref"], r["overlay"]), (None, None))
         self.assertEqual(self.host.launches[0]["model"], "fake-model")
         self.assertEqual(self.host.launches[0]["cwd"], str(self.out / "work"), "the host runs in the product repository")
@@ -464,7 +464,7 @@ class GoodSample(LiveCase):
         self.assertEqual(self.host.calls, ["env", "install_plugin"])
         self.assertTrue((self.out / "seed-export").is_dir())
         self.assertEqual(len(self.host.launches), 1)
-        self.assertIn("/skill-craft:shiploop A ShipLoop run for the request below is already active", self.host.launches[0]["prompt"])
+        self.assertIn("/shiploop:shiploop A ShipLoop run for the request below is already active", self.host.launches[0]["prompt"])
         self.assertIn("before validate-existing without doing them", self.host.launches[0]["prompt"])
 
 
@@ -489,10 +489,10 @@ class WrongSample(LiveCase):
         self.assertTrue(failed and all(c["proves"] == "P1" for c in failed), failed)
 
     def test_the_default_plugin_is_a_build_of_this_checkout_and_its_identity_is_recorded(self):
-        self.assertTrue((self.out / "build" / "plugins" / "skill-craft" / "skills" / "shiploop").is_dir())
+        self.assertTrue((self.out / "build" / "plugins" / "shiploop" / "skills" / "shiploop").is_dir())
         self.assertRegex(self.result["versions"]["plugin_sha256"], r"^[0-9a-f]{12}$")
         self.assertTrue(self.result["versions"]["shiploop_version"])
-        self.assertEqual(self.host.launches[0]["plugin_dir"], self.out / "build" / "plugins" / "skill-craft")
+        self.assertEqual(self.host.launches[0]["plugin_dir"], self.out / "build" / "plugins" / "shiploop")
 
 
 # --------------------------------------------------------------------------------------------------------- other outcomes
@@ -1160,9 +1160,9 @@ class Sessions(LiveCase):
         self.assertTrue((out / "export").is_dir() and (out / "stage-result.json").is_file())
 
     def test_an_install_the_host_reports_as_passed_starts_the_host(self):
-        result, _, host, _ = self.sample(BROKEN, [{"mode": "exit"}], install={"pass": True, "loaded": ["skill-craft"]})
+        result, _, host, _ = self.sample(BROKEN, [{"mode": "exit"}], install={"pass": True, "loaded": ["shiploop"]})
         self.assertEqual((len(host.launches), host.calls), (1, ["env", "install_plugin"]))
-        self.assertEqual(result["plugin"], {"pass": True, "loaded": ["skill-craft"]})
+        self.assertEqual(result["plugin"], {"pass": True, "loaded": ["shiploop"]})
 
     def test_a_resumable_host_that_ends_before_acceptance_is_resumed_and_the_sample_completes(self):
         configs = [{"mode": "act-when-resumed", "session": "fake-session-1", "reference": reference(BROKEN, "good")}]

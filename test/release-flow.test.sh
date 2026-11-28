@@ -81,21 +81,25 @@ python3 -B scripts/release.py --date 2000-01-01 >/dev/null || fail "release comm
 [[ -z "$(find changes -mindepth 2 -name '*.md')" ]] || fail "release left change notes behind"
 git log -1 --format='%(trailers:key=Skill-Craft-Release,valueonly)' | grep -q "shiploop@" \
   || fail "release commit lacks its trailer"
-git log -1 --format='%(trailers:key=Skill-Craft-Release,valueonly)' | grep -q "skill-craft@" \
-  || fail "release commit trailer lacks the bundle plugin"
+git log -1 --format='%(trailers:key=Skill-Craft-Release,valueonly)' | grep -q "plugin:shiploop@" \
+  || fail "release commit trailer lacks the shiploop plugin"
+git log -1 --format='%(trailers:key=Skill-Craft-Release,valueonly)' | grep -q "gemini@" \
+  || fail "release commit trailer lacks gemini"
 shiploop_new="$(sed -n 's/^version: //p' skills/shiploop/SKILL.md | head -1)"
 improve_new="$(sed -n 's/^version: //p' skills/improve/SKILL.md | head -1)"
-bundle_new="$(python3 -c "import json; print(json.load(open('catalog/skill-craft-plugin.json'))['version'])")"
+ship_bundle_new="$(python3 -c "import json; d=json.load(open('catalog/plugins.json')); print(next(p['version'] for p in d['plugins'] if p['name']=='shiploop'))")"
+gem_new="$(python3 -c "import json; print(json.load(open('catalog/plugins.json'))['geminiExtension']['version'])")"
 [[ "$shiploop_new" != "$shiploop_old" && "$improve_new" != "$improve_old" ]] || fail "versions not bumped"
-grep -q "^version: $shiploop_new\$" plugins/skill-craft/skills/shiploop/SKILL.md || fail "bundled skill card not regenerated"
-grep -q "\"version\": \"$bundle_new\"" plugins/skill-craft/.claude-plugin/plugin.json || fail "bundle plugin manifest not regenerated"
-grep -q "\"version\": \"$bundle_new\"" .claude-plugin/marketplace.json || fail "Claude catalog not regenerated"
-grep -q "\"version\": \"$bundle_new\"" .antigravity-plugin/marketplace.json || fail "Antigravity catalog not regenerated"
-grep -q "v$bundle_new/skill-craft-$bundle_new.zip" .antigravity-plugin/marketplace.json || fail "Antigravity catalog zip URL not updated"
-grep -q "### skill-craft $bundle_new" CHANGELOG.md || fail "changelog missing the bundle release heading"
+grep -q "^version: $shiploop_new\$" plugins/shiploop/skills/shiploop/SKILL.md || fail "bundled shiploop card not regenerated"
+grep -q "\"version\": \"$ship_bundle_new\"" plugins/shiploop/.claude-plugin/plugin.json || fail "shiploop plugin manifest not regenerated"
+grep -q "\"version\": \"$ship_bundle_new\"" .claude-plugin/marketplace.json || fail "Claude catalog not regenerated"
+grep -q "\"version\": \"$ship_bundle_new\"" .antigravity-plugin/marketplace.json || fail "Antigravity catalog not regenerated"
+grep -q "shiploop-v$ship_bundle_new/shiploop-$ship_bundle_new.zip" .antigravity-plugin/marketplace.json || fail "Antigravity catalog zip URL not updated"
+grep -q "\"version\": \"$gem_new\"" gemini-extension.json || fail "gemini-extension.json not regenerated"
+grep -q "### shiploop $ship_bundle_new" CHANGELOG.md || fail "changelog missing the shiploop plugin release heading"
 grep -q "^- Skills: .*shiploop $shiploop_new" CHANGELOG.md || fail "changelog skills summary missing shiploop"
-grep -q "### shiploop $shiploop_new" CHANGELOG.md || fail "changelog missing the release"
-cmp -s skills/shiploop/SKILL.md plugins/skill-craft/skills/shiploop/SKILL.md || fail "plugin copy not refreshed"
+grep -q "### shiploop $shiploop_new" CHANGELOG.md || fail "changelog missing the skill release"
+cmp -s skills/shiploop/SKILL.md plugins/shiploop/skills/shiploop/SKILL.md || fail "plugin copy not refreshed"
 boundary --base "$base" >/dev/null || fail "feature plus release must pass"
 bash scripts/sync-plugin-views.sh --check >/dev/null 2>&1 || fail "release output must match source"
 release_head="$(git rev-parse HEAD)"
@@ -162,6 +166,15 @@ dry_fails "a released skill at its current version" "not above current"
 cp -R skills/c-plan skills/zz-new
 sed -i.bak -e 's/^name: c-plan$/name: zz-new/' -e 's/^version: .*/version: 0.1.0/' skills/zz-new/SKILL.md
 rm skills/zz-new/SKILL.md.bak
+python3 -B - <<'PY'
+import json
+from pathlib import Path
+p = Path("catalog/plugins.json")
+d = json.loads(p.read_text(encoding="utf-8"))
+sc = next(x for x in d["plugins"] if x["name"] == "skill-craft")
+sc["skills"] = sorted(sc["skills"] + ["zz-new"])
+p.write_text(json.dumps(d, indent=2) + "\n", encoding="utf-8")
+PY
 note zz-new first '---\nversion: 0.1.0\n---\nFirst release.\n'
 git add -A && git commit -qm "feat: zz-new"
 python3 -B scripts/release.py --date 2000-01-01 >/dev/null || fail "a new skill must release at its authored version"
@@ -190,7 +203,7 @@ git reset -q --hard HEAD~1
 
 # 14. A1: a trailer does not exempt a commit whose output differs from its source.
 pre_lag="$(git rev-parse HEAD)"
-bundle_version="$(python3 -c "import json; print(json.load(open('catalog/skill-craft-plugin.json'))['version'])")"
+bundle_version="$(python3 -c "import json; d=json.load(open('catalog/plugins.json')); print(next(p['version'] for p in d['plugins'] if p['name']=='skill-craft'))")"
 sed -i.bak "s/\"version\": \"$bundle_version\"/\"version\": \"0.0.1\"/" plugins/skill-craft/.claude-plugin/plugin.json
 rm plugins/skill-craft/.claude-plugin/plugin.json.bak
 git add -A && git commit -qm "release: fixture lagging output" -m "Skill-Craft-Release: fixture"
@@ -199,11 +212,21 @@ out="$(boundary --base "$pre_lag")" && fail "an out-of-sync release commit must 
 [[ "$out" == *"release commit output does not match its source"* ]] || fail "out-of-sync release not named: $out"
 
 # 15. B7: deleting a skill cuts an output-only release that prunes it from the bundle.
-git rm -rq skills/zz-new && git commit -qm "chore: remove zz-new"
+git rm -rq skills/zz-new
+python3 -B - <<'PY'
+import json
+from pathlib import Path
+p = Path("catalog/plugins.json")
+d = json.loads(p.read_text(encoding="utf-8"))
+sc = next(x for x in d["plugins"] if x["name"] == "skill-craft")
+sc["skills"] = [s for s in sc["skills"] if s != "zz-new"]
+p.write_text(json.dumps(d, indent=2) + "\n", encoding="utf-8")
+PY
+git add -A && git commit -qm "chore: remove zz-new"
 python3 -B scripts/release.py --dry-run | grep -q "output drift" || fail "dry run must report output drift"
 python3 -B scripts/release.py >/dev/null || fail "output-only release failed"
-git log -1 --format='%(trailers:key=Skill-Craft-Release,valueonly)' | grep -Eqx 'skill-craft@[0-9]+\.[0-9]+\.[0-9]+' \
-  || fail "output-only release trailer must name only the bundle plugin"
+git log -1 --format='%(trailers:key=Skill-Craft-Release,valueonly)' | grep -Eqx 'plugin:skill-craft@[0-9]+\.[0-9]+\.[0-9]+, gemini@[0-9]+\.[0-9]+\.[0-9]+' \
+  || fail "output-only release trailer must name skill-craft plugin and gemini"
 [[ ! -e plugins/skill-craft/skills/zz-new ]] || fail "deleted skill survived the release"
 bash scripts/sync-plugin-views.sh --check >/dev/null 2>&1 || fail "output-only release must match source"
 [[ -z "$(git status --porcelain)" ]] || fail "output-only release left changes"

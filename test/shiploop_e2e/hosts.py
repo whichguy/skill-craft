@@ -379,7 +379,7 @@ class Host:
     name = ""
     model = ""
     effort: str | None = None
-    skill = "skill-craft:shiploop"   # how this host names the ShipLoop skill
+    skill = "shiploop:shiploop"   # how this host names the ShipLoop skill
     resumable = False                 # resume a session that ended while the run is active
     keepalive = False                 # install ShipLoop's keepalive hooks before the session
     marketplace = False               # installs from the published marketplace itself
@@ -481,18 +481,18 @@ class GrokHost(Host):
         return argv + (["--reasoning-effort", effort] if effort else [])
 
     def install_marketplace(self, env, source=MARKETPLACE_SOURCE):
-        """Install skill-craft the way a user does: add the marketplace, then install the plugin by name.
+        """Install shiploop the way a user does: add the marketplace, then install the plugin by name.
 
         Returns the installed plugin's version and directory from Grok's own registry.
         """
         added = subprocess.run([self.binary, "plugin", "marketplace", "add", source], env=env,
                                capture_output=True, text=True)
-        installed = subprocess.run([self.binary, "plugin", "install", "skill-craft", "--trust"], env=env,
+        installed = subprocess.run([self.binary, "plugin", "install", "shiploop", "--trust"], env=env,
                                    capture_output=True, text=True)
         registry = Path(env["GROK_CONFIG_DIR"]) / "installed-plugins" / "registry.json"
         repos = json.loads(registry.read_text()).get("repos", {}) if registry.is_file() else {}
-        entries = [(repo, meta) for repo, meta in repos.items() if "skill-craft" in (meta.get("plugins") or {})]
-        version = entries[0][1]["plugins"]["skill-craft"].get("version") if len(entries) == 1 else None
+        entries = [(repo, meta) for repo, meta in repos.items() if "shiploop" in (meta.get("plugins") or {})]
+        version = entries[0][1]["plugins"]["shiploop"].get("version") if len(entries) == 1 else None
         path = Path(entries[0][1]["path"]) if len(entries) == 1 else None
         return {"pass": added.returncode == 0 and installed.returncode == 0 and len(entries) == 1
                 and len(repos) == 1,
@@ -507,11 +507,11 @@ class GrokHost(Host):
         listing = subprocess.run([self.binary, "plugin", "list"], env=env, capture_output=True, text=True).stdout
         loaded = re.findall(r"^\s*\S+: (\S+) \[local: (.+)\]", listing, re.M)
         wanted = str(plugin_dir.resolve())
-        return {"pass": install.returncode == 0 and loaded == [("skill-craft", wanted)],
+        return {"pass": install.returncode == 0 and loaded == [("shiploop", wanted)],
                 "loaded": [f"{name} {path}" for name, path in loaded], "wanted": wanted}
 
     def plugin_cli(self, home):
-        return next((home / ".grok" / "installed-plugins").glob("skill-craft-*/skills/shiploop/scripts/shiploop"), None)
+        return next((home / ".grok" / "installed-plugins").glob("shiploop-*/skills/shiploop/scripts/shiploop"), None)
 
     def cli_version(self, env):
         return probe_version(self.binary, env)
@@ -633,7 +633,7 @@ class CodexHost(Host):
     def install_marketplace(self, env, source=MARKETPLACE_SOURCE):
         added = subprocess.run([self.binary, "plugin", "marketplace", "add", source], env=env,
                                capture_output=True, text=True)
-        installed = subprocess.run([self.binary, "plugin", "add", "skill-craft@whichguy"], env=env,
+        installed = subprocess.run([self.binary, "plugin", "add", "shiploop@whichguy"], env=env,
                                    capture_output=True, text=True)
         listing = subprocess.run([self.binary, "plugin", "list", "--marketplace", "whichguy", "--json"], env=env,
                                  capture_output=True, text=True)
@@ -641,8 +641,8 @@ class CodexHost(Host):
             rows = [row for row in json.loads(listing.stdout).get("installed", []) if row.get("installed")]
         except ValueError:
             rows = []
-        ours = [row for row in rows if row.get("name") == "skill-craft"]
-        root = (Path(env["CODEX_HOME"]) / "plugins" / "cache" / "whichguy" / "skill-craft" / ours[0]["version"]
+        ours = [row for row in rows if row.get("name") == "shiploop"]
+        root = (Path(env["CODEX_HOME"]) / "plugins" / "cache" / "whichguy" / "shiploop" / ours[0]["version"]
                 if len(ours) == 1 and ours[0].get("version") else None)
         return {"pass": added.returncode == 0 and installed.returncode == 0 and len(rows) == 1 and len(ours) == 1
                 and root is not None and root.is_dir(),
@@ -664,7 +664,7 @@ class CodexHost(Host):
                 if brought else f"no hooks/codex.json in {plugin_dir}"}
 
     def plugin_cli(self, home):
-        return next((home / ".codex" / "plugins" / "cache").glob("*/skill-craft/*/skills/shiploop/scripts/shiploop"),
+        return next((home / ".codex" / "plugins" / "cache").glob("*/shiploop/*/skills/shiploop/scripts/shiploop"),
                     None)
 
     def cli_version(self, env):
@@ -814,12 +814,12 @@ class AntigravityHost(Host):
             keepalive_home = env.get("SHIPLOOP_KEEPALIVE_HOME")
             stage_root = (Path(keepalive_home).parents[3] if keepalive_home else Path(plugin_dir).parent) / ".antigravity-e2e"
             self._stage_root = stage_root
-        dest = stage_root / ".agents" / "plugins" / "skill-craft"
+        dest = stage_root / ".agents" / "plugins" / "shiploop"
         shutil.rmtree(dest, ignore_errors=True)
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copytree(plugin_dir, dest)
         ok = (dest / ".antigravity-plugin" / "plugin.json").is_file() and (dest / "skills" / "shiploop" / "SKILL.md").is_file()
-        return {"pass": ok, "loaded": [f"skill-craft {dest}"] if ok else [], "wanted": str(plugin_dir),
+        return {"pass": ok, "loaded": [f"shiploop {dest}"] if ok else [], "wanted": str(plugin_dir),
                 "path": str(dest) if ok else None,
                 "output": "" if ok else f"missing .antigravity-plugin/plugin.json or skills/shiploop/SKILL.md in {dest}"}
 
@@ -829,7 +829,7 @@ class AntigravityHost(Host):
                 "output": "the plugin's native hooks.json" if brought else f"no hooks.json in {plugin_dir}"}
 
     def plugin_cli(self, home):
-        cli = home / ".antigravity-e2e" / ".agents" / "plugins" / "skill-craft" / "skills" / "shiploop" / "scripts" / "shiploop"
+        cli = home / ".antigravity-e2e" / ".agents" / "plugins" / "shiploop" / "skills" / "shiploop" / "scripts" / "shiploop"
         return cli if cli.is_file() else None
 
     def argv(self, *, prompt, prompt_file, cwd, model, effort, permission_mode, max_turns,

@@ -220,13 +220,13 @@ expect_from_refused "I21 leaf plugin view" --claude-only --from "$root/plugins/s
 expect_from_refused "I21 view status" --claude-only --status --from "$root/plugins/skill-craft/skills/skill-interop"
 expect_from_refused "I21 view uninstall" --claude-only --uninstall --from "$root/plugins/skill-craft/skills/skill-interop"
 assert_no_hosts "skill-interop"
-canonical="$tmpdir/canonical/skills/plan-dispatcher"
+canonical="$tmpdir/canonical/skills/skill-interop"
 mkdir -p "$canonical" "$HOME/.claude/skills"
-printf -- '---\nname: plan-dispatcher\n---\n' >"$canonical/SKILL.md"
-ln -s "$canonical" "$HOME/.claude/skills/plan-dispatcher"
+printf -- '---\nname: skill-interop\n---\n' >"$canonical/SKILL.md"
+ln -s "$canonical" "$HOME/.claude/skills/skill-interop"
 expect_from_refused "I21 relink from view" --claude-only --relink \
-  --from "$root/plugins/skill-craft/skills/plan-dispatcher"
-assert_symlink "$HOME/.claude/skills/plan-dispatcher" "$canonical"
+  --from "$root/plugins/skill-craft/skills/skill-interop"
+assert_symlink "$HOME/.claude/skills/skill-interop" "$canonical"
 
 other="$tmpdir/other-checkout"
 mkdir -p "$other/scripts" "$other/plugins/yy/skills/yy" "$other/plugins/yy/.claude-plugin"
@@ -247,15 +247,15 @@ cache_root="$HOME/.claude/plugins/cache/whichguy/skill-craft"
 mkdir -p "$cache_root"
 cp -R "$root/plugins/skill-craft" "$cache_root/1.0.0"
 expect_from_refused "I21 cached view copy relink dry run" --claude-only --relink --dry-run \
-  --from "$cache_root/1.0.0/skills/plan-dispatcher"
-expect_from_refused "I21 cached view copy relink" --claude-only --relink \
-  --from "$cache_root/1.0.0/skills/plan-dispatcher"
-expect_from_refused "I21 cached leaf view copy" --claude-only \
   --from "$cache_root/1.0.0/skills/skill-interop"
+expect_from_refused "I21 cached view copy relink" --claude-only --relink \
+  --from "$cache_root/1.0.0/skills/skill-interop"
+expect_from_refused "I21 cached leaf view copy" --claude-only \
+  --from "$root/plugins/skill-craft/skills/skill-interop"
 # One host's manifest is enough (a Codex cache need not keep the others).
 rm -rf "$cache_root/1.0.0/.claude-plugin"
 expect_from_refused "I21 Codex-only cached copy" --claude-only --relink \
-  --from "$cache_root/1.0.0/skills/plan-dispatcher"
+  --from "$cache_root/1.0.0/skills/skill-interop"
 # The repository may be spelled as a .git URL or an npm-style object.
 spelled="$tmpdir/spelled-copy"
 mkdir -p "$spelled/.codex-plugin" "$spelled/skills/spelled-leaf"
@@ -263,8 +263,7 @@ printf '{"repository":{"type":"git","url":"%s.git/"}}\n' "$repo_const" >"$spelle
 printf -- '---\nname: spelled-leaf\n---\n' >"$spelled/skills/spelled-leaf/SKILL.md"
 expect_from_refused "I21 repository spelling" --claude-only --from "$spelled/skills/spelled-leaf"
 assert_absent "$HOME/.claude/skills/spelled-leaf"
-assert_symlink "$HOME/.claude/skills/plan-dispatcher" "$canonical"
-assert_absent "$HOME/.claude/skills/skill-interop"
+assert_symlink "$HOME/.claude/skills/skill-interop" "$canonical"
 
 # A plugin repository that is not a generated view stays installable (for
 # example a canonical source whose root carries its own .claude-plugin).

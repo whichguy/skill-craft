@@ -30,10 +30,10 @@ the findings, options and arc into a review file following [references/advice.md
 `export.py --check` gates that file.
 
 ```text
-/skill-craft:shiploop-run-review advise RUN_DIR_OR_KEY   after a run: export it, write the review file, check it
-/skill-craft:shiploop-run-review export RUN_DIR          the run's numbers only
-/skill-craft:shiploop-run-review publish                 put the data on the page
-/skill-craft:shiploop-run-review check FILE              validate a review file
+/shiploop-run-review advise RUN_DIR_OR_KEY   after a run: export it, write the review file, check it
+/shiploop-run-review export RUN_DIR          the run's numbers only
+/shiploop-run-review publish                 put the data on the page
+/shiploop-run-review check FILE              validate a review file
 ```
 
 ## Binding

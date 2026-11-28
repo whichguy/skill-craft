@@ -95,11 +95,11 @@ class SkillCallHookTests(keepalive_tests.KeepaliveTestCase):
 
     def test_a_bound_sessions_skill_call_is_recorded_in_its_run(self) -> None:
         self.bind()
-        self.skill("session-1", "skill-craft:improve", "ShipLoop Improve: /w/handoff.md")
+        self.skill("session-1", "shiploop:improve", "ShipLoop Improve: /w/handoff.md")
         found = records(self.run_dir)
         self.assertEqual(len(found), 1)
         record = found[0]
-        self.assertEqual((record["skill"], record["called_as"]), ("improve", "skill-craft:improve"))
+        self.assertEqual((record["skill"], record["called_as"]), ("improve", "shiploop:improve"))
         self.assertEqual(record["args"], "ShipLoop Improve: /w/handoff.md")
         self.assertEqual(record["session"], "session-1")
         self.assertEqual(record["tool_use_id"], "toolu_01SkillFixtureCall")
@@ -109,11 +109,11 @@ class SkillCallHookTests(keepalive_tests.KeepaliveTestCase):
 
     def test_skill_names_are_normalised_and_calls_accumulate_in_order(self) -> None:
         self.bind()
-        for raw in ("improve", "skill-craft:improve", "/improve", "Improve", "improve-agent"):
+        for raw in ("improve", "shiploop:improve", "skill-craft:improve", "/improve", "Improve", "improve-agent"):
             self.skill("session-1", raw, None)
         self.assertEqual([item["skill"] for item in records(self.run_dir)],
-                         ["improve", "improve", "improve", "improve", "improve-agent"])
-        self.assertEqual([item["args"] for item in records(self.run_dir)], [""] * 5)
+                         ["improve", "improve", "improve", "improve", "improve", "improve-agent"])
+        self.assertEqual([item["args"] for item in records(self.run_dir)], [""] * 6)
         stamps = [item["ts"] for item in records(self.run_dir)]
         self.assertEqual(stamps, sorted(stamps))
 
@@ -237,11 +237,11 @@ class SkillHookRegistrationTests(keepalive_tests.KeepaliveTestCase):
     def test_the_generated_package_registers_it_for_claude_and_no_other_host(self) -> None:
         import package_build
 
-        plugin = package_build.plugins() / "skill-craft"
+        plugin = package_build.plugins() / "shiploop"
         claude = json.loads((plugin / "hooks" / "hooks.json").read_text())
         [skill_group] = [group for group in claude["hooks"]["PostToolUse"] if group["matcher"] == "Skill"]
         self.assertEqual([hook["command"] for hook in skill_group["hooks"]],
-                         ["${CLAUDE_PLUGIN_ROOT}/skills/shiploop/scripts/shiploop-skill-call"])
+                         ['${CLAUDE_PLUGIN_ROOT}/skills/shiploop/scripts/shiploop-skill-call'])
         self.assertNotIn("shiploop-skill-call", (plugin / "hooks" / "codex.json").read_text(), "codex.json")
         script = plugin / "skills" / "shiploop" / "scripts" / "shiploop-skill-call"
         self.assertTrue(os.access(script, os.X_OK))
@@ -249,7 +249,7 @@ class SkillHookRegistrationTests(keepalive_tests.KeepaliveTestCase):
     def test_a_plugin_package_binds_and_records_through_its_own_scripts(self) -> None:
         import package_build
 
-        scripts = package_build.plugins() / "skill-craft" / "skills" / "shiploop" / "scripts"
+        scripts = package_build.plugins() / "shiploop" / "skills" / "shiploop" / "scripts"
         env = entry_env()
         observed = subprocess.run([str(scripts / "shiploop-keepalive-observe")],
                                   input=json.dumps(self.payload("claude", "observe")), capture_output=True, text=True,
@@ -257,7 +257,7 @@ class SkillHookRegistrationTests(keepalive_tests.KeepaliveTestCase):
         self.assertEqual((observed.returncode, observed.stdout), (0, ""), observed.stderr)
         self.assertTrue(keepalive.load_binding("claude", "session-1")["skill_hook"])
         recorded = subprocess.run([str(scripts / "shiploop-skill-call")],
-                                  input=json.dumps(skill_payload("session-1", "skill-craft:improve", "x")),
+                                  input=json.dumps(skill_payload("session-1", "shiploop:improve", "x")),
                                   capture_output=True, text=True, env=env, check=False)
         self.assertEqual((recorded.returncode, recorded.stdout), (0, ""), recorded.stderr)
         self.assertEqual([item["skill"] for item in records(self.run_dir)], ["improve"])
@@ -293,10 +293,11 @@ class SkillCallRecordTests(unittest.TestCase):
             self.assertEqual(skill_calls.read_records(run)[-1]["args"], "x\ud83d")
 
     def test_only_this_plugins_improve_is_the_improve_skill(self) -> None:
-        for name in ("improve", "/improve", "Improve", " skill-craft:improve ", "/skill-craft:improve"):
+        for name in ("improve", "/improve", "Improve", " shiploop:improve ", "/shiploop:improve",
+                     " skill-craft:improve ", "/skill-craft:improve"):
             self.assertEqual(skill_calls.skill_name(name), "improve", name)
-        for name in ("evilplugin:improve", "other:skill-craft:improve", "improve-agent", "skill-craft:improve-agent",
-                     "improved", ""):
+        for name in ("evilplugin:improve", "other:shiploop:improve", "other:skill-craft:improve",
+                     "improve-agent", "shiploop:improve-agent", "skill-craft:improve-agent", "improved", ""):
             self.assertNotEqual(skill_calls.skill_name(name), "improve", name)
 
     def test_matching_ignores_quotes_and_takes_the_latest_call_after_the_start(self) -> None:
@@ -459,7 +460,7 @@ class SkillCallGateTests(GateFixture):
 
     def test_plugin_prefix_and_quoting_around_the_path_still_count(self) -> None:
         self.bind()
-        self.call_skill("skill-craft:improve", IMPROVE_ARGS + "'" + str(self.handoff) + "'")
+        self.call_skill("shiploop:improve", IMPROVE_ARGS + "'" + str(self.handoff) + "'")
         self.complete()
 
     def test_the_stage_action_id_alone_names_the_stage(self) -> None:

@@ -56,25 +56,25 @@ ShipLoop is a *skill*: it adds no daemon and launches no model. Your host conver
 
 ## Install and invoke
 
-Every skill-craft skill ships in one plugin, `skill-craft`, from the `whichguy` marketplace. ShipLoop needs the Improve skill, and the
-same plugin carries it.
+ShipLoop and its companion delivery skills (`improve`, `ask-agent`, `in-parallel`, `plan-dispatcher`,
+`review-coverage`, `test-harness`, `improve-agent`) ship together in the `shiploop` plugin from the `whichguy` marketplace.
 
 ```sh
 # Claude Code
 claude plugin marketplace add whichguy/skill-craft
-claude plugin install skill-craft@whichguy
+claude plugin install shiploop@whichguy
 
 # Codex
 codex plugin marketplace add whichguy/skill-craft
-codex plugin add skill-craft@whichguy
+codex plugin add shiploop@whichguy
 ```
 
 Start a new session after installing, then invoke it:
 
 | Host | Invocation | Notes |
 |---|---|---|
-| Claude Code | `/skill-craft:shiploop <request>` | Keepalive hooks install with the plugin |
-| Codex | `$skill-craft:shiploop <request>` | Approve the hooks once when Codex asks |
+| Claude Code | `/shiploop:shiploop <request>` | Keepalive hooks install with the plugin |
+| Codex | `$shiploop:shiploop <request>` | Approve the hooks once when Codex asks |
 | Grok | select the ShipLoop skill | Writes its own keepalive hook file on first use |
 | Cursor | select the ShipLoop skill | Hooks install with the plugin; headless runs need `shiploop-drive` |
 | OpenCode | `install.sh`, then `scripts/shiploop-hook install --host opencode` | Headless runs need `shiploop-drive` |
@@ -87,7 +87,7 @@ beside the marketplace package. Details: [host matrix](references/host-matrix.md
 You give the request to your host; the model runs the commands. In a repository you want changed:
 
 ```text
-/skill-craft:shiploop Add a --version flag to cli.py that prints the package version and exits 0.
+/shiploop:shiploop Add a --version flag to cli.py that prints the package version and exits 0.
 Cover it with a test.
 ```
 
@@ -302,7 +302,7 @@ Each recipe shows the request you give the host and what ShipLoop does with it.
 ### 1. Add a feature to an existing repository
 
 ```text
-/skill-craft:shiploop Add rate limiting to the /upload endpoint: 10 requests per minute per user,
+/shiploop:shiploop Add rate limiting to the /upload endpoint: 10 requests per minute per user,
 429 with a Retry-After header. Add tests and update docs/api.md.
 ```
 
@@ -313,7 +313,7 @@ review.
 ### 2. Start a project in an empty directory
 
 ```text
-/skill-craft:shiploop Build a small URL shortener served by a Node.js HTTP server with no npm
+/shiploop:shiploop Build a small URL shortener served by a Node.js HTTP server with no npm
 dependencies: POST /shorten returns a short code, GET /<code> redirects. Cover it with node:test tests.
 ```
 
@@ -408,7 +408,7 @@ outside your repo. The script detects this before creating anything and exits 3 
 ### 12. Delegate steps to fresh workers
 
 ```text
-/skill-craft:shiploop <request>. Use ask-agent delegation.
+/shiploop:shiploop <request>. Use ask-agent delegation.
 ```
 
 Name the option in your request and the skill passes `--delegation ask-agent` to `workspace start`. The default `inline` route runs every step in the conversation you started. `ask-agent` runs each implementation step and each

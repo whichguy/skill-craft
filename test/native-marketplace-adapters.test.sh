@@ -69,7 +69,7 @@ bash scripts/sync-plugin-views.sh --check || fail "baseline adapter check"
 # nothing; an unknown option is refused rather than silently dropped.
 gen="scripts/skill-frontmatter-to-plugin-json.js"
 generated_digest() {
-  (find plugins .antigravity-plugin .claude-plugin .agents .grok-plugin .cursor-plugin README.md -type f | LC_ALL=C sort | xargs shasum) 2>/dev/null
+  (find plugins .antigravity-plugin .claude-plugin .agents .grok-plugin .cursor-plugin gemini-extension.json README.md -type f | LC_ALL=C sort | xargs shasum) 2>/dev/null
 }
 generated_digest > "$tmp/generated-before-cli"
 expect_failure "unknown option" "unknown argument --bogus" node "$gen" --package --check --bogus
@@ -82,138 +82,190 @@ node "$gen" --package --check >/dev/null || fail "--package --check must still p
 node "$gen" --marketplaces --check >/dev/null || fail "--marketplaces --check must still pass"
 generated_digest | cmp -s - "$tmp/generated-before-cli" || fail "generator command-line refusals changed generated files"
 
-# The bundle carries every actual source skill, and nothing inferred from
-# empty/stale directories; each native catalog lists the bundle plugin, not one per skill.
+# Every plugin in catalog/plugins.json carries its assigned skills cleanly,
+# internalSkills stay excluded from plugins/, and each native catalog lists the
+# configured plugins (never one per skill).
 node - <<NODE || exit 1
 const fs = require("fs");
-const plugin = "$PLUGIN";
-const leaves = fs
+const catalogSpec = JSON.parse(fs.readFileSync("catalog/plugins.json", "utf8"));
+const allLeaves = fs
   .readdirSync("skills", { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && fs.existsSync(\`skills/\${entry.name}/SKILL.md\`))
   .map((entry) => entry.name)
   .sort();
-if (leaves.length === 0) {
+if (allLeaves.length === 0) {
   throw new Error("expected at least one source skill");
 }
 
-const base = \`plugins/\${plugin}\`;
-const claude = JSON.parse(fs.readFileSync(\`\${base}/.claude-plugin/plugin.json\`, "utf8"));
-const codex = JSON.parse(fs.readFileSync(\`\${base}/.codex-plugin/plugin.json\`, "utf8"));
-for (const key of ["name", "version", "description", "author", "repository", "license"]) {
-  if (JSON.stringify(codex[key]) !== JSON.stringify(claude[key])) {
-    throw new Error(\`Codex identity drift: \${key}\`);
+const internalSet = new Set(catalogSpec.internalSkills || []);
+const assignedUnion = [...internalSet];
+
+for (const pSpec of catalogSpec.plugins) {
+  const plugin = pSpec.name;
+  const leaves = [...pSpec.skills].sort();
+  assignedUnion.push(...leaves);
+  const base = \`plugins/\${plugin}\`;
+  const claude = JSON.parse(fs.readFileSync(\`\${base}/.claude-plugin/plugin.json\`, "utf8"));
+  const agy = JSON.parse(fs.readFileSync(\`\${base}/.antigravity-plugin/plugin.json\`, "utf8"));
+  const cursor = JSON.parse(fs.readFileSync(\`\${base}/.cursor-plugin/plugin.json\`, "utf8"));
+  const codex = JSON.parse(fs.readFileSync(\`\${base}/.codex-plugin/plugin.json\`, "utf8"));
+
+  if (claude.icon !== "./assets/icon.png") {
+    throw new Error(\`\${plugin} Claude plugin icon invalid: \${claude.icon}\`);
+  }
+  if (!fs.existsSync(\`\${base}/assets/icon.png\`)) {
+    throw new Error(\`\${plugin} missing assets/icon.png\`);
+  }
+  if (agy.displayName !== pSpec.displayName || agy.logo !== "assets/icon.png" ||
+      !Array.isArray(agy.suggestedPrompts) || agy.suggestedPrompts.length === 0) {
+    throw new Error(\`\${plugin} Antigravity manifest schema invalid\`);
+  }
+  if ("license" in agy || "keywords" in agy) {
+    throw new Error(\`\${plugin} Antigravity manifest must omit license and keywords\`);
+  }
+  if (cursor.name !== plugin || cursor.version !== pSpec.version) {
+    throw new Error(\`\${plugin} Cursor manifest identity drift\`);
+  }
+
+  for (const key of ["name", "version", "description", "author", "repository", "license"]) {
+    if (JSON.stringify(codex[key]) !== JSON.stringify(claude[key])) {
+      throw new Error(\`\${plugin} Codex identity drift: \${key}\`);
+    }
+  }
+  if (codex.skills !== "./skills/") {
+    throw new Error(\`\${plugin} Codex skill path invalid\`);
+  }
+  if ("mcpServers" in codex || "apps" in codex) {
+    throw new Error(\`\${plugin} Codex manifest must not invent components\`);
+  }
+  const declaresHooks = leaves.some((leaf) => fs.existsSync(\`skills/\${leaf}/host-hooks.json\`));
+  if (("hooks" in codex) !== declaresHooks || (declaresHooks && codex.hooks !== "./hooks/codex.json")) {
+    throw new Error(\`\${plugin} Codex hooks must match skills/<leaf>/host-hooks.json declarations\`);
+  }
+  const requiredInterface = ["displayName", "shortDescription", "longDescription", "developerName", "category"];
+  for (const key of requiredInterface) {
+    if (typeof codex.interface?.[key] !== "string" || !codex.interface[key].trim()) {
+      throw new Error(\`\${plugin} Codex interface \${key} missing\`);
+    }
+  }
+  if (!Array.isArray(codex.interface?.capabilities) || codex.interface.capabilities.length === 0 ||
+      !Array.isArray(codex.interface?.defaultPrompt) || codex.interface.defaultPrompt.length === 0) {
+    throw new Error(\`\${plugin} Codex interface actions missing\`);
+  }
+  const expectedCodexPrompt = pSpec.featuredSkills.map((leaf) => \`Use $\${plugin}:\${leaf} for this task.\`);
+  if (JSON.stringify(codex.interface.defaultPrompt) !== JSON.stringify(expectedCodexPrompt)) {
+    throw new Error(\`\${plugin} Codex default prompt mismatch\`);
+  }
+  if (!fs.existsSync(\`\${base}/LICENSE\`) || fs.readFileSync(\`\${base}/LICENSE\`, "utf8") !== fs.readFileSync("LICENSE", "utf8")) {
+    throw new Error(\`\${plugin} package root LICENSE missing or drifted\`);
+  }
+  const readme = fs.existsSync(\`\${base}/README.md\`) ? fs.readFileSync(\`\${base}/README.md\`, "utf8") : "";
+  if (!readme.trim() || !readme.includes(\`\\\`$\${plugin}:<skill>\\\`\`) || !readme.includes(\`\\\`/\${plugin}:<skill>\\\`\`)) {
+    throw new Error(\`\${plugin} package README missing or lacks host invocation pattern\`);
+  }
+  for (const leaf of leaves) {
+    if (!readme.includes(\`\\\`/\${plugin}:\${leaf}\\\`\`)) {
+      throw new Error(\`\${plugin} package README missing qualified Claude command for \${leaf}\`);
+    }
+  }
+  const cards = [];
+  const visit = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = \`\${dir}/\${entry.name}\`;
+      if (entry.isDirectory()) visit(full);
+      else if (entry.isFile() && entry.name === "SKILL.md") cards.push(full);
+    }
+  };
+  visit(\`\${base}/skills\`);
+  const expectedCards = leaves.map((leaf) => \`\${base}/skills/\${leaf}/SKILL.md\`).sort();
+  if (JSON.stringify(cards.sort()) !== JSON.stringify(expectedCards)) {
+    throw new Error(\`\${plugin} unexpected skill cards: \${cards.join(", ")}\`);
   }
 }
-if (codex.skills !== "./skills/") {
-  throw new Error("Codex skill path invalid");
+
+if (JSON.stringify([...assignedUnion].sort()) !== JSON.stringify(allLeaves)) {
+  throw new Error("catalog/plugins.json must exhaustively partition all skills");
 }
-if ("mcpServers" in codex || "apps" in codex) {
-  throw new Error("Codex manifest must not invent components");
-}
-// Hooks come only from skills/<leaf>/host-hooks.json, merged into one file.
-const declaresHooks = leaves.some((leaf) => fs.existsSync(\`skills/\${leaf}/host-hooks.json\`));
-if (("hooks" in codex) !== declaresHooks || (declaresHooks && codex.hooks !== "./hooks/codex.json")) {
-  throw new Error("Codex hooks must match the merged skills/<leaf>/host-hooks.json declarations");
-}
-const requiredInterface = ["displayName", "shortDescription", "longDescription", "developerName", "category"];
-for (const key of requiredInterface) {
-  if (typeof codex.interface?.[key] !== "string" || !codex.interface[key].trim()) {
-    throw new Error(\`Codex interface \${key} missing\`);
-  }
-}
-if (!Array.isArray(codex.interface?.capabilities) || codex.interface.capabilities.length === 0 ||
-    !Array.isArray(codex.interface?.defaultPrompt) || codex.interface.defaultPrompt.length === 0) {
-  throw new Error("Codex interface actions missing");
-}
-const featured = ["shiploop", "improve", "ask-agent"].filter((leaf) => leaves.includes(leaf));
-const expectedCodexPrompt = (featured.length ? featured : leaves.slice(0, 1))
-  .map((leaf) => \`Use $\${plugin}:\${leaf} for this task.\`);
-if (JSON.stringify(codex.interface.defaultPrompt) !== JSON.stringify(expectedCodexPrompt)) {
-  throw new Error("Codex default prompt must use the qualified bundle-namespaced skills");
-}
-if (!fs.existsSync(\`\${base}/LICENSE\`) || fs.readFileSync(\`\${base}/LICENSE\`, "utf8") !== fs.readFileSync("LICENSE", "utf8")) {
-  throw new Error("package root LICENSE missing or drifted");
-}
-if (!fs.existsSync(\`\${base}/README.md\`) || !fs.readFileSync(\`\${base}/README.md\`, "utf8").trim()) {
-  throw new Error("package root README missing");
-}
-const readme = fs.readFileSync(\`\${base}/README.md\`, "utf8");
-if (!readme.includes(\`\\\`$\${plugin}:<skill>\\\`\`) || !readme.includes(\`\\\`/\${plugin}:<skill>\\\`\`)) {
-  throw new Error("package README must document the qualified host invocation pattern");
-}
-for (const leaf of leaves) {
-  if (!readme.includes(\`\\\`/\${plugin}:\${leaf}\\\`\`)) {
-    throw new Error(\`package README must list the qualified Claude command for \${leaf}\`);
-  }
-}
-const cards = [];
-const visit = (dir) => {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = \`\${dir}/\${entry.name}\`;
-    if (entry.isDirectory()) visit(full);
-    else if (entry.isFile() && entry.name === "SKILL.md") cards.push(full);
-  }
-};
-visit(\`\${base}/skills\`);
-const expectedCards = leaves.map((leaf) => \`\${base}/skills/\${leaf}/SKILL.md\`).sort();
-if (JSON.stringify(cards.sort()) !== JSON.stringify(expectedCards)) {
-  throw new Error(\`unexpected public skill cards in the bundle: \${cards.join(", ")}\`);
+
+const geminiExt = JSON.parse(fs.readFileSync("gemini-extension.json", "utf8"));
+if (JSON.stringify(geminiExt) !== JSON.stringify(catalogSpec.geminiExtension)) {
+  throw new Error("root gemini-extension.json does not match catalog/plugins.json geminiExtension");
 }
 NODE
 
-# Claude and Codex catalogs use the "whichguy" marketplace name, list the one
-# local bundle plugin, and carry each catalog/external-plugins.json entry
-# verbatim.
+# Claude, Codex, Antigravity, Cursor, and Grok catalogs use the "whichguy"
+# marketplace name, list all catalog plugins, and carry each external entry verbatim.
 node - <<NODE || exit 1
 const fs = require("fs");
 const { isDeepStrictEqual } = require("util");
-const plugin = "$PLUGIN";
 const marketplace = "$MARKETPLACE";
+const catalogSpec = JSON.parse(fs.readFileSync("catalog/plugins.json", "utf8"));
+const localSpecs = new Map(catalogSpec.plugins.map((p) => [p.name, p]));
 const external = JSON.parse(fs.readFileSync("catalog/external-plugins.json", "utf8")).plugins;
 const externalNames = new Set(external.map((p) => p.name));
 const claude = JSON.parse(fs.readFileSync(".claude-plugin/marketplace.json", "utf8"));
 const codex = JSON.parse(fs.readFileSync(".agents/plugins/marketplace.json", "utf8"));
 const antigravity = JSON.parse(fs.readFileSync(".antigravity-plugin/marketplace.json", "utf8"));
+const cursor = JSON.parse(fs.readFileSync(".cursor-plugin/marketplace.json", "utf8"));
+const grok = JSON.parse(fs.readFileSync(".grok-plugin/marketplace.json", "utf8"));
 const localSource = {
-  Claude: () => \`./plugins/\${plugin}\`,
-  Codex: () => ({ source: "local", path: \`./plugins/\${plugin}\` }),
+  Claude: (plugin) => \`./plugins/\${plugin}\`,
+  Codex: (plugin) => ({ source: "local", path: \`./plugins/\${plugin}\` }),
 };
-if (antigravity.name !== marketplace || !Array.isArray(antigravity.plugins) || antigravity.plugins.length !== 1) {
-  throw new Error(\`Antigravity catalog must use \${marketplace} with exactly one plugin entry\`);
+
+if (antigravity.name !== marketplace || !Array.isArray(antigravity.plugins) ||
+    antigravity.plugins.length !== catalogSpec.plugins.length) {
+  throw new Error(\`Antigravity catalog must use \${marketplace} with \${catalogSpec.plugins.length} plugin entries\`);
 }
-const agEntry = antigravity.plugins[0];
-const claudeLocal = claude.plugins.find((p) => p.name === plugin);
-const zipSha = require("child_process").execFileSync(
-  process.env.PYTHON || "python3",
-  ["-B", "scripts/antigravity-zip.py", "--source", \`plugins/\${plugin}\`, "--sha256"],
-  { encoding: "utf8" }
-).trim();
-const expectedAgUrl = \`https://github.com/whichguy/skill-craft/releases/download/v\${claudeLocal.version}/\${plugin}-\${claudeLocal.version}.zip\`;
-if (
-  agEntry.name !== plugin ||
-  agEntry.version !== claudeLocal.version ||
-  agEntry.source?.type !== "archive" ||
-  agEntry.source?.url !== expectedAgUrl ||
-  agEntry.source?.sha256 !== zipSha
-) {
-  throw new Error("Antigravity catalog entry invalid or zip sha256 mismatch");
+for (const pSpec of catalogSpec.plugins) {
+  const agEntry = antigravity.plugins.find((p) => p.name === pSpec.name);
+  const zipSha = require("child_process").execFileSync(
+    process.env.PYTHON || "python3",
+    ["-B", "scripts/antigravity-zip.py", "--source", \`plugins/\${pSpec.name}\`, "--sha256"],
+    { encoding: "utf8" }
+  ).trim();
+  const expectedAgUrl = \`https://github.com/whichguy/skill-craft/releases/download/\${pSpec.name}-v\${pSpec.version}/\${pSpec.name}-\${pSpec.version}.zip\`;
+  if (
+    !agEntry ||
+    agEntry.version !== pSpec.version ||
+    agEntry.source?.type !== "archive" ||
+    agEntry.source?.url !== expectedAgUrl ||
+    agEntry.source?.sha256 !== zipSha
+  ) {
+    throw new Error(\`Antigravity catalog entry invalid or zip sha256 mismatch for \${pSpec.name}\`);
+  }
 }
+
 for (const [host, catalog] of [["Claude", claude], ["Codex", codex]]) {
   if (catalog.name !== marketplace) {
     throw new Error(\`\${host} catalog must use the \${marketplace} marketplace name\`);
   }
   const local = catalog.plugins.filter((p) => !externalNames.has(p.name));
-  if (local.length !== 1 || local[0].name !== plugin) {
-    throw new Error(\`\${host} local entries must be exactly the one bundle plugin\`);
+  const expectedNames = [...localSpecs.keys()].sort();
+  if (JSON.stringify(local.map((p) => p.name).sort()) !== JSON.stringify(expectedNames)) {
+    throw new Error(\`\${host} local entries mismatch: got \${local.map((p) => p.name)}\`);
   }
-  if (!isDeepStrictEqual(local[0].source, localSource[host]())) {
-    throw new Error(\`\${host} local source invalid for \${plugin}\`);
+  for (const entry of local) {
+    if (!isDeepStrictEqual(entry.source, localSource[host](entry.name))) {
+      throw new Error(\`\${host} local source invalid for \${entry.name}\`);
+    }
+    if (host === "Claude" && ("interface" in entry || "policy" in entry)) {
+      throw new Error(\`Claude marketplace entry \${entry.name} must omit Codex interface/policy keys\`);
+    }
   }
   for (const want of external) {
     const got = catalog.plugins.filter((p) => p.name === want.name);
-    if (got.length !== 1 || !isDeepStrictEqual(got[0].source, want.source)) {
-      throw new Error(\`\${host} catalog must carry external \${want.name} once with its pinned source\`);
+    const wantEntry = host === "Claude" ? (({ policy, ...rest }) => rest)(want) : want;
+    if (got.length !== 1 || !isDeepStrictEqual(got[0], wantEntry)) {
+      throw new Error(\`\${host} catalog must carry external \${want.name} cleanly\`);
     }
+  }
+}
+
+for (const [host, catalog] of [["Cursor", cursor], ["Grok", grok]]) {
+  const names = catalog.plugins.map((p) => p.name).sort();
+  if (JSON.stringify(names) !== JSON.stringify([...localSpecs.keys()].sort())) {
+    throw new Error(\`\${host} catalog local plugins mismatch: \${names}\`);
   }
 }
 NODE
@@ -318,11 +370,11 @@ expect_failure "drifted Codex manifest" "Codex plugin manifest" \
 mv "$codex_manifest.bak-native-test" "$codex_manifest"
 node "$gen" --package --check >/dev/null || fail "restored Codex manifest after drift"
 
-# Adding a real source leaf materializes it inside the one bundle and updates
-# the README inventory, but does not grow the marketplace catalogs (every
-# host still lists exactly the one "skill-craft" plugin entry); prose outside
-# the inventory is preserved, and removing the leaf again cleans it up.
+# Adding a real source leaf without cataloging it fails closed; once assigned in
+# catalog/plugins.json, syncing materializes it in that plugin and updates the
+# README inventory while preserving outside prose and removing cleanly afterward.
 printf '\n<!-- outside-inventory-sentinel -->\n' >> README.md
+cp catalog/plugins.json "$tmp/plugins-before-fixture"
 mkdir -p skills/catalog-fixture
 cat > skills/catalog-fixture/SKILL.md <<'SKILL'
 ---
@@ -333,6 +385,17 @@ license: MIT
 ---
 Fixture only.
 SKILL
+expect_failure "uncataloged source leaf" "is not assigned" \
+  node "$gen" --marketplaces --check
+python3 -B - <<'PY'
+import json
+from pathlib import Path
+p = Path("catalog/plugins.json")
+d = json.loads(p.read_text(encoding="utf-8"))
+sc = next(x for x in d["plugins"] if x["name"] == "skill-craft")
+sc["skills"] = sorted(sc["skills"] + ["catalog-fixture"])
+p.write_text(json.dumps(d, indent=2) + "\n", encoding="utf-8")
+PY
 bash scripts/sync-plugin-views.sh || fail "new source leaf sync"
 node - <<NODE
 const fs = require("fs");
@@ -344,13 +407,13 @@ if (!readme.includes("[catalog-fixture](skills/catalog-fixture/SKILL.md) | 1.2.3
 if (!readme.includes("<!-- outside-inventory-sentinel -->")) throw new Error("outside prose lost");
 for (const [host, path] of [["claude", ".claude-plugin/marketplace.json"], ["codex", ".agents/plugins/marketplace.json"]]) {
   const catalog = JSON.parse(fs.readFileSync(path, "utf8"));
-  const localNames = catalog.plugins.filter((p) => p.name === plugin).map((p) => p.name);
-  if (JSON.stringify(localNames) !== JSON.stringify([plugin])) {
-    throw new Error(\`\${host} catalog must still list only the one bundle plugin after a new leaf, got \${localNames}\`);
+  const localNames = catalog.plugins.filter((p) => p.name === "shiploop" || p.name === "skill-craft").map((p) => p.name).sort();
+  if (JSON.stringify(localNames) !== JSON.stringify(["shiploop", "skill-craft"])) {
+    throw new Error(\`\${host} catalog must list only shiploop and skill-craft after a new leaf, got \${localNames}\`);
   }
 }
 if (!fs.existsSync(\`plugins/\${plugin}/skills/catalog-fixture/SKILL.md\`)) {
-  throw new Error("new leaf missing from the materialized bundle");
+  throw new Error("new leaf missing from the materialized plugin");
 }
 NODE
 
@@ -380,10 +443,11 @@ printf '\n<!-- skill-craft:inventory:start -->\n' >> README.md
 expect_failure "duplicate inventory marker" "exactly one ordered" \
   node scripts/skill-frontmatter-to-plugin-json.js --marketplaces --write
 cp "$tmp/readme-before-drift" README.md
+cp "$tmp/plugins-before-fixture" catalog/plugins.json
 rm -rf skills/catalog-fixture
 bash scripts/sync-plugin-views.sh || fail "removed source leaf sync"
 grep -q 'catalog-fixture' README.md && fail "removed leaf remains in README inventory"
-[[ ! -e "plugins/$PLUGIN/skills/catalog-fixture" ]] || fail "removed leaf remains in the materialized bundle"
+[[ ! -e "plugins/$PLUGIN/skills/catalog-fixture" ]] || fail "removed leaf remains in the materialized plugin"
 
 # An empty/incomplete checkout must not turn stale catalogs into a green check
 # or overwrite a previously good inventory/catalog with an empty release.

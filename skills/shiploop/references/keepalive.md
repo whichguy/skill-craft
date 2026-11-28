@@ -108,7 +108,7 @@ records the calls and the Improve stage's `complete` checks them.
 
 - **The record.** `scripts/shiploop-skill-call` (the `skill-calls` hook, event `after-skill`, a `PostToolUse` hook matching
   `Skill`) appends one JSON line to the bound run's `skill-calls.jsonl`: `ts` and `at`, `skill` (normalised, so
-  `skill-craft:improve` is `improve`), `called_as`, `args` (cut at 2,000 characters), `session`, `tool_use_id` and, for a
+  `shiploop:improve` and legacy `skill-craft:improve` are both `improve`), `called_as`, `args` (cut at 2,000 characters), `session`, `tool_use_id` and, for a
   subagent, `agent_id`. Only a session the keepalive hooks bound to the run writes it, only a regular file inside that run
   directory, and the hook is silent and never blocks the call. The file is evidence, not state, and is append-only. Every
   line is ASCII JSON (non-ASCII text is `\u` escaped) and a reader splits lines at `\n` only.

@@ -138,7 +138,8 @@ def main(argv: list[str] | None = None) -> int:
     graph_file = work / "graph.json"
     graph_file.write_text(json.dumps(graph(stamp, stamps), indent=2) + "\n")
     model, effort = args.model or host.model, args.effort or host.effort
-    argv_ = host.argv(prompt=host.invoke("skill-craft:plan-dispatcher", prompt(dispatch, graph_file, run_dir)),
+    dispatch_skill = "plan-dispatcher" if host.name in ("grok", "antigravity") else "shiploop:plan-dispatcher"
+    argv_ = host.argv(prompt=host.invoke(dispatch_skill, prompt(dispatch, graph_file, run_dir)),
                       prompt_file=out / "prompt.txt", cwd=work, model=model, effort=effort,
                       permission_mode="auto", max_turns=200, max_budget_usd=5.0,
                       plugin_dir=None if host.marketplace else plugin_dir)

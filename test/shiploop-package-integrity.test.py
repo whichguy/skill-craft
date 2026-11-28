@@ -296,7 +296,7 @@ class PublishedInstallProbeTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.fixture = self.root / "fixture package"
-        shutil.copytree(plugins() / "skill-craft", self.fixture,
+        shutil.copytree(plugins() / "shiploop", self.fixture,
                         ignore=shutil.ignore_patterns("__pycache__"))
         # Keep the built payload, but replace only this fixture's CLI with a bounded stand-in.
         # Production help/workspace behavior belongs to its own suites and the real manual probe.
@@ -326,12 +326,12 @@ if sys.argv[1:3] == ['plugin', 'marketplace']:
         print('installer stderr retained', file=sys.stderr)
         sys.exit(42)
 elif sys.argv[1:3] == ['plugin', 'install']:
-    destination = pathlib.Path(os.environ['CLAUDE_CONFIG_DIR']) / 'plugins/cache/whichguy/skill-craft/fixture'
+    destination = pathlib.Path(os.environ['CLAUDE_CONFIG_DIR']) / 'plugins/cache/whichguy/shiploop/fixture'
     shutil.copytree(fixture, destination)
     if fault.exists() and fault.read_text() == 'tree':
         (destination / 'README.md').write_text('corrupted installed bytes')
 elif sys.argv[1:] == ['plugin', 'list', '--json']:
-    print(json.dumps([{'id': 'skill-craft@whichguy', 'version': 'fixture', 'enabled': True}]))
+    print(json.dumps([{'id': 'shiploop@whichguy', 'version': 'fixture', 'enabled': True}]))
 else:
     sys.exit('unexpected fake Claude command')
 ''')
@@ -341,7 +341,7 @@ if 'rev-parse' in args:
     print('fixture-origin-main')
 elif 'archive' in args:
     with tarfile.open(fileobj=sys.stdout.buffer, mode='w|') as stream:
-        stream.add(fixture, arcname='plugins/skill-craft')
+        stream.add(fixture, arcname='plugins/shiploop')
 elif args[:2] == ['init', '-q']:
     pathlib.Path(args[2]).mkdir()
 elif 'commit' not in args:
@@ -606,8 +606,8 @@ elif args[0] not in ('info', 'image', 'rm'):
             self.assertTrue(Path(run[run.index("--cidfile") + 1]).resolve().is_relative_to(self.scratch.resolve()))
             cleanup = json.loads((self.scratch / "container-cleanup.json").read_text())
             self.assertEqual(cleanup, {"cid": cid, "returncode": 0})
-            self.assertTrue(any("fake container stdout" in p.read_text() for p in self.scratch.glob("*.stdout")))
-            self.assertTrue(any("fake container stderr" in p.read_text() for p in self.scratch.glob("*.stderr")))
+            self.assertTrue(any("fake container stdout" in p.read_text(errors="replace") for p in self.scratch.glob("*.stdout")))
+            self.assertTrue(any("fake container stderr" in p.read_text(errors="replace") for p in self.scratch.glob("*.stderr")))
 
 
     def test_failed_docker_without_owned_cid_never_removes_a_container(self) -> None:

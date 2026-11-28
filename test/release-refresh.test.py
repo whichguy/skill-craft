@@ -34,12 +34,15 @@ class ReleaseRefreshTests(unittest.TestCase):
         self.ps_file.write_text("", encoding="utf-8")
 
         self._write_repo(
-            plugin_version="4.20.0",
-            skills={"shiploop": "2.21.0", "skill-interop": "0.2.6", "improve": "0.7.5"},
+            plugins={
+                "shiploop": ("1.0.0", {"shiploop": "2.21.8", "improve": "0.7.5"}),
+                "skill-craft": ("5.0.0", {"skill-interop": "0.2.6"}),
+            }
         )
-        # Seed every host initially at old release 4.19.0 (missing skill-interop or older shiploop).
+        # Seed pre-split stale skill-craft@whichguy 4.20.11 on every host (no shiploop yet).
         self._seed_host_trees(
-            plugin_version="4.19.0",
+            plugin_name="skill-craft",
+            plugin_version="4.20.11",
             skills={"shiploop": "2.20.0", "improve": "0.7.5"},
         )
         self._write_fake_clis()
@@ -62,7 +65,15 @@ class ReleaseRefreshTests(unittest.TestCase):
         )
 
     def _write_skill_tree(
-        self, base: Path, skills: dict[str, str], *, with_agy_hook: bool = False, clean: bool = True
+        self,
+        base: Path,
+        skills: dict[str, str],
+        *,
+        plugin_name: str = "skill-craft",
+        plugin_version: str = "4.20.11",
+        with_agy_hook: bool = False,
+        with_agy_manifest: bool = False,
+        clean: bool = True,
     ) -> None:
         if clean and base.exists():
             shutil.rmtree(base)
@@ -76,25 +87,61 @@ class ReleaseRefreshTests(unittest.TestCase):
                 f"---\nname: {leaf}\ndescription: {leaf} skill\nversion: {version}\nlicense: MIT\n---\n\n# {leaf}\n",
                 encoding="utf-8",
             )
-        if with_agy_hook:
+        if with_agy_manifest or with_agy_hook:
             (base / ".antigravity-plugin").mkdir(parents=True, exist_ok=True)
             (base / ".antigravity-plugin" / "plugin.json").write_text(
-                json.dumps({"name": "skill-craft", "version": "4.20.0"}),
+                json.dumps({"name": plugin_name, "displayName": plugin_name, "version": plugin_version}),
                 encoding="utf-8",
             )
+        if with_agy_hook:
             (base / "hooks.json").write_text(
                 json.dumps({"shiploop": {"Stop": [{"type": "command", "command": "./skills/shiploop/scripts/stop"}]}}),
                 encoding="utf-8",
             )
 
-    def _write_repo(self, *, plugin_version: str, skills: dict[str, str], sync_exit: int = 0) -> None:
+    def _write_repo(self, *, plugins: dict[str, tuple[str, dict[str, str]]], sync_exit: int = 0) -> None:
         (self.repo / "catalog").mkdir(parents=True, exist_ok=True)
-        (self.repo / "catalog" / "skill-craft-plugin.json").write_text(
-            json.dumps({"name": "skill-craft", "version": plugin_version, "description": "Skill Craft bundle"}) + "\n",
+        catalog_plugins = []
+        all_skills: dict[str, str] = {}
+        for pname, (pver, skills) in plugins.items():
+            all_skills.update(skills)
+            catalog_plugins.append({
+                "name": pname,
+                "displayName": pname,
+                "version": pver,
+                "description": f"{pname} fixture",
+                "icon": f"catalog/assets/{pname}.png",
+                "featuredSkills": [sorted(skills)[0]],
+                "suggestedPrompts": [f"Use {pname}"],
+                "skills": sorted(skills),
+            })
+            self._write_skill_tree(
+                self.repo / "plugins" / pname,
+                skills,
+                plugin_name=pname,
+                plugin_version=pver,
+                with_agy_manifest=True,
+                with_agy_hook=(pname == "shiploop"),
+            )
+        self._write_skill_tree(self.repo, all_skills, clean=False)
+        (self.repo / "catalog" / "plugins.json").write_text(
+            json.dumps({
+                "marketplace": {"name": "whichguy", "displayName": "Skill Craft", "description": "fixture",
+                                "owner": {"name": "whichguy", "url": "https://github.com/whichguy"}},
+                "geminiExtension": {"name": "skill-craft", "version": "5.0.0", "description": "fixture"},
+                "plugins": catalog_plugins,
+                "internalSkills": [],
+            }, indent=2) + "\n",
             encoding="utf-8",
         )
-        self._write_skill_tree(self.repo, skills, clean=False)
-        self._write_skill_tree(self.repo / "plugins" / "skill-craft", skills, with_agy_hook=True)
+        hook_decl = self.repo / "skills" / "shiploop" / "host-hooks.json"
+        hook_decl.write_text(
+            json.dumps({"hooks": [{
+                "id": "stop", "event": "turn-end", "script": "scripts/stop",
+                "timeout": 10, "hosts": ["antigravity", "claude", "codex", "cursor", "grok"],
+            }]}),
+            encoding="utf-8",
+        )
         scripts_dir = self.repo / "scripts"
         scripts_dir.mkdir(parents=True, exist_ok=True)
         sync = scripts_dir / "sync-plugin-views.sh"
@@ -104,9 +151,9 @@ class ReleaseRefreshTests(unittest.TestCase):
         )
         sync.chmod(0o755)
 
-    def _seed_host_trees(self, *, plugin_version: str, skills: dict[str, str]) -> None:
+    def _seed_host_trees(self, *, plugin_name: str, plugin_version: str, skills: dict[str, str]) -> None:
         # Claude cache + installed_plugins.json (which Cursor also reads).
-        claude_pkg = self.home / ".claude" / "plugins" / "cache" / "whichguy" / "skill-craft" / plugin_version
+        claude_pkg = self.home / ".claude" / "plugins" / "cache" / "whichguy" / plugin_name / plugin_version
         self._write_skill_tree(claude_pkg, skills)
         claude_inv = self.home / ".claude" / "plugins" / "installed_plugins.json"
         claude_inv.parent.mkdir(parents=True, exist_ok=True)
@@ -114,7 +161,7 @@ class ReleaseRefreshTests(unittest.TestCase):
             json.dumps({
                 "version": 2,
                 "plugins": {
-                    "skill-craft@whichguy": [{
+                    f"{plugin_name}@whichguy": [{
                         "scope": "user",
                         "installPath": str(claude_pkg),
                         "version": plugin_version,
@@ -124,33 +171,39 @@ class ReleaseRefreshTests(unittest.TestCase):
             encoding="utf-8",
         )
         (self.state_dir / "claude.json").write_text(
-            json.dumps({"catalog_refreshed": False, "version": plugin_version, "path": str(claude_pkg)}),
+            json.dumps({
+                "catalog_refreshed": False,
+                "installed": {plugin_name: {"version": plugin_version, "path": str(claude_pkg)}},
+            }),
             encoding="utf-8",
         )
 
         # Codex cache + .tmp/marketplaces clone.
-        codex_cache = self.home / ".codex" / "plugins" / "cache" / "whichguy" / "skill-craft" / plugin_version
-        codex_mp = self.home / ".codex" / ".tmp" / "marketplaces" / "whichguy" / "plugins" / "skill-craft"
+        codex_cache = self.home / ".codex" / "plugins" / "cache" / "whichguy" / plugin_name / plugin_version
+        codex_mp = self.home / ".codex" / ".tmp" / "marketplaces" / "whichguy" / "plugins" / plugin_name
         self._write_skill_tree(codex_cache, skills)
         self._write_skill_tree(codex_mp, skills)
         (self.state_dir / "codex.json").write_text(
-            json.dumps({"version": plugin_version, "mp_path": str(codex_mp)}),
+            json.dumps({"installed": {plugin_name: {"version": plugin_version, "mp_path": str(codex_mp)}}}),
             encoding="utf-8",
         )
 
         # Antigravity global plugins directory.
-        agy_pkg = self.home / ".gemini" / "config" / "plugins" / "skill-craft"
-        self._write_skill_tree(agy_pkg, skills, with_agy_hook=True)
+        agy_pkg = self.home / ".gemini" / "config" / "plugins" / plugin_name
+        self._write_skill_tree(agy_pkg, skills, plugin_name=plugin_name, plugin_version=plugin_version, with_agy_hook=True)
         (self.state_dir / "agy.json").write_text(
-            json.dumps({"version": plugin_version, "path": str(agy_pkg), "skills": sorted(skills)}),
+            json.dumps({"installed": {plugin_name: {"version": plugin_version, "path": str(agy_pkg), "skills": sorted(skills)}}}),
             encoding="utf-8",
         )
 
         # Grok installed-plugins directory.
-        grok_pkg = self.home / ".grok" / "installed-plugins" / "skill-craft-b923f37c"
+        grok_pkg = self.home / ".grok" / "installed-plugins" / f"{plugin_name}-b923f37c"
         self._write_skill_tree(grok_pkg, skills)
         (self.state_dir / "grok.json").write_text(
-            json.dumps({"catalog_refreshed": False, "version": plugin_version, "path": str(grok_pkg)}),
+            json.dumps({
+                "catalog_refreshed": False,
+                "installed": {plugin_name: {"version": plugin_version, "path": str(grok_pkg)}},
+            }),
             encoding="utf-8",
         )
 
@@ -172,12 +225,11 @@ class ReleaseRefreshTests(unittest.TestCase):
                 with Path(os.environ["FAKE_COMMAND_LOG"]).open("a", encoding="utf-8") as log:
                     log.write(json.dumps({"host": host, "args": args}) + "\\n")
 
-                bundle = json.loads((repo / "catalog" / "skill-craft-plugin.json").read_text(encoding="utf-8"))
-                target_ver = bundle["version"]
-                src_pkg = repo / "plugins" / "skill-craft"
-                leaves = sorted(p.parent.name for p in (src_pkg / "skills").glob("*/SKILL.md"))
+                bundle = json.loads((repo / "catalog" / "plugins.json").read_text(encoding="utf-8"))
+                targets = {p["name"]: p["version"] for p in bundle["plugins"]}
 
-                def copy_pkg(dest: Path) -> None:
+                def copy_pkg(pname: str, dest: Path) -> None:
+                    src_pkg = repo / "plugins" / pname
                     if dest.exists():
                         shutil.rmtree(dest)
                     shutil.copytree(src_pkg, dest)
@@ -187,78 +239,112 @@ class ReleaseRefreshTests(unittest.TestCase):
                     if args == ["plugin", "marketplace", "update", "whichguy"]:
                         st["catalog_refreshed"] = True
                         (state_dir / "claude.json").write_text(json.dumps(st), encoding="utf-8")
-                    elif args == ["plugin", "update", "skill-craft@whichguy", "--scope", "user"]:
-                        # Mirrors real Claude Code: plugin update only advances if marketplace update ran first!
+                    elif len(args) == 5 and args[:2] == ["plugin", "update"] and args[3:] == ["--scope", "user"]:
+                        pname = args[2].split("@", 1)[0]
+                        if pname not in st["installed"]:
+                            sys.exit(f"claude update called for uninstalled {pname}")
                         if st.get("catalog_refreshed"):
-                            dest = home / ".claude" / "plugins" / "cache" / "whichguy" / "skill-craft" / target_ver
-                            copy_pkg(dest)
-                            st["version"] = target_ver
-                            st["path"] = str(dest)
+                            ver = targets[pname]
+                            dest = home / ".claude" / "plugins" / "cache" / "whichguy" / pname / ver
+                            copy_pkg(pname, dest)
+                            st["installed"][pname] = {"version": ver, "path": str(dest)}
                             (state_dir / "claude.json").write_text(json.dumps(st), encoding="utf-8")
-                            inv = home / ".claude" / "plugins" / "installed_plugins.json"
-                            inv.write_text(json.dumps({
-                                "version": 2,
-                                "plugins": {"skill-craft@whichguy": [{
-                                    "scope": "user", "installPath": str(dest), "version": target_ver,
-                                }]},
-                            }), encoding="utf-8")
+                    elif len(args) == 5 and args[:2] == ["plugin", "install"] and args[3:] == ["--scope", "user"]:
+                        pname = args[2].split("@", 1)[0]
+                        if st.get("catalog_refreshed"):
+                            ver = targets[pname]
+                            dest = home / ".claude" / "plugins" / "cache" / "whichguy" / pname / ver
+                            copy_pkg(pname, dest)
+                            st["installed"][pname] = {"version": ver, "path": str(dest)}
+                            (state_dir / "claude.json").write_text(json.dumps(st), encoding="utf-8")
                     elif args == ["plugin", "list", "--json"]:
-                        print(json.dumps([{
-                            "id": "skill-craft@whichguy",
-                            "version": st["version"],
-                            "scope": "user",
-                            "enabled": True,
-                            "installPath": st["path"],
-                        }]))
+                        rows = []
+                        for pname, info in st["installed"].items():
+                            rows.append({
+                                "id": f"{pname}@whichguy",
+                                "version": info["version"],
+                                "scope": "user",
+                                "enabled": True,
+                                "installPath": info["path"],
+                            })
+                        print(json.dumps(rows))
                     else:
                         sys.exit(f"unexpected claude args: {args}")
+                    inv = home / ".claude" / "plugins" / "installed_plugins.json"
+                    inv.write_text(json.dumps({
+                        "version": 2,
+                        "plugins": {
+                            f"{pname}@whichguy": [{
+                                "scope": "user", "installPath": info["path"], "version": info["version"],
+                            }]
+                            for pname, info in st["installed"].items()
+                        },
+                    }), encoding="utf-8")
 
                 elif host == "codex":
                     st = json.loads((state_dir / "codex.json").read_text(encoding="utf-8"))
                     if args == ["plugin", "marketplace", "upgrade", "whichguy"]:
-                        cache_parent = home / ".codex" / "plugins" / "cache" / "whichguy" / "skill-craft"
+                        for pname in list(st["installed"]):
+                            ver = targets[pname]
+                            cache_parent = home / ".codex" / "plugins" / "cache" / "whichguy" / pname
+                            if cache_parent.exists():
+                                shutil.rmtree(cache_parent)
+                            copy_pkg(pname, cache_parent / ver)
+                            mp = Path(st["installed"][pname]["mp_path"])
+                            copy_pkg(pname, mp)
+                            st["installed"][pname]["version"] = ver
+                        (state_dir / "codex.json").write_text(json.dumps(st), encoding="utf-8")
+                    elif len(args) == 3 and args[:2] == ["plugin", "add"]:
+                        pname = args[2].split("@", 1)[0]
+                        ver = targets[pname]
+                        cache_parent = home / ".codex" / "plugins" / "cache" / "whichguy" / pname
                         if cache_parent.exists():
                             shutil.rmtree(cache_parent)
-                        copy_pkg(cache_parent / target_ver)
-                        mp = Path(st["mp_path"])
-                        copy_pkg(mp)
-                        st["version"] = target_ver
+                        copy_pkg(pname, cache_parent / ver)
+                        mp = home / ".codex" / ".tmp" / "marketplaces" / "whichguy" / "plugins" / pname
+                        copy_pkg(pname, mp)
+                        st["installed"][pname] = {"version": ver, "mp_path": str(mp)}
                         (state_dir / "codex.json").write_text(json.dumps(st), encoding="utf-8")
                     elif args == ["plugin", "list", "--marketplace", "whichguy", "--json"]:
-                        print(json.dumps({
-                            "installed": [{
-                                "pluginId": "skill-craft@whichguy",
-                                "name": "skill-craft",
+                        installed = []
+                        for pname, info in st["installed"].items():
+                            installed.append({
+                                "pluginId": f"{pname}@whichguy",
+                                "name": pname,
                                 "marketplaceName": "whichguy",
-                                "version": st["version"],
+                                "version": info["version"],
                                 "installed": True,
                                 "enabled": True,
-                                "source": {"source": "local", "path": st["mp_path"]},
-                            }],
-                            "available": [],
-                        }))
+                                "source": {"source": "local", "path": info["mp_path"]},
+                            })
+                        print(json.dumps({"installed": installed, "available": []}))
                     else:
                         sys.exit(f"unexpected codex args: {args}")
 
                 elif host == "agy":
                     st = json.loads((state_dir / "agy.json").read_text(encoding="utf-8"))
                     if len(args) == 3 and args[:2] == ["plugin", "install"]:
-                        dest = Path(st["path"])
-                        copy_pkg(dest)
-                        st["version"] = target_ver
-                        st["skills"] = leaves
+                        pname = Path(args[2]).name
+                        dest = home / ".gemini" / "config" / "plugins" / pname
+                        copy_pkg(pname, dest)
+                        leaves = sorted(p.parent.name for p in (dest / "skills").glob("*/SKILL.md"))
+                        st["installed"][pname] = {"version": targets[pname], "path": str(dest), "skills": leaves}
                         (state_dir / "agy.json").write_text(json.dumps(st), encoding="utf-8")
                     elif args == ["plugin", "list", "--json"]:
-                        print(json.dumps([{
-                            "name": "skill-craft",
-                            "enabled": True,
-                            "version": st["version"],
-                            "source": "antigravity",
-                            "path": st["path"],
-                            "skills": st["skills"],
-                            "agents": ["shiploop"],
-                            "hooks": ["shiploop"],
-                        }]))
+                        rows = []
+                        for pname, info in st["installed"].items():
+                            dest = Path(info["path"])
+                            rows.append({
+                                "name": pname,
+                                "enabled": True,
+                                "version": info["version"],
+                                "source": "antigravity",
+                                "path": str(dest),
+                                "skills": info["skills"],
+                                "agents": [],
+                                "hooks": ["shiploop"] if (dest / "hooks.json").is_file() else [],
+                            })
+                        print(json.dumps(rows))
                     else:
                         sys.exit(f"unexpected agy args: {args}")
 
@@ -267,21 +353,32 @@ class ReleaseRefreshTests(unittest.TestCase):
                     if args == ["plugin", "marketplace", "update", "whichguy"]:
                         st["catalog_refreshed"] = True
                         (state_dir / "grok.json").write_text(json.dumps(st), encoding="utf-8")
-                    elif args == ["plugin", "update", "skill-craft"]:
+                    elif len(args) == 3 and args[:2] == ["plugin", "update"]:
+                        pname = args[2]
+                        if st.get("catalog_refreshed") and pname in st["installed"]:
+                            dest = Path(st["installed"][pname]["path"])
+                            copy_pkg(pname, dest)
+                            st["installed"][pname]["version"] = targets[pname]
+                            (state_dir / "grok.json").write_text(json.dumps(st), encoding="utf-8")
+                    elif len(args) == 4 and args[:2] == ["plugin", "install"] and args[3] == "--trust":
+                        pname = args[2]
                         if st.get("catalog_refreshed"):
-                            dest = Path(st["path"])
-                            copy_pkg(dest)
-                            st["version"] = target_ver
+                            dest = home / ".grok" / "installed-plugins" / f"{pname}-b923f37c"
+                            copy_pkg(pname, dest)
+                            st["installed"][pname] = {"version": targets[pname], "path": str(dest)}
                             (state_dir / "grok.json").write_text(json.dumps(st), encoding="utf-8")
                     elif args == ["plugin", "list", "--json"]:
-                        print(json.dumps([{
-                            "status": "installed",
-                            "name": "skill-craft",
-                            "repo_key": "skill-craft-b923f37c",
-                            "version": st["version"],
-                            "path": st["path"],
-                            "marketplace": "whichguy",
-                        }]))
+                        rows = []
+                        for pname, info in st["installed"].items():
+                            rows.append({
+                                "status": "installed",
+                                "name": pname,
+                                "repo_key": f"{pname}-b923f37c",
+                                "version": info["version"],
+                                "path": info["path"],
+                                "marketplace": "whichguy",
+                            })
+                        print(json.dumps(rows))
                     else:
                         sys.exit(f"unexpected grok args: {args}")
             """),
@@ -325,15 +422,29 @@ class ReleaseRefreshTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         report = json.loads(result.stdout)
         self.assertEqual(report["status"], "refreshed")
-        self.assertEqual(report["expected"]["plugin_version"], "4.20.0")
-        self.assertEqual(report["expected"]["shiploop_version"], "2.21.0")
-        self.assertEqual(report["expected"]["skills"], ["improve", "shiploop", "skill-interop"])
+        exp_plugins = {p["plugin"]: p for p in report["expected"]["plugins"]}
+        self.assertEqual(exp_plugins["skill-craft"]["plugin_version"], "5.0.0")
+        self.assertEqual(exp_plugins["skill-craft"]["skills"], ["skill-interop"])
+        self.assertEqual(exp_plugins["shiploop"]["plugin_version"], "1.0.0")
+        self.assertEqual(exp_plugins["shiploop"]["shiploop_version"], "2.21.8")
+        self.assertEqual(exp_plugins["shiploop"]["skills"], ["improve", "shiploop"])
+
+        # Assert skill-craft upgrades BEFORE shiploop installs on Claude/Antigravity/Grok.
+        cmds = self.logged_commands()
+        claude_cmds = [c["args"] for c in cmds if c["host"] == "claude"]
+        self.assertLess(
+            claude_cmds.index(["plugin", "update", "skill-craft@whichguy", "--scope", "user"]),
+            claude_cmds.index(["plugin", "install", "shiploop@whichguy", "--scope", "user"]),
+        )
+
         for host in ("claude", "codex", "antigravity", "grok", "cursor"):
             info = report["hosts"][host]
             self.assertEqual(info["status"], "ok", info)
-            self.assertEqual(info["version"], "4.20.0")
-            self.assertEqual(info["shiploop_version"], "2.21.0")
-            self.assertEqual(info["skill_count"], 3)
+            self.assertEqual(info["plugins"]["skill-craft"]["version"], "5.0.0")
+            self.assertEqual(info["plugins"]["skill-craft"]["skill_count"], 1)
+            self.assertEqual(info["plugins"]["shiploop"]["version"], "1.0.0")
+            self.assertEqual(info["plugins"]["shiploop"]["shiploop_version"], "2.21.8")
+            self.assertEqual(info["plugins"]["shiploop"]["skill_count"], 2)
 
         # Follow-up --check-only now passes cleanly.
         checked = self.invoke("--check-only")
@@ -342,22 +453,22 @@ class ReleaseRefreshTests(unittest.TestCase):
 
     def test_check_only_catches_inner_shiploop_version_drift_even_when_bundle_version_matches(self) -> None:
         self.assertEqual(self.invoke().returncode, 0)
-        agy_shiploop = self.home / ".gemini" / "config" / "plugins" / "skill-craft" / "skills" / "shiploop" / "SKILL.md"
-        agy_shiploop.write_text(agy_shiploop.read_text(encoding="utf-8").replace("2.21.0", "2.20.0"), encoding="utf-8")
+        agy_shiploop = self.home / ".gemini" / "config" / "plugins" / "shiploop" / "skills" / "shiploop" / "SKILL.md"
+        agy_shiploop.write_text(agy_shiploop.read_text(encoding="utf-8").replace("2.21.8", "2.20.0"), encoding="utf-8")
         checked = self.invoke("--check-only", "--host", "antigravity")
         self.assertEqual(checked.returncode, 1)
         report = json.loads(checked.stderr)
         self.assertEqual(report["hosts"]["antigravity"]["status"], "failed")
         self.assertEqual(
-            report["hosts"]["antigravity"]["tree"]["version_mismatches"],
-            {"shiploop": {"expected": "2.21.0", "installed": "2.20.0"}},
+            report["hosts"]["antigravity"]["plugins"]["shiploop"]["tree"]["version_mismatches"],
+            {"shiploop": {"expected": "2.21.8", "installed": "2.20.0"}},
         )
 
     def test_check_only_catches_byte_drift_in_helper_files_when_versions_match(self) -> None:
         self.assertEqual(self.invoke().returncode, 0)
         # Matching SKILL.md version, but differing helper file content in Claude's installed cache.
         claude_helper = (
-            self.home / ".claude" / "plugins" / "cache" / "whichguy" / "skill-craft" / "4.20.0"
+            self.home / ".claude" / "plugins" / "cache" / "whichguy" / "shiploop" / "1.0.0"
             / "skills" / "shiploop" / "scripts" / "extra.py"
         )
         claude_helper.parent.mkdir(parents=True, exist_ok=True)
@@ -367,23 +478,23 @@ class ReleaseRefreshTests(unittest.TestCase):
         report = json.loads(checked.stderr)
         self.assertEqual(report["hosts"]["claude"]["status"], "failed")
         self.assertEqual(
-            report["hosts"]["claude"]["tree"]["byte_mismatches"],
+            report["hosts"]["claude"]["plugins"]["shiploop"]["tree"]["byte_mismatches"],
             {"extra": ["shiploop/scripts/extra.py"]},
         )
 
     def test_live_run_guard_protects_real_profiles_and_ignores_throwaway_e2e_homes(self) -> None:
         # Throwaway E2E home does NOT block refreshing the user's real Codex profile.
         self.ps_file.write_text(
-            "41001 python3 /tmp/e2e-run/home/.codex/plugins/cache/whichguy/skill-craft/4.19.0/skills/shiploop/scripts/shiploop next\n",
+            "41001 python3 /tmp/e2e-run/home/.codex/plugins/cache/whichguy/shiploop/1.0.0/skills/shiploop/scripts/shiploop next\n",
             encoding="utf-8",
         )
         ok_res = self.invoke("--host", "codex")
         self.assertEqual(ok_res.returncode, 0, ok_res.stderr)
 
         # Real profile live processes block Codex, Antigravity, and Grok unless --allow-live is set.
-        codex_live = self.home / ".codex" / "plugins" / "cache" / "whichguy" / "skill-craft" / "4.20.0" / "skills/shiploop/scripts/shiploop"
-        agy_live = self.home / ".gemini" / "config" / "plugins" / "skill-craft" / "skills/shiploop/scripts/shiploop"
-        grok_live = self.home / ".grok" / "installed-plugins" / "skill-craft-b923f37c" / "skills/shiploop/scripts/shiploop"
+        codex_live = self.home / ".codex" / "plugins" / "cache" / "whichguy" / "shiploop" / "1.0.0" / "skills/shiploop/scripts/shiploop"
+        agy_live = self.home / ".gemini" / "config" / "plugins" / "shiploop" / "skills/shiploop/scripts/shiploop"
+        grok_live = self.home / ".grok" / "installed-plugins" / "shiploop-b923f37c" / "skills/shiploop/scripts/shiploop"
         self.ps_file.write_text(
             f"42001 python3 {codex_live} view --serve\n"
             f"42002 python3 {agy_live} next\n"
@@ -416,7 +527,7 @@ class ReleaseRefreshTests(unittest.TestCase):
 
     def test_cursor_local_shadow_is_rejected(self) -> None:
         self.assertEqual(self.invoke("--host", "claude").returncode, 0)
-        shadow = self.home / ".cursor" / "plugins" / "local" / "skill-craft"
+        shadow = self.home / ".cursor" / "plugins" / "local" / "shiploop"
         shadow.mkdir(parents=True)
         blocked = self.invoke("--check-only", "--host", "cursor")
         self.assertEqual(blocked.returncode, 1)

@@ -735,7 +735,7 @@ class ClearTriggerTests(unittest.TestCase):
         inside = {"stage": "improve", "inside": True}
         _stream(self.events, [self.IMPROVE_HEAD])
         self.assertIsNone(clear.trigger(self.events, self.reviewing(), inside, self.stage_of))
-        review = {"tool": "Skill", "call": {"skill": "skill-craft:improve"}, "result": None}
+        review = {"tool": "Skill", "call": {"skill": "shiploop:improve"}, "result": None}
         _stream(self.events, [self.IMPROVE_HEAD, review])        # the skill call is in flight
         self.assertIsNone(clear.trigger(self.events, self.reviewing(), inside, self.stage_of))
         _stream(self.events, [self.IMPROVE_HEAD, dict(review, result="Launching skill")])
@@ -1173,7 +1173,7 @@ class ClearThroughMainTests(unittest.TestCase):
         sent = self.sent()
         self.assertEqual(len(sent), 4)
         self.assertEqual(sent[1:], [step_slice.WITHHELD_PROMPT] * 3)
-        self.assertIn("/skill-craft:shiploop", sent[0])
+        self.assertIn("/shiploop:shiploop", sent[0])
         self.assertEqual([s["told"] for s in sessionlog.read(self.out)][1:], [None, None, None])
         invocation = json.loads((self.out / "invocation.json").read_text())
         self.assertEqual((invocation["clear_at"], invocation["resume_prompt"]),

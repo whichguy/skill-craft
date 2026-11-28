@@ -4,9 +4,9 @@
 Only a release commit (made by scripts/release.py, marked with a
 `Skill-Craft-Release:` trailer) may change release output:
 
-  - plugins/**, the host catalogs and the README inventory block
+  - plugins/**, the host catalogs, gemini-extension.json, and the README inventory block
   - the `version:` field of any skills/<leaf>/SKILL.md
-  - the `version` of the skill-craft plugin in catalog/skill-craft-plugin.json
+  - plugin or geminiExtension `version` fields in catalog/plugins.json
   - CHANGELOG.md
 
 A release commit is checked out in a temporary worktree and its output must
@@ -14,13 +14,8 @@ match its own source (`sync-plugin-views.sh --check`).
 
 Ordinary commits change source and add a note under changes/<leaf>/ for every
 skill whose skills/<leaf>/ tree or agents/<leaf>.md card they change. A commit
-may opt itself out with a `No-Change-Note: <reason>` trailer (for example, a
-typo fix nobody needs to receive as an update). Only scripts/release.py may
-delete a note that was pending before the range. Trailers count only in the
-message's final paragraph (keys in any case). When --head is HEAD, the pending
-notes must also pass the release command's own validation.
-
-Commits whose parents predate this guard are skipped.
+may opt itself out with a `No-Change-Note: <reason>` trailer. Only scripts/release.py
+may delete a note that was pending before the range.
 
 Usage:
   check-release-boundary.py --base REV [--head REV]
@@ -41,12 +36,12 @@ GUARD = "scripts/check-release-boundary.py"
 RELEASE_TRAILER = "Skill-Craft-Release"
 NO_NOTE_TRAILER = "No-Change-Note"
 GENERATED_PREFIXES = ("plugins/", ".antigravity-plugin/", ".grok-plugin/", ".cursor-plugin/", ".claude-plugin/", ".agents/plugins/")
-GENERATED_FILES = ("CHANGELOG.md",)
+GENERATED_FILES = ("CHANGELOG.md", "gemini-extension.json")
 INVENTORY = re.compile(r"<!-- skill-craft:inventory:start -->.*?<!-- skill-craft:inventory:end -->", re.S)
-# The top-level `version:` of the front matter only; never a line past its closing ---.
 VERSION = re.compile(r"\A---\n(?:(?!---\n).*\n)*?version:[ \t]*(\S.*?)[ \t]*\n(?:.*\n)*?---\n")
 SKILL_CARD = re.compile(r"^skills/([^/]+)/SKILL\.md$")
-BUNDLE = "catalog/skill-craft-plugin.json"
+CATALOG = "catalog/plugins.json"
+LEGACY_BUNDLE = "catalog/skill-craft-plugin.json"
 LEAF_SOURCE = re.compile(r"^(?:skills/([^/]+)/|agents/([^/]+)\.md$)")
 NOTE = re.compile(r"^changes/([^/]+)/[^/]+\.md$")
 TRAILER_LINE = re.compile(rf"^({RELEASE_TRAILER}|{NO_NOTE_TRAILER})\s*:", re.I | re.M)
@@ -76,7 +71,6 @@ def trailers(rev):
 
 
 def misplaced(rev, tags):
-    """A hint for guard trailers written in the message but not read by git as trailers."""
     keys = sorted({m.group(1) for m in TRAILER_LINE.finditer(git("log", "-1", "--format=%B", rev))
                    if m.group(1).lower() not in tags})
     if not keys:
@@ -99,6 +93,27 @@ def bundle_version(text):
         return "<unreadable>"
 
 
+def catalog_versions(text):
+    """Return dict of plugin/gemini versions from catalog/plugins.json, or None/'<unreadable>'."""
+    if text is None:
+        return None
+    try:
+        data = json.loads(text)
+    except (ValueError, AttributeError):
+        return "<unreadable>"
+    if not isinstance(data, dict):
+        return "<unreadable>"
+    versions = {}
+    for p in data.get("plugins") or []:
+        if not isinstance(p, dict) or not p.get("name"):
+            return "<unreadable>"
+        versions[p["name"]] = p.get("version")
+    gem = data.get("geminiExtension")
+    if isinstance(gem, dict) and "version" in gem:
+        versions["__gemini__"] = gem.get("version")
+    return versions
+
+
 def inventory(text):
     if text is None:
         return None
@@ -116,7 +131,21 @@ def release_output_changes(rev):
             found.append(path)
         elif path == "README.md" and inventory(show(parent, path)) != inventory(show(rev, path)):
             found.append("README.md (inventory block)")
-        elif path == BUNDLE and bundle_version(show(parent, path)) != bundle_version(show(rev, path)):
+        elif path == CATALOG:
+            old_cat = catalog_versions(show(parent, CATALOG))
+            new_cat = catalog_versions(show(rev, CATALOG))
+            if new_cat == "<unreadable>":
+                found.append(f"{path} (version)")
+            elif old_cat is not None:
+                if old_cat != new_cat:
+                    found.append(f"{path} (version)")
+            else:
+                # Transition from legacy catalog/skill-craft-plugin.json -> catalog/plugins.json:
+                # allow only if skill-craft keeps its parent version.
+                legacy_ver = bundle_version(show(parent, LEGACY_BUNDLE))
+                if legacy_ver is not None and isinstance(new_cat, dict) and new_cat.get("skill-craft") != legacy_ver:
+                    found.append(f"{path} (version)")
+        elif path == LEGACY_BUNDLE and bundle_version(show(parent, path)) != bundle_version(show(rev, path)):
             if show(parent, path) is not None and show(rev, path) is not None:
                 found.append(f"{path} (version)")
         elif SKILL_CARD.match(path) and card_version(show(parent, path)) != card_version(show(rev, path)):
@@ -126,13 +155,10 @@ def release_output_changes(rev):
 
 
 def predates_guard(rev):
-    # Transition rule: commits written before this guard existed follow the old
-    # workflow. Delete this once the pre-guard branches have landed.
     return not any(exists(parent, GUARD) for parent in git("log", "-1", "--format=%P", rev).split())
 
 
 def output_matches_source(rev):
-    """Check a release commit out on its own and run its sync check there."""
     temp = Path(tempfile.mkdtemp(prefix="release-boundary-"))
     tree = temp / "tree"
     try:
@@ -148,13 +174,11 @@ def output_matches_source(rev):
 
 
 def note_changes(rev):
-    """(status, path) for every changes/ file a commit adds, modifies or deletes."""
     rows = git("diff", "--name-status", "--no-renames", f"{rev}^", rev, "--", "changes").splitlines()
     return [tuple(row.split("\t", 1)) for row in rows if row]
 
 
 def pending_notes_problem():
-    """Run scripts/release.py's own validation over the pending notes."""
     spec = importlib.util.spec_from_file_location("skill_craft_release", ROOT / "scripts/release.py")
     release = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(release)

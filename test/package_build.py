@@ -39,3 +39,15 @@ def packages_root():
 
 def plugins():
     return packages_root() / "plugins"
+
+
+def plugin_dir(name="skill-craft"):
+    return plugins() / name
+
+
+def skill_dir(leaf):
+    for candidate in sorted(plugins().iterdir()):
+        skill = candidate / "skills" / leaf
+        if (skill / "SKILL.md").is_file():
+            return skill
+    raise FileNotFoundError(f"skill {leaf!r} not found in built plugins under {plugins()}")

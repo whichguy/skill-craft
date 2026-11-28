@@ -22,6 +22,8 @@ sys.dont_write_bytecode = True
 
 FIXED_DATE_TIME = (1980, 1, 1, 0, 0, 0)
 IGNORED_DIRS = frozenset({"__pycache__", ".ruff_cache", ".git"})
+# Non-Antigravity host adapter dirs at plugin root trigger `agy plugin validate --strict` warnings.
+IGNORED_TOP_LEVEL_DIRS = frozenset({".claude-plugin", ".codex-plugin", ".cursor-plugin", "hooks"})
 IGNORED_FILES = frozenset({".DS_Store"})
 
 
@@ -35,12 +37,13 @@ def _collect_files(source: Path) -> list[tuple[str, Path]]:
     collected: list[tuple[str, Path]] = []
 
     def walk(directory: Path) -> None:
+        is_root = directory == source
         for entry in sorted(directory.iterdir(), key=lambda p: p.name.encode("utf-8")):
             if entry.is_symlink():
                 rel = entry.relative_to(source).as_posix()
                 raise ZipBuildError(f"refusing symlink in archive source: {rel}")
             if entry.is_dir():
-                if entry.name in IGNORED_DIRS:
+                if entry.name in IGNORED_DIRS or (is_root and entry.name in IGNORED_TOP_LEVEL_DIRS):
                     continue
                 walk(entry)
             elif entry.is_file():

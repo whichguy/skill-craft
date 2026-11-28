@@ -2537,7 +2537,7 @@ class PromptBuilderTests(unittest.TestCase):
         for need in ("script-run test", "S-clauses", "never zero", "known limits", "scripts/release.py", "ask me first", "last three commits"):
             self.assertIn(need, rules)
         closing = cfg["prompt"]["closing"]
-        for need in ("done, not done or blocked", "engine or our expectation", "status to done in the review file", "/skill-craft:shiploop-run-review publish"):
+        for need in ("done, not done or blocked", "engine or our expectation", "status to done in the review file", "/shiploop-run-review publish"):
             self.assertIn(need, closing)
         for gone in ("Do these in order", "concatPreamble", "synth"):
             self.assertNotIn(gone, json.dumps(cfg))
@@ -3779,8 +3779,8 @@ class ReviewSkillTextTests(unittest.TestCase):
         self.assertTrue(ADVICE_MD.is_file())
 
     def test_skill_md_gives_the_four_invocations_and_the_installed_package_binding(self):
-        for line in ("/skill-craft:shiploop-run-review advise RUN_DIR_OR_KEY", "/skill-craft:shiploop-run-review export RUN_DIR",
-                     "/skill-craft:shiploop-run-review publish", "/skill-craft:shiploop-run-review check FILE"):
+        for line in ("/shiploop-run-review advise RUN_DIR_OR_KEY", "/shiploop-run-review export RUN_DIR",
+                     "/shiploop-run-review publish", "/shiploop-run-review check FILE"):
             self.assertIn(line, self.skill)
         self.assertIn("SKILL_ROOT", self.skill)
         self.assertRegex(self.skill, r'python3 -B "\$SKILL_ROOT/scripts/export\.py" --check')

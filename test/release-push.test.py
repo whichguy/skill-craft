@@ -137,55 +137,91 @@ class ReleasePushTests(unittest.TestCase):
         self.assert_blocked(self.invoke(checks=[]))
         self.assert_blocked(self.invoke(checks=["git status; git push"]))
 
-    def _prepare_release_candidate(self, version="4.20.1", *, bad_sha=False):
-        zip_helper = Path(__file__).resolve().parents[1] / "scripts" / "antigravity-zip.py"
-        pkg = self.repo / "plugins" / "skill-craft"
-        (pkg / ".antigravity-plugin").mkdir(parents=True, exist_ok=True)
-        (pkg / ".antigravity-plugin" / "plugin.json").write_text(
-            json.dumps({"name": "skill-craft", "version": version}) + "\n",
-            encoding="utf-8",
-        )
-        (pkg / "skills" / "shiploop").mkdir(parents=True, exist_ok=True)
-        (pkg / "skills" / "shiploop" / "SKILL.md").write_text(
-            f"---\nname: shiploop\nversion: 2.21.0\n---\n",
-            encoding="utf-8",
-        )
+    def _prepare_release_candidate(
+        self, *, shiploop_ver="1.0.0", sc_ver="5.0.0", gemini_ver="5.0.0", bad_sha=False
+    ):
+        scripts_src = Path(__file__).resolve().parents[1] / "scripts"
         (self.repo / "scripts").mkdir(exist_ok=True)
-        (self.repo / "scripts" / "antigravity-zip.py").write_text(
-            zip_helper.read_text(encoding="utf-8"),
-            encoding="utf-8",
-        )
+        for name in ("antigravity-zip.py", "gemini-archive.py"):
+            (self.repo / "scripts" / name).write_text(
+                (scripts_src / name).read_text(encoding="utf-8"), encoding="utf-8"
+            )
+        (self.repo / "LICENSE").write_text("MIT\n", encoding="utf-8")
+        (self.repo / "README.md").write_text("# Fixture\n", encoding="utf-8")
+
+        specs = [
+            ("shiploop", shiploop_ver, "shiploop", "2.21.8"),
+            ("skill-craft", sc_ver, "c-plan", "1.0.0"),
+        ]
         (self.repo / "catalog").mkdir(exist_ok=True)
-        (self.repo / "catalog" / "skill-craft-plugin.json").write_text(
-            json.dumps({"name": "skill-craft", "version": version}) + "\n",
+        (self.repo / "catalog" / "plugins.json").write_text(
+            json.dumps({
+                "marketplace": {"name": "whichguy", "displayName": "Skill Craft", "description": "fixture",
+                                "owner": {"name": "whichguy", "url": "https://github.com/whichguy"}},
+                "geminiExtension": {"name": "skill-craft", "version": gemini_ver, "description": "fixture"},
+                "plugins": [
+                    {"name": pname, "displayName": pname, "version": pver, "description": "fixture",
+                     "icon": f"catalog/assets/{pname}.png", "featuredSkills": [leaf],
+                     "suggestedPrompts": ["Run"], "skills": [leaf]}
+                    for pname, pver, leaf, _ in specs
+                ],
+                "internalSkills": [],
+            }, indent=2) + "\n",
             encoding="utf-8",
         )
-        sha_out = subprocess.run(
-            [sys.executable, "-B", str(self.repo / "scripts" / "antigravity-zip.py"), "--source", str(pkg), "--sha256"],
-            capture_output=True, text=True, check=True,
-        ).stdout.strip()
+        (self.repo / "gemini-extension.json").write_text(
+            json.dumps({"name": "skill-craft", "version": gemini_ver, "description": "fixture"}) + "\n",
+            encoding="utf-8",
+        )
+
+        mp_plugins = []
+        shas = {}
+        for pname, pver, leaf, lver in specs:
+            pkg = self.repo / "plugins" / pname
+            (pkg / ".antigravity-plugin").mkdir(parents=True, exist_ok=True)
+            (pkg / ".antigravity-plugin" / "plugin.json").write_text(
+                json.dumps({"name": pname, "displayName": pname, "version": pver, "description": "fixture"}) + "\n",
+                encoding="utf-8",
+            )
+            (pkg / "skills" / leaf).mkdir(parents=True, exist_ok=True)
+            (pkg / "skills" / leaf / "SKILL.md").write_text(
+                f"---\nname: {leaf}\nversion: {lver}\n---\n",
+                encoding="utf-8",
+            )
+            sha_out = subprocess.run(
+                [sys.executable, "-B", str(self.repo / "scripts" / "antigravity-zip.py"), "--source", str(pkg), "--sha256"],
+                capture_output=True, text=True, check=True,
+            ).stdout.strip()
+            shas[pname] = sha_out
+            mp_plugins.append({
+                "name": pname,
+                "version": pver,
+                "source": {
+                    "type": "archive",
+                    "url": f"https://github.com/whichguy/skill-craft/releases/download/{pname}-v{pver}/{pname}-{pver}.zip",
+                    "sha256": ("0" * 64) if (bad_sha and pname == "skill-craft") else sha_out,
+                },
+            })
+
         (self.repo / ".antigravity-plugin").mkdir(exist_ok=True)
         (self.repo / ".antigravity-plugin" / "marketplace.json").write_text(
-            json.dumps({
-                "name": "whichguy",
-                "plugins": [{
-                    "name": "skill-craft",
-                    "version": version,
-                    "source": {
-                        "type": "archive",
-                        "url": f"https://github.com/whichguy/skill-craft/releases/download/v{version}/skill-craft-{version}.zip",
-                        "sha256": ("0" * 64) if bad_sha else sha_out,
-                    },
-                }],
-            }) + "\n",
+            json.dumps({"name": "whichguy", "plugins": mp_plugins}) + "\n",
             encoding="utf-8",
         )
+        gem_sha = subprocess.run(
+            [sys.executable, "-B", str(self.repo / "scripts" / "gemini-archive.py"), "--root", str(self.repo), "--sha256"],
+            capture_output=True, text=True, check=True,
+        ).stdout.strip()
+        shas["gemini"] = gem_sha
         self.git(self.repo, "add", "-A")
-        self.git(self.repo, "commit", "-q", "-m", f"release: skill-craft {version}",
-                 "-m", f"Skill-Craft-Release: skill-craft@{version}")
+        self.git(
+            self.repo, "commit", "-q",
+            "-m", f"release: shiploop {shiploop_ver}, skill-craft {sc_ver}",
+            "-m", f"Skill-Craft-Release: plugin:shiploop@{shiploop_ver}, plugin:skill-craft@{sc_ver}, gemini@{gemini_ver}",
+        )
         self.head = self.git(self.repo, "rev-parse", "HEAD")
         self.tree = self.git(self.repo, "rev-parse", "HEAD^{tree}")
-        return sha_out
+        return shas
 
     def _write_fake_gh(self, *, release_exists=False):
         gh_log = self.root / "gh-calls.jsonl"
@@ -212,18 +248,29 @@ raise SystemExit(2)
         return env, gh_log
 
     def test_github_release_creates_and_clobber_updates_asset(self):
-        sha = self._prepare_release_candidate("4.20.1")
+        shas = self._prepare_release_candidate(shiploop_ver="1.0.0", sc_ver="5.0.0", gemini_ver="5.0.0")
         env, gh_log = self._write_fake_gh(release_exists=False)
         res = self.invoke("--github-release", "require", "--github-repo", "whichguy/skill-craft", env=env)
         self.assertEqual(res.returncode, 0, res.stderr)
         receipt = json.loads(res.stdout)
-        self.assertEqual(receipt["github_release"]["action"], "created")
-        self.assertEqual(receipt["github_release"]["tag"], "v4.20.1")
-        self.assertEqual(receipt["github_release"]["asset"], "skill-craft-4.20.1.zip")
-        self.assertEqual(receipt["github_release"]["sha256"], sha)
+        rels = {r["tag"]: r for r in receipt["github_releases"]}
+        self.assertEqual(set(rels), {"shiploop-v1.0.0", "skill-craft-v5.0.0", "gemini-v5.0.0"})
+        self.assertEqual(rels["shiploop-v1.0.0"]["action"], "created")
+        self.assertFalse(rels["shiploop-v1.0.0"]["latest"])
+        self.assertEqual(rels["shiploop-v1.0.0"]["asset"], "shiploop-1.0.0.zip")
+        self.assertEqual(rels["shiploop-v1.0.0"]["sha256"], shas["shiploop"])
+        self.assertFalse(rels["skill-craft-v5.0.0"]["latest"])
+        self.assertEqual(rels["skill-craft-v5.0.0"]["sha256"], shas["skill-craft"])
+        self.assertTrue(rels["gemini-v5.0.0"]["latest"])
+        self.assertEqual(rels["gemini-v5.0.0"]["asset"], "skill-craft-gemini-5.0.0.tar.gz")
+        self.assertEqual(rels["gemini-v5.0.0"]["sha256"], shas["gemini"])
         calls = [json.loads(line) for line in gh_log.read_text(encoding="utf-8").splitlines()]
-        self.assertEqual(calls[0][:3], ["release", "view", "v4.20.1"])
-        self.assertEqual(calls[1][:3], ["release", "create", "v4.20.1"])
+        create_calls = [c for c in calls if c[:2] == ["release", "create"]]
+        self.assertEqual(len(create_calls), 3)
+        ship_call = next(c for c in create_calls if c[2] == "shiploop-v1.0.0")
+        self.assertIn("--latest=false", ship_call)
+        gem_call = next(c for c in create_calls if c[2] == "gemini-v5.0.0")
+        self.assertIn("--latest", gem_call)
 
         # Existing tag/release uses idempotent `gh release upload --clobber`.
         self.git(self.remote, "update-ref", "refs/heads/main", self.base)
@@ -231,13 +278,15 @@ raise SystemExit(2)
         gh_log2.unlink()
         res2 = self.invoke("--github-release", "require", "--github-repo", "whichguy/skill-craft", env=env2)
         self.assertEqual(res2.returncode, 0, res2.stderr)
-        self.assertEqual(json.loads(res2.stdout)["github_release"]["action"], "updated")
+        rels2 = json.loads(res2.stdout)["github_releases"]
+        self.assertTrue(all(r["action"] == "updated" for r in rels2))
         calls2 = [json.loads(line) for line in gh_log2.read_text(encoding="utf-8").splitlines()]
-        self.assertEqual(calls2[1][:3], ["release", "upload", "v4.20.1"])
-        self.assertIn("--clobber", calls2[1])
+        upload_calls = [c for c in calls2 if c[:2] == ["release", "upload"]]
+        self.assertEqual(len(upload_calls), 3)
+        self.assertTrue(all("--clobber" in c for c in upload_calls))
 
     def test_github_release_sha_mismatch_blocks_before_push(self):
-        self._prepare_release_candidate("4.20.1", bad_sha=True)
+        self._prepare_release_candidate(bad_sha=True)
         env, gh_log = self._write_fake_gh(release_exists=False)
         res = self.invoke("--github-release", "require", "--github-repo", "whichguy/skill-craft", env=env)
         self.assert_blocked(res)

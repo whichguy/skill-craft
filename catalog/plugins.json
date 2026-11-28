@@ -1,0 +1,79 @@
+{
+  "marketplace": {
+    "name": "whichguy",
+    "displayName": "Skill Craft",
+    "description": "Portable multi-host agent skills for Antigravity, Claude Code, Codex, Cursor, Gemini CLI, and Grok.",
+    "owner": {
+      "name": "whichguy",
+      "url": "https://github.com/whichguy"
+    }
+  },
+  "geminiExtension": {
+    "name": "skill-craft",
+    "version": "5.0.0",
+    "description": "Skill Craft & ShipLoop: portable multi-host agent skills for SDLC delivery, code improvement, planning, and prompt engineering."
+  },
+  "plugins": [
+    {
+      "name": "shiploop",
+      "displayName": "ShipLoop",
+      "version": "1.0.0",
+      "description": "ShipLoop delivery suite: markdown-authoritative SDLC harness with bundled Improve, Ask-Agent, In-Parallel, Plan Dispatcher, CI Strategy, and Test Harness.",
+      "icon": "catalog/assets/shiploop-icon.png",
+      "featuredSkills": [
+        "shiploop",
+        "improve",
+        "ask-agent"
+      ],
+      "suggestedPrompts": [
+        "Use ShipLoop to plan, build, test, and ship a new feature",
+        "Review and improve my recent changes until clean",
+        "Run independent tasks in parallel across native agents"
+      ],
+      "skills": [
+        "ask-agent",
+        "ci-strategy",
+        "improve",
+        "improve-agent",
+        "in-parallel",
+        "plan-dispatcher",
+        "shiploop",
+        "test-harness"
+      ]
+    },
+    {
+      "name": "skill-craft",
+      "displayName": "Skill Craft",
+      "version": "4.24.1",
+      "description": "Skill Craft: portable multi-host skills for architecture, planning, prompt engineering, evaluation, and skill authoring (Antigravity, Claude Code, Codex, Cursor, Gemini CLI, Grok).",
+      "icon": "catalog/assets/skill-craft-icon.png",
+      "featuredSkills": [
+        "architect",
+        "c-plan",
+        "skill-interop"
+      ],
+      "suggestedPrompts": [
+        "Design the architecture for a new feature or system",
+        "Audit and refine a skill or agent prompt",
+        "Author or review a portable multi-host skill"
+      ],
+      "skills": [
+        "adversarial-review",
+        "architect",
+        "c-plan",
+        "compare-prompts",
+        "plan-test",
+        "prompt-align",
+        "prompt-audit",
+        "prompt-migrate",
+        "prompt-refine",
+        "rubric-eval",
+        "skill-interop"
+      ]
+    }
+  ],
+  "internalSkills": [
+    "shiploop-e2e-audit",
+    "shiploop-run-review"
+  ]
+}

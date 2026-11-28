@@ -57,8 +57,8 @@ with open(os.environ["FAKE_LOG"] + ".sessions", "a") as log:
     log.write(json.dumps({{"pid": os.getpid(), "argv": argv}}) + "\\n")
 plugin = argv[argv.index("--plugin-dir") + 1] if "--plugin-dir" in argv else None
 print(json.dumps({{"type": "system", "subtype": "init", "model": "fake-model", "claude_code_version": "0.0.1-fake",
-                  "slash_commands": ["skill-craft:shiploop"],
-                  "plugins": [{{"name": "skill-craft", "path": plugin}}] if plugin else []}}), flush=True)
+                  "slash_commands": ["shiploop:shiploop"],
+                  "plugins": [{{"name": "shiploop", "path": plugin}}] if plugin else []}}), flush=True)
 print(json.dumps({{"type": "assistant", "message": {{"content": [{{"type": "tool_use", "name": "Bash",
                   "input": {{"command": f"python3 {{plugin}}/skills/shiploop/scripts/shiploop next"}}}}]}}}}), flush=True)
 mode = os.environ.get("FAKE_MODE", "done")
@@ -658,7 +658,7 @@ class HarnessCase(LifecycleCase):
         self.fake = self.tmp / "claude"
         self.fake.write_text(FAKE_CLAUDE)
         self.fake.chmod(self.fake.stat().st_mode | stat.S_IXUSR)
-        self.plugin = self.tmp / "build" / "plugins" / "skill-craft"
+        self.plugin = self.tmp / "build" / "plugins" / "shiploop"
         (self.plugin / ".claude-plugin").mkdir(parents=True)
         (self.plugin / ".claude-plugin" / "plugin.json").write_text("{}")
         cli = self.plugin / "skills" / "shiploop" / "scripts" / "shiploop"

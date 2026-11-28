@@ -10,10 +10,10 @@ import argparse
 import ast
 import json
 import os
+from pathlib import Path
 import re
 import subprocess
 import sys
-from pathlib import Path
 
 
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
@@ -33,11 +33,6 @@ CODEX_INTERFACE_TEXT_FIELDS = (
     "category",
 )
 
-# These are the current, versioned native package contracts. They deliberately
-# name the helpers a loaded SKILL.md tells the host to invoke, rather than
-# treating an arbitrary file under scripts/ as an entrypoint. Keep this small
-# mapping in lockstep with a native package contract/release; unknown packages
-# use the conservative recognized-script fallback below.
 NATIVE_SCRIPT_ENTRYPOINTS: dict[str, dict[str, str]] = {
     "ask-agent": {"scripts/ask_agent_workspace.py": "python3"},
     "plan-dispatcher": {"scripts/dispatch.js": "node"},
@@ -72,8 +67,19 @@ def confined(root: Path, value: str) -> bool:
     return True
 
 
+def confined_relative(root: Path, value: str) -> bool:
+    if not isinstance(value, str) or not value.strip() or value.startswith("/") or "\\" in value:
+        return False
+    if ".." in Path(value).parts:
+        return False
+    try:
+        (root / value).resolve().relative_to(root.resolve())
+    except (ValueError, OSError, RuntimeError):
+        return False
+    return True
+
+
 def script_interpreter(path: Path, source: str) -> str | None:
-    """Infer an invokable interpreter from a conventional suffix or shebang."""
     if path.suffix in SCRIPT_SUFFIX_INTERPRETERS:
         return SCRIPT_SUFFIX_INTERPRETERS[path.suffix]
     first_line = source.splitlines()[0] if source else ""
@@ -100,7 +106,6 @@ def script_interpreter(path: Path, source: str) -> str | None:
 
 
 def validate_script_file(path: Path, expected: str | None) -> str | None:
-    """Return one diagnostic for a declared or fallback script candidate."""
     if not path.is_file() or path.is_symlink():
         return "is missing or not a regular file"
     try:
@@ -112,25 +117,18 @@ def validate_script_file(path: Path, expected: str | None) -> str | None:
         return "is not a recognized script (expected a supported extension or shebang)"
     if expected is not None and actual != expected:
         return f"expected {expected}, found {actual}"
-    # Native inventory entries record an explicit interpreter, so their helper
-    # need not be executable (for example, ``python3 scripts/helper``). An
-    # unknown extensionless shebang is only accepted as a direct entrypoint,
-    # which must carry an executable mode.
     if expected is None and not path.suffix and not path.stat().st_mode & 0o111:
         return "is an extensionless shebang command but is not executable"
     return None
 
 
 def validate_script_entrypoints(name: str, skill_root: Path, kind: str, errors: list[str]) -> None:
-    """Validate the actual bundled entrypoints for a script-backed package."""
     declared = NATIVE_SCRIPT_ENTRYPOINTS.get(name)
     if declared is not None:
         for relative, expected in declared.items():
             problem = validate_script_file(skill_root / relative, expected)
             if problem:
-                errors.append(
-                    f"{kind} declared entrypoint {relative} {problem}"
-                )
+                errors.append(f"{kind} declared entrypoint {relative} {problem}")
         return
 
     scripts = skill_root / "scripts"
@@ -171,8 +169,6 @@ def validate_codex_interface(codex: dict, errors: list[str]) -> None:
         errors.append("Codex interface defaultPrompt must contain one to three short strings")
 
 
-# Generated from skills/<leaf>/host-hooks.json: each host's file, the plugin
-# root variable its commands use, and the manifest that must point at it.
 HOOK_FILES = {
     "hooks.json": ("${CLAUDE_PLUGIN_ROOT}", None),
     "codex.json": ("$PLUGIN_ROOT", ".codex-plugin"),
@@ -206,17 +202,20 @@ def validate_hooks(package: Path, skills: list[str], errors: list[str]) -> None:
             continue
         groups = (data.get("hooks") or {}) if isinstance(data, dict) else {}
         entries = []
-        for event, items in groups.items() if isinstance(groups, dict) else ():
+        for _event, items in groups.items() if isinstance(groups, dict) else ():
             for item in items if isinstance(items, list) else ():
                 entries.extend(item.get("hooks", [item]) if isinstance(item, dict) else [item])
         if not entries:
             errors.append(f"hooks/{file_name}: declares no hook commands")
-        pattern = re.compile(re.escape(variable) + r"/skills/([a-z0-9][a-z0-9-]*)/scripts/([^/]+)")
+        pattern = re.compile(re.escape(variable) + r"/skills/([a-z0-9][a-z0-9-]*)/scripts/([^/\"]+)")
         for entry in entries:
             command = entry.get("command") if isinstance(entry, dict) else None
             match = pattern.fullmatch(command) if isinstance(command, str) else None
-            target = package / "skills" / match[1] / "scripts" / match[2] if match else None
-            if (not match or match[1] not in skills or not target.is_file()
+            if match:
+                target = package / "skills" / match.group(1) / "scripts" / match.group(2)
+            else:
+                target = None
+            if (not match or match.group(1) not in skills or target is None or not target.is_file()
                     or not os.access(target, os.X_OK)):
                 errors.append(f"hooks/{file_name}: command must run an executable in a bundled "
                               f"skills/<skill>/scripts/ via {variable}: {command!r}")
@@ -266,9 +265,6 @@ def validate_package(package: Path) -> list[str]:
     if not NAME.fullmatch(name):
         errors.append("package folder must be a normalized plugin name")
 
-    # Reject links before opening any package payload. A generated package must
-    # be self-contained, and preflight makes a symlink diagnostic deterministic
-    # instead of accidentally reading through it first.
     links = sorted(
         item.relative_to(package).as_posix()
         for item in package.rglob("*")
@@ -303,7 +299,7 @@ def validate_package(package: Path) -> list[str]:
         for key in ("description", "license"):
             if not isinstance(manifest.get(key), str) or not manifest[key].strip():
                 errors.append(f"{relative}: missing {key}")
-        for key in ("skills", "apps", "mcpServers"):
+        for key in ("skills", "apps", "mcpServers", "icon"):
             value = manifest.get(key)
             if value is None or (key == "mcpServers" and isinstance(value, dict)):
                 continue
@@ -339,13 +335,21 @@ def validate_package(package: Path) -> list[str]:
         if agy:
             if agy.get("name") != name:
                 errors.append(f".antigravity-plugin/plugin.json: name must match folder {name}")
+            if not isinstance(agy.get("displayName"), str) or not agy["displayName"].strip():
+                errors.append(".antigravity-plugin/plugin.json: missing displayName")
             if not SEMVER.fullmatch(str(agy.get("version", ""))):
                 errors.append(".antigravity-plugin/plugin.json: version must be semantic version")
-            for key in ("description", "license"):
-                if not isinstance(agy.get(key), str) or not agy[key].strip():
-                    errors.append(f".antigravity-plugin/plugin.json: missing {key}")
+            if not isinstance(agy.get("description"), str) or not agy["description"].strip():
+                errors.append(".antigravity-plugin/plugin.json: missing description")
+            logo = agy.get("logo")
+            if logo is not None:
+                if not confined_relative(package, logo) or not (package / logo).is_file():
+                    errors.append(f".antigravity-plugin/plugin.json: logo missing or escaping: {logo!r}")
+            for ignored in ("license", "keywords"):
+                if ignored in agy:
+                    errors.append(f".antigravity-plugin/plugin.json: ignored field {ignored!r} must not be emitted")
             if base:
-                for field in ("name", "version", "description", "license"):
+                for field in ("name", "version", "description"):
                     if agy.get(field) != base.get(field):
                         errors.append(f".antigravity-plugin/plugin.json: manifest {field} differs across host adapters")
     if codex and codex.get("skills") != "./skills/":
@@ -374,8 +378,6 @@ def validate_package(package: Path) -> list[str]:
         if kind and kind[1] in ("script-backed", "mixed"):
             validate_script_entrypoints(skill, card.parent, kind[1], errors)
 
-    # Never follow links in a distributed payload. Generated trees should have
-    # already materialized internal links; a dangling link is also a failure.
     for item in package.rglob("*"):
         relative = item.relative_to(package).as_posix()
         if not item.is_file():
@@ -394,8 +396,8 @@ def validate_package(package: Path) -> list[str]:
     return errors
 
 
-def validate_antigravity_marketplace(root: Path, package: Path) -> list[str]:
-    """Validate .antigravity-plugin/marketplace.json against the package zip."""
+def validate_antigravity_marketplace(root: Path, packages: list[Path]) -> list[str]:
+    """Validate .antigravity-plugin/marketplace.json against every plugin package zip."""
     errors: list[str] = []
     mp_path = root / ".antigravity-plugin" / "marketplace.json"
     try:
@@ -407,51 +409,81 @@ def validate_antigravity_marketplace(root: Path, package: Path) -> list[str]:
     if catalog.get("name") != "whichguy":
         errors.append(f".antigravity-plugin/marketplace.json: name must be 'whichguy', found {catalog.get('name')!r}")
     plugins = catalog.get("plugins")
-    if not isinstance(plugins, list) or len(plugins) != 1 or not isinstance(plugins[0], dict):
-        return errors + [".antigravity-plugin/marketplace.json: plugins must list exactly 1 entry ('skill-craft')"]
-    entry = plugins[0]
-    if entry.get("name") != "skill-craft":
-        errors.append(f".antigravity-plugin/marketplace.json: expected plugin 'skill-craft', found {entry.get('name')!r}")
-    try:
-        pkg_manifest = json.loads((package / ".antigravity-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        expected_version = pkg_manifest.get("version")
-    except (OSError, UnicodeError, ValueError):
-        expected_version = None
-    version = entry.get("version")
-    if not isinstance(version, str) or not SEMVER.fullmatch(version):
-        errors.append(".antigravity-plugin/marketplace.json: plugin version must be semantic version")
-    elif expected_version and version != expected_version:
-        errors.append(
-            f".antigravity-plugin/marketplace.json: version {version!r} differs from plugin.json {expected_version!r}"
-        )
-    source = entry.get("source")
-    if not isinstance(source, dict):
-        errors.append(".antigravity-plugin/marketplace.json: source must be an object")
-        return errors
-    if source.get("type") != "archive":
-        errors.append(f".antigravity-plugin/marketplace.json: source.type must be 'archive', found {source.get('type')!r}")
-    expected_url = f"https://github.com/whichguy/skill-craft/releases/download/v{version}/skill-craft-{version}.zip"
-    if source.get("url") != expected_url:
-        errors.append(
-            f".antigravity-plugin/marketplace.json: source.url must be {expected_url!r}, found {source.get('url')!r}"
-        )
+    by_pkg = {p.name: p for p in packages}
+    if not isinstance(plugins, list) or len(plugins) != len(packages):
+        return errors + [
+            f".antigravity-plugin/marketplace.json: plugins must list {len(packages)} entries "
+            f"({sorted(by_pkg)}), found {len(plugins) if isinstance(plugins, list) else type(plugins).__name__}"
+        ]
     zip_helper = root / "scripts" / "antigravity-zip.py"
     if not zip_helper.is_file():
         zip_helper = Path(__file__).resolve().parent / "antigravity-zip.py"
-    done = subprocess.run(
-        [sys.executable, "-B", str(zip_helper), "--source", str(package), "--sha256"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if done.returncode != 0:
-        errors.append(f"antigravity-zip.py failed: {(done.stderr or done.stdout).strip()}")
-        return errors
-    expected_sha = done.stdout.strip()
-    if source.get("sha256") != expected_sha:
-        errors.append(
-            f".antigravity-plugin/marketplace.json: source.sha256 {source.get('sha256')!r} != zip sha256 {expected_sha!r}"
+    seen: set[str] = set()
+    for entry in plugins:
+        if not isinstance(entry, dict):
+            errors.append(".antigravity-plugin/marketplace.json: plugin entry must be an object")
+            continue
+        pname = entry.get("name")
+        if pname not in by_pkg or pname in seen:
+            errors.append(f".antigravity-plugin/marketplace.json: unexpected or duplicate plugin {pname!r}")
+            continue
+        seen.add(pname)
+        package = by_pkg[pname]
+        try:
+            pkg_manifest = json.loads((package / ".antigravity-plugin" / "plugin.json").read_text(encoding="utf-8"))
+            expected_version = pkg_manifest.get("version")
+        except (OSError, UnicodeError, ValueError):
+            expected_version = None
+        version = entry.get("version")
+        if not isinstance(version, str) or not SEMVER.fullmatch(version):
+            errors.append(f".antigravity-plugin/marketplace.json ({pname}): plugin version must be semantic version")
+        elif expected_version and version != expected_version:
+            errors.append(
+                f".antigravity-plugin/marketplace.json ({pname}): version {version!r} differs from plugin.json {expected_version!r}"
+            )
+        source = entry.get("source")
+        if not isinstance(source, dict):
+            errors.append(f".antigravity-plugin/marketplace.json ({pname}): source must be an object")
+            continue
+        if source.get("type") != "archive":
+            errors.append(f".antigravity-plugin/marketplace.json ({pname}): source.type must be 'archive', found {source.get('type')!r}")
+        expected_url = f"https://github.com/whichguy/skill-craft/releases/download/{pname}-v{version}/{pname}-{version}.zip"
+        if source.get("url") != expected_url:
+            errors.append(
+                f".antigravity-plugin/marketplace.json ({pname}): source.url must be {expected_url!r}, found {source.get('url')!r}"
+            )
+        done = subprocess.run(
+            [sys.executable, "-B", str(zip_helper), "--source", str(package), "--sha256"],
+            capture_output=True,
+            text=True,
+            check=False,
         )
+        if done.returncode != 0:
+            errors.append(f"antigravity-zip.py ({pname}) failed: {(done.stderr or done.stdout).strip()}")
+            continue
+        expected_sha = done.stdout.strip()
+        if source.get("sha256") != expected_sha:
+            errors.append(
+                f".antigravity-plugin/marketplace.json ({pname}): source.sha256 {source.get('sha256')!r} != zip sha256 {expected_sha!r}"
+            )
+    return errors
+
+
+def validate_gemini_extension(root: Path, catalog: dict) -> list[str]:
+    errors: list[str] = []
+    gem_path = root / "gemini-extension.json"
+    try:
+        actual = json.loads(gem_path.read_text(encoding="utf-8"))
+        if not isinstance(actual, dict):
+            raise ValueError("gemini-extension.json must be an object")
+    except (OSError, UnicodeError, ValueError) as exc:
+        return [f"gemini-extension.json: unreadable/invalid JSON: {exc}"]
+    expected = catalog.get("geminiExtension") or {}
+    for key in ("name", "version", "description"):
+        if actual.get(key) != expected.get(key):
+            errors.append(f"gemini-extension.json: {key} {actual.get(key)!r} != {expected.get(key)!r}")
+    if not SEMVER.fullmatch(str(actual.get("version", ""))):
+        errors.append("gemini-extension.json: version must be semantic version")
     return errors
 
 
@@ -459,9 +491,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("packages", nargs="*", type=Path, help="individual plugin directories")
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1],
-                        help="checkout or build whose plugins/skill-craft is checked")
+                        help="checkout or build whose plugins/ and catalogs are checked")
     args = parser.parse_args()
     check_antigravity_mp = False
+    catalog = None
     if args.packages:
         packages = args.packages
     else:
@@ -469,25 +502,52 @@ def main() -> int:
         if not leaves:
             print("FAIL no source skills found", file=sys.stderr)
             return 1
-        package = args.root / "plugins" / "skill-craft"
-        bundled = sorted(path.parent.name for path in (package / "skills").glob("*/SKILL.md"))
-        if bundled != leaves:
-            print(f"FAIL skill-craft: bundles {bundled}, source has {leaves}", file=sys.stderr)
+        catalog_path = args.root / "catalog" / "plugins.json"
+        if not catalog_path.is_file():
+            print(f"FAIL missing {catalog_path}", file=sys.stderr)
             return 1
-        packages = [package]
+        catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+        internal = set(catalog.get("internalSkills") or [])
+        expected_public = sorted(set(leaves) - internal)
+        packages = [args.root / "plugins" / p["name"] for p in catalog["plugins"]]
+        bundled: list[str] = []
+        for p, package in zip(catalog["plugins"], packages):
+            p_skills = sorted(path.parent.name for path in (package / "skills").glob("*/SKILL.md"))
+            if p_skills != sorted(p["skills"]):
+                print(f"FAIL {p['name']}: bundles {p_skills}, catalog has {sorted(p['skills'])}", file=sys.stderr)
+                return 1
+            if set(p_skills) & internal:
+                print(f"FAIL {p['name']}: leaks internal skills {sorted(set(p_skills) & internal)}", file=sys.stderr)
+                return 1
+            bundled.extend(p_skills)
+        if sorted(bundled) != expected_public:
+            print(f"FAIL union of plugins has {sorted(bundled)}, expected {expected_public}", file=sys.stderr)
+            return 1
         check_antigravity_mp = (args.root / ".antigravity-plugin" / "marketplace.json").is_file()
+
     failed = 0
     for package in packages:
         errors = validate_package(package)
-        if check_antigravity_mp:
-            errors.extend(validate_antigravity_marketplace(args.root, package))
         if errors:
             failed += 1
             for error in errors:
                 print(f"FAIL {package.name}: {error}", file=sys.stderr)
         else:
             print(f"OK {package.name}: complete marketplace payload")
-    print(f"marketplace-packages: {len(packages) - failed}/{len(packages)} passed (offline payload validation only)")
+
+    extra_errors: list[str] = []
+    if check_antigravity_mp:
+        extra_errors.extend(validate_antigravity_marketplace(args.root, packages))
+    if catalog is not None and (args.root / "gemini-extension.json").exists():
+        extra_errors.extend(validate_gemini_extension(args.root, catalog))
+    elif catalog is not None:
+        extra_errors.append("missing root gemini-extension.json")
+    for error in extra_errors:
+        print(f"FAIL marketplace: {error}", file=sys.stderr)
+    if extra_errors:
+        failed += 1
+
+    print(f"marketplace-packages: {len(packages) - min(failed, len(packages))}/{len(packages)} passed (offline payload validation only)")
     return int(failed > 0)
 
 

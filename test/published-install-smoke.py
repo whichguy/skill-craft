@@ -181,22 +181,22 @@ def probe(scratch, checkout, python):
     print("## native Claude install into %s" % config, flush=True)
     # Capture and check each command BEFORE summarizing its output.
     run([claude, "plugin", "marketplace", "add", "whichguy/skill-craft"])
-    run([claude, "plugin", "install", "skill-craft@whichguy"])
+    run([claude, "plugin", "install", "shiploop@whichguy"])
     listed = json.loads(run([claude, "plugin", "list", "--json"]).stdout)
-    installed = [p for p in listed if p.get("id") == "skill-craft@whichguy" and p.get("enabled")]
+    installed = [p for p in listed if p.get("id") == "shiploop@whichguy" and p.get("enabled")]
     if len(installed) != 1:
-        raise ValueError("expected one enabled skill-craft@whichguy install")
-    package = config / "plugins/cache/whichguy/skill-craft" / str(installed[0]["version"])
+        raise ValueError("expected one enabled shiploop@whichguy install")
+    package = config / "plugins/cache/whichguy/shiploop" / str(installed[0]["version"])
     scripts = package / "skills/shiploop/scripts"
-    print("## installed tree vs origin/main plugins/skill-craft", flush=True)
+    print("## installed tree vs origin/main plugins/shiploop", flush=True)
     revision = run([git, "-C", checkout, "rev-parse", "origin/main"]).stdout.decode().strip()
     print("published comparison commit: %s" % revision, flush=True)
-    archive = run([git, "-C", checkout, "archive", revision, "plugins/skill-craft"]).stdout
+    archive = run([git, "-C", checkout, "archive", revision, "plugins/shiploop"]).stdout
     published = scratch / "published"
     published.mkdir()
     with tarfile.open(fileobj=io.BytesIO(archive)) as stream:
         stream.extractall(published, filter="data")
-    if tree_bytes(package) != tree_bytes(published / "plugins/skill-craft"):
+    if tree_bytes(package) != tree_bytes(published / "plugins/shiploop"):
         raise ValueError("installed package differs from origin/main (excluding cache metadata)")
     for name in ENTRIES:
         mode = stat.S_IMODE((scripts / name).stat().st_mode)

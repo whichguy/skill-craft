@@ -80,7 +80,7 @@ class QualificationTest(unittest.TestCase):
             prompt_path = harness / "scenarios" / name / "BUILDER_PROMPT.md"
             readiness_path = harness / "scenarios" / name / "READINESS.json"
             prompt_path.parent.mkdir(parents=True)
-            prompt_bytes = b"$skill-craft:shiploop Build the discovery fixture.\n"
+            prompt_bytes = b"$shiploop:shiploop Build the discovery fixture.\n"
             prompt_path.write_bytes(prompt_bytes)
             readiness_path.write_text(json.dumps({"scenario": name, "live_launch": "BLOCKED", "launch_blockers": ["setup"]}))
             cases = json.loads((harness / "cases.json").read_text())
@@ -568,7 +568,7 @@ class FileBackedCaseTest(unittest.TestCase):
         self.prompt = self.harness / "scenarios" / self.NAME / "BUILDER_PROMPT.md"
         self.readiness = self.harness / "scenarios" / self.NAME / "READINESS.json"
         self.prompt.parent.mkdir(parents=True)
-        prompt_bytes = b"$skill-craft:shiploop\nBuild the synthetic file-backed discovery app.\n"
+        prompt_bytes = b"$shiploop:shiploop\nBuild the synthetic file-backed discovery app.\n"
         self.prompt.write_bytes(prompt_bytes)
         self.readiness.write_text(json.dumps({
             "scenario": self.NAME, "live_launch": "BLOCKED",
@@ -640,7 +640,7 @@ class FileBackedCaseTest(unittest.TestCase):
         def capture(argv, work, out, env, *args, **kwargs):
             self.assertEqual(argv[:2], ["fixture-codex", "exec"])
             self.assertEqual(argv[-1].encode("utf-8"), expected)
-            self.assertEqual(argv[-1].count("$skill-craft:shiploop"), 1)
+            self.assertEqual(argv[-1].count("$shiploop:shiploop"), 1)
             self.assertEqual((out / "host-prompt.txt").read_bytes(), expected)
             self.assertEqual((out / "prompt.txt").read_bytes(), expected)
             self.assertTrue(kwargs["fresh"])
@@ -668,13 +668,13 @@ class FileBackedCaseTest(unittest.TestCase):
         hello = self.cases["hello"]
         name, prompt, checks, follows = self.load("--case", "hello", "--check", "extra")
         self.assertEqual((name, prompt, checks, follows), ("hello", hello["prompt"], hello["checks"] + ["extra"], None))
-        self.assertEqual(run.case_opening(codex, codex.skill, prompt), "$skill-craft:shiploop " + hello["prompt"])
+        self.assertEqual(run.case_opening(codex, codex.skill, prompt), "$shiploop:shiploop " + hello["prompt"])
         name, prompt, checks, follows = self.load("--prompt", "  test\r\n", "--check", "custom-check")
         self.assertEqual((name, prompt, checks, follows), ("custom", "  test\r\n", ["custom-check"], None))
-        self.assertEqual(run.case_opening(codex, codex.skill, prompt), "$skill-craft:shiploop   test\r\n")
+        self.assertEqual(run.case_opening(codex, codex.skill, prompt), "$shiploop:shiploop   test\r\n")
 
     def test_utf8_and_newline_bytes_survive_loading_and_codex_argv(self):
-        expected = "$skill-craft:shiploop\r\n\r\nCafé\r\n\r\n".encode()
+        expected = "$shiploop:shiploop\r\n\r\nCafé\r\n\r\n".encode()
         self.write_prompt(expected)
         host = hosts.CodexHost()
         opening = run.case_opening(host, host.skill, self.load()[1], preinvoked=True)

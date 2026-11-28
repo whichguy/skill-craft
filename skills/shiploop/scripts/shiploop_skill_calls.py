@@ -28,7 +28,8 @@ from typing import Any, Iterable, Mapping
 import shiploop_store as store
 
 RECORD_FILE = "skill-calls.jsonl"
-PLUGIN = "skill-craft"  # the one plugin namespace every ShipLoop skill is invoked under (/skill-craft:<leaf>)
+PLUGIN = "shiploop"  # the plugin namespace ShipLoop skills are invoked under (/shiploop:<leaf>)
+PLUGINS = (PLUGIN, "skill-craft")  # also accept legacy pre-split skill-craft:<leaf> calls
 # The handoff path is the longest thing a call carries; a record line stays far under a page.
 ARGS_LIMIT = 2000
 # Quotes and escapes a model may put around a path it copies into the Skill call's argument.
@@ -36,13 +37,13 @@ _QUOTING = re.compile(r"""['"`\\]""")
 
 
 def skill_name(raw: Any) -> str:
-    """The skill as the Skill tool names it, without a slash or this plugin's prefix: ``skill-craft:improve`` is ``improve``.
+    """The skill as the Skill tool names it, without a slash or this plugin's prefix: ``shiploop:improve`` is ``improve``.
 
     Another plugin's ``improve`` keeps its prefix, so it is not this skill.
     """
     name = str(raw or "").strip().lstrip("/").strip().lower()
     plugin, _, leaf = name.rpartition(":")
-    return leaf.strip() if plugin.strip() in ("", PLUGIN) else name
+    return leaf.strip() if plugin.strip() in ("", *PLUGINS) else name
 
 
 def record_call(run_dir: str | Path, tool_input: Any, *, session: str, tool_use_id: Any = None,

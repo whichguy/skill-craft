@@ -98,7 +98,7 @@ class CycleTest(unittest.TestCase):
         return improve
 
     def build(self, worktree, out):
-        plugin = out / "plugins" / "skill-craft"
+        plugin = out / "plugins" / "shiploop"
         (plugin / "skills" / "shiploop").mkdir(parents=True)
         (plugin / "skills" / "shiploop" / "SKILL.md").write_text("built from " + self.git("rev-parse", "HEAD"))
         return plugin

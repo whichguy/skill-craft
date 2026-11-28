@@ -239,7 +239,7 @@ class ClassifyTests(unittest.TestCase):
                          "runtime_output")
         bare = metrics.classify_call("Bash", {"command": "cd /w/.shiploop-improve/a/b && cat handoff.md"}, "")
         self.assertEqual((bare["bucket"], bare["cls"]), ("child_handoffs", "handoff"))
-        card = metrics.classify_call("Skill", {"skill": "skill-craft:improve"}, "")
+        card = metrics.classify_call("Skill", {"skill": "shiploop:improve"}, "")
         self.assertEqual((card["bucket"], card["cls"]), ("files", "improve_card"))
         self.assertEqual(metrics.classify_call("Bash", {"command": "ls /w"}, "")["bucket"], "other")
 
@@ -406,7 +406,7 @@ class ImproveSkillTests(unittest.TestCase):
     def test_a_skill_call_between_an_improve_print_and_the_next_stage_print_counts_for_that_stage(self) -> None:
         improve = "ShipLoop navigator | improve | revision 3 | the plan result\nNext command: x\n"
         events = [claude_call("a", f"python3 {CLI} complete --run-dir=/r --action=1"), claude_result("a", improve),
-                  claude_call("s", None, tool="Skill", skill="skill-craft:improve", args="x"), claude_result("s", "Launching skill"),
+                  claude_call("s", None, tool="Skill", skill="shiploop:improve", args="x"), claude_result("s", "Launching skill"),
                   claude_call("b", f"python3 {CLI} complete --run-dir=/r --action=2"), claude_result("b", PACKET),
                   claude_call("c", f"python3 {CLI} complete --run-dir=/r --action=3"), claude_result("c", improve),
                   claude_call("d", f"python3 {CLI} complete --run-dir=/r --action=4"), claude_result("d", PACKET)]

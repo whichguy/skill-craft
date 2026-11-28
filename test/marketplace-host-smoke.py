@@ -25,7 +25,10 @@ ROOT = Path(__file__).resolve().parents[1]
 # Every skill ships in the one plugins/skill-craft bundle; these are the
 # bundled skills this smoke exercises, not separate installable plugins.
 LEAVES = ("skill-interop", "rubric-eval")
+SKILL_PLUGINS = {"skill-interop": "skill-craft", "rubric-eval": "skill-craft"}
+PLUGINS_NEEDED = ("skill-craft", "shiploop")
 ASK_AGENT = "ask-agent"
+ASK_AGENT_PLUGIN = "shiploop"
 PLUGIN_NAME = "skill-craft"
 GIT_CONTEXT_ENVIRONMENT = frozenset({
     "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE",
@@ -169,17 +172,21 @@ def run_smoke(host: str, binary: str) -> dict:
             path.mkdir()
         # Every skill ships in the one skill-craft bundle now, so the local
         # catalog carries exactly one plugin entry covering every LEAVES skill.
-        source = package_build.plugins() / PLUGIN_NAME
-        shutil.copytree(source, market / "plugins" / PLUGIN_NAME,
-                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        for pname in PLUGINS_NEEDED:
+            source = package_build.plugins() / pname
+            shutil.copytree(source, market / "plugins" / pname,
+                            ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         if host == "codex":
-            plugin_entry = {"name": PLUGIN_NAME, "source": {"source": "local", "path": f"./plugins/{PLUGIN_NAME}"},
-                            "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
-                            "category": "Productivity"}
+            plugin_entries = [
+                {"name": pname, "source": {"source": "local", "path": f"./plugins/{pname}"},
+                 "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
+                 "category": "Productivity"}
+                for pname in PLUGINS_NEEDED
+            ]
         else:
-            plugin_entry = {"name": PLUGIN_NAME, "source": f"./plugins/{PLUGIN_NAME}"}
+            plugin_entries = [{"name": pname, "source": f"./plugins/{pname}"} for pname in PLUGINS_NEEDED]
         catalog_name = "skill-craft-consumer-smoke"
-        catalog = {"name": catalog_name, "plugins": [plugin_entry]}
+        catalog = {"name": catalog_name, "plugins": plugin_entries}
         if host == "claude":
             catalog["owner"] = {"name": "Skill Craft local test"}
         manifest_dir = market / ({"claude": ".claude-plugin", "codex": ".agents/plugins"}[host])
@@ -199,18 +206,20 @@ def run_smoke(host: str, binary: str) -> dict:
             # Only accept materialized plugin files inside this disposable home.
             # A file in the source marketplace is not installation evidence.
             actual = installed_skill_card(home, host, name)
-            expected = market / "plugins" / PLUGIN_NAME / "skills" / name / "SKILL.md"
+            expected = market / "plugins" / SKILL_PLUGINS[name] / "skills" / name / "SKILL.md"
             if digest(actual) != digest(expected):
                 raise RuntimeError(f"installed skill body mismatch: {name}")
             return actual
 
         version = call([resolved, "--version"]).strip()
-        # Bootstrap the plugin itself via the real host CLI; subsequent catalog
-        # and plugin operations deliberately go through its installed wrapper.
+        # Bootstrap both plugins via the real host CLI; subsequent catalog
+        # and plugin operations go through the installed wrapper.
         call([resolved, "plugin", "marketplace", "add", str(market)])
-        helper_id = f"{PLUGIN_NAME}@{catalog_name}"
-        install = [resolved, "plugin", "add" if host == "codex" else "install", helper_id]
-        call(install)
+        installed_ids = []
+        for pname in PLUGINS_NEEDED:
+            pid = f"{pname}@{catalog_name}"
+            call([resolved, "plugin", "add" if host == "codex" else "install", pid])
+            installed_ids.append(pid)
         helper = installed_skill("skill-interop").parent / "scripts/marketplace-run.sh"
         wrapper = ["bash", str(helper), "--host", host]
         call(wrapper + ["marketplaces", "list", "--json"])
@@ -224,32 +233,32 @@ def run_smoke(host: str, binary: str) -> dict:
         second_catalog.write_text(json.dumps(second_data))
         call(wrapper + ["marketplaces", "add", str(second)])
         listed = call(wrapper + ["plugins", "list", "--json"])
-        if PLUGIN_NAME not in listed:
-            raise RuntimeError("installed wrapper did not list the installed plugin")
+        for pname in PLUGINS_NEEDED:
+            if pname not in listed:
+                raise RuntimeError(f"installed wrapper did not list {pname}")
         card = installed_skill("rubric-eval")
         cli = card.parent / "scripts/rubric-eval"
-        expected_cli = market / "plugins" / PLUGIN_NAME / "skills/rubric-eval/scripts/rubric-eval"
+        expected_cli = market / "plugins" / SKILL_PLUGINS["rubric-eval"] / "skills/rubric-eval/scripts/rubric-eval"
         if digest(cli) != digest(expected_cli):
             raise RuntimeError("installed bundled script mismatch")
         output = call(["python3", str(cli), "--help"])
         if "usage: rubric-eval" not in output:
             raise RuntimeError("installed rubric-eval helper did not return the expected help output")
         before_remove = {"card_sha256": digest(card), "script_sha256": digest(cli)}
-        # The whole bundle is one plugin, so removing it removes every skill;
-        # verify via the raw host CLI rather than the wrapper the bundle owns
-        # (that script is itself removed by this call).
-        raw_remove = {
-            "claude": [resolved, "plugin", "uninstall", helper_id],
-            "codex": [resolved, "plugin", "remove", helper_id, "--json"],
-        }[host]
-        call(raw_remove)
+        for pid in reversed(installed_ids):
+            raw_remove = {
+                "claude": [resolved, "plugin", "uninstall", pid],
+                "codex": [resolved, "plugin", "remove", pid, "--json"],
+            }[host]
+            call(raw_remove)
         raw_list = {
             "claude": [resolved, "plugin", "list", "--json"],
             "codex": [resolved, "plugin", "list", "--json"],
         }[host]
         listed = call(raw_list)
-        if PLUGIN_NAME in listed:
-            raise RuntimeError("removed plugin remains in installed inventory")
+        for pname in PLUGINS_NEEDED:
+            if pname in listed:
+                raise RuntimeError(f"removed plugin {pname} remains in installed inventory")
         return {"host": host, "version": version, "status": "passed",
                 "scope": "local catalog install, installed wrapper operations and script execution; no model workflow or published-pin proof",
                 **before_remove, "commands": receipts}
@@ -272,7 +281,7 @@ def run_ask_agent_consumer(
     resolved = shutil.which(binary)
     if not resolved:
         raise RuntimeError(f"{host} CLI unavailable: {binary}")
-    source_package = package_build.plugins() / PLUGIN_NAME
+    source_package = package_build.plugins() / ASK_AGENT_PLUGIN
     source_skill = source_package / "skills" / ASK_AGENT
     if not source_skill.is_dir():
         raise RuntimeError(f"Ask Agent skill is unavailable: {source_skill}")
@@ -334,7 +343,7 @@ def run_ask_agent_consumer(
         def git(*arguments: str, cwd: Path) -> str:
             return call(["git", *arguments], cwd=cwd, environment=helper_env)
 
-        copied_package = market / "plugins" / PLUGIN_NAME
+        copied_package = market / "plugins" / ASK_AGENT_PLUGIN
         shutil.copytree(
             source_package,
             copied_package,
@@ -348,8 +357,8 @@ def run_ask_agent_consumer(
         catalog = {
             "name": catalog_name,
             "plugins": [{
-                "name": PLUGIN_NAME,
-                "source": {"source": "local", "path": f"./plugins/{PLUGIN_NAME}"},
+                "name": ASK_AGENT_PLUGIN,
+                "source": {"source": "local", "path": f"./plugins/{ASK_AGENT_PLUGIN}"},
                 "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
                 "category": "Productivity",
             }],
@@ -358,7 +367,7 @@ def run_ask_agent_consumer(
 
         version = call([resolved, "--version"]).strip()
         call([resolved, "plugin", "marketplace", "add", market])
-        plugin_id = f"{PLUGIN_NAME}@{catalog_name}"
+        plugin_id = f"{ASK_AGENT_PLUGIN}@{catalog_name}"
         call([resolved, "plugin", "add", plugin_id, "--json"])
         card = installed_skill_card(home, host, ASK_AGENT)
         actual_package = card.parent.parent.parent

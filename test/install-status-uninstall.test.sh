@@ -387,4 +387,26 @@ notes28="$(printf '%s\n' "$out28a" | grep -c 'unsupported inventory' || true)"
 [[ "$notes28" -eq 1 ]] || fail "S28 want one unsupported note per run, got $notes28: $out28a"
 pass "S28 non-v2 inventory reported as unsupported"
 
-printf 'install-status-uninstall.test.sh: PASS S1–S2, S4–S28\n'
+# S29: shiploop leaf maps to shiploop@whichguy while internalSkills never map to plugin-track
+fresh_home s29
+"$install_sh" --skill shiploop --claude-only >/dev/null
+"$install_sh" --skill shiploop-run-review --claude-only >/dev/null
+inv29="$tmpdir/inv-s29.json"
+cat >"$inv29" <<'JSON'
+{
+  "version": 2,
+  "plugins": {
+    "shiploop@whichguy": [{"scope": "user", "version": "1.0.0", "enabled": true}],
+    "skill-craft@whichguy": [{"scope": "user", "version": "5.0.0", "enabled": true}]
+  }
+}
+JSON
+out29s="$(CLAUDE_INSTALLED_PLUGINS_JSON="$inv29" "$install_sh" --status --skill shiploop --claude-only 2>&1)" || fail "S29 shiploop: $out29s"
+printf '%s\n' "$out29s" | grep -q 'plugin-track: shiploop@whichguy' || fail "S29 shiploop plugin-track: $out29s"
+printf '%s\n' "$out29s" | grep -q 'double-install' || fail "S29 shiploop double-install: $out29s"
+out29i="$(CLAUDE_INSTALLED_PLUGINS_JSON="$inv29" "$install_sh" --status --skill shiploop-run-review --claude-only 2>&1)" || fail "S29 internal: $out29i"
+printf '%s\n' "$out29i" | grep -q 'plugin-track:' && fail "S29 internal must not have plugin-track: $out29i"
+printf '%s\n' "$out29i" | grep -q 'double-install' && fail "S29 internal must not warn double-install: $out29i"
+pass "S29 split plugin-track + internalSkills exclusion"
+
+printf 'install-status-uninstall.test.sh: PASS S1–S2, S4–S29\n'

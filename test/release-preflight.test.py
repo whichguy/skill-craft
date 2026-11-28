@@ -42,8 +42,23 @@ class ReleasePreflightTests(unittest.TestCase):
         shutil.copy(SCRIPT, self.repo / "scripts/release.py")
         for leaf in ("shiploop", "other"):
             self.write(f"skills/{leaf}/SKILL.md", CARD.format(leaf=leaf))
-        self.write("catalog/skill-craft-plugin.json", json.dumps({"version": "1.0.0"}) + "\n")
+        self.write("catalog/plugins.json", json.dumps({
+            "marketplace": {"name": "whichguy", "displayName": "Skill Craft", "description": "fixture",
+                            "owner": {"name": "whichguy", "url": "https://github.com/whichguy"}},
+            "geminiExtension": {"name": "skill-craft", "version": "1.0.0", "description": "fixture"},
+            "plugins": [
+                {"name": "shiploop", "displayName": "ShipLoop", "version": "1.0.0", "description": "fixture",
+                 "icon": "catalog/assets/shiploop-icon.png", "featuredSkills": ["shiploop"],
+                 "suggestedPrompts": ["Run ShipLoop"], "skills": ["shiploop"]},
+                {"name": "skill-craft", "displayName": "Skill Craft", "version": "1.0.0", "description": "fixture",
+                 "icon": "catalog/assets/skill-craft-icon.png", "featuredSkills": ["other"],
+                 "suggestedPrompts": ["Run Other"], "skills": ["other"]},
+            ],
+            "internalSkills": [],
+        }, indent=2) + "\n")
+        self.write("plugins/shiploop/.gitkeep", "")
         self.write("plugins/skill-craft/.gitkeep", "")
+        self.write("gemini-extension.json", json.dumps({"name": "skill-craft", "version": "1.0.0", "description": "fixture"}) + "\n")
         self.commit("base")
 
     # -- helpers
@@ -67,7 +82,7 @@ class ReleasePreflightTests(unittest.TestCase):
 
     def release_commit(self):
         self.git("commit", "-q", "--allow-empty", "-m", "release: baseline", "-m",
-                 "Skill-Craft-Release: skill-craft@1.0.0, shiploop@1.0.0, other@1.0.0")
+                 "Skill-Craft-Release: plugin:shiploop@1.0.0, plugin:skill-craft@1.0.0, gemini@1.0.0, shiploop@1.0.0, other@1.0.0")
 
     def note(self, leaf, subject="feat: change", trailer=None):
         self.write(f"changes/{leaf}/n.md", "---\nbump: patch\n---\nA fixture change.\n")
@@ -155,7 +170,7 @@ class ReleasePreflightTests(unittest.TestCase):
         self.write(LEARNINGS, "# Learnings\n")
         self.git("add", "-A")
         self.git("commit", "-q", "-m", "release: baseline", "-m",
-                 "Skill-Craft-Release: skill-craft@1.0.0, shiploop@1.0.0, other@1.0.0")
+                 "Skill-Craft-Release: plugin:shiploop@1.0.0, plugin:skill-craft@1.0.0, gemini@1.0.0, shiploop@1.0.0, other@1.0.0")
         self.note("shiploop")
         self.assertRefused(self.release("--dry-run"))
 

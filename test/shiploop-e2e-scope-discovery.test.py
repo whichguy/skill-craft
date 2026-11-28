@@ -197,7 +197,7 @@ class ScopeDiscoveryCalibration(unittest.TestCase):
             pass
 
         class Host:
-            name, model, effort, skill = "codex", "fake-model", "high", "skill-craft:shiploop"
+            name, model, effort, skill = "codex", "fake-model", "high", "shiploop:shiploop"
             backend = None
             marketplace = False
 

@@ -157,7 +157,7 @@ class VersionGateTest(unittest.TestCase):
         self.assertIn("has commits origin/main", " ".join(run.version_gate(behind, "1.4.0", "0.37.0")))
         # A checkout merely behind main runs: the plugin comes from the marketplace, not the checkout.
         self.assertEqual(run.version_gate(dict(behind, local_behind_main=True), "1.4.0", "0.37.0"), [])
-        self.assertIn("installed skill-craft 1.3.0", " ".join(run.version_gate(self.RELEASED, "1.3.0", "0.37.0")))
+        self.assertIn("installed shiploop 1.3.0", " ".join(run.version_gate(self.RELEASED, "1.3.0", "0.37.0")))
         self.assertIn("installed ShipLoop 0.36.0", " ".join(run.version_gate(self.RELEASED, "1.4.0", "0.36.0")))
         self.assertIn("CI failed", " ".join(run.version_gate(dict(self.RELEASED, ci="failure"), "1.4.0", "0.37.0")))
         for ci in ("pending", "unknown"):  # optimistic: proceed, cancel if CI then fails
@@ -211,7 +211,7 @@ class ClaudeResumePromptTest(unittest.TestCase):
     def test_a_claude_resume_names_the_run_s_own_marketplace_cli(self):
         with tempfile.TemporaryDirectory() as temp:
             out = Path(temp)
-            plugin = out / "marketplace/plugins/skill-craft"
+            plugin = out / "marketplace/plugins/shiploop"
             cli = run.shiploop_cli(plugin)
             self.assertEqual(cli, plugin / "skills/shiploop/scripts/shiploop")
             prompt = run.resume_prompt("/r/run", cli)
@@ -220,9 +220,9 @@ class ClaudeResumePromptTest(unittest.TestCase):
 
     def test_a_resume_names_the_cli_it_is_given_for_any_build_and_has_no_bare_command(self):
         # A checkout build (v1220 and v1230 Sonnet) keeps its CLI under <output>/build, not <output>/marketplace.
-        cli = run.shiploop_cli(Path("/out/build/plugins/skill-craft"))
+        cli = run.shiploop_cli(Path("/out/build/plugins/shiploop"))
         prompt = run.resume_prompt("/r/run", cli)
-        self.assertIn('python3 "/out/build/plugins/skill-craft/skills/shiploop/scripts/shiploop" next --run-dir "/r/run"',
+        self.assertIn('python3 "/out/build/plugins/shiploop/skills/shiploop/scripts/shiploop" next --run-dir "/r/run"',
                       prompt)
         self.assertNotIn("`shiploop next", prompt)
 
@@ -259,7 +259,7 @@ class ClaudeRunTest(HarnessCase):
         self.assertEqual(code, 0, result)
         argv = self.seen()["argv"]
         prompt = json.loads(run.CASES.read_text())["hello"]["prompt"]
-        self.assertEqual(argv[:2], ["-p", "/skill-craft:shiploop " + prompt])
+        self.assertEqual(argv[:2], ["-p", "/shiploop:shiploop " + prompt])
         self.assertEqual(argv[argv.index("--model") + 1], "claude-sonnet-5-5")
         self.assertEqual(argv[argv.index("--setting-sources") + 1], "project,local")
         self.assertIn("--strict-mcp-config", argv)  # no account connector (claude.ai MCP server) loads into the run
@@ -275,7 +275,7 @@ class ClaudeRunTest(HarnessCase):
         code, result = self.invoke("claude", "done", "--prompt", "do a thing", "--check", "test -f hello.py")
         self.assertEqual(code, 0, result)
         self.assertEqual([c["command"] for c in result["checks"]], ["test -f hello.py"])
-        self.assertEqual(self.seen()["argv"][1], "/skill-craft:shiploop do a thing")
+        self.assertEqual(self.seen()["argv"][1], "/shiploop:shiploop do a thing")
 
     def test_existing_output_directory_is_refused(self):
         (self.tmp / "out-claude-done").mkdir()
@@ -386,7 +386,7 @@ class CodexRunTest(HarnessCase):
         self.assertEqual(code, 0, result)
         seen = self.seen()
         self.assertEqual(seen["cwd_listing"], [])
-        self.assertTrue(seen["prompt"].startswith("$skill-craft:shiploop "), seen["prompt"])
+        self.assertTrue(seen["prompt"].startswith("$shiploop:shiploop "), seen["prompt"])
         self.assertTrue(seen["auth_is_symlink"])
         self.assertEqual(Path(seen["codex_home"]), Path(result["output"]) / "home" / ".codex")
         argv = seen["argv"]
@@ -417,7 +417,7 @@ class CodexRunTest(HarnessCase):
 
     def test_only_a_failed_install_check_refuses(self):
         run.require_installed(None, self.plugin)  # Claude: loaded from its argv, graded from its init event
-        run.require_installed({"pass": True, "loaded": ["skill-craft@whichguy 9.9.9"]}, self.plugin)
+        run.require_installed({"pass": True, "loaded": ["shiploop@whichguy 9.9.9"]}, self.plugin)
         with self.assertRaises(SystemExit) as refused:
             run.require_installed({"pass": False, "loaded": []}, self.plugin)
         self.assertIn("(loaded: no plugin)", str(refused.exception))
@@ -804,7 +804,7 @@ class CodexHostTest(unittest.TestCase):
     def test_argv_invocation_and_resume_order(self):
         codex = hosts.host("codex", "codex-bin")
         with tempfile.TemporaryDirectory() as temp:
-            argv = codex.argv(prompt="$skill-craft:shiploop build it", prompt_file=Path(temp) / "p.txt",
+            argv = codex.argv(prompt="$shiploop:shiploop build it", prompt_file=Path(temp) / "p.txt",
                               cwd=Path("/w"), model="gpt-6-luna", effort="xhigh", permission_mode="auto",
                               max_turns=10)
             resumed = codex.argv(prompt="continue", prompt_file=Path(temp) / "r.txt", cwd=Path("/w"),
@@ -813,11 +813,11 @@ class CodexHostTest(unittest.TestCase):
         self.assertEqual(argv[:3], ["codex-bin", "exec", "--json"])
         self.assertIn("model_reasoning_effort=xhigh", argv)
         self.assertEqual(argv[argv.index("-m") + 1], "gpt-6-luna")
-        self.assertEqual(argv[-1], "$skill-craft:shiploop build it")
+        self.assertEqual(argv[-1], "$shiploop:shiploop build it")
         # Codex takes its options before the resume subcommand.
         self.assertEqual(resumed[-3:], ["resume", "thread-1", "continue"])
         self.assertLess(resumed.index("--json"), resumed.index("resume"))
-        self.assertEqual(codex.invoke("skill-craft:shiploop", "x"), "$skill-craft:shiploop x")
+        self.assertEqual(codex.invoke("shiploop:shiploop", "x"), "$shiploop:shiploop x")
         self.assertEqual((codex.model, codex.effort, codex.resumable), ("gpt-6.2-sol", "xhigh", True))
 
     def test_auto_review_keeps_both_launches_in_the_workspace(self):
@@ -1077,7 +1077,7 @@ class ClaudeToolBlocksTest(unittest.TestCase):
         self.assertEqual(self.collect(events)["shiploop_failures"], [{"verb": "unknown", "exit": None, "line": "ShipLoop navigator: x"}])
 
     def test_a_nonzero_exit_of_a_shiploop_command_keeps_its_exit_code(self):
-        command = ("CLI=/runs/r1/build/plugins/skill-craft/skills/shiploop/scripts/shiploop\n"
+        command = ("CLI=/runs/r1/build/plugins/shiploop/skills/shiploop/scripts/shiploop\n"
                    "python3 $CLI complete --run-dir=/runs/r1/run")
         found = self.collect(with_command(recorded_calls("exit-1-not-shiploop"), command))["shiploop_failures"]
         self.assertEqual([(f["verb"], f["exit"]) for f in found], [("complete", 1)])
@@ -1099,7 +1099,7 @@ class ClaudeToolBlocksTest(unittest.TestCase):
         found = self.collect(with_result(recorded_calls("sed-a-packet"), text))["shiploop_failures"]
         self.assertEqual([f["line"] for f in found], [refusal])
         # With no refusal line the whole text is read: a nonzero exit of a ShipLoop command keeps its first error line.
-        command = "CLI=/runs/r1/build/plugins/skill-craft/skills/shiploop/scripts/shiploop\npython3 $CLI next --run-dir=/runs/r1/run"
+        command = "CLI=/runs/r1/build/plugins/shiploop/skills/shiploop/scripts/shiploop\npython3 $CLI next --run-dir=/runs/r1/run"
         events = with_command(with_result(recorded_calls("sed-a-packet"), "Exit code 1\nKeyError: 'x'\n"), command)
         self.assertEqual([(f["exit"], f["line"]) for f in self.collect(events)["shiploop_failures"]], [(1, "KeyError: 'x'")])
 
@@ -1109,7 +1109,7 @@ class ClaudeToolBlocksTest(unittest.TestCase):
         self.assertEqual(metrics.claude_exit("Exit code 2\nboom"), 2)
         self.assertIsNone(metrics.claude_exit("fine\nExit code 1 means the run is blocked\n"))
         self.assertIsNone(metrics.claude_exit("fine"))
-        command = "CLI=/runs/r1/build/plugins/skill-craft/skills/shiploop/scripts/shiploop\npython3 $CLI next --run-dir=/runs/r1/run"
+        command = "CLI=/runs/r1/build/plugins/shiploop/skills/shiploop/scripts/shiploop\npython3 $CLI next --run-dir=/runs/r1/run"
         events = with_command(with_result(recorded_calls("sed-a-packet"), "packet text\nExit code 1 is quoted here\n"), command)
         self.assertEqual(self.collect(events)["shiploop_failures"], [])
 
@@ -1790,15 +1790,15 @@ class RunCliTest(unittest.TestCase):
     def test_claude_loads_its_plugin_dir_so_the_plugin_dir_is_its_cli(self):
         with tempfile.TemporaryDirectory() as temp:
             out = Path(temp)
-            for plugin in (out / "marketplace/plugins/skill-craft", out / "build/plugins/skill-craft"):
+            for plugin in (out / "marketplace/plugins/shiploop", out / "build/plugins/shiploop"):
                 self.assertEqual(run.run_cli("claude", out, plugin), plugin / "skills/shiploop/scripts/shiploop")
 
     def test_codex_uses_the_copy_it_installed_and_falls_back_to_the_plugin_dir(self):
         with tempfile.TemporaryDirectory() as temp:
             out = Path(temp)
-            build = out / "build/plugins/skill-craft"
+            build = out / "build/plugins/shiploop"
             self.assertEqual(run.run_cli("codex", out, build), run.shiploop_cli(build))
-            codex_copy = out / "home/.codex/plugins/cache/whichguy/skill-craft/1.0.0/skills/shiploop/scripts/shiploop"
+            codex_copy = out / "home/.codex/plugins/cache/whichguy/shiploop/1.0.0/skills/shiploop/scripts/shiploop"
             codex_copy.parent.mkdir(parents=True)
             codex_copy.write_text("")
             self.assertEqual(run.run_cli("codex", out, build), codex_copy)
@@ -2177,11 +2177,11 @@ print(json.dumps({{"event": "result", "result": {{
         self.assertEqual(sorted(p.name for p in real_home.iterdir()), [".gemini", "Library"])
 
     def test_marketplace_preflight_stages_antigravity_plugin_and_records_skill_digests(self):
-        exported = self.tmp / "exported" / "plugins" / "skill-craft"
+        exported = self.tmp / "exported" / "plugins" / "shiploop"
         (exported / ".antigravity-plugin").mkdir(parents=True)
-        (exported / ".antigravity-plugin" / "plugin.json").write_text('{"name":"skill-craft","version":"4.20.3"}\n')
+        (exported / ".antigravity-plugin" / "plugin.json").write_text('{"name":"shiploop","version":"1.0.0"}\n')
         (exported / ".claude-plugin").mkdir(parents=True)
-        (exported / ".claude-plugin" / "plugin.json").write_text('{"name":"skill-craft","version":"4.20.3"}\n')
+        (exported / ".claude-plugin" / "plugin.json").write_text('{"name":"shiploop","version":"1.0.0"}\n')
         (exported / "skills" / "shiploop").mkdir(parents=True)
         (exported / "skills" / "shiploop" / "SKILL.md").write_text("---\nname: shiploop\nversion: 2.21.1\n---\n")
         (exported / "skills" / "improve").mkdir(parents=True)
@@ -2196,7 +2196,7 @@ print(json.dumps({{"event": "result", "result": {{
             "origin_main": "a" * 40,
             "local_head": "a" * 40,
             "local_behind_main": False,
-            "catalog_version": "4.20.3",
+            "catalog_version": "1.0.0",
             "shiploop_version": "2.21.1",
             "unreleased": [],
             "ci": "success",
@@ -2207,7 +2207,7 @@ print(json.dumps({{"event": "result", "result": {{
                 contextlib.redirect_stdout(io.StringIO()):
             selected, plugin, versions = run.marketplace_preflight(argparse.Namespace(), out, env)
         self.assertTrue(plugin and plugin["pass"], plugin)
-        self.assertEqual(selected, home / ".antigravity-e2e" / ".agents" / "plugins" / "skill-craft")
+        self.assertEqual(selected, home / ".antigravity-e2e" / ".agents" / "plugins" / "shiploop")
         expected_digests = run.skill_digests(selected)
         self.assertEqual(versions.get("shiploop_sha256"), expected_digests["shiploop_sha256"])
         self.assertEqual(versions.get("improve_sha256"), expected_digests["improve_sha256"])

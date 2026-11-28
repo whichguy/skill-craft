@@ -14,16 +14,18 @@ start` or `init` instructions and each returned command exactly.
 
 | Host | Marketplace invocation | Selected package |
 |------|------------------------|------------------|
-| Codex | `$skill-craft:shiploop` | `skill-craft@whichguy` |
-| Claude Code | `/skill-craft:shiploop` | `skill-craft@whichguy` |
+| Codex | `$shiploop:shiploop` | `shiploop@whichguy` |
+| Claude Code | `/shiploop:shiploop` | `shiploop@whichguy` |
 | Grok | Select the installed plugin's ShipLoop skill | Native marketplace package |
 | Cursor | Select the installed plugin's ShipLoop skill | Native marketplace package |
-| Antigravity | Select the installed ShipLoop skill (`.agents/skills/shiploop` or `skill-craft` plugin) | Native Antigravity plugin (`1.1.2`, `1.5.16`; keepalive via `hooks.json`) |
+| Antigravity | Select the installed ShipLoop skill (`.agents/skills/shiploop` or `shiploop` plugin) | Native Antigravity plugin (`1.1.2`, `1.5.16`; keepalive via `hooks.json`) |
 | Hermes | Select the installed ShipLoop card | Host-supported materialized package |
 
 The marketplace name identifies the catalog; the plugin name supplies the
-Codex/Claude skill namespace. Every skill-craft skill ships in the one
-`skill-craft` plugin, so ShipLoop and Improve install together. Keep one discovered installation per skill.
+Codex/Claude skill namespace. ShipLoop and its bundled delivery skills (`improve`,
+`ask-agent`, `in-parallel`, `plan-dispatcher`, `review-coverage`, `test-harness`,
+`improve-agent`) ship together in the `shiploop` plugin, while general planning/prompt
+skills ship in `skill-craft`. Keep one discovered installation per skill.
 Skill-directory installations are a separate distribution mode and do not
 establish that a marketplace package was selected. Inspect the loaded card's
 absolute path and plugin identity when validating an installation.

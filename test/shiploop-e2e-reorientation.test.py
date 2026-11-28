@@ -171,7 +171,7 @@ class ToolLogFeedTest(unittest.TestCase):
         self.assertEqual(log.answered, {"u1", "u2", "u3"})
 
 
-CLI = "/p/build/plugins/skill-craft/skills/shiploop/scripts/shiploop"
+CLI = "/p/build/plugins/shiploop/skills/shiploop/scripts/shiploop"
 RUN = "/r/.shiploop-runs/w/run"
 
 
@@ -1522,7 +1522,7 @@ class ResumeToldTest(unittest.TestCase):
     """`told` is what the resume prompt named, stored as values."""
 
     def test_told_holds_exactly_the_cli_and_run_directory_the_prompt_names(self):
-        cli = Path("/p/build/plugins/skill-craft/skills/shiploop/scripts/shiploop")
+        cli = Path("/p/build/plugins/shiploop/skills/shiploop/scripts/shiploop")
         told = run.resume_told("/r/.shiploop-runs/w/run", cli)
         self.assertEqual(told, {"cli": str(cli), "run_dir": "/r/.shiploop-runs/w/run"})
         self.assertIn(f'python3 "{told["cli"]}" next --run-dir "{told["run_dir"]}"',
@@ -1601,7 +1601,7 @@ class SessionsRecordThroughMainTest(MAIN.PrintedCase):
         prompt = json.loads(Path(str(self.log) + ".sessions").read_text().splitlines()[1])["prompt"]
         self.assertIn(f'python3 "{got[1]["told"]["cli"]}" next --run-dir "{got[1]["told"]["run_dir"]}"', prompt)
         expected_cli = (Path(result["output"]).resolve() / "home" / ".codex" / "plugins" / "cache" /
-                        "whichguy" / "skill-craft" / "9.9.9" / "skills" / "shiploop" / "scripts" / "shiploop")
+                        "whichguy" / "shiploop" / "9.9.9" / "skills" / "shiploop" / "scripts" / "shiploop")
         self.assertEqual(got[1]["told"]["cli"], str(expected_cli))
 
     def test_a_resume_run_is_a_fresh_session_that_was_told_the_runs_own_cli_and_directory(self):
@@ -1648,7 +1648,7 @@ class SessionsRecordThroughMainTest(MAIN.PrintedCase):
         self.assertEqual((Path(first["output"]) / "sessions.jsonl").read_text(), before)
 
 
-REFERENCE_PATH = "/plugins/skill-craft/skills/shiploop/references/run-start.md"
+REFERENCE_PATH = "/plugins/shiploop/skills/shiploop/references/run-start.md"
 KNOWLEDGE_PATH = "/repo/docs/shiploop/architecture.md"
 RESULT_RECORD_PATH = RUN + "/results/nav-a.md"
 PRODUCT_PATH = "/work/src/app/Main.cls"

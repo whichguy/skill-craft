@@ -2,14 +2,11 @@
 "use strict";
 
 /**
- * Derive the one skill-craft plugin package (Claude, Codex, Cursor, Antigravity
- * manifests, hooks, README) and the marketplace indexes (Antigravity, Claude,
- * Codex, Cursor, Grok) from every skills/<leaf>/SKILL.md plus
- * catalog/skill-craft-plugin.json.
- *
- * Every skill ships in a single plugin named skill-craft, so hosts namespace
- * them as skill-craft:<leaf> (Claude /skill-craft:shiploop, Codex
- * $skill-craft:shiploop).
+ * Derive every public plugin package defined in catalog/plugins.json (Claude,
+ * Codex, Cursor, Antigravity manifests, hooks, README), the 5 marketplace
+ * indexes (Antigravity, Claude, Codex, Cursor, Grok), root gemini-extension.json,
+ * and the README.md skill inventory from skills/<leaf>/SKILL.md plus
+ * catalog/plugins.json.
  *
  * Usage:
  *   node scripts/skill-frontmatter-to-plugin-json.js --package [--write|--check]
@@ -26,8 +23,10 @@ const MAX_DESC = 1024;
 const SEMVER_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 const REPOSITORY = "https://github.com/whichguy/skill-craft";
 const NAME_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
-const MARKETPLACE_DESCRIPTION =
-  "Portable multi-host agent skills for Antigravity, Grok, Claude, Cursor, and Codex.";
+const CATALOG_SOURCE = path.join(root, "catalog", "plugins.json");
+const EXTERNAL_PLUGINS = path.join(root, "catalog", "external-plugins.json");
+const EXTERNAL_KEYS = new Set(["name", "description", "version", "author", "source", "policy", "category"]);
+const GITHUB_REPO_RE = /^https:\/\/github\.com\/([A-Za-z0-9-]+)\/([A-Za-z0-9._-]+?)(?:\.git)?$/;
 
 function fail(msg) {
   console.error(`skill-frontmatter-to-plugin-json: ${msg}`);
@@ -71,7 +70,6 @@ function flattenDescription(fm) {
   if (raw.length <= MAX_DESC) {
     return raw;
   }
-  // Word-boundary truncate; never mid-word mid-sentence without ellipsis.
   let cut = raw.slice(0, MAX_DESC - 1);
   const sp = cut.lastIndexOf(" ");
   if (sp > MAX_DESC * 0.6) {
@@ -103,17 +101,17 @@ function shortDescriptionFromFm(fm, description) {
   return shortDescriptionFromText(description);
 }
 
-function buildPlugin(leaf, fm) {
+function buildSkillCard(leaf, fm) {
   const name = scalar(fm, "name") || leaf;
   if (name !== leaf) {
     fail(`frontmatter name ${name} != leaf ${leaf}`);
   }
   const version = scalar(fm, "version");
   if (!version) {
-    fail("missing version");
+    fail(`${leaf}: missing version`);
   }
   if (!SEMVER_RE.test(version)) {
-    fail(`version must be strict semver: ${version}`);
+    fail(`${leaf}: version must be strict semver: ${version}`);
   }
   const license = scalar(fm, "license") || "MIT";
   const description = flattenDescription(fm);
@@ -126,15 +124,6 @@ function buildPlugin(leaf, fm) {
   if (kind) {
     keywords.push(kind);
   }
-  // de-dupe preserve order
-  const seen = new Set();
-  const kw = [];
-  for (const k of keywords) {
-    if (!seen.has(k)) {
-      seen.add(k);
-      kw.push(k);
-    }
-  }
   return {
     name: leaf,
     version,
@@ -146,97 +135,7 @@ function buildPlugin(leaf, fm) {
     homepage: REPOSITORY,
     repository: REPOSITORY,
     license,
-    keywords: kw,
-  };
-}
-
-// The plugin that carries every skill. Its name is the marketplace name, so
-// every host namespaces the skills as skill-craft:<leaf>. Its version is
-// release output: only scripts/release.py writes catalog/skill-craft-plugin.json.
-const PLUGIN_NAME = "skill-craft";
-const BUNDLE_SOURCE = path.join(root, "catalog", "skill-craft-plugin.json");
-
-function readBundle() {
-  let data;
-  try {
-    data = JSON.parse(fs.readFileSync(BUNDLE_SOURCE, "utf8"));
-  } catch (e) {
-    fail(`catalog/skill-craft-plugin.json is missing or invalid: ${e.message}`);
-  }
-  if (!data || typeof data !== "object" || Object.keys(data).sort().join() !== "description,name,version") {
-    fail("catalog/skill-craft-plugin.json must hold exactly name, version and description");
-  }
-  if (data.name !== PLUGIN_NAME) fail(`catalog/skill-craft-plugin.json name must be ${PLUGIN_NAME}`);
-  if (!SEMVER_RE.test(data.version || "")) fail("catalog/skill-craft-plugin.json version must be strict semver");
-  if (typeof data.description !== "string" || !data.description.trim() || data.description.length > MAX_DESC) {
-    fail("catalog/skill-craft-plugin.json description must be non-empty and at most 1024 characters");
-  }
-  return data;
-}
-
-function buildBundlePlugin(leaves) {
-  const bundle = readBundle();
-  // Validates every card (name == leaf, strict semver) before packaging it.
-  for (const leaf of leaves) buildPlugin(leaf, readSkillFrontmatter(leaf));
-  return {
-    name: PLUGIN_NAME,
-    version: bundle.version,
-    description: bundle.description,
-    author: {
-      name: "whichguy",
-      url: "https://github.com/whichguy",
-    },
-    homepage: REPOSITORY,
-    repository: REPOSITORY,
-    license: "MIT",
-    keywords: [PLUGIN_NAME, "portable-skills", ...leaves],
-  };
-}
-
-function buildCursorPlugin(leaves, hookFiles = {}) {
-  const cursor = cursorFromPlugin(buildBundlePlugin(leaves));
-  if (hookFiles[HOOK_FILES.cursor]) cursor.hooks = `./${HOOK_FILES.cursor}`;
-  return cursor;
-}
-
-function cursorFromPlugin(plugin) {
-  return {
-    name: plugin.name,
-    version: plugin.version,
-    description: plugin.description,
-    // Cursor documents name/email for author metadata. Keep its manifest to
-    // that schema rather than inheriting Claude's author URL extension.
-    author: {
-      name: plugin.author.name,
-    },
-    homepage: plugin.homepage,
-    repository: plugin.repository,
-    license: plugin.license,
-    keywords: plugin.keywords,
-    // Cursor otherwise discovers this by convention. Pinning the component
-    // path makes the package contract explicit without creating a second body.
-    skills: "skills",
-  };
-}
-
-function buildCodexPlugin(leaves, hookFiles = {}) {
-  const plugin = buildBundlePlugin(leaves);
-  const promptOnly = leaves.every((leaf) => kindFromFm(readSkillFrontmatter(leaf)) === "prompt-only");
-  const featured = ["shiploop", "improve", "ask-agent"].filter((leaf) => leaves.includes(leaf));
-  return {
-    ...plugin,
-    skills: "./skills/",
-    ...(hookFiles[HOOK_FILES.codex] ? { hooks: `./${HOOK_FILES.codex}` } : {}),
-    interface: {
-      displayName: "Skill Craft",
-      shortDescription: shortDescriptionFromText(plugin.description),
-      longDescription: plugin.description,
-      developerName: plugin.author.name,
-      category: "Productivity",
-      capabilities: promptOnly ? ["Read"] : ["Read", "Write"],
-      defaultPrompt: (featured.length ? featured : leaves.slice(0, 1))
-        .map((leaf) => `Use $${PLUGIN_NAME}:${leaf} for this task.`),
-    },
+    keywords: [...new Set(keywords)],
   };
 }
 
@@ -253,6 +152,16 @@ function listLeaves() {
     .sort();
 }
 
+function listAgentLeaves() {
+  const agentsDir = path.join(root, "agents");
+  if (!fs.existsSync(agentsDir)) return [];
+  return fs
+    .readdirSync(agentsDir, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
+    .map((entry) => entry.name.slice(0, -3))
+    .sort();
+}
+
 function readSkillFrontmatter(leaf) {
   const skillPath = path.join(root, "skills", leaf, "SKILL.md");
   if (!fs.existsSync(skillPath)) {
@@ -261,25 +170,198 @@ function readSkillFrontmatter(leaf) {
   return parseFrontmatter(fs.readFileSync(skillPath, "utf8"));
 }
 
-// Host hooks: an optional skills/<leaf>/host-hooks.json declares host-neutral
-// hooks; each host gets its own generated file, in its own format and plugin
-// root variable, and may only run an executable in the skill's own scripts/.
+function nonEmptyString(v) {
+  return typeof v === "string" && v.trim() !== "";
+}
+
+function readCatalog(leaves) {
+  let data;
+  try {
+    data = JSON.parse(fs.readFileSync(CATALOG_SOURCE, "utf8"));
+  } catch (e) {
+    fail(`catalog/plugins.json is missing or invalid: ${e.message}`);
+  }
+  const topKeys = Object.keys(data || {}).sort().join();
+  if (topKeys !== "geminiExtension,internalSkills,marketplace,plugins") {
+    fail("catalog/plugins.json must hold exactly marketplace, geminiExtension, plugins, and internalSkills");
+  }
+  const mp = data.marketplace;
+  if (!mp || typeof mp !== "object" || !NAME_RE.test(mp.name || "") ||
+      !nonEmptyString(mp.displayName) || !nonEmptyString(mp.description) ||
+      !mp.owner || !nonEmptyString(mp.owner.name) || !nonEmptyString(mp.owner.url)) {
+    fail("catalog/plugins.json marketplace metadata is incomplete");
+  }
+  const gem = data.geminiExtension;
+  if (!gem || typeof gem !== "object" || !NAME_RE.test(gem.name || "") ||
+      !SEMVER_RE.test(gem.version || "") || !nonEmptyString(gem.description)) {
+    fail("catalog/plugins.json geminiExtension must hold valid name, semver version, and description");
+  }
+  if (!Array.isArray(data.plugins) || data.plugins.length === 0) {
+    fail("catalog/plugins.json plugins must be a non-empty array");
+  }
+  if (!Array.isArray(data.internalSkills)) {
+    fail("catalog/plugins.json internalSkills must be an array");
+  }
+
+  const diskSet = new Set(leaves);
+  const assigned = new Map();
+  const seenPlugins = new Set();
+
+  for (const plugin of data.plugins) {
+    const label = `catalog/plugins.json plugin ${plugin && plugin.name}`;
+    if (!plugin || typeof plugin !== "object" || !NAME_RE.test(plugin.name || "")) {
+      fail(`${label}: invalid plugin name`);
+    }
+    if (seenPlugins.has(plugin.name.toLowerCase())) {
+      fail(`${label}: duplicate plugin name`);
+    }
+    seenPlugins.add(plugin.name.toLowerCase());
+    if (!nonEmptyString(plugin.displayName)) fail(`${label}: missing displayName`);
+    if (!SEMVER_RE.test(plugin.version || "")) fail(`${label}: version must be strict semver`);
+    if (!nonEmptyString(plugin.description) || plugin.description.length > MAX_DESC) {
+      fail(`${label}: description must be non-empty and at most 1024 characters`);
+    }
+    if (!nonEmptyString(plugin.icon) || plugin.icon.startsWith("/") || plugin.icon.includes("..") ||
+        !plugin.icon.endsWith(".png")) {
+      fail(`${label}: icon must be a confined relative .png path`);
+    }
+    const iconAbs = path.join(root, plugin.icon);
+    let iconStat;
+    try {
+      iconStat = fs.lstatSync(iconAbs);
+    } catch (e) {
+      fail(`${label}: missing icon ${plugin.icon}`);
+    }
+    if (!iconStat.isFile()) fail(`${label}: icon ${plugin.icon} must be a regular file`);
+    if (!Array.isArray(plugin.skills) || plugin.skills.length === 0) {
+      fail(`${label}: skills must be a non-empty array`);
+    }
+    const localSkills = new Set();
+    for (const s of plugin.skills) {
+      if (!nonEmptyString(s) || !diskSet.has(s)) fail(`${label}: unknown skill ${s}`);
+      if (localSkills.has(s)) fail(`${label}: duplicate skill ${s}`);
+      if (assigned.has(s)) {
+        fail(`${label}: skill ${s} already assigned to ${assigned.get(s)} (flat-namespace collision)`);
+      }
+      localSkills.add(s);
+      assigned.set(s, `plugin:${plugin.name}`);
+    }
+    if (!Array.isArray(plugin.featuredSkills) || plugin.featuredSkills.length === 0 || plugin.featuredSkills.length > 3 ||
+        !plugin.featuredSkills.every((s) => localSkills.has(s))) {
+      fail(`${label}: featuredSkills must name 1..3 skills in this plugin`);
+    }
+    if (!Array.isArray(plugin.suggestedPrompts) || plugin.suggestedPrompts.length === 0 ||
+        plugin.suggestedPrompts.length > 3 || !plugin.suggestedPrompts.every(nonEmptyString)) {
+      fail(`${label}: suggestedPrompts must contain 1..3 non-empty strings`);
+    }
+  }
+
+  for (const s of data.internalSkills) {
+    if (!nonEmptyString(s) || !diskSet.has(s)) {
+      fail(`catalog/plugins.json internalSkills: unknown skill ${s}`);
+    }
+    if (assigned.has(s)) {
+      fail(`catalog/plugins.json internalSkills: ${s} also assigned to ${assigned.get(s)}`);
+    }
+    assigned.set(s, "internal");
+  }
+
+  for (const leaf of leaves) {
+    if (!assigned.has(leaf)) {
+      fail(`skills/${leaf}/SKILL.md is not assigned to any plugin or internalSkills in catalog/plugins.json`);
+    }
+    buildSkillCard(leaf, readSkillFrontmatter(leaf));
+  }
+
+  for (const agentLeaf of listAgentLeaves()) {
+    const owner = assigned.get(agentLeaf);
+    if (!owner || !owner.startsWith("plugin:")) {
+      fail(`agents/${agentLeaf}.md must correspond to a public plugin skill (found owner=${owner || "none"})`);
+    }
+  }
+
+  return data;
+}
+
+function buildClaudePlugin(plugin, owner) {
+  return {
+    name: plugin.name,
+    version: plugin.version,
+    description: plugin.description,
+    author: owner,
+    homepage: REPOSITORY,
+    repository: REPOSITORY,
+    license: "MIT",
+    icon: "./assets/icon.png",
+    keywords: [plugin.name, "portable-skills", ...plugin.skills],
+  };
+}
+
+function buildAntigravityPlugin(plugin, owner) {
+  return {
+    name: plugin.name,
+    displayName: plugin.displayName,
+    version: plugin.version,
+    description: plugin.description,
+    author: owner,
+    homepage: REPOSITORY,
+    repository: REPOSITORY,
+    logo: "assets/icon.png",
+    suggestedPrompts: plugin.suggestedPrompts,
+  };
+}
+
+function buildCursorPlugin(plugin, owner, hookFiles = {}) {
+  const cursor = {
+    name: plugin.name,
+    version: plugin.version,
+    description: plugin.description,
+    author: { name: owner.name },
+    homepage: REPOSITORY,
+    repository: REPOSITORY,
+    license: "MIT",
+    keywords: [plugin.name, "portable-skills", ...plugin.skills],
+    skills: "skills",
+  };
+  if (hookFiles[HOOK_FILES.cursor]) cursor.hooks = `./${HOOK_FILES.cursor}`;
+  return cursor;
+}
+
+function buildCodexPlugin(plugin, owner, hookFiles = {}) {
+  const promptOnly = plugin.skills.every((leaf) => kindFromFm(readSkillFrontmatter(leaf)) === "prompt-only");
+  return {
+    name: plugin.name,
+    version: plugin.version,
+    description: plugin.description,
+    author: owner,
+    homepage: REPOSITORY,
+    repository: REPOSITORY,
+    license: "MIT",
+    keywords: [plugin.name, "portable-skills", ...plugin.skills],
+    skills: "./skills/",
+    ...(hookFiles[HOOK_FILES.codex] ? { hooks: `./${HOOK_FILES.codex}` } : {}),
+    interface: {
+      displayName: plugin.displayName,
+      shortDescription: shortDescriptionFromText(plugin.description),
+      longDescription: plugin.description,
+      developerName: owner.name,
+      category: "Productivity",
+      capabilities: promptOnly ? ["Read"] : ["Read", "Write"],
+      defaultPrompt: plugin.featuredSkills.map((leaf) => `Use $${plugin.name}:${leaf} for this task.`),
+    },
+  };
+}
+
+// Host hooks: an optional skills/<leaf>/host-hooks.json declares host-neutral hooks.
 const HOOK_HOSTS = ["antigravity", "claude", "codex", "cursor", "grok"];
-// after-shell: after a shell command. turn-end: when the host is about to end
-// the agent's turn (Claude-format Stop; Cursor stop). after-skill: after a Skill-tool
-// call (Claude-format PostToolUse matching Skill); only Claude Code has that tool event.
-// session-end: when the host ends the session (Claude-format SessionEnd, which Claude
-// Code, Codex and Grok run; Cursor sessionEnd).
 const HOOK_EVENTS = new Set(["after-shell", "turn-end", "after-skill", "session-end"]);
 const AFTER_SKILL_HOSTS = ["claude"];
-// Cursor stops re-prompting after loop_limit follow-ups (default 5); a turn-end
-// hook owns its own loop limits, so the host limit is only a backstop.
 const CURSOR_TURN_END_LOOP_LIMIT = 50;
 const HOOK_ID_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
 const HOOK_SCRIPT_RE = /^scripts\/[A-Za-z0-9._-]+$/;
 const HOOK_FILES = {
-  antigravity: "hooks.json", // Native Antigravity plugins read root hooks.json.
-  claude: "hooks/hooks.json", // Claude's default path; Grok loads Claude plugin hooks.
+  antigravity: "hooks.json",
+  claude: "hooks/hooks.json",
   codex: "hooks/codex.json",
   cursor: "hooks/cursor.json",
 };
@@ -333,10 +415,9 @@ function readHostHooks(leaf) {
   return decl;
 }
 
-// Merge every skill's declared hooks into the plugin's one file per host.
-function buildHostHooks(leaves) {
+function buildHostHooks(pluginLeaves) {
   const all = [];
-  for (const leaf of leaves) {
+  for (const leaf of pluginLeaves) {
     const decl = readHostHooks(leaf);
     if (decl) all.push(...decl.hooks.map((hook) => ({ ...hook, leaf })));
   }
@@ -384,7 +465,9 @@ function buildHostHooks(leaves) {
       }));
     }
     if (sessionEnd.length) {
-      events.sessionEnd = sessionEnd.map((hook) => ({ command: command("${CURSOR_PLUGIN_ROOT}", hook), timeout: hook.timeout }));
+      events.sessionEnd = sessionEnd.map((hook) => ({
+        command: command("${CURSOR_PLUGIN_ROOT}", hook), timeout: hook.timeout,
+      }));
     }
     files[HOOK_FILES.cursor] = { version: 1, hooks: events };
   }
@@ -425,47 +508,6 @@ function byName(a, b) {
   return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
 }
 
-function buildCursorMarketplace(leaves) {
-  const plugin = buildBundlePlugin(leaves);
-  return {
-    name: MARKETPLACE,
-    owner: {
-      name: "whichguy",
-    },
-    metadata: {
-      description: MARKETPLACE_DESCRIPTION,
-    },
-    plugins: [{ name: PLUGIN_NAME, source: `./plugins/${PLUGIN_NAME}`, description: plugin.description }],
-  };
-}
-
-function buildGrokMarketplace(leaves) {
-  const plugin = buildBundlePlugin(leaves);
-  return {
-    name: MARKETPLACE,
-    description: MARKETPLACE_DESCRIPTION,
-    owner: {
-      name: "whichguy",
-    },
-    plugins: [{
-      name: PLUGIN_NAME,
-      version: plugin.version,
-      description: plugin.description,
-      category: "productivity",
-      source: {
-        type: "local",
-        path: `./plugins/${PLUGIN_NAME}`,
-      },
-    }],
-  };
-}
-
-// One marketplace name on every host; install IDs are skill-craft@whichguy.
-const MARKETPLACE = "whichguy";
-const EXTERNAL_PLUGINS = path.join(root, "catalog", "external-plugins.json");
-const EXTERNAL_KEYS = new Set(["name", "description", "version", "author", "source", "policy", "category"]);
-const GITHUB_REPO_RE = /^https:\/\/github\.com\/([A-Za-z0-9-]+)\/([A-Za-z0-9._-]+?)(?:\.git)?$/;
-
 function loadExternalPlugins(localNames) {
   if (!fs.existsSync(EXTERNAL_PLUGINS)) return [];
   let data;
@@ -476,21 +518,18 @@ function loadExternalPlugins(localNames) {
   }
   const plugins = Array.isArray(data.plugins) ? data.plugins : fail("catalog/external-plugins.json needs a plugins array");
   const seen = new Set();
-  const nonEmpty = (value) => typeof value === "string" && value.trim() !== "";
   for (const plugin of plugins) {
     const label = `catalog/external-plugins.json ${plugin && plugin.name}`;
     if (!plugin || typeof plugin !== "object" || !NAME_RE.test(plugin.name || "")) fail(`${label}: invalid name`);
     if (localNames.has(plugin.name)) fail(`${label}: also published from this repository`);
     if (seen.has(plugin.name.toLowerCase())) fail(`${label}: listed more than once`);
     seen.add(plugin.name.toLowerCase());
-    // Entries are copied verbatim into both catalogs, so only known catalog
-    // fields may appear (no hooks, mcpServers or other components).
     for (const key of Object.keys(plugin)) {
       if (!EXTERNAL_KEYS.has(key)) fail(`${label}: unexpected key ${key}`);
     }
     if (!SEMVER_RE.test(plugin.version || "")) fail(`${label}: needs a semantic version`);
-    if (!nonEmpty(plugin.description)) fail(`${label}: needs a description`);
-    if (!nonEmpty(plugin.category)) fail(`${label}: needs a category`);
+    if (!nonEmptyString(plugin.description)) fail(`${label}: needs a description`);
+    if (!nonEmptyString(plugin.category)) fail(`${label}: needs a category`);
     const policy = plugin.policy || {};
     if (policy.installation !== "AVAILABLE" || policy.authentication !== "ON_INSTALL" || Object.keys(policy).length !== 2) {
       fail(`${label}: policy must be {installation: AVAILABLE, authentication: ON_INSTALL}`);
@@ -506,14 +545,14 @@ function loadExternalPlugins(localNames) {
     }
     if (source.source === "git-subdir") {
       const sub = source.path;
-      if (!nonEmpty(sub) || sub.startsWith("/") || sub.includes("\\") ||
+      if (!nonEmptyString(sub) || sub.startsWith("/") || sub.includes("\\") ||
           sub.split("/").some((part) => part === "" || part === "." || part === "..")) {
         fail(`${label}: git-subdir needs a relative path inside the repository`);
       }
     } else if ("path" in source) {
       fail(`${label}: a url source takes no path`);
     }
-    if ("ref" in source && !nonEmpty(source.ref)) fail(`${label}: source.ref must be a non-empty string`);
+    if ("ref" in source && !nonEmptyString(source.ref)) fail(`${label}: source.ref must be a non-empty string`);
     if (!/^[0-9a-f]{40}$/.test(source.sha || "")) {
       fail(`${label}: an external source needs a full 40-character sha pin`);
     }
@@ -521,39 +560,68 @@ function loadExternalPlugins(localNames) {
   return plugins;
 }
 
-function catalogEntry(leaves, source) {
-  const plugin = buildBundlePlugin(leaves);
+function reservedNames(catalog) {
+  const names = new Set();
+  for (const p of catalog.plugins) {
+    names.add(p.name);
+    for (const s of p.skills) names.add(s);
+  }
+  return names;
+}
+
+function buildCursorMarketplace(catalog) {
+  const mp = catalog.marketplace;
   return {
-    name: PLUGIN_NAME,
-    description: plugin.description,
-    version: plugin.version,
-    author: plugin.author,
-    source,
-    policy: { installation: "AVAILABLE", authentication: "ON_INSTALL" },
+    name: mp.name,
+    owner: { name: mp.owner.name },
+    metadata: { description: mp.description },
+    plugins: catalog.plugins
+      .map((p) => ({ name: p.name, source: `./plugins/${p.name}`, description: p.description }))
+      .sort(byName),
+  };
+}
+
+function buildGrokMarketplace(catalog) {
+  const mp = catalog.marketplace;
+  return {
+    name: mp.name,
+    description: mp.description,
+    owner: { name: mp.owner.name },
+    plugins: catalog.plugins
+      .map((p) => ({
+        name: p.name,
+        version: p.version,
+        description: p.description,
+        category: "productivity",
+        source: { type: "local", path: `./plugins/${p.name}` },
+      }))
+      .sort(byName),
+  };
+}
+
+function buildClaudeMarketplace(catalog) {
+  const mp = catalog.marketplace;
+  const local = catalog.plugins.map((p) => ({
+    name: p.name,
+    description: p.description,
+    version: p.version,
+    author: mp.owner,
+    source: `./plugins/${p.name}`,
     category: "Productivity",
-  };
-}
-
-// External plugins may not reuse the plugin name or any bundled skill name.
-function reservedNames(leaves) {
-  return new Set([PLUGIN_NAME, ...leaves]);
-}
-
-function buildClaudeMarketplace(leaves) {
-  const local = catalogEntry(leaves, `./plugins/${PLUGIN_NAME}`);
+  }));
+  const external = loadExternalPlugins(reservedNames(catalog)).map(({ policy, ...rest }) => rest);
   return {
-    name: MARKETPLACE,
-    owner: { name: "whichguy", url: "https://github.com/whichguy" },
-    description: MARKETPLACE_DESCRIPTION,
-    interface: { displayName: "Skill Craft" },
-    plugins: [local, ...loadExternalPlugins(reservedNames(leaves))].sort(byName),
+    name: mp.name,
+    owner: mp.owner,
+    description: mp.description,
+    plugins: [...local, ...external].sort(byName),
   };
 }
 
-function computeAntigravityZipSha256() {
-  const pluginDir = path.join(root, "plugins", PLUGIN_NAME);
+function computeAntigravityZipSha256(pluginName) {
+  const pluginDir = path.join(root, "plugins", pluginName);
   if (!fs.existsSync(pluginDir)) {
-    fail(`missing plugins/${PLUGIN_NAME}; sync package before building marketplaces`);
+    fail(`missing plugins/${pluginName}; sync package before building marketplaces`);
   }
   const helper = path.join(root, "scripts", "antigravity-zip.py");
   let sha256;
@@ -564,7 +632,7 @@ function computeAntigravityZipSha256() {
       { cwd: root, encoding: "utf8" }
     ).trim();
   } catch (e) {
-    fail(`antigravity-zip failed: ${e.message}`);
+    fail(`antigravity-zip failed for ${pluginName}: ${e.message}`);
   }
   if (!/^[0-9a-f]{64}$/.test(sha256)) {
     fail(`antigravity-zip returned invalid sha256: ${JSON.stringify(sha256)}`);
@@ -572,34 +640,53 @@ function computeAntigravityZipSha256() {
   return sha256;
 }
 
-function buildAntigravityMarketplace(leaves) {
-  const plugin = buildBundlePlugin(leaves);
-  const sha256 = computeAntigravityZipSha256();
+function buildAntigravityMarketplace(catalog) {
+  const mp = catalog.marketplace;
   return {
-    name: MARKETPLACE,
-    description: MARKETPLACE_DESCRIPTION,
-    owner: { name: "whichguy", url: "https://github.com/whichguy" },
-    plugins: [{
-      name: PLUGIN_NAME,
-      description: plugin.description,
-      version: plugin.version,
-      author: plugin.author,
-      category: "Productivity",
-      source: {
-        type: "archive",
-        url: `${REPOSITORY}/releases/download/v${plugin.version}/${PLUGIN_NAME}-${plugin.version}.zip`,
-        sha256,
-      },
-    }],
+    name: mp.name,
+    description: mp.description,
+    owner: mp.owner,
+    plugins: catalog.plugins
+      .map((p) => ({
+        name: p.name,
+        description: p.description,
+        version: p.version,
+        author: mp.owner,
+        category: "Productivity",
+        source: {
+          type: "archive",
+          url: `${REPOSITORY}/releases/download/${p.name}-v${p.version}/${p.name}-${p.version}.zip`,
+          sha256: computeAntigravityZipSha256(p.name),
+        },
+      }))
+      .sort(byName),
   };
 }
 
-function buildCodexMarketplace(leaves) {
-  const local = catalogEntry(leaves, { source: "local", path: `./plugins/${PLUGIN_NAME}` });
+function buildCodexMarketplace(catalog) {
+  const mp = catalog.marketplace;
+  const local = catalog.plugins.map((p) => ({
+    name: p.name,
+    description: p.description,
+    version: p.version,
+    author: mp.owner,
+    source: { source: "local", path: `./plugins/${p.name}` },
+    policy: { installation: "AVAILABLE", authentication: "ON_INSTALL" },
+    category: "Productivity",
+  }));
   return {
-    name: MARKETPLACE,
-    interface: { displayName: "Skill Craft" },
-    plugins: [local, ...loadExternalPlugins(reservedNames(leaves))].sort(byName),
+    name: mp.name,
+    interface: { displayName: mp.displayName },
+    plugins: [...local, ...loadExternalPlugins(reservedNames(catalog))].sort(byName),
+  };
+}
+
+function buildGeminiExtension(catalog) {
+  const gem = catalog.geminiExtension;
+  return {
+    name: gem.name,
+    version: gem.version,
+    description: gem.description,
   };
 }
 
@@ -638,9 +725,7 @@ function checkClaudePlugin(outPath, plugin, name) {
   } catch (e) {
     fail(`invalid JSON ${outPath}: ${e.message}`);
   }
-  // Preserve the Claude check's compatibility contract: validate its
-  // load-bearing frontmatter-derived fields while allowing Claude additions.
-  const keys = ["name", "version", "description", "license"];
+  const keys = ["name", "version", "description", "license", "icon"];
   for (const k of keys) {
     if (parsed[k] !== plugin[k]) {
       fail(
@@ -653,26 +738,30 @@ function checkClaudePlugin(outPath, plugin, name) {
   }
 }
 
-function buildPackageReadme(leaves) {
-  const plugin = buildBundlePlugin(leaves);
+function buildPackageReadme(plugin, marketplaceName) {
   const cell = (text) => text.replace(/\|/g, "\\|").replace(/[\r\n]+/g, " ");
-  const rows = leaves.map((leaf) => {
+  const sortedSkills = [...plugin.skills].sort();
+  const rows = sortedSkills.map((leaf) => {
     const fm = readSkillFrontmatter(leaf);
-    const card = buildPlugin(leaf, fm);
-    return `| [${leaf}](skills/${leaf}/SKILL.md) | \`/${PLUGIN_NAME}:${leaf}\` | ${cell(card.version)} | ${cell(shortDescriptionFromFm(fm, card.description))} |`;
+    const card = buildSkillCard(leaf, fm);
+    return `| [${leaf}](skills/${leaf}/SKILL.md) | \`/${plugin.name}:${leaf}\` | ${cell(card.version)} | ${cell(shortDescriptionFromFm(fm, card.description))} |`;
   });
   return [
-    "# Skill Craft",
+    `# ${plugin.displayName}`,
     "",
     plugin.description,
     "",
     "## Install",
     "",
-    `Add the \`${MARKETPLACE}\` marketplace, install \`${PLUGIN_NAME}@${MARKETPLACE}\`, then start a fresh host session so it loads the packaged skills.`,
+    `Add the \`${marketplaceName}\` marketplace and install \`${plugin.name}@${marketplaceName}\`, then start a fresh host session so it loads the packaged skills:`,
+    "",
+    "```sh",
+    `/plugin install ${plugin.name} --marketplace whichguy/skill-craft`,
+    "```",
     "",
     "## Use",
     "",
-    `Every skill is namespaced by this plugin: in Claude, invoke \`/${PLUGIN_NAME}:<skill>\` (for example \`/${PLUGIN_NAME}:shiploop\`); in Codex, ask for \`$${PLUGIN_NAME}:<skill>\`; in other hosts, select the installed plugin skill. Read each skill's SKILL.md before execution; it defines the workflow and any task-specific limits. When a skill invokes a bundled helper, resolve it from the loaded skill directory (for example, \`skills/<skill>/scripts/...\`), never from the consumer project's current directory.`,
+    `Every skill is namespaced by this plugin: in Claude, invoke \`/${plugin.name}:<skill>\` (for example \`/${plugin.name}:${plugin.featuredSkills[0]}\`); in Codex, ask for \`$${plugin.name}:<skill>\`; in Antigravity and other hosts, select the installed plugin skill. Read each skill's SKILL.md before execution; it defines the workflow and any task-specific limits. When a skill invokes a bundled helper, resolve it from the loaded skill directory (for example, \`skills/<skill>/scripts/...\`), never from the consumer project's current directory.`,
     "",
     "## Skills",
     "",
@@ -701,7 +790,7 @@ function checkGeneratedText(outPath, value, label) {
   }
 }
 
-function readmeInventory(leaves) {
+function readmeInventory(catalog, leaves) {
   const outPath = path.join(root, "README.md");
   const current = fs.readFileSync(outPath, "utf8");
   const start = "<!-- skill-craft:inventory:start -->";
@@ -716,19 +805,41 @@ function readmeInventory(leaves) {
     const prefix = text.slice(0, 179);
     return cell(prefix.slice(0, prefix.lastIndexOf(" ")) + "…");
   };
-  const rows = leaves.map((leaf) => {
-    const plugin = buildPlugin(leaf, readSkillFrontmatter(leaf));
-    return `| [${leaf}](skills/${leaf}/SKILL.md) | ${cell(plugin.version)} | ${summary(plugin.description)} |`;
-  });
+  const renderRows = (skillNames) =>
+    [...skillNames].sort().map((leaf) => {
+      const card = buildSkillCard(leaf, readSkillFrontmatter(leaf));
+      return `| [${leaf}](skills/${leaf}/SKILL.md) | ${cell(card.version)} | ${summary(card.description)} |`;
+    });
+
+  const sections = [];
+  for (const p of catalog.plugins) {
+    sections.push(
+      `### \`${p.name}\` plugin (${p.skills.length} skills)`,
+      "",
+      "| Skill | Version | Purpose |",
+      "|-------|---------|---------|",
+      ...renderRows(p.skills),
+      ""
+    );
+  }
+  if (catalog.internalSkills.length > 0) {
+    sections.push(
+      `### Internal / repo-local skills (${catalog.internalSkills.length} skills, not published in marketplace plugins)`,
+      "",
+      "| Skill | Version | Purpose |",
+      "|-------|---------|---------|",
+      ...renderRows(catalog.internalSkills),
+      ""
+    );
+  }
+
+  const publicCount = catalog.plugins.reduce((acc, p) => acc + p.skills.length, 0);
   const inventory = [
     start,
     "",
-    `**${leaves.length} skills.** Generated from skill frontmatter by \`scripts/sync-plugin-views.sh\`.`,
+    `**${leaves.length} skills (${publicCount} published across ${catalog.plugins.length} plugins, ${catalog.internalSkills.length} repo-local).** Generated from skill frontmatter and \`catalog/plugins.json\` by \`scripts/sync-plugin-views.sh\`.`,
     "",
-    "| Skill | Version | Purpose |",
-    "|-------|---------|---------|",
-    ...rows,
-    "",
+    ...sections,
     end,
   ].join("\n");
   const wanted = current.slice(0, current.indexOf(start)) + inventory +
@@ -741,32 +852,38 @@ function runMarketplaces(doWrite, doCheck) {
   if (leaves.length === 0) {
     fail("no source skills; refusing empty distribution");
   }
-  const inventory = doWrite || doCheck ? readmeInventory(leaves) : null;
+  const catalog = readCatalog(leaves);
+  const inventory = doWrite || doCheck ? readmeInventory(catalog, leaves) : null;
   const targets = [
     {
       outPath: path.join(root, ".antigravity-plugin", "marketplace.json"),
-      value: buildAntigravityMarketplace(leaves),
+      value: buildAntigravityMarketplace(catalog),
       label: "Antigravity marketplace index",
     },
     {
       outPath: path.join(root, ".cursor-plugin", "marketplace.json"),
-      value: buildCursorMarketplace(leaves),
+      value: buildCursorMarketplace(catalog),
       label: "Cursor marketplace index",
     },
     {
       outPath: path.join(root, ".grok-plugin", "marketplace.json"),
-      value: buildGrokMarketplace(leaves),
+      value: buildGrokMarketplace(catalog),
       label: "Grok marketplace index",
     },
     {
       outPath: path.join(root, ".claude-plugin", "marketplace.json"),
-      value: buildClaudeMarketplace(leaves),
+      value: buildClaudeMarketplace(catalog),
       label: "Claude marketplace index",
     },
     {
       outPath: path.join(root, ".agents", "plugins", "marketplace.json"),
-      value: buildCodexMarketplace(leaves),
+      value: buildCodexMarketplace(catalog),
       label: "Codex marketplace index",
+    },
+    {
+      outPath: path.join(root, "gemini-extension.json"),
+      value: buildGeminiExtension(catalog),
+      label: "Gemini CLI extension manifest",
     },
   ];
 
@@ -778,7 +895,7 @@ function runMarketplaces(doWrite, doCheck) {
       fail("README inventory out of sync with SKILL.md derivation");
     }
     process.stdout.write(
-      `skill-frontmatter-to-plugin-json: CHECK OK marketplaces (${leaves.length} skills)\n`
+      `skill-frontmatter-to-plugin-json: CHECK OK marketplaces (${catalog.plugins.length} plugins, ${leaves.length} skills)\n`
     );
     return;
   }
@@ -802,6 +919,7 @@ function runMarketplaces(doWrite, doCheck) {
       grok: targets[2].value,
       claude: targets[3].value,
       codex: targets[4].value,
+      gemini: targets[5].value,
     })
   );
 }
@@ -824,8 +942,7 @@ function parseArgs(args) {
   return options;
 }
 
-function writeOrCheckPackage(generated, doWrite, doCheck) {
-  const name = PLUGIN_NAME;
+function writeOrCheckPackage(name, generated, doWrite, doCheck) {
   const base = path.join(root, "plugins", name);
   const antigravityPath = path.join(base, ".antigravity-plugin", "plugin.json");
   const claudePath = path.join(base, ".claude-plugin", "plugin.json");
@@ -837,8 +954,8 @@ function writeOrCheckPackage(generated, doWrite, doCheck) {
   const dirHookPaths = hookPaths.filter((rel) => rel.startsWith("hooks/"));
   const hasRootHooks = hookPaths.includes("hooks.json");
   if (doCheck) {
-    checkGeneratedJson(antigravityPath, generated.plugin, `${name} Antigravity plugin manifest`);
-    checkClaudePlugin(claudePath, generated.plugin, name);
+    checkGeneratedJson(antigravityPath, generated.antigravity, `${name} Antigravity plugin manifest`);
+    checkClaudePlugin(claudePath, generated.claude, name);
     checkGeneratedJson(cursorPath, generated.cursor, `${name} Cursor plugin manifest`);
     checkGeneratedJson(codexPath, generated.codex, `${name} Codex plugin manifest`);
     checkGeneratedText(readmePath, generated.readme, `${name} package README`);
@@ -858,8 +975,8 @@ function writeOrCheckPackage(generated, doWrite, doCheck) {
   }
 
   if (doWrite) {
-    writeGeneratedJson(antigravityPath, generated.plugin);
-    writeGeneratedJson(claudePath, generated.plugin);
+    writeGeneratedJson(antigravityPath, generated.antigravity);
+    writeGeneratedJson(claudePath, generated.claude);
     writeGeneratedJson(cursorPath, generated.cursor);
     writeGeneratedJson(codexPath, generated.codex);
     writeGeneratedText(readmePath, generated.readme);
@@ -872,8 +989,6 @@ function writeOrCheckPackage(generated, doWrite, doCheck) {
     );
     return;
   }
-
-  process.stdout.write(jsonText(generated.plugin));
 }
 
 function main() {
@@ -896,18 +1011,28 @@ function main() {
   if (leaves.length === 0) {
     fail("no source skills; refusing empty distribution");
   }
-  const hooks = buildHostHooks(leaves);
-  writeOrCheckPackage(
-    {
-      plugin: buildBundlePlugin(leaves),
-      cursor: buildCursorPlugin(leaves, hooks),
-      codex: buildCodexPlugin(leaves, hooks),
-      readme: buildPackageReadme(leaves),
+  const catalog = readCatalog(leaves);
+  const owner = catalog.marketplace.owner;
+  const preview = {};
+  for (const plugin of catalog.plugins) {
+    const hooks = buildHostHooks(plugin.skills);
+    const generated = {
+      claude: buildClaudePlugin(plugin, owner),
+      antigravity: buildAntigravityPlugin(plugin, owner),
+      cursor: buildCursorPlugin(plugin, owner, hooks),
+      codex: buildCodexPlugin(plugin, owner, hooks),
+      readme: buildPackageReadme(plugin, catalog.marketplace.name),
       hooks,
-    },
-    options.write,
-    options.check
-  );
+    };
+    if (options.write || options.check) {
+      writeOrCheckPackage(plugin.name, generated, options.write, options.check);
+    } else {
+      preview[plugin.name] = generated;
+    }
+  }
+  if (!options.write && !options.check) {
+    process.stdout.write(jsonText(preview));
+  }
 }
 
 main();

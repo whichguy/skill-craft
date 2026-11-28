@@ -73,6 +73,10 @@ git reset -q --hard HEAD~1
 mkdir -p .antigravity-plugin && echo '{"name":"whichguy"}' > .antigravity-plugin/marketplace.json
 commit -m "new: hand-edit antigravity catalog"
 fails "a post-guard antigravity catalog edit" ".antigravity-plugin/marketplace.json"
+git reset -q --hard HEAD~1
+echo '{"name":"skill-craft","version":"9.9.9"}' > gemini-extension.json
+commit -m "new: hand-edit gemini manifest"
+fails "a post-guard gemini manifest edit" "gemini-extension.json"
 
 # A3: No-Change-Note excuses only its own commit.
 fixture a3

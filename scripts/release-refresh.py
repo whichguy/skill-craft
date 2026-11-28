@@ -1,28 +1,24 @@
 #!/usr/bin/env python3
-"""Refresh and verify installed skill-craft plugins across hosts after a release.
+"""Refresh and verify installed skill-craft & shiploop plugins across hosts after a release.
 
-After `scripts/release.py` cuts a release commit and `scripts/release-push.py`
-publishes it to `origin/main`, each installed plugin host needs its own catalog
-or package update and an explicit version + skill-inventory read-back (exit
-codes alone do not prove the installed plugin moved):
+Reads public plugins from catalog/plugins.json and refreshes `skill-craft` before
+`shiploop` so upgrading from a pre-split `skill-craft` never exposes duplicate
+skills across flat-namespace hosts.
 
-  - Claude Code: `claude plugin marketplace update <mp>` then
-    `claude plugin update skill-craft@<mp> --scope user`
-  - Codex: check for live runs under `<CODEX_HOME>/plugins/cache/<mp>/skill-craft`,
-    then `codex plugin marketplace upgrade <mp>`
-  - Antigravity: check for live runs under `<ANTIGRAVITY_PLUGINS_DIR>/skill-craft`,
-    then `agy plugin install <antigravity-source>` (replaces in place)
-  - Grok (when installed): check for live runs under
-    `<GROK_CONFIG_DIR>/installed-plugins/skill-craft*`, then
-    `grok plugin marketplace update <mp>` and `grok plugin update skill-craft`
-  - Cursor: verifies no shadowing `<CURSOR_CONFIG_DIR>/plugins/local/skill-craft`
+For each plugin:
+  - Claude Code: `claude plugin marketplace update <mp>`, then `update` if
+    installed or `install <id> --scope user` if absent.
+  - Codex: check live processes under cache/marketplace dirs, run
+    `codex plugin marketplace upgrade <mp>`, and `codex plugin add <id>` for any
+    plugin not yet installed.
+  - Antigravity: check live processes under `<ANTIGRAVITY_PLUGINS_DIR>/<plugin>`,
+    then `agy plugin install <antigravity-source-base>/<plugin>`.
+  - Grok (when installed or requested): check live processes under
+    `<GROK_CONFIG_DIR>/installed-plugins/*`, run `grok plugin marketplace update <mp>`,
+    then `update` if installed or `install <plugin> --trust` if absent.
+  - Cursor: verifies no shadowing `<CURSOR_CONFIG_DIR>/plugins/local/<plugin>`
     copy exists and confirms Claude Code's `installed_plugins.json` carries the
-    expected `skill-craft@<mp>` version for Cursor's automatic import.
-
-Every refreshed (or `--check-only`) host is verified for:
-  1. outer `skill-craft` plugin version matching `catalog/skill-craft-plugin.json`,
-  2. exact bundled skill leaf inventory matching the release (`skills/*/SKILL.md`),
-  3. per-skill frontmatter versions (including `shiploop`) matching the release.
+    expected `<plugin>@<mp>` version for Cursor's automatic import.
 """
 
 from __future__ import annotations
@@ -37,9 +33,8 @@ import shutil
 import subprocess
 import sys
 
-PLUGIN_NAME = "skill-craft"
 DEFAULT_MARKETPLACE = "whichguy"
-DEFAULT_ANTIGRAVITY_SOURCE = "https://github.com/whichguy/skill-craft/tree/main/plugins/skill-craft"
+DEFAULT_ANTIGRAVITY_SOURCE_BASE = "https://github.com/whichguy/skill-craft/tree/main/plugins"
 ALL_HOSTS = ("claude", "codex", "antigravity", "grok", "cursor")
 REQUIRED_ALL_HOSTS = frozenset({"claude", "codex", "antigravity"})
 FRONT_VERSION = re.compile(r"\A---\n(?:(?!---\n).*\n)*?version:[ \t]*(\S+)[ \t]*\n")
@@ -60,18 +55,30 @@ def card_version(card_path: Path) -> str | None:
     return match.group(1) if match else None
 
 
-def expected_release(repo: Path, *, allow_unreleased: bool) -> dict:
+def ordered_catalog_plugins(catalog: dict, selected: list[str] | None) -> list[dict]:
+    plugins = catalog.get("plugins") or []
+    by_name = {p["name"]: p for p in plugins if isinstance(p, dict) and p.get("name")}
+    if selected:
+        unknown = [n for n in selected if n not in by_name]
+        if unknown:
+            raise RefreshError(f"unknown plugin(s) in --plugin: {', '.join(unknown)}")
+        names = list(dict.fromkeys(selected))
+    else:
+        names = list(by_name.keys())
+    # Refresh skill-craft before shiploop so pre-split 4.x installs drop moved skills first.
+    names.sort(key=lambda n: (0 if n == "skill-craft" else 1, n))
+    return [by_name[n] for n in names]
+
+
+def expected_release(repo: Path, *, allow_unreleased: bool, selected_plugins: list[str] | None = None) -> dict:
     repo = repo.resolve(strict=True)
-    bundle_path = repo / "catalog" / "skill-craft-plugin.json"
-    if not bundle_path.is_file():
-        raise RefreshError(f"missing {bundle_path}")
+    catalog_path = repo / "catalog" / "plugins.json"
+    if not catalog_path.is_file():
+        raise RefreshError(f"missing {catalog_path}")
     try:
-        bundle = json.loads(bundle_path.read_text(encoding="utf-8"))
+        catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
-        raise RefreshError(f"unreadable {bundle_path}: {exc}") from exc
-    plugin_version = bundle.get("version")
-    if not isinstance(plugin_version, str) or not plugin_version.strip():
-        raise RefreshError("catalog/skill-craft-plugin.json has no version")
+        raise RefreshError(f"unreadable {catalog_path}: {exc}") from exc
 
     changes_dir = repo / "changes"
     pending = sorted(
@@ -99,26 +106,46 @@ def expected_release(repo: Path, *, allow_unreleased: bool) -> dict:
                 f"release output is out of sync with source (pass --allow-unreleased to override): {detail}"
             )
 
-    released_skills_root = repo / "plugins" / PLUGIN_NAME / "skills"
-    skills_root = released_skills_root if released_skills_root.is_dir() else (repo / "skills")
-    skill_versions: dict[str, str] = {}
-    for card in sorted(skills_root.glob("*/SKILL.md")):
-        ver = card_version(card)
-        if not ver:
-            raise RefreshError(f"missing frontmatter version in {card.relative_to(repo)}")
-        skill_versions[card.parent.name] = ver
-    if not skill_versions:
-        raise RefreshError(f"no skills found under {skills_root}")
-    if "shiploop" not in skill_versions:
-        raise RefreshError("expected bundled skill 'shiploop' in release skill inventory")
+    chosen = ordered_catalog_plugins(catalog, selected_plugins)
+    plugins_expected: list[dict] = []
+    for p in chosen:
+        pname = p["name"]
+        pver = p.get("version")
+        if not isinstance(pver, str) or not pver.strip():
+            raise RefreshError(f"catalog/plugins.json plugin {pname!r} has no version")
+        released_skills_root = repo / "plugins" / pname / "skills"
+        skills_root = released_skills_root if released_skills_root.is_dir() else (repo / "skills")
+        skill_versions: dict[str, str] = {}
+        for leaf in sorted(p.get("skills") or []):
+            card = skills_root / leaf / "SKILL.md"
+            ver = card_version(card)
+            if not ver:
+                raise RefreshError(f"missing frontmatter version in {card.relative_to(repo)}")
+            skill_versions[leaf] = ver
+        if not skill_versions:
+            raise RefreshError(f"no skills found for plugin {pname!r}")
+        has_antigravity_hooks = any(
+            (repo / "skills" / leaf / "host-hooks.json").is_file()
+            and any(
+                "antigravity" in (h.get("hosts") or [])
+                for h in (json.loads((repo / "skills" / leaf / "host-hooks.json").read_text(encoding="utf-8")).get("hooks") or [])
+                if isinstance(h, dict)
+            )
+            for leaf in skill_versions
+        )
+        plugins_expected.append({
+            "plugin": pname,
+            "plugin_version": pver,
+            "skill_count": len(skill_versions),
+            "skill_versions": skill_versions,
+            "shiploop_version": skill_versions.get("shiploop"),
+            "released_skills_root": str(skills_root),
+            "has_antigravity_hooks": has_antigravity_hooks,
+        })
 
     return {
         "repo": str(repo),
-        "plugin_version": plugin_version,
-        "shiploop_version": skill_versions["shiploop"],
-        "skill_count": len(skill_versions),
-        "skill_versions": skill_versions,
-        "released_skills_root": str(skills_root),
+        "plugins": plugins_expected,
     }
 
 
@@ -174,7 +201,6 @@ def read_process_lines(env: dict[str, str]) -> list[tuple[int, str]]:
 
 
 def live_processes_under(prefixes: list[Path], env: dict[str, str]) -> list[dict]:
-    """Return live processes whose command references any resolved prefix directory."""
     candidates: set[str] = set()
     for prefix in prefixes:
         candidates.add(str(prefix))
@@ -182,9 +208,6 @@ def live_processes_under(prefixes: list[Path], env: dict[str, str]) -> list[dict
             candidates.add(str(prefix.resolve()))
         except OSError:
             pass
-    # Match prefix followed by '/', whitespace, quote, or end-of-line so sibling
-    # paths such as `/foo/skill-craft-other` do not false-match `/foo/skill-craft`,
-    # unless wildcard_prefix is explicitly used via parent directory checks.
     patterns = [
         re.compile(r"(?<![\w/.-])" + re.escape(cand.rstrip("/")) + r"(?:/|[\s\"']|$)")
         for cand in sorted(candidates)
@@ -197,15 +220,17 @@ def live_processes_under(prefixes: list[Path], env: dict[str, str]) -> list[dict
     return hits
 
 
-def live_grok_processes(grok_dir: Path, env: dict[str, str]) -> list[dict]:
+def live_grok_processes(grok_dir: Path, plugin_names: list[str], env: dict[str, str]) -> list[dict]:
     installed_dir = grok_dir / "installed-plugins"
     cands = {str(installed_dir)}
     try:
         cands.add(str(installed_dir.resolve()))
     except OSError:
         pass
+    names = sorted(set(plugin_names) | {"skill-craft", "shiploop"})
+    name_pat = "(?:" + "|".join(re.escape(n) for n in names) + ")"
     patterns = [
-        re.compile(r"(?<![\w/.-])" + re.escape(base.rstrip("/")) + r"/skill-craft(?:-[A-Za-z0-9._-]+)?(?:/|[\s\"']|$)")
+        re.compile(r"(?<![\w/.-])" + re.escape(base.rstrip("/")) + rf"/{name_pat}(?:-[A-Za-z0-9._-]+)?(?:/|[\s\"']|$)")
         for base in sorted(cands)
     ]
     hits: list[dict] = []
@@ -227,7 +252,6 @@ def run_cmd(argv: list[str], *, env: dict[str, str], timeout: float) -> subproce
 
 
 def _collect_skill_digests(skill_dir: Path) -> tuple[dict[str, str], list[str]]:
-    """Return ({rel_posix: sha256}, symlink_paths) for one bundled skill folder."""
     digests: dict[str, str] = {}
     symlinks: list[str] = []
 
@@ -249,21 +273,16 @@ def _collect_skill_digests(skill_dir: Path) -> tuple[dict[str, str], list[str]]:
     return digests, symlinks
 
 
-def verify_installed_tree(package_dir: Path, expected: dict) -> dict:
-    """Verify bundled skill leaves, versions, and file bytes inside an installed plugin directory."""
+def verify_installed_tree(package_dir: Path, exp: dict) -> dict:
     skills_dir = package_dir / "skills"
     if not skills_dir.is_dir():
-        return {
-            "ok": False,
-            "path": str(package_dir),
-            "error": f"missing skills/ directory in {package_dir}",
-        }
+        return {"ok": False, "path": str(package_dir), "error": f"missing skills/ directory in {package_dir}"}
     found_versions: dict[str, str | None] = {}
     for entry in sorted(skills_dir.iterdir()):
         card = entry / "SKILL.md"
         if entry.is_dir() and card.is_file():
             found_versions[entry.name] = card_version(card)
-    expected_versions: dict[str, str] = expected["skill_versions"]
+    expected_versions: dict[str, str] = exp["skill_versions"]
     missing = sorted(set(expected_versions) - set(found_versions))
     extra = sorted(set(found_versions) - set(expected_versions))
     mismatched = {
@@ -275,7 +294,7 @@ def verify_installed_tree(package_dir: Path, expected: dict) -> dict:
     missing_files: list[str] = []
     extra_files: list[str] = []
     differing_files: list[str] = []
-    released_root_raw = expected.get("released_skills_root")
+    released_root_raw = exp.get("released_skills_root")
     if isinstance(released_root_raw, str) and released_root_raw:
         released_root = Path(released_root_raw)
         if released_root.is_dir():
@@ -300,20 +319,22 @@ def verify_installed_tree(package_dir: Path, expected: dict) -> dict:
     if differing_files:
         byte_mismatches["differing"] = differing_files
 
+    want_shiploop = exp.get("shiploop_version")
     shiploop_installed = found_versions.get("shiploop")
     ok = (
         not missing
         and not extra
         and not mismatched
         and not byte_mismatches
-        and shiploop_installed == expected["shiploop_version"]
+        and (want_shiploop is None or shiploop_installed == want_shiploop)
     )
     result: dict = {
         "ok": ok,
         "path": str(package_dir),
         "skill_count": len(found_versions),
-        "shiploop_version": shiploop_installed,
     }
+    if want_shiploop is not None:
+        result["shiploop_version"] = shiploop_installed
     if missing:
         result["missing_skills"] = missing
     if extra:
@@ -349,8 +370,7 @@ def cursor_config_dir(env: dict[str, str]) -> Path:
     return Path(env.get("CURSOR_CONFIG_DIR") or str(home_dir(env) / ".cursor"))
 
 
-def readback_claude(binary: str, marketplace: str, expected: dict, env: dict[str, str], timeout: float) -> dict:
-    plugin_id = f"{PLUGIN_NAME}@{marketplace}"
+def _claude_rows(binary: str, env: dict[str, str], timeout: float) -> list[dict]:
     done = run_cmd([binary, "plugin", "list", "--json"], env=env, timeout=timeout)
     try:
         parsed = json.loads(done.stdout)
@@ -359,86 +379,135 @@ def readback_claude(binary: str, marketplace: str, expected: dict, env: dict[str
     rows = parsed.get("plugins", []) if isinstance(parsed, dict) else parsed
     if not isinstance(rows, list):
         raise RefreshError("claude plugin list --json returned unexpected shape")
-    matches = [r for r in rows if isinstance(r, dict) and r.get("id") == plugin_id]
-    if len(matches) != 1:
-        return {"status": "failed", "error": f"expected 1 {plugin_id} entry in claude plugin list, found {len(matches)}"}
-    row = matches[0]
-    version = row.get("version")
-    enabled = bool(row.get("enabled"))
-    install_path = Path(row["installPath"]) if isinstance(row.get("installPath"), str) and row["installPath"] else (
-        claude_config_dir(env) / "plugins" / "cache" / marketplace / PLUGIN_NAME / str(version or "")
-    )
-    tree = verify_installed_tree(install_path, expected)
-    ok = enabled and version == expected["plugin_version"] and tree["ok"]
+    return [r for r in rows if isinstance(r, dict)]
+
+
+def readback_claude(binary: str, marketplace: str, expected: dict, env: dict[str, str], timeout: float) -> dict:
+    rows = _claude_rows(binary, env, timeout)
+    per_plugin: dict[str, dict] = {}
+    all_ok = True
+    errors: list[str] = []
+    for exp in expected["plugins"]:
+        pname = exp["plugin"]
+        plugin_id = f"{pname}@{marketplace}"
+        matches = [r for r in rows if r.get("id") == plugin_id]
+        if len(matches) != 1:
+            all_ok = False
+            msg = f"expected 1 {plugin_id} entry in claude plugin list, found {len(matches)}"
+            errors.append(msg)
+            per_plugin[pname] = {"status": "failed", "error": msg}
+            continue
+        row = matches[0]
+        version = row.get("version")
+        enabled = bool(row.get("enabled"))
+        install_path = Path(row["installPath"]) if isinstance(row.get("installPath"), str) and row["installPath"] else (
+            claude_config_dir(env) / "plugins" / "cache" / marketplace / pname / str(version or "")
+        )
+        tree = verify_installed_tree(install_path, exp)
+        ok = enabled and version == exp["plugin_version"] and tree["ok"]
+        entry = {
+            "status": "ok" if ok else "failed",
+            "plugin_id": plugin_id,
+            "enabled": enabled,
+            "version": version,
+            "skill_count": tree.get("skill_count"),
+            "tree": tree,
+        }
+        if exp.get("shiploop_version") is not None:
+            entry["shiploop_version"] = tree.get("shiploop_version")
+        if not ok:
+            all_ok = False
+            if not enabled:
+                entry["error"] = f"{plugin_id} is disabled in Claude Code"
+            elif version != exp["plugin_version"]:
+                entry["error"] = f"Claude Code has {plugin_id} {version!r}, expected {exp['plugin_version']!r}"
+            else:
+                entry["error"] = f"Claude Code installed {pname} skill tree does not match release"
+            errors.append(entry["error"])
+        per_plugin[pname] = entry
     out = {
-        "status": "ok" if ok else "failed",
-        "plugin_id": plugin_id,
-        "enabled": enabled,
-        "version": version,
-        "shiploop_version": tree.get("shiploop_version"),
-        "skill_count": tree.get("skill_count"),
-        "tree": tree,
+        "status": "ok" if all_ok else "failed",
+        "plugins": per_plugin,
         "note": "Restart open Claude Code sessions to load updated plugin hooks and skills.",
     }
-    if not ok and "error" not in out:
-        if not enabled:
-            out["error"] = f"{plugin_id} is disabled in Claude Code"
-        elif version != expected["plugin_version"]:
-            out["error"] = f"Claude Code has {plugin_id} {version!r}, expected {expected['plugin_version']!r}"
-        else:
-            out["error"] = "Claude Code installed skill tree does not match release"
+    if errors:
+        out["error"] = "; ".join(errors)
     return out
 
 
-def readback_codex(binary: str, marketplace: str, expected: dict, env: dict[str, str], timeout: float) -> dict:
-    plugin_id = f"{PLUGIN_NAME}@{marketplace}"
+def _codex_rows(binary: str, marketplace: str, env: dict[str, str], timeout: float) -> tuple[list[dict], list[dict]]:
     done = run_cmd([binary, "plugin", "list", "--marketplace", marketplace, "--json"], env=env, timeout=timeout)
     try:
         parsed = json.loads(done.stdout)
     except ValueError as exc:
         raise RefreshError(f"codex plugin list --json returned invalid JSON: {exc}") from exc
-    installed_rows = parsed.get("installed", []) if isinstance(parsed, dict) else []
-    matches = [
-        r for r in installed_rows
-        if isinstance(r, dict) and (r.get("pluginId") == plugin_id or r.get("name") == PLUGIN_NAME)
-    ]
-    if len(matches) != 1:
-        return {"status": "failed", "error": f"expected 1 {plugin_id} entry in codex plugin list, found {len(matches)}"}
-    row = matches[0]
-    version = row.get("version")
-    enabled = bool(row.get("installed")) and bool(row.get("enabled", True))
-    candidates: list[Path] = []
-    cache_path = codex_home_dir(env) / "plugins" / "cache" / marketplace / PLUGIN_NAME / str(version or "")
-    if cache_path.is_dir():
-        candidates.append(cache_path)
-    src = row.get("source")
-    if isinstance(src, dict) and isinstance(src.get("path"), str) and Path(src["path"]).is_dir():
-        src_path = Path(src["path"])
-        if src_path not in candidates:
-            candidates.append(src_path)
-    if not candidates:
-        candidates.append(cache_path)
-    trees = [verify_installed_tree(p, expected) for p in candidates]
-    trees_ok = all(t["ok"] for t in trees)
-    ok = enabled and version == expected["plugin_version"] and trees_ok
-    primary = trees[0]
+    if not isinstance(parsed, dict):
+        raise RefreshError("codex plugin list --json returned unexpected shape")
+    installed = [r for r in (parsed.get("installed") or []) if isinstance(r, dict)]
+    available = [r for r in (parsed.get("available") or []) if isinstance(r, dict)]
+    return installed, available
+
+
+def readback_codex(binary: str, marketplace: str, expected: dict, env: dict[str, str], timeout: float) -> dict:
+    installed_rows, _ = _codex_rows(binary, marketplace, env, timeout)
+    per_plugin: dict[str, dict] = {}
+    all_ok = True
+    errors: list[str] = []
+    for exp in expected["plugins"]:
+        pname = exp["plugin"]
+        plugin_id = f"{pname}@{marketplace}"
+        matches = [r for r in installed_rows if r.get("pluginId") == plugin_id or r.get("name") == pname]
+        if len(matches) != 1:
+            all_ok = False
+            msg = f"expected 1 {plugin_id} entry in codex plugin list, found {len(matches)}"
+            errors.append(msg)
+            per_plugin[pname] = {"status": "failed", "error": msg}
+            continue
+        row = matches[0]
+        version = row.get("version")
+        enabled = bool(row.get("installed")) and bool(row.get("enabled", True))
+        candidates: list[Path] = []
+        cache_path = codex_home_dir(env) / "plugins" / "cache" / marketplace / pname / str(version or "")
+        if cache_path.is_dir():
+            candidates.append(cache_path)
+        src = row.get("source")
+        if isinstance(src, dict) and isinstance(src.get("path"), str) and Path(src["path"]).is_dir():
+            src_path = Path(src["path"])
+            if src_path not in candidates:
+                candidates.append(src_path)
+        if not candidates:
+            candidates.append(cache_path)
+        trees = [verify_installed_tree(p, exp) for p in candidates]
+        trees_ok = all(t["ok"] for t in trees)
+        ok = enabled and version == exp["plugin_version"] and trees_ok
+        primary = trees[0]
+        entry = {
+            "status": "ok" if ok else "failed",
+            "plugin_id": plugin_id,
+            "enabled": enabled,
+            "version": version,
+            "skill_count": primary.get("skill_count"),
+            "trees": trees,
+        }
+        if exp.get("shiploop_version") is not None:
+            entry["shiploop_version"] = primary.get("shiploop_version")
+        if not ok:
+            all_ok = False
+            if not enabled:
+                entry["error"] = f"{plugin_id} is not enabled in Codex"
+            elif version != exp["plugin_version"]:
+                entry["error"] = f"Codex has {plugin_id} {version!r}, expected {exp['plugin_version']!r}"
+            else:
+                entry["error"] = f"Codex installed {pname} skill tree does not match release"
+            errors.append(entry["error"])
+        per_plugin[pname] = entry
     out = {
-        "status": "ok" if ok else "failed",
-        "plugin_id": plugin_id,
-        "enabled": enabled,
-        "version": version,
-        "shiploop_version": primary.get("shiploop_version"),
-        "skill_count": primary.get("skill_count"),
-        "trees": trees,
-        "note": "Start a new Codex thread/task to pick up the refreshed plugin.",
+        "status": "ok" if all_ok else "failed",
+        "plugins": per_plugin,
+        "note": "Start a new Codex thread/task to pick up the refreshed plugins.",
     }
-    if not ok:
-        if not enabled:
-            out["error"] = f"{plugin_id} is not enabled in Codex"
-        elif version != expected["plugin_version"]:
-            out["error"] = f"Codex has {plugin_id} {version!r}, expected {expected['plugin_version']!r}"
-        else:
-            out["error"] = "Codex installed skill tree does not match release"
+    if errors:
+        out["error"] = "; ".join(errors)
     return out
 
 
@@ -450,50 +519,73 @@ def readback_antigravity(binary: str, expected: dict, env: dict[str, str], timeo
         raise RefreshError(f"agy plugin list --json returned invalid JSON: {exc}") from exc
     if not isinstance(rows, list):
         raise RefreshError("agy plugin list --json returned unexpected shape")
-    matches = [r for r in rows if isinstance(r, dict) and r.get("name") == PLUGIN_NAME]
-    if len(matches) != 1:
-        return {
-            "status": "failed",
-            "error": f"expected 1 {PLUGIN_NAME} entry in agy plugin list, found {len(matches)}",
-        }
-    row = matches[0]
-    version = row.get("version")
-    enabled = bool(row.get("enabled"))
-    install_path = Path(row["path"]) if isinstance(row.get("path"), str) and row["path"] else (
-        antigravity_plugins_dir(env) / PLUGIN_NAME
-    )
-    listed_skills = sorted(row.get("skills") or [])
-    listed_hooks = sorted(row.get("hooks") or [])
-    tree = verify_installed_tree(install_path, expected)
-    hooks_ok = "shiploop" in listed_hooks and (install_path / "hooks.json").is_file()
-    skills_listed_ok = listed_skills == sorted(expected["skill_versions"])
-    ok = enabled and version == expected["plugin_version"] and tree["ok"] and hooks_ok and skills_listed_ok
-    out = {
-        "status": "ok" if ok else "failed",
-        "name": PLUGIN_NAME,
-        "enabled": enabled,
-        "version": version,
-        "shiploop_version": tree.get("shiploop_version"),
-        "skill_count": tree.get("skill_count"),
-        "hooks": listed_hooks,
-        "tree": tree,
-        "note": "Antigravity App and agy CLI share ~/.gemini/config/plugins/skill-craft live.",
-    }
-    if not ok:
-        if not enabled:
-            out["error"] = f"{PLUGIN_NAME} is disabled in Antigravity"
-        elif version != expected["plugin_version"]:
-            out["error"] = f"Antigravity has {PLUGIN_NAME} {version!r}, expected {expected['plugin_version']!r}"
-        elif not hooks_ok:
-            out["error"] = "Antigravity plugin is missing root hooks.json or shiploop hook registration"
-        elif not skills_listed_ok:
-            out["error"] = "Antigravity discovered skill list differs from expected release skills"
+    per_plugin: dict[str, dict] = {}
+    all_ok = True
+    errors: list[str] = []
+    for exp in expected["plugins"]:
+        pname = exp["plugin"]
+        matches = [r for r in rows if isinstance(r, dict) and r.get("name") == pname]
+        if len(matches) != 1:
+            all_ok = False
+            msg = f"expected 1 {pname} entry in agy plugin list, found {len(matches)}"
+            errors.append(msg)
+            per_plugin[pname] = {"status": "failed", "error": msg}
+            continue
+        row = matches[0]
+        version = row.get("version")
+        enabled = bool(row.get("enabled"))
+        install_path = Path(row["path"]) if isinstance(row.get("path"), str) and row["path"] else (
+            antigravity_plugins_dir(env) / pname
+        )
+        listed_skills = sorted(row.get("skills") or [])
+        listed_hooks = sorted(row.get("hooks") or [])
+        tree = verify_installed_tree(install_path, exp)
+        if exp["has_antigravity_hooks"]:
+            hooks_ok = "shiploop" in listed_hooks and (install_path / "hooks.json").is_file()
         else:
-            out["error"] = "Antigravity installed skill tree does not match release"
+            hooks_ok = not listed_hooks and not (install_path / "hooks.json").exists()
+        skills_listed_ok = listed_skills == sorted(exp["skill_versions"])
+        ok = enabled and version == exp["plugin_version"] and tree["ok"] and hooks_ok and skills_listed_ok
+        entry = {
+            "status": "ok" if ok else "failed",
+            "name": pname,
+            "enabled": enabled,
+            "version": version,
+            "skill_count": tree.get("skill_count"),
+            "hooks": listed_hooks,
+            "tree": tree,
+        }
+        if exp.get("shiploop_version") is not None:
+            entry["shiploop_version"] = tree.get("shiploop_version")
+        if not ok:
+            all_ok = False
+            if not enabled:
+                entry["error"] = f"{pname} is disabled in Antigravity"
+            elif version != exp["plugin_version"]:
+                entry["error"] = f"Antigravity has {pname} {version!r}, expected {exp['plugin_version']!r}"
+            elif not hooks_ok:
+                entry["error"] = (
+                    f"Antigravity {pname} is missing root hooks.json or shiploop hook registration"
+                    if exp["has_antigravity_hooks"]
+                    else f"Antigravity {pname} must have no hooks.json or registered hooks"
+                )
+            elif not skills_listed_ok:
+                entry["error"] = f"Antigravity {pname} discovered skill list differs from expected release skills"
+            else:
+                entry["error"] = f"Antigravity installed {pname} skill tree does not match release"
+            errors.append(entry["error"])
+        per_plugin[pname] = entry
+    out = {
+        "status": "ok" if all_ok else "failed",
+        "plugins": per_plugin,
+        "note": "Antigravity App and agy CLI share ~/.gemini/config/plugins/ live.",
+    }
+    if errors:
+        out["error"] = "; ".join(errors)
     return out
 
 
-def readback_grok(binary: str, marketplace: str, expected: dict, env: dict[str, str], timeout: float) -> dict:
+def _grok_rows(binary: str, env: dict[str, str], timeout: float) -> list[dict]:
     done = run_cmd([binary, "plugin", "list", "--json"], env=env, timeout=timeout)
     try:
         rows = json.loads(done.stdout)
@@ -501,92 +593,139 @@ def readback_grok(binary: str, marketplace: str, expected: dict, env: dict[str, 
         raise RefreshError(f"grok plugin list --json returned invalid JSON: {exc}") from exc
     if not isinstance(rows, list):
         raise RefreshError("grok plugin list --json returned unexpected shape")
-    matches = [r for r in rows if isinstance(r, dict) and r.get("name") == PLUGIN_NAME]
-    if len(matches) != 1:
-        return {"status": "failed", "error": f"expected 1 {PLUGIN_NAME} entry in grok plugin list, found {len(matches)}"}
-    row = matches[0]
-    version = row.get("version")
-    enabled = row.get("status", "installed") == "installed" and row.get("enabled", True) is not False
-    install_path = Path(row["path"]) if isinstance(row.get("path"), str) and row["path"] else (
-        grok_config_dir(env) / "installed-plugins" / PLUGIN_NAME
-    )
-    tree = verify_installed_tree(install_path, expected)
-    ok = enabled and version == expected["plugin_version"] and tree["ok"]
+    return [r for r in rows if isinstance(r, dict)]
+
+
+def readback_grok(binary: str, marketplace: str, expected: dict, env: dict[str, str], timeout: float) -> dict:
+    rows = _grok_rows(binary, env, timeout)
+    per_plugin: dict[str, dict] = {}
+    all_ok = True
+    errors: list[str] = []
+    for exp in expected["plugins"]:
+        pname = exp["plugin"]
+        matches = [r for r in rows if r.get("name") == pname]
+        if len(matches) != 1:
+            all_ok = False
+            msg = f"expected 1 {pname} entry in grok plugin list, found {len(matches)}"
+            errors.append(msg)
+            per_plugin[pname] = {"status": "failed", "error": msg}
+            continue
+        row = matches[0]
+        version = row.get("version")
+        enabled = row.get("status", "installed") == "installed" and row.get("enabled", True) is not False
+        install_path = Path(row["path"]) if isinstance(row.get("path"), str) and row["path"] else (
+            grok_config_dir(env) / "installed-plugins" / pname
+        )
+        tree = verify_installed_tree(install_path, exp)
+        ok = enabled and version == exp["plugin_version"] and tree["ok"]
+        entry = {
+            "status": "ok" if ok else "failed",
+            "name": pname,
+            "marketplace": row.get("marketplace") or marketplace,
+            "enabled": enabled,
+            "version": version,
+            "skill_count": tree.get("skill_count"),
+            "tree": tree,
+        }
+        if exp.get("shiploop_version") is not None:
+            entry["shiploop_version"] = tree.get("shiploop_version")
+        if not ok:
+            all_ok = False
+            if not enabled:
+                entry["error"] = f"{pname} is not installed/enabled in Grok"
+            elif version != exp["plugin_version"]:
+                entry["error"] = f"Grok has {pname} {version!r}, expected {exp['plugin_version']!r}"
+            else:
+                entry["error"] = f"Grok installed {pname} skill tree does not match release"
+            errors.append(entry["error"])
+        per_plugin[pname] = entry
     out = {
-        "status": "ok" if ok else "failed",
-        "name": PLUGIN_NAME,
-        "marketplace": row.get("marketplace") or marketplace,
-        "enabled": enabled,
-        "version": version,
-        "shiploop_version": tree.get("shiploop_version"),
-        "skill_count": tree.get("skill_count"),
-        "tree": tree,
+        "status": "ok" if all_ok else "failed",
+        "plugins": per_plugin,
         "note": "Start a new Grok session so its leader loads updated plugin hooks.",
     }
-    if not ok:
-        if not enabled:
-            out["error"] = f"{PLUGIN_NAME} is not installed/enabled in Grok"
-        elif version != expected["plugin_version"]:
-            out["error"] = f"Grok has {PLUGIN_NAME} {version!r}, expected {expected['plugin_version']!r}"
-        else:
-            out["error"] = "Grok installed skill tree does not match release"
+    if errors:
+        out["error"] = "; ".join(errors)
     return out
 
 
 def readback_cursor(marketplace: str, expected: dict, env: dict[str, str]) -> dict:
-    plugin_id = f"{PLUGIN_NAME}@{marketplace}"
-    local_shadow = cursor_config_dir(env) / "plugins" / "local" / PLUGIN_NAME
-    if local_shadow.exists() or local_shadow.is_symlink():
-        return {
-            "status": "failed",
-            "mode": "shadowed",
-            "error": (
-                f"local Cursor plugin copy at {local_shadow} shadows Claude Code's Imported copy; "
-                "move or remove it so skills do not load twice or lag releases"
-            ),
-        }
+    for exp in expected["plugins"]:
+        pname = exp["plugin"]
+        local_shadow = cursor_config_dir(env) / "plugins" / "local" / pname
+        if local_shadow.exists() or local_shadow.is_symlink():
+            return {
+                "status": "failed",
+                "mode": "shadowed",
+                "error": (
+                    f"local Cursor plugin copy at {local_shadow} shadows Claude Code's Imported copy; "
+                    "move or remove it so skills do not load twice or lag releases"
+                ),
+            }
     inventory_path = claude_config_dir(env) / "plugins" / "installed_plugins.json"
     if not inventory_path.is_file():
         return {
             "status": "unavailable",
             "mode": "no-claude-inventory",
-            "note": f"{inventory_path} not present; Cursor imports Claude Code's {plugin_id} on machines with Claude Code.",
+            "note": f"{inventory_path} not present; Cursor imports Claude Code's plugins on machines with Claude Code.",
         }
     try:
         data = json.loads(inventory_path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         return {"status": "failed", "error": f"unreadable {inventory_path}: {exc}"}
-    records = (data.get("plugins") or {}).get(plugin_id) if isinstance(data, dict) else None
-    if not isinstance(records, list) or not records or not isinstance(records[0], dict):
-        return {
-            "status": "failed",
-            "error": f"{plugin_id} is absent from {inventory_path}; update Claude Code so Cursor imports it",
+    plugins_map = data.get("plugins") if isinstance(data, dict) else None
+    if not isinstance(plugins_map, dict):
+        plugins_map = {}
+
+    per_plugin: dict[str, dict] = {}
+    all_ok = True
+    errors: list[str] = []
+    for exp in expected["plugins"]:
+        pname = exp["plugin"]
+        plugin_id = f"{pname}@{marketplace}"
+        records = plugins_map.get(plugin_id)
+        if not isinstance(records, list) or not records or not isinstance(records[0], dict):
+            all_ok = False
+            msg = f"{plugin_id} is absent from {inventory_path}; update Claude Code so Cursor imports it"
+            errors.append(msg)
+            per_plugin[pname] = {"status": "failed", "error": msg}
+            continue
+        rec = records[0]
+        version = rec.get("version")
+        install_path = Path(rec["installPath"]) if isinstance(rec.get("installPath"), str) and rec["installPath"] else (
+            claude_config_dir(env) / "plugins" / "cache" / marketplace / pname / str(version or "")
+        )
+        tree = verify_installed_tree(install_path, exp)
+        ok = version == exp["plugin_version"] and tree["ok"]
+        entry = {
+            "status": "ok" if ok else "failed",
+            "mode": "imported-from-claude",
+            "plugin_id": plugin_id,
+            "version": version,
+            "skill_count": tree.get("skill_count"),
+            "tree": tree,
         }
-    rec = records[0]
-    version = rec.get("version")
-    install_path = Path(rec["installPath"]) if isinstance(rec.get("installPath"), str) and rec["installPath"] else (
-        claude_config_dir(env) / "plugins" / "cache" / marketplace / PLUGIN_NAME / str(version or "")
-    )
-    tree = verify_installed_tree(install_path, expected)
-    ok = version == expected["plugin_version"] and tree["ok"]
+        if exp.get("shiploop_version") is not None:
+            entry["shiploop_version"] = tree.get("shiploop_version")
+        if not ok:
+            all_ok = False
+            if version != exp["plugin_version"]:
+                entry["error"] = (
+                    f"Claude Code's installed_plugins.json (imported by Cursor) has {plugin_id} {version!r}, "
+                    f"expected {exp['plugin_version']!r}"
+                )
+            else:
+                entry["error"] = f"Claude Code {pname} cache imported by Cursor does not match release skill tree"
+            errors.append(entry["error"])
+        per_plugin[pname] = entry
     out = {
-        "status": "ok" if ok else "failed",
+        "status": "ok" if all_ok else "failed",
         "mode": "imported-from-claude",
-        "plugin_id": plugin_id,
-        "version": version,
-        "shiploop_version": tree.get("shiploop_version"),
-        "skill_count": tree.get("skill_count"),
-        "tree": tree,
-        "note": "Relaunch Cursor after a Claude Code plugin update so Cursor reloads the Imported plugin.",
+        "plugins": per_plugin,
+        "note": "Relaunch Cursor after a Claude Code plugin update so Cursor reloads the Imported plugins.",
     }
-    if not ok:
-        if version != expected["plugin_version"]:
-            out["error"] = (
-                f"Claude Code's installed_plugins.json (imported by Cursor) has {plugin_id} {version!r}, "
-                f"expected {expected['plugin_version']!r}"
-            )
-        else:
-            out["error"] = "Claude Code cache imported by Cursor does not match release skill tree"
+    if errors:
+        out["error"] = "; ".join(errors)
     return out
 
 
@@ -600,31 +739,38 @@ def selected_hosts(raw_hosts: list[str] | None) -> tuple[list[str], bool]:
     return ordered, True
 
 
+def antigravity_target(base: str, pname: str) -> str:
+    stripped = base.rstrip("/")
+    return f"{stripped}/{pname}"
+
+
 def refresh_host(
     host: str,
     *,
     explicit: bool,
     expected: dict,
     marketplace: str,
-    antigravity_source: str,
+    antigravity_source_base: str,
     check_only: bool,
     dry_run: bool,
     allow_live: bool,
     env: dict[str, str],
     timeout: float,
 ) -> dict:
+    plugin_names = [exp["plugin"] for exp in expected["plugins"]]
     if host == "cursor":
         if dry_run and not check_only:
-            local_shadow = cursor_config_dir(env) / "plugins" / "local" / PLUGIN_NAME
-            if local_shadow.exists() or local_shadow.is_symlink():
-                return {
-                    "status": "blocked",
-                    "error": f"local Cursor plugin copy at {local_shadow} shadows Claude Code's Imported copy",
-                }
+            for pname in plugin_names:
+                local_shadow = cursor_config_dir(env) / "plugins" / "local" / pname
+                if local_shadow.exists() or local_shadow.is_symlink():
+                    return {
+                        "status": "blocked",
+                        "error": f"local Cursor plugin copy at {local_shadow} shadows Claude Code's Imported copy",
+                    }
             return {
                 "status": "dry-run",
                 "commands": [],
-                "note": "Cursor imports Claude Code's skill-craft@whichguy copy; no separate CLI command runs.",
+                "note": "Cursor imports Claude Code's whichguy plugins; no separate CLI command runs.",
             }
         return readback_cursor(marketplace, expected, env)
 
@@ -636,34 +782,18 @@ def refresh_host(
             "error": f"{host} CLI binary not found on PATH" if required else None,
         }
 
-    plugin_id = f"{PLUGIN_NAME}@{marketplace}"
-    commands: list[list[str]]
     live_hits: list[dict] = []
-    if host == "claude":
-        commands = [
-            [binary, "plugin", "marketplace", "update", marketplace],
-            [binary, "plugin", "update", plugin_id, "--scope", "user"],
-        ]
-    elif host == "codex":
-        live_hits = live_processes_under(
-            [
-                codex_home_dir(env) / "plugins" / "cache" / marketplace / PLUGIN_NAME,
-                codex_home_dir(env) / ".tmp" / "marketplaces" / marketplace / "plugins" / PLUGIN_NAME,
-            ],
-            env,
-        )
-        commands = [[binary, "plugin", "marketplace", "upgrade", marketplace]]
+    if host == "codex":
+        prefixes = []
+        for pname in set(plugin_names) | {"skill-craft", "shiploop"}:
+            prefixes.append(codex_home_dir(env) / "plugins" / "cache" / marketplace / pname)
+            prefixes.append(codex_home_dir(env) / ".tmp" / "marketplaces" / marketplace / "plugins" / pname)
+        live_hits = live_processes_under(prefixes, env)
     elif host == "antigravity":
-        live_hits = live_processes_under([antigravity_plugins_dir(env) / PLUGIN_NAME], env)
-        commands = [[binary, "plugin", "install", antigravity_source]]
+        prefixes = [antigravity_plugins_dir(env) / pname for pname in set(plugin_names) | {"skill-craft", "shiploop"}]
+        live_hits = live_processes_under(prefixes, env)
     elif host == "grok":
-        live_hits = live_grok_processes(grok_config_dir(env), env)
-        commands = [
-            [binary, "plugin", "marketplace", "update", marketplace],
-            [binary, "plugin", "update", PLUGIN_NAME],
-        ]
-    else:
-        raise RefreshError(f"unsupported host {host!r}")
+        live_hits = live_grok_processes(grok_config_dir(env), plugin_names, env)
 
     if check_only:
         if host == "claude":
@@ -683,19 +813,76 @@ def refresh_host(
             "status": "blocked",
             "error": (
                 f"refusing to refresh {host} while {len(live_hits)} live process(es) execute from its installed "
-                f"{PLUGIN_NAME} directory (wait for the run to finish or pass --allow-live)"
+                "plugin directories (wait for the run to finish or pass --allow-live)"
             ),
             "live_processes": live_hits,
         }
 
+    commands_run: list[list[str]] = []
     if dry_run:
-        out = {"status": "dry-run", "commands": commands}
+        if host == "claude":
+            commands_run.append([binary, "plugin", "marketplace", "update", marketplace])
+            for pname in plugin_names:
+                commands_run.append([binary, "plugin", "update|install", f"{pname}@{marketplace}", "--scope", "user"])
+        elif host == "codex":
+            commands_run.append([binary, "plugin", "marketplace", "upgrade", marketplace])
+            for pname in plugin_names:
+                commands_run.append([binary, "plugin", "add (if absent)", f"{pname}@{marketplace}"])
+        elif host == "antigravity":
+            for pname in plugin_names:
+                commands_run.append([binary, "plugin", "install", antigravity_target(antigravity_source_base, pname)])
+        elif host == "grok":
+            commands_run.append([binary, "plugin", "marketplace", "update", marketplace])
+            for pname in plugin_names:
+                commands_run.append([binary, "plugin", "update|install", pname])
+        out = {"status": "dry-run", "commands": commands_run}
         if live_hits:
             out["live_processes"] = live_hits
         return out
 
-    for cmd in commands:
+    if host == "claude":
+        cmd = [binary, "plugin", "marketplace", "update", marketplace]
         run_cmd(cmd, env=env, timeout=timeout)
+        commands_run.append(cmd)
+        installed_ids = {r.get("id") for r in _claude_rows(binary, env, timeout)}
+        for pname in plugin_names:
+            pid = f"{pname}@{marketplace}"
+            verb = "update" if pid in installed_ids else "install"
+            pcmd = [binary, "plugin", verb, pid, "--scope", "user"]
+            run_cmd(pcmd, env=env, timeout=timeout)
+            commands_run.append(pcmd)
+    elif host == "codex":
+        cmd = [binary, "plugin", "marketplace", "upgrade", marketplace]
+        run_cmd(cmd, env=env, timeout=timeout)
+        commands_run.append(cmd)
+        installed_rows, _ = _codex_rows(binary, marketplace, env, timeout)
+        installed_names = {r.get("name") for r in installed_rows}
+        installed_ids = {r.get("pluginId") for r in installed_rows}
+        for pname in plugin_names:
+            pid = f"{pname}@{marketplace}"
+            if pname not in installed_names and pid not in installed_ids:
+                pcmd = [binary, "plugin", "add", pid]
+                run_cmd(pcmd, env=env, timeout=timeout)
+                commands_run.append(pcmd)
+    elif host == "antigravity":
+        for pname in plugin_names:
+            pcmd = [binary, "plugin", "install", antigravity_target(antigravity_source_base, pname)]
+            run_cmd(pcmd, env=env, timeout=timeout)
+            commands_run.append(pcmd)
+    elif host == "grok":
+        cmd = [binary, "plugin", "marketplace", "update", marketplace]
+        run_cmd(cmd, env=env, timeout=timeout)
+        commands_run.append(cmd)
+        installed_names = {r.get("name") for r in _grok_rows(binary, env, timeout)}
+        for pname in plugin_names:
+            if pname in installed_names:
+                pcmd = [binary, "plugin", "update", pname]
+            else:
+                pcmd = [binary, "plugin", "install", pname, "--trust"]
+            run_cmd(pcmd, env=env, timeout=timeout)
+            commands_run.append(pcmd)
+    else:
+        raise RefreshError(f"unsupported host {host!r}")
 
     if host == "claude":
         result = readback_claude(binary, marketplace, expected, env, timeout)
@@ -705,7 +892,7 @@ def refresh_host(
         result = readback_antigravity(binary, expected, env, timeout)
     else:
         result = readback_grok(binary, marketplace, expected, env, timeout)
-    result["commands_run"] = commands
+    result["commands_run"] = commands_run
     if live_hits:
         result["live_processes"] = live_hits
     return result
@@ -721,11 +908,17 @@ def main(argv: list[str] | None = None) -> int:
         choices=(*ALL_HOSTS, "all"),
         help="target host (repeatable; default: all)",
     )
+    parser.add_argument(
+        "--plugin",
+        action="append",
+        default=[],
+        help="target plugin from catalog/plugins.json (repeatable; default: all in safe migration order)",
+    )
     parser.add_argument("--marketplace", default=DEFAULT_MARKETPLACE, help="marketplace catalog name (default: whichguy)")
     parser.add_argument(
-        "--antigravity-source",
-        default=DEFAULT_ANTIGRAVITY_SOURCE,
-        help="GitHub subfolder URL or local plugin path passed to `agy plugin install`",
+        "--antigravity-source-base",
+        default=DEFAULT_ANTIGRAVITY_SOURCE_BASE,
+        help="base URL or local plugins/ directory passed as <base>/<plugin> to `agy plugin install`",
     )
     parser.add_argument("--check-only", action="store_true", help="verify installed host versions and skills without updating")
     parser.add_argument("--dry-run", action="store_true", help="validate preconditions and print planned commands only")
@@ -748,7 +941,9 @@ def main(argv: list[str] | None = None) -> int:
 
     env = dict(os.environ)
     try:
-        expected = expected_release(args.repo, allow_unreleased=args.allow_unreleased)
+        expected = expected_release(
+            args.repo, allow_unreleased=args.allow_unreleased, selected_plugins=args.plugin or None
+        )
         hosts, explicit = selected_hosts(args.host)
         results: dict[str, dict] = {}
         failed = False
@@ -759,7 +954,7 @@ def main(argv: list[str] | None = None) -> int:
                     explicit=explicit,
                     expected=expected,
                     marketplace=args.marketplace,
-                    antigravity_source=args.antigravity_source,
+                    antigravity_source_base=args.antigravity_source_base,
                     check_only=args.check_only,
                     dry_run=args.dry_run,
                     allow_live=args.allow_live,
@@ -780,11 +975,16 @@ def main(argv: list[str] | None = None) -> int:
         summary = {
             "status": overall,
             "expected": {
-                "plugin": PLUGIN_NAME,
-                "plugin_version": expected["plugin_version"],
-                "shiploop_version": expected["shiploop_version"],
-                "skill_count": expected["skill_count"],
-                "skills": sorted(expected["skill_versions"]),
+                "plugins": [
+                    {
+                        "plugin": exp["plugin"],
+                        "plugin_version": exp["plugin_version"],
+                        "shiploop_version": exp["shiploop_version"],
+                        "skill_count": exp["skill_count"],
+                        "skills": sorted(exp["skill_versions"]),
+                    }
+                    for exp in expected["plugins"]
+                ]
             },
             "hosts": results,
         }

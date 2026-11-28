@@ -12,18 +12,21 @@ flowchart TD
 
 Edit `skills/<leaf>/`, then add a change note under `changes/<leaf>/`
 ([format](../changes/README.md)). At release, `scripts/release.py` runs
-`./scripts/sync-plugin-views.sh`, which copies every skill into the one
-`skill-craft` plugin at `plugins/skill-craft/skills/<leaf>/` and derives host
-metadata from the frontmatter and `catalog/skill-craft-plugin.json`. Each native
-catalog lists that plugin once as `./plugins/skill-craft`, so hosts expose every
-skill as `skill-craft:<leaf>` (Claude `/skill-craft:shiploop`, Codex
-`$skill-craft:shiploop`). All hosts receive the same skill body; host-specific
-files describe how to find it.
+`./scripts/sync-plugin-views.sh`, which copies each public skill from
+`catalog/plugins.json` into its assigned plugin (`plugins/shiploop/skills/<leaf>/`
+or `plugins/skill-craft/skills/<leaf>/`), excludes `internalSkills` from
+`plugins/`, and derives host metadata from frontmatter and `catalog/plugins.json`.
+Each native catalog lists both plugins once (`./plugins/shiploop` and
+`./plugins/skill-craft`), so hosts expose them as `shiploop:<leaf>` and
+`skill-craft:<leaf>` (Claude `/shiploop:shiploop`, Codex `$shiploop:shiploop`,
+`/skill-craft:skill-interop`). Root `gemini-extension.json` serves Gemini CLI. All
+hosts receive the same skill body; host-specific files describe how to find it.
 
 ## Your own use
 
-Claude, Codex, Antigravity, Grok and Cursor install every skill from the `skill-craft`
-marketplace plugin ([entry points](#marketplace-entry-points)). OpenCode has no
+Claude, Codex, Antigravity, Grok and Cursor install skills from the `shiploop`
+and `skill-craft` marketplace plugins ([entry points](#marketplace-entry-points));
+Gemini CLI installs the root extension (`gemini extensions install https://github.com/whichguy/skill-craft`). OpenCode has no
 skill marketplace, so `install.sh` links it from the source checkout; without
 host flags the installer targets only OpenCode (Hermes needs `--hermes-only`):
 
@@ -62,29 +65,35 @@ is unknown, inspect `claude plugin list --json` for the host's current state.
 
 | Host | Index | Packages |
 |------|-------|----------|
-| Claude Code | `.claude-plugin/marketplace.json` | Skill packages and external pins |
+| Claude Code | `.claude-plugin/marketplace.json` | `plugins/shiploop`, `plugins/skill-craft`, and external pins |
 | Codex | `.agents/plugins/marketplace.json` (falls back to the Claude index) | Same selection |
-| Antigravity | `.antigravity-plugin/marketplace.json` (`plugins/skill-craft/.antigravity-plugin/plugin.json` + root `hooks.json`) | Deterministic GitHub Release `skill-craft-<version>.zip` + `sha256` (or `tree/main/plugins/skill-craft`) |
-| Grok | `.grok-plugin/marketplace.json` | Skill packages |
-| Cursor | `.cursor-plugin/marketplace.json` | Skill packages |
+| Antigravity | `.antigravity-plugin/marketplace.json` (`plugins/<plugin>/.antigravity-plugin/plugin.json` + root `hooks.json`) | Per-plugin deterministic GitHub Release `<plugin>-<version>.zip` + `sha256` (or `tree/main/plugins/<plugin>`) |
+| Grok | `.grok-plugin/marketplace.json` | `plugins/shiploop`, `plugins/skill-craft` |
+| Cursor | `.cursor-plugin/marketplace.json` | `plugins/shiploop`, `plugins/skill-craft` |
+| Gemini CLI | `gemini-extension.json` (`gemini-v<version>` GitHub Release `.tar.gz`) | Public skills & agents only (`internalSkills` excluded) |
 | OpenCode | none (no skill marketplace) | `./install.sh` skill directories |
 
-All five indexes are generated at release (`scripts/release.py` runs
-`scripts/sync-plugin-views.sh`), are named `whichguy` after the publisher, and point at
-`./plugins/skill-craft` (or the deterministic `v<version>` GitHub Release archive with matching `sha256` in `.antigravity-plugin/marketplace.json`). The install ID on every host is
-`skill-craft@whichguy`. Lennox S40, Until Loop and Workflow are published
-from their own repositories and pinned by full commit in
-`catalog/external-plugins.json`; they are listed in the Claude and Codex indexes
-only.
+All marketplace indexes and `gemini-extension.json` are generated at release
+(`scripts/release.py` runs `scripts/sync-plugin-views.sh`). Marketplace catalogs
+are named `whichguy` after the publisher and point at `./plugins/shiploop` and
+`./plugins/skill-craft` (or `<plugin>-v<version>/<plugin>-<version>.zip` in
+`.antigravity-plugin/marketplace.json`). Install IDs are `shiploop@whichguy` and
+`skill-craft@whichguy`. Two repo-internal skills (`shiploop-e2e-audit`,
+`shiploop-run-review`) stay outside `plugins/` and are
+symlinked locally inside this checkout via `.agents/skills/` and `.claude/skills/`.
+Lennox S40, Until Loop and Workflow are published from their own repositories and
+pinned by full commit in `catalog/external-plugins.json`; they are listed in the
+Claude and Codex indexes only.
 
-`plugins/` and the indexes are **release output**. They change only in a
-release commit made by `scripts/release.py`, so users of a marketplace
-install receive released packages, never work in progress. The plugin updates
-when its `version` (in `catalog/skill-craft-plugin.json`) changes, which happens
-at every release; each skill keeps its own `version:` for the changelog.
+`plugins/`, `gemini-extension.json`, and the indexes are **release output**.
+They change only in a release commit made by `scripts/release.py`, so users of a
+marketplace install receive released packages, never work in progress. Each plugin
+updates when its `version` (in `catalog/plugins.json`) changes, which happens when
+its skills change or on output-only drift; each skill keeps its own `version:` for
+the changelog.
 
-Plan Dispatcher is an ordinary skill here (`skills/plan-dispatcher`), shipped in the skill-craft
-plugin like every other skill. Backchain, its former planning sibling, was retired on 2026-11-16
+Plan Dispatcher is an ordinary skill here (`skills/plan-dispatcher`), shipped in the `shiploop`
+plugin alongside ShipLoop, Improve, Ask-Agent, In-Parallel, and Test Harness. Backchain, its former planning sibling, was retired on 2026-11-16
 (docs/backchain-efficiency-journal-2026-11.md, Round 16); its research harness stays in the
 separate Backchain development checkout.
 Improve remains owned here and includes its own compatible runtime; the standalone
@@ -110,79 +119,94 @@ this under **Plugins → Create your own marketplace**.
 
 ```sh
 claude plugin marketplace add whichguy/skill-craft
+claude plugin install shiploop@whichguy
 claude plugin install skill-craft@whichguy
 
 codex plugin marketplace add whichguy/skill-craft
 codex plugin list --marketplace whichguy --available --json
+codex plugin add shiploop@whichguy
 codex plugin add skill-craft@whichguy
 ```
 
 For local development, pass the absolute `skill-craft` checkout path to
 `marketplace add`. To pick up a release, follow
 [Refreshing after a release](#refreshing-after-a-release): on Claude and Grok a
-marketplace refresh alone leaves the installed plugin on the old version. Start a
-new Codex task after installing. See the [Codex marketplace reference](https://developers.openai.com/plugins/build/plugins#marketplace-metadata).
+marketplace refresh alone leaves the installed plugin on the old version. When
+upgrading from a pre-split `4.x` `skill-craft` install, update `skill-craft` before
+installing `shiploop` so moved skills do not collide. Start a new Codex task after
+installing. See the [Codex marketplace reference](https://developers.openai.com/plugins/build/plugins#marketplace-metadata).
 
 ### Antigravity
 
 Antigravity (`agy` CLI and the Antigravity App) loads native plugins from
-`plugins/skill-craft/.antigravity-plugin/plugin.json` and plugin-root
-`hooks.json` (generated from `skills/*/host-hooks.json`), and also consumes the
-generated root catalog `.antigravity-plugin/marketplace.json` backed by a
-deterministic `ZIP_STORED` release archive (`scripts/antigravity-zip.py`) uploaded
-to GitHub Releases on every release push (`scripts/release-push.py`):
+`plugins/<plugin>/.antigravity-plugin/plugin.json` and plugin-root
+`hooks.json` (generated from `skills/*/host-hooks.json` for `shiploop`), and also
+consumes the generated root catalog `.antigravity-plugin/marketplace.json` backed
+by deterministic `ZIP_STORED` release archives (`scripts/antigravity-zip.py`)
+uploaded to GitHub Releases `<plugin>-v<version>` (`--latest=false`) on every
+release push (`scripts/release-push.py`):
 
 ```sh
-agy plugin validate https://raw.githubusercontent.com/whichguy/skill-craft/main/.antigravity-plugin/marketplace.json
-agy plugin validate https://github.com/whichguy/skill-craft/tree/main/plugins/skill-craft
+agy plugin validate https://raw.githubusercontent.com/whichguy/skill-craft/main/.antigravity-plugin/marketplace.json --strict
+agy plugin validate https://github.com/whichguy/skill-craft/tree/main/plugins/shiploop --strict
+agy plugin install https://github.com/whichguy/skill-craft/tree/main/plugins/shiploop
 agy plugin install https://github.com/whichguy/skill-craft/tree/main/plugins/skill-craft
 agy plugin list --json
 ```
 
-`agy plugin install` unpacks the bundle (every skill, agent card, and ShipLoop's
-native `PostToolUse` + `Stop` keepalive hooks) into
-`~/.gemini/config/plugins/skill-craft`, which is shared live across the
+`agy plugin install` unpacks each plugin (`shiploop` with ShipLoop + companion delivery skills + native `PostToolUse` and `Stop` keepalive hooks, and `skill-craft` with standalone skills) into
+`~/.gemini/config/plugins/<plugin>`, which is shared live across the
 Antigravity App and `agy` CLI (`/<skill-name>` or progressive disclosure). Re-running
 the same `agy plugin install` command after a release replaces the existing
 installation in place. For isolated local smoke testing without publishing, pass
-the generated directory path (`/absolute/path/to/skill-craft/plugins/skill-craft`).
+the generated directory path (`/absolute/path/to/skill-craft/plugins/<plugin>`).
+
+### Gemini CLI
+
+Gemini CLI loads root `gemini-extension.json`, or consumes the pre-built tarball
+`skill-craft-gemini-<version>.tar.gz` uploaded to the `gemini-v<version>` GitHub
+Release (marked `--latest`, built by `scripts/gemini-archive.py` to include only
+`gemini-extension.json`, `LICENSE`, `README.md`, public `skills/`, and public
+`agents/`, excluding `internalSkills`, `test/`, `docs/`, and `plugins/`):
+
+```sh
+gemini extensions validate .
+gemini extensions install https://github.com/whichguy/skill-craft
+```
 
 #### Moving from per-skill plugins
 
-Earlier releases published one plugin per skill (`shiploop@skill-craft-market`)
-from a Claude/Codex marketplace named `skill-craft-market`. Those IDs are gone.
-Remove the old registration, which uninstalls the per-skill plugins installed
-from it, then add the repository again and install the one plugin:
+Earlier releases published one plugin per skill (`shiploop@skill-craft-market`),
+and `4.x` bundled all skills into `skill-craft@whichguy`. Update `skill-craft`
+first, then install `shiploop`:
 
 ```sh
-claude plugin marketplace remove skill-craft-market
-claude plugin marketplace add whichguy/skill-craft
-claude plugin install skill-craft@whichguy
+claude plugin marketplace update whichguy
+claude plugin update skill-craft@whichguy --scope user
+claude plugin install shiploop@whichguy --scope user
 ```
 
-Codex: `codex plugin marketplace remove skill-craft-market`, add the repository,
-then `codex plugin add skill-craft@whichguy`. Grok: uninstall each per-skill
-plugin (`grok plugin list` shows them), update the `whichguy` marketplace and
-install `skill-craft`. Plugins from other repositories (Until Loop, Workflow) are
-separate sources; keep them.
+Codex: `codex plugin marketplace upgrade whichguy` then `codex plugin add shiploop@whichguy`.
+Grok: `grok plugin marketplace update whichguy`, `grok plugin update skill-craft`, then `grok plugin install shiploop --trust`.
+Plugins from other repositories (Until Loop, Workflow) are separate sources; keep them.
 
 ### Install IDs and skill namespaces
 
 The marketplace selects a package; the plugin name supplies the skill namespace.
-Skill Craft ships every source skill in one plugin named `skill-craft`, so the
-namespace is `skill-craft` on every host. The marketplace is named after its
-publisher, `whichguy`, so the install ID reads `skill-craft@whichguy`. Keep `name: shiploop` in the source
-card: the host adds the `skill-craft:` prefix when it loads the plugin. Do not
-put `skill-craft:` into the source card's name.
+Public skills ship in either `shiploop` (ShipLoop and its companion delivery skills)
+or `skill-craft` (architecture, planning, prompt engineering, and skill authoring),
+so hosts namespace each skill by the plugin it belongs to. Keep bare `name: <leaf>` in the source
+card: the host adds `<plugin>:` when it loads the plugin. Do not
+put `<plugin>:` into the source card's name.
 
-| Identity | ShipLoop example | Purpose |
-|----------|------------------|---------|
-| Marketplace | `whichguy` | Catalog registration on every host |
-| Plugin install ID | `skill-craft@whichguy` | Install or remove every skill at once |
-| Plugin skill in Codex | `$skill-craft:shiploop` | Select the installed plugin's skill |
-| Plugin skill in Claude | `/skill-craft:shiploop` | Select the installed plugin's skill |
-| Plugin skill in Antigravity | `/shiploop` | Select the installed `skill-craft` plugin's skill |
-| Skill-dir skill in Codex | `$shiploop` | Select the separately side-loaded skill |
+| Identity | ShipLoop example | Skill Craft example | Purpose |
+|----------|------------------|---------------------|---------|
+| Marketplace | `whichguy` | `whichguy` | Catalog registration on every host |
+| Plugin install ID | `shiploop@whichguy` | `skill-craft@whichguy` | Install or remove the plugin |
+| Plugin skill in Codex | `$shiploop:shiploop` | `$skill-craft:skill-interop` | Select the installed plugin's skill |
+| Plugin skill in Claude | `/shiploop:shiploop` | `/skill-craft:skill-interop` | Select the installed plugin's skill |
+| Plugin skill in Antigravity | `/shiploop` | `/skill-interop` | Select the installed plugin's skill |
+| Skill-dir skill in Codex | `$shiploop` | `$skill-interop` | Select the separately side-loaded skill |
 
 In a fresh task, the host exposes the packaged `skills/shiploop/SKILL.md` as
 `skill-craft:shiploop`. If a side-loaded `shiploop` also exists, a bare
@@ -297,13 +321,13 @@ or bundled skill inventory disagrees with the release.
 
 Under the hood, each host refreshes and reads back differently:
 
-| Host | Refresh the catalog | Move the installed plugin | Read back |
-|------|---------------------|---------------------------|-----------|
-| Claude Code | `claude plugin marketplace update whichguy` | `claude plugin update skill-craft@whichguy --scope user`, then restart | `claude plugin list --json` |
-| Codex | `codex plugin marketplace upgrade whichguy`; it deletes every other installed version, so [check for live runs first](#check-for-live-runs-before-refreshing-codex-antigravity-or-grok) | none: the installed plugin is read from the marketplace clone; start a new task | `codex plugin list --marketplace whichguy --json` |
-| Antigravity | none (`agy` fetches the GitHub subfolder directly) | `agy plugin install https://github.com/whichguy/skill-craft/tree/main/plugins/skill-craft`; replaces `~/.gemini/config/plugins/skill-craft` in place, so [check for live runs first](#check-for-live-runs-before-refreshing-codex-antigravity-or-grok) | `agy plugin list --json` |
-| Grok | `grok plugin marketplace update whichguy` | `grok plugin update skill-craft` | `grok plugin list --json` / `grok plugin details skill-craft` |
-| Cursor | none: Cursor runs Claude Code's copy (Imported), so the Claude Code row is its refresh | a Cursor launch after `claude plugin update`; do not re-register or Add skill-craft in Cursor (a native copy pins one commit and shadows the import); a machine without Claude Code takes the native route under [Cursor](#cursor) | the Installed list's skill-craft row (version and skill count), or Claude Code's `~/.claude/plugins/installed_plugins.json` |
+| Host | Refresh the catalog | Move the installed plugins (`skill-craft` first, then `shiploop`) | Read back |
+|------|---------------------|------------------------------------------------------------------|----------|
+| Claude Code | `claude plugin marketplace update whichguy` | `claude plugin update|install <plugin>@whichguy --scope user`, then restart | `claude plugin list --json` |
+| Codex | `codex plugin marketplace upgrade whichguy`; `codex plugin add <plugin>@whichguy` if newly split; [check for live runs first](#check-for-live-runs-before-refreshing-codex-antigravity-or-grok) | none: the installed plugin is read from the marketplace clone; start a new task | `codex plugin list --marketplace whichguy --json` |
+| Antigravity | none (`agy` fetches the GitHub subfolder directly) | `agy plugin install https://github.com/whichguy/skill-craft/tree/main/plugins/<plugin>`; replaces `~/.gemini/config/plugins/<plugin>` in place, so [check for live runs first](#check-for-live-runs-before-refreshing-codex-antigravity-or-grok) | `agy plugin list --json` |
+| Grok | `grok plugin marketplace update whichguy` | `grok plugin update <plugin>` (or `install <plugin> --trust` if absent) | `grok plugin list --json` / `grok plugin details <plugin>` |
+| Cursor | none: Cursor runs Claude Code's copy (Imported), so the Claude Code row is its refresh | a Cursor launch after `claude plugin update`; do not re-register or Add in Cursor (a native copy pins one commit and shadows the import) | the Installed list rows, or Claude Code's `~/.claude/plugins/installed_plugins.json` |
 
 Checked on 2026-11-09 for 2.36.0 to 2.36.1 (Claude Code 2.1.319, Codex 0.167.0,
 Grok 1.0.77, Cursor Agent 2026.09.23):

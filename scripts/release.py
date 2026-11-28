@@ -9,41 +9,29 @@ Ordinary commits never edit versions or release output. They add a note:
   ---
   One or more lines describing the change for people who install the skill.
 
+Plugin-level breaking or metadata changes may also add a note under:
+
+  changes/plugin-<plugin>/<slug>.md
+
 This command, run on a clean checkout:
 
   1. bumps each noted skill's `version:` in skills/<leaf>/SKILL.md (and the
      first line of skills/<leaf>/README.md when it ends with the old version);
-  2. bumps the skill-craft plugin's version in catalog/skill-craft-plugin.json;
-  3. prepends a CHANGELOG.md section, led by the plugin version, with the
-     notes, and deletes them;
-  4. regenerates plugins/skill-craft, the host catalogs and the README inventory;
+  2. bumps affected plugin versions (and geminiExtension when any public plugin
+     bumps) in catalog/plugins.json;
+  3. prepends a CHANGELOG.md section with the plugin versions and skill notes,
+     and deletes consumed notes;
+  4. regenerates plugins/*, the host catalogs, gemini-extension.json, and the
+     README inventory;
   5. commits everything with a `Skill-Craft-Release:` trailer.
-
-Every skill ships in the one skill-craft plugin, so every release changes its
-version: by the largest bump among the notes (a `version:` note counts as the
-bump its old -> new version implies), or by a patch for an output-only release.
-The first release of plugins/skill-craft ships the authored version as is.
-
-With no notes, a release is cut only when release output no longer matches
-source (a deleted skill, LICENSE or catalog/ change); its trailer names only
-the plugin.
-
-A new version must be above the current one and never already released. A
-skill never shipped in plugins/skill-craft may ship at its authored version
-with a `version:` note. When the release fails before committing, the checkout
-is restored to HEAD and the notes are kept.
 
 A release that ships the shiploop skill also needs an E2E round on record for
 every change it ships. Since the last release (every commit, before the first
 one), each commit that changes skills/shiploop/ or changes/shiploop/ must come
 before the latest commit touching test/shiploop_e2e/LEARNINGS.md, or carry a
 `No-E2E-Round: <reason>` trailer (final message paragraph, non-empty reason).
-Merge commits are not counted: a merge of main into a branch adds no change of
-its own, and every non-merge commit it brings in is read. Otherwise the run and
---dry-run both refuse, name those commits, and write nothing. Passing
-`--no-e2e-round <reason>` explicitly waives that preflight and records a
-`No-E2E-Round: <reason>` trailer on the release commit itself. Other releases
-are not asked.
+Passing `--no-e2e-round <reason>` explicitly waives that preflight and records a
+`No-E2E-Round: <reason>` trailer on the release commit itself.
 
 It never pushes. Publish the commit with scripts/release-push.py.
 
@@ -55,27 +43,27 @@ import argparse
 import datetime
 import json
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHANGES = ROOT / "changes"
-PLUGIN = "skill-craft"
-BUNDLE = ROOT / "catalog" / "skill-craft-plugin.json"
+CATALOG = ROOT / "catalog" / "plugins.json"
+GEMINI_MANIFEST = "gemini-extension.json"
 TRAILER = "Skill-Craft-Release"
-# A release that ships this skill needs an E2E round on record (see e2e_round_missing).
 E2E_LEAF = "shiploop"
 E2E_JOURNAL = "test/shiploop_e2e/LEARNINGS.md"
 NO_ROUND = "No-E2E-Round"
-# Strict semver, as scripts/skill-frontmatter-to-plugin-json.js checks it.
 _NUM = r"0|[1-9]\d*"
 _PRE = r"0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*"
 SEMVER = re.compile(
     rf"({_NUM})\.({_NUM})\.({_NUM})(?:-((?:{_PRE})(?:\.(?:{_PRE}))*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?",
-    re.ASCII)
+    re.ASCII,
+)
 FRONT = re.compile(r"\A---\n(.*?)\n---\n?(.*)\Z", re.S)
-# The top-level `version:` of the front matter only; never a line past its closing ---.
 CARD_VERSION = re.compile(r"\A(---\n(?:(?!---\n).*\n)*?version:[ \t]*)(\S+)([ \t]*\n)")
 BUMPS = ("patch", "minor", "major")
 
@@ -86,6 +74,16 @@ class ReleaseError(Exception):
 
 def git(*args):
     return subprocess.run(["git", "-C", str(ROOT), *args], check=True, capture_output=True, text=True).stdout
+
+
+def load_catalog():
+    try:
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise ReleaseError(f"catalog/plugins.json unreadable or invalid: {exc}")
+    if not isinstance(data, dict) or not isinstance(data.get("plugins"), list) or not data["plugins"]:
+        raise ReleaseError("catalog/plugins.json must define a non-empty plugins list")
+    return data
 
 
 def read_note(path):
@@ -118,8 +116,6 @@ def semver(version):
 
 
 def precedence(version):
-    """Semver precedence: a release sorts above its prereleases, and
-    prerelease identifiers compare numerically or lexically, field by field."""
     major, minor, patch, pre = semver(version)
     ids = tuple((0, int(part), "") if part.isdigit() else (1, 0, part) for part in pre.split(".")) if pre else ()
     return major, minor, patch, pre is None, ids
@@ -128,12 +124,9 @@ def precedence(version):
 def bumped(version, bump):
     major, minor, patch, pre = semver(version)
     if pre:
-        # A prerelease already stands for its release line: a bump that would
-        # land on that line finalizes it (0.3.0-rc.1 minor -> 0.3.0).
         if bump == "major" and minor == patch == 0 or bump == "minor" and patch == 0:
             return f"{major}.{minor}.{patch}"
         if bump == "patch":
-            # 0.3.0-rc.1 -> 0.3.0-rc.2: stay on the prerelease line.
             parts = pre.split(".")
             if parts[-1].isdigit():
                 parts[-1] = str(int(parts[-1]) + 1)
@@ -151,38 +144,7 @@ def in_head(path):
                           capture_output=True).returncode == 0
 
 
-def never_released(leaf):
-    """True when HEAD's plugin does not bundle the skill: it was never released."""
-    return not in_head(f"plugins/{PLUGIN}/skills/{leaf}")
-
-
-def implied_bump(old, new):
-    """The bump class an explicit old -> new skill version stands for."""
-    (a, b, _, _), (c, d, _, _) = semver(old), semver(new)
-    return "major" if c != a else "minor" if d != b else "patch"
-
-
-def plan_bundle(releases, released):
-    """{old, new} for the skill-craft plugin version this release ships."""
-    try:
-        old = json.loads(BUNDLE.read_text())["version"]
-    except (OSError, ValueError, KeyError, TypeError) as exc:
-        raise ReleaseError(f"catalog/skill-craft-plugin.json has no version: {exc}")
-    if not in_head(f"plugins/{PLUGIN}"):
-        new = old
-    else:
-        bumps = [bump for entry in releases.values() for bump in entry["bumps"]]
-        bumps += [implied_bump(entry["old"], entry["new"]) for entry in releases.values() if entry["set"]]
-        new = bumped(old, max(bumps, key=BUMPS.index) if bumps else "patch")
-        if precedence(new) <= precedence(old):
-            raise ReleaseError(f"{PLUGIN}: new version {new} is not above current {old}")
-    if f"{PLUGIN}@{new}" in released:
-        raise ReleaseError(f"{PLUGIN}: {new} was already released")
-    return {"old": old, "new": new}
-
-
 def release_commits():
-    """[(sha, trailer value)] for every commit with a Skill-Craft-Release trailer, newest first."""
     rows = []
     for record in git("log", f"--format=%H%x1f%(trailers:key={TRAILER},valueonly)%x1e").split("\x1e"):
         sha, _, value = record.strip().partition("\x1f")
@@ -192,28 +154,46 @@ def release_commits():
 
 
 def released_versions():
-    """Every `leaf@version` any Skill-Craft-Release trailer in history has named."""
-    return {token for _, value in release_commits() for token in re.split(r"[,\s]+", value) if "@" in token}
+    """Return (released_plugins, released_skills, released_gemini) across Skill-Craft-Release trailers."""
+    plugins = set()
+    skills = set()
+    gemini = set()
+    for _, value in release_commits():
+        for token in re.split(r"[,\s]+", value):
+            if "@" not in token:
+                continue
+            if token.startswith("plugin:"):
+                plugins.add(token[len("plugin:"):])
+            elif token.startswith("gemini@"):
+                gemini.add(token)
+            elif token.startswith("skill-craft@"):
+                plugins.add(token)
+            else:
+                skills.add(token)
+    return plugins, skills, gemini
+
+
+def never_released(leaf, catalog, released_skills):
+    """True when the skill has never been released in its current channel."""
+    internal = set(catalog.get("internalSkills") or [])
+    if leaf in internal:
+        return not any(tok.startswith(f"{leaf}@") for tok in released_skills)
+    if not (catalog.get("plugins") or []):
+        return not in_head(f"plugins/{leaf}/SKILL.md")
+    return not any(in_head(f"plugins/{p['name']}/skills/{leaf}/SKILL.md") for p in catalog["plugins"])
+
+
+def implied_bump(old, new):
+    (a, b, _, _), (c, d, _, _) = semver(old), semver(new)
+    return "major" if c != a else "minor" if d != b else "patch"
 
 
 def e2e_round_missing(releases):
-    """Why a release that ships ShipLoop has no E2E round on record for every change it ships, or None. Reads only.
-
-    The range runs from the last release commit to HEAD, or is all of history before the first release. Each commit in
-    it that changes the skill (skills/shiploop/ or changes/shiploop/) must come before the range's latest journal commit,
-    or carry a No-E2E-Round trailer with a reason (git reads trailers only in the final paragraph). A round recorded
-    before a change does not vouch for it: 1.18.0 shipped three changes committed after the range's last journal entry.
-
-    Merge commits are not read (--no-merges): `git log -- <paths>` keeps a merge whose result differs from both parents
-    in those paths, which a merge of main into a branch that also changed them always does, and the repository merges main
-    into branches instead of rebasing. 2.31.0 was refused twice for such merges although every change they brought in was
-    covered. The commits a merge brings in are still read one by one; only what a conflict resolution itself wrote is not."""
     if E2E_LEAF not in releases:
         return None
     last = next((sha for sha, _ in release_commits()), None)
     span = f"{last}..HEAD" if last else "HEAD"
     journal = git("log", "-1", "--format=%H", span, "--", E2E_JOURNAL).strip()
-    # Exclude journal ancestors without losing the last-release exclusion on merged branches.
     after = [span, f"^{journal}"] if journal else [span]
     rows = git("log", "--no-merges", f"--format=%x1e%h %s%x00%(trailers:key={NO_ROUND},valueonly,unfold)", *after, "--",
                f"skills/{E2E_LEAF}/", f"changes/{E2E_LEAF}/")
@@ -222,7 +202,7 @@ def e2e_round_missing(releases):
     if not uncovered and (journal or rows.strip()):
         return None
     since = f"since the last release ({last[:8]})" if last else "in the history before the first release"
-    if not uncovered:  # nothing changed the skill and no round is recorded: a version-only note still needs one
+    if not uncovered:
         return (f"{E2E_LEAF} would ship with no E2E round on record {since}.\n"
                 f"  Add an entry to {E2E_JOURNAL} in a commit in that range, or\n"
                 f"  add a '{NO_ROUND}: <reason>' trailer with a reason to a commit in that range "
@@ -235,15 +215,40 @@ def e2e_round_missing(releases):
             + "  Or pass '--no-e2e-round <reason>' to scripts/release.py to record a release-level waiver.")
 
 
-def plan():
-    """Validate the pending notes and return {leaf: entry}. Reads only; changes nothing."""
+def plan(catalog=None):
+    """Validate pending skill and plugin notes and return (skill_releases, plugin_notes). Reads only."""
+    note_paths = sorted(CHANGES.glob("*/*.md")) if CHANGES.is_dir() else []
+    if not note_paths:
+        return {}, {}
+    if catalog is None:
+        if CATALOG.is_file() or any(p.parent.name.startswith("plugin-") for p in note_paths):
+            catalog = load_catalog()
+        else:
+            catalog = {"plugins": [], "internalSkills": []}
+    plugin_names = {p["name"] for p in catalog["plugins"]}
     releases = {}
-    for path in sorted(CHANGES.glob("*/*.md")) if CHANGES.is_dir() else []:
-        leaf = path.parent.name
+    plugin_notes = {}
+    for path in note_paths:
+        folder = path.parent.name
+        fields, body = read_note(path)
+        if folder.startswith("plugin-"):
+            pname = folder[len("plugin-"):]
+            if pname not in plugin_names:
+                raise ReleaseError(f"{path.relative_to(ROOT)}: unknown plugin {pname!r}")
+            entry = plugin_notes.setdefault(pname, {"notes": [], "bumps": [], "set": None})
+            entry["notes"].append((path, body))
+            if "version" in fields:
+                if entry["set"] and entry["set"] != fields["version"]:
+                    raise ReleaseError(f"changes/{folder}: notes set different versions")
+                entry["set"] = fields["version"]
+            else:
+                entry["bumps"].append(fields["bump"])
+            continue
+
+        leaf = folder
         card = ROOT / "skills" / leaf / "SKILL.md"
         if not card.is_file():
             raise ReleaseError(f"{path.relative_to(ROOT)}: no skills/{leaf}/SKILL.md")
-        fields, body = read_note(path)
         entry = releases.setdefault(leaf, {"card": card, "notes": [], "bumps": [], "set": None})
         entry["notes"].append((path, body))
         if "version" in fields:
@@ -252,7 +257,8 @@ def plan():
             entry["set"] = fields["version"]
         else:
             entry["bumps"].append(fields["bump"])
-    released = released_versions() if releases else set()
+
+    _, released_skills, _ = released_versions() if (releases or plugin_notes) else (set(), set(), set())
     for leaf, entry in releases.items():
         if entry["set"] and entry["bumps"]:
             raise ReleaseError(f"changes/{leaf}: notes mix bump: and version:; use one or the other")
@@ -262,33 +268,137 @@ def plan():
         entry["old"] = match.group(2)
         bump = max(entry["bumps"], key=BUMPS.index) if entry["bumps"] else None
         entry["new"] = entry["set"] or bumped(entry["old"], bump)
-        first_release = entry["new"] == entry["old"] and entry["set"] and never_released(leaf)
+        first_release = entry["new"] == entry["old"] and entry["set"] and never_released(leaf, catalog, released_skills)
         if not first_release and precedence(entry["new"]) <= precedence(entry["old"]):
             raise ReleaseError(f"skills/{leaf}: new version {entry['new']} is not above current {entry['old']}")
-        if f"{leaf}@{entry['new']}" in released:
+        if f"{leaf}@{entry['new']}" in released_skills:
             raise ReleaseError(f"skills/{leaf}: {entry['new']} was already released; "
                                f"add a changes/{leaf} note with version: above it")
-    return releases
+
+    for pname, entry in plugin_notes.items():
+        if entry["set"] and entry["bumps"]:
+            raise ReleaseError(f"changes/plugin-{pname}: notes mix bump: and version:; use one or the other")
+    return releases, plugin_notes
 
 
-def plan_all(no_e2e_round=None):
-    """(skill releases, plugin version change). Reads only; changes nothing."""
-    releases = plan()
-    bundle = plan_bundle(releases, released_versions())
+def drifted_targets(catalog):
+    """Identify which plugins (or gemini) drifted from source when no notes are pending."""
+    build_script = ROOT / "scripts" / "build-packages.py"
+    if not build_script.is_file():
+        return {p["name"] for p in catalog["plugins"]}
+    tmp_parent = Path(tempfile.mkdtemp(prefix="release-drift-"))
+    try:
+        build_dir = tmp_parent / "build"
+        subprocess.run([sys.executable, "-B", str(build_script), str(build_dir)],
+                       cwd=ROOT, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        drifted = set()
+        for p in catalog["plugins"]:
+            pname = p["name"]
+            cur = ROOT / "plugins" / pname
+            built = build_dir / "plugins" / pname
+            if not cur.is_dir():
+                drifted.add(pname)
+                continue
+            cmp = subprocess.run(
+                ["diff", "-rq", "-x", "__pycache__", "-x", "*.pyc", "-x", ".ruff_cache", "-x", ".DS_Store",
+                 str(built), str(cur)],
+                capture_output=True, text=True, check=False,
+            )
+            if cmp.returncode != 0:
+                drifted.add(pname)
+        if not drifted:
+            # Shared catalog drift (e.g. external-plugins.json): bump skill-craft output-only.
+            drifted.add("skill-craft")
+        return drifted
+    finally:
+        shutil.rmtree(tmp_parent, ignore_errors=True)
+
+
+def plan_bundles(catalog, releases, plugin_notes, released_plugins, released_gemini, *, output_drift=False):
+    """Return (plugin_bundles, gemini_bundle) for plugins/gemini shipping in this release."""
+    drifted = drifted_targets(catalog) if (output_drift and not releases and not plugin_notes) else set()
+    bundles = {}
+    bump_classes = []
+
+    for p in catalog["plugins"]:
+        pname = p["name"]
+        old = p["version"]
+        member_releases = {leaf: releases[leaf] for leaf in p["skills"] if leaf in releases}
+        pnote = plugin_notes.get(pname)
+        should_ship = bool(member_releases or pnote or pname in drifted or not in_head(f"plugins/{pname}"))
+        if not should_ship:
+            continue
+        if not in_head(f"plugins/{pname}") and not pnote:
+            new = old
+        else:
+            bumps = [b for entry in member_releases.values() for b in entry["bumps"]]
+            bumps += [implied_bump(entry["old"], entry["new"]) for entry in member_releases.values() if entry["set"]]
+            if pnote:
+                if pnote["set"]:
+                    new = pnote["set"]
+                else:
+                    bumps.extend(pnote["bumps"])
+                    new = bumped(old, max(bumps, key=BUMPS.index))
+            else:
+                new = bumped(old, max(bumps, key=BUMPS.index) if bumps else "patch")
+            if precedence(new) <= precedence(old):
+                raise ReleaseError(f"{pname}: new version {new} is not above current {old}")
+        if f"{pname}@{new}" in released_plugins:
+            raise ReleaseError(f"{pname}: {new} was already released")
+        bundles[pname] = {"old": old, "new": new, "skills": sorted(member_releases),
+                          "notes": pnote["notes"] if pnote else []}
+        bump_classes.append(implied_bump(old, new) if new != old else "patch")
+
+    gem = catalog["geminiExtension"]
+    gem_old = gem["version"]
+    gem_bundle = None
+    if not in_head(GEMINI_MANIFEST):
+        gem_new = gem_old
+        if f"gemini@{gem_new}" in released_gemini:
+            raise ReleaseError(f"gemini: {gem_new} was already released")
+        gem_bundle = {"old": gem_old, "new": gem_new}
+    elif bundles:
+        gem_bump = max(bump_classes, key=BUMPS.index)
+        gem_new = bumped(gem_old, gem_bump)
+        if precedence(gem_new) <= precedence(gem_old):
+            raise ReleaseError(f"gemini: new version {gem_new} is not above current {gem_old}")
+        if f"gemini@{gem_new}" in released_gemini:
+            raise ReleaseError(f"gemini: {gem_new} was already released")
+        gem_bundle = {"old": gem_old, "new": gem_new}
+
+    return bundles, gem_bundle
+
+
+def plan_all(no_e2e_round=None, *, check_drift=False):
+    catalog = load_catalog()
+    releases, plugin_notes = plan(catalog)
+    released_plugins, _, released_gemini = released_versions()
+    output_drift = False
+    sync_script = ROOT / "scripts" / "sync-plugin-views.sh"
+    if check_drift and not releases and not plugin_notes and sync_script.is_file():
+        check = subprocess.run(["bash", str(sync_script), "--check"],
+                               cwd=ROOT, capture_output=True)
+        output_drift = check.returncode != 0
+    bundles, gem_bundle = plan_bundles(catalog, releases, plugin_notes, released_plugins, released_gemini,
+                                       output_drift=output_drift)
     if no_e2e_round is not None:
         if not no_e2e_round.strip():
             raise ReleaseError("--no-e2e-round requires a non-empty reason")
-        return releases, bundle
+        return catalog, releases, plugin_notes, bundles, gem_bundle
     missing = e2e_round_missing(releases)
     if missing:
         raise ReleaseError(missing)
-    return releases, bundle
+    return catalog, releases, plugin_notes, bundles, gem_bundle
 
 
-def apply(releases, bundle, date):
-    data = json.loads(BUNDLE.read_text())
-    data["version"] = bundle["new"]
-    BUNDLE.write_text(json.dumps(data, indent=2) + "\n")
+def apply(catalog, releases, plugin_notes, bundles, gem_bundle, date):
+    for p in catalog["plugins"]:
+        if p["name"] in bundles:
+            p["version"] = bundles[p["name"]]["new"]
+    if gem_bundle is not None:
+        catalog["geminiExtension"]["version"] = gem_bundle["new"]
+    CATALOG.write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
+
     for leaf, entry in releases.items():
         card = entry["card"]
         card.write_text(CARD_VERSION.sub(lambda m, new=entry["new"]: m.group(1) + new + m.group(3), card.read_text(), count=1))
@@ -298,46 +408,68 @@ def apply(releases, bundle, date):
             if lines and lines[0].endswith(" " + entry["old"]):
                 lines[0] = lines[0][: -len(entry["old"])] + entry["new"]
                 guide.write_text("\n".join(lines))
-    items = [(leaf, entry["new"], [body for _, body in entry["notes"]]) for leaf, entry in releases.items()]
-    # The plugin version users see on update leads the section and names what it ships.
-    shipped = ", ".join(f"{name} {version}" for name, version, _ in sorted(items))
-    section = [f"## {date}", "", f"### {PLUGIN} {bundle['new']}", "",
-               f"- Skills: {shipped}" if shipped else "- Release output regenerated; no skill changed.", ""]
-    for name, version, bodies in sorted(items):
-        section.append(f"### {name} {version}")
+
+    section = [f"## {date}", ""]
+    for pname in sorted(bundles):
+        b = bundles[pname]
+        shipped = ", ".join(f"{s} {releases[s]['new']}" for s in b["skills"])
+        section.extend([f"### {pname} {b['new']}", ""])
+        if shipped:
+            section.append(f"- Skills: {shipped}")
+        for _, body in b["notes"]:
+            section.extend(("- " if i == 0 else "  ") + line.rstrip() if line.strip() else ""
+                           for i, line in enumerate(body.splitlines()))
+        if not shipped and not b["notes"]:
+            section.append("- Release output regenerated; no skill changed.")
         section.append("")
-        for body in bodies:
+
+    internal = set(catalog.get("internalSkills") or [])
+    internal_releases = sorted(leaf for leaf in releases if leaf in internal)
+    if internal_releases and not bundles:
+        shipped_int = ", ".join(f"{s} {releases[s]['new']}" for s in internal_releases)
+        section.extend(["### internal skills", "", f"- Skills: {shipped_int}", ""])
+
+    for leaf in sorted(releases):
+        entry = releases[leaf]
+        section.extend([f"### {leaf} {entry['new']}", ""])
+        for _, body in entry["notes"]:
             section.extend(("- " if i == 0 else "  ") + line.rstrip() if line.strip() else ""
                            for i, line in enumerate(body.splitlines()))
         section.append("")
+
     log = ROOT / "CHANGELOG.md"
     previous = log.read_text() if log.is_file() else "# Changelog\n\nWritten by scripts/release.py.\n"
     head, sep, rest = previous.partition("\n## ")
     if sep and rest.startswith(f"{date}\n"):
-        # One heading per date: the new blocks go under the existing one.
         tail = "\n" + rest[len(date) + 1:].lstrip("\n")
     else:
         tail = "\n## " + rest if sep else ""
     log.write_text(head.rstrip("\n") + "\n\n" + "\n".join(section) + tail)
-    for entry in releases.values():
+
+    for entry in list(releases.values()) + list(plugin_notes.values()):
         for path, _ in entry["notes"]:
             path.unlink()
         folder = entry["notes"][0][0].parent
-        if not any(folder.iterdir()):
+        if folder.exists() and not any(folder.iterdir()):
             folder.rmdir()
 
 
-def cut(releases, bundle, date, no_e2e_round=None):
-    """Apply the plan, regenerate release output and commit it."""
-    apply(releases, bundle, date)
+def cut(catalog, releases, plugin_notes, bundles, gem_bundle, date, no_e2e_round=None):
+    apply(catalog, releases, plugin_notes, bundles, gem_bundle, date)
     subprocess.run(["bash", str(ROOT / "scripts/sync-plugin-views.sh")], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
     subprocess.run(["bash", str(ROOT / "scripts/sync-plugin-views.sh"), "--check"], cwd=ROOT, check=True)
-    shipped = [(PLUGIN, bundle["new"])] + sorted((leaf, entry["new"]) for leaf, entry in releases.items())
-    summary = ", ".join(f"{name} {version}" for name, version in shipped)
-    paths = ("skills", "changes", "catalog/skill-craft-plugin.json", "CHANGELOG.md", "README.md", "plugins",
-             ".antigravity-plugin", ".grok-plugin", ".cursor-plugin", ".claude-plugin", ".agents")
+    plugin_tokens = [(f"plugin:{pname}", b["new"]) for pname, b in sorted(bundles.items())]
+    gemini_tokens = [("gemini", gem_bundle["new"])] if gem_bundle is not None else []
+    skill_tokens = [(leaf, releases[leaf]["new"]) for leaf in sorted(releases)]
+    all_tokens = plugin_tokens + gemini_tokens + skill_tokens
+    summary_parts = [f"{pname} {b['new']}" for pname, b in sorted(bundles.items())] + [
+        f"{leaf} {releases[leaf]['new']}" for leaf in sorted(releases)
+    ]
+    summary = ", ".join(summary_parts) if summary_parts else "output-only"
+    paths = ("skills", "changes", "catalog/plugins.json", "CHANGELOG.md", "README.md", GEMINI_MANIFEST,
+             "plugins", ".antigravity-plugin", ".grok-plugin", ".cursor-plugin", ".claude-plugin", ".agents/plugins")
     git("add", "-A", "--", *[p for p in paths if (ROOT / p).exists() or git("ls-files", "--", p)])
-    trailers = [f"{TRAILER}: " + ", ".join(f"{name}@{version}" for name, version in shipped)]
+    trailers = [f"{TRAILER}: " + ", ".join(f"{name}@{version}" for name, version in all_tokens)]
     if no_e2e_round:
         trailers.append(f"{NO_ROUND}: {' '.join(no_e2e_round.split())}")
     git("commit", "-q", "-m", f"release: {summary}", "-m", "\n".join(trailers))
@@ -351,29 +483,32 @@ def main():
                         help="waive ShipLoop E2E preflight and record a No-E2E-Round trailer on the release commit")
     args = parser.parse_args()
     try:
-        releases, bundle = plan_all(no_e2e_round=args.no_e2e_round)
+        catalog, releases, plugin_notes, bundles, gem_bundle = plan_all(
+            no_e2e_round=args.no_e2e_round, check_drift=True
+        )
         for leaf, entry in sorted(releases.items()):
             print(f"release: {leaf} {entry['old']} -> {entry['new']} ({len(entry['notes'])} note(s))")
-        if not releases:
-            check = subprocess.run(["bash", str(ROOT / "scripts/sync-plugin-views.sh"), "--check"],
-                                   cwd=ROOT, capture_output=True)
-            if check.returncode == 0:
+        if not releases and not plugin_notes:
+            if not bundles and gem_bundle is None:
                 print("release: no pending notes under changes/; nothing to release")
                 return 0
             if args.dry_run:
-                print(f"release: output drift; would cut an output-only release ({PLUGIN} {bundle['old']} -> {bundle['new']})")
+                desc = ", ".join(f"{k} {v['old']} -> {v['new']}" for k, v in sorted(bundles.items()))
+                print(f"release: output drift; would cut an output-only release ({desc})")
                 return 0
             print("release: no pending notes, but release output differs from source; cutting an output-only release")
-        print(f"release: {PLUGIN} {bundle['old']} -> {bundle['new']}")
+        for pname, b in sorted(bundles.items()):
+            print(f"release: plugin {pname} {b['old']} -> {b['new']}")
+        if gem_bundle is not None:
+            print(f"release: gemini-extension {gem_bundle['old']} -> {gem_bundle['new']}")
         if args.dry_run:
             return 0
         if git("status", "--porcelain=v1", "--untracked-files=all"):
             raise ReleaseError("checkout must be clean; commit or set aside other work first")
         head = git("rev-parse", "HEAD").strip()
         try:
-            cut(releases, bundle, args.date, no_e2e_round=args.no_e2e_round)
+            cut(catalog, releases, plugin_notes, bundles, gem_bundle, args.date, no_e2e_round=args.no_e2e_round)
         except BaseException:
-            # The checkout was clean, so everything outside HEAD is ours to undo.
             if git("rev-parse", "HEAD").strip() == head:
                 git("reset", "-q", "--hard", "HEAD")
                 git("clean", "-fdq")

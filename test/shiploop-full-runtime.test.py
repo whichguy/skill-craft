@@ -37,8 +37,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PLUGINS = package_build.plugins()
 SOURCE_SHIPLOOP = ROOT / "skills" / "shiploop"
 SOURCE_IMPROVE = ROOT / "skills" / "improve"
-GENERATED_SHIPLOOP = PLUGINS / "skill-craft" / "skills" / "shiploop"
-GENERATED_IMPROVE = PLUGINS / "skill-craft" / "skills" / "improve"
+GENERATED_SHIPLOOP = PLUGINS / "shiploop" / "skills" / "shiploop"
+GENERATED_IMPROVE = PLUGINS / "shiploop" / "skills" / "improve"
 # This expectation is intentionally independent of the prompt catalog and
 # navigator implementation.  A changed graph must update this public-contract
 # test deliberately instead of silently changing its own oracle.

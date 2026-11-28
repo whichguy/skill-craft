@@ -3,7 +3,7 @@
 
 Each iteration, in a dedicated worktree of this repository:
 
-  1. build   the worktree's skill-craft plugin (scripts/build-packages.py)
+  1. build   the worktree's shiploop plugin (scripts/build-packages.py)
   2. run     run.py with that build, from a new empty directory
   3. review  review.py examines conformance and discoveries, building on the last
              three commit messages; a fresh judge admits supported improvements
@@ -261,7 +261,7 @@ def learnings_message(index: int, args, sha: str, result: dict, verdict: dict, p
     return "\n".join(lines) + "\n"
 
 
-REVIEW_ADVISE = "/skill-craft:shiploop-run-review advise"
+REVIEW_ADVISE = "/shiploop-run-review advise"
 
 
 def review_line(index: int, run_dir: Path) -> str:
@@ -417,7 +417,7 @@ def main(argv: list[str] | None = None) -> int:
         subprocess.run([sys.executable, "-B", str(worktree / "scripts/build-packages.py"), str(stage / "build")],
                        check=True, stdout=subprocess.DEVNULL)
         run_args = ["--case", args.case, "--host", args.host, "--output", str(stage / "run"),
-                    "--plugin-dir", str(stage / "build" / "plugins" / "skill-craft"),
+                    "--plugin-dir", str(stage / "build" / "plugins" / "shiploop"),
                     *hosts.permission_args(args.permission_mode),
                     *(["--max-turns", str(args.run_max_turns)] if args.run_max_turns else []),
                     *(["--max-budget-usd", str(args.max_budget_usd)] if args.max_budget_usd else []),

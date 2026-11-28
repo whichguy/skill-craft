@@ -437,7 +437,7 @@ class ScriptHost:
     """The host interface of hosts.Host over a fake host script: the TEST-ONLY route (module docstring). The script is run as
     ``python3 SCRIPT SCRIPTS_DIR CONFIG PROMPT RESUME``. It is never built unless both switches are set, and it starts no model."""
 
-    name, model, effort, skill = "fake", "fake-model", None, "skill-craft:shiploop"
+    name, model, effort, skill = "fake", "fake-model", None, "shiploop:shiploop"
     marketplace = resumable = False
     backend = None
 

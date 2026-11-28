@@ -12,7 +12,7 @@ This is **not** [claude-craft](https://github.com/whichguy/claude-craft).
 
 | Repo | Role |
 |------|------|
-| **skill-craft** (this repo) | Skill source of truth and the marketplace for Antigravity, Claude, Codex, Grok and Cursor; `install.sh` for every host including OpenCode |
+| **skill-craft** (this repo) | Skill source of truth and the marketplace for Antigravity, Claude, Codex, Grok, Cursor, and Gemini CLI; `install.sh` for every host including OpenCode |
 | **claude-craft** | Claude Code plugin marketplace (GAS, wiki, review suites, …) |
 
 ## skill-craft vs claude-craft
@@ -81,7 +81,7 @@ without `--relink` the symlink is skipped. `--relink` is the only spelling (no `
 `--skill all` the only all-skills value.
 
 ```sh
-./install.sh                         # OpenCode (plugin hosts use skill-craft@whichguy), every skills/<leaf>
+./install.sh                         # OpenCode (plugin hosts use shiploop@whichguy / skill-craft@whichguy), every skills/<leaf>
 ./install.sh --skill skill-interop   # one skill
 ./install.sh --skill all             # explicit: all skills under skills/
 ./install.sh --from /path/to/pkg     # external package (leaf = basename)
@@ -124,21 +124,34 @@ Re-running install refreshes managed Hermes copies; foreign Hermes trees print `
 This repository is the marketplace. Antigravity, Claude, and Codex read
 `.antigravity-plugin/marketplace.json`, `.claude-plugin/marketplace.json`, and
 `.agents/plugins/marketplace.json`; Grok and Cursor read `.grok-plugin/` and
-`.cursor-plugin/`. OpenCode has no skill marketplace and uses `install.sh`.
+`.cursor-plugin/`; Gemini CLI reads `gemini-extension.json`. OpenCode has no
+skill marketplace and uses `install.sh`.
 
 ```sh
+# Claude Code — install ShipLoop and/or standalone Skill Craft skills
 claude plugin marketplace add whichguy/skill-craft
+claude plugin install shiploop@whichguy
 claude plugin install skill-craft@whichguy
 
+# Codex
 codex plugin marketplace add whichguy/skill-craft
 codex plugin list --marketplace whichguy --available --json
+codex plugin add shiploop@whichguy
 codex plugin add skill-craft@whichguy
+
+# Gemini CLI (public skills only; repo-internal maintainer skills excluded)
+gemini extensions install https://github.com/whichguy/skill-craft
 ```
 
-Every skill ships in the one `skill-craft` plugin, so hosts invoke it as
-`skill-craft:<skill>`: `/skill-craft:shiploop` in Claude, `$skill-craft:shiploop`
-in Codex. Moving from the earlier per-skill plugins
-(`shiploop@skill-craft-market`) is covered in
+Two public plugins ship from `catalog/plugins.json`: `shiploop@whichguy` (ShipLoop
+and its 7 companion delivery skills plus hooks: `/shiploop:shiploop` in Claude,
+`$shiploop:shiploop` in Codex) and `skill-craft@whichguy` (11 standalone
+skills for architecture, planning, prompt engineering, and skill authoring:
+`/skill-craft:skill-interop` in Claude, `$skill-craft:skill-interop` in Codex).
+Two repo-internal maintainer skills (`shiploop-e2e-audit`,
+`shiploop-run-review`) stay outside `plugins/` and are
+exposed inside this checkout via `.agents/skills/` and `.claude/skills/`. Moving
+from the earlier single-plugin layout (`skill-craft@whichguy` 4.x) is covered in
 [distribution.md](docs/distribution.md#moving-from-per-skill-plugins).
 Register a local checkout by passing its absolute root to `marketplace add`.
 Do not also link the same skills by skill-dir. Start a new Codex thread after
@@ -149,7 +162,8 @@ installing the plugin.
 | Mode | Action |
 |------|--------|
 | **Dev (skill-dir)** | `./install.sh --claude-only --skill <name> [--agents] [--relink]` (default host: OpenCode) |
-| **Claude, Codex, Grok or Cursor plugin** | install `skill-craft@whichguy` from this marketplace (above) |
+| **Claude, Codex, Grok or Cursor plugin** | install `shiploop@whichguy` and/or `skill-craft@whichguy` from this marketplace (above) |
+| **Gemini CLI extension** | `gemini extensions install https://github.com/whichguy/skill-craft` |
 | **Upgrade skill-dir** | `git pull` + re-run install; use `--relink` if links point elsewhere |
 | **Uninstall skill-dir** | `./install.sh --skill <name> --uninstall` (removes only owned installs, every host) |
 
@@ -157,8 +171,8 @@ installing the plugin.
 ### Grok and Cursor marketplaces
 
 This repo also contains generated native catalogs at `.grok-plugin/marketplace.json`
-and `.cursor-plugin/marketplace.json`. Both reference the same generated `plugins/skill-craft`
-package in this checkout. They omit
+and `.cursor-plugin/marketplace.json`. Both reference the generated `plugins/shiploop`
+and `plugins/skill-craft` packages in this checkout. They omit
 the external plugins listed in `catalog/external-plugins.json`. Only
 `scripts/release.py` regenerates the catalogs. See
 [distribution instructions](docs/distribution.md) for local use, updates, and publication.
@@ -204,26 +218,28 @@ See [test/README.md](test/README.md) for test groups, prerequisites and evidence
 
 MIT — see [LICENSE](LICENSE).
 
-## Shared plugin package
+## Shared plugin packages
 
-Skill **SoT** is always `skills/<name>/`. Marketplace hosts share one generated **plugin view**:
+Skill **SoT** is always `skills/<name>/`. Marketplace hosts consume public **plugin views** defined by `catalog/plugins.json`:
 
 ```text
-plugins/skill-craft/
+plugins/<plugin>/             # plugins/shiploop/ and plugins/skill-craft/
   .antigravity-plugin/plugin.json
   .claude-plugin/plugin.json
   .codex-plugin/plugin.json
   .cursor-plugin/plugin.json
-  hooks.json                  # Antigravity root hooks (when declared)
-  hooks/                      # Claude/Grok, Codex, Cursor hooks
+  assets/icon.png
+  hooks.json                  # Antigravity root hooks (shiploop only)
+  hooks/                      # Claude/Grok, Codex, Cursor hooks (shiploop only)
   skills/<leaf>/              # materialised copy of skills/<leaf> (not a symlink)
   agents/…                    # optional real files
 ```
 
 Claude `git-subdir` installs **do not follow** relative symlinks outside the pin path,
-so the plugin view is a **materialised copy**. `plugins/` is release output:
-`scripts/release.py` regenerates it with `scripts/sync-plugin-views.sh` and
-commits it, so between releases it lags `skills/`. After editing a skill, add a
+so each plugin view is a **materialised copy**. `plugins/` and `gemini-extension.json`
+are release output:
+`scripts/release.py` regenerates them with `scripts/sync-plugin-views.sh` and
+commits them, so between releases they lag `skills/`. After editing a skill, add a
 change note and check a build of the current source instead:
 
 ```sh
@@ -234,5 +250,5 @@ Package tests build the same way (`test/package_build.py`). Never commit
 `sync-plugin-views.sh` output by hand. Copy and `--check` ignore `__pycache__/`
 and `*.pyc`; bytecode next to a leaf script is not view drift.
 
-Catalog entries select `./plugins/skill-craft` (or the Antigravity GitHub
-Release `.zip` archive), not a bare skill leaf.
+Catalog entries select `./plugins/<plugin>` (or the per-plugin Antigravity GitHub
+Release `.zip` archives), not a bare skill leaf.

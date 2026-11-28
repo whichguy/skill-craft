@@ -96,6 +96,7 @@ class Shortener:
     def __init__(self, out: Path, run_dir: Path):
         worktree = run_dir.parent / "worktree"
         self.pairs = [(str(run_dir), "<run>"), (str(worktree), "<worktree>"),
+                      (str(out / "build/plugins/shiploop/skills"), "<skills>"),
                       (str(out / "build/plugins/skill-craft/skills"), "<skills>"), (str(out), "<out>")]
 
     def __call__(self, text: str) -> str:

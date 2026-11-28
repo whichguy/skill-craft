@@ -24,7 +24,7 @@ class PackageTests(unittest.TestCase):
     def test_shiploop_graph_check_library_ships_beside_its_verb(self):
         # backchain_graph moved from the retired Backchain skill into ShipLoop (2026-11-16); the backchain-check verb
         # imports it from its own directory, so a package that dropped the library would fail here.
-        scripts = PLUGINS / "skill-craft/skills/shiploop/scripts"
+        scripts = PLUGINS / "shiploop/skills/shiploop/scripts"
         loaded = subprocess.run([sys.executable, "-I", "-B", "-c",
                                  "import sys; sys.path.insert(0, sys.argv[1]); import shiploop_backchain_graph as check; "
                                  "print(check.graph.__file__)", str(scripts)],
@@ -33,11 +33,15 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(Path(loaded.stdout.strip()).resolve(), (scripts / "backchain_graph.py").resolve())
 
     def test_generated_agent_routers_bind_the_selected_installed_card(self):
-        for name in ("shiploop", "skill-interop"):
-            text = (PLUGINS / "skill-craft" / "agents" / f"{name}.md").read_text()
+        for plugin, name in (("shiploop", "shiploop"), ("skill-craft", "skill-interop")):
+            text = (PLUGINS / plugin / "agents" / f"{name}.md").read_text()
             self.assertIn("selected by the host", text)
             self.assertIn("absolute", text)
             self.assertNotIn("`skills/", text)
+        in_parallel = (PLUGINS / "shiploop" / "agents" / "in-parallel.md").read_text()
+        self.assertIn("selected `in-parallel`", in_parallel)
+        self.assertIn("absolute", in_parallel)
+        self.assertNotIn("`skills/", in_parallel)
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="marketplace package ")
@@ -209,9 +213,9 @@ class PackageTests(unittest.TestCase):
             self.assert_bad("expected bash")
 
     def test_improve_native_inventory_requires_ephemeral_runtime(self):
-        source = PLUGINS / "skill-craft"
+        source = PLUGINS / "shiploop"
         with tempfile.TemporaryDirectory(prefix="marketplace improve ") as temporary:
-            package = Path(temporary) / "skill-craft"
+            package = Path(temporary) / "shiploop"
             shutil.copytree(source, package)
             runtime = package / "skills/improve/runtime/until-loop/scripts/until_loop_ephemeral.py"
             self.assertTrue(runtime.is_file())
@@ -243,34 +247,39 @@ class PackageTests(unittest.TestCase):
         self.assert_bad("invalid JSON")
 
     def test_every_generated_source_package_passes(self):
-        # Every skill now ships in the one skill-craft bundle rather than its
-        # own package, so validating the bundle covers every source skill.
+        # Every public skill ships in its assigned plugin in catalog/plugins.json;
+        # internalSkills stay excluded from all plugin packages.
         leaves = sorted(path.parent.name for path in (ROOT / "skills").glob("*/SKILL.md"))
         self.assertTrue(leaves)
-        bundled = sorted(path.parent.name for path in (PLUGINS / "skill-craft" / "skills").glob("*/SKILL.md"))
-        self.assertEqual(leaves, bundled)
-        self.assertEqual([], CHECK.validate_package(PLUGINS / "skill-craft"))
+        catalog = json.loads((ROOT / "catalog" / "plugins.json").read_text(encoding="utf-8"))
+        internal = set(catalog.get("internalSkills") or [])
+        public_leaves = sorted(set(leaves) - internal)
+        bundled = []
+        for p in catalog["plugins"]:
+            pkg = PLUGINS / p["name"]
+            skills = sorted(path.parent.name for path in (pkg / "skills").glob("*/SKILL.md"))
+            self.assertEqual(skills, sorted(p["skills"]))
+            self.assertFalse(set(skills) & internal)
+            self.assertEqual([], CHECK.validate_package(pkg))
+            bundled.extend(skills)
+        self.assertEqual(sorted(bundled), public_leaves)
 
     def test_default_run_covers_every_leaf(self):
-        # The default run (no packages named) must validate the one bundle
-        # and refuse to proceed if it does not cover every source leaf. It
-        # reads a fresh build because the committed plugins/ tree may lag the
-        # source.
-        leaves = sorted(path.parent.name for path in (ROOT / "skills").glob("*/SKILL.md"))
+        # The default run validates both public plugins from catalog/plugins.json,
+        # checks Antigravity zip digests, and verifies root gemini-extension.json.
         result = subprocess.run(
             [sys.executable, "-B", str(ROOT / "scripts/check-marketplace-packages.py"),
              "--root", str(package_build.packages_root())],
             capture_output=True, text=True, check=False,
         )
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertIn("OK shiploop: complete marketplace payload", result.stdout)
         self.assertIn("OK skill-craft: complete marketplace payload", result.stdout)
-        self.assertIn("marketplace-packages: 1/1 passed", result.stdout)
-        bundled = sorted(path.parent.name for path in (PLUGINS / "skill-craft" / "skills").glob("*/SKILL.md"))
-        self.assertEqual(leaves, bundled)
+        self.assertIn("marketplace-packages: 2/2 passed", result.stdout)
 
     def test_plan_dispatcher_declares_its_node_entrypoint(self):
         self.assertEqual({"scripts/dispatch.js": "node"}, CHECK.NATIVE_SCRIPT_ENTRYPOINTS["plan-dispatcher"])
-        self.assertEqual([], CHECK.validate_package(PLUGINS / "skill-craft"))
+        self.assertEqual([], CHECK.validate_package(PLUGINS / "shiploop"))
 
     def test_skill_card_bodies_fit_antigravity_load_limit(self):
         # Antigravity loads only the first 24,000 bytes of each SKILL.md body.
@@ -286,9 +295,15 @@ class PackageTests(unittest.TestCase):
             )
 
     def test_antigravity_manifest_and_root_hooks_validation(self):
-        self.write_manifest(".antigravity-plugin", dict(self.manifest, version="9.9.9"))
+        agy_base = {k: v for k, v in self.manifest.items() if k != "license"}
+        agy_manifest = dict(agy_base, displayName="Sample")
+        self.write_manifest(".antigravity-plugin", dict(agy_manifest, version="9.9.9"))
         self.assert_bad(".antigravity-plugin/plugin.json: manifest version differs")
-        self.write_manifest(".antigravity-plugin", self.manifest)
+        self.write_manifest(".antigravity-plugin", agy_base)
+        self.assert_bad(".antigravity-plugin/plugin.json: missing displayName")
+        self.write_manifest(".antigravity-plugin", dict(agy_manifest, license="MIT"))
+        self.assert_bad(".antigravity-plugin/plugin.json: ignored field 'license'")
+        self.write_manifest(".antigravity-plugin", agy_manifest)
         self.package.joinpath("hooks.json").write_text("{}")
         self.assert_bad("hooks.json: declares no hook commands")
         self.package.joinpath("hooks.json").write_text(
@@ -309,9 +324,10 @@ class PackageTests(unittest.TestCase):
         pkg = build_root / "plugins" / "skill-craft"
         shutil.copytree(self.package, pkg)
         self.write_manifest_at(pkg / ".claude-plugin" / "plugin.json", dict(self.manifest, name="skill-craft"))
-        codex_sc = dict(self.codex, name="skill-craft", interface=dict(self.codex["interface"], defaultPrompt=["Use $skill-craft for this task."]))
+        codex_sc = dict(self.codex, name="skill-craft", interface=dict(self.codex["interface"], defaultPrompt=["Use $skill-craft:sample for this task."]))
         self.write_manifest_at(pkg / ".codex-plugin" / "plugin.json", codex_sc)
-        self.write_manifest_at(pkg / ".antigravity-plugin" / "plugin.json", dict(self.manifest, name="skill-craft"))
+        agy_sc = {k: v for k, v in self.manifest.items() if k != "license"} | {"name": "skill-craft", "displayName": "Skill Craft"}
+        self.write_manifest_at(pkg / ".antigravity-plugin" / "plugin.json", agy_sc)
         zip_sha = subprocess.run(
             [sys.executable, "-B", str(ROOT / "scripts" / "antigravity-zip.py"), "--source", str(pkg), "--sha256"],
             capture_output=True, text=True, check=True,
@@ -325,17 +341,24 @@ class PackageTests(unittest.TestCase):
                 "version": "1.2.3",
                 "source": {
                     "type": "archive",
-                    "url": "https://github.com/whichguy/skill-craft/releases/download/v1.2.3/skill-craft-1.2.3.zip",
+                    "url": "https://github.com/whichguy/skill-craft/releases/download/skill-craft-v1.2.3/skill-craft-1.2.3.zip",
                     "sha256": zip_sha,
                 },
             }],
         }
         mp.write_text(json.dumps(mp_data), encoding="utf-8")
-        self.assertEqual([], CHECK.validate_antigravity_marketplace(build_root, pkg))
+        self.assertEqual([], CHECK.validate_antigravity_marketplace(build_root, [pkg]))
         mp_data["plugins"][0]["source"]["sha256"] = "0" * 64
         mp.write_text(json.dumps(mp_data), encoding="utf-8")
-        errs = CHECK.validate_antigravity_marketplace(build_root, pkg)
+        errs = CHECK.validate_antigravity_marketplace(build_root, [pkg])
         self.assertTrue(any("sha256" in e for e in errs), errs)
+
+        catalog_stub = {"geminiExtension": {"name": "skill-craft", "version": "1.2.3", "description": "desc"}}
+        self.write_manifest_at(build_root / "gemini-extension.json", catalog_stub["geminiExtension"])
+        self.assertEqual([], CHECK.validate_gemini_extension(build_root, catalog_stub))
+        self.write_manifest_at(build_root / "gemini-extension.json", {**catalog_stub["geminiExtension"], "version": "9.9.9"})
+        gem_errs = CHECK.validate_gemini_extension(build_root, catalog_stub)
+        self.assertTrue(any("version" in e for e in gem_errs), gem_errs)
 
     def write_manifest_at(self, target: Path, value: dict):
         target.parent.mkdir(parents=True, exist_ok=True)

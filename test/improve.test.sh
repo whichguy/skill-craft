@@ -38,7 +38,7 @@ if [[ -z "$package" ]]; then
     packages="$tmpdir/build"
     python3 -B "$root/scripts/build-packages.py" "$packages" >/dev/null
   fi
-  package="$packages/plugins/skill-craft/skills/improve"
+  package="$packages/plugins/shiploop/skills/improve"
 fi
 
 [[ -d "$package" ]] || fail "package directory does not exist: $package"

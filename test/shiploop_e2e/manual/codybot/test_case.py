@@ -100,7 +100,7 @@ class CodybotCaseTest(unittest.TestCase):
         self.assertEqual(name, "sandbox_workspace_write.writable_roots")
         self.assertEqual(json.loads(roots), [str(instance), str(instance / "project" / ".git")])
         self.assertEqual(args[6:8], ["--output-last-message", str(instance / "last-message.md")])
-        self.assertTrue(args[8].startswith("$skill-craft:shiploop "))
+        self.assertTrue(args[8].startswith("$shiploop:shiploop "))
         self.assertIn(f"`{BRIEF}`", args[8])
         self.assertEqual((instance / "last-message.md").read_text(), "fake final message\n")
 

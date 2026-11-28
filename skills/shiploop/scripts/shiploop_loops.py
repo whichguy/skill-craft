@@ -37,7 +37,7 @@ import shiploop_standalone_improve as standalone
 PRELUDE_STAGES: tuple[str, ...] = ("plan",)
 STAGES: tuple[str, ...] = (*PRELUDE_STAGES, *stage_spec.INNER)
 LOOP_DIR = "loops"
-# The improve skill bundled beside ShipLoop in the one skill-craft plugin; its runtime/until-loop/ is the vendored
+# The improve skill bundled beside ShipLoop in the shiploop plugin; its runtime/until-loop/ is the vendored
 # Until Loop.  Used when the run has no selected Improve card (the card, when selected, binds its own runtime).
 BUNDLED_IMPROVE_CARD = Path(__file__).resolve().parents[2] / "improve" / "SKILL.md"
 

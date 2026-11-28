@@ -434,7 +434,7 @@ class InParallelCompositionTests(unittest.TestCase):
         self.assertTrue(Path(values["launch"]["cwd"]).is_dir())
 
     def test_generated_in_parallel_package_runs_from_an_unrelated_directory(self) -> None:
-        generated = _PACKAGE_BUILD.plugins() / "skill-craft" / "skills"
+        generated = _PACKAGE_BUILD.plugins() / "shiploop" / "skills"
         public_skill = generated / "in-parallel"
         self.assertTrue((public_skill / "SKILL.md").is_file())
         self.assertFalse((generated / "agent-harness").exists())

@@ -667,7 +667,7 @@ def commit_terminal_learning(worktree: Path, stage: Path, record_id: str | None,
 def build(worktree: Path, out: Path) -> Path:
     subprocess.run([sys.executable, "-B", str(worktree / "scripts" / "build-packages.py"), str(out)],
                    check=True, stdout=subprocess.DEVNULL)
-    return out / "plugins" / "skill-craft"
+    return out / "plugins" / "shiploop"
 
 
 def _write_recovery_note(path: Path, text: str) -> bool:
