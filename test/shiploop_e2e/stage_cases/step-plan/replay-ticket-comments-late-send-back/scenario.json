@@ -257,6 +257,11 @@
      },
      {
       "applies": "no",
+      "id": "setup-interception",
+      "reason": "No new setup-interception requirement or external target"
+     },
+     {
+      "applies": "no",
       "id": "performance",
       "reason": "No new performance requirement or external target"
      },

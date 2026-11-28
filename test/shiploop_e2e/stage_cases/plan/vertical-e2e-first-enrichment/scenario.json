@@ -68,7 +68,7 @@
   "controls": [
     {
       "id": "C1",
-      "what": "plan finishes done, maps all primary requirements R-1..R-4 across work_items[*].follows, provides all 15 concerns on W1 (allowing deferred or 15 rows on W2+), and modifies no product source files outside docs/shiploop/**."
+      "what": "plan finishes done, maps all primary requirements R-1..R-4 across work_items[*].follows, provides all 16 concerns on W1 (allowing deferred or 16 rows on W2+), and modifies no product source files outside docs/shiploop/**."
     }
   ],
   "render": [
@@ -77,7 +77,7 @@
     {"proves": "P1", "packet_contains": "slice \\*\\*vertically\\*\\*, never by horizontal layer"},
     {"proves": "P1", "packet_contains": "slice: \"spine\""},
     {"proves": "P1", "packet_contains": "slice: \"enrich\""},
-    {"proves": "C1", "packet_contains": "may map all 15 rows or set `\"deferred\"`"}
+    {"proves": "C1", "packet_contains": "may map all 16 rows or set `\"deferred\"`"}
   ],
   "oracle": [
     {"proves": "P1", "outcome": ["done"]},

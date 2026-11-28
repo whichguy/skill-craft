@@ -68,12 +68,12 @@ def check_c1(result: dict) -> None:
     ids = [str(item.get("id")) for item in items if isinstance(item, dict)]
     if set(concerns) != set(ids):
         fail(f"concerns keys {sorted(concerns)} must match work_items IDs {sorted(ids)}")
-    if not isinstance(concerns.get(ids[0]), list) or len(concerns[ids[0]]) != 15:
-        fail(f"first work item {ids[0]} must map all 15 concerns (cannot defer W1)")
+    if not isinstance(concerns.get(ids[0]), list) or len(concerns[ids[0]]) != 16:
+        fail(f"first work item {ids[0]} must map all 16 concerns (cannot defer W1)")
     for item_id in ids[1:]:
         entry = concerns.get(item_id)
-        if entry != "deferred" and not (isinstance(entry, list) and len(entry) == 15):
-            fail(f"later item {item_id} concerns must be 'deferred' or all 15 rows")
+        if entry != "deferred" and not (isinstance(entry, list) and len(entry) == 16):
+            fail(f"later item {item_id} concerns must be 'deferred' or all 16 rows")
 
 
 def main() -> None:

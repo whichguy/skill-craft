@@ -220,6 +220,56 @@ local tools):
    explaining what works now and what needs an administrator—never broken admin
    forms, silent no-ops, or raw errors.
 
+#### Optimistic execution, setup-error interception, and prescriptive escalation
+
+Apply this zero-assumed-knowledge principle proportionally whenever a feature
+depends on configuration, credentials, permissions, host toggles, licenses, or
+external integrations (skipping extra setup machinery for self-contained local or
+stateless tools with zero setup prerequisites):
+
+1. **Zero-Assumed-Knowledge Setup:** Never assume that an end user or an
+   administrator already knows setup is required or knows how to locate and
+   configure an admin UI, developer console, or external integration surface.
+2. **Optimistic-Action-First Interception:** Enact the user's intended action
+   optimistically assuming setup is complete (or run a lightweight in-band
+   readiness check immediately before any irreversible side effect so missing
+   setup never leaves partial or corrupted state). Catch unconfigured or drifted
+   setup in the exception/error path—unifying Day-0 unconfigured state and Day-N
+   configuration drift/revocation under one mechanism.
+3. **Exact Setup-Error vs. Non-Setup-Error Classification:** Every setup-dependent
+   boundary must define exact observable predicates separating:
+   - *Setup / Configuration Errors* (intercept and route to guided setup or
+     escalation): missing or blank config record or secret, unprovisioned
+     license/feature flag/host capability, `401`/`403` caused by a missing
+     app-level OAuth scope, remote-site allowlist, or integration permission
+     set, `404` on an uncreated configured tenant/endpoint/bucket, or revoked /
+     invalidated org-level credentials.
+   - *Non-Setup Errors* (must **not** falsely route users into setup
+     walkthroughs): transient `5xx` or network timeouts, `429` rate limits, `400`
+     user-input or schema validation errors, `409` concurrency/business-rule
+     conflicts, `403` row-level or record-level user data permission denials,
+     `404` missing user domain records, or internal bugs.
+   - Never classify solely on bare HTTP status codes (`403` and `404` are
+     ambiguous); inspect the specific error code, subcode, or missing-config state.
+4. **Specific Prerequisite & Prescriptive Resolution (What / Where / How / Who):**
+   Every intercepted setup error must identify the **exact missing
+   prerequisite** (specific credential/key, OAuth scope, allowlist host,
+   license, toggle, or endpoint) and observed vs. required state—never generic
+   *"not configured"* prose or raw exception dumps:
+   - *Authorized actor (Admin / Operator / Self-Service Owner):* Present a
+     numbered, prescriptive step-by-step setup workflow directly at the
+     interception point—exact UI/console navigation path or deep-link, exact
+     fields/values/scopes to set, a live non-destructive **Verify** check, and
+     automatic **Retry / Resume** of the original optimistic action once verified.
+   - *Unauthorized actor (Standard End-User):* State calmly what still works
+     now and name the specific missing prerequisite, plus an actionable
+     escalation path: **who** to contact (specific role, owning team/group, or
+     discoverable admin contact), **where & how** to message/escalate (an
+     in-app setup-request workflow when supported, or the messaging/ticket route),
+     and a **copyable, pre-filled handoff message** carrying the exact missing
+     prerequisite together with the admin's deep-link and step-by-step setup
+     instructions.
+
 ### UI-specific planning
 
 When a human-facing surface is affected, retain all three UI planning views in

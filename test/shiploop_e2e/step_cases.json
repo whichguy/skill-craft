@@ -872,6 +872,11 @@
               "owner_stage": "step-plan"
             },
             {
+              "applies": "no",
+              "id": "setup-interception",
+              "reason": "Pure Apex library; no external integration or setup UI."
+            },
+            {
               "anchor": "AD-1 mailbox",
               "applies": "yes",
               "decision": "Integer squares 0-63. FEN only at the public boundary. Depth 2 must finish under 10000 ms.",
@@ -1050,6 +1055,11 @@
               "decision": "js-meta exposes lightning__Tab and lightning__AppPage and isExposed true.",
               "id": "config",
               "owner_stage": "step-plan"
+            },
+            {
+              "applies": "no",
+              "id": "setup-interception",
+              "reason": "Self-contained LWC board; no external integration or setup workflow."
             },
             {
               "applies": "no",

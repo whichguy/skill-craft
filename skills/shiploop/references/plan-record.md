@@ -91,5 +91,8 @@ the request or current product evidence. When applicable to the product, the UI
 AD and step criteria also carry forward from `spec` -> `plan` -> `step-plan` ->
 `product-acceptance`: (a) the separation between Admin/Operator Settings and User
 Preferences surfaces, (b) the Day-0 unconfigured state and role-aware guided
-setup walkthrough, and (c) native composition with host shell elevation and
-component primitives.
+setup walkthrough, (c) native composition with host shell elevation and
+component primitives, and (d) optimistic-action setup-error interception (exact
+setup vs. non-setup error signatures, specific missing prerequisite, prescriptive
+step-by-step setup workflow for authorized actors, and who/where/how escalation
+with copyable admin instructions for unauthorized actors).

@@ -4443,6 +4443,41 @@ class ConcernMapTests(unittest.TestCase):
         self.assertIn("Reassess security at changed boundaries", packet)
         self.assertIn("security row says no or is absent", packet)
 
+    def test_setup_interception_is_the_sixteenth_concern_and_enforced_at_plan_and_step_plan(self):
+        import shiploop_concerns as concerns
+        self.assertIn("setup-interception", concerns.CONCERN_IDS)
+        self.assertEqual(len(concerns.CONCERN_IDS), 16)
+
+        plan = {"outcome": "done", "summary": "s", "work_items": [{"id": "W1", "title": "t"}]}
+        without_setup = [row for row in self.rows() if row["id"] != "setup-interception"]
+        with self.assertRaisesRegex(navigator.NavigatorError, "W1: every concern needs a row.*missing: setup-interception"):
+            navigator._check_submitted_concerns({"work_items": []}, "plan", dict(plan, concerns={"W1": without_setup}))
+
+        decision = "Optimistic invoke -> 403 missing scope -> step-by-step Admin walkthrough / who-where-how escalation"
+        state = self.state_at_step_plan({"W1": self.rows(**{"setup-interception": decision})})
+        steps = [{"id": "S1", "task": "t"}]
+        done = {"outcome": "done", "summary": "s", "steps": steps}
+        with self.assertRaisesRegex(navigator.NavigatorError, "concerns no step delivers: setup-interception"):
+            navigator._check_submitted_concerns(state, "step-plan", done)
+        navigator._check_submitted_concerns(state, "step-plan", dict(done, concerns=[
+            {"id": "setup-interception", "steps": ["S1"]}]))
+        packet = navigator.render(None, Path("/simulation-only/run"), state)
+        self.assertIn(f"- setup-interception: {decision} (R-1; owner step-plan)", packet)
+        self.assertIn('{"id":"setup-interception","steps":["S1"]}', packet.replace(" ", ""))
+
+        # Downstream owner stages (e.g. test, system-test-author, operations) also receive applicable
+        # setup-interception concern rows via handoff_rows, while non-owner stages do not.
+        plan_for_test = {"W1": [
+            ({"id": "setup-interception", "applies": "yes", "decision": decision, "anchor": "R-1", "owner_stage": "test"}
+             if row["id"] == "setup-interception" else row)
+            for row in self.rows()
+        ]}
+        self.assertEqual(
+            [r["id"] for r in concerns.handoff_rows(plan_for_test, "W1", "test")],
+            ["setup-interception"],
+        )
+        self.assertEqual(concerns.handoff_rows(plan_for_test, "W1", "document"), [])
+
 
 class PlatformTestingGuideTests(unittest.TestCase):
     """Build plan S2.3 (run-insights G1, C6): the stages that decide tests point to the target platform's ## Testing

@@ -31,6 +31,7 @@
       {"id": "security", "applies": "yes", "decision": "Pass argv array directly without shell interpolation", "anchor": "AD-2", "owner_stage": "step-plan"},
       {"id": "observability", "applies": "no", "reason": "Surface CLI stderr"},
       {"id": "config", "applies": "no", "reason": "No config keys"},
+      {"id": "setup-interception", "applies": "no", "reason": "No external setup boundary"},
       {"id": "performance", "applies": "no", "reason": "Bounded subprocesses"},
       {"id": "accessibility", "applies": "no", "reason": "No UI"}
     ]

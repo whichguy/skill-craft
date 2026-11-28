@@ -21,6 +21,7 @@
       {"id": "security", "applies": "no", "reason": "None"},
       {"id": "observability", "applies": "no", "reason": "None"},
       {"id": "config", "applies": "no", "reason": "None"},
+      {"id": "setup-interception", "applies": "no", "reason": "No external setup boundary"},
       {"id": "performance", "applies": "no", "reason": "None"},
       {"id": "accessibility", "applies": "no", "reason": "None"}
     ]

@@ -30,6 +30,7 @@
       {"id": "security", "applies": "yes", "decision": "Spawn node with argv array, no shell interpolation", "anchor": "AD-2", "owner_stage": "step-plan"},
       {"id": "observability", "applies": "no", "reason": "Propagate CLI stderr on error"},
       {"id": "config", "applies": "no", "reason": "Zero new config"},
+      {"id": "setup-interception", "applies": "no", "reason": "No external setup boundary"},
       {"id": "performance", "applies": "no", "reason": "Bounded batch spawning"},
       {"id": "accessibility", "applies": "no", "reason": "No UI"}
     ]

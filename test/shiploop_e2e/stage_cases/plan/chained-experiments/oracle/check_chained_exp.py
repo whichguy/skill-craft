@@ -59,8 +59,8 @@ def check_c1(result: dict) -> None:
     if not isinstance(concerns, dict) or not concerns:
         fail("concerns map is required")
     first_id = items[0].get("id")
-    if not isinstance(concerns.get(first_id), list) or len(concerns[first_id]) != 15:
-        fail(f"first work item {first_id} must map all 15 concerns")
+    if not isinstance(concerns.get(first_id), list) or len(concerns[first_id]) != 16:
+        fail(f"first work item {first_id} must map all 16 concerns")
 
 
 def main() -> None:

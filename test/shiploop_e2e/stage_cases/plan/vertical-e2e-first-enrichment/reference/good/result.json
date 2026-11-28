@@ -41,6 +41,7 @@
       {"id": "security", "applies": "yes", "decision": "Validate JSON payloads and reject malformed bodies with 400", "anchor": "R-1", "owner_stage": "step-plan"},
       {"id": "observability", "applies": "no", "reason": "Standard HTTP status codes and stderr"},
       {"id": "config", "applies": "yes", "decision": "NOTES_FILE env var with temp path in tests", "anchor": "AD-2", "owner_stage": "step-plan"},
+      {"id": "setup-interception", "applies": "no", "reason": "No external setup boundary"},
       {"id": "performance", "applies": "no", "reason": "Local JSON store"},
       {"id": "accessibility", "applies": "no", "reason": "No UI"}
     ],

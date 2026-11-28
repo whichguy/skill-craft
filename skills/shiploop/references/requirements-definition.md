@@ -166,7 +166,12 @@ Any requirement that names an Admin/Operator or End-User UI surface must map to
 **both** its backend authority/state owner **and** its interactive UI entrypoint
 (plus its Day-0 unconfigured walkthrough when applicable); a backend-only
 service pass or a raw JSON dump cannot reconcile an interactive configuration UI
-requirement.
+requirement. When a requirement depends on setup, credentials, permissions,
+licenses, or external integrations, it must also define the optimistic-action
+interception contract: exact setup-error vs. non-setup-error conditions, the
+specific missing prerequisite, and the prescriptive step-by-step setup workflow
+(authorized) or who/where/how escalation with copyable admin instructions
+(unauthorized).
 
 ## Carry the reconciled contract forward
 

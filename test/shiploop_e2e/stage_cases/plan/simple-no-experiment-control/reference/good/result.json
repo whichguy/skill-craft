@@ -26,6 +26,7 @@
       {"id": "security", "applies": "no", "reason": "Integer bounds checked in formatUsd"},
       {"id": "observability", "applies": "no", "reason": "Throws RangeError on invalid input"},
       {"id": "config", "applies": "no", "reason": "No config"},
+      {"id": "setup-interception", "applies": "no", "reason": "No external setup boundary"},
       {"id": "performance", "applies": "no", "reason": "Constant time"},
       {"id": "accessibility", "applies": "no", "reason": "No UI"}
     ]

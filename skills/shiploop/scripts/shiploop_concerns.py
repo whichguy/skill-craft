@@ -25,7 +25,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Mapping, Sequence
 
-# The fifteen concerns, each with the one-line question the plan answers for it.
+# The sixteen concerns, each with the one-line question the plan answers for it.
 CONCERNS = (
     ("ui", "screens, controls and layout the user sees"),
     ("api", "interfaces other code or systems call"),
@@ -40,6 +40,7 @@ CONCERNS = (
     ("security", "access, secrets and least privilege"),
     ("observability", "logs, errors and monitoring"),
     ("config", "configuration and pinned versions"),
+    ("setup-interception", "optimistic-action setup-error classification, prescriptive guided setup and role-aware escalation"),
     ("performance", "speed and resource budgets"),
     ("accessibility", "names, keyboard use, contrast and screen readers"),
 )

@@ -3975,6 +3975,98 @@ class ProgressiveStateArrivalElaborationTests(unittest.TestCase):
         self.assertIn("Always prefer real browser-based Lightning UI verification whenever any browser route is reachable", sf_ref)
         self.assertIn("Query `NamedCredential` and `ExternalCredential`", sf_ref)
 
+    def test_optimistic_setup_error_interception_contract_across_planning_and_inner_loop(self) -> None:
+        beh_doc = normalized((REFERENCES / "behavioral-requirements.md").read_text(encoding="utf-8"))
+        for clause in (
+            "#### Optimistic execution, setup-error interception, and prescriptive escalation",
+            "Zero-Assumed-Knowledge Setup:",
+            "Optimistic-Action-First Interception:",
+            "immediately before any irreversible side effect",
+            "unifying Day-0 unconfigured state and Day-N configuration drift/revocation",
+            "Exact Setup-Error vs. Non-Setup-Error Classification:",
+            "Never classify solely on bare HTTP status codes (`403` and `404` are ambiguous)",
+            "Specific Prerequisite & Prescriptive Resolution (What / Where / How / Who):",
+            "automatic **Retry / Resume** of the original optimistic action once verified",
+            "**who** to contact",
+            "**where & how** to message/escalate",
+            "copyable, pre-filled handoff message",
+        ):
+            with self.subTest(doc="behavioral-requirements.md", clause=clause):
+                self.assertIn(clause, beh_doc)
+
+        req_doc = normalized((REFERENCES / "requirements-definition.md").read_text(encoding="utf-8"))
+        self.assertIn("optimistic-action interception contract: exact setup-error vs. non-setup-error conditions", req_doc)
+
+        plan_rec = normalized((REFERENCES / "plan-record.md").read_text(encoding="utf-8"))
+        self.assertIn("(d) optimistic-action setup-error interception", plan_rec)
+
+        exec_plan = normalized((REFERENCES / "execution-planning.md").read_text(encoding="utf-8"))
+        self.assertIn("optimistic execution and setup-error interception", exec_plan)
+        self.assertIn("exact discrimination between setup errors", exec_plan)
+
+        impl_doc = normalized((REFERENCES / "implement-guidance.md").read_text(encoding="utf-8"))
+        self.assertIn("execute optimistically assuming setup is ready", impl_doc)
+        self.assertIn("typed/structured setup-error classification", impl_doc)
+
+        refl_doc = normalized((REFERENCES / "reflect-and-revise.md").read_text(encoding="utf-8"))
+        self.assertIn("Setup-Error Interception Matrix in `KNOWLEDGE/architecture.md`", refl_doc)
+
+        ui_doc = normalized((REFERENCES / "platforms/ui.md").read_text(encoding="utf-8"))
+        self.assertIn("optimistic-action setup-error interception", ui_doc)
+
+        stage_snippets = {
+            "intake": "what exact error condition signals missing setup on optimistic invocation",
+            "discovery": 'distinguish "not set up" from operational/transient errors',
+            "research": "distinguishing unconfigured/revoked setup from operational failures",
+            "spec": "enact actions optimistically assuming setup is ready",
+            "plan": "all 16 rows",
+            "step-plan": "when `setup-interception` applies",
+            "test-spec": "paired negative cases",
+            "implement": "classify setup errors separately from operational/validation or row-level errors",
+            "test": "paired setup-error interception vs. non-setup operational error non-misrouting",
+            "document": "setup-error triggers and guided setup/escalation workflows",
+            "reflect-and-revise": "exposes a new setup prerequisite or setup-error signature",
+            "product-acceptance": "wire optimistic invocation -> classified setup-error interception",
+        }
+        for stage, snippet in stage_snippets.items():
+            with self.subTest(stage=stage):
+                self.assertIn(normalized(snippet), normalized(prompts.prompt(stage, delegation=prompts.INLINE)))
+
+        # Verify all deep pillar clauses inside spec (Pass 1 & Pass 2) and test-spec (paired negative cases).
+        spec_prompt = normalized(prompts.prompt("spec", delegation=prompts.INLINE))
+        for clause in (
+            "intercept the setup error naming the exact missing prerequisite",
+            "prescriptive step-by-step navigation/deep-link, exact fields/scopes, Verify, and automatic Retry/Resume",
+            "who to message, where/how to reach them via an in-app request or messaging/ticket route",
+            "copyable pre-filled admin handoff with the exact missing item and setup steps",
+            "explicitly separating Setup/Configuration Errors",
+            "from Non-Setup Operational Errors",
+            "never misrouted into setup",
+        ):
+            with self.subTest(spec_pillar=clause[:45]):
+                self.assertIn(clause, spec_prompt)
+
+        test_spec_prompt = normalized(prompts.prompt("test-spec", delegation=prompts.INLINE))
+        for clause in (
+            "inject the exact setup-error signature -> assert optimistic invoke intercepts it, names the specific missing prerequisite",
+            "inject a non-setup operational error (timeout, `429`, `5xx`, `400`, or row-level `403`) -> assert it does not falsely trigger setup guidance",
+        ):
+            with self.subTest(test_spec_pillar=clause[:45]):
+                self.assertIn(clause, test_spec_prompt)
+
+        plan_prompt = normalized(prompts.prompt("plan", delegation=prompts.INLINE))
+        self.assertIn("setup-interception", plan_prompt)
+        self.assertIn("Setup-Error Interception Matrix", plan_prompt)
+
+        for focus_name, focus_text in (
+            ("PLANNING_REVIEW_FOCUS", prompts.PLANNING_REVIEW_FOCUS),
+            ("IMPLEMENT_STEP_REVIEW_FOCUS_HEAD", prompts.IMPLEMENT_STEP_REVIEW_FOCUS_HEAD),
+            ("END_REVIEW_FOCUS_HEAD", prompts.END_REVIEW_FOCUS_HEAD),
+            ("REFLECT_REVISION_REVIEW_FOCUS", prompts.REFLECT_REVISION_REVIEW_FOCUS),
+        ):
+            with self.subTest(focus=focus_name):
+                self.assertNotIn("setup-interception", focus_text)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

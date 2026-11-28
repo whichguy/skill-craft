@@ -988,7 +988,9 @@ DUTIES = {
    versus standalone (adopting single-item `cardinality = 1` host-context reads, Day-0 readiness verification when
    introducing a new external provider, and human-confirmed write previews before agent-proposed, irreversible or
    cross-entity mutations as the baseline default rather than a zero-host shell, while reusing already-configured
-   host subsystems as-is and excluding unrequested channels, batching or adjacent products); shared state across
+   host subsystems as-is and excluding unrequested channels, batching or adjacent products); setup prerequisites,
+   what exact error condition signals missing setup on optimistic invocation, and who can perform setup versus who must
+   escalate (where/how/who to message); shared state across
    people, devices or sessions; its lifetime and what ends it; what stays hidden from whom; what existing host
    subsystems (notifications, audit logs, drafts, timers, quotas) it meets and what the runtime already provides. Route factual branches to `inspect`, `research` or
    `experiment`; for open product branches answer from the request, else record the default and what it rules out.
@@ -1103,7 +1105,10 @@ DUTIES = {
     operator, deployed runtime and end user. Inventory safe non-secret integration and UI verification readiness under
     ## Access and accounts and ## Targets and runtimes: existing platform credential bindings, active grants, relevant
     environment variable names (never read or report secret values), authenticated CLIs, and local browser binaries
-    (including OS-standard application install paths beyond shell PATH) or host browser tools.
+    (including OS-standard application install paths beyond shell PATH) or host browser tools. Where external/host
+    integrations exist, record the observable error signatures (status codes, error codes/subcodes, permission or
+    license errors) that distinguish "not set up" from operational/transient errors under ## Platform facts or
+    ## Access and accounts.
 13. Include the interaction baseline (Interaction design guide) in the selected baseline: actors, channels, events,
     connection lifecycle, state ownership, runtime and project-layer offers; synthesize missing parts in
     RUN/notes/current-system-baseline.md and cite them in `evidence_refs`. Affected UI:
@@ -1134,7 +1139,8 @@ DUTIES = {
    that can privately wire or create a scoped dev/test credential when authorized, and relevant environment variable
    names (never values), plus OS browser install paths and host browser tools. Record any still-missing need under
    KNOWLEDGE/environment.md ## Access and accounts as an open item: who can grant it, the gate it blocks, and guided
-   navigation (where to obtain or create it and how to supply it safely).
+   navigation (where to obtain or create it and how to supply it safely). Also capture exact platform/API error
+   signatures distinguishing unconfigured/revoked setup from operational failures under ## Platform facts.
 5. For each need, in order: reuse unchanged, compose, augment, build new (Reuse-before-build guidance). Record the
    choice in RUN/notes/research.md, and why earlier options fail for augment or new. Assess skills, MCP servers,
    libraries and patterns for fit; a discovered capability is no authority to install it.
@@ -1248,9 +1254,15 @@ DUTIES = {
      when admin-locked—never exposing admin controls or raw config JSON); (2) boot with safe non-secret defaults plus
      honest runtime `Unconfigured`/`Needs Setup` detection (never pre-seeding an unconfigured/unusable provider as
      `Verified`, and isolating missing prerequisites so default-ready features still work; reuse already-configured host
-     subsystems without adding a new setup gate); and (3) give admins/operators a role-aware guided setup
-     walkthrough jumping directly to editable controls + live readiness verification that clears once verified, while
-     showing regular end-users a calm, non-technical status explaining what works now and what needs an administrator.
+     subsystems without adding a new setup gate), and enact actions optimistically assuming setup is ready (never
+     assuming users or admins know where to configure; guard irreversible side effects); and (3) when an action hits
+     missing or drifted setup, intercept the setup error naming the exact missing prerequisite, give admins/operators
+     a role-aware guided setup walkthrough jumping directly to editable controls + live readiness verification
+     (prescriptive step-by-step navigation/deep-link, exact fields/scopes, Verify, and automatic Retry/Resume) that
+     clears once verified, while showing regular end-users a calm, non-technical status explaining what works now and
+     what needs an administrator plus an actionable escalation path (who to message, where/how to reach them via an
+     in-app request or messaging/ticket route, and a copyable pre-filled admin handoff with the exact missing item and
+     setup steps).
      Include caller-scoped host-context reads and read-only before/after preview plus explicit human confirmation before
      agent-proposed, irreversible or cross-entity mutations (keeping routine reversible self-service actions direct)—
      recording requester-visible choices in `defaults` while excluding unrequested channels, batching, inline-edit
@@ -1258,8 +1270,13 @@ DUTIES = {
    - Pass 2 — State carriers, classified errors & execution hops (Order 1): inventory concrete state carriers (UI
      drafts, scroll, focus/selection bindings, in-flight requests, pending confirmations, durable records, touched
      host subsystems), physical runtime/transaction boundaries (sync versus async hops, callout-versus-write
-     ordering rules, execution principal per hop), and classified external/upstream failure outcomes on every live
-     call (auth/permission, rate-limit, timeout, upstream/malformed response) with sanitized user-visible feedback.
+     ordering rules, execution principal per hop), and classified external/upstream failure outcomes on every live call
+     (auth/permission, rate-limit, timeout, upstream/malformed response)—explicitly separating Setup/Configuration
+     Errors (exact observable triggering signatures such as missing
+     config/secret, unprovisioned license/feature flag, missing app-level OAuth scope/allowlist, or Day-N credential
+     revocation -> optimistic setup-error interception + prescriptive setup/escalation) from Non-Setup Operational
+     Errors (rate-limit, timeout, 5xx, 400 validation, conflict, row-level 403 data-access denial, missing domain
+     record -> normal retry/error recovery, never misrouted into setup), with sanitized user-visible feedback.
      For interactive async flows, trace the closed end-to-end runtime loop (user trigger -> server dispatch/execution
      -> continuation/scheduler arming -> live push/poll UI update plus initial persisted history readback on open or
      context switch) so actions never dead-end in a queued record with no dispatch or live refresh.
@@ -1416,12 +1433,15 @@ DUTIES = {
    prerequisites, observing test and release or recovery conditions, or to a reasoned exclusion (`summary`) or open
    need (`assumptions`). The mapping goes in each item's `context`. A filled template is not proof. `concerns`: per
    item a row for each of ui, api, messaging, state, migrate-before, migrate-after, switchover, concurrency,
-   platform-services, scale, security, observability, config, performance, accessibility: either
+   platform-services, scale, security, observability, config, setup-interception, performance, accessibility: either
    `{id, applies: "yes", decision, anchor, owner_stage}` or `{id, applies: "no", reason}`; one clause each; capture promotion, migration and settings choices in switchover,
    migrate-before/after and config. Where the product includes Admin/Operator Settings, User Preferences, or a Day-0
    guided setup walkthrough, `config` and `ui` rows must assign those surfaces and their role-aware unconfigured
    walkthroughs to concrete UI work items (never closing interactive configuration UI requirements via backend-only
-   services or raw JSON display). In multi-item plans, `W1` maps all 15 rows; `W2+` may map all 15 rows or set `"deferred"`.
+   services or raw JSON display); whenever an item touches a configurable or external dependency, `setup-interception`
+   (`applies: "yes"`, `owner_stage: "step-plan"`) must anchor the optimistic-action interception contract (exact setup
+   vs. non-setup error signatures, specific missing prerequisites, prescriptive authorized walkthrough, and who/where/how
+   unauthorized escalation). In multi-item plans, `W1` maps all 16 rows; `W2+` may map all 16 rows or set `"deferred"`.
    Carry each acceptance line's required surface and completion condition into the owning item's context. For a
    later or unavailable observation, retain its owner, due phase and unresolved status under the existing
    completion and unverified policies. Opt-in execution or a lower-layer pass does not close a stronger explicit
@@ -1479,7 +1499,8 @@ DUTIES = {
    KNOWLEDGE/architecture.md ## Interfaces and boundaries (and summarize it
    in `summary`), rechecking the guide rather than copying a prior plan: baseline and delta;
    state, event and connection agreements with planned recovery checks (including a crash after acknowledgment but
-   before processing); deployment fit; source and check locators. UI: component, interaction and skin premises, the
+   before processing); deployment fit; source and check locators. When setup-dependent boundaries apply, include a
+   compact Setup-Error Interception Matrix (`Action/Boundary | Setup-Error Signal(s) | Non-Setup Signal(s) | Specific Missing Item | Authorized Walkthrough | Unauthorized Escalation (who/where/how)`). UI: component, interaction and skin premises, the
    design guidance locator with identity, version or digest (or the named fallback), each async cue with purpose and
    reduced-motion alternative or an explicit static choice. A human-facing UI takes the ambition the request states
    (a simple one when it asks for simple); one that states none defaults to an ambitious, highly interactive design:
@@ -1687,7 +1708,10 @@ Change no product file in this stage.
    (live drafts/focus survive refreshes, caller identity crosses hops, retries stay idempotent, errors exit cleanly).
    Record in `summary` (each step's task and criteria stay its only directive), for the topics this item touches only:
    - outcome and invariants kept; target files and interfaces, matched to the house style (House-style guidance);
-   - each step's failure cases and the diagnostics and errors it must produce;
+   - each step's failure cases and the diagnostics and errors it must produce (when `setup-interception` applies, include
+     the exact setup-error vs. non-setup-error classifier boundary, specific missing prerequisite, prescriptive
+     step-by-step walkthrough or who/where/how escalation, and observable criteria confirming both setup interception
+     and non-setup exclusion);
    - the Coding decision guide's selection: runtime and version, artifact and boundary, matching sections only;
 """ + _PLAN_RECORD_INTERACTIONS + """\
    - when the item adds or moves code or stored data, replays a pinned value (fixed dice, seed data), or changes
@@ -1744,7 +1768,11 @@ Write no test code in this stage.
    direct internal helper/service unit tests: include an automated integration test entering through the outermost
    public entrypoint (UI controller, HTTP route, or CLI command) and asserting persisted state + readback. Whenever an
    R-<n> or AD-<n> declares `K` variants/categories or passes a variable-length collection across a boundary, test every
-   declared variant and include an `N >= 2` multi-element test case.
+   declared variant and include an `N >= 2` multi-element test case. For setup-dependent boundaries, include paired
+   negative cases: (a) inject the exact setup-error signature -> assert optimistic invoke intercepts it, names the
+   specific missing prerequisite, and surfaces the prescriptive step-by-step walkthrough (authorized) or who/where/how
+   escalation + copyable handoff payload (unauthorized); (b) inject a non-setup operational error (timeout, `429`,
+   `5xx`, `400`, or row-level `403`) -> assert it does not falsely trigger setup guidance.
 6. Isolate each test: no shared mutable state, each with its failure cleanup. Name the harness, helper or fixture
    it uses (Reusable test facilities); for a missing one, the smallest facility the test stage must build. A case
    whose code calls a dependency (the network, the clock, randomness, storage, a child process, a browser API) names
@@ -1808,7 +1836,10 @@ preparatory commit); a mismatch there is a send-back.
    ending (<item>/<step>).
 5. **Services.** Apply the accepted contract and Service discovery guidance; revalidate target state and authority
    before any effect; keep unrelated remote fields and existing operational owners. Unresolved cache access or async
-   completion uses its recorded safe fallback or correction.
+   completion uses its recorded safe fallback or correction. On configurable or external boundaries, invoke
+   optimistically (guarding irreversible side effects), classify setup errors separately from operational/validation
+   or row-level errors, name the exact missing prerequisite, and return prescriptive step-by-step setup (authorized)
+   or who/where/how escalation + copyable admin handoff (unauthorized) without assuming setup knowledge.
 6. **Unachievable as planned.** Stop the loop blocked and report send-back, naming the criterion or command and the
    case, when:
    - a criterion contradicts another, the item or a protected file, shown by a check after all compatible work is
@@ -1851,7 +1882,9 @@ preparatory commit); a mismatch there is a send-back.
 3. **Gaps & probes.** Read the implement results' `not_covered`. A behaviour or rejection case the spec lacks becomes a
    sub-case of the closest quoted case with its oracle from the spec (Test-case planning guidance), titled
    `<ID> (<letter>)`; none fits: report send-back. Each new or changed public entry point gets a valid, a boundary
-   and an invalid case. Test a new error path or debug output, on and off, with safe diagnostic context. When runtime
+   and an invalid case. Test a new error path or debug output, on and off, with safe diagnostic context (including
+   paired setup-error interception vs. non-setup operational error non-misrouting on configurable/external
+   boundaries). When runtime
    behaviour is ambiguous, run bounded diagnostic probes saved under `RUN/experiments/`.
 4. **Run, fix & triage (Beat 2).** After each change run every recorded command, the red-check command and the lint
    command (Lint catalog). Clear any new lint regressions in files you edit (including newly unused imports or variables) before
@@ -1896,7 +1929,8 @@ preparatory commit); a mismatch there is a send-back.
    follow-on run, update KNOWLEDGE/spec.md, architecture.md and environment.md in place for Case C-<n>'s delta
    without altering unrelated master entries or dropping standing sections.
 2. **Observe and write.** Run each changed behaviour, then update the README, API, user, operator, error and design
-   docs from what you observe: visible errors, how to turn on diagnostics, known limits and caveats. Link to the
+   docs from what you observe: visible errors, setup-error triggers and guided setup/escalation workflows, how to turn
+   on diagnostics, known limits and caveats. Link to the
    authoritative home rather than copying a contract (Documentation guidance). Document nothing you did not observe
    working. Durable facts go in the repository's docs, never only in run notes.
 3. **Reflect.** With the step built, tested and documented, record what it showed in the knowledge home, where the
@@ -1960,7 +1994,10 @@ preparatory commit); a mismatch there is a send-back.
    - progressive enrichment: when pending enrichment items (`W2+`) remain, sharpen their `context`, interfaces,
      deferred concerns and `follows` from what this completed slice revealed, carrying this slice's working E2E smoke
      check forward as the next item's regression baseline; if a new consequential unknown surfaced, settle it with a
-     small isolated probe in `RUN/experiments/` before revising the queue;
+     small isolated probe in `RUN/experiments/` before revising the queue; whenever a completed slice or live probe
+     exposes a new setup prerequisite or setup-error signature, record it in KNOWLEDGE/environment.md and
+     KNOWLEDGE/architecture.md's Setup-Error Interception Matrix and propagate it into pending `W2+` `context` (or
+     queue a corrective item ahead of consumers if already-shipped code lacks interception);
    - finding incompatible with the approved work (changed requirement, permission or invocation contract): stop the
      loop and report blocked; it is no queue edit, unless an owner note this stage owes asks for the requirement
      change: then rewrite the requirement in place, queue the work and report done.
@@ -2120,7 +2157,9 @@ preparatory commit); a mismatch there is a send-back.
    admin-facing R-<n> in KNOWLEDGE/spec.md must be wired and reachable through its real UI/CLI/API entrypoint (not
    satisfied solely by backend unit tests or raw JSON dumps); record a concrete Call-Chain Witness per R-<n>
    (`Entrypoint -> Controller/Handler -> Domain/Worker -> Persistence/Readback` using real `path:symbol` locators on
-   disk) alongside active route/page registration for every declared UI surface, and route unwired, unreferenced, or
+   disk) alongside active route/page registration for every declared UI surface, verify setup-dependent entrypoints
+   wire optimistic invocation -> classified setup-error interception -> prescriptive walkthrough or who/where/how
+   escalation (never raw errors or dead-end notices), and route unwired, unreferenced, or
    stubbed features to add-work (on follow-on Case C-<n> runs, focus active wiring checks on RUN/case-spec.md's
    added/modified requirements and touched entrypoints while verifying unchanged master requirements via retained
    regression checks). Verify
