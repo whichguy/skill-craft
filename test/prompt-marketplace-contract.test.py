@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / "skills"
 PROMPT_LEAVES = (
     "architect",
+    "ci-strategy",
     "plan-test",
     "compare-prompts",
     "c-plan",

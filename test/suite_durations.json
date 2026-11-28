@@ -45,6 +45,7 @@
     "test/ask-agent-workspace.test.py": 78.067,
     "test/backchain-graph.test.py": 1.204,
     "test/ci-policy.test.py": 2.902,
+    "test/ci-strategy.test.py": 0.2,
     "test/ci-summary.test.py": 1.71,
     "test/closed-loop.test.py": 216.261,
     "test/dual-body-guard.test.sh": 5.686,

@@ -117,7 +117,11 @@ for diagnosis, a smoke subset when one is useful, and the full suite or its
 applicable equivalent. Choose smoke membership independently from full-suite
 registration and reuse the same test/selector rather than duplicating a case.
 A smoke result establishes only that selected subset; it is never evidence that
-the full suite passed.
+the full suite passed. When designing or revising repository CI tiers,
+triggers, sharding, or release gates at `test-strategy` or `release-plan`,
+apply the `ci-strategy` skill (when available) to keep smoke subsets fast,
+escalate high-fanout shared modules to full regression rather than a partial
+proxy, and gate release publication on green full qualification.
 
 ### Calibrate evaluators before costly trials
 

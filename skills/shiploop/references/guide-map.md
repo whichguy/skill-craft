@@ -97,6 +97,9 @@ to discover actual development/test/delivery areas and promotion routes. Plan
 required preparation producers before dependent feature work; carry their notes
 and remaining promotion obligations into the outer release phases. Reuse ready
 environments, keep authority distinct, and do not impose a fixed environment ladder.
+When designing or revising repository CI tiers, triggers, sharding, or release
+gates, apply the `ci-strategy` skill alongside [repeatable test suites](repeatable-test-suites.md)
+and [environment lifecycle](environment-lifecycle.md).
 
 ## Navigator guide
 

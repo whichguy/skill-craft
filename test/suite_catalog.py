@@ -273,6 +273,7 @@ _CORE_SUITES = (
     _suite("test-groups", "core", "test/test-groups.test.py", "python3", "test/test-groups.test.py"),
     _suite("ci-summary", "core", "test/ci-summary.test.py", "python3", "test/ci-summary.test.py"),
     _suite("ci-policy", "core", "test/ci-policy.test.py", "python3", "test/ci-policy.test.py"),
+    _suite("ci-strategy", "core", "test/ci-strategy.test.py", "python3", "-B", "test/ci-strategy.test.py"),
     _suite("integration-boundaries", "core", "test/integration-boundaries.test.py", "python3", "test/integration-boundaries.test.py"),
     _suite("release-push", "core", "test/release-push.test.py", "python3", "test/release-push.test.py"),
     _suite("release-refresh", "core", "test/release-refresh.test.py", "python3", "-B", "test/release-refresh.test.py"),
