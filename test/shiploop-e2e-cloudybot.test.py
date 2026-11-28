@@ -274,13 +274,21 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "Standard User",
             "Day-0 Org-Capability Auto-Detection",
             "server-side and UI readiness gate",
-            "Unified Human-in-the-Loop Approval & Clarification Protocol",
+            "Unified Human-in-the-Loop Approval",
             "single-use",
             "12+",
             "Reject",
             "Ready to run",
             "Manual Retention Cleanup",
             "without leaving CloudyBot for Salesforce Setup",
+            "Saved to memory",
+            "Automatic Memory Compaction",
+            "Nothing matched",
+            "Since You Were Away",
+            "Do next",
+            "Uncertain",
+            "Activity Log",
+            "Test Routine",
         ):
             self.assertIn(clause, prompt)
 
@@ -296,6 +304,21 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "ContentVersion",
         ):
             self.assertNotIn(spoiler, prompt)
+
+        # Keep the spec brand-neutral and free of cut conflicting constructs.
+        source_text = str(cases["cloudybot"].get("platform", {}).get("source", ""))
+        for forbidden in (
+            "Sierra",
+            "Grok Bot",
+            "Grokbot",
+            "Constellation",
+            "Warm Handoff",
+            "Dry-Run Simulation",
+            "Saved Request",
+            "Always allow",
+        ):
+            self.assertNotIn(forbidden, prompt)
+            self.assertNotIn(forbidden, source_text)
 
         # Ensure ShipLoop's sentence indexer does not emit bare `---` or split `## N.` fragments,
         # and that the 6,000-char inline packet excerpt covers the Section 1 operating envelope.
