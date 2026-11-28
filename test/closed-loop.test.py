@@ -2272,7 +2272,7 @@ class CardTests(unittest.TestCase):
         note = ROOT / "changes" / "closed-loop" / "initial.md"
         if note.is_file():  # release.py consumes the first change note, so it exists only before the release
             self.assertIn(f"version: {version.group(1)}", note.read_text())
-        for other in ("improve", "improve-loop"):  # the description must separate this skill from its neighbours
+        for other in ("improve", "shiploop"):  # the description must separate this skill from its neighbours
             self.assertIn(other, front)
 
     def test_every_relative_link_resolves_inside_the_package(self):
