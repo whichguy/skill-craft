@@ -212,7 +212,9 @@ def prepare_github_releases(repo: Path, releases: list[dict], gh_repo: str, tmp_
                 pkg_dir = commit_root / "plugins" / pname
                 if not pkg_dir.is_dir():
                     raise ReleaseError(f"missing plugins/{pname} at {rev[:8]}")
-                zip_path = tmp_dir / f"{rev[:8]}-{asset_name}"
+                rev_dir = tmp_dir / rev[:8]
+                rev_dir.mkdir(parents=True, exist_ok=True)
+                zip_path = rev_dir / asset_name
                 built = run(
                     [sys.executable, "-B", str(zip_helper), "--source", str(pkg_dir), "--output", str(zip_path), "--json"],
                     cwd=repo,
@@ -245,7 +247,9 @@ def prepare_github_releases(repo: Path, releases: list[dict], gh_repo: str, tmp_
                 raise ReleaseError(f"missing {gemini_helper}")
             gem_ver = rel["gemini"]
             gem_asset = f"skill-craft-gemini-{gem_ver}.tar.gz"
-            gem_path = tmp_dir / f"{rev[:8]}-{gem_asset}"
+            rev_dir = tmp_dir / rev[:8]
+            rev_dir.mkdir(parents=True, exist_ok=True)
+            gem_path = rev_dir / gem_asset
             built = run(
                 [sys.executable, "-B", str(gemini_helper), "--root", str(commit_root), "--output", str(gem_path), "--json"],
                 cwd=repo,

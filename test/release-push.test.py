@@ -266,7 +266,13 @@ raise SystemExit(2)
         self.assertEqual(rels["gemini-v5.0.0"]["sha256"], shas["gemini"])
         calls = [json.loads(line) for line in gh_log.read_text(encoding="utf-8").splitlines()]
         create_calls = [c for c in calls if c[:2] == ["release", "create"]]
+        expected_assets = {
+            "shiploop-v1.0.0": "shiploop-1.0.0.zip",
+            "skill-craft-v5.0.0": "skill-craft-5.0.0.zip",
+            "gemini-v5.0.0": "skill-craft-gemini-5.0.0.tar.gz",
+        }
         self.assertEqual(len(create_calls), 3)
+        self.assertEqual({c[2]: Path(c[3]).name for c in create_calls}, expected_assets)
         ship_call = next(c for c in create_calls if c[2] == "shiploop-v1.0.0")
         self.assertIn("--latest=false", ship_call)
         gem_call = next(c for c in create_calls if c[2] == "gemini-v5.0.0")
@@ -283,6 +289,7 @@ raise SystemExit(2)
         calls2 = [json.loads(line) for line in gh_log2.read_text(encoding="utf-8").splitlines()]
         upload_calls = [c for c in calls2 if c[:2] == ["release", "upload"]]
         self.assertEqual(len(upload_calls), 3)
+        self.assertEqual({c[2]: Path(c[3]).name for c in upload_calls}, expected_assets)
         self.assertTrue(all("--clobber" in c for c in upload_calls))
 
     def test_github_release_sha_mismatch_blocks_before_push(self):
