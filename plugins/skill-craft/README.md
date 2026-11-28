@@ -30,7 +30,7 @@ Every skill is namespaced by this plugin: in Claude, invoke `/skill-craft:<skill
 | [prompt-migrate](skills/prompt-migrate/SKILL.md) | `/skill-craft:prompt-migrate` | 0.1.2 | TDD-based prompt migration — given a target agent/skill prompt and a remediation list, writes failing tests first… |
 | [prompt-refine](skills/prompt-refine/SKILL.md) | `/skill-craft:prompt-refine` | 0.1.2 | Full prompt-improvement workflow — runs prompt-audit to find inconsistencies, presents a remediation plan, then runs… |
 | [rubric-eval](skills/rubric-eval/SKILL.md) | `/skill-craft:rubric-eval` | 0.1.3 | Evaluate a prompt change against a rubric over a scenario catalog: run arms on a subject model (Grok by default)… |
-| [shiploop](skills/shiploop/SKILL.md) | `/skill-craft:shiploop` | 2.24.0 | Markdown-authoritative delivery harness. Start or resume once, follow the script's current action packet, and submit… |
+| [shiploop](skills/shiploop/SKILL.md) | `/skill-craft:shiploop` | 2.25.0 | Markdown-authoritative delivery harness. Start or resume once, follow the script's current action packet, and submit… |
 | [shiploop-e2e-audit](skills/shiploop-e2e-audit/SKILL.md) | `/skill-craft:shiploop-e2e-audit` | 2.2.1 | Run the continuous ShipLoop end-to-end improvement loop from a skill-craft source checkout: iterate ShipLoop on a real… |
 | [shiploop-run-review](skills/shiploop-run-review/SKILL.md) | `/skill-craft:shiploop-run-review` | 0.6.2 | Review a ShipLoop E2E run on the owner's Run Review page: export the run's measured numbers, write findings, advice… |
 | [skill-interop](skills/skill-interop/SKILL.md) | `/skill-craft:skill-interop` | 0.2.6 | Use when authoring or reviewing a portable multi-host agent skill (Grok, Claude Code, Codex, Hermes): scaffold a… |

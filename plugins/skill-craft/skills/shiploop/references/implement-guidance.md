@@ -21,7 +21,7 @@ the packet. A consideration the step does not touch needs no line.
 2. **Interactions** (the criteria; ## Interfaces and boundaries; interaction AD-n). People: what they see and do;
    only the art-direction, task-hierarchy and visual-state choices selected by this step's criteria, including the
    visual choices of the AD sections they explicitly select; use the cited AD ID and knowledge-file section. Waiting, error and empty
-   states; accessible use. Systems: contracts, untrusted input and its validation, who may do
+   states; accessible use. For configurable or external-dependency flows, execute optimistically assuming setup is ready (guarding irreversible side effects), intercept setup errors with an explicit classifier separate from operational/validation/row-level errors, name the exact missing prerequisite, and route authorized actors to a prescriptive step-by-step walkthrough (with live Verify + Resume) or unauthorized actors to who/where/how escalation with copyable admin instructions—never assuming users or admins already know setup steps. Systems: contracts, untrusted input and its validation, who may do
    what, sensitive output, slow, failed or repeated messages, compatibility with existing consumers.
 3. **Building** (## Stack; environment.md ## Commands): a valid artifact, built or validated the project's way; no tool
    or dependency without a present need, and any added one recorded.
@@ -38,7 +38,7 @@ the packet. A consideration the step does not touch needs no line.
    hardcoded keyword/placeholder stubs in production decision paths. Invent no storage.
 6. **Operating** (## Non-functional requirements; ## Conventions; ## Platform facts): what an operator can see and
    diagnose; cost, limits, capacity; independent work in parallel where the platform allows it and it pays; secrets and
-   permissions over time; retention, cleanup, owner.
+   permissions over time; retention, cleanup, owner. Emit typed/structured setup-error classification (`missing_prerequisite`, setup vs. operational cause, role-aware recovery instructions) without leaking stored secrets.
 7. **What exists** (## Structure; ## Conventions; ## Skills; ## Platform facts): reuse unchanged, combine or extend
    before creating, in the repository and in the environment's services (identity, storage, queues, scheduling,
    caching, logging, search, notification); duplicate none; keep current behaviour working; follow the example.

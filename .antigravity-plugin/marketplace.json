@@ -9,7 +9,7 @@
     {
       "name": "skill-craft",
       "description": "Skill Craft: portable multi-host agent skills (ShipLoop, Improve, Ask-Agent and more) packaged as one plugin for Antigravity, Claude, Codex, Grok and Cursor.",
-      "version": "4.23.0",
+      "version": "4.24.0",
       "author": {
         "name": "whichguy",
         "url": "https://github.com/whichguy"
@@ -17,8 +17,8 @@
       "category": "Productivity",
       "source": {
         "type": "archive",
-        "url": "https://github.com/whichguy/skill-craft/releases/download/v4.23.0/skill-craft-4.23.0.zip",
-        "sha256": "781c1cd5cf9e51352a02011ca007c86662ad531d0c10f50483a56cf4802f6d18"
+        "url": "https://github.com/whichguy/skill-craft/releases/download/v4.24.0/skill-craft-4.24.0.zip",
+        "sha256": "050cc9cb76d376e5ec19aa5be6bd07e5a2a1383f82f7ead86258081ff434a10f"
       }
     }
   ]

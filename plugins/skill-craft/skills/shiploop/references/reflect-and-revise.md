@@ -85,7 +85,12 @@ future queue:
   the completed slice revealed, carrying the working E2E smoke check forward as
   the next item's regression baseline; if a new consequential unknown surfaced,
   settle it with a small isolated probe in `RUN/experiments/` before revising the
-  queue. An item that follows a requirement this item's step plan revised is affected: its
+  queue; whenever a completed slice or live probe reveals a new setup
+  prerequisite or real-world setup-error signature on the target, record it in
+  `KNOWLEDGE/environment.md` (`## Platform facts` / `## Access and accounts`),
+  update the Setup-Error Interception Matrix in `KNOWLEDGE/architecture.md`, and
+  propagate it into pending `W2+` `context` (or queue a corrective item ahead of
+  consumers if already-shipped code lacks interception). An item that follows a requirement this item's step plan revised is affected: its
   `context` also carries the changed behaviour and its `R-<n>` in
   `KNOWLEDGE/spec.md`. A needed
   research or preparation prerequisite becomes its own item that precedes every
