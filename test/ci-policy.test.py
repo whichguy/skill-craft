@@ -90,6 +90,10 @@ class CIPolicyTests(unittest.TestCase):
         self.write("docs/report.md", "explanation\n")
         head = self.commit()
         self.assertEqual(policy.select(self.root, "pull_request", self.event(main, head), ""),
+                         ("trivial", "documentation/prose changes only (verified by preflight)", self.base))
+        self.write("feature.py", "feature\n")
+        head2 = self.commit()
+        self.assertEqual(policy.select(self.root, "pull_request", self.event(main, head2), ""),
                          ("quick", "pull request changes", self.base))
         self.assertEqual(policy.select(self.root, "pull_request", {}, "")[::2], ("full", ""))
         self.assertEqual(policy.select(self.root, "pull_request", self.event("HEAD", head), "")[0], "full")
@@ -102,12 +106,35 @@ class CIPolicyTests(unittest.TestCase):
                 self.commit()
                 self.assertEqual(policy.select(self.root, "push", {"before": self.base}, "")[0], "full")
                 self.assertEqual(policy.select(self.root, "pull_request", self.event(), "")[0], "full")
-        for path in ("skills/shiploop/scripts/shiploop_protocol.py", "test/shiploop_e2e/state.py"):
-            self.git("reset", "--hard", self.base)
-            self.write(path, "ordinary runtime change")
-            self.commit()
-            self.assertEqual(policy.select(self.root, "push", {"before": self.base}, "")[0], "quick")
-            self.assertEqual(policy.select(self.root, "workflow_dispatch", {}, "quick")[0], "quick")
+        for path in (
+            "skills/shiploop/scripts/shiploop_protocol.py",
+            "skills/shiploop/scripts/shiploop_prompts.py",
+            "skills/shiploop/scripts/shiploop_knowledge_home.py",
+        ):
+            with self.subTest(hub=path):
+                self.git("reset", "--hard", self.base)
+                self.write(path, "hub change")
+                self.commit()
+                self.assertEqual(policy.select(self.root, "push", {"before": self.base}, "")[0], "full")
+        for path in ("README.md", "docs/PORT.md", "LICENSE"):
+            with self.subTest(trivial=path):
+                self.git("reset", "--hard", self.base)
+                self.write(path, "prose change")
+                self.commit()
+                self.assertEqual(policy.select(self.root, "push", {"before": self.base}, "")[:3:2],
+                                 ("trivial", self.base))
+        for path in (
+            "test/shiploop_e2e/state.py",
+            "skills/improve/SKILL.md",
+            "skills/ci-strategy/SKILL.md",
+            "docs/experiments/baseline-spread-20261009/README.md",
+        ):
+            with self.subTest(scoped=path):
+                self.git("reset", "--hard", self.base)
+                self.write(path, "ordinary runtime or mapped change")
+                self.commit()
+                self.assertEqual(policy.select(self.root, "push", {"before": self.base}, "")[0], "quick")
+                self.assertEqual(policy.select(self.root, "workflow_dispatch", {}, "quick")[0], "quick")
 
     def test_unrelated_history_never_claims_a_narrow_range(self):
         self.git("checkout", "--orphan", "unrelated")
@@ -245,7 +272,7 @@ class CIPolicyTests(unittest.TestCase):
         self.assertIn("fail-fast: false", checks)
         self.assertNotIn("max-parallel", checks)
         self.assertNotIn("continue-on-error", checks)
-        self.assertNotIn("\n    if:", checks)
+        self.assertIn("if: ${{ needs.plan.outputs.tier != 'trivial' }}", checks)
         step = checks.split("      - name: Hermetic group\n", 1)[1].split("      - name:", 1)[0]
         commands = "\n".join(line[10:] for line in step.split("        run: |\n", 1)[1].splitlines())
         self.write("test/run-all.sh", 'printf "%s\\n" "$@" > "$RUNNER_TEMP/args"\n')
@@ -322,6 +349,22 @@ class CIPolicyTests(unittest.TestCase):
         result = subprocess.run([*command, "f" * 40], cwd=self.root, env=env, capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(output.exists())
+
+    def test_plan_cli_emits_empty_groups_for_trivial_docs_changes(self):
+        self.write("README.md", "docs update\n")
+        head = self.commit()
+        event, output, summary = self.root / "event.json", self.root / "output", self.root / "summary"
+        event.write_text(json.dumps({"before": self.base}))
+        env = dict(os.environ, GITHUB_EVENT_PATH=str(event), GITHUB_EVENT_NAME="push",
+                   GITHUB_OUTPUT=str(output), GITHUB_STEP_SUMMARY=str(summary))
+        result = subprocess.run(["python3", "-B", str(ROOT / "test/ci_policy.py"), "plan",
+                                 "--expected-sha", head], cwd=self.root, env=env, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        planned = json.loads(result.stdout)
+        self.assertEqual(planned["tier"], "trivial")
+        self.assertEqual(planned["groups"], [])
+        self.assertIn("tier=trivial", output.read_text())
+        self.assertIn("groups=[]", output.read_text())
 
 
 if __name__ == "__main__":

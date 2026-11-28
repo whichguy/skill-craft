@@ -216,20 +216,16 @@ _SHIPLOOP_PATHS = (
 _DURATION_SECONDS = json.loads(Path(__file__).with_name("suite_durations.json").read_text())["seconds"]
 _FALLBACK_DURATION_SECONDS = 60.0
 
-# The quick tier's fixed ShipLoop baseline: fast graph, packet and boundary checks.
+# The quick tier's fixed ShipLoop baseline: fast graph, packet and boundary checks (<= 30s each).
 _QUICK_PATHS = frozenset({
     "test/shiploop-stage-spec.test.py",
     "test/shiploop-model-routing.test.py",
     "test/shiploop-no-model-launch.test.py",
-    "test/shiploop-navigator-contract.test.py",
     "test/shiploop-navigator-v4.test.py",
     "test/shiploop-stopped-improve.test.py",
     "test/shiploop-packet-bounds.test.py",
-    "test/shiploop-navigator-dry-run.test.py",
-    "test/shiploop-status-display.test.py",
     "test/shiploop-narrative.test.py",
     "test/shiploop-planning-handoff.test.py",
-    "test/shiploop-planning-loop.test.py",
     "test/shiploop-evidence-testing.test.py",
 })
 
@@ -429,6 +425,10 @@ def validate_catalog() -> None:
     if over_budget - _QUICK_OVER_BUDGET_IDS:
         raise ValueError("quick costs need an explicit coverage decision: " +
                          ", ".join(sorted(over_budget - _QUICK_OVER_BUDGET_IDS)))
+    slow_smoke = {suite.id for suite in smoke()
+                  if _DURATION_SECONDS.get(suite.path, _FALLBACK_DURATION_SECONDS) > SMOKE_MAX_SECONDS}
+    if slow_smoke:
+        raise ValueError(f"smoke suites exceed {SMOKE_MAX_SECONDS:g}s budget: " + ", ".join(sorted(slow_smoke)))
     # A renamed suite would otherwise drop out of a selection rule without a word.
     named = {*_QUICK_CORE_IDS, *_HUB_SUITE_IDS, *_SHIPLOOP_PROMPT_IDS, *_SHIPLOOP_PACKET_IDS,
              *_FULL_ONLY_IDS, *_QUICK_OVER_BUDGET_IDS,
@@ -445,7 +445,9 @@ def validate_catalog() -> None:
 # baseline plus the suites that match the changed files. Eligibility is explicit:
 # the seven existing full-only suites stay full-only when timings are refreshed.
 # QUICK_MAX_SECONDS audits new costs; it does not silently change selection.
+# SMOKE_MAX_SECONDS enforces the ci-strategy Tier 1 cap (<= 30s per smoke suite).
 
+SMOKE_MAX_SECONDS = 30.0
 QUICK_MAX_SECONDS = 120.0
 _FULL_ONLY_IDS = frozenset({
     "plan-dispatcher-mutants", "shiploop-full-runtime", "shiploop-workspace",
@@ -465,13 +467,16 @@ _QUICK_OVER_BUDGET_IDS = frozenset({
     "shiploop-e2e-stages", "shiploop-e2e-stage-live", "shiploop-e2e-brownfield-tickets",
     "shiploop-callback-contract",
 })
-_QUICK_CORE_IDS = frozenset({"test-groups", "ci-policy", "skill-frontmatter"})
+_QUICK_CORE_IDS = frozenset({"ci-policy", "skill-frontmatter"})
 
 # Repository files whose suites a name match would not find.
 _PATH_SUITE_IDS = {
     "test/ci_summary.py": ("ci-summary",),
     "test/ci_node_stable.cjs": ("ci-policy",),
     "test/suite_durations.json": ("test-groups", "ci-policy"),
+    "test/suite_catalog.py": ("test-groups", "ci-policy", "ci-summary"),
+    "test/run_suites.py": ("test-groups",),
+    "test/run-all.sh": ("test-groups",),
     "install.sh": ("install-targets", "install-arbitrary-skill", "install-status-uninstall"),
     "scripts/antigravity-zip.py": ("sync-plugin-views", "native-marketplace-adapters", "marketplace-package", "release-push"),
     "scripts/build-packages.py": ("marketplace-package",),
@@ -698,6 +703,10 @@ _HUB_SUITE_IDS = (
 _REFERENCE_PREFIXES = ("skills/", "agents/", "scripts/", "test/")
 
 
+# Selection-policy meta-tests name dozens of repository files as test fixtures rather than runtime dependencies.
+_SELECTION_META_SUITE_IDS = frozenset({"test-groups"})
+
+
 @cache
 def _suite_sources() -> dict[str, str]:
     """Each suite's source text plus the test helper modules it imports by name."""
@@ -709,6 +718,8 @@ def _suite_sources() -> dict[str, str]:
     }
     sources = {}
     for suite in SUITES:
+        if suite.id in _SELECTION_META_SUITE_IDS:
+            continue
         path = _ROOT / suite.path
         text = path.read_text(errors="ignore") if path.is_file() else ""
         text += "".join(body for stem, body in helpers.items()
@@ -791,6 +802,25 @@ def targeted(changed: Iterable[str]) -> set[str]:
         if path in _SHIPLOOP_WIDE_PATHS:
             ids.update(_HUB_SUITE_IDS)
     return ids
+
+
+def hub_paths(changed: Iterable[str]) -> tuple[str, ...]:
+    """Paths in ``changed`` that touch high-fanout hubs and warrant full CI escalation."""
+    suite_paths = {suite.path for suite in SUITES}
+    found: list[str] = []
+    seen: set[str] = set()
+    for path in changed:
+        if path in seen:
+            continue
+        is_hub = path in _SHIPLOOP_WIDE_PATHS
+        if not is_hub and path not in suite_paths and path not in _ROW_ONLY_PATHS:
+            consumers = _referencing(path)
+            logical_count = len(consumers - set(_E2E_SPLIT_IDS)) + bool(consumers.intersection(_E2E_SPLIT_IDS))
+            is_hub = logical_count > HUB_REFERENCE_LIMIT
+        if is_hub:
+            seen.add(path)
+            found.append(path)
+    return tuple(sorted(found))
 
 
 def smoke() -> tuple[Suite, ...]:

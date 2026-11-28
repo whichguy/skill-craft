@@ -31,7 +31,7 @@ def targeted_ids(changed):
 def selection_counts(groups, changed=(), change_scope_available=True):
     groups = tuple(groups)
     changed = tuple(changed)
-    selected = {s.id for s in suite_catalog.select(groups, changed)}
+    selected = {s.id for s in suite_catalog.select(groups, changed)} if groups else set()
     smoke = {s.id for s in suite_catalog.smoke()}
     targeted = suite_catalog.targeted(changed)
     # Count selected full-only targets too: 'affected' is a reporting scope,

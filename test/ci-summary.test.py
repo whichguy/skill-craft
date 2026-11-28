@@ -160,6 +160,8 @@ class SummaryTests(unittest.TestCase):
         self.assertEqual(counts['smoke'], len(ci_summary.selection_ids(['smoke'])))
         self.assertEqual(counts['selected'], counts['smoke'] + counts['affected'] + counts['other_selected'])
         self.assertEqual(ci_summary.selection_counts(['all'], changed)['deferred_targeted'], 0)
+        trivial = ci_summary.selection_counts([], ['README.md'])
+        self.assertEqual((trivial['selected'], trivial['executions'], trivial['smoke']), (0, 0, 0))
 
     def test_cli_writes_failure_summary_even_when_no_receipt_exists(self):
         with tempfile.TemporaryDirectory() as temp:

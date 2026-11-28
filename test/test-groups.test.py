@@ -229,7 +229,7 @@ class TestGroupTests(unittest.TestCase):
     def test_quick_is_a_light_baseline_plus_the_suites_matching_changed_files(self) -> None:
         baseline = {suite.id for suite in suite_catalog.quick()}
         self.assertEqual(baseline, {suite.id for suite in suite_catalog.select(("quick",))})
-        self.assertTrue({"test-groups", "ci-policy", "skill-frontmatter",
+        self.assertTrue({"ci-policy", "skill-frontmatter",
                          "shiploop-navigator-v4"} <= baseline)
         self.assertLess(len(baseline), 17)
         cases = {
@@ -260,6 +260,7 @@ class TestGroupTests(unittest.TestCase):
                                          "shiploop-delegation", "shiploop-package-integrity",
                                          "shiploop-packet-completeness", "shiploop-step-packets",
                                          "shiploop-reference", "shiploop-packet-recut", "shiploop-head-order",
+                                         "shiploop-navigator-dry-run",
                                          "shiploop-domain-words", "shiploop-retired-terms"},
             "test/shiploop_consumer_delivery_support.py": {"shiploop-consumer-delivery"},
             # The Run Review leaf: its own suite plus the package build that gates a new leaf.
@@ -397,11 +398,33 @@ class TestGroupTests(unittest.TestCase):
         # planning-boundary and planning-comparison carry `core` group membership (2026-11-28) so full CI needs no 5-second apparatus VM.
         # Retiring review-coverage removes one suite (2026-11-28): 195.
         # ci-strategy skill contract suite joins core (2026-11-28): 196.
+        # Tier 1 smoke enforces <= 30s per suite (2026-11-28): shiploop-navigator-contract, shiploop-planning-loop,
+        # shiploop-navigator-dry-run, and shiploop-status-display leave _QUICK_PATHS.
         import hashlib
         records = [(s.id, s.family, s.path, list(s.argv), sorted(s.groups), s.timeout_seconds, s.hermetic)
                    for s in suite_catalog.SUITES]
         digest = hashlib.sha256(json.dumps(records, separators=(',', ':')).encode()).hexdigest()
-        self.assertEqual(digest, "cf255a6aa96575cc867baf25fce84212ac67ad75635e5cf9e66588c40efb81ef")
+        self.assertEqual(digest, "3d05cd1fe27588a970ec212939ae1d56be5f509f98cd2e703e42ddc093cd24e4")
+
+    def test_smoke_stays_within_budget_and_hub_paths_identify_high_fanout_modules(self) -> None:
+        self.assertEqual(suite_catalog.SMOKE_MAX_SECONDS, 30.0)
+        smoke = suite_catalog.smoke()
+        for suite in smoke:
+            self.assertLessEqual(suite_catalog._DURATION_SECONDS.get(suite.path, suite_catalog._FALLBACK_DURATION_SECONDS),
+                                 suite_catalog.SMOKE_MAX_SECONDS, suite.id)
+        with mock.patch.dict(suite_catalog._DURATION_SECONDS, {smoke[0].path: 31.0}):
+            with self.assertRaisesRegex(ValueError, f"smoke suites exceed 30s budget: {smoke[0].id}"):
+                suite_catalog.validate_catalog()
+        self.assertEqual(
+            suite_catalog.hub_paths([
+                "skills/shiploop/scripts/shiploop_prompts.py",
+                "skills/shiploop/scripts/shiploop_workspace.py",
+                "skills/shiploop/scripts/shiploop_protocol.py",
+                "skills/improve/SKILL.md",
+                "test/shiploop-privacy.test.py",
+            ]),
+            ("skills/shiploop/scripts/shiploop_prompts.py", "skills/shiploop/scripts/shiploop_protocol.py"),
+        )
 
     def test_smoke_affected_union_is_exact_and_full_inventory_is_preserved(self) -> None:
         full = suite_catalog.select(["all"])

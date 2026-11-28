@@ -63,6 +63,24 @@ def ancestor(root, base, head="HEAD"):
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
 
 
+TRIVIAL_FILES = frozenset({"LICENSE", ".gitignore", ".gitattributes"})
+NON_TRIVIAL_PREFIXES = (
+    "skills/", "agents/", "changes/", "scripts/", "test/", "catalog/", "plugins/",
+    ".github/", ".claude-plugin/", ".antigravity-plugin/", ".grok-plugin/", ".cursor-plugin/", ".agents/",
+)
+
+
+def is_trivial_docs(changed):
+    """True when every changed file is unreferenced prose or non-runtime repository metadata."""
+    paths = [p for p in changed if p]
+    if not paths:
+        return False
+    if any(not (p.endswith(".md") or p in TRIVIAL_FILES) or p.startswith(NON_TRIVIAL_PREFIXES) for p in paths):
+        return False
+    import suite_catalog
+    return not suite_catalog.targeted(paths)
+
+
 def known_changes(root, base, reason):
     if not base or not ancestor(root, base):
         return "full", "change base unknown or not an ancestor; safe full run", ""
@@ -72,6 +90,12 @@ def known_changes(root, base, reason):
         return "full", "change range unavailable; safe full run", ""
     if INFRASTRUCTURE_PATHS.intersection(changed):
         return "full", "CI selection/runner/catalog infrastructure changes", ""
+    import suite_catalog
+    hubs = suite_catalog.hub_paths(changed)
+    if hubs:
+        return "full", f"high-fanout shared core/hub changes ({', '.join(hubs[:3])})", ""
+    if is_trivial_docs(changed):
+        return "trivial", "documentation/prose changes only (verified by preflight)", base
     return "quick", reason, base
 
 
@@ -179,7 +203,12 @@ def main():
         from run_suites import changed_paths
         from suite_catalog import planned_quick_groups
         changed = changed_paths(root, base) if base else ()
-        groups = FULL_GROUPS if tier == "full" else list(planned_quick_groups(changed))
+        if tier == "trivial":
+            groups = []
+        elif tier == "full":
+            groups = FULL_GROUPS
+        else:
+            groups = list(planned_quick_groups(changed))
         result = {"tier": tier, "groups": groups, "source_sha": source, "base": base, "reason": reason}
         print(json.dumps(result, indent=2))
         with open(os.environ["GITHUB_OUTPUT"], "a") as output:
