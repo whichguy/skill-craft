@@ -15,7 +15,7 @@
     {
       "name": "skill-craft",
       "source": "./plugins/skill-craft",
-      "description": "Skill Craft: portable multi-host skills for architecture, planning, prompt engineering, evaluation, and skill authoring (Antigravity, Claude Code, Codex, Cursor, Gemini CLI, Grok)."
+      "description": "Skill Craft: portable multi-host skills for planning, prompt evaluation, adversarial review, and skill authoring (Antigravity, Claude Code, Codex, Cursor, Gemini CLI, Grok)."
     }
   ]
 }

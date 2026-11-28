@@ -10,7 +10,7 @@
   },
   "geminiExtension": {
     "name": "skill-craft",
-    "version": "5.0.1",
+    "version": "6.0.0",
     "description": "Skill Craft & ShipLoop: portable multi-host agent skills for SDLC delivery, code improvement, planning, and prompt engineering."
   },
   "plugins": [
@@ -44,7 +44,7 @@
     {
       "name": "skill-craft",
       "displayName": "Skill Craft",
-      "version": "5.0.0",
+      "version": "6.0.0",
       "description": "Skill Craft: portable multi-host skills for planning, prompt evaluation, adversarial review, and skill authoring (Antigravity, Claude Code, Codex, Cursor, Gemini CLI, Grok).",
       "icon": "catalog/assets/skill-craft-icon.png",
       "featuredSkills": [

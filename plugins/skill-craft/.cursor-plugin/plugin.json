@@ -1,7 +1,7 @@
 {
   "name": "skill-craft",
-  "version": "5.0.0",
-  "description": "Skill Craft: portable multi-host skills for architecture, planning, prompt engineering, evaluation, and skill authoring (Antigravity, Claude Code, Codex, Cursor, Gemini CLI, Grok).",
+  "version": "6.0.0",
+  "description": "Skill Craft: portable multi-host skills for planning, prompt evaluation, adversarial review, and skill authoring (Antigravity, Claude Code, Codex, Cursor, Gemini CLI, Grok).",
   "author": {
     "name": "whichguy"
   },
@@ -12,14 +12,8 @@
     "skill-craft",
     "portable-skills",
     "adversarial-review",
-    "architect",
     "c-plan",
     "compare-prompts",
-    "plan-test",
-    "prompt-align",
-    "prompt-audit",
-    "prompt-migrate",
-    "prompt-refine",
     "rubric-eval",
     "skill-interop"
   ],

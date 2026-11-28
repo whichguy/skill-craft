@@ -8,7 +8,7 @@ description: >-
   judge; for "run the rubric", "rubric eval", "A/B this wording across the
   scenarios", or confirming a change on the text that ships. For a quick
   pairwise check of two prompts on a folder of inputs, use compare-prompts.
-version: 0.1.3
+version: 0.2.0
 license: MIT
 platforms:
   - linux
@@ -31,7 +31,7 @@ one step with a file contract, so other skills can call any step:
 E=scripts/rubric-eval
 $E extract skills/shiploop/scripts/shiploop_prompts.py --symbol INTERACTION_DESIGN
 $E build RUN --arm base=OLD.py::INTERACTION_DESIGN --arm cand=NEW.py::INTERACTION_DESIGN --trials 2
-$E run RUN --model grok             # execution: grok-4.7, medium effort (sonnet for exploratory rounds)
+$E run RUN --model grok             # execution: grok-4.7, medium effort (or sol, astra, antigravity, carbon, sonnet)
 $E judge RUN --model opus           # the one judge for the round: claude-opus-5-5, medium effort
 $E analyze RUN --baseline base      # percent-of-points scores, paired tests, quality > tokens > time
 $E reliability RUN --model opus --n 30   # kappa and noise when the judge changes; record in references/judges.json

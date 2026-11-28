@@ -4,6 +4,19 @@ Written by scripts/release.py.
 
 ## 2026-11-28
 
+### skill-craft 6.0.0
+
+- Skills: adversarial-review 0.1.1, rubric-eval 0.2.0
+- Retire six unused early `claude-craft` ports (`architect`, `plan-test`, `prompt-align`, `prompt-audit`, `prompt-migrate`, `prompt-refine`) from `skill-craft@whichguy` while retaining `c-plan`.
+
+### adversarial-review 0.1.1
+
+- Switch default `--reviewer` from retired `luna` to `sol` (`codex:gpt-6.2-sol@xhigh`).
+
+### rubric-eval 0.2.0
+
+- Modernize model/host aliases in `model_call.py` and docs: retire `luna` (`gpt-6-luna`) in favor of `sol` (`codex:gpt-6.2-sol@xhigh`) and `astra` (`codex:gpt-6.2-astra@high`), and add `antigravity` host support (`antigravity` and `carbon` aliases).
+
 ### shiploop 1.0.1
 
 - Skills: shiploop 2.25.3

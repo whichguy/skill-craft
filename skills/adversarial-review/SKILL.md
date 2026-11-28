@@ -6,7 +6,7 @@ description: >-
   refute it. Use before shipping any prompt, review-focus, card or harness
   change decided from experiments; for "adversarial review", "red-team this
   change", "what could this break". Writes findings.json for rubric-eval.
-version: 0.1.0
+version: 0.1.1
 license: MIT
 platforms:
   - linux
