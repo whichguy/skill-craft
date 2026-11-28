@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-11-28
 
+### shiploop 1.0.1
+
+- Skills: shiploop 2.25.3
+
+### shiploop 2.25.3
+
+- Modularize `skills/shiploop/scripts/shiploop_navigator.py` by extracting `shiploop_report_render.py`, `shiploop_status_view.py`, `shiploop_handoff_gates.py`, `shiploop_results.py`, and `shiploop_improve_flow.py` with full re-export and monkeypatch-seam compatibility.
+
 ### shiploop 1.0.0
 
 - Skills: shiploop 2.25.2

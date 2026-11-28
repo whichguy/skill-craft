@@ -85,7 +85,7 @@ lists, such as the refusal that tells a model it is retired. `pattern` is a regu
  {"retired": "repeat and replan (outcomes)", "use": "next reprints a packet; send-back or add-work", "since": "2026-10-18",
   "pattern": "`replan`|`repeat` or `blocked`", "allow": []},
  {"retired": "blocked_by", "use": "awaiting", "since": "2026-10-18",
-  "pattern": "blocked_by", "allow": ["skills/shiploop/scripts/shiploop_navigator.py"]},
+  "pattern": "blocked_by", "allow": ["skills/shiploop/scripts/shiploop_navigator.py", "skills/shiploop/scripts/shiploop_results.py"]},
  {"retired": "org-bound test", "use": "remote test", "since": "2026-10-24",
   "pattern": "org-bound", "allow": []},
  {"retired": "authorized knowledge home (a private store)", "use": "authorized private store", "since": "2026-10-24",
