@@ -228,7 +228,7 @@ class Statistics(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "judge").mkdir(); (Path(d) / "prompts").mkdir()
             (Path(d) / "manifest.json").write_text(json.dumps({"condition": {"model": "sonnet", "tools": ""}, "arms": {}}))
-            for i, (arm, j) in enumerate([("base", "sonnet"), ("cand", "luna")] * 3):
+            for i, (arm, j) in enumerate([("base", "sonnet"), ("cand", "sol")] * 3):
                 v = verdict({"P1": "met"}); v["judge_model"] = j
                 (Path(d) / "judge" / f"S01_GAS_{arm}_{i}.json").write_text(json.dumps(v))
             r = R.analyze(d, s, "base")
@@ -305,12 +305,44 @@ class Statistics(unittest.TestCase):
         self.assertTrue(R.quote_found("the player\u2019s board -- hidden", "The player's board: hidden."))  # punctuation
 
     def test_specs_resolve_and_pin_effort(self):
-        self.assertEqual(M.resolve("luna"), {"host": "codex", "model": "gpt-6-luna", "effort": "max", "spec": "codex:gpt-6-luna@max"})
+        self.assertEqual(M.resolve("sol"), {"host": "codex", "model": "gpt-6.2-sol", "effort": "xhigh", "spec": "codex:gpt-6.2-sol@xhigh"})
+        self.assertEqual(M.resolve("astra"), {"host": "codex", "model": "gpt-6.2-astra", "effort": "high", "spec": "codex:gpt-6.2-astra@high"})
+        self.assertEqual(M.resolve("antigravity"), {"host": "antigravity", "model": "gemini-pro-orchestrator-neon", "effort": None, "spec": "antigravity:gemini-pro-orchestrator-neon"})
+        self.assertEqual(M.resolve("carbon"), {"host": "antigravity", "model": "gemini-4-carbon-high", "effort": None, "spec": "antigravity:gemini-4-carbon-high"})
         self.assertEqual(R.spec("opus"), "claude:claude-opus-5-5@medium")
         self.assertEqual(M.resolve("claude:sonnet")["effort"], None)
         with self.assertRaises(ValueError):
+            M.resolve("luna")
+        with self.assertRaises(ValueError):
             M.resolve("gpt:foo")
         self.assertEqual(R.judge_noise("claude:claude-opus-5-5@medium"), R.judge_noise("opus"))   # alias and spec are one judge
+
+    def test_antigravity_outside_and_stream_json_parsing(self):
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as cwd:
+            outside_events = [
+                {"event": "step_update", "step_update": {"step_type": "tool", "tool_name": "read_file", "tool_info": {"parameters": {"Path": f"{cwd}/local.md"}}}},
+                {"event": "step_update", "step_update": {"step_type": "tool", "tool_name": "read_file", "tool_info": {"parameters": {"AbsolutePath": "/private/tmp/other/secret.md"}}}},
+                {"event": "step_update", "step_update": {"step_type": "tool", "tool_name": "run_command", "tool_info": {"parameters": {"CommandLine": "ls"}}}},
+            ]
+            self.assertEqual(M.antigravity_outside(outside_events, cwd), ["/private/tmp/other/secret.md", "tool:run_command"])
+
+            stream = "\n".join([
+                json.dumps({"event": "step_update", "step_update": {"step_type": "agent_response", "state": "DONE", "text_delta": "Hello "}}),
+                json.dumps({"event": "step_update", "step_update": {"step_type": "tool", "tool_name": "view_file", "tool_info": {"parameters": {"AbsolutePath": "a.md"}}}}),
+                json.dumps({"event": "step_update", "step_update": {"step_type": "agent_response", "state": "DONE", "text_delta": "world"}}),
+                json.dumps({"event": "result", "result": {"status": "SUCCESS", "usage": {"input_tokens": 100, "cache_read_tokens": 25, "output_tokens": 40, "thinking_tokens": 10}}}),
+            ])
+            fake_proc = mock.Mock(stdout=stream, returncode=0)
+            with mock.patch("subprocess.run", return_value=fake_proc) as run_mock:
+                rec = M.call_full("carbon", "check plan", tools="Read")
+            argv = run_mock.call_args.args[0]
+            self.assertEqual(argv[:4], ["agy", "--output-format", "stream-json", "--model"])
+            self.assertEqual(argv[4], "gemini-4-carbon-high")
+            self.assertEqual(rec["text"], "Hello world")
+            self.assertEqual(rec["input_tokens"], 125)
+            self.assertEqual(rec["output_tokens"], 50)
+            self.assertEqual(rec["outside"], [])
 
     def test_claude_and_codex_audits_flag_reads_outside(self):
         with tempfile.TemporaryDirectory() as cwd:

@@ -2,10 +2,13 @@
 
 A model is named by a spec, "host:model@effort" (effort optional), or by a short alias:
 
-    grok    grok:grok-4.7@medium
-    opus    claude:claude-opus-5-5@medium
-    sonnet  claude:sonnet
-    luna    codex:gpt-6-luna@max
+    grok         grok:grok-4.7@medium
+    opus         claude:claude-opus-5-5@medium
+    sonnet       claude:sonnet
+    sol          codex:gpt-6.2-sol@xhigh
+    astra        codex:gpt-6.2-astra@high
+    antigravity  antigravity:gemini-pro-orchestrator-neon
+    carbon       antigravity:gemini-4-carbon-high
 
 `call_full(spec, prompt, tools=..., workspace=...)` returns the same record for every host:
     {"text", "input_tokens", "output_tokens", "seconds", "outside": [...] or None, "spec": resolved spec}
@@ -34,9 +37,12 @@ ALIASES = {
     "grok": "grok:grok-4.7@medium",
     "opus": "claude:claude-opus-5-5@medium",
     "sonnet": "claude:sonnet",
-    "luna": "codex:gpt-6-luna@max",
+    "sol": "codex:gpt-6.2-sol@xhigh",
+    "astra": "codex:gpt-6.2-astra@high",
+    "antigravity": "antigravity:gemini-pro-orchestrator-neon",
+    "carbon": "antigravity:gemini-4-carbon-high",
 }
-HOSTS = ("grok", "claude", "codex")
+HOSTS = ("grok", "claude", "codex", "antigravity")
 NO_MCP = ["--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}']
 # No user, project or local settings: no hooks, plugins, skills or CLAUDE.md instructions reach the call.
 # (--bare would also do it but skips subscription sign-in.) Verified: without it, ~/.claude/CLAUDE.md loads.
@@ -44,6 +50,14 @@ CLAUDE_CLEAN = ["--setting-sources", "", "--disable-slash-commands"]
 PATH_KEYS = ("target_file", "target_directory", "path", "file_path")
 GROK_READ_TOOLS = ("read_file", "list_dir", "grep")
 CLAUDE_READ_TOOLS = ("Read", "Grep", "Glob")
+ANTIGRAVITY_READ_TOOLS = (
+    "read_file", "list_dir", "grep_search", "find_by_name",
+    "view_file", "view_file_outline", "view_code_item",
+)
+ANTIGRAVITY_PATH_KEYS = (
+    "Path", "path", "AbsolutePath", "SearchPath", "DirectoryPath",
+    "file_path", "target_file", "target_directory",
+)
 
 
 def resolve(spec: str) -> dict:
@@ -235,6 +249,63 @@ def _codex(m: dict, prompt: str, cwd: str, tools: str, timeout: int, rec: dict) 
     rec["outside"] = codex_outside(events, cwd)
 
 
+# ---------------------------------------------------------------- antigravity
+
+def antigravity_outside(events: list[dict], cwd: str) -> list[str]:
+    """What an Antigravity session touched beyond `cwd`, from its stream-json step_update events."""
+    root = os.path.realpath(cwd); seen = set()
+    for e in events:
+        if e.get("event") != "step_update":
+            continue
+        su = e.get("step_update") or {}
+        if not isinstance(su, dict):
+            continue
+        stype = su.get("step_type")
+        if stype not in ("tool", "subagent"):
+            continue
+        tname = su.get("tool_name") or ("invoke_subagent" if stype == "subagent" else "tool")
+        if tname not in ANTIGRAVITY_READ_TOOLS:
+            seen.add(f"tool:{tname}")
+        info = (su.get("subagent_info") if stype == "subagent" else su.get("tool_info")) or {}
+        params = info.get("parameters") if isinstance(info, dict) and isinstance(info.get("parameters"), dict) else (info if stype == "subagent" and isinstance(info, dict) else {})
+        for k in ANTIGRAVITY_PATH_KEYS:
+            v = params.get(k)
+            if isinstance(v, str) and v and _outside(v, root):
+                seen.add(v)
+    return sorted(seen)
+
+
+def _antigravity(m: dict, prompt: str, cwd: str, tools: str, timeout: int, rec: dict) -> None:
+    argv = ["agy", "--output-format", "stream-json", "--model", m["model"], "--disable-slash-commands",
+            "--print-timeout", "0"] + (["--effort", m["effort"]] if m["effort"] else []) + [
+            "--mode", "plan", "--sandbox", "--dangerously-skip-permissions", f"--print={prompt}"]
+    out = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, cwd=cwd, stdin=subprocess.DEVNULL).stdout
+    events = []
+    text_parts = []
+    for line in out.splitlines():
+        try:
+            ev = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(ev, dict):
+            continue
+        events.append(ev)
+        if ev.get("event") == "step_update":
+            su = ev.get("step_update") or {}
+            if isinstance(su, dict) and su.get("step_type") == "agent_response":
+                delta = su.get("text_delta")
+                if isinstance(delta, str) and delta:
+                    text_parts.append(delta)
+    res_ev = next((ev for ev in reversed(events) if ev.get("event") == "result"), {})
+    res = res_ev.get("result") if isinstance(res_ev.get("result"), dict) else {}
+    rec["text"] = "".join(text_parts) if res.get("status", "SUCCESS") == "SUCCESS" else ""
+    u = res.get("usage")
+    if isinstance(u, dict) and "input_tokens" in u and "output_tokens" in u:
+        rec.update(input_tokens=u["input_tokens"] + u.get("cache_read_tokens", 0),
+                   output_tokens=u["output_tokens"] + u.get("thinking_tokens", 0))
+    rec["outside"] = antigravity_outside(events, cwd)
+
+
 # ---------------------------------------------------------------- entry points
 
 def call_full(spec: str, prompt: str, *, timeout: int = 600, tools: str = "", workspace: str | Path | None = None) -> dict:
@@ -249,7 +320,7 @@ def call_full(spec: str, prompt: str, *, timeout: int = 600, tools: str = "", wo
         if workspace:
             shutil.copytree(workspace, cwd, dirs_exist_ok=True)
         try:
-            {"grok": _grok, "claude": _claude, "codex": _codex}[m["host"]](m, prompt, cwd, tools, timeout, rec)
+            {"grok": _grok, "claude": _claude, "codex": _codex, "antigravity": _antigravity}[m["host"]](m, prompt, cwd, tools, timeout, rec)
         except (subprocess.TimeoutExpired, json.JSONDecodeError, OSError):
             pass
     rec["seconds"] = round(time.monotonic() - start, 1)

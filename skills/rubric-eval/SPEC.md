@@ -133,15 +133,18 @@ than a run this round (the unreviewed plans of a review experiment) is marked
 
 Every model is named by a spec, `host:model@effort`, or by an alias that pins
 one (`scripts/model_call.py`): `grok` = `grok:grok-4.7@medium`, `opus` =
-`claude:claude-opus-5-5@medium`, `sonnet` = `claude:sonnet`, `luna` =
-`codex:gpt-6-luna@max`. Manifests and verdicts record the resolved spec, so
+`claude:claude-opus-5-5@medium`, `sonnet` = `claude:sonnet`, `sol` =
+`codex:gpt-6.2-sol@xhigh`, `astra` = `codex:gpt-6.2-astra@high`, `antigravity` =
+`antigravity:gemini-pro-orchestrator-neon`, `carbon` =
+`antigravity:gemini-4-carbon-high`. Manifests and verdicts record the resolved spec, so
 an alias and its spec are one model, and a round cannot silently mix hosts,
 models or efforts. `model_call` gives every host one interface (text, tokens,
 seconds, and what the call touched outside its directory) and holds all
 host-specific flags.
 
-- **Subject (execution)**: a real ShipLoop host. `grok` by default; `luna`
-  (Codex) when Grok is unavailable or to test the Codex host. `sonnet` is a
+- **Subject (execution)**: a real ShipLoop host. `grok` by default; `sol`
+  (Codex) when Grok is unavailable or to test the Codex host, or `antigravity`
+  / `carbon` for Antigravity runs. `sonnet` is a
   Claude host, allowed for exploratory rounds. Name the subject in every
   result, and never assume a result on one subject holds on another.
 - **Judge: `opus`**, exactly one per round, never two. A round keeps the judge
@@ -149,9 +152,9 @@ host-specific flags.
   judge must pass the section 7 acceptance check before its first
   decision-making round.
 - **Ship decisions** rest on a fresh confirmation run with a real host as
-  subject (Grok or Luna, named) and Opus as judge.
+  subject (`grok`, `sol`, or `antigravity`, named) and Opus as judge.
 - **Adversarial reviewer**: a model family other than the one that proposed the
-  change (see the `adversarial-review` skill); `luna` by default, since
+  change (see the `adversarial-review` skill); `sol` by default, since
   changes are usually proposed in a Claude session.
 - Never Haiku.
 - History: architecture rounds 1–5 used Sonnet as subject and judge; they are
@@ -379,9 +382,9 @@ them:
   calls to one judge can share interpretations, so the bound may understate
   uncertainty. A decision near the bound needs more scenarios, not only more
   passes.
-- **Reviewer family (F6).** `adversarial-review` defaults to `luna` because
+- **Reviewer family (F6).** `adversarial-review` defaults to `sol` because
   changes here are usually written in Claude sessions. For a change written by
-  a GPT model, name another family (`opus`, `sonnet` or `grok`).
+  a GPT model, name another family (`opus`, `sonnet`, `grok`, or `carbon`).
 - **Rigour standard (F1), kept by owner direction.** The value audit judges
   engineering rigour against an enterprise standard even for small requests,
   because ShipLoop is enterprise-grade tooling. Product capability is still

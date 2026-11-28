@@ -23,7 +23,7 @@ experiments. It composes the `rubric-eval` skill's model call, so install both.
 
 ```sh
 A=scripts/adversarial-review
-$A review --name "prune review" --change change.md --evidence evidence.md --out RUN/adversarial --reviewer luna
+$A review --name "prune review" --change change.md --evidence evidence.md --out RUN/adversarial --reviewer sol
 $A validate RUN/adversarial/findings.json
 ```
 
@@ -32,7 +32,7 @@ $A validate RUN/adversarial/findings.json
   subject and judge models, conditions).
 - `--reviewer`: a model alias or `host:model@effort` spec (see rubric-eval's
   `model_call.py`) from a family other than the one that proposed or produced
-  the change; default `luna` (Codex gpt-6-luna, max effort).
+  the change; default `sol` (Codex gpt-6.2-sol, xhigh effort).
 
 Then, for each testable high or medium finding, run its experiment with
 `rubric-eval` and record whether the stated refuting result occurred. A finding
