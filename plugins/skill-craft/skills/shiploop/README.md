@@ -1,4 +1,4 @@
-# ShipLoop navigator 2.23.0
+# ShipLoop navigator 2.24.0
 
 > **Two readers, one file.** This first part is for developers who *use* ShipLoop: what it is, how to start a run, what you will
 > see, how to steer it, and what to do when something stops. The [maintainer reference](#maintainer-reference) after it is the
@@ -1794,9 +1794,7 @@ The packet is authoritative for `complete`, `improve-bind`, `improve-start`,
 Improve stage's `complete` take the Improve stage's id, and a command given the reviewed action's id
 is refused. A parent imports only
 matching accepted child evidence and never replaces a blocked child with a
-hand-written review loop outside the selected Improve skill. `scripts/shiploop-next`
-and `scripts/shiploop-complete` are thin wrappers around `next` and `complete`;
-they refuse another verb passed as their first argument.
+hand-written review loop outside the selected Improve skill.
 
 `TEXT` is literal data: use one `--name=value` argument, including with
 structured argv. In a shell single-quote it, escaping embedded `'` as `'\''`.

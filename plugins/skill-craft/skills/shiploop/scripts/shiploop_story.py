@@ -476,22 +476,24 @@ def build(root, state, timeline, *, previous=None, observed_at=None, captured=No
                       if action + suffix in listed[directory]]
         names = ["tests/" + name for name in test_names if name.startswith(action + "-") and name.endswith(".md")]
         candidates += names
-        if visit["stage"] == "plan":
+        if visit["stage"] in ("plan", "step-plan"):
             import shiploop_planning_status as planning_status
             plan_exps, plan_snaps = planning_status.scan_experiments(root, state)
+            expected_origin = visit["stage"]
             for exp in plan_exps[:4]:
                 rel = exp.get("relative")
-                if exp.get("origin") == "plan" and isinstance(rel, str) and rel.endswith("decision.md"):
+                if exp.get("origin") == expected_origin and isinstance(rel, str) and rel.endswith("decision.md"):
                     eid = add_evidence(rel, "Experiment finding (" + str(exp.get("id")) + ")", priority=(2, recency))
                     if eid:
                         visit["evidence"].append(eid)
-            for snap in plan_snaps[:4]:
-                rel = snap.get("relative")
-                if isinstance(rel, str):
-                    eid = add_evidence(rel, "Plan draft snapshot (iter " + str(snap.get("iteration")) + ")",
-                                       priority=(2, recency))
-                    if eid:
-                        visit["evidence"].append(eid)
+            if visit["stage"] == "plan":
+                for snap in plan_snaps[:4]:
+                    rel = snap.get("relative")
+                    if isinstance(rel, str):
+                        eid = add_evidence(rel, "Plan draft snapshot (iter " + str(snap.get("iteration")) + ")",
+                                           priority=(2, recency))
+                        if eid:
+                            visit["evidence"].append(eid)
         for relative in candidates:
             is_current = action == current
             tier = (0 if is_current and not relative.startswith("tests/") else 1 if relative.startswith("loops/")

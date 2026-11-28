@@ -51,4 +51,6 @@ the packet. A consideration the step does not touch needs no line.
 What the summary claims for a criterion is something run or inspected, with what it showed and where its output is. A
 description of the change or a check still to come is not evidence; for a document, an inspected passage and a
 consistency check are. A check a later stage owns stays with that stage, never reported as done here. Temporary probes
-go in RUN/scratch; permanent tests are the test stage's.
+go in RUN/scratch; permanent tests are the test stage's. When a step is high-confidence, edit directly after settling
+touched considerations; only when an unexpected runtime/API edge or Proof failure is genuinely ambiguous, run one small
+read-only or RUN/scratch discriminating probe before guessing an edit.

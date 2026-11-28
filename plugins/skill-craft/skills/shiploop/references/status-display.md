@@ -564,13 +564,12 @@ is installed elsewhere). Do not also enable the plugin, or each summary shows tw
 
 The hook stays silent, and always exits 0, unless every check passes:
 
-- The Bash command directly invokes a ShipLoop entry point
-  (`…/scripts/shiploop`, `…/scripts/shiploop-complete` or
-  `…/scripts/shiploop-next`), optionally after `python3` or environment
+- The Bash command directly invokes the ShipLoop entry point
+  (`…/scripts/shiploop`), optionally after `python3` or environment
   assignments. It uses a packet verb, `workspace start` or `status`.
 - The command has no pipe, redirect, chain or background operator.
-- Stdout begins with the packet header (after a known context prefix or
-  wrapper line), or with the block itself for `status`.
+- Stdout begins with the packet header (after a known context prefix), or with
+  the block itself for `status`.
 - A packet's stdout holds exactly one progress block (one narrative or one
   status line, not both), and `status`'s exactly one block, ending within the
   first 16,000 characters (the most ShipLoop prints). Claude Code keeps the

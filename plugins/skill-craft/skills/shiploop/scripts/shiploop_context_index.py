@@ -251,6 +251,15 @@ def render(
         item_id = item.get("id")
         lines.append(f"### {item_id} — {_excerpt(item.get('title'), 200)} "
                      f"({_item_status(state, index, item_id)})")
+        if item.get("slice"):
+            lines.append(f"- Slice: {item.get('slice')}")
+        sp_action = current.get((item_id, "step-plan"))
+        sp_plan = (state.get("accepted") or {}).get(sp_action) if sp_action else None
+        raw_follows = (sp_plan.get("follows") if isinstance(sp_plan, Mapping) and sp_plan.get("follows")
+                       else item.get("follows"))
+        follows = [str(x) for x in (raw_follows or ()) if str(x).strip()]
+        if follows:
+            lines.append(f"- Follows: {', '.join(follows)}")
         if item.get("context"):
             lines.append(f"- Context: {_excerpt(item.get('context'))}")
         for inner_stage in prompts.INNER:

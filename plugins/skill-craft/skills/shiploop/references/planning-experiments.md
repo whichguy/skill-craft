@@ -1,6 +1,6 @@
 # Experiments during planning
 
-Planning experiments happen in two complementary places:
+Planning experiments happen in three complementary places:
 
 1. **Inside the `plan` producer's own Until Loop** (in every run, both `planning_review: stage` and `planning_review: none`).
    `plan` runs inside a ShipLoop-authored Until Loop contract (`loops/<action>-contract.json`) with a prompt-guided
@@ -18,6 +18,12 @@ Planning experiments happen in two complementary places:
    `route: "experiment"` question must be accounted for in `assumptions` with `"question": "<Qid>"`.
 2. **During the `Plan Improve` review** (in `planning_review: stage` runs; `planning_review: none` skips `Plan Improve`
    and its `improve-reconcile` route while keeping `plan`'s own Until Loop and assumption gates).
+3. **Inside `step-plan`'s Until Loop** (proportional item-scoped probes only): when every load-bearing choice for the
+   item is already evidenced and high-confidence, `step-plan` drafts directly with zero experiments in one pass. Only
+   when a load-bearing item seam, runtime/governor detail, or now-testable `due_item` assumption (`A<n>`) after
+   `prepare`/`W1` is low-confidence and could change step boundaries, interfaces, or checks, `step-plan` runs a small
+   isolated probe under `RUN/experiments/<exp-id>/` (`decision.md` with `Stage: step-plan`, never mutating product
+   files in `WORKTREE`, never replacing the active queue graph) and folds the finding into `AD-<n>` and step criteria.
 
 Every navigator protocol 4 run recorded with `planning_review: stage` (the default)
 supports `Plan Improve` experiments and upstream reconciliation; there is no protocol selector, and a saved run from an

@@ -1,6 +1,6 @@
 {
   "name": "skill-craft",
-  "version": "4.22.0",
+  "version": "4.23.0",
   "description": "Skill Craft: portable multi-host agent skills (ShipLoop, Improve, Ask-Agent and more) packaged as one plugin for Antigravity, Claude, Codex, Grok and Cursor.",
   "author": {
     "name": "whichguy",
@@ -16,7 +16,7 @@
     "architect",
     "ask-agent",
     "c-plan",
-    "closed-loop",
+    "ci-strategy",
     "compare-prompts",
     "improve",
     "improve-agent",

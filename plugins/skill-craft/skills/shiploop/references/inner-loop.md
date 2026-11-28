@@ -50,8 +50,9 @@ step plan ([Send-back](#send-back-back-to-the-step-plan)).
 `plan` and every inner stage run inside one Until Loop started with one literal command on
 every host. On entry ShipLoop writes `loops/<action>-contract.json`
 (`shiploop_loops.contract_writes`): the stage's work, numbered Done-when exit conditions,
-and repeat condition. At `plan`, the loop iterates isolated experiments under
-`RUN/experiments/` (0 experiments finishes on iteration 1). The packet prints `RUN the
+and repeat condition. `plan` (and `step-plan` for low-confidence item seams or due open
+assumptions) may run bounded isolated probes under `RUN/experiments/` (0 experiments exits
+on iteration 1). The packet prints `RUN the
 Until Loop now, once, before any work`, the `python3 <runtime> start --receipt <receipt> < <contract>`
 command, and to follow each instruction until complete or stopped. Only `test` prints the
 argument (`----- BEGIN until-loop ARGUMENT -----` to END); other stages print `Contract:

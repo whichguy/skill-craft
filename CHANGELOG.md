@@ -4,6 +4,20 @@ Written by scripts/release.py.
 
 ## 2026-11-28
 
+### skill-craft 4.23.0
+
+- Skills: ci-strategy 0.1.0, shiploop 2.24.0
+
+### ci-strategy 0.1.0
+
+- Add the `ci-strategy` portable skill defining a four-tier risk-proportional CI methodology, empirical overtesting/undertesting audit playbook, and anti-patterns catalog.
+
+### shiploop 2.24.0
+
+- Route `test-strategy` and `release-plan` to the `ci-strategy` skill when designing or revising repository CI tiers, triggers, sharding, or release gates.
+- Enrich inner-loop `step-plan` with proportional progressive discovery and confidence triage (zero experiments in 1 pass when high-confidence; bounded isolated probes under `RUN/experiments/<exp-id>/` for low-confidence load-bearing seams or testable due assumptions `A<n>`), tighten `implement` build triage, surface item `follows` and due `A<n>` alerts above the fold, and project `step-plan` experiment origins in planning observability.
+- Retire legacy `scripts/shiploop-next` and `scripts/shiploop-complete` thin compatibility wrappers; invoke `scripts/shiploop next` and `scripts/shiploop complete` directly.
+
 ### skill-craft 4.22.0
 
 - Skills: shiploop 2.23.0
