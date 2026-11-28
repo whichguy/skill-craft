@@ -1,5 +1,5 @@
 {
   "name": "skill-craft",
-  "version": "4.20.10",
+  "version": "4.20.11",
   "description": "Skill Craft: portable multi-host agent skills (ShipLoop, Improve, Ask-Agent and more) packaged as one plugin for Antigravity, Claude, Codex, Grok and Cursor."
 }

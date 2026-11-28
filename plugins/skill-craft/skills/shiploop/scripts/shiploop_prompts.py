@@ -552,14 +552,25 @@ for a decision, `{"kind": "present", "steps": [...], "report": "...", "no_defaul
 for something only a person can do, or `{"kind": "service", "service": "...", "check": "...", "no_default": "..."}`
 for an outside service; `no_default` says why no recorded default
 would do, and ShipLoop refuses a wait without it. Ask one decision per question,
-in words the user can answer in one reply. The run then stops until the user's
-own reply resumes it.
+in words the user can answer in one reply. Before declaring a live credential,
+account, or runtime prerequisite missing, proactively inspect safe non-secret
+metadata (existing platform credential bindings, active grants, relevant
+environment variable names without reading or printing values, and authenticated
+CLIs) and wire or create scoped dev/test credentials privately in runtime when
+already authorized. Whenever a primary requested live check still lacks a key,
+sign-in, or human step after rummaging and authorized setup—and nothing further
+can establish it here—pause with `awaiting` (or record guided steps in the open
+item) naming what is needed, which check it unblocks, where to go to obtain or
+create it (exact console/settings URL or CLI command and required scopes), how to
+supply it safely, and what to reply to resume. The run then stops until the
+user's own reply resumes it.
 
 For identity or access discovery, use supported non-mutating probes and
 sanitized evidence. Normal supported tool-managed authentication and tool
 configuration metadata without session material remain allowed. Builders and
 reviewers must not read, decode, retain, or report local authentication,
-session, or credential-store contents.
+session, or credential-store contents. Env var key names (without values) and
+private in-memory or runtime secret handoff remain allowed.
 
 """ + REQUIREMENTS_RULES + """\
 Return the packet's concise producer result with a truthful outcome, summary,
@@ -594,6 +605,9 @@ RULES (each one fixes a failure live runs showed; the long form is reference#rul
 - Record the PID of a background process you start and stop it by that PID, once you have confirmed it is still this
   run's. Never choose processes to stop by name or pattern (`pkill`, `killall`, a name search piped to `kill`).
 - Never read, keep or report credential-store or session contents.
+- Before declaring a live browser or credential check unachievable, probe OS browser install paths, host browser
+  tools, existing platform credential bindings, env var names (never values), and authorized CLI setup; if a required
+  live key/input still needs a person, say what is needed, where to get/create it, and how to supply it safely.
 """
 
 # Every INNER stage runs its work as one Until Loop that ShipLoop starts from a contract it wrote (shiploop_loops).  The
@@ -1083,8 +1097,10 @@ DUTIES = {
     Safe authorized reads may resolve a gap; an unavailable or partial observation is not absence. Turn unknown
     ownership into a scoped probe and a conditional change, gating only dependent work.
 12. Establish the current target and effective identity; use it for dependent remote reads. Distinguish discovery
-    operator, deployed runtime and end user. Record each unknown role or authority and its consumer under
-    ## Access and accounts.
+    operator, deployed runtime and end user. Inventory safe non-secret integration and UI verification readiness under
+    ## Access and accounts and ## Targets and runtimes: existing platform credential bindings, active grants, relevant
+    environment variable names (never read or report secret values), authenticated CLIs, and local browser binaries
+    (including OS-standard application install paths beyond shell PATH) or host browser tools.
 13. Include the interaction baseline (Interaction design guide) in the selected baseline: actors, channels, events,
     connection lifecycle, state ownership, runtime and project-layer offers; synthesize missing parts in
     RUN/notes/current-system-baseline.md and cite them in `evidence_refs`. Affected UI:
@@ -1110,9 +1126,12 @@ DUTIES = {
 3. Environment reads follow the Recursive discovery policy, with bounded experiments (Bounded research guidance).
    The allowance is shared with discovery; reaching it stops exploration, not the run: record open gaps as
    assumptions or open items in `summary`.
-4. Confirm access to each delivery target with a safe non-mutating probe (Access-readiness policy). Record each
-   proven access need under KNOWLEDGE/environment.md ## Access and accounts as an open item: who can grant it, the gate
-   it blocks.
+4. Confirm access to each delivery target with a safe non-mutating probe (Access-readiness policy). Before marking an
+   external credential or live test tool missing, inspect existing platform credential bindings, authenticated CLIs
+   that can privately wire or create a scoped dev/test credential when authorized, and relevant environment variable
+   names (never values), plus OS browser install paths and host browser tools. Record any still-missing need under
+   KNOWLEDGE/environment.md ## Access and accounts as an open item: who can grant it, the gate it blocks, and guided
+   navigation (where to obtain or create it and how to supply it safely).
 5. For each need, in order: reuse unchanged, compose, augment, build new (Reuse-before-build guidance). Record the
    choice in RUN/notes/research.md, and why earlier options fail for augment or new. Assess skills, MCP servers,
    libraries and patterns for fit; a discovered capability is no authority to install it.
@@ -1332,7 +1351,13 @@ DUTIES = {
     Sign-in success is not feature permission or a passing UI test. For other account or service probes, use a
     harmless authorized read. A failed import, missing PATH executable
     or connection failure describes one route: diagnose it, repair authorized setup or try another discovered
-    supported route before declaring the capability unavailable. Never bypass a denied route or access control.
+    supported route before declaring the capability unavailable. For UI/browser checks, always prefer real
+    browser-based verification whenever any route is reachable (probing OS-standard browser install paths beyond
+    shell PATH paired with a headless CDP/browser script or runner, plus host-exposed browser tools; static HTML,
+    template, or source-text scans never substitute for rendered UI execution). For live service/API checks, inspect
+    existing platform credential bindings, authenticated CLIs (wiring or provisioning a scoped dev/test credential
+    privately when authorized), and environment variable names (never values) before marking live integration
+    unverified. Never bypass a denied route or access control.
     Record the selected route and invocation, probe evidence, failed alternatives and fallback reason under
     KNOWLEDGE/environment.md ## Harnesses and suites; separate runtime readiness, session readiness and target
     access. Missing feasible setup is `prerequisite` work, including at e2e; unresolved external access stays
@@ -1538,7 +1563,10 @@ DUTIES = {
    it needs (account, role, visibility, permission). Check it read-only, with the probe the target's platform guide
    names where it has one (GUIDES/platforms/), and record each prerequisite under KNOWLEDGE/environment.md ## Access and
    accounts; one still unresolved stays open there with its owner (who can grant it) and the stage that needs it.
-   Create no grant; it does not block this stage.
+   Create no grant; it does not block this stage. Also confirm discovered OS browser binaries and safe non-secret
+   credential bindings or env var names (never values) needed by planned live tests; when a required live test
+   credential can be wired or created safely via an already-authorized CLI or profile without exposing secrets, prepare
+   it or assign it to its prerequisite step, and record guided navigation (where to get/create it) for any missing item.
 7. Record readiness under KNOWLEDGE/environment.md ## Targets and runtimes and ## Commands as standing facts: the
    commands that start each runner and what a later run needs to start them; what you prepared and observed goes in
    `summary`. Record not-applicable only when this candidate needs no preparation, with what you assessed. Missing
@@ -1562,7 +1590,10 @@ Change no product file in this stage.
 2. **Test decisions.** Reopen the item's test decision and KNOWLEDGE/environment.md's harness and suite decisions, plus
    any `test_findings` / `assumptions` discoveries; plan against the Test layers and Test targets below; in the summary
    say which you retain, refine or supersede and why, locators in evidence_refs. Revalidate harness, suite and browser
-   tools for the changed surfaces (Repeatable test-suite guide). Code this item writes that no Test layers row names,
+   tools for the changed surfaces (Repeatable test-suite guide): whenever this item touches rendered UI or live
+   integrations and any real browser route (OS browser binary + headless script, browser runner, or host browser tool)
+   or safe authorized credential binding is reachable, include a real browser or live execution check rather than
+   relying on static source scans alone. Code this item writes that no Test layers row names,
    or a refined layer/harness: add or supersede its rows in `test_layers` (same `code` + `layer` replaces earlier row);
    new or changed execution environments go in optional `targets` (`test-strategy` shape). A `prerequisite` row's
    harness is set up by the item's first step, whose check runs it. A remote-resident case needs its framework and an
@@ -1672,7 +1703,9 @@ Write no test code in this stage.
    guidance), due phase, setup and fixture, action, teardown (or "stateless"), command row, registering suite and
    smoke membership in those fields or the summary. A UI criterion's row observes the rendered interface in both
    themes and at both widths (a contrast measurement, an overflow check, a focus-state capture); structure alone does
-   not close it.
+   not close it. Specify real browser-based execution (private login/session handoff, real user action, rendered
+   DOM/state assertion) whenever a browser route was discovered, keeping static markup checks strictly as fast
+   regression supplements.
 3. Oracle from the requirement's text, never the code; check any golden, fixture or snapshot against it. It is an
    observation, never only that a page loads. Preserve intermediate observable conditions ("while X is in progress, Y
    holds or waits until Z") directly instead of collapsing them to final-state ordering. Pair each absence assertion with a presence or count assertion; drop
@@ -1777,7 +1810,9 @@ preparatory commit); a mismatch there is a send-back.
    the full suites (they run at the last step); the summary says which. Test the new code in detail with deterministic,
    executable test scripts: unit and mock tests first, then any MCP server or skill this host offers where it observes
    more (capture repeatable checks as scripts in the test suite rather than relying on interactive or prompt-driven tool
-   calls alone). Use each skill this packet lists for the stage. Passing `<ID> (<letter>)` sub-cases in focused runs
+   calls alone), and run the real browser-based or live-credential check whenever the item has a discovered browser
+   route or safe authorized credential binding rather than substituting static source scans. Use each skill this packet
+   lists for the stage. Passing `<ID> (<letter>)` sub-cases in focused runs
    are auto-registered for later reruns; register custom durable IDs or new commands in optional `added_tests`
    (`[{"id", "command"}]`) so document reruns them too.
 2. **Test decisions.** Reopen the item's test decision and KNOWLEDGE/environment.md's harness and suite decisions.
@@ -1959,7 +1994,10 @@ preparatory commit); a mismatch there is a send-back.
    requirement, expected outcome, environment and target, prerequisites, executable reference, owner). A post-release
    case is owned by release-verify and never waived.
 4. Write the tests as deterministic, executable test scripts—not prompt-driven procedures or interactive-only
-   probes—whenever the boundary can be automated. Reuse the existing harness, frameworks and helpers (Repeatable
+   probes—whenever the boundary can be automated; for rendered UI and live-integration boundaries, author real
+   browser-based tests whenever any browser route is reachable (probing OS browser install paths beyond PATH, headless
+   CDP/browser scripts, or host browser tools) and privately wire existing authorized platform credential bindings or
+   env/CLI credentials (never printing secret values). Reuse the existing harness, frameworks and helpers (Repeatable
    test-suite guide, Reusable test facilities); build only the smallest missing facility; never assume a named skill
    or MCP is available. Record each
    facility's locator, interface, readiness or gap, owner and revalidation condition in KNOWLEDGE/environment.md
@@ -1985,7 +2023,11 @@ preparatory commit); a mismatch there is a send-back.
    open item in `assumptions`: `assumption` = case ID and the requirement left unverified; `settle` = who does what
    and reports what; `owner`; `reason` it cannot run here; `due_stage` = handoff, or the stage whose
    external effect it gates. Continue with every runnable case. Report blocked only when nothing else can proceed,
-   add-work when product work is missing.
+   add-work when product work is missing. Before declaring a case unachievable, exhaust OS browser install paths, host
+   browser tools, existing platform credential bindings, env var names (without values), and authorized CLI setup;
+   record every attempted route in `reason`, include guided navigation in `settle` (what is needed, exact
+   console/settings path or command with scopes to obtain or create it, and how to supply it safely), and use
+   `awaiting` with those guided steps when a primary requested live check cannot proceed after independent work finishes.
 8. The integrated test plan goes in `summary` under the catalog and in KNOWLEDGE/environment.md ## Harnesses and suites
    (no new ## heading; OUTER test-planning handshake): candidate and boundaries, selected cases and oracles, commands,
    lifecycle and sharing decisions, cost, prerequisites, execution owners; which checks run now at system-test and which need the
@@ -2023,7 +2065,11 @@ preparatory commit); a mismatch there is a send-back.
    (handoff, or the stage whose external effect it gates) as `due_stage`. Submit done once every other due check and
    ShipLoop's rerun pass; handoff reports it unverified, never as a pass. Report blocked with `awaiting` only when a
    later stage takes an external, hard-to-reverse effect the case gates, or nothing else can proceed. An enabled
-   delivery contract keeps its own obligation phases.
+   delivery contract keeps its own obligation phases. Never leave a live browser or credential case open until OS
+   browser install paths, host browser tools, existing platform credential bindings, env var names (never values), and
+   authorized CLI provisioning have been exhausted; every remaining person ask or `awaiting` pause must include
+   guided navigation (what is needed, exact console/settings path or command to obtain or create it, safe handoff,
+   and what reply resumes).
 8. `summary` classifies every selected case passed, failed, blocked, not-run or justified N/A. Every case ends
    validated, validated another way (what changed and why) or unachievable (items 6-7); a case written but not run
    has no end state. Reconcile each affected requirement clause with its case, required surface and due phase,
@@ -2055,7 +2101,10 @@ preparatory commit); a mismatch there is a send-back.
 3. Give every request outcome one end state in `summary`: observed by an executed check; observed another way (the
    first method could not, the new check ran and passed); explicitly user-corrected with an attributable `settled`
    record on a revisit; or unachievable here or not yet due, listed in
-   `unverified` while the run continues. Try another way to observe it before listing. Each `unverified` entry:
+   `unverified` while the run continues. Try another way to observe it before listing (never list a UI or
+   live-integration outcome `unverified` until OS browser install paths, host browser tools, existing platform
+   credential bindings, env var names without values, and authorized CLI setup have been checked, and include guided
+   navigation in every remaining person-owned `settle`). Each `unverified` entry:
    `outcome`, the `requirement` (R-<n>) it maps to, named `reason`, `lower_layer_check` (the passed unit or component
    test of its logic, from the Primary requirements lines; a requirement not in `primary` may give why none exists),
    the `settle` its owner does and reports, the `owner`, the `due_stage` that reports it (handoff, or the stage whose
@@ -2221,8 +2270,11 @@ preparatory commit); a mismatch there is a send-back.
    cleanup as an open item in `assumptions` with owner and due stage). A source or local test pass does not discharge a
    deployed interaction you did not observe.
 3. Browser surface, per required clause record: the consumer entry reached after authentication, the account or
-   target, the visible feature, the action and its outcome. Keep non-secret routing state. Require app chrome or
-   branding only when the spec asks; an embedded feature can satisfy its accepted boundary.
+   target, the visible feature, the action and its outcome. Keep non-secret routing state. Prefer real browser-based
+   verification via any reachable OS browser binary/script or host browser tool (with private authenticated session
+   handoff) and real live integration calls using discovered or privately wired credentials over leaving checks
+   manual. Require app chrome or branding only when the spec asks; an embedded feature can satisfy its accepted
+   boundary.
 4. Classify every selected case in `summary` passed, failed, blocked, not-run or justified N/A (Deployment and
    handoff guidance); reconcile each affected requirement clause with its case, required surface and due phase,
    checked surface, candidate, status and evidence. A pass on another surface only supports (for example dev when prod
@@ -2236,7 +2288,12 @@ preparatory commit); a mismatch there is a send-back.
    when the release cannot be accepted without it, report `blocked`, `awaiting` kind `present`, asked once: step 1
    reaches the consumer entry (menu entry or URL path) and says what to answer if it is missing or hidden; `report`
    is a fill-in list, one yes/no line per case with what to look for (`2. after <action>, <what shows>: yes/no`).
-   The run's exclusions bind the run, not the person: ask what they changed. On the reply, recheck only the cases it
+   When a primary requested live check still lacks an API key, sign-in, or human prerequisite after rummaging existing
+   credential bindings/env var names and authorized CLI provisioning, include exact guided steps in `awaiting` (or
+   in the open item's `settle` if independent work continues): what is needed and which test it unblocks, exact
+   console/settings path or command (with required scopes) to obtain or create it, how to supply it safely without
+   exposing secrets, and what reply resumes verification. The run's exclusions bind the run, not the person: ask what
+   they changed. On the reply, recheck only the cases it
    answers, against the same release; an unanswered case is not-run, an open item for handoff quoting the reply, and
    the stage continues. Block again only when it answers none, or a required delivery-contract behavior obligation
    still has no passed observation (ask then only its lines).
@@ -2306,7 +2363,7 @@ preparatory commit); a mismatch there is a send-back.
    open-next items, the unverified outcomes and the open assumptions: its `class`, a `statement`, the `source` record it
    comes from, the request sentence S<n> a `gap` maps to ("" for any other class) and what `needs` to close it. Classes:
    `gap` (a request outcome left unmet, or an assumption found refuted, that needs no person's answer), `decision` (a
-   choice about the spec or scope only a person can make), `person` (a person must do or confirm something),
+   choice about the spec or scope only a person can make), `person` (a person must supply a key, grant, or confirmation; put what is needed, exact console/settings navigation or command to obtain or create it, and safe handoff steps in `needs`),
    `capability` (closable only where a capability this run lacked exists), `extension` (optional scope beyond the
    request), `debt` (a small hygiene item in scope), `note` (knowledge for a later change; nothing is open). `[]` when
    nothing remains. A `gap` or a `decision` makes ShipLoop write a request for a follow-on run and print the command

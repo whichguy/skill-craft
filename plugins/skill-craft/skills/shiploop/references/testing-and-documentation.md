@@ -502,6 +502,22 @@ the post-auth UI observation in the existing access/test notes. The
 and [runtime secret-reference guide](https://developer.1password.com/docs/cli/secrets-scripts)
 describe supported options; their presence here does not establish local availability.
 
+Before declaring browser testing unavailable or marking a UI or live-integration
+check unverified, proactively probe standard OS browser application install
+paths (not only shell `PATH`) paired with lightweight headless CDP/browser scripts
+or runner integrations, and check host-exposed browser tools; static HTML, template,
+or source-text scans supplement regression suites and never substitute for rendered
+UI execution. Before declaring an external credential or prerequisite absent,
+proactively rummage safe non-secret metadata (existing platform credential
+bindings, active role/permission grants, relevant environment variable names
+without reading or printing values, and authenticated CLIs) and wire existing
+bindings or provision scoped dev/test credentials privately inside runtime when
+authorized. When a primary requested live check still lacks a credential or human
+action after rummaging and authorized setup, pause or guide the requester with
+exact navigation: what is needed and which requirement/test it unblocks, where to go
+to obtain or create it (exact console/settings path or CLI command and required
+scopes), how to supply it safely, and what to reply to resume verification.
+
 The tool names below are examples, not a requirement to try or install every
 candidate. Use the host-supported browser connection and control route; a tool
 name does not authorize a different transport or access to a personal profile.

@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-11-28
 
+### skill-craft 4.20.11
+
+- Skills: shiploop 2.21.8
+
+### shiploop 2.21.8
+
+- Strengthen ShipLoop inner-loop and outer-loop prompts and platform/testing references to probe OS browser binaries and run real browser-based UI tests whenever possible, proactively rummage non-secret credential bindings/env names/CLI auth and provision scoped dev/test keys privately when authorized, and include guided console/command navigation whenever user action is genuinely needed.
+
 ### skill-craft 4.20.10
 
 - Release output regenerated; no skill changed.
