@@ -41,11 +41,7 @@ HEADER = "ShipLoop navigator | "
 # output (measured 2026-09-25; Codex and Antigravity allow more), so matching WINDOW / PRINT_LIMIT at 30,000
 # guarantees the whole printed progress block reaches the hook.
 WINDOW = 30_000
-ENTRY_POINTS = {"shiploop": None, "shiploop-complete": "complete", "shiploop-next": "next"}
-WRAPPER_LINES = {
-    "complete": "shiploop complete — close the increment and print the next stdout\n",
-    "next": "shiploop next — reprint stdout\n",
-}
+ENTRY_POINTS = {"shiploop": None}
 PACKET_VERBS = {
     "init", "next", "context", "complete", "improve-bind", "improve-start", "improve-pass",
     "improve-reconcile", "pause", "resume", "halt", "delegation", "lint-mode",
@@ -169,12 +165,7 @@ def progress(payload: Any) -> tuple[str, str] | None:
     found = _verb(command)
     if found is None:
         return None
-    verb, wrapper = found
-    if wrapper is not None:
-        line = WRAPPER_LINES[wrapper]
-        if not stdout.startswith(line):
-            return None
-        stdout = stdout[len(line):]
+    verb, _wrapper = found
     if verb != "status":
         body = stdout
         for prefix in PREFIXES:

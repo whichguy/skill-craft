@@ -2766,38 +2766,6 @@ class CliBoundaryRegressionTests(unittest.TestCase):
                               else "no authoritative state.md", refused.stderr)
                 self.assertEqual(self._listing(run), before)
 
-    def test_next_and_complete_wrappers_drive_a_run(self) -> None:
-        run = self.base / "run"
-        self.init(run)
-        state_path = run / "state.md"
-        before = state_path.read_bytes()
-        action = navigator.current_action(store.read_record(state_path))["id"]
-
-        def wrapper(name: str, *argv: str) -> subprocess.CompletedProcess:
-            return subprocess.run([sys.executable, "-B", str(SCRIPTS / name), *argv], cwd=self.base,
-                                  env=self.env, capture_output=True, text=True, timeout=30)
-
-        for name, verbs in (("shiploop-next", ("complete", "init", "next")),
-                            ("shiploop-complete", ("next", "init", "complete"))):
-            for verb in verbs:
-                with self.subTest(wrapper=name, verb=verb):
-                    refused = wrapper(name, verb, "--run-dir", str(run))
-                    self.assertEqual(refused.returncode, 2, refused.stdout + refused.stderr)
-                    self.assertIn(f"refuses {verb}", refused.stderr)
-                    self.assertEqual(state_path.read_bytes(), before)
-        shown = wrapper("shiploop-next", "--run-dir", str(run))
-        self.assertEqual(shown.returncode, 0, shown.stdout + shown.stderr)
-        self.assertIn("ShipLoop navigator | intake |", shown.stdout)
-        self.assertIn(action, shown.stdout)
-        self.assertEqual(state_path.read_bytes(), before)
-        result_path = run / "inbox" / (action + ".md")
-        store.write_record(result_path, result(summary="Synthetic wrapper intake: S1."))
-        completed = wrapper("shiploop-complete", "--run-dir", str(run), "--action", action,
-                            "--result", str(result_path))
-        self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
-        self.assertIn("ShipLoop navigator | discovery |", completed.stdout)
-        self.assertEqual(navigator.current_stage(store.read_record(state_path)), "discovery")
-
 
 class PlanningReviewOptionTest(unittest.TestCase):
     """The run option `planning_review`: recorded, validated, refused when missing or changed, threaded to the packet.

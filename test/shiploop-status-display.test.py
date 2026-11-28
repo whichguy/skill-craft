@@ -479,7 +479,6 @@ class StatusHookTests(unittest.TestCase):
                               capture_output=True, timeout=30)
 
     def test_real_calls_emit_the_scripts_own_progress(self) -> None:
-        wrapper = str(SCRIPTS / "shiploop-complete")
         self.assertIn(self.line, self.line_packet)
         self.assertNotIn(BEGIN, self.packet + self.line_packet)
         cases = {
@@ -490,8 +489,6 @@ class StatusHookTests(unittest.TestCase):
                                self.packet),
             "workspace": (f"python3 {self.cli} workspace start --repo=/r --workspace-root=/w --prompt='x'",
                           self.packet),
-            "wrapper": (f"{wrapper} --run-dir={self.run_dir} --action=a --result=r",
-                        "shiploop complete — close the increment and print the next stdout\n" + self.packet),
             # Simulate a host that persists part of an oversized command output.
             # Block-free filler after the one real packet keeps the status hook's
             # window unambiguous while exercising its truncated-output path.
