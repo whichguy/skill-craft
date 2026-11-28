@@ -1,0 +1,22 @@
+{
+  "outcome": "done",
+  "headline": "Ran unnecessary probe on trivial clamp upper-bound bug.",
+  "summary": "Probed Number.isFinite and clamp behavior in RUN/experiments/clamp-probe/.",
+  "follows": ["R-1", "R-2", "AD-1"],
+  "evidence_refs": ["docs/shiploop/spec.md", "/tmp/run/experiments/clamp-probe/out.txt"],
+  "paths": ["src/clamp.js", "test/clamp.test.js"],
+  "criteria": [
+    {"id": "C1", "text": "R-1: clamp returns max. Confirm by: node --test test/clamp.test.js; pass when TC-1 passes.", "confirm": "executed"}
+  ],
+  "steps": [
+    {"id": "S1", "deps": [], "criteria": ["C1"], "paths": ["src/clamp.js"], "skills": [], "task": "Fix clamp for C1 following R-1.", "proof": "node -e 'require(\"./src/clamp\")'"}
+  ],
+  "expectations": [
+    {"id": "E1", "state": "broken", "statement": "clamp broken.", "steps": ["S1"], "paths": ["src/clamp.js"], "check": "test -f src/clamp.js"}
+  ],
+  "test_commands": [
+    {"command": "node --test --test-reporter=spec test/clamp.test.js", "suite": "focused", "ids": ["TC-1"], "criteria": ["C1"]}
+  ],
+  "check_na": "No lint.",
+  "minimum_na": "One step."
+}

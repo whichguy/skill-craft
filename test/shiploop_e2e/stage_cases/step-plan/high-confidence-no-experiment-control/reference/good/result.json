@@ -1,0 +1,31 @@
+{
+  "outcome": "done",
+  "headline": "Planned 1-step fix for clamp upper bound with unit regression tests.",
+  "summary": "Clear single-file fix in src/clamp.js; zero probes needed. Retaining node --test unit layer; S1 fixes clamp upper bound to return exact max and adds boundary/RangeError tests in test stage.",
+  "follows": ["R-1", "R-2", "AD-1"],
+  "evidence_refs": ["docs/shiploop/spec.md", "docs/shiploop/architecture.md"],
+  "paths": ["src/clamp.js", "test/clamp.test.js"],
+  "criteria": [
+    {"id": "C1", "text": "R-1: clamp returns exact max when value > max and throws RangeError for invalid bounds or non-finite numbers. Confirm by: node --test --test-reporter=spec test/clamp.test.js; pass when TC-1 passes.", "confirm": "executed"}
+  ],
+  "steps": [
+    {
+      "id": "S1",
+      "deps": [],
+      "criteria": ["C1"],
+      "paths": ["src/clamp.js"],
+      "skills": [],
+      "task": "Fix clamp upper bound in src/clamp.js for C1 following R-1 and AD-1.",
+      "proof": "node -e 'const a=require(\"node:assert/strict\");const {clamp}=require(\"./src/clamp\");a.equal(clamp(15,0,10),10);a.equal(clamp(-2,0,10),0);a.throws(()=>clamp(1,5,2),RangeError)'"
+    }
+  ],
+  "expectations": [
+    {"id": "E1", "state": "broken", "statement": "clamp returns max - 1 above max.", "steps": ["S1"], "paths": ["src/clamp.js"], "check": "node -e 'const {clamp}=require(\"./src/clamp\");if(clamp(15,0,10)!==9)process.exit(1)'"},
+    {"id": "E2", "state": "absent", "statement": "test/clamp.test.js is free.", "steps": ["S1"], "paths": ["test/clamp.test.js"], "check": "test ! -e test/clamp.test.js"}
+  ],
+  "test_commands": [
+    {"command": "node --test --test-reporter=spec test/clamp.test.js", "suite": "focused", "ids": ["TC-1"], "criteria": ["C1"]},
+    {"command": "node --test", "suite": "regression", "criteria": ["C1"], "minimum": true}
+  ],
+  "check_na": "No linter configured."
+}

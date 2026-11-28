@@ -732,6 +732,227 @@ class PlanningLoopStatusAndObservabilityTests(PlanningLoopCliBase):
         self.assertIs(obs["experiments"][0]["plan_changed"], True)
         self.assertEqual(obs["experiment_questions"][0]["status"], "probing")
 
+    def test_step_plan_progressive_discovery_loop_fast_path_probe_and_packet_surfacing(self) -> None:
+        """step-plan supports zero-experiment pass-1 completion and multi-pass RUN/experiments/ probing, surfaces
+        `follows`, due `A<n>` alert in packet_head, context-index slice/follows, and step-plan experiment origin."""
+        import shiploop_planning_status as planning_status
+
+        repo = self.init_repo()
+        (repo / "src").mkdir(exist_ok=True)
+        (repo / "src" / "clamp.py").write_text("def clamp(v, lo, hi):\n    return max(lo, min(hi, v))\n", encoding="utf-8")
+        _git(repo, self.env, "add", "src/clamp.py")
+        _git(repo, self.env, "-c", "user.email=t@example.invalid", "-c", "user.name=t", "commit", "-qm", "add clamp")
+
+        run_dir = self.init_run(repo, planning_review="none")
+        self.advance_to_plan(repo, run_dir)
+        state = self.saved(run_dir)
+        plan_action = state["action"]["id"]
+        bound = loops.runtime(state)
+        subprocess.run(
+            [sys.executable, bound["runtime_cli"], "start",
+             "--receipt", str(loops.receipt_path(run_dir, plan_action)),
+             "--directory", str(run_dir / "loops")],
+            input=(run_dir / loops.contract_path(plan_action)).read_text(encoding="utf-8"),
+            text=True, capture_output=True, check=True,
+        )
+        # Complete plan with open A1 due at W1 and rolling-wave W2 deferred.
+        receipt = loop_support.finish_loop(run_dir, note="done")
+        self.complete_stage(run_dir, {
+            "outcome": "done",
+            "summary": "Planned W1 spine and W2 enrich.",
+            "evidence_refs": [str(receipt)],
+            "work_items": [
+                {"id": "W1", "title": "Clamp spine", "slice": "spine", "follows": ["R-1", "AD-1"], "context": "Fix clamp."},
+                {"id": "W2", "title": "Export enrich", "slice": "enrich", "follows": ["R-2"], "context": "Export rows."},
+            ],
+            "concerns": {"W1": fx.no_concerns_map(["W1"])["W1"], "W2": "deferred"},
+            "assumptions": [{
+                "id": "A1",
+                "assumption": "src/clamp.py accepts floats cleanly",
+                "disposition": "open",
+                "due_item": "W1",
+                "settle": "Run a python probe checking float bounds in RUN/experiments/",
+                "reason": "Will test on prepared repo at step-plan.",
+            }],
+        })
+        self.complete_stage(run_dir, {"outcome": "done", "summary": "Prepared.", "evidence_refs": [str(repo / "docs" / "shiploop" / "environment.md")]})
+
+        state = self.saved(run_dir)
+        self.assertEqual(nav.current_stage(state), "step-plan")
+        sp_action = nav.current_action(state)["id"]
+
+        # Packet head preserves Work item follows and P1 Open plan assumptions due alert even under a tight
+        # budget where QUOTED blocks are dropped; context-index shows Slice & Follows.
+        pkt_path = run_dir / "packets" / f"{sp_action}.md"
+        self.cli("next", "--run-dir", run_dir)
+        head_only = nav.packet_head(None, run_dir, self.saved(run_dir), pkt_path)
+        self.assertIn("Work item follows: R-1, AD-1", head_only)
+        self.assertIn("Open plan assumptions due at W1: A1", head_only)
+        self.assertNotIn("QUOTED_ASSUMPTION_TAIL", head_only)  # sanity check
+        # Force a tight budget below whole packet size so QUOTED is dropped while P1 test-evidence stays in head.
+        tight_head = nav.packet_head(
+            None, run_dir, self.saved(run_dir), pkt_path,
+            measure=lambda s: int(len(s) * 1.45) if len(s) > 22_000 else len(s),
+        )
+        self.assertIn("Work item follows: R-1, AD-1", tight_head)
+        self.assertIn("Open plan assumptions due at W1: A1", tight_head)
+        self.assertNotIn("A1 (consumer: step-plan W1; settle:", tight_head)
+        idx_text = (run_dir / "context-index.md").read_text(encoding="utf-8")
+        self.assertIn("- Slice: spine", idx_text)
+        self.assertIn("- Follows: R-1, AD-1", idx_text)
+
+        # Pass 1: run an isolated step-plan probe under RUN/experiments/clamp-probe/ with explicit Assumption header
+        # after mentioning another ID in prose; planning_status must prioritize header + partition origin cleanly.
+        exp_dir = run_dir / "experiments" / "clamp-probe"
+        exp_dir.mkdir(parents=True, exist_ok=True)
+        out_file = exp_dir / "out.txt"
+        out_file.write_text("clamp(1.5, 0.0, 1.0) == 1.0\n", encoding="utf-8")
+        (exp_dir / "decision.md").write_text(
+            "Stage: step-plan\nAssumption: A1\nPlan changed: yes\nFollow-on note (not Q9): A1 confirmed for floats.\n",
+            encoding="utf-8",
+        )
+        obs = planning_status.plan_observability(run_dir, self.saved(run_dir))
+        self.assertEqual(obs["experiments"][0]["origin"], "step-plan")
+        self.assertEqual(obs["experiments"][0]["question"], "A1")
+        status_text = "\n".join(planning_status.status_lines(obs))
+        self.assertIn("1 inner probe", status_text)
+        self.assertNotIn("1 experiment probed", status_text)
+
+        sp_contract = run_dir / loops.contract_path(sp_action)
+        sp_receipt = loops.receipt_path(run_dir, sp_action)
+        p1 = json.loads(subprocess.run(
+            [sys.executable, bound["runtime_cli"], "start", "--receipt", str(sp_receipt), "--directory", str(sp_receipt.parent)],
+            input=sp_contract.read_text(encoding="utf-8"), text=True, capture_output=True, check=True,
+        ).stdout)
+        p2 = json.loads(subprocess.run(
+            list(p1["done_argv"]),
+            input=json.dumps({
+                "classification": "non-trivial", "exit_assessment": "unsatisfied",
+                "continuation_assessment": "allowed",
+                "evidence": f"Ran clamp probe saved at {out_file}.",
+                "handoff": "Draft step-plan with A1 settled and run shiploop check.",
+            }),
+            text=True, capture_output=True, check=True,
+        ).stdout)
+        self.assertEqual(p2["status"], "active")
+        self.assertEqual(p2["progress"]["action_number"], 2)
+
+        arch_file = repo / "docs" / "shiploop" / "architecture.md"
+        arch_file.write_text(
+            arch_file.read_text(encoding="utf-8") + "\n### AD-2\nClamp accepts finite floats cleanly.\n",
+            encoding="utf-8",
+        )
+        sp_result = {
+            "outcome": "done",
+            "summary": "Planned S1 after isolated probe confirmed float clamp behavior.",
+            "evidence_refs": [str(sp_receipt), str(out_file), str(arch_file)],
+            "follows": ["R-1", "AD-1", "AD-2"],
+            "paths": ["src/clamp.py"],
+            "criteria": [
+                {
+                    "id": "C1",
+                    "text": "clamp handles float bounds for R-1. Confirm by: running python3 -m unittest; pass when TC-1 exits 0.",
+                    "confirm": "executed",
+                    "from": "A1",
+                },
+            ],
+            "steps": [{
+                "id": "S1",
+                "task": "Verify float bounds for C1 following R-1, AD-1 and AD-2.",
+                "deps": [],
+                "criteria": ["C1"],
+                "paths": ["src/clamp.py"],
+                "proof": "python3 -c 'import sys; sys.path.insert(0, \"src\"); from clamp import clamp; assert clamp(1.5, 0.0, 1.0) == 1.0'",
+                "skills": [],
+            }],
+            "expectations": [{
+                "id": "E1",
+                "state": "works",
+                "statement": "src/clamp.py exists and loads.",
+                "steps": ["S1"],
+                "paths": ["src/clamp.py"],
+                "check": "test -f src/clamp.py",
+            }],
+            "test_commands": [
+                {"command": "python3 -m unittest -v", "suite": "focused", "ids": ["TC-1"], "criteria": ["C1"]},
+            ],
+            "check_na": "No configured linter in fixture.",
+            "minimum_na": "Single step covers full regression scope.",
+        }
+        _, sp_path = self.write_result(run_dir, sp_result)
+        checked = self.cli("check", "--run-dir", run_dir, "--action", sp_action, "--result", sp_path)
+        self.assertIn("the check says yes for step-plan", checked.stdout)
+        term = json.loads(subprocess.run(
+            list(p2["done_argv"]),
+            input=json.dumps({
+                "classification": "non-trivial", "exit_assessment": "satisfied",
+                "continuation_assessment": "allowed",
+                "evidence": f"shiploop check passed after probe {out_file}.",
+                "handoff": "Ready for step-plan complete.",
+            }),
+            text=True, capture_output=True, check=True,
+        ).stdout)
+        self.assertEqual(term["status"], "complete")
+        self.cli("complete", "--run-dir", run_dir, "--action", sp_action, "--result", sp_path)
+        self.assertEqual(nav.current_stage(self.saved(run_dir)), "test-spec")
+
+        # Downstream inner stage and context-index reflect the AD-2 follows updated at step-plan.
+        ts_pkt = self.cli("next", "--run-dir", run_dir).stdout
+        self.assertIn("Work item follows: R-1, AD-1, AD-2", ts_pkt)
+        self.assertIn("- Follows: R-1, AD-1, AD-2", (run_dir / "context-index.md").read_text(encoding="utf-8"))
+
+        # Zero-experiment 1-pass fast path at step-plan also satisfies the loop gate cleanly.
+        fast_repo = self.init_repo(name="repo-fast")
+        (fast_repo / "src").mkdir(exist_ok=True)
+        (fast_repo / "src" / "clamp.py").write_text("def clamp(v, lo, hi):\n    return max(lo, min(hi, v))\n", encoding="utf-8")
+        _git(fast_repo, self.env, "add", "src/clamp.py")
+        _git(fast_repo, self.env, "-c", "user.email=t@example.invalid", "-c", "user.name=t", "commit", "-qm", "add clamp")
+        fast_run_dir = self.init_run(fast_repo, name="run-fast", planning_review="none")
+        self.advance_to_plan(fast_repo, fast_run_dir)
+        fstate = self.saved(fast_run_dir)
+        fp_act = fstate["action"]["id"]
+        subprocess.run(
+            [sys.executable, bound["runtime_cli"], "start",
+             "--receipt", str(loops.receipt_path(fast_run_dir, fp_act)),
+             "--directory", str(fast_run_dir / "loops")],
+            input=(fast_run_dir / loops.contract_path(fp_act)).read_text(encoding="utf-8"),
+            text=True, capture_output=True, check=True,
+        )
+        frec = loop_support.finish_loop(fast_run_dir, note="no plan experiments")
+        self.complete_stage(fast_run_dir, {
+            "outcome": "done", "summary": "Single cohesive high-confidence item.",
+            "evidence_refs": [str(frec)],
+            "work_items": [{"id": "W1", "title": "Clamp fix", "slice": "spine", "follows": ["R-1", "R-2", "AD-1"], "context": "Simple."}],
+            "concerns": fx.no_concerns_map(["W1"]), "assumptions": [],
+        })
+        self.complete_stage(fast_run_dir, {"outcome": "done", "summary": "Prepared.", "evidence_refs": [str(fast_repo / "docs" / "shiploop" / "environment.md")]})
+        fsp_act = nav.current_action(self.saved(fast_run_dir))["id"]
+        self.cli("next", "--run-dir", fast_run_dir)
+        f_p1 = json.loads(subprocess.run(
+            [sys.executable, bound["runtime_cli"], "start",
+             "--receipt", str(loops.receipt_path(fast_run_dir, fsp_act)),
+             "--directory", str(fast_run_dir / "loops")],
+            input=(fast_run_dir / loops.contract_path(fsp_act)).read_text(encoding="utf-8"),
+            text=True, capture_output=True, check=True,
+        ).stdout)
+        f_res = dict(sp_result, follows=["R-1", "R-2", "AD-1"], evidence_refs=[str(loops.receipt_path(fast_run_dir, fsp_act))],
+                     criteria=[{"id": "C1", "text": "clamp returns bounds for R-1. Confirm by: python3 -m unittest; pass when TC-1 exits 0.", "confirm": "executed"}])
+        _, fsp_path = self.write_result(fast_run_dir, f_res)
+        self.assertIn("the check says yes for step-plan", self.cli("check", "--run-dir", fast_run_dir, "--action", fsp_act, "--result", fsp_path).stdout)
+        fterm = json.loads(subprocess.run(
+            list(f_p1["done_argv"]),
+            input=json.dumps({
+                "classification": "trivial", "exit_assessment": "satisfied",
+                "continuation_assessment": "allowed",
+                "evidence": "High-confidence item planned directly with zero experiments.",
+                "handoff": "Ready on iteration 1.",
+            }),
+            text=True, capture_output=True, check=True,
+        ).stdout)
+        self.assertEqual((fterm["status"], fterm["progress"]["action_number"]), ("complete", 1))
+        self.cli("complete", "--run-dir", fast_run_dir, "--action", fsp_act, "--result", fsp_path)
+        self.assertEqual(nav.current_stage(self.saved(fast_run_dir)), "test-spec")
+
 
 if __name__ == "__main__":
     unittest.main()

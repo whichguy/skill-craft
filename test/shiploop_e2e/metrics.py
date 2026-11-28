@@ -4260,6 +4260,12 @@ def planning_observability(run_dir: Path | None, state: dict | None = None) -> d
             if entry.is_symlink():
                 continue
             if entry.is_dir() and not entry.name.startswith("."):
+                dec = entry / "decision.md"
+                if dec.is_file() and not dec.is_symlink():
+                    dec_head = dec.read_text(encoding="utf-8", errors="replace")[:4096]
+                    org = re.search(r"(?im)^(?:#+\s*|[-*]\s*|\*\*)?(?:stage|origin)(?:\*\*)?\s*:\s*([a-z][a-z0-9_-]*)\b", dec_head)
+                    if org and org.group(1).lower() not in ("plan",):
+                        continue
                 experiment_dirs += 1
             elif entry.is_file() and re.fullmatch(r"plan-iter-\d+\.md", entry.name):
                 snapshot_count += 1

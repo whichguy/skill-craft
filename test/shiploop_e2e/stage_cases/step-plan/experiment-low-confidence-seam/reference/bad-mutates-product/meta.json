@@ -1,0 +1,4 @@
+{
+  "fails": ["C1"],
+  "why": "Mutates product file tools/batch-normalize.js during step-plan."
+}

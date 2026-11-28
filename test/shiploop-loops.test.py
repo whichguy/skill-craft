@@ -335,6 +335,24 @@ class ContractTests(Synthetic):
             loops.contract(self.root, self.state_for("test"), "A-other")
         self.assertEqual(loops.contract_writes(self.root, {"stage": "spec"}), {})
 
+    def test_step_plan_contract_allows_isolated_experiments_and_corrects_environment(self):
+        """step-plan's Until Loop contract allows RUN/experiments/ and RUN/scratch/ while protecting product files,
+        and its environment text does not falsely refer to an already accepted step plan."""
+        state = self.state_for("step-plan")
+        state["stage"] = "inner-loop"
+        state["inner_loops"] = {"W1": {"stage": "step-plan", "action": {"id": "A-sp"}}}
+        state["history"] = []
+        state["accepted"] = {}
+        value = loops.contract(self.root, state, "A-sp")
+        scope = value["context"]["scope"]
+        env = value["context"]["environment"]
+        self.assertIn(str(self.root / "experiments"), scope)
+        self.assertIn(str(self.root / "scratch"), scope)
+        self.assertIn("Change no product file", scope)
+        self.assertIn(str(self.root / "experiments"), value["work"])
+        self.assertNotIn("accepted step plan", env)
+        self.assertIn(str(self.root / "experiments"), env)
+
 
 class InvokeLinesTests(Synthetic):
     """The block says what to run, with what argument, and what the result is (owner, 2026-10-16; one start route on

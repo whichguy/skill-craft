@@ -1,0 +1,4 @@
+{
+  "fails": ["P1"],
+  "why": "Does not settle due A1 via from and misses the 10-record cap, --keep-empty-tags, and .rows wrapper."
+}

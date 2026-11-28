@@ -1347,7 +1347,7 @@ class SummaryPlaceholderTests(unittest.TestCase):
             "or is absent.",
             "Put relevant protections and observable checks in the criteria; list checks due later as open items "
             "in the summary.",
-            "Record in the item's `context` or the summary (each step's task and criteria stay its only directive), "
+            "Record in `summary` (each step's task and criteria stay its only directive), "
             "for the topics this item touches only:",
         )
         for instruction in instructions:

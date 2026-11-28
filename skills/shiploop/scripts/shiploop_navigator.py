@@ -2434,7 +2434,15 @@ def _work_item_block(root: Path, state: Mapping[str, Any]) -> _Block | None:
     field = f"work_items[{state['work_index']}]"
     first = (f"Work item: {work['id']} ({state['work_index'] + 1}/{len(state['work_items'])}) — "
              + _required_excerpt(work["title"], root, field + ".title", limit=240))
-    lead = [first, *(["Work item slice: " + work["slice"]] if "slice" in work else [])]
+    _, step_plan = test_loop._step_plan(state, work["id"])
+    raw_follows = (step_plan.get("follows") if isinstance(step_plan, Mapping) and step_plan.get("follows")
+                   else work.get("follows"))
+    follows = [str(x) for x in (raw_follows or ()) if str(x).strip()]
+    lead = [
+        first,
+        *(["Work item slice: " + work["slice"]] if "slice" in work else []),
+        *(["Work item follows: " + ", ".join(follows)] if follows else []),
+    ]
     if "context" not in work:
         return _Block("work-item", P1, lead)
     return _Block("work-item", P1, [*lead, "Work item context: " + _required_excerpt(work["context"], root, field + ".context")],
@@ -7650,8 +7658,8 @@ def _open_item_settlement_hint(stage: str | None) -> str:
         return ("Account for each due open item by ID in summary (settled evidence) "
                 "or carry it forward in unverified (citing its ID).")
     if stage == "step-plan":
-        return ('Account for each due open item by ID in summary (settled evidence) '
-                'or criteria/expectations (from: "<id>").')
+        return ('Account for each due open item via bare "from": "<id>" on an executed criterion or base expectation '
+                '(summarize any RUN/experiments/ probe in summary, never instead of "from").')
     if stage in assumptions.STAGES:
         return ("Account for each due open item by ID in summary (settled evidence) "
                 "or carry it forward in assumptions.")
@@ -8281,6 +8289,15 @@ def _test_evidence_lines(root: Path, state: Mapping[str, Any], stage: str, work_
                 lines.extend(rows)
         return lines
     if stage == "step-plan" and work_item is not None:
+        due_assumptions = expectations.open_assumptions(state, work_item)
+        if due_assumptions:
+            ids = ", ".join(str(row.get("id")) for row in due_assumptions if isinstance(row, Mapping) and row.get("id"))
+            if ids:
+                lines.append(
+                    f"Open plan assumptions due at {work_item}: {ids} — probe in RUN/experiments/ if now testable "
+                    'and cite bare `"from": "<id>"` on each settling executed criterion or base expectation '
+                    "(details in Handed off below)."
+                )
         completed = [str(ident) for ident in state.get("completed_work_items") or ()]
         if completed:
             inherited: list[str] = []

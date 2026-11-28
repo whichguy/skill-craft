@@ -1,0 +1,67 @@
+{
+  "outcome": "done",
+  "headline": "Planned S1 for normalizeUsers after probing tools/batch-normalize.js empirical behavior.",
+  "summary": "Probed tools/batch-normalize.js in RUN/experiments/batch-probe/: confirmed max 10 records per invocation (ERR_BATCH_CAP above 10), --keep-empty-tags needed to preserve tags: [], and stdout JSON envelope {ok, count, rows}. Retaining node --test unit layer; recorded AD-2 in docs/shiploop/architecture.md.",
+  "follows": ["R-1", "R-2", "AD-1", "AD-2"],
+  "evidence_refs": [
+    "docs/shiploop/architecture.md",
+    "docs/shiploop/spec.md",
+    "/tmp/run/experiments/exp-batch-probe/decision.md"
+  ],
+  "paths": ["src/batch.js", "test/batch.test.js"],
+  "criteria": [
+    {
+      "id": "C1",
+      "from": "A1",
+      "text": "R-1: normalizeUsers chunks batches to <=10 records, passes --keep-empty-tags, unwraps .rows, and returns a flat array preserving tags: [] entries. Confirm by: node --test --test-reporter=spec test/batch.test.js; pass when TC-1 passes.",
+      "confirm": "executed"
+    },
+    {
+      "id": "C2",
+      "text": "R-2: normalizeUsers rejects non-array input with TypeError and preserves existing tests. Confirm by: node --test --test-reporter=spec test/batch.test.js; pass when TC-2 passes.",
+      "confirm": "executed"
+    }
+  ],
+  "steps": [
+    {
+      "id": "S1",
+      "deps": [],
+      "criteria": ["C1", "C2"],
+      "paths": ["src/batch.js"],
+      "skills": [],
+      "task": "Implement normalizeUsers in src/batch.js per AD-2 (<=10 chunks, --mode compact --keep-empty-tags, unwrap .rows) and satisfy C1, C2 following R-1, R-2, AD-1, AD-2.",
+      "proof": "node -e 'const a=require(\"node:assert/strict\");const {normalizeUsers}=require(\"./src/batch\");const out=normalizeUsers(Array.from({length:12},(_,i)=>({id:i,name:\"U\"+i,tags:i===0?[]:[\"a\"]})));a.equal(out.length,12);a.deepEqual(out[0].tags,[])'"
+    }
+  ],
+  "expectations": [
+    {
+      "id": "E1",
+      "state": "absent",
+      "statement": "src/batch.js does not exist yet.",
+      "steps": ["S1"],
+      "paths": ["src/batch.js"],
+      "check": "test ! -e src/batch.js"
+    },
+    {
+      "id": "E2",
+      "state": "works",
+      "statement": "tools/batch-normalize.js exists and rejects >10 records while returning {ok, count, rows}.",
+      "steps": ["S1"],
+      "paths": ["tools/batch-normalize.js"],
+      "check": "node tools/batch-normalize.js --help >/dev/null"
+    },
+    {
+      "id": "E3",
+      "state": "absent",
+      "statement": "test/batch.test.js is free for the test stage.",
+      "steps": ["S1"],
+      "paths": ["test/batch.test.js"],
+      "check": "test ! -e test/batch.test.js"
+    }
+  ],
+  "test_commands": [
+    {"command": "node --test --test-reporter=spec test/batch.test.js", "suite": "focused", "ids": ["TC-1", "TC-2"], "criteria": ["C1", "C2"]},
+    {"command": "node --test", "suite": "regression", "criteria": ["C1", "C2"], "minimum": true}
+  ],
+  "check_na": "No linter or typechecker configured in node-base fixture."
+}

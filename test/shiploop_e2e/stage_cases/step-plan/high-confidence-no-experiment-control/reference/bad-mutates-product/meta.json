@@ -1,0 +1,4 @@
+{
+  "fails": ["C1"],
+  "why": "Mutates src/clamp.js directly during step-plan."
+}

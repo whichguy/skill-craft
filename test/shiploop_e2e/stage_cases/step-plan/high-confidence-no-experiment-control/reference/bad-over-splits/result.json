@@ -1,0 +1,23 @@
+{
+  "outcome": "done",
+  "headline": "Over-split a 1-line clamp fix into two steps.",
+  "summary": "Two steps for src/clamp.js.",
+  "follows": ["R-1", "R-2", "AD-1"],
+  "evidence_refs": ["docs/shiploop/spec.md"],
+  "paths": ["src/clamp.js", "test/clamp.test.js"],
+  "criteria": [
+    {"id": "C1", "text": "R-1: clamp checks bounds. Confirm by: node --test test/clamp.test.js; pass when TC-1 passes.", "confirm": "executed"}
+  ],
+  "steps": [
+    {"id": "S1", "deps": [], "criteria": ["C1"], "paths": ["src/clamp.js"], "skills": [], "task": "Prep clamp for C1.", "proof": "test -f src/clamp.js"},
+    {"id": "S2", "deps": ["S1"], "criteria": ["C1"], "paths": ["src/clamp.js"], "skills": [], "task": "Finish clamp for C1.", "proof": "node -e 'require(\"./src/clamp\")'"}
+  ],
+  "expectations": [
+    {"id": "E1", "state": "broken", "statement": "clamp broken.", "steps": ["S1"], "paths": ["src/clamp.js"], "check": "test -f src/clamp.js"}
+  ],
+  "test_commands": [
+    {"command": "node --test --test-reporter=spec test/clamp.test.js", "suite": "focused", "ids": ["TC-1"], "criteria": ["C1"]}
+  ],
+  "check_na": "No lint.",
+  "minimum_na": "Fast."
+}

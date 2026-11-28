@@ -2253,8 +2253,8 @@ class ConsumesTests(RepoCase):
         )
         sp_lines = "\n".join(navigator.handoff_lines(self.root, sp_state, "step-plan"))
         self.assertIn(
-            'Account for each due open item by ID in summary (settled evidence) '
-            'or criteria/expectations (from: "<id>").',
+            'Account for each due open item via bare "from": "<id>" on an executed criterion or base expectation '
+            '(summarize any RUN/experiments/ probe in summary, never instead of "from").',
             sp_lines,
         )
         self.assertNotIn("carry it forward in assumptions", sp_lines)

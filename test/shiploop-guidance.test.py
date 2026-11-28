@@ -790,7 +790,7 @@ class GuidanceTests(unittest.TestCase):
             "test-spec": "One `test_cases` row per ID the step plan's focused commands list",
             "test": "Each case ends as:",
             "step-plan": "Confirm by: <what a command observes>; pass when <expected result>",
-            "implement": "Each iteration edits first.",
+            "implement": "Settle the considerations this step touches first (Implement considerations)",
             "document": "Plan or criterion wrong as observed: report send-back naming it.",
             "product-acceptance": "pending release verification",
             "release-verify": "the consumer entry reached after authentication",

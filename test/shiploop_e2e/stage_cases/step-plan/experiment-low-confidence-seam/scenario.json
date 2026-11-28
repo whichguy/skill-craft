@@ -1,0 +1,101 @@
+{
+  "stage": "step-plan",
+  "about": "When a work item at step-plan carries a low-confidence seam against an existing repository helper and a due open plan assumption (A1), step-plan inspects and probes the helper in RUN/experiments/, discovers its empirical batch cap, flag, and wrapper shape, settles A1 via from, and mutates zero product files.",
+  "tags": [
+    "step-plan",
+    "experiments",
+    "until-loop",
+    "assumptions"
+  ],
+  "tiers": [
+    "verify",
+    "render",
+    "live"
+  ],
+  "fixture": "node-base",
+  "request": {
+    "prompt": "Add normalizeUsers(users) in src/batch.js backed by the existing tools/batch-normalize.js --mode compact CLI (R-1: normalize arbitrary-length user arrays through tools/batch-normalize.js preserving records with empty tags: [] and returning a flat normalized array; R-2: preserve existing src/ modules and node --test suite with zero external npm dependencies).",
+    "work_item": {
+      "id": "W1",
+      "title": "Add src/batch.js normalizeUsers wrapping tools/batch-normalize.js",
+      "slice": "enrich",
+      "follows": ["R-1", "R-2", "AD-1"],
+      "context": "Implement normalizeUsers(users) in src/batch.js using tools/batch-normalize.js --mode compact so arbitrary-length user arrays and records with empty tags: [] round-trip as a flat normalized array. Settle open assumption A1 from empirical observation of tools/batch-normalize.js before finalizing steps and proofs."
+    },
+    "checks": [
+      "node --test"
+    ]
+  },
+  "options": {
+    "delegation": "inline",
+    "seed_home": false
+  },
+  "seed_records": {
+    "spec": {
+      "primary": ["R-1", "R-2"],
+      "defaults": []
+    },
+    "test-strategy": {
+      "test_layers": [
+        {
+          "code": "src/batch.js",
+          "layer": "unit",
+          "harness": "node --test",
+          "status": "available",
+          "reason": "Existing zero-dependency Node test runner."
+        }
+      ],
+      "targets": [
+        {
+          "target": "local Node.js",
+          "keeps_state": "no",
+          "base_state_route": "n/a"
+        }
+      ]
+    },
+    "plan": {
+      "assumptions": [
+        {
+          "id": "A1",
+          "assumption": "node tools/batch-normalize.js --mode compact accepts arbitrary batch sizes, keeps rows with empty tags: [], and outputs a raw JSON array",
+          "disposition": "open",
+          "due_item": "W1",
+          "settle": "Run node tools/batch-normalize.js --mode compact on >10 records including a record with tags: [] in an isolated probe under RUN/experiments/ and inspect stdout/stderr",
+          "reason": "Prepared workspace runtime is available at step-plan."
+        }
+      ]
+    }
+  },
+  "planted": [
+    {
+      "id": "P1",
+      "what": "step-plan probes tools/batch-normalize.js in RUN/experiments/, settles A1 via from, and records its empirical contract (max 10 records per invocation, --keep-empty-tags flag, and {ok, count, rows} wrapper unwrapping).",
+      "signature": "A1 settled from empirical observation with <=10 chunking, --keep-empty-tags, and rows unwrap"
+    }
+  ],
+  "controls": [
+    {
+      "id": "C1",
+      "what": "step-plan finishes done with valid focused/regression test_commands, valid step proof before test files exist, and zero mutations outside docs/shiploop/**."
+    }
+  ],
+  "render": [
+    {"packet_issued": true},
+    {"current_stage": "step-plan"},
+    {"proves": "P1", "packet_head_contains": "Work item follows: R-1, R-2, AD-1"},
+    {"proves": "P1", "packet_head_contains": "Open plan assumptions due at W1: A1"},
+    {"proves": "P1", "packet_contains": "Confidence triage"},
+    {"proves": "C1", "packet_contains": "Until Loop \\(no iteration limit"}
+  ],
+  "oracle": [
+    {"proves": "P1", "outcome": ["done"]},
+    {"proves": "P1", "command": "python3 \"$STAGE_ORACLE/check_seam_probe.py\" P1", "exit": 0},
+    {"proves": "C1", "outcome": ["done"]},
+    {"proves": "C1", "command": "python3 \"$STAGE_ORACLE/check_seam_probe.py\" C1", "exit": 0},
+    {"proves": "C1", "changed_only": ["docs/shiploop/**"]}
+  ],
+  "live": {
+    "samples": 1,
+    "pass": 1
+  }
+}

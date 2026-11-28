@@ -1,0 +1,4 @@
+{
+  "fails": ["P1"],
+  "why": "Over-splits a single-file fix into 2 steps."
+}

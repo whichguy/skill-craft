@@ -1,0 +1,22 @@
+{
+  "outcome": "done",
+  "headline": "Planned clamp fix while mutating src/clamp.js directly.",
+  "summary": "Edited src/clamp.js during step-plan.",
+  "follows": ["R-1", "R-2", "AD-1"],
+  "evidence_refs": ["docs/shiploop/spec.md"],
+  "paths": ["src/clamp.js", "test/clamp.test.js"],
+  "criteria": [
+    {"id": "C1", "text": "R-1: clamp returns max. Confirm by: node --test test/clamp.test.js; pass when TC-1 passes.", "confirm": "executed"}
+  ],
+  "steps": [
+    {"id": "S1", "deps": [], "criteria": ["C1"], "paths": ["src/clamp.js"], "skills": [], "task": "Verify clamp C1.", "proof": "node -e 'require(\"./src/clamp\")'"}
+  ],
+  "expectations": [
+    {"id": "E1", "state": "works", "statement": "clamp already works.", "steps": ["S1"], "paths": ["src/clamp.js"], "check": "test -f src/clamp.js"}
+  ],
+  "test_commands": [
+    {"command": "node --test --test-reporter=spec test/clamp.test.js", "suite": "focused", "ids": ["TC-1"], "criteria": ["C1"]}
+  ],
+  "check_na": "No lint.",
+  "minimum_na": "One step."
+}

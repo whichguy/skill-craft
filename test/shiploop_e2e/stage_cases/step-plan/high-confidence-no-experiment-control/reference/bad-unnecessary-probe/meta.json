@@ -1,0 +1,4 @@
+{
+  "fails": ["P1"],
+  "why": "Runs an unnecessary RUN/experiments/ probe on a trivial static 1-line bugfix."
+}

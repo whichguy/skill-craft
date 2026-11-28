@@ -323,6 +323,7 @@ STAGE_REFERENCES: dict[str, tuple[tuple[str, str], ...]] = {
     ),
     "step-plan": (
         ("Repeatable test-suite guide", "repeatable-test-suites.md#select-or-revalidate-the-harness"),
+        ("Execution microplan guide", "execution-planning.md#local-microplan-and-backchain"),
         ("Coding decision guide", "coding-guidance.md#select-guidance"),
         ("House-style guidance", "house-style.md#write-the-match-contract"),
         ("Plan record guide", "plan-record.md#topics-the-item-touches"),
@@ -1583,15 +1584,21 @@ DUTIES = {
     "step-plan": """\
 Change no product file in this stage.
 
-1. **Recheck the item.** Reopen its `context` and recheck each condition. Also reopen the Run records index
-   (`## Planning basis`, including recorded `spec` defaults, `plan` assumptions and `RUN/experiments/` decisions) and
-   KNOWLEDGE/architecture.md (`### Design basis` and `AD-<n>`). Check shared prerequisites against the
-   supplier's recorded result and current architecture/environment evidence. Reuse established state; implement only
-   the item's remaining change, and route missing prerequisites outside the item through the blocked route below.
-   If the plan no longer requires it, report
-   blocked (`awaiting` an answer: drop or keep) citing the superseding result; never skip the item
-   or repair the queue here. Keep the change inside the item: available APIs and other parts of the request do not
-   widen it. A prerequisite outside the item gets its supplier route in the summary and the blocked outcome.
+1. **Recheck the item.** Reopen its `context` and recheck each condition. Inspect the actual touched files, call
+   sites and earlier items' committed seams in WORKTREE alongside `follows`, the Run records index (`## Planning basis`,
+   including recorded `spec` defaults, `plan` assumptions and `RUN/experiments/` decisions) and KNOWLEDGE/architecture.md
+   (`### Design basis` and `AD-<n>`). Check shared prerequisites against the supplier's recorded result and current
+   architecture/environment evidence. Reuse established state; implement only the item's remaining change, and route
+   missing prerequisites outside the item through the blocked route below. If the plan no longer requires it, report
+   blocked (`awaiting` an answer: drop or keep) citing the superseding result; never skip the item or repair the queue
+   here. Keep the change inside the item: available APIs and other parts of the request do not widen it. A prerequisite
+   outside the item gets its supplier route in the summary and the blocked outcome.
+   - **Confidence triage.** When every load-bearing choice for this item is already evidenced and high-confidence, draft
+     the step plan directly in one pass with zero experiments. Only when a load-bearing choice — a subtle earlier-item
+     seam, an unfamiliar runtime/governor edge, or a now-testable due assumption (`A<n>`) — is low-confidence and could
+     change step boundaries, interfaces or checks, settle it first via primary docs or a small isolated probe under
+     `RUN/experiments/<exp-id>/` (`decision.md` with `Stage: step-plan`, question, command, saved output and effect, or
+     in a disposable temp copy outside WORKTREE; change no product file).
 2. **Test decisions.** Reopen the item's test decision and KNOWLEDGE/environment.md's harness and suite decisions, plus
    any `test_findings` / `assumptions` discoveries; plan against the Test layers and Test targets below; in the summary
    say which you retain, refine or supersede and why, locators in evidence_refs. Revalidate harness, suite and browser
@@ -1620,7 +1627,9 @@ Change no product file in this stage.
      and commit round, so separately confirmable behaviours share a step and its proof shows each of them. Size: at
      most 12 criteria and 6 product files a step (a file that only describes another changed file counts with it;
      tests, docs and its proof script do not). Cut a larger item vertically (end-to-end slice first — with an E2E
-     smoke check on a spine — then enrich) into the fewest steps of that size. Quick probes use RUN/scratch. Fold a
+     smoke check on a spine — then enrich) into the fewest steps of that size. Reuse earlier spine helpers and test
+     facilities unchanged before adding plumbing, and check NEEDS/SUPPLY/PULL across steps so each `proof` runs real
+     wired behaviour (Execution microplan guide). Fold a
      step no proof confirms alone (half a rename, scaffolding) into the first step that uses it. A single bug fix or
      mechanical rename is one step.
    - Tests are not a step (the test stage writes them) unless the item is all tests.
@@ -1660,8 +1669,9 @@ Change no product file in this stage.
      new path (including any newly created standalone `proof` script) is `absent` (its place is free).
    - `check`: one read-only command from the repository root that exits 0 while the state holds. For `broken`, the
      reported failure still reproduces: `! npm test -- -t TC-3` or `node cli.js 2>&1 | grep -q 'TypeError'`.
-   - Settle or carry any due-item open `assumptions` (`A<n>`), and cite them in `from` on an executed criterion, or on an expectation for a fact that
-     exists; nowhere else.
+   - Settle every due-item open `assumptions` (`A<n>`): when one is now cheaply testable in the prepared workspace
+     or built W1 baseline and affects steps, probe it in `RUN/experiments/<exp-id>/` first; settle it by citing bare
+     `"from": "<id>"` on an executed criterion, or on an expectation for a fact that exists; nowhere else.
 7. **`paths`**: every file the item changes (repository-relative files or globs), including the test files the test
    stage writes. The item commit takes these, the changed documentation and KNOWLEDGE/. No test command and only non-code
    paths skips the test stage; a diff touching no code or test path skips document. A new check script is a durable
@@ -1673,8 +1683,9 @@ Change no product file in this stage.
 9. **Concerns and plan record.** Map each concern the plan gave this item to the steps that deliver it.
    Reassess security at changed boundaries from the current item, even if the plan's security row says no or is absent.
    Put relevant protections and observable checks in the criteria; list checks due later as open items in the summary.
-   Record in the item's `context` or the summary (each step's task and criteria stay its only directive),
-   for the topics this item touches only:
+   On rolling-wave (`deferred`) or stateful/async/UI items, also check active-state coexistence at changed boundaries
+   (live drafts/focus survive refreshes, caller identity crosses hops, retries stay idempotent, errors exit cleanly).
+   Record in `summary` (each step's task and criteria stay its only directive), for the topics this item touches only:
    - outcome and invariants kept; target files and interfaces, matched to the house style (House-style guidance);
    - each step's failure cases and the diagnostics and errors it must produce;
    - the Coding decision guide's selection: runtime and version, artifact and boundary, matching sections only;
@@ -1682,8 +1693,10 @@ Change no product file in this stage.
    - when the item adds or moves code or stored data, replays a pinned value (fixed dice, seed data), or changes
      interactions, UI or service state: also record what the Plan record guide (GUIDES/plan-record.md) lists for that
      topic, opening only its matching section.
-10. **Knowledge.** A structural choice KNOWLEDGE/architecture.md lacks: next AD-<n> under ## Decisions, cited in the
-    step. A newly working command: KNOWLEDGE/environment.md ## Commands. Keep every R-<n> and AD-<n>; write nothing else
+10. **Knowledge.** A structural choice KNOWLEDGE/architecture.md lacks: next AD-<n> under ## Decisions, cited in
+    `follows` and the affected step. Record empirical probe findings there too, with concrete interface/seam cues in
+    `step.task` and `criteria` (`implement` does not receive `summary` inline). A newly working command: KNOWLEDGE/environment.md ## Commands. Keep every R-<n>
+    and AD-<n>; write nothing else
     in KNOWLEDGE/, unless an owner note this stage owes asks for a requirement change: then rewrite that requirement in
     place in KNOWLEDGE/spec.md (the ID stays; its entry keeps no copy of the old clause) and plan the step for the
     rewritten text.
@@ -1771,7 +1784,9 @@ preparatory commit); a mismatch there is a send-back.
    (RUN/case-spec.md) and touched preservation checks rather than rewriting unchanged master modules. Write no tests, start no later step, and leave unrelated code as is
    (no reformatting, no reverting). Existing tests, check scripts, golden or fixture files and thresholds are checks:
    change one only when a criterion says to.
-2. **Build.** Each iteration edits first. First settle the considerations it touches (Implement considerations).
+2. **Build.** Settle the considerations this step touches first (Implement considerations); when high-confidence, edit
+   directly, and only when an unexpected runtime/API edge or Proof failure is genuinely ambiguous run one small
+   read-only or RUN/scratch discriminating probe before editing.
    Follow the step plan's Coding decision selection (Coding decision guide), reading only its matching sections;
    check current code, versions and consumers before reusing or augmenting a unit. Read history or earlier reviews
    only when a check fails or a question needs one section. Apply Code craft and House-style guidance. Use each

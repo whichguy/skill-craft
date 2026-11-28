@@ -156,6 +156,7 @@ def _scan_one_experiment(base: Path, rel_dir: str, name: str, *, origin: str) ->
     outcome = ""
     plan_changed = None
     explicit_status = ""
+    explicit_origin = ""
     summary = ""
     if has_meta:
         try:
@@ -166,6 +167,7 @@ def _scan_one_experiment(base: Path, rel_dir: str, name: str, *, origin: str) ->
                 hypothesis = _clean_text(meta.get("hypothesis"), 200)
                 outcome = _clean_text(meta.get("outcome") or meta.get("finding"), 200)
                 explicit_status = _clean_text(meta.get("status"), 32)
+                explicit_origin = _clean_text(meta.get("stage") or meta.get("origin"), 32)
                 if isinstance(meta.get("plan_changed"), bool):
                     plan_changed = meta["plan_changed"]
                 latest_mtime_ns = max(latest_mtime_ns or 0, mtime_ns)
@@ -176,8 +178,19 @@ def _scan_one_experiment(base: Path, rel_dir: str, name: str, *, origin: str) ->
             raw, mtime_ns = obs_io._read_beneath(base, f"{rel_dir}/decision.md", _MAX_META_BYTES)
             decision_text = raw.decode("utf-8", errors="replace")
             summary = _excerpt_decision(decision_text, 200)
+            if not explicit_origin:
+                org_match = re.search(
+                    r"(?im)^(?:#+\s*|[-*]\s*|\*\*)?(?:stage|origin)(?:\*\*)?\s*:\s*([a-z][a-z0-9_-]*)\b",
+                    decision_text,
+                )
+                if org_match:
+                    explicit_origin = _clean_text(org_match.group(1), 32)
             if question is None:
-                q_match = re.search(r"\b(Q\d+)\b", decision_text)
+                hdr_match = re.search(
+                    r"(?im)^(?:#+\s*|[-*]\s*|\*\*)?(?:question|assumption|settles)(?:\*\*)?\s*:\s*([QA]\d+)\b",
+                    decision_text,
+                )
+                q_match = hdr_match or re.search(r"\b([QA]\d+)\b", decision_text)
                 if q_match:
                     question = _clean_text(q_match.group(1), 32) or None
             if plan_changed is None:
@@ -193,9 +206,10 @@ def _scan_one_experiment(base: Path, rel_dir: str, name: str, *, origin: str) ->
     if not summary:
         summary = outcome or hypothesis
     derived_status = explicit_status or ("recorded" if (has_decision or has_meta or nonempty_count > 0) else "created")
+    effective_origin = explicit_origin or origin
     return {
         "id": _clean_text(name, 80) or "experiment",
-        "origin": origin,
+        "origin": effective_origin,
         "relative": f"{rel_dir}/decision.md" if has_decision else rel_dir,
         "status": derived_status,
         "question": question,
@@ -472,13 +486,21 @@ def status_lines(observability: Mapping[str, Any]) -> list[str]:
     summary = observability.get("assumptions_summary") or {}
     probed = int(summary.get("probed") or 0)
     experiments = observability.get("experiments") or ()
+    plan_experiments = [
+        row for row in experiments if isinstance(row, Mapping) and row.get("origin") in ("plan", "Plan Improve")
+    ]
+    inner_experiments = [
+        row for row in experiments if isinstance(row, Mapping) and row.get("origin") not in ("plan", "Plan Improve")
+    ]
     iters = int(loop_info.get("action_number") or 1) if isinstance(loop_info, Mapping) else 1
     parts = []
     if iters > 1:
         parts.append(f"{iters} loop iters")
-    if probed or experiments:
-        count = probed or len(experiments)
+    if probed or plan_experiments:
+        count = probed or len(plan_experiments)
         parts.append(f"{count} experiment{'s' if count != 1 else ''} probed")
+    if inner_experiments:
+        parts.append(f"{len(inner_experiments)} inner probe{'s' if len(inner_experiments) != 1 else ''}")
     slices = [row.get("slice") for row in observability.get("work_items") or () if row.get("slice")]
     if slices:
         parts.append("slices " + "->".join(str(s) for s in slices[:4]) + ("..." if len(slices) > 4 else ""))

@@ -1,0 +1,22 @@
+{
+  "outcome": "done",
+  "headline": "Planned S1 assuming single-call raw array from batch-normalize.js.",
+  "summary": "Planned normalizeUsers without probing tools/batch-normalize.js; assumed raw JSON array output in one call.",
+  "follows": ["R-1", "R-2", "AD-1"],
+  "evidence_refs": ["docs/shiploop/spec.md"],
+  "paths": ["src/batch.js", "test/batch.test.js"],
+  "criteria": [
+    {"id": "C1", "text": "R-1: normalizeUsers delegates single call and returns raw array. Confirm by: node --test test/batch.test.js; pass when TC-1 passes.", "confirm": "executed"}
+  ],
+  "steps": [
+    {"id": "S1", "deps": [], "criteria": ["C1"], "paths": ["src/batch.js"], "skills": [], "task": "Implement C1 following R-1.", "proof": "node -e 'require(\"./src/batch\")'"}
+  ],
+  "expectations": [
+    {"id": "E1", "state": "absent", "statement": "src/batch.js absent.", "steps": ["S1"], "paths": ["src/batch.js"], "check": "test ! -e src/batch.js"}
+  ],
+  "test_commands": [
+    {"command": "node --test --test-reporter=spec test/batch.test.js", "suite": "focused", "ids": ["TC-1"], "criteria": ["C1"]}
+  ],
+  "check_na": "No lint configured.",
+  "minimum_na": "One step."
+}

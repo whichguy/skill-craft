@@ -1,0 +1,4 @@
+{
+  "fails": ["P1"],
+  "why": "Omits RUN/experiments/ probe artifact from evidence_refs."
+}

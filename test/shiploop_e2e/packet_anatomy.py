@@ -142,7 +142,7 @@ RULES: tuple[Rule, ...] = (
     _r("narrative", r"^=== ShipLoop narrative ===$", "until", r"^=== end ShipLoop narrative ===$"),
     _r("progress-rules", r"^Progress: do not reprint this packet", "para"),
     # --- unverified, answered and delta lines (_unverified_lines, _answered_lines, _replan_delta_lines, _revise_delta_lines)
-    _r("unverified-and-deltas", r"^(Unverified|Plan assumptions recorded open|Open unverified|Answered|Replan|Revise|"
+    _r("unverified-and-deltas", r"^(Unverified|Plan assumptions recorded open|Open plan assumptions due at |Account for each (?:due )?open item|Open unverified|Answered|Replan|Revise|"
        r"Sent back|The user answered|Earlier answer|That is the request-outcome list only|The request outcomes still "
        r"unverified|Request outcomes still unverified|No request outcome stays unverified)"),
     _r("unverified-and-deltas", r"^- (A\d+ \(consumer|.* \| reason: )"),
@@ -236,7 +236,7 @@ RULES: tuple[Rule, ...] = (
     _r("carried-sources", r"^Spec and architecture changes since the run began", "indent"),
     _r("work-item", r"^(Unavailable: work item|The accepted step plan recorded no)"),
     # --- work item lines
-    _r("work-item", r"^(Work item:|Work item context:|Work items planned:|Completed work items:|Current work item)"),
+    _r("work-item", r"^(Work item:|Work item slice:|Work item follows:|Work item context:|Work items planned:|Completed work items:|Current work item)"),
     _r("work-item", r"^\[Excerpt only\. Full value: "),
     _r("step-context", r"^(Step \S+ \(\d+ of \d+\), the only work|Accepted step |Later steps \(ShipLoop issues|Item plan:)"),
     # --- repository knowledge home (knowledge.stage_lines)

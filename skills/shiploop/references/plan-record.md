@@ -1,7 +1,7 @@
 # Plan record: what a step plan records when the item touches a topic
 
 Step-plan duty 9 lists what every plan record holds. This guide holds the topics a plan records only when the item
-touches them. The record goes in the item's `context` or the summary, and it is supporting reference: each step's task and
+touches them. The record goes in `summary` (with structural decisions in `KNOWLEDGE/architecture.md` `AD-<n>`), and it is supporting reference: each step's task and
 criteria stay its only directive. Open only the section whose topic the item touches; an item that touches none records
 nothing from this guide.
 
@@ -63,7 +63,7 @@ Each step that adds or changes visible UI selects its applicable, confirmable
 visual choices in a visual criterion, including later screens. The criterion's
 own text cites the AD ID and exact knowledge-file and named section, and states a few observable
 relationships and necessary anchor values. Also retain the AD in the existing
-`follows` and context. Keep criteria concise: do not copy the complete token
+`follows` and `summary`. Keep criteria concise: do not copy the complete token
 table from the AD into each criterion. A fresh
 implementer can locate the full decision when its optional packet excerpt is
 absent. Only the
