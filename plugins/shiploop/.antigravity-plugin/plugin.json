@@ -1,0 +1,18 @@
+{
+  "name": "shiploop",
+  "displayName": "ShipLoop",
+  "version": "1.0.0",
+  "description": "ShipLoop delivery suite: markdown-authoritative SDLC harness with bundled Improve, Ask-Agent, In-Parallel, Plan Dispatcher, CI Strategy, and Test Harness.",
+  "author": {
+    "name": "whichguy",
+    "url": "https://github.com/whichguy"
+  },
+  "homepage": "https://github.com/whichguy/skill-craft",
+  "repository": "https://github.com/whichguy/skill-craft",
+  "logo": "assets/icon.png",
+  "suggestedPrompts": [
+    "Use ShipLoop to plan, build, test, and ship a new feature",
+    "Review and improve my recent changes until clean",
+    "Run independent tasks in parallel across native agents"
+  ]
+}

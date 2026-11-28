@@ -4,10 +4,7 @@
     "name": "whichguy",
     "url": "https://github.com/whichguy"
   },
-  "description": "Portable multi-host agent skills for Antigravity, Grok, Claude, Cursor, and Codex.",
-  "interface": {
-    "displayName": "Skill Craft"
-  },
+  "description": "Portable multi-host agent skills for Antigravity, Claude Code, Codex, Cursor, Gemini CLI, and Grok.",
   "plugins": [
     {
       "name": "lennox-s40",
@@ -22,25 +19,28 @@
         "ref": "main",
         "sha": "3505fcdf0ff48dc495027382a85ae9cfbd72423f"
       },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
+      "category": "Productivity"
+    },
+    {
+      "name": "shiploop",
+      "description": "ShipLoop delivery suite: markdown-authoritative SDLC harness with bundled Improve, Ask-Agent, In-Parallel, Plan Dispatcher, CI Strategy, and Test Harness.",
+      "version": "1.0.0",
+      "author": {
+        "name": "whichguy",
+        "url": "https://github.com/whichguy"
       },
+      "source": "./plugins/shiploop",
       "category": "Productivity"
     },
     {
       "name": "skill-craft",
-      "description": "Skill Craft: portable multi-host agent skills (ShipLoop, Improve, Ask-Agent and more) packaged as one plugin for Antigravity, Claude, Codex, Grok and Cursor.",
-      "version": "4.24.1",
+      "description": "Skill Craft: portable multi-host skills for architecture, planning, prompt engineering, evaluation, and skill authoring (Antigravity, Claude Code, Codex, Cursor, Gemini CLI, Grok).",
+      "version": "5.0.0",
       "author": {
         "name": "whichguy",
         "url": "https://github.com/whichguy"
       },
       "source": "./plugins/skill-craft",
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
       "category": "Productivity"
     },
     {
@@ -56,10 +56,6 @@
         "path": "plugins/until-loop",
         "ref": "v0.10.1",
         "sha": "332bd11cde1e280d9deaf47e30948a5f1ba0653c"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
       },
       "category": "Productivity"
     },
@@ -77,10 +73,6 @@
         "path": "plugins/workflow",
         "sha": "f3e0d97b90512023c430c8205836c67117326ca2",
         "ref": "main"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
       },
       "category": "Productivity"
     }

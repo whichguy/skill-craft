@@ -4,6 +4,31 @@ Written by scripts/release.py.
 
 ## 2026-11-28
 
+### shiploop 1.0.0
+
+- Skills: shiploop 2.25.2
+
+### skill-craft 5.0.0
+
+- Skills: skill-interop 0.2.7
+- Split the 8 delivery-workflow skills (`shiploop`, `improve`, `improve-agent`, `ask-agent`, `in-parallel`, `plan-dispatcher`, `ci-strategy`, `test-harness`) and ShipLoop hooks into the dedicated `shiploop@whichguy` plugin, keep the 11 standalone skills in `skill-craft@whichguy`, add Gemini CLI extension packaging (`gemini-extension.json`, 19 public skills), and move the 2 repo-internal skills (`shiploop-e2e-audit`, `shiploop-run-review`) out of published plugins.
+
+### shiploop 2.25.2
+
+- Accept both `shiploop:` and legacy `skill-craft:` plugin prefixes in `shiploop_skill_calls.py` and update ShipLoop install/invocation docs for the dedicated `shiploop@whichguy` plugin.
+
+### shiploop-e2e-audit 2.2.2
+
+- Update `shiploop-e2e-audit` Run Review reference to `/shiploop-run-review`.
+
+### shiploop-run-review 0.6.3
+
+- Update `shiploop-run-review` for repo-local invocation (`/shiploop-run-review`) and `plugin_name`-aware release labels in `export.py`.
+
+### skill-interop 0.2.7
+
+- Update `skill-interop` documentation to reflect the two-plugin `whichguy` marketplace (`shiploop@whichguy` and `skill-craft@whichguy`).
+
 ### skill-craft 4.24.1
 
 - Skills: shiploop 2.25.1

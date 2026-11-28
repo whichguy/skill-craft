@@ -1,7 +1,7 @@
 {
   "name": "skill-craft",
-  "version": "4.24.1",
-  "description": "Skill Craft: portable multi-host agent skills (ShipLoop, Improve, Ask-Agent and more) packaged as one plugin for Antigravity, Claude, Codex, Grok and Cursor.",
+  "version": "5.0.0",
+  "description": "Skill Craft: portable multi-host skills for architecture, planning, prompt engineering, evaluation, and skill authoring (Antigravity, Claude Code, Codex, Cursor, Gemini CLI, Grok).",
   "author": {
     "name": "whichguy",
     "url": "https://github.com/whichguy"
@@ -9,29 +9,20 @@
   "homepage": "https://github.com/whichguy/skill-craft",
   "repository": "https://github.com/whichguy/skill-craft",
   "license": "MIT",
+  "icon": "./assets/icon.png",
   "keywords": [
     "skill-craft",
     "portable-skills",
     "adversarial-review",
     "architect",
-    "ask-agent",
     "c-plan",
-    "ci-strategy",
     "compare-prompts",
-    "improve",
-    "improve-agent",
-    "in-parallel",
-    "plan-dispatcher",
     "plan-test",
     "prompt-align",
     "prompt-audit",
     "prompt-migrate",
     "prompt-refine",
     "rubric-eval",
-    "shiploop",
-    "shiploop-e2e-audit",
-    "shiploop-run-review",
-    "skill-interop",
-    "test-harness"
+    "skill-interop"
   ]
 }

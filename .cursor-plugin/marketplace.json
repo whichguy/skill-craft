@@ -4,13 +4,18 @@
     "name": "whichguy"
   },
   "metadata": {
-    "description": "Portable multi-host agent skills for Antigravity, Grok, Claude, Cursor, and Codex."
+    "description": "Portable multi-host agent skills for Antigravity, Claude Code, Codex, Cursor, Gemini CLI, and Grok."
   },
   "plugins": [
     {
+      "name": "shiploop",
+      "source": "./plugins/shiploop",
+      "description": "ShipLoop delivery suite: markdown-authoritative SDLC harness with bundled Improve, Ask-Agent, In-Parallel, Plan Dispatcher, CI Strategy, and Test Harness."
+    },
+    {
       "name": "skill-craft",
       "source": "./plugins/skill-craft",
-      "description": "Skill Craft: portable multi-host agent skills (ShipLoop, Improve, Ask-Agent and more) packaged as one plugin for Antigravity, Claude, Codex, Grok and Cursor."
+      "description": "Skill Craft: portable multi-host skills for architecture, planning, prompt engineering, evaluation, and skill authoring (Antigravity, Claude Code, Codex, Cursor, Gemini CLI, Grok)."
     }
   ]
 }

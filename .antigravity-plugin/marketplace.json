@@ -1,15 +1,15 @@
 {
   "name": "whichguy",
-  "description": "Portable multi-host agent skills for Antigravity, Grok, Claude, Cursor, and Codex.",
+  "description": "Portable multi-host agent skills for Antigravity, Claude Code, Codex, Cursor, Gemini CLI, and Grok.",
   "owner": {
     "name": "whichguy",
     "url": "https://github.com/whichguy"
   },
   "plugins": [
     {
-      "name": "skill-craft",
-      "description": "Skill Craft: portable multi-host agent skills (ShipLoop, Improve, Ask-Agent and more) packaged as one plugin for Antigravity, Claude, Codex, Grok and Cursor.",
-      "version": "4.24.1",
+      "name": "shiploop",
+      "description": "ShipLoop delivery suite: markdown-authoritative SDLC harness with bundled Improve, Ask-Agent, In-Parallel, Plan Dispatcher, CI Strategy, and Test Harness.",
+      "version": "1.0.0",
       "author": {
         "name": "whichguy",
         "url": "https://github.com/whichguy"
@@ -17,8 +17,23 @@
       "category": "Productivity",
       "source": {
         "type": "archive",
-        "url": "https://github.com/whichguy/skill-craft/releases/download/v4.24.1/skill-craft-4.24.1.zip",
-        "sha256": "b3a3631d58cf2bb227862728040c92ee559530f0df8cda72bd8a5157b82f7540"
+        "url": "https://github.com/whichguy/skill-craft/releases/download/shiploop-v1.0.0/shiploop-1.0.0.zip",
+        "sha256": "a228467bcb8fd05c675b9d63bc3ef0564a28c76d7707ba3af469504afbe421de"
+      }
+    },
+    {
+      "name": "skill-craft",
+      "description": "Skill Craft: portable multi-host skills for architecture, planning, prompt engineering, evaluation, and skill authoring (Antigravity, Claude Code, Codex, Cursor, Gemini CLI, Grok).",
+      "version": "5.0.0",
+      "author": {
+        "name": "whichguy",
+        "url": "https://github.com/whichguy"
+      },
+      "category": "Productivity",
+      "source": {
+        "type": "archive",
+        "url": "https://github.com/whichguy/skill-craft/releases/download/skill-craft-v5.0.0/skill-craft-5.0.0.zip",
+        "sha256": "5fc6ff1c508276e2759975f7bdf9aa5e577ff1d8ca3a7a2033fa8689f1242e7d"
       }
     }
   ]

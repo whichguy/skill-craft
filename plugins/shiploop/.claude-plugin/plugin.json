@@ -1,0 +1,25 @@
+{
+  "name": "shiploop",
+  "version": "1.0.0",
+  "description": "ShipLoop delivery suite: markdown-authoritative SDLC harness with bundled Improve, Ask-Agent, In-Parallel, Plan Dispatcher, CI Strategy, and Test Harness.",
+  "author": {
+    "name": "whichguy",
+    "url": "https://github.com/whichguy"
+  },
+  "homepage": "https://github.com/whichguy/skill-craft",
+  "repository": "https://github.com/whichguy/skill-craft",
+  "license": "MIT",
+  "icon": "./assets/icon.png",
+  "keywords": [
+    "shiploop",
+    "portable-skills",
+    "ask-agent",
+    "ci-strategy",
+    "improve",
+    "improve-agent",
+    "in-parallel",
+    "plan-dispatcher",
+    "shiploop",
+    "test-harness"
+  ]
+}

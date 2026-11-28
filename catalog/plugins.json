@@ -44,7 +44,7 @@
     {
       "name": "skill-craft",
       "displayName": "Skill Craft",
-      "version": "4.24.1",
+      "version": "5.0.0",
       "description": "Skill Craft: portable multi-host skills for architecture, planning, prompt engineering, evaluation, and skill authoring (Antigravity, Claude Code, Codex, Cursor, Gemini CLI, Grok).",
       "icon": "catalog/assets/skill-craft-icon.png",
       "featuredSkills": [
