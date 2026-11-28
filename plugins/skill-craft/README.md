@@ -1,6 +1,6 @@
 # Skill Craft
 
-Skill Craft: portable multi-host agent skills (ShipLoop, Improve, Ask-Agent and more) packaged as one plugin for Claude, Codex, Grok and Cursor.
+Skill Craft: portable multi-host agent skills (ShipLoop, Improve, Ask-Agent and more) packaged as one plugin for Antigravity, Claude, Codex, Grok and Cursor.
 
 ## Install
 

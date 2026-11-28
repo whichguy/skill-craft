@@ -4,6 +4,10 @@ Written by scripts/release.py.
 
 ## 2026-11-28
 
+### skill-craft 4.20.10
+
+- Release output regenerated; no skill changed.
+
 ### skill-craft 4.20.9
 
 - Skills: shiploop 2.21.7

@@ -1,14 +1,14 @@
 {
   "name": "whichguy",
-  "description": "Portable multi-host agent skills for Grok, Claude, Cursor, and Codex.",
+  "description": "Portable multi-host agent skills for Antigravity, Grok, Claude, Cursor, and Codex.",
   "owner": {
     "name": "whichguy"
   },
   "plugins": [
     {
       "name": "skill-craft",
-      "version": "4.20.9",
-      "description": "Skill Craft: portable multi-host agent skills (ShipLoop, Improve, Ask-Agent and more) packaged as one plugin for Claude, Codex, Grok and Cursor.",
+      "version": "4.20.10",
+      "description": "Skill Craft: portable multi-host agent skills (ShipLoop, Improve, Ask-Agent and more) packaged as one plugin for Antigravity, Claude, Codex, Grok and Cursor.",
       "category": "productivity",
       "source": {
         "type": "local",
