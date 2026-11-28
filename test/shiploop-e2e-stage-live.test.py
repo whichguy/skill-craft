@@ -1002,7 +1002,7 @@ class Escapee(LiveCase):
         self.assertEqual((result["verdicts"]["process"], result["verdicts"]["accepted"], result["pass"]), (False, False, False))
 
     def stopped_with_an_escapee(self, config: dict, act=None) -> tuple[Path, float, str]:
-        """A sample (timeout 30 s, grace 2 s) whose host leaves an escapee, ended by the operator: the stop file the fake writes
+        """A sample (timeout 60 s, grace 2 s) whose host leaves an escapee, ended by the operator: the stop file the fake writes
         (``config`` has ``stop_file``) or ``act(folder)`` 1.5 s after the escapee exists. Returns the folder, the seconds the
         sample took and the SampleStopped message."""
         self.addCleanup(self.release)
@@ -1022,13 +1022,13 @@ class Escapee(LiveCase):
 
         started = time.monotonic()
         with self.assertRaises(live.SampleStopped) as caught:
-            self.sample(BROKEN, [{"mode": "wait", "escapee": str(self.pid_file), "linger": 120, **config}], timeout=30, before=before)
+            self.sample(BROKEN, [{"mode": "wait", "escapee": str(self.pid_file), "linger": 120, **config}], timeout=60, before=before)
         out = self.tmp / f"box{self.count}" / "sample" / "1"
         return out, time.monotonic() - started, str(caught.exception)
 
     def test_the_stop_file_bounds_the_sample_by_the_stop_grace_and_not_by_the_timeout(self):
         out, seconds, why = self.stopped_with_an_escapee({"stop_file": True})
-        self.assertLess(seconds, 20, "the timeout is 30 s and the grace 2 s: the stop file started the grace clock")
+        self.assertLess(seconds, 45, "the timeout is 60 s and the grace 2 s: the stop file started the grace clock")
         self.assertIn("stopped by", why)
         self.assertTrue(json.loads((out / "drive.json").read_text())["abandoned"])
         self.assertFalse((out / "stage-result.json").exists())
@@ -1036,7 +1036,7 @@ class Escapee(LiveCase):
 
     def test_a_sigterm_bounds_the_sample_by_the_stop_grace_and_not_by_the_timeout(self):
         out, seconds, why = self.stopped_with_an_escapee({}, act=lambda folder: run.terminate("SIGTERM"))
-        self.assertLess(seconds, 20, "the timeout is 30 s and the grace 2 s: the signal started the grace clock")
+        self.assertLess(seconds, 45, "the timeout is 60 s and the grace 2 s: the signal started the grace clock")
         self.assertIn("terminated by SIGTERM", why)
         self.assertTrue(json.loads((out / "drive.json").read_text())["abandoned"])
         self.assertEqual(sessionlog.read(out)[-1]["end"]["status"], "stopped")

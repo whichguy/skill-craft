@@ -783,8 +783,6 @@ def _outcomes(selected: Sequence[suite_catalog.Suite], jobs: int) -> Iterator[Pr
 
     With one job a suite starts only when the caller asks for its outcome, so
     the receipt written after each suite is complete before the next starts.
-    Under multiple jobs, longer suites are submitted first to reduce tail drag
-    while results still yield in catalog order.
     """
 
     if jobs == 1:
@@ -795,21 +793,8 @@ def _outcomes(selected: Sequence[suite_catalog.Suite], jobs: int) -> Iterator[Pr
     pool = futures.ThreadPoolExecutor(max_workers=jobs, thread_name_prefix="suite")
     escaping = False
     try:
-        order = sorted(
-            range(len(selected)),
-            key=lambda i: (
-                -suite_catalog._DURATION_SECONDS.get(
-                    getattr(selected[i], "path", ""),
-                    suite_catalog._FALLBACK_DURATION_SECONDS,
-                ),
-                i,
-            ),
-        )
-        pending: list[futures.Future[ProcessOutcome] | None] = [None] * len(selected)
-        for index in order:
-            pending[index] = pool.submit(_run_suite, selected[index], dispatch.register)
+        pending = [pool.submit(_run_suite, suite, dispatch.register) for suite in selected]
         for future in pending:
-            assert future is not None
             yield future.result()
     except BaseException:
         # This operation's escape only: sys.exc_info() in finally can instead
