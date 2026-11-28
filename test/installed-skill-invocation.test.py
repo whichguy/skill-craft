@@ -277,6 +277,7 @@ class InstalledSkillInvocationTest(unittest.TestCase):
             str(self.consumer),
             "--run-dir",
             str(run_dir),
+            "--in-place",
             "--prompt=verify installed package invocation",
         )
         self.assert_ok(init, "shiploop init")

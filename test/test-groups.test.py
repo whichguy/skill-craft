@@ -148,10 +148,11 @@ class TestGroupTests(unittest.TestCase):
         # and all suites two fewer; backchain-graph stays, because its library moved into ShipLoop.
         # The pushpress skill and its suite left skill-craft for a private repository (2026-11-22), so core is one fewer, 60, and all suites 190.
         # The multi-host post-release refresh guard adds one core suite (2026-11-25): 61.
-        self.assertEqual(len([suite for suite in suite_catalog.SUITES if suite.family == "core"]), 61)
+        # Retiring review-coverage removes one core suite (2026-11-28): 60.
+        self.assertEqual(len([suite for suite in suite_catalog.SUITES if suite.family == "core"]), 60)
         # Bundled Grok/GAS harness (2 suites), Closed Loop ShipLoop adapter (3 suites), and Salesforce/hosted cases (14 suites) retired (2026-11-19).
-        # The pushpress suite left with its skill (2026-11-22): 190; shiploop-planning-loop adds one (2026-11-24): 191; shiploop-e2e-fork-completeness adds one (2026-11-24): 192; shiploop-evidence-testing adds one (2026-11-24): 193; shiploop-e2e-cloudybot adds one (2026-11-25): 194; shiploop-model-routing adds one (2026-11-25): 195; release-refresh adds one (2026-11-25): 196.
-        self.assertEqual(len(suite_catalog.SUITES), 196)
+        # The pushpress suite left with its skill (2026-11-22): 190; shiploop-planning-loop adds one (2026-11-24): 191; shiploop-e2e-fork-completeness adds one (2026-11-24): 192; shiploop-evidence-testing adds one (2026-11-24): 193; shiploop-e2e-cloudybot adds one (2026-11-25): 194; shiploop-model-routing adds one (2026-11-25): 195; release-refresh adds one (2026-11-25): 196; retiring review-coverage removes one (2026-11-28): 195.
+        self.assertEqual(len(suite_catalog.SUITES), 195)
         self.assertTrue(all(suite.hermetic for suite in suite_catalog.SUITES))
         self.assertTrue(all(suite.path in suite.argv for suite in suite_catalog.SUITES))
         self.assertTrue(all(suite.argv[0] in {"python3", "node", "bash"} for suite in suite_catalog.SUITES))
@@ -394,11 +395,12 @@ class TestGroupTests(unittest.TestCase):
         # and the defaults list's suite (2026-11-21): 191.
         # The planning-loop suite joined the catalog (2026-11-24): 191 rows; fork-completeness verifier brings it to 192; shiploop-evidence-testing adds one quick ShipLoop suite (2026-11-24): 193; shiploop-e2e-cloudybot adds one ShipLoop E2E suite (2026-11-25): 194; shiploop-model-routing adds one quick ShipLoop suite (2026-11-25): 195.
         # planning-boundary and planning-comparison carry `core` group membership (2026-11-28) so full CI needs no 5-second apparatus VM.
+        # Retiring review-coverage removes one suite (2026-11-28): 195.
         import hashlib
         records = [(s.id, s.family, s.path, list(s.argv), sorted(s.groups), s.timeout_seconds, s.hermetic)
                    for s in suite_catalog.SUITES]
         digest = hashlib.sha256(json.dumps(records, separators=(',', ':')).encode()).hexdigest()
-        self.assertEqual(digest, "83d921f8ed099366d8ae4b441c219e946b7eae746b1e1a884eed21396387ba18")
+        self.assertEqual(digest, "bb004a4fd6df09dd1767d01d466dc9ffa3b88ca1dafe0e2a82b10765cd5ba088")
 
     def test_smoke_affected_union_is_exact_and_full_inventory_is_preserved(self) -> None:
         full = suite_catalog.select(["all"])
