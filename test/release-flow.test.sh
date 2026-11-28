@@ -46,13 +46,13 @@ git add -A && git commit -qm "feat: fixture"
 out="$(boundary --base "$base")" || fail "feature commit with notes must pass: $out"
 
 # 2. Hand-editing a version or plugins/ is refused.
-sed -i.bak "s/^version: .*/version: 99.0.0/" skills/architect/SKILL.md && rm skills/architect/SKILL.md.bak
+sed -i.bak "s/^version: .*/version: 99.0.0/" skills/c-plan/SKILL.md && rm skills/c-plan/SKILL.md.bak
 echo "stale" >> plugins/skill-craft/README.md
 git add -A && git commit -qm "bad: hand bump"
 out="$(boundary --base "$base")" && fail "hand-edited release output must fail"
-[[ "$out" == *"skills/architect/SKILL.md (version)"* ]] || fail "version edit not named: $out"
+[[ "$out" == *"skills/c-plan/SKILL.md (version)"* ]] || fail "version edit not named: $out"
 [[ "$out" == *"plugins/skill-craft/README.md"* ]] || fail "plugins/ edit not named: $out"
-[[ "$out" == *"no changes/architect/*.md note"* ]] || fail "missing note not named: $out"
+[[ "$out" == *"no changes/c-plan/*.md note"* ]] || fail "missing note not named: $out"
 git reset -q --hard HEAD~1
 
 # 3. A skill change without a note fails unless it opts out.
@@ -132,7 +132,7 @@ note c-plan fixture '---\nversion: 01.2.3\n---\nFixture.\n'
 dry_fails "a leading-zero version" "version must be semantic"
 
 # 8. B4: no downgrades, no note with both fields, no leaf mixing both kinds.
-note architect fixture '---\nversion: 0.0.1\n---\nFixture.\n'
+note c-plan fixture '---\nversion: 0.0.1\n---\nFixture.\n'
 dry_fails "a downgrade" "not above current"
 note c-plan fixture '---\nbump: patch\nversion: 9.0.0\n---\nFixture.\n'
 dry_fails "a note with bump: and version:" "not both"

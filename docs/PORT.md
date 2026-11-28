@@ -17,13 +17,7 @@ Tracks skills ported from `claude-craft`. Native skills authored directly in
 | Leaf | From plugin | Notes |
 |------|-------------|-------|
 | skill-interop | (native) | First skill-craft skill |
-| prompt-audit | planning-suite | Host paths neutralized |
-| prompt-align | planning-suite | Host paths neutralized |
-| prompt-migrate | planning-suite | Host paths neutralized |
-| prompt-refine | planning-suite | Host paths neutralized |
 | c-plan | planning-suite | Host paths neutralized |
-| architect | planning-suite | Wave 2 |
-| plan-test | planning-suite (`test`) | Renamed leaf to avoid generic `test` |
 | compare-prompts | review-bench | Wave 2 |
 
 **Retired:** `derive-questions` and `question-bench` (review-bench, Wave 2) were
@@ -33,9 +27,11 @@ served. `devloop` (the autonomous-engine shim) and its offline companion
 engine and local projects are in `~/src-archive/2026-09-26/devloop/`.
 `improve-system-prompt` (Sheets Chat / GAS specific; stays in claude-craft),
 `review-fix-bench` (unbundled external runner), `review-coverage` (depended
-on nonexistent `review-converge`, `review-plan`, and `improve-loop` skills), and
+on nonexistent `review-converge`, `review-plan`, and `improve-loop` skills),
 `closed-loop` (ShipLoop-specific loop whose adapter was already retired, replaced
-by `shiploop-e2e-audit` and `until-loop`) were retired on 2026-11-28.
+by `shiploop-e2e-audit` and `until-loop`), and the six unused `planning-suite`
+ports (`architect`, `plan-test`, `prompt-align`, `prompt-audit`, `prompt-migrate`,
+`prompt-refine`; keeping `c-plan`) were retired on 2026-11-28.
 
 **External (not monorepo):** [lennox-s40](https://github.com/whichguy/lennox-s40) — local LAN thermostat control; `catalog/external-plugins.json` pins the standalone repo.
 
