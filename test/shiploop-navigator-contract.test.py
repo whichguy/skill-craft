@@ -4521,9 +4521,26 @@ class PlatformTestingGuideTests(unittest.TestCase):
 
     def test_no_card_or_a_card_without_a_testing_section_prints_no_pointer(self):
         for environment in ("# Environment\n\n## Targets and runtimes\n\nnone\n",
-                            "# Environment\n\n## Targets and runtimes\n\nGUIDES/platforms/vercel.md\n"):
+                            "# Environment\n\n## Targets and runtimes\n\nGUIDES/platforms/ui-frameworks.md\n"):
             with self.subTest(environment=environment):
                 self.assertNotIn("Platform testing guide", self.packet_at("step-plan", environment))
+
+    def test_named_platform_cards_emit_full_guide_and_testing_section_across_stages(self):
+        environment = ("# Environment\n\n## Targets and runtimes\n\n"
+                       "- app: GUIDES/platforms/vercel.md\n"
+                       "- model: GUIDES/platforms/llm-and-agents.md\n\n## Commands\n")
+        for stage in ("research", "spec", "plan", "step-plan", "implement", "system-test-author", "product-acceptance"):
+            with self.subTest(kind="guide", stage=stage):
+                pkt = self.packet_at(stage, environment)
+                self.assertIn("Platform guide: GUIDES/platforms/vercel.md", pkt)
+                self.assertIn("Platform guide: GUIDES/platforms/llm-and-agents.md", pkt)
+        for stage in ("test-strategy", "plan", "prepare", "step-plan", "test", "system-test-author", "release-plan"):
+            with self.subTest(kind="testing", stage=stage):
+                pkt = self.packet_at(stage, environment)
+                self.assertIn("Platform testing guide: GUIDES/platforms/vercel.md#testing", pkt)
+                self.assertIn("Platform testing guide: GUIDES/platforms/llm-and-agents.md#testing", pkt)
+        none_env = "# Environment\n\n## Targets and runtimes\n\nnone\n"
+        self.assertNotIn("Platform guide:", self.packet_at("plan", none_env))
 
     def test_discovery_records_the_platform_guide_each_target_follows(self):
         import shiploop_prompts as prompts

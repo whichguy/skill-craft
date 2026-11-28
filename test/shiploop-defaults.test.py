@@ -176,6 +176,33 @@ class RouteTests(DefaultsCase):
         self.accepted(command)
         self.assertEqual(self.recorded(run, action)["defaults"], [BACKFILL, markup])
 
+    def test_nfr_defaults_are_accepted_when_current_and_refused_when_missing_or_retired(self) -> None:
+        run, head = self.new_run("spec")
+        command, path, action = contract.printed_callback(head)
+        good = self.block(head, [])
+        spec = self.repo_of(run) / "docs" / "shiploop" / "spec.md"
+        spec.write_text(
+            spec.read_text(encoding="utf-8")
+            + "\n## Non-functional requirements\n\n"
+            "- NFR-1: Light theme first with dark toggle.\n\n"
+            "## Retired\n\n"
+            "- NFR-2: Legacy contrast policy.\n",
+            encoding="utf-8",
+        )
+        nfr_missing = dict(HOURS, requirement="NFR-9")
+        contract.write_block(path, dict(good, defaults=[nfr_missing]))
+        refused = self.refused(command, run)
+        self.assertIn("defaults[0].requirement NFR-9 has no current entry in", refused)
+        self.assertIn("(current: R-1, NFR-1)", refused)
+
+        contract.write_block(path, dict(good, defaults=[dict(HOURS, requirement="NFR-2")]))
+        self.assertIn("defaults[0].requirement NFR-2 has no current entry in", self.refused(command, run))
+
+        nfr_ok = dict(HOURS, requirement="NFR-1", question="Which visual theme opens on first boot?")
+        contract.write_block(path, dict(good, defaults=[BACKFILL, nfr_ok]))
+        self.accepted(command)
+        self.assertEqual(self.recorded(run, action)["defaults"], [BACKFILL, nfr_ok])
+
     def test_the_empty_list_is_accepted_and_shows_nothing_at_the_next_stage(self) -> None:
         run, head = self.new_run("spec")
         command, path, action = contract.printed_callback(head)
@@ -279,6 +306,21 @@ class RouteTests(DefaultsCase):
         self.assertEqual(module.changed(self.state(run)), {"R-1"})
         empty_run, _head = self.past_spec("handoff", [])
         self.assertEqual(module.changed(self.state(empty_run)), set())
+
+    def test_a_rewritten_or_retired_nfr_default_is_also_marked_changed(self) -> None:
+        module = defaults_module()
+        nfr_row = dict(HOURS, requirement="NFR-1")
+        base = (
+            "# Spec\n\n## Requirements\n\n### R-1 Due times\n- An operator runs a command first.\n\n"
+            "## Non-functional requirements\n\n- NFR-1: Start in light mode by default.\n"
+        )
+        run, _head = self.past_spec("handoff", [nfr_row])
+        spec = self.repo_of(run) / "docs" / "shiploop" / "spec.md"
+        self.commit_spec(run, base)
+        self.assertEqual(module.changed(self.state(run)), set())
+        spec.write_text(base.replace("Start in light mode by default.", "Start in dark mode by default."),
+                        encoding="utf-8")
+        self.assertEqual(module.changed(self.state(run)), {"NFR-1"})
 
     def test_an_unchanged_requirement_says_so_and_a_checkout_without_the_spec_commit_says_it_cannot_tell(self) -> None:
         run, head = self.past_spec("handoff", [BACKFILL])

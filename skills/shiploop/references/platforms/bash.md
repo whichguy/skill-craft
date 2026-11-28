@@ -26,3 +26,7 @@ A sourced file's functions and non-`local` variables join the caller's shell and
 can replace its names or those of other sourced files. Give library functions a
 shared prefix, declare function variables `local`, and export only the
 environment variables a child process needs.
+
+## Testing
+
+Use isolated temporary directories and scoped `trap` handlers for resources tests own, verifying cleanup after controlled failures and termination signals (`EXIT`, `INT`, `TERM`). Run `shellcheck` alongside executable shell behavior tests covering spaces, globs, empty arguments, newlines, leading-dash inputs, nonzero exit status preservation, and `stdout` (data) vs `stderr` (diagnostics) separation, printing explicit test case IDs and outcomes on every exit.

@@ -3769,12 +3769,19 @@ class ProgressiveStateArrivalElaborationTests(unittest.TestCase):
         spec = normalized(prompts.prompt("spec"))
         for clause in (
             "Actor -> UI/API Surface -> Interactive Controls/Actions -> Backend Entrypoint",
-            "R-<n> only, not NFR-<n>",
+            "R-<n> or NFR-<n>",
             "embedded inside an enterprise host platform shell",
             "closed end-to-end runtime loop",
         ):
             with self.subTest(stage="spec", clause=clause[:50]):
                 self.assertIn(clause, spec)
+
+        test_strategy = normalized(prompts.prompt("test-strategy"))
+        self.assertIn("automated local rendered/DOM component harness", test_strategy)
+
+        test_spec = normalized(prompts.prompt("test-spec"))
+        self.assertIn("entering through the outermost public entrypoint", test_spec)
+        self.assertIn("include an `N >= 2` multi-element test case", test_spec)
 
         step_plan = normalized(prompts.prompt("step-plan"))
         self.assertIn("runs at the end of `implement` before `test` writes new test files", step_plan)
@@ -3786,7 +3793,12 @@ class ProgressiveStateArrivalElaborationTests(unittest.TestCase):
 
         acceptance = normalized(prompts.prompt("product-acceptance"))
         self.assertIn("UI/API Entrypoint Reachability", acceptance)
+        self.assertIn("Call-Chain Witness per R-<n>", acceptance)
         self.assertIn("Architecture-to-Disk Reconciliation", acceptance)
+
+        review_focus = normalized(prompts.IMPLEMENT_STEP_REVIEW_FOCUS)
+        self.assertIn("hollow async/readback seams or stubs, partial variant or `[0]` truncation", review_focus)
+        self.assertIn("unregistered UI surfaces, or internal-only proof of a public R-<n>", review_focus)
 
         sf_doc = (REFERENCES / "platforms" / "salesforce.md").read_text(encoding="utf-8")
         sf_norm = normalized(sf_doc)

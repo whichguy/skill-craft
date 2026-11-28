@@ -29,6 +29,11 @@ on the import path, as a script's own directory does. Mark module-private names
 with a leading underscore and, where the package defines one, keep `__all__` to
 the names consumers need.
 
+## Testing
+
+Exercise representative malformed input, failure or cancellation paths, and
+isolated temporary resources (`tempfile.TemporaryDirectory`, isolated env) at the actual boundary. Use parameterized or property/state-based tests when an invariant and independent oracle justify them; do not mandate another framework for a few concrete cases.
+
 Record a focused command with a reporter ShipLoop reads: `pytest -v` and `python -m unittest -v` print each test's
 name with its outcome. Without `-v` they name only failing tests, so ShipLoop cannot read a passing one.
 

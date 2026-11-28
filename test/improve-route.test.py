@@ -58,11 +58,12 @@ FOCUS_LIMIT = 4_750             # ... the focus ends, and the commit and complet
 # section starts at 5,204 inline and 5,285 on the ask-agent route and its one line ("Commit nothing: ...") ends at 5,395
 # and 5,476. Design T §9.1 2b-2 to 2b-4 grew the focus (its test, docs and knowledge bullets, the entry-point trace and
 # the criterion a run must confirm); the Commit section started at 4,709 at 2b-3; df12dd7fc + Case C-<n> follow-on
-# directives measured Commit starting at 5,601 inline / 5,628 ask-agent and ending at 5,792 / 5,819. Its handoff fits
-# pilot A again (21,475 and 21,896 bytes) since it stopped printing the improve-commit command and the message rules,
-# which a step review never uses.
+# directives measured Commit starting at 5,601 inline / 5,628 ask-agent and ending at 5,792 / 5,819; adding the concise
+# hollow-seam/variant/surface review bullet moved `commit_end` to 5,939 inline / 5,966 ask-agent (still inside Pilot A's
+# 22,000 / 23,000 byte budget). Its handoff fits pilot A (21,804 and 22,826 bytes) since it stopped printing the
+# improve-commit command and the message rules, which a step review never uses.
 STEP_REVIEW_STAGE = "document"
-STEP_FOCUS_LIMIT = 5_850
+STEP_FOCUS_LIMIT = 6_050
 # The walk prints short paths; a real install prints these lengths (the E2E render uses the same: run dir 83, CLI 96).
 RUN_LENGTH, WORKTREE_LENGTH, ROUTE_LENGTH, CLI_LENGTH = 83, 95, 105, 96
 KINDS = ("spec", "test-strategy", "plan", "step-plan", STEP_REVIEW_STAGE, "reflect-and-revise")   # plan U18 exit 2; test-spec has no review (2026-10-26)

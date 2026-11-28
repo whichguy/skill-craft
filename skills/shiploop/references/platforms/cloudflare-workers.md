@@ -18,7 +18,11 @@ Cron Triggers call `scheduled()` on a Wrangler-configured schedule; test locally
 
 Check current limits at the linked pages rather than relying on memorized numbers: [Workers](https://developers.cloudflare.com/workers/platform/limits/), [Durable Objects](https://developers.cloudflare.com/durable-objects/platform/limits/), [KV](https://developers.cloudflare.com/kv/platform/limits/), [D1](https://developers.cloudflare.com/d1/platform/limits/), [R2](https://developers.cloudflare.com/r2/platform/limits/), [Queues](https://developers.cloudflare.com/queues/platform/limits/), [Workflows](https://developers.cloudflare.com/workflows/reference/limits/).
 
-`wrangler dev` (Miniflare) emulates KV/D1/DO/Queues/R2 locally, with `--remote` covering behavior hard to simulate. ([docs](https://developers.cloudflare.com/workers/local-development/)) It does not enforce real CPU-time limits, since reported timing includes I/O wait, so a local pass does not prove you're under the production CPU cap. Local dev also does not reproduce real cross-datacenter KV propagation, R2's actual replication path, DO jurisdiction placement, or Access's true edge enforcement; validate those via `--remote` or staging. The `access.dev` config simulates `ctx.access` locally, proving handler logic, not real Access policy enforcement. ([docs](https://developers.cloudflare.com/workers/configuration/cloudflare-access/))
+## Testing
+
+Use countable per-test reporters (`node --test`, Jest/Vitest `--verbose`) and test Durable Object transactional rollback, Queue idempotent dedupe + retry batches, and server-side JWT checks under deterministic test fixtures.
+
+`wrangler dev` (Miniflare) emulates KV/D1/DO/Queues/R2 locally, with `--remote` covering behavior hard to simulate. ([docs](https://developers.cloudflare.com/workers/local-development/)) It does not enforce real CPU-time limits, since reported timing includes I/O wait, so a local pass does not prove you're under the production CPU cap. Local dev also does not reproduce real cross-datacenter KV propagation, R2's actual replication path, DO jurisdiction placement, or Access's true edge enforcement; validate those via `--remote` or staging in separate target-bound commands. The `access.dev` config simulates `ctx.access` locally, proving handler logic, not real Access policy enforcement. ([docs](https://developers.cloudflare.com/workers/configuration/cloudflare-access/))
 
 ## Current facts (as of 2026-09-26)
 

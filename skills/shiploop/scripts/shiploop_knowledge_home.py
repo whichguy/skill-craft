@@ -584,13 +584,21 @@ def _fenced(lines: Sequence[str]) -> List[bool]:
     return inside
 
 
+def _entry_start_pattern(prefix: str = "") -> re.Pattern:
+    if prefix:
+        return re.compile(r"^\s*(?:#{1,4}\s+|[-*+]\s+|\d+[.)]\s+|\|\s*)?(?:\*\*|__|\*|_|`|\[)?("
+                          + re.escape(prefix) + r"-\d+)(?!\d)")
+    return _ENTRY_START
+
+
 def _starts(lines: Sequence[str], fenced: Sequence[bool], prefix: str) -> Dict[str, int]:
     """The line each ``<prefix>-<n>`` entry starts on, outside fenced code, in file order: the ID's first heading or
     list-item start (``_MARKED_START``), else its first start of any form."""
+    pattern = _entry_start_pattern(prefix)
     first: Dict[str, int] = {}
     marked: Dict[str, int] = {}
     for index, line in enumerate(lines):
-        match = _ENTRY_START.match(line)
+        match = pattern.match(line)
         if not match or fenced[index] or not match.group(1).startswith(prefix + "-"):
             continue
         first.setdefault(match.group(1), index)
@@ -599,17 +607,18 @@ def _starts(lines: Sequence[str], fenced: Sequence[bool], prefix: str) -> Dict[s
     return dict(sorted(((ident, marked.get(ident, index)) for ident, index in first.items()), key=lambda item: item[1]))
 
 
-def _entries(text: str, prefix: str) -> Dict[str, Entry]:
+def _entries(text: str, prefix: str, moved: str | None = None) -> Dict[str, Entry]:
     """Every ``<prefix>-<n>`` entry of a living file by ID, at its start (``_starts``), outside fenced code."""
     lines = text.splitlines()
     fenced = _fenced(lines)
     outline = _outline(lines)
-    moved = _ENTRY_FILES[prefix][1]
+    moved_heading = _ENTRY_FILES[prefix][1] if moved is None else moved
+    pattern = _entry_start_pattern(prefix)
     found: Dict[str, Entry] = {}
 
     def is_start(index: int) -> bool:
         """True when line ``index`` opens an entry of this prefix outside a code fence."""
-        match = _ENTRY_START.match(lines[index])
+        match = pattern.match(lines[index])
         return bool(match) and not fenced[index] and match.group(1).split("-")[0] == prefix
 
     for ident, index in _starts(lines, fenced, prefix).items():
@@ -664,7 +673,7 @@ def _entries(text: str, prefix: str) -> Dict[str, Entry]:
             while chain and chain[-1][0] >= level:
                 chain.pop()
             chain.append((level, title))
-        found[ident] = Entry("\n".join(span), any(title.lower().startswith(moved) for _, title in chain))
+        found[ident] = Entry("\n".join(span), any(title.lower().startswith(moved_heading) for _, title in chain))
     return found
 
 
@@ -731,13 +740,8 @@ def step_spec_refusal(repo: Path, marker: str) -> str:
             + marker + "); ShipLoop commits them with the step. Found: " + " | ".join(found) + ".")
 
 
-def entries_after(state: Mapping[str, Any], stage: str, name: str) -> dict[str, Entry] | None:
-    """The entries of home file ``name`` as this run's newest knowledge commit of ``stage`` holds them
-    (``knowledge_subject``); None when the checkout has no such commit or the commit has no such file.
-
-    A reader that compares a stage's entries with the working tree's uses it (``shiploop_defaults.changed``).  Git
-    only reads here; None says "cannot be told", never "unchanged".
-    """
+def committed_file_after(state: Mapping[str, Any], stage: str, name: str) -> str | None:
+    """Raw contents of home file ``name`` at this run's newest knowledge commit of ``stage``; None when absent."""
     repo = Path(str(state.get("repo") or ""))
     subject = knowledge_subject(state, stage)
     found = _git(repo, "log", "--format=%H%x09%s", "--fixed-strings", "--grep=" + subject)
@@ -746,10 +750,21 @@ def entries_after(state: Mapping[str, Any], stage: str, name: str) -> dict[str, 
     if commit is None:
         return None
     shown = _git(repo, "show", commit + ":" + HOME + "/" + name)
-    if shown.returncode:
+    return None if shown.returncode else shown.stdout
+
+
+def entries_after(state: Mapping[str, Any], stage: str, name: str) -> dict[str, Entry] | None:
+    """The entries of home file ``name`` as this run's newest knowledge commit of ``stage`` holds them
+    (``knowledge_subject``); None when the checkout has no such commit or the commit has no such file.
+
+    A reader that compares a stage's entries with the working tree's uses it (``shiploop_defaults.changed``).  Git
+    only reads here; None says "cannot be told", never "unchanged".
+    """
+    text = committed_file_after(state, stage, name)
+    if text is None:
         return None
     prefix = next(key for key, (file, _) in _ENTRY_FILES.items() if file == name)
-    return _entries(shown.stdout, prefix)
+    return _entries(text, prefix)
 
 
 def entry_text(repo: Path, ident: str) -> Optional[str]:

@@ -1181,7 +1181,7 @@ DUTIES = {
    Before you submit, read your acceptance lines one at a time against the request and what the product already
    does. Each line that states what the request does not, and that a person who uses or runs the product would
    notice (what they see, a step they must take, something refused), is a choice this spec made: say in the line that
-   it is a default of this date, and record it in `defaults`: its `requirement` (R-<n> only, not NFR-<n>), the `question` the request
+   it is a default of this date, and record it in `defaults`: its `requirement` (R-<n> or NFR-<n>), the `question` the request
    leaves open, the `default` as what that person sees or must do and what happens if they do not, one workable
    `alternative` with what it changes for them, and `why` this one. This list is the spec's record of the defaults it
    took (RULES). Add no behaviour to fill it; `[]` if no line qualifies. The requester reads the list: write it for
@@ -1307,8 +1307,10 @@ DUTIES = {
    prerequisites, setup and isolation, fixture lifecycle, runner and coverage tool, rationale and revalidation
    condition. Keep inspection separate from retained assertions. In `test_layers`, one row per part of the code the
    run writes (`code`: a module, component or page) and layer (unit, component, e2e): its native harness and status.
-   All authored code (including UI/client modules, not e2e alone) has a unit or component row; a missing harness there
-   is `prerequisite` work for prepare, never `unverified`.
+   All authored code (including UI/client modules, not e2e alone) has a unit or component row; even when a live remote
+   browser is gated, every UI package selects an automated local rendered/DOM component harness to verify editable
+   controls (never read-only JSON/text dumps for editable configuration), UI-to-controller bindings, and narrow
+   responsive layout behavior; a missing harness there is `prerequisite` work for prepare, never `unverified`.
 5. Reuse, configure or extend existing frameworks and helpers before defining the smallest missing facility
    (Reusable test facilities); never assume a named skill or MCP is available. Record each facility's locator,
    interface, readiness or gap, owner and revalidation condition under ## Harnesses and suites. A missing facility
@@ -1704,8 +1706,10 @@ Write no test code in this stage.
    smoke membership in those fields or the summary. A UI criterion's row observes the rendered interface in both
    themes and at both widths (a contrast measurement, an overflow check, a focus-state capture); structure alone does
    not close it. Specify real browser-based execution (private login/session handoff, real user action, rendered
-   DOM/state assertion) whenever a browser route was discovered, keeping static markup checks strictly as fast
-   regression supplements.
+   DOM/state assertion) whenever a browser route was discovered; when a live remote browser is genuinely unavailable,
+   require a local component/DOM rendered test verifying editable interactive controls (never raw JSON dumps for editable
+   configuration), controller/action bindings, persisted readback on open/switch, and narrow-width overflow safety,
+   keeping static markup checks strictly as fast regression supplements.
 3. Oracle from the requirement's text, never the code; check any golden, fixture or snapshot against it. It is an
    observation, never only that a page loads. Preserve intermediate observable conditions ("while X is in progress, Y
    holds or waits until Z") directly instead of collapsing them to final-state ordering. Pair each absence assertion with a presence or count assertion; drop
@@ -1718,7 +1722,11 @@ Write no test code in this stage.
    behaviours as cohesive focused tests (e.g. `describe('<ID> ...')`) rather than stuffing dozens of unrelated
    assertions into one monolithic test block. Each new or changed public entry point: one rejection case per constraint
    (missing, wrong type or shape, out of range), asserting the error type, the argument named and unchanged state,
-   and one case per documented throw or refusal branch.
+   and one case per documented throw or refusal branch. Never close a user-, API-, or CLI-facing requirement solely with
+   direct internal helper/service unit tests: include an automated integration test entering through the outermost
+   public entrypoint (UI controller, HTTP route, or CLI command) and asserting persisted state + readback. Whenever an
+   R-<n> or AD-<n> declares `K` variants/categories or passes a variable-length collection across a boundary, test every
+   declared variant and include an `N >= 2` multi-element test case.
 6. Isolate each test: no shared mutable state, each with its failure cleanup. Name the harness, helper or fixture
    it uses (Reusable test facilities); for a missing one, the smallest facility the test stage must build. A case
    whose code calls a dependency (the network, the clock, randomness, storage, a child process, a browser API) names
@@ -2089,9 +2097,12 @@ preparatory commit); a mismatch there is a send-back.
    preserved behaviour against the prior baseline and incoming spec (Current-system baseline guide, Behavior
    traceability guidance) and check durable knowledge for gaps. Verify UI/API Entrypoint Reachability: every user- or
    admin-facing R-<n> in KNOWLEDGE/spec.md must be wired and reachable through its real UI/CLI/API entrypoint (not
-   satisfied solely by backend unit tests or raw JSON dumps); route unwired backend-only features to add-work (on
-   follow-on Case C-<n> runs, focus active wiring checks on RUN/case-spec.md's added/modified requirements and touched
-   entrypoints while verifying unchanged master requirements via retained regression checks). Verify
+   satisfied solely by backend unit tests or raw JSON dumps); record a concrete Call-Chain Witness per R-<n>
+   (`Entrypoint -> Controller/Handler -> Domain/Worker -> Persistence/Readback` using real `path:symbol` locators on
+   disk) alongside active route/page registration for every declared UI surface, and route unwired, unreferenced, or
+   stubbed features to add-work (on follow-on Case C-<n> runs, focus active wiring checks on RUN/case-spec.md's
+   added/modified requirements and touched entrypoints while verifying unchanged master requirements via retained
+   regression checks). Verify
    Architecture-to-Disk Reconciliation: modules, UI bundles and components claimed in KNOWLEDGE/architecture.md must
    exist on disk and match the delivered structure; fix stale claims or route missing components to add-work. Reassess changed security boundaries, including
    later-added work, even if the plan's security row says no or is absent. Reconcile quoted security decisions with
@@ -2837,6 +2848,8 @@ and KNOWLEDGE, any of these:
   mark inside an R-<n> the committed spec holds;
 - on follow-on Case C-<n>, changes that reimplement unchanged master R-<n>
   instead of scoping to RUN/case-spec.md's delta;
+- hollow async/readback seams or stubs, partial variant or `[0]` truncation,
+  unregistered UI surfaces, or internal-only proof of a public R-<n>;
 - the step's Proof failing or not testing its criteria (a skipped file, a later
   step's work), or a new unwaived lint finding on a changed line, after your
   last edit.

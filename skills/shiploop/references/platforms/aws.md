@@ -16,7 +16,11 @@ Background work needs retries and idempotency named explicitly. EventBridge Sche
 
 Check current numeric limits rather than remembered ones: [Lambda quotas](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html), [API Gateway quotas](https://docs.aws.amazon.com/apigateway/latest/developerguide/limits.html), [DynamoDB quotas](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/ServiceQuotasRevised.html), [EventBridge Scheduler DLQ config](https://docs.aws.amazon.com/scheduler/latest/UserGuide/configuring-schedule-dlq.html).
 
-Local development proves little beyond handler logic. sam local start-api/invoke emulate the Lambda runtime and API Gateway routing but not other AWS services — calls to DynamoDB, S3, and the like hit real AWS or fail — and cannot emulate Lambda /mnt mounts ([SAM local start-api](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/serverless-sam-cli-using-start-api.html)). Passing local tests does not establish IAM permissions, cold-start behavior, or integration wiring.
+## Testing
+
+Record focused unit/integration commands using a runner reporter ShipLoop reads (`pytest -v`, `python -m unittest -v`, `node --test`, Jest `--verbose`). Isolate unit tests of Lambda handlers from live AWS SDK calls at the boundary, testing SQS `ReportBatchItemFailures` partial-batch behavior, Step Functions Catch/Retry routing, and DynamoDB optimistic locking (`ConditionalCheckFailedException`) with deterministic doubles or local emulators.
+
+Local development proves little beyond handler logic. sam local start-api/invoke emulate the Lambda runtime and API Gateway routing but not other AWS services — calls to DynamoDB, S3, and the like hit real AWS or fail — and cannot emulate Lambda /mnt mounts ([SAM local start-api](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/serverless-sam-cli-using-start-api.html)). Passing local tests does not establish IAM permissions, cold-start behavior, or integration wiring. Keep commands calling deployed AWS resources in separate targeted commands marked with their stateful target rather than mixing them into local suites.
 
 ## Current facts (as of 2026-09-26)
 
