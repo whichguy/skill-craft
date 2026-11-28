@@ -3920,6 +3920,44 @@ class ProgressiveStateArrivalElaborationTests(unittest.TestCase):
         self.assertIn("on follow-on Case C-<n> stay scoped to RUN/case-spec.md", normalized(prompts.REFLECT_REVISION_REVIEW_FOCUS))
         self.assertIn("on follow-on Case C-<n>, edits or new checks that reimplement unchanged master work", normalized(prompts.END_REVIEW_FOCUS))
 
+    def test_browser_first_testing_proactive_credential_rummaging_and_guided_user_escalation(self) -> None:
+        common = normalized(prompts.COMMON)
+        stage_rules = normalized(prompts.STAGE_RULES)
+        self.assertIn("existing platform credential bindings, active grants, relevant environment variable names", common)
+        self.assertIn("where to go to obtain or create it (exact console/settings URL or CLI command and required scopes)", common)
+        self.assertIn("Never read, keep or report credential-store or session contents.", stage_rules)
+        self.assertIn("probe OS browser install paths, host browser tools, existing platform credential bindings", stage_rules)
+
+        stage_snippets = {
+            "discovery": "including OS-standard application install paths beyond shell PATH",
+            "research": "inspect existing platform credential bindings, authenticated CLIs that can privately wire or create a scoped dev/test credential",
+            "test-strategy": "always prefer real browser-based verification whenever any route is reachable",
+            "prepare": "when a required live test credential can be wired or created safely via an already-authorized CLI or profile",
+            "step-plan": "include a real browser or live execution check rather than relying on static source scans alone",
+            "test-spec": "Specify real browser-based execution (private login/session handoff, real user action, rendered DOM/state assertion)",
+            "test": "run the real browser-based or live-credential check whenever the item has a discovered browser route",
+            "system-test-author": "author real browser-based tests whenever any browser route is reachable",
+            "system-test": "Never leave a live browser or credential case open until OS browser install paths, host browser tools, existing platform credential bindings",
+            "product-acceptance": "never list a UI or live-integration outcome `unverified` until OS browser install paths, host browser tools",
+            "release-verify": "Prefer real browser-based verification via any reachable OS browser binary/script or host browser tool",
+            "handoff": "exact console/settings navigation or command to obtain or create it, and safe handoff steps in `needs`",
+        }
+        for stage, snippet in stage_snippets.items():
+            with self.subTest(stage=stage):
+                self.assertIn(normalized(snippet), normalized(prompts.prompt(stage, delegation=prompts.INLINE)))
+
+        testing_ref = normalized((REFERENCES / "testing-and-documentation.md").read_text(encoding="utf-8"))
+        self.assertIn("proactively probe standard OS browser application install paths (not only shell `PATH`)", testing_ref)
+        self.assertIn("proactively rummage safe non-secret metadata", testing_ref)
+
+        suites_ref = normalized((REFERENCES / "repeatable-test-suites.md").read_text(encoding="utf-8"))
+        self.assertIn("Probe OS-standard browser application install paths", suites_ref)
+        self.assertIn("proactively rummage existing platform credential bindings, active grants, relevant environment variable names", suites_ref)
+
+        sf_ref = normalized((REFERENCES / "platforms/salesforce.md").read_text(encoding="utf-8"))
+        self.assertIn("Always prefer real browser-based Lightning UI verification whenever any browser route is reachable", sf_ref)
+        self.assertIn("Query `NamedCredential` and `ExternalCredential`", sf_ref)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

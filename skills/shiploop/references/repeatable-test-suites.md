@@ -33,8 +33,12 @@ catalog, selected skills and capability documentation, then the repository's
 runner configuration, dependencies, helpers and CI commands. Include supported
 browser capabilities exposed by connected tools, not just top-level tool names.
 Include host-provided runtimes: a missing executable on shell PATH does not prove that
-the host lacks the capability. Read the chosen interface's actual invocation
-contract; do not guess a module export, launch option or private cache path.
+the host lacks the capability. Probe OS-standard browser application install
+paths alongside lightweight headless CDP/browser scripts or runner packages and
+host-exposed browser tools before treating browser testing as unavailable, and
+prefer real browser-based UI verification whenever any route is reachable. Read
+the chosen interface's actual invocation contract; do not guess a module export,
+launch option or private cache path.
 
 For repeatable automated browser tests, prefer committed, executable browser
 test scripts (a repo-native headless/CDP script, Playwright, or an adequate
@@ -68,7 +72,12 @@ and stop temporary servers the run owns. Keep the observations distinct:
 
 An import, PATH or connection failure belongs to that attempt, not every tool.
 Before declaring the capability unavailable, inspect other relevant exposed
-routes and existing supported runtimes. Do not retry through a denied transport,
+routes and existing supported runtimes (including OS-standard browser install
+directories and headless CDP scripts). For live external-service or credential-gated
+tests, proactively rummage existing platform credential bindings, active grants,
+relevant environment variable names (never printing values), and authorized CLI
+tools—and privately wire or create scoped dev/test credentials when authorized—before
+declaring live integration checks unverified. Do not retry through a denied transport,
 access another profile, grant credentials or install a persistent integration
 without authority. A feasible missing harness is prerequisite work even at e2e;
 a genuine external access gap stays unverified. Record attempted routes, exact

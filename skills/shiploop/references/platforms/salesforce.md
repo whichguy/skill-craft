@@ -165,21 +165,36 @@ queries for narrow Utility Bar popovers and Record Page sidebars, because viewpo
 `FlexiPage` via `<actionOverrides>` in the `CustomApplication` (or Org Default);
 an unactivated `FlexiPage` file is invisible to users.
 
-Attempt the intended UI entry first in the selected browser context. If sign-in
-is needed, discover whether the authorized `sf` CLI already has authentication
-for that exact org and test user. Its supported `org open` flow can reuse that
-session; record the alias and non-secret page path and verify the resulting UI
-identity and role. `sf org open --target-org <alias> --url-only --path <page>`
-returns a one-time front-door URL, which is a session credential: use it only
-through a supported private handoff that consumes it without returning it in
-captured command output, browser traces or model-visible tool arguments. The
-ordinary `org open` browser handoff is another option when the host supports and
-authorizes that route. Do not bypass a run guard that denies either operation.
-If the CLI has no usable permitted session, consider the discovered SSO or
-credential-provider route and ask only for the necessary user action. After
-sign-in, retry the same feature entry and interaction; a logged-in org home or
-successful CLI command is not UI acceptance. See the official
-[org open command](https://github.com/salesforcecli/plugin-org#sf-org-open).
+Attempt the intended UI entry first in the selected browser context. Always prefer
+real browser-based Lightning UI verification whenever any browser route is
+reachable: probe OS-standard browser install paths (such as
+`/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` on macOS or
+`/usr/bin/google-chrome*` / `chromium*`) paired with `npx playwright` or a small
+headless CDP script and host-exposed browser tools rather than stopping after
+`which playwright chromium google-chrome`. If sign-in is needed, discover whether
+the authorized `sf` CLI already has authentication for that exact org and test
+user. Its supported `org open` flow can reuse that session; record the alias and
+non-secret page path and verify the resulting UI identity and role.
+`sf org open --target-org <alias> --url-only --path /lightning/n/<TabApiName>`
+returns a one-time front-door URL, which is a session credential: fetch it strictly
+into memory or a private stdin/env handoff consumed directly by the headless browser
+test script without printing, logging, or returning it in command output, browser
+traces, or model-visible tool arguments. The ordinary `org open` browser handoff is
+another option when the host supports and authorizes that route. Do not bypass a
+run guard that denies either operation. If the CLI has no usable permitted session,
+consider the discovered SSO or credential-provider route and ask only for the
+necessary user action (naming the exact Org/Setup path, Login URL, or CLI command to
+authenticate). After sign-in, retry the same feature entry and interaction; a
+logged-in org home, static LWC regex scan, or successful CLI command is not rendered
+UI acceptance.
+
+For live external LLM/API integrations in a Salesforce org, proactively inspect
+existing non-secret credential metadata before declaring credentials absent:
+- Query `NamedCredential` and `ExternalCredential` (`sf data query -t -q "SELECT DeveloperName, Metadata FROM NamedCredential WHERE ..."` one row at a time for URL targets and `AuthHeader`/`NamedPrincipal` presence without ever printing secret values), `RemoteProxy`, and `PermissionSetAssignment` / `SetupEntityAccess` for the target user;
+- Check relevant local environment variable names (`env | cut -d= -f1`, never printing values) and reuse or privately wire an authorized dev/test binding when already available;
+- If an external key still must be supplied by the user, guide them to the exact destination (Setup -> Named Credentials / External Credentials or the app's Admin Settings Studio key entry, plus the provider console URL and required API scopes) and state what reply resumes verification.
+
+See the official [org open command](https://github.com/salesforcecli/plugin-org#sf-org-open).
 
 ## CLI login
 
