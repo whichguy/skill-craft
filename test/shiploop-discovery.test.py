@@ -263,10 +263,14 @@ class InteractionGuidanceTests(unittest.TestCase):
 
     def test_v3_planning_stages_keep_design_basis_records_stage_local(self) -> None:
         """Require record-routing cues, not an LLM judgment about their substance."""
-        # Packet re-cut (2026-10-11): plan's duty 8 writes the Design basis in `summary` and puts the per-item
-        # locators in `context` and `evidence_refs`.
+        # Planning writes a `### Design basis` subsection under KNOWLEDGE/architecture.md ## Interfaces and
+        # boundaries (and summarizes it in `summary`), and puts per-item locators in `context` and `evidence_refs`.
+        design_basis_cue = (
+            "write a `### Design basis` subsection under KNOWLEDGE/architecture.md "
+            "## Interfaces and boundaries (and summarize it in `summary`)"
+        )
         required_cues = (
-            "write a Design basis in `summary`",
+            design_basis_cue,
             (
                 "UI: component, interaction and skin premises, the design guidance locator with identity, "
                 "version or digest (or the named fallback)"
@@ -289,10 +293,9 @@ class InteractionGuidanceTests(unittest.TestCase):
                 prompt = " ".join(navigator_prompts.prompt(stage).split())
                 for cue in cues:
                     self.assertIn(cue, prompt)
-        # The plan keeps its design basis as ordinary notes.  step-plan now records expectations, check commands
-        # and step skills as result fields of its own (8-stage inner loop, 2026-10-10), so the cue is plan's alone.
-        # The re-cut states the record's home outright ("in `summary`"), which replaces the old "ordinary notes" line.
-        self.assertIn("write a Design basis in `summary`", " ".join(navigator_prompts.prompt("plan").split()))
+        # The plan keeps its design basis in architecture.md (and summarizes it in `summary`).  step-plan records
+        # expectations, check commands and step skills as result fields of its own (8-stage inner loop, 2026-10-10).
+        self.assertIn(design_basis_cue, " ".join(navigator_prompts.prompt("plan").split()))
 
         implementation_prompt = " ".join(
             navigator_prompts.prompt("implement").split()

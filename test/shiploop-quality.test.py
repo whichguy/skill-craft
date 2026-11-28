@@ -107,7 +107,7 @@ class PromptTests(unittest.TestCase):
         rubric = " ".join(prompts.CODE_CRAFT.split())
         self.assertIn("8. Put it where it belongs.", rubric)
         self.assertIn("narrowest visibility a present consumer needs", rubric)
-        self.assertIn("a name that collides or is exported wider than needed (rule 8)", STEP_REVIEW)
+        self.assertIn("a name that collides, is exported wider than needed, or adds a shadowed module-level definition (rule 8)", STEP_REVIEW)
         plan = " ".join(prompts.prompt("plan").split())
         self.assertIn("Code or stored data added: write the namespace and data entries in KNOWLEDGE/architecture.md "
                       "## Structure with an AD-<n> per decision", plan)

@@ -840,7 +840,16 @@ class TestLoopTests(unittest.TestCase):
         state = self.drive_to("reflect-and-revise")
         environment = self.repo / "docs/shiploop/environment.md"
         environment.parent.mkdir(parents=True, exist_ok=True)
-        environment.write_text("# Environment\n\n## Commands\n\n- `sh check.sh fixed.txt`\n")
+        commands_block = "## Commands\n\n- `sh check.sh fixed.txt`\n"
+        if environment.is_file():
+            existing = environment.read_text(encoding="utf-8")
+            if re.search(r"(?m)^## Commands\s*$", existing):
+                updated = re.sub(r"(?ms)^## Commands\n.*?(?=^## |\Z)", commands_block + "\n", existing)
+            else:
+                updated = existing.rstrip() + "\n\n" + commands_block
+            environment.write_text(updated, encoding="utf-8")
+        else:
+            environment.write_text("# Environment\n\n" + commands_block, encoding="utf-8")
         self.assertEqual(nav._passed_commands(self.run_dir, state, "W1"),
                          ["sh check.sh fixed.txt", "test -f retained.txt"])
         line = next(row for row in self.packet().splitlines() if row.startswith(nav.PASSED_UNNAMED))
