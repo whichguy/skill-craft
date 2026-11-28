@@ -52,9 +52,6 @@ DEFAULT_JOBS = min(os.cpu_count() or 1, MAX_DEFAULT_JOBS)
 TOP_LEVEL_TEST_ALLOWLIST = frozenset({
     # Compatibility command; its three constituent suites are cataloged once each.
     "test/shiploop-e2e.test.py",
-    # Explicit host-dependent checks are invoked through test/run-integration.sh.
-    "test/advisors.test.sh",
-    "test/review-plan.test.sh",
 })
 _TEST_SUFFIXES = (".test.py", ".test.sh", ".test.js", ".test.cjs")
 
@@ -758,7 +755,7 @@ class _SuiteDispatch:
         for process in processes:
             try:
                 process._signal_group(signal.SIGTERM)
-            except Exception as exc:
+            except Exception:
                 errors.append(f"{process.pid} TERM failed")
         if processes:
             deadline = time.monotonic() + 1
@@ -767,12 +764,12 @@ class _SuiteDispatch:
                     process.wait(timeout=max(0, deadline - time.monotonic()))
                 except subprocess.TimeoutExpired:
                     pass
-                except Exception as exc:
+                except Exception:
                     errors.append(f"{process.pid} wait failed")
             for process in processes:
                 try:
                     process._signal_group(signal.SIGKILL)
-                except Exception as exc:
+                except Exception:
                     errors.append(f"{process.pid} KILL failed")
         for process in processes:
             if process.cleanup_warnings:

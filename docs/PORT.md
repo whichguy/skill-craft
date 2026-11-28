@@ -1,5 +1,8 @@
 # claude-craft → skill-craft port inventory
 
+Tracks skills ported from `claude-craft`. Native skills authored directly in
+`skill-craft` are listed in [README.md](../README.md).
+
 ## Legend
 
 | Class | Meaning |

@@ -167,7 +167,7 @@ host checkout into a tree that is bind-mounted into the container as `/opt/data`
   disjoint membership and changed-range inputs are preserved. This scheduling
   threshold is not a timeout or coverage cap; projected gains await measurement.
   Full runs five groups: `core`, three deterministic ShipLoop shards and
-  `e2e-apparatus`, one job per group, covering all 190 unique suites once.
+  `e2e-apparatus`, one job per group, covering every unique cataloged suite once.
   The local `python-floor` selector retains its 76-suite legacy component subset
   using the caller's `python3`; it is not a separate interpreter validation job.
   ShipLoop's own scripts need Python 3.9+ (`shiploop_pyfloor.FLOOR`), and the

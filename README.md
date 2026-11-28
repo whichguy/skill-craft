@@ -1,7 +1,7 @@
 # skill-craft
 
 **Host-neutral portable skills monorepo.** Skills live under `skills/<leaf>/` and install into
-Grok, Claude Code, Cursor, Codex, and Hermes skill directories via `install.sh`.
+Antigravity, Claude Code, Codex, Grok, Cursor, OpenCode, and Hermes.
 
 For setup and marketplace distribution across hosts, start with
 [docs/distribution.md](docs/distribution.md).
@@ -12,7 +12,7 @@ This is **not** [claude-craft](https://github.com/whichguy/claude-craft).
 
 | Repo | Role |
 |------|------|
-| **skill-craft** (this repo) | Skill source of truth and the marketplace for Claude, Codex, Grok and Cursor; `install.sh` for every host including OpenCode |
+| **skill-craft** (this repo) | Skill source of truth and the marketplace for Antigravity, Claude, Codex, Grok and Cursor; `install.sh` for every host including OpenCode |
 | **claude-craft** | Claude Code plugin marketplace (GAS, wiki, review suites, …) |
 
 ## skill-craft vs claude-craft
@@ -124,10 +124,10 @@ Re-running install refreshes managed Hermes copies; foreign Hermes trees print `
 
 ## Marketplace
 
-This repository is the marketplace. Claude and Codex read the root catalogs
-`.claude-plugin/marketplace.json` and `.agents/plugins/marketplace.json`; Grok
-and Cursor read `.grok-plugin/` and `.cursor-plugin/`. OpenCode has no skill
-marketplace and uses `install.sh`.
+This repository is the marketplace. Antigravity, Claude, and Codex read
+`.antigravity-plugin/marketplace.json`, `.claude-plugin/marketplace.json`, and
+`.agents/plugins/marketplace.json`; Grok and Cursor read `.grok-plugin/` and
+`.cursor-plugin/`. OpenCode has no skill marketplace and uses `install.sh`.
 
 ```sh
 claude plugin marketplace add whichguy/skill-craft
@@ -189,9 +189,10 @@ bash test/run-all.sh --group ask-agent --group shiploop-composition --list
 ```
 
 Local and GitHub runs share one explicit catalog, and `test/run-all.sh` is the
-only runner command. Code PRs and every `main` push run full regression;
-allowlisted documentation-only PRs run smoke. Full includes the source E2E
-apparatus, with balanced ShipLoop shards. CI uses latest stable runtimes and retains source/version/result receipts.
+only runner command. Ordinary PRs and `main` pushes run `quick` against changed
+files; release pushes, weekly schedules, and CI/catalog infrastructure edits run
+`full`. Full includes the source E2E apparatus, with balanced ShipLoop shards.
+CI uses latest stable runtimes and retains source/version/result receipts.
 Component unions execute shared entries once. See [test/README.md](test/README.md)
 for the exact policy, cleanup rules, current-Dispatcher qualification and the
 separate installed/native/live evidence boundaries.
@@ -206,16 +207,20 @@ See [test/README.md](test/README.md) for test groups, prerequisites and evidence
 
 MIT — see [LICENSE](LICENSE).
 
-## Shared plugin packages
+## Shared plugin package
 
 Skill **SoT** is always `skills/<name>/`. Marketplace hosts share one generated **plugin view**:
 
 ```text
-plugins/skill-interop/
+plugins/skill-craft/
+  .antigravity-plugin/plugin.json
   .claude-plugin/plugin.json
+  .codex-plugin/plugin.json
   .cursor-plugin/plugin.json
-  skills/skill-interop/   # materialised copy of skills/skill-interop (not a symlink)
-  agents/… (optional real files)
+  hooks.json                  # Antigravity root hooks (when declared)
+  hooks/                      # Claude/Grok, Codex, Cursor hooks
+  skills/<leaf>/              # materialised copy of skills/<leaf> (not a symlink)
+  agents/…                    # optional real files
 ```
 
 Claude `git-subdir` installs **do not follow** relative symlinks outside the pin path,
@@ -232,4 +237,5 @@ Package tests build the same way (`test/package_build.py`). Never commit
 `sync-plugin-views.sh` output by hand. Copy and `--check` ignore `__pycache__/`
 and `*.pyc`; bytecode next to a leaf script is not view drift.
 
-Catalog entries select `./plugins/skill-interop`, not the bare skill leaf.
+Catalog entries select `./plugins/skill-craft` (or the Antigravity GitHub
+Release `.zip` archive), not a bare skill leaf.

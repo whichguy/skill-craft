@@ -27,7 +27,7 @@ const SEMVER_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d
 const REPOSITORY = "https://github.com/whichguy/skill-craft";
 const NAME_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
 const MARKETPLACE_DESCRIPTION =
-  "Portable multi-host agent skills for Grok, Claude, Cursor, and Codex.";
+  "Portable multi-host agent skills for Antigravity, Grok, Claude, Cursor, and Codex.";
 
 function fail(msg) {
   console.error(`skill-frontmatter-to-plugin-json: ${msg}`);
