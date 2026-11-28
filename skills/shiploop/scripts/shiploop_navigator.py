@@ -3165,7 +3165,7 @@ STEP_CRITERIA_PRINT = 1_200  # the criterion texts one step names, together
 
 # Stages whose packet quotes every open item, not only those naming it.
 _EVERY_OPEN_ITEM = ("reflect-and-revise", "product-acceptance", "handoff")
-_ENTRY_ID = re.compile(r"\b(?:R|AD)-\d+\b")
+_ENTRY_ID = re.compile(r"\b(?:R|NFR|AD)-\d+\b")
 
 
 
@@ -4972,7 +4972,10 @@ def _cited_guides(core: Any, root: Path, state: Mapping[str, Any], stage: str, s
 
 # The stages that decide architecture, plans, implementations, or acceptance read each selected target's full
 # platform guide; the test-deciding and outer stages also read its ``## Testing`` section directly.
-PLATFORM_GUIDE_STAGES = ("research", "spec", "plan", "step-plan", "implement", "system-test-author", "product-acceptance")
+PLATFORM_GUIDE_STAGES = (
+    "research", "spec", "plan", "prepare", "step-plan", "implement",
+    "system-test-author", "product-acceptance", "release-check",
+)
 PLATFORM_TESTING_STAGES = ("test-strategy", "plan", "prepare", "step-plan", "test", "system-test-author", "release-plan")
 _PLATFORM_CARD = re.compile(r"platforms/([a-z0-9-]+)\.md")
 
@@ -5399,12 +5402,12 @@ def _requirement_lines(state: Mapping[str, Any], stage: str) -> list[str]:
     """
     if stage != "test-spec":
         return []
-    found = knowledge.entries(Path(str(state["repo"])), "spec.md")
+    found = knowledge.spec_entries(Path(str(state["repo"])))
     if not found:
         return [expectations.requirement_ids_text(Path(str(state["repo"])), reference_name("spec.md"))
                 + " A case's requirement names an R-<n> that has an entry there."]
     rows, names = [], []
-    for ident in sorted(found, key=lambda value: int(value.split("-")[1])):
+    for ident in knowledge.sort_ids(found):
         first = next((line for line in found[ident].text.splitlines() if line.strip()), "")
         gist = " ".join(re.sub(r"[`*|#>\[\]]", " ", first).replace(ident, " ", 1).split()).strip(" :.-_\u2013\u2014")
         if len(gist) > _REQUIREMENT_GIST:
@@ -5833,6 +5836,26 @@ def _not_covered_lines(root: Path, state: Mapping[str, Any], group: list[Any]) -
                                    + str(len(group)) + " steps"] if missing else [])]
 
 
+def _step_concerns_lines(state: Mapping[str, Any], stage: str, scope: StepScope | None = None) -> list[str]:
+    """Surface step-plan mapped concerns for deferred or post-plan items across inner-loop execution stages."""
+    if stage not in ("implement", "test", "document"):
+        return []
+    _items, item = _handoff_items(state, stage)
+    if not item:
+        return []
+    plan_concerns = _plan_concerns(state)
+    if plan_concerns.get(item) != "deferred" and item in plan_concerns:
+        return []
+    _plan_action, splan = test_loop._step_plan(state, item)
+    mapped = [row for row in (splan.get("concerns") or ()) if isinstance(row, Mapping) and row.get("id")]
+    if scope is not None:
+        mapped = [row for row in mapped if scope.step in (row.get("steps") or ())]
+    if not mapped:
+        return []
+    parts = [f"{row['id']} ({', '.join(str(s) for s in (row.get('steps') or ()))})" for row in mapped]
+    return [f"Step-plan mapped concerns for {item}: " + "; ".join(parts) + "."]
+
+
 def _deferred_concerns_lines(state: Mapping[str, Any], stage: str) -> list[str]:
     """Non-blocking final acceptance/release reminder listing items whose plan concerns stayed ``deferred``."""
     if stage not in ("product-acceptance", "release-verify"):
@@ -5841,13 +5864,23 @@ def _deferred_concerns_lines(state: Mapping[str, Any], stage: str) -> list[str]:
         str(row["id"]) for row in (state.get("work_items") or ())
         if isinstance(row, Mapping) and isinstance(row.get("id"), str) and row.get("id")
     ]
-    deferred = concerns.deferred_items(_plan_concerns(state), item_ids)
+    plan_concerns = _plan_concerns(state)
+    deferred = concerns.deferred_items(plan_concerns, item_ids)
     if not deferred:
         return []
+    mapped_items: list[tuple[str, list[str]]] = []
+    for item_id in deferred:
+        _plan_action, splan = test_loop._step_plan(state, item_id)
+        mapped = [str(row["id"]) for row in (splan.get("concerns") or ())
+                  if isinstance(row, Mapping) and row.get("id")]
+        if mapped:
+            mapped_items.append((item_id, mapped))
+    tail = (" Step-plan mapped: " + "; ".join(f"{item_id} ({', '.join(ids)})" for item_id, ids in mapped_items) + "."
+            if mapped_items else "")
     return [
         "Deferred concerns checklist (rolling-wave items without upfront plan maps: " + ", ".join(deferred) + "): "
         "confirm no applicable cross-cutting concern (security, state, observability, switchover, accessibility, etc.) "
-        "was missed across those items."
+        "was missed across those items." + tail
     ]
 
 
@@ -5871,8 +5904,9 @@ def handoff_lines(root: Path, state: Mapping[str, Any], stage: str, listed: Coll
             continue
         lines += _source_lines(root, state, source, listed, stage=stage)
         position += 1
-    lines += _deferred_concerns_lines(state, stage)
     scope = step_scope(state, stage) if lines else None
+    lines += _step_concerns_lines(state, stage, scope)
+    lines += _deferred_concerns_lines(state, stage)
     if scope is not None:
         lines.insert(0, "Cut to step " + scope.step + ": its criteria (" + ", ".join(scope.criteria) + "), their test "
                      "cases and the R-<n> entries they or its task name, with every AD-<n>; RUN/results/"

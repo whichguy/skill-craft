@@ -15,7 +15,7 @@ def _nav():
     import shiploop_navigator as nav
     return nav
 
-_SCOPE_ENTRY_ID = re.compile(r"\b(?:R|AD)-\d+\b")
+_SCOPE_ENTRY_ID = re.compile(r"\b(?:R|NFR|AD)-\d+\b")
 
 
 def _is_new_terminal_handoff(before: Mapping[str, Any], after: Mapping[str, Any]) -> bool:
@@ -280,7 +280,7 @@ def _check_submitted_concerns(state: Mapping[str, Any], stage: str, result: Any)
             owned,
             [str(step.get("id")) for step in result.get("steps") or () if isinstance(step, Mapping)],
             item,
-            deferred=(plan_concerns.get(item) == "deferred"),
+            deferred=(plan_concerns.get(item) == "deferred" or item not in plan_concerns),
         )
     except _nav().concerns.ConcernError as exc:
         raise _nav().NavigatorError(str(exc)) from exc
@@ -482,13 +482,13 @@ def _handoff_fault(root: Path, state: Mapping[str, Any], stage: str, result: Map
                           ['Shape: "follows": ["R-3", "AD-2"]: the R-<n> this item implements and the AD-<n> it follows; '
                            "[] only when it serves none. This item's test-spec, implement, test and document "
                            "packets quote each entry."])
-        known = {**_nav().knowledge.entries(repo, "spec.md"), **_nav().knowledge.entries(repo, _nav().knowledge.ARCHITECTURE)}
+        known = {**_nav().knowledge.spec_entries(repo), **_nav().knowledge.entries(repo, _nav().knowledge.ARCHITECTURE)}
         absent = [ident for ident in result["follows"] if ident not in known]
         if absent:
             return _nav()._Fault("Fix the follows IDs in {result}", "fixes follows",
-                          ["Cite only IDs with an entry (a line that starts with the ID) in " + str(spec) + " (R-) or "
-                           + str(architecture) + " (AD-): correct or drop any unlisted R- (step-plan does not add new "
-                           "R- entries to spec.md), and drop an unlisted AD- or add its entry to " + str(architecture)
+                          ["Cite only IDs with an entry (a line that starts with the ID) in " + str(spec) + " (R- or NFR-) or "
+                           + str(architecture) + " (AD-): correct or drop any unlisted R-/NFR- (step-plan does not add "
+                           "new R- entries or NFR- entries to spec.md), and drop an unlisted AD- or add its entry to " + str(architecture)
                            + ("; improve-commit that edit first." if command == "improve" else "."),
                            "No entry: " + ", ".join(absent) + "."])
         items = state.get("work_items") or ()
@@ -653,8 +653,8 @@ def step_scope(state: Mapping[str, Any], stage: str) -> StepScope | None:
         [str(step.get("task") or "")] + [str(row.get("text") or "") for row in rows if str(row.get("id")) in wanted]
         + [str(case.get("requirement") or "") for case in cases if str(case.get("criterion")) in wanted])))
     follows = [str(ident) for ident in plan.get("follows") or ()]
-    kept = {ident for ident in follows if not ident.startswith("R-") or ident in named}
-    if not any(ident.startswith("R-") for ident in kept):
+    kept = {ident for ident in follows if not ident.startswith(("R-", "NFR-")) or ident in named}
+    if not any(ident.startswith(("R-", "NFR-")) for ident in kept):
         kept = set(follows)
     return _nav().StepScope(str(step.get("id")), tuple(wanted), frozenset(kept), str(plan_action))
 

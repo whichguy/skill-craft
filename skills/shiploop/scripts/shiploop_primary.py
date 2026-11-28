@@ -255,14 +255,20 @@ def reimplemented_unchanged_follows(
     delta = knowledge.case_delta(Path(root), state)
     if delta is None or not delta.is_follow_on:
         return None
-    changed_reqs = set(delta.added_requirements) | set(delta.modified_requirements) | set(delta.retired_requirements)
-    active_unchanged = set(delta.unchanged_requirements) & set(primary_ids(state) or ())
+    changed_reqs = (
+        set(delta.added_requirements) | set(delta.modified_requirements) | set(delta.retired_requirements)
+        | set(delta.added_nfrs) | set(delta.modified_nfrs or {}) | set(delta.retired_nfrs)
+    )
+    all_unchanged = set(delta.unchanged_requirements) | set(delta.unchanged_nfrs)
+    prompt_text = str(state.get("prompt") or "")
+    prompt_named = {ident for ident in all_unchanged if re.search(rf"\b{re.escape(ident)}\b", prompt_text)}
+    active_unchanged = (set(delta.unchanged_requirements) & set(primary_ids(state) or ())) | prompt_named
     scope_reqs = knowledge.sort_ids(changed_reqs | active_unchanged)
     if not scope_reqs:
         return None
-    preserve_only = set(delta.unchanged_requirements) - active_unchanged
+    preserve_only = all_unchanged - active_unchanged
     changed_ads = set(delta.added_decisions) | set(delta.modified_decisions) | set(delta.superseded_decisions)
-    req_follows = [ident for ident in follows if str(ident).startswith("R-")]
+    req_follows = [ident for ident in follows if str(ident).startswith(("R-", "NFR-"))]
     if not req_follows or any(ident in changed_ads for ident in follows):
         return None
     if not all(ident in preserve_only for ident in req_follows):
@@ -284,12 +290,12 @@ def check_queue(state: Mapping[str, Any], stage: str, result: Any, *, root: Opti
         return
     repo = Path(str(state["repo"]))
     architecture = repo / knowledge.HOME / knowledge.ARCHITECTURE
-    known = {**knowledge.entries(repo, "spec.md"), **knowledge.entries(repo, knowledge.ARCHITECTURE)}
+    known = {**knowledge.spec_entries(repo), **knowledge.entries(repo, knowledge.ARCHITECTURE)}
     absent = list(dict.fromkeys(ident for row in result.get("work_items") or () for ident in _follows(row)
                                 if ident not in known))
     _need(not absent, "work_items follows names " + ", ".join(absent) + ", with no entry (a line that starts with the "
-          "ID) in " + str(_spec_path(repo)) + " (R-) or " + str(architecture) + " (AD-): cite only IDs with an entry"
-          + ("" if stage == "reflect-and-revise" else ", or write the entry first"))
+          "ID) in " + str(_spec_path(repo)) + " (R-) or " + str(architecture) + " (AD-) (NFR- in spec.md is also "
+          "accepted): cite only IDs with an entry" + ("" if stage == "reflect-and-revise" else ", or write the entry first"))
     ids = primary_ids(state)
     served = followers(queue)
     if ids:
@@ -309,6 +315,7 @@ def check_queue(state: Mapping[str, Any], stage: str, result: Any, *, root: Opti
         return
     changed_reqs = knowledge.sort_ids(
         set(delta.added_requirements) | set(delta.modified_requirements) | set(delta.retired_requirements)
+        | set(delta.added_nfrs) | set(delta.modified_nfrs or {}) | set(delta.retired_nfrs)
     )
     if changed_reqs:
         missing_delta = [ident for ident in changed_reqs if ident not in served]
@@ -432,16 +439,18 @@ def case_delta_lines(root: Path, state: Mapping[str, Any], stage: str, *, for_im
         set(delta.unchanged_decisions) | set(delta.modified_decisions) | set(delta.superseded_decisions)
     )
     has_prior_baseline = delta.is_follow_on or bool(baseline_ads) or delta.starting_environment_present
+    added_all = knowledge.sort_ids(set(delta.added_requirements) | set(delta.added_nfrs))
     if not has_prior_baseline:
-        if for_improve or stage not in INITIAL_DELTA_STAGES or not delta.added_requirements:
+        if for_improve or stage not in INITIAL_DELTA_STAGES or not added_all:
             return []
         return [
             f"Case {delta.case_id} (initial build, RUN/{knowledge.CASE_SPEC_FILE}): "
-            f"all spec requirements are new ({', '.join(delta.added_requirements)})."
+            f"all spec requirements are new ({', '.join(added_all)})."
         ]
     if not for_improve and stage in EXPLORATION_DELTA_STAGES:
         baseline_reqs = knowledge.sort_ids(
             set(delta.unchanged_requirements) | set(delta.modified_requirements) | set(delta.retired_requirements)
+            | set(delta.unchanged_nfrs) | set(delta.modified_nfrs or {}) | set(delta.retired_nfrs)
         )
         env_status = "present" if delta.starting_environment_present else "absent"
         return [
@@ -454,25 +463,27 @@ def case_delta_lines(root: Path, state: Mapping[str, Any], stage: str, *, for_im
             "where this request requires it).",
         ]
     if not delta.is_follow_on:
-        if for_improve or stage not in INITIAL_DELTA_STAGES or not delta.added_requirements:
+        if for_improve or stage not in INITIAL_DELTA_STAGES or not added_all:
             return []
         return [
             f"Case {delta.case_id} (initial build, RUN/{knowledge.CASE_SPEC_FILE}): "
-            f"all spec requirements are new ({', '.join(delta.added_requirements)})."
+            f"all spec requirements are new ({', '.join(added_all)})."
         ]
     spec_primary = set(primary_ids(state) or ())
-    active_unchanged_primary = knowledge.sort_ids(
-        ident for ident in delta.unchanged_requirements if ident in spec_primary
-    )
-    preserve_only = [ident for ident in delta.unchanged_requirements if ident not in spec_primary]
-    mod_ids = knowledge.sort_ids(delta.modified_requirements.keys())
+    all_unchanged = set(delta.unchanged_requirements) | set(delta.unchanged_nfrs)
+    prompt_text = str(state.get("prompt") or "")
+    prompt_named = {ident for ident in all_unchanged if re.search(rf"\b{re.escape(ident)}\b", prompt_text)}
+    active_unchanged_primary = knowledge.sort_ids((all_unchanged & spec_primary) | prompt_named)
+    preserve_only = knowledge.sort_ids(all_unchanged - set(active_unchanged_primary))
+    mod_ids = knowledge.sort_ids(set(delta.modified_requirements.keys()) | set((delta.modified_nfrs or {}).keys()))
+    retired_all = knowledge.sort_ids(set(delta.retired_requirements) | set(delta.retired_nfrs))
     preserve_text = packet_format._id_ranges(preserve_only) or "none"
     lines = [
         f"Case {delta.case_id} incremental spec (RUN/{knowledge.CASE_SPEC_FILE}; master spec KNOWLEDGE/spec.md):",
-        "- Added (implement): " + (", ".join(delta.added_requirements) if delta.added_requirements else "none"),
+        "- Added (implement): " + (", ".join(added_all) if added_all else "none"),
         "- Modified (implement delta lines only; preserve existing behaviour): "
         + (", ".join(mod_ids) if mod_ids else "none"),
-        "- Retired (remove/deprecate): " + (", ".join(delta.retired_requirements) if delta.retired_requirements else "none"),
+        "- Retired (remove/deprecate): " + (", ".join(retired_all) if retired_all else "none"),
     ]
     if active_unchanged_primary:
         lines.append("- Active primary (spec unchanged since init; implement/verify per request): "

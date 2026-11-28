@@ -491,12 +491,15 @@ class VerticalSlicingAndRollingWaveTests(unittest.TestCase):
             self.assertIsNone(state.get("active_improve"), "deferred W2 step-plan must not start upfront Improve")
             while nav.current_stage(state) != "product-acceptance":
                 st_name, act_id = nav.current_stage(state), nav.current_action(state)["id"]
+                if st_name in ("implement", "test", "document"):
+                    self.assertIn("Step-plan mapped concerns for W2: ui (S1).", nav.render(None, run_dir, state))
                 extra = {"work_items": []} if st_name == "reflect-and-revise" else {}
                 state = nav.apply(state, act_id, {**done, **extra})
                 if state.get("active_improve") is not None:
                     state = nav.finish_improve(state, act_id, {"summary": "Synthetic review."})
             pa_pkt = nav.render(None, run_dir, state)
             self.assertIn("Deferred concerns checklist (rolling-wave items without upfront plan maps: W2)", pa_pkt)
+            self.assertIn("Step-plan mapped: W2 (ui).", pa_pkt)
             while nav.current_stage(state) != "release-verify":
                 st_name, act_id = nav.current_stage(state), nav.current_action(state)["id"]
                 state = nav.apply(state, act_id, dict(done))
@@ -504,6 +507,31 @@ class VerticalSlicingAndRollingWaveTests(unittest.TestCase):
                     state = nav.finish_improve(state, act_id, {"summary": "Synthetic review."})
             rv_pkt = nav.render(None, run_dir, state)
             self.assertIn("Deferred concerns checklist (rolling-wave items without upfront plan maps: W2)", rv_pkt)
+            self.assertIn("Step-plan mapped: W2 (ui).", rv_pkt)
+
+            # Post-plan items added via reflect-and-revise/add-work must also allow optional step-plan concerns.
+            state_post_plan = {
+                **state,
+                "status": "active",
+                "stage": "inner-loop",
+                "action": None,
+                "work_index": 2,
+                "work_items": [
+                    *state["work_items"],
+                    {"id": "W3", "title": "Corrective follow-up", "slice": "corrective"},
+                ],
+                "inner_loops": {
+                    **(state.get("inner_loops") or {}),
+                    "W3": {"stage": "step-plan", "action": nav._new_action("step-plan")},
+                },
+            }
+            sp_w3_pkt = nav.render(None, run_dir, state_post_plan)
+            self.assertIn("post-plan item W3", sp_w3_pkt)
+            nav._check_submitted_concerns(
+                state_post_plan,
+                "step-plan",
+                {"outcome": "done", "steps": [{"id": "S1"}], "concerns": [{"id": "security", "steps": ["S1"]}]},
+            )
 
 
 class PlanningLoopStatusAndObservabilityTests(PlanningLoopCliBase):

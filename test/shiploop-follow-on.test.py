@@ -176,6 +176,9 @@ class RouteTests(FollowOnCase):
              "resolves to no record of this run"),
             ("an unverified row the run does not list", dict(good, follow_on=[dict(PERSON, source="unverified:R-9")]),
              "resolves to no record of this run"),
+            ("an unverified NFR row the run does not list",
+             dict(good, follow_on=[dict(PERSON, source="unverified:NFR-9")]),
+             "resolves to no record of this run"),
             ("a commit the repository does not hold", dict(good, follow_on=[dict(NOTE, source="commit:0123abc")]),
              "names no commit in this repository"),
             ("a gap with no request sentence", dict(good, follow_on=[dict(GAP, request_sentence="")]),
@@ -203,6 +206,29 @@ class RouteTests(FollowOnCase):
         self.assertEqual([row["source"] for row in self.recorded(run, contract.printed_callback(head)[2])["follow_on"]],
                          list(sources))
         self.assertEqual(self.state(run)["status"], "done")
+
+    def test_unverified_nfr_source_resolves_at_handoff(self) -> None:
+        module = follow_on_module()
+        nfr_unverified = {
+            **contract.UNVERIFIED_ENTRY,
+            "requirement": "NFR-1",
+            "reason": "live load test deferred",
+        }
+        state = {
+            "repo": str(self.base),
+            "prompt": "Respond quickly.",
+            "history": [{"action": "pa1", "stage": "product-acceptance", "outcome": "done"}],
+            "accepted": {"pa1": {"outcome": "done", "unverified": [nfr_unverified]}},
+        }
+        module.check_submitted(state, "handoff", {
+            "outcome": "done",
+            "follow_on": [dict(NOTE, source="unverified:NFR-1", statement="Verify latency SLA under production load.")],
+        })
+        with self.assertRaisesRegex(module.FollowOnError, "resolves to no record of this run"):
+            module.check_submitted(state, "handoff", {
+                "outcome": "done",
+                "follow_on": [dict(NOTE, source="unverified:NFR-9")],
+            })
 
     def test_a_gap_and_a_decision_recommend_a_run_the_script_writes_its_request_and_done_is_not_blocked(self) -> None:
         run, head = self.at_handoff()

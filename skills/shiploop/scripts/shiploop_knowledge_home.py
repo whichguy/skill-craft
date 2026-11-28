@@ -176,9 +176,8 @@ _RETAINED = (("spec.md", _REQUIREMENT_ID, "living spec", "requirement", "Retired
 
 
 def requirement_ids(text: str) -> List[str]:
-    """The requirement IDs a text names, each once, in numeric order (the one reader of the ID syntax; an inline
-    implement step's Work names the ones its criteria name, ``shiploop_loops.step_anchors``)."""
-    return sorted(set(_REQUIREMENT_ID.findall(text)), key=lambda value: int(value.split("-")[1]))
+    """The requirement IDs a text names, each once, in deterministic order (``R-<n>`` before ``NFR-<n>``)."""
+    return sort_ids(set(_REQUIREMENT_ID.findall(text)) | set(_NFR_ID.findall(text)))
 
 
 # One markdown heading syntax: one to four marks, a space, the text (``section_notices``, ``_entries``).
@@ -542,10 +541,10 @@ def command_notices(state: Mapping[str, Any], commands: Sequence[str]) -> List[s
 
 # --- entries: one requirement or decision, as the living file holds it (contract 2.3) ----------------------------------
 
-_ENTRY_ID = re.compile(r"^(R|AD)-\d+$")
+_ENTRY_ID = re.compile(r"^(?:R|NFR|AD)-\d+$")
 # An entry start: optional indentation, then a heading mark, a list marker, an ordered marker or a table pipe, then one
 # emphasis, code or bracket opener, then the ID not followed by a digit (R-1 is not R-10).  A mention inside a line is no start.
-_ENTRY_START = re.compile(r"^\s*(?:#{1,4}\s+|[-*+]\s+|\d+[.)]\s+|\|\s*)?(?:\*\*|__|\*|_|`|\[)?((?:R|AD)-\d+)(?!\d)")
+_ENTRY_START = re.compile(r"^\s*(?:#{1,4}\s+|[-*+]\s+|\d+[.)]\s+|\|\s*)?(?:\*\*|__|\*|_|`|\[)?((?:R|NFR|AD)-\d+)(?!\d)")
 # A heading or list-item start outranks a table row or a plain line that begins with the same ID (owner decision D8,
 # 2026-10-28): "AD-4 and AD-10 appear under Superseded." or a summary row "| R-1 | ... |" above "### R-1 ..." is no entry.
 _MARKED_START = re.compile(r"^\s*(?:#{1,4}\s+|[-*+]\s+|\d+[.)]\s+)")
@@ -713,16 +712,52 @@ def spec_entries(repo: Path) -> Dict[str, Entry]:
 
 
 _PLATFORM_CARD = re.compile(r"platforms/([a-z0-9-]+)\.md")
+_REJECTED_LINE = re.compile(r"^\s*(?:[-*+]\s+)?rejected\b", re.IGNORECASE)
+
+
+def _architecture_platform_cards(repo: Any) -> List[str]:
+    """Platform card stems cited in active (non-Superseded, non-Rejected, non-fenced) architecture.md lines."""
+    try:
+        text = (Path(str(repo)) / HOME / ARCHITECTURE).read_text(encoding="utf-8")
+    except OSError:
+        return []
+    lines = text.splitlines()
+    fenced = _fenced(lines)
+    headings = {index: (level, title) for index, level, title in _outline(lines)}
+    chain: List[Tuple[int, str]] = []
+    names: List[str] = []
+    for index, line in enumerate(lines):
+        if index in headings:
+            level, title = headings[index]
+            while chain and chain[-1][0] >= level:
+                chain.pop()
+            chain.append((level, title))
+        if fenced[index]:
+            continue
+        if any(title.lower().startswith("superseded") for _, title in chain):
+            continue
+        if _REJECTED_LINE.match(line):
+            continue
+        for stem in _PLATFORM_CARD.findall(line):
+            if stem != "ui-frameworks":
+                names.append(stem)
+    return names
 
 
 def platform_cards(repo: Any, cards: Path) -> List[str]:
-    """The platform cards KNOWLEDGE/environment.md's ## Targets and runtimes names (``platforms/<name>.md``) that exist."""
+    """The platform cards KNOWLEDGE/environment.md's ## Targets and runtimes or active architecture.md cites."""
+    env_names: List[str] = []
     try:
         text = (Path(str(repo)) / HOME / "environment.md").read_text(encoding="utf-8")
     except OSError:
-        return []
-    section = text.split("## Targets and runtimes", 1)[1].split("\n## ", 1)[0] if "## Targets and runtimes" in text else ""
-    names = list(dict.fromkeys(_PLATFORM_CARD.findall(section)))
+        text = ""
+    if "## Targets and runtimes" in text:
+        section = text.split("## Targets and runtimes", 1)[1].split("\n## ", 1)[0]
+        sec_lines = section.splitlines()
+        sec_fenced = _fenced(sec_lines)
+        un_fenced = "\n".join(line for line, is_f in zip(sec_lines, sec_fenced) if not is_f)
+        env_names = _PLATFORM_CARD.findall(un_fenced)
+    names = list(dict.fromkeys([*env_names, *_architecture_platform_cards(repo)]))
     return [name for name in names if (Path(cards) / (name + ".md")).is_file()]
 
 
@@ -803,13 +838,16 @@ def entries_after(state: Mapping[str, Any], stage: str, name: str) -> dict[str, 
 
 
 def entry_text(repo: Path, ident: str) -> Optional[str]:
-    """The entry of requirement ``R-<n>`` (spec.md) or decision ``AD-<n>`` (architecture.md), uncut; None when there is none.
+    """The entry of requirement ``R-<n>`` / ``NFR-<n>`` (spec.md) or decision ``AD-<n>`` (architecture.md), uncut; None when there is none.
 
     A malformed ID raises ValueError.
     """
     if not isinstance(ident, str) or not _ENTRY_ID.fullmatch(ident):
-        raise ValueError("an entry ID is R-<n> or AD-<n>, not " + repr(ident))
-    found = entries(repo, _ENTRY_FILES[ident.split("-")[0]][0]).get(ident)
+        raise ValueError("an entry ID is R-<n>, NFR-<n> or AD-<n>, not " + repr(ident))
+    if ident.startswith(("R-", "NFR-")):
+        found = spec_entries(repo).get(ident)
+    else:
+        found = entries(repo, ARCHITECTURE).get(ident)
     return found.text if found else None
 
 
@@ -825,22 +863,26 @@ def outline(text: str, name: str) -> List[Section]:
     """The table of contents of living file ``name`` (owner decision D1, 2026-10-17): each heading outside fenced code that
     is not an entry, in order, with the entries that start under it.
 
-    The entries are spec.md's R-<n> or architecture.md's AD-<n> (``_ENTRY_FILES``), each at its start (the ``_entries``
+    The entries are spec.md's R-<n>/NFR-<n> or architecture.md's AD-<n>, each at its start (the ``_entries``
     rule).  An entry that is a heading (``### R-3 Export format``) belongs to the section above it, with its heading
     text, and a heading inside its span (``#### Acceptance``) is part of the entry, not a section.  Entries before the
     first heading form a level-0 section; a file with neither gives [].  Text only: no file, no Git.
     """
-    prefix = next((key for key, (file, _) in _ENTRY_FILES.items() if file == name), None)
+    prefixes: Tuple[str, ...] = ("R", "NFR") if name == "spec.md" else (("AD",) if name == ARCHITECTURE else ())
     lines = text.splitlines()
     fenced = _fenced(lines)
-    starts = _starts(lines, fenced, prefix) if prefix else {}
+    raw_starts: Dict[str, int] = {}
+    for p in prefixes:
+        raw_starts.update(_starts(lines, fenced, p))
+    starts = dict(sorted(raw_starts.items(), key=lambda item: item[1]))
     headings = {index: (level, title) for index, level, title in _outline(lines)}
     sections: List[Section] = []
     level, title, entries = 0, "", []
     inside = 0  # the level of the entry heading whose span this line is in; 0 outside one
     for index, line in enumerate(lines):
-        found = _ENTRY_START.match(line) if prefix and not fenced[index] else None
-        ident = found.group(1) if found and found.group(1).startswith(prefix + "-") else None
+        found = _ENTRY_START.match(line) if prefixes and not fenced[index] else None
+        ident = (found.group(1)
+                 if found and any(found.group(1).startswith(p + "-") for p in prefixes) else None)
         if index in headings:
             mark = headings[index][0]
             if inside and mark > inside:
@@ -886,10 +928,13 @@ def _quoted(titles: Sequence[str]) -> str:
 
 def _born_retired(name: str, before: str, now: str) -> List[str]:
     """The entries ``now`` holds that ``before`` did not and that sit under Retired (spec.md) or Superseded (architecture.md)."""
+    if name == "spec.md":
+        old = spec_entries_from_text(before)
+        return sort_ids(ident for ident, entry in spec_entries_from_text(now).items()
+                        if entry.retired and ident not in old)
     prefix = next(key for key, (file, _) in _ENTRY_FILES.items() if file == name)
     old = _entries(before, prefix) if before.strip() else {}
-    return sorted((ident for ident, entry in _entries(now, prefix).items() if entry.retired and ident not in old),
-                  key=lambda ident: int(ident.split("-")[1]))
+    return sort_ids(ident for ident, entry in _entries(now, prefix).items() if entry.retired and ident not in old)
 
 
 def _added_headings(name: str, before: str, now: str) -> List[str]:
@@ -1348,6 +1393,7 @@ class CaseDelta(NamedTuple):
     added_nfrs: Tuple[str, ...] = ()
     modified_nfrs: Optional[Dict[str, EntryDelta]] = None
     retired_nfrs: Tuple[str, ...] = ()
+    unchanged_nfrs: Tuple[str, ...] = ()
 
 
 _PREFIX_ORDER = {"R": 0, "NFR": 1, "AD": 2}
@@ -1453,9 +1499,9 @@ def case_delta(root: Path, state: Mapping[str, Any]) -> Optional[CaseDelta]:
     now_arch = _read_cur(ARCHITECTURE)
     now_env = _read_cur("environment.md")
 
-    is_follow_on = bool(before_spec.strip()) and bool(_entries(before_spec, "R") if before_spec.strip() else False)
+    is_follow_on = bool(before_spec.strip()) and bool(spec_entries_from_text(before_spec))
     r_added, r_mod, r_ret, r_unchanged = _classify_entries(before_spec, now_spec, "R")
-    nfr_added, nfr_mod, nfr_ret, _nfr_unchanged = _classify_entries(before_spec, now_spec, "NFR")
+    nfr_added, nfr_mod, nfr_ret, nfr_unchanged = _classify_entries(before_spec, now_spec, "NFR")
     ad_added, ad_mod, ad_sup, ad_unchanged = _classify_entries(before_arch, now_arch, "AD")
     return CaseDelta(
         case_id=case_id,
@@ -1473,6 +1519,7 @@ def case_delta(root: Path, state: Mapping[str, Any]) -> Optional[CaseDelta]:
         added_nfrs=nfr_added,
         modified_nfrs=nfr_mod,
         retired_nfrs=nfr_ret,
+        unchanged_nfrs=nfr_unchanged,
     )
 
 

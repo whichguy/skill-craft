@@ -1471,7 +1471,7 @@ DUTIES = {
 6. Include environment setup, per-environment settings/migrations, and ordered promotion targets as items; ask per-target
    delivery authority at the first concrete boundary (Delivery authority guidance).
 7. Code or stored data added: write the namespace and data entries in KNOWLEDGE/architecture.md ## Structure with an AD-<n> per
-   decision; each item's entries go in its `context`:
+   decision (citing each newly selected target or stack's GUIDES/platforms/<name>.md card); each item's entries go in its `context`:
    - every execution environment the code runs in or reaches (local checkout, remote runtime behind an MCP server,
      API or CLI, hosted platform, each service);
    - per environment: current library structure (packages, modules, prefixes, exported surfaces, where similar
@@ -1596,7 +1596,8 @@ DUTIES = {
    it or assign it to its prerequisite step, and record guided navigation (where to get/create it) for any missing item.
 7. Record readiness under KNOWLEDGE/environment.md ## Targets and runtimes and ## Commands as standing facts: the
    commands that start each runner and what a later run needs to start them; what you prepared and observed goes in
-   `summary`. Record not-applicable only when this candidate needs no preparation, with what you assessed. Missing
+   `summary`. Add any GUIDES/platforms/<name>.md guide cited in KNOWLEDGE/architecture.md that ## Targets and
+   runtimes missed. Record not-applicable only when this candidate needs no preparation, with what you assessed. Missing
    required access or setup is blocked, not not-applicable.
 8. Tool state: a tool that writes its own files inside the checkout (the platform guide's ## Tool state names them)
    needs them in .gitignore before any build; add the missing lines and list .gitignore in `evidence_refs`. An
@@ -1960,7 +1961,8 @@ preparatory commit); a mismatch there is a send-back.
     "reflect-and-revise": """\
 1. **Knowledge home.** Update in place under the sections named here, with no new ## heading for this item's results;
    keep completed evidence apart from future plans, never rewriting it:
-   - KNOWLEDGE/environment.md ## Commands: every command that worked.
+   - KNOWLEDGE/environment.md ## Targets and runtimes and ## Commands: every command that worked, plus any newly added
+     or changed target/stack's GUIDES/platforms/<name>.md guide.
    - KNOWLEDGE/architecture.md ## Decisions: each AD-<n> this item added; a superseded one moves to ## Superseded, never
      deleted.
    - KNOWLEDGE/environment.md ## Harnesses and suites: suites; focused, smoke and full commands; harness and case

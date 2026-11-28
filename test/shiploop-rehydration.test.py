@@ -176,6 +176,35 @@ class MasterIndexTests(unittest.TestCase):
         head = self.map_text(context_index.render(state, root, nav.current_stage(state)))
         self.assertIn(f"its packet in full: {nav.packet_path(root, state)}", head)
 
+    def test_step_plan_mapped_concerns_and_arch_platform_guides_render_in_context_index(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            repo = Path(temporary) / "repo"
+            home = repo / "docs" / "shiploop"
+            home.mkdir(parents=True, exist_ok=True)
+            (home / "environment.md").write_text("# Env\n\n## Targets and runtimes\n- none\n", encoding="utf-8")
+            (home / "architecture.md").write_text(
+                "# Architecture\n\n## Decisions\n\n### AD-1 Queue\n- Use GUIDES/platforms/containers-and-workers.md.\n",
+                encoding="utf-8",
+            )
+            state = nav.new_state(str(repo), "Build worker.", delegation=nav.DEFAULT_DELEGATION)
+            state = {
+                **state,
+                "stage": "inner-loop",
+                "work_index": 0,
+                "work_items": [{"id": "W1", "title": "Worker"}],
+                "history": [{"action": "sp1", "stage": "step-plan", "workitem": "W1", "outcome": "done"}],
+                "accepted": {
+                    "sp1": {
+                        "outcome": "done",
+                        "summary": "Mapped concerns.",
+                        "concerns": [{"id": "concurrency", "steps": ["S1"]}],
+                    }
+                },
+            }
+            rendered = context_index.render(state, Path(temporary) / "run", "implement")
+            self.assertIn("containers-and-workers.md", rendered)
+            self.assertIn("- Concerns mapped: concurrency (S1)", rendered)
+
     def test_the_map_lists_every_top_level_entry_a_run_directory_gets(self) -> None:
         """A real run (init, a refused and an accepted callback) plus the entries the catalog and the code add later."""
         with tempfile.TemporaryDirectory() as temporary:

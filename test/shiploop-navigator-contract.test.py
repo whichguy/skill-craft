@@ -4530,7 +4530,8 @@ class PlatformTestingGuideTests(unittest.TestCase):
         environment = ("# Environment\n\n## Targets and runtimes\n\n"
                        "- app: GUIDES/platforms/vercel.md\n"
                        "- model: GUIDES/platforms/llm-and-agents.md\n\n## Commands\n")
-        for stage in ("research", "spec", "plan", "step-plan", "implement", "system-test-author", "product-acceptance"):
+        for stage in ("research", "spec", "plan", "prepare", "step-plan", "implement",
+                      "system-test-author", "product-acceptance", "release-check"):
             with self.subTest(kind="guide", stage=stage):
                 pkt = self.packet_at(stage, environment)
                 self.assertIn("Platform guide: GUIDES/platforms/vercel.md", pkt)

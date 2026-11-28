@@ -4656,6 +4656,90 @@ class CaseSpecDeltaHandoffTests(RepoCase):
         self.assertIn("### R-2", case_text)
         self.assertIn("## Added Requirements (Implement)", case_text)
 
+    def test_nfr_follows_packet_quoting_test_spec_and_follow_on_queue(self) -> None:
+        self.home(
+            "spec.md",
+            "# Spec\n\n## Requirements\n\n### R-1 Core\n- Base.\n\n"
+            "## Non-functional requirements\n\n### NFR-1 Latency\n- Under 250ms.\n\n## Retired\nnone\n",
+        )
+        self.home("architecture.md", "# Architecture\n\n## Decisions\n\n### AD-1 Stack\n- Fast path.\n\n## Superseded\nnone\n")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-qm", "baseline with nfr")
+
+        state = navigator.new_state(str(self.repo), "Tighten NFR-1 latencySLA.", delegation="inline",
+                                    planning_review="none")
+        knowledge.record_baseline(self.root, state)
+        while navigator.current_stage(state) != "plan":
+            st = navigator.current_stage(state)
+            act = navigator.current_action(state)["id"]
+            extra = {"primary": ["R-1"]} if st == "spec" else {}
+            state = navigator.apply(state, act, {"outcome": "done", "summary": "ok", **extra})
+            if state.get("active_improve") is not None:
+                state = navigator.finish_improve(state, act, {"summary": "ok"})
+        # Check prompt-named unchanged NFR-1 passes check_queue / _handoff_fault for follow-on work.
+        plan_state = {**state, "case_id": "C-2", "stage": "plan", "action": {"id": "p1", "stage": "plan"}}
+        primary.check_queue(
+            plan_state,
+            "plan",
+            {"outcome": "done", "work_items": [
+                {"id": "W0", "title": "Regression R-1", "follows": ["R-1"]},
+                {"id": "W1", "title": "Tune latency", "follows": ["NFR-1", "AD-1"]},
+            ]},
+            root=self.root,
+        )
+        # Now modify NFR-1 while leaving R-1 unchanged; mixed ["R-1", "NFR-1"] must also pass.
+        self.home(
+            "spec.md",
+            "# Spec\n\n## Requirements\n\n### R-1 Core\n- Base.\n\n"
+            "## Non-functional requirements\n\n### NFR-1 Latency\n- Under 150ms.\n\n## Retired\nnone\n",
+        )
+        # Advance via real plan -> prepare -> step-plan -> test-spec and render real packet with NFR-1.
+        state = navigator.apply(state, navigator.current_action(state)["id"], {
+            "outcome": "done",
+            "summary": "plan",
+            "work_items": [{"id": "W1", "title": "Tune latency", "follows": ["R-1", "NFR-1", "AD-1"]}],
+        })
+        state = navigator.apply(state, navigator.current_action(state)["id"], {"outcome": "done", "summary": "prepare"})
+        self.assertIsNone(navigator._handoff_fault(
+            self.root, {**state, "case_id": "C-2"}, "step-plan",
+            {"outcome": "done", "follows": ["R-1", "NFR-1"], "summary": "tune latency"},
+            "complete",
+        ))
+        self.assertIsNone(navigator._handoff_fault(
+            self.root, {**state, "case_id": "C-2"}, "step-plan",
+            {"outcome": "done", "follows": ["NFR-1"], "summary": "tune latency"},
+            "complete",
+        ))
+        state = navigator.apply(state, navigator.current_action(state)["id"], {
+            "outcome": "done",
+            "summary": "step-plan",
+            "follows": ["R-1", "NFR-1", "AD-1"],
+            "criteria": [{"id": "C1", "text": "Verify NFR-1 under 150ms", "confirm": "executed"}],
+            "test_commands": [{"suite": "focused", "ids": ["T-NFR"], "criteria": ["C1"], "command": "true"}],
+            "steps": [{"id": "S1", "task": "Tune NFR-1", "criteria": ["C1"], "proof": "true"}],
+        })
+        state = {**state, "case_id": "C-2"}
+        followed = "\n".join(navigator._followed_lines(
+            self.repo, "Followed", [("NFR-1", "")], root=self.root, state=state,
+        ))
+        self.assertIn("- NFR-1 [modified in C-2", followed)
+        self.assertIn("  - [-] - Under 250ms.", followed)
+        self.assertIn("  - [+] - Under 150ms.", followed)
+        ts_pkt = navigator.render(None, self.root, state)
+        self.assertIn("NFR-1 Latency", ts_pkt)
+        self.assertIn("- NFR-1 [modified in C-2", ts_pkt)
+        import shiploop_expectations as expectations
+        self.assertIsNone(expectations.check_test_cases(self.root, state, {
+            "test_cases": [{
+                "id": "T-NFR",
+                "criterion": "C1",
+                "requirement": "NFR-1",
+                "oracle": "p95 < 150ms",
+                "red": "fails at 240ms",
+                "green": "passes at 110ms",
+            }],
+        }))
+
 
 if __name__ == "__main__":
     unittest.main()

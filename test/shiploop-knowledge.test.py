@@ -2710,6 +2710,42 @@ class CaseSpecAndRetentionTests(HomeFixture):
         self.assertIn("- `-` - SQLite.", case_text)
         self.assertIn("- `+` - SQLite with WAL.", case_text)
 
+    def test_nfr_entry_text_outline_requirement_ids_and_architecture_platform_cards(self) -> None:
+        home = self.repo / "docs/shiploop"
+        home.mkdir(parents=True, exist_ok=True)
+        spec_text = (
+            "# Spec\n\n## Requirements\n\n### R-2 Export\n- Export CSV.\n\n"
+            "## Non-functional requirements\n\n### NFR-1 Latency\n- Under 200ms.\n\n"
+            "## Retired\n\n- NFR-2: Old cache cap.\n"
+        )
+        (home / "spec.md").write_text(spec_text, encoding="utf-8")
+        self.assertEqual(knowledge.entry_text(self.repo, "NFR-1"), "### NFR-1 Latency\n- Under 200ms.")
+        self.assertEqual(knowledge.entry_text(self.repo, "NFR-2"), "- NFR-2: Old cache cap.")
+        self.assertEqual(knowledge.requirement_ids("verify NFR-1 and R-2 cleanly"), ["R-2", "NFR-1"])
+        toc = knowledge.outline(spec_text, "spec.md")
+        self.assertEqual(
+            [(s.title, s.entries) for s in toc if s.entries],
+            [
+                ("Requirements", (("R-2", "R-2 Export"),)),
+                ("Non-functional requirements", (("NFR-1", "NFR-1 Latency"),)),
+                ("Retired", (("NFR-2", ""),)),
+            ],
+        )
+        (home / "environment.md").write_text(
+            "# Env\n\n## Targets and runtimes\n- Web: GUIDES/platforms/vercel.md\n\n## Commands\n- true\n",
+            encoding="utf-8",
+        )
+        (home / "architecture.md").write_text(
+            "# Architecture\n\n## Decisions\n\n"
+            "### AD-1 Active DB\n- Use GUIDES/platforms/sql-and-migrations.md and compare GUIDES/platforms/ui-frameworks.md.\n"
+            "- Rejected: GUIDES/platforms/aws.md\n\n"
+            "```md\nGUIDES/platforms/gcp.md\n```\n\n"
+            "## Superseded\n\n### AD-2 Old\n- Used GUIDES/platforms/cloudflare-workers.md.\n",
+            encoding="utf-8",
+        )
+        cards_dir = Path(knowledge.__file__).resolve().parent.parent / "references" / "platforms"
+        self.assertEqual(knowledge.platform_cards(self.repo, cards_dir), ["vercel", "sql-and-migrations"])
+
 
 if __name__ == "__main__":
     unittest.main()

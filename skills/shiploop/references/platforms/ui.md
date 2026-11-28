@@ -65,3 +65,7 @@ When planning acceptance for the selected choices, describe the visible focal po
 ## Testing
 
 Exercise rendered UI through both real browser checks (where an authorized browser or local server route exists) and committed local DOM/component unit tests (`node --test`, Jest/Vitest with `--verbose`). Even when a live remote/authenticated browser is gated, mount components locally with representative state to verify interactive form controls exist for editable settings (never passing a raw `JSON.stringify` or `<pre>` dump for configuration), event handlers invoke controller/API client bindings, initial open and context switches load persisted history rather than clearing to empty, loading/empty/error states render distinctly, and responsive rules (CSS container queries `@container` for embedded panels, viewport checks for pages) avoid horizontal overflow at narrow widths. Check light and dark themes, visible focus indicators, keyboard navigation, WCAG AA contrast, and `prefers-reduced-motion` semantics directly on rendered output.
+
+## Tool state
+
+Local UI bundlers and browser harnesses write `playwright-report/`, `test-results/`, `.vite/`, and `storybook-static/` inside the project; all belong in `.gitignore`, never in commits, so local rendered-DOM and visual test runs do not leave untracked directories that read as product changes to ShipLoop's checks.

@@ -266,6 +266,15 @@ def render(
             action = current.get((item_id, inner_stage))
             if action is not None:
                 lines.extend([f"#### {item_id} {inner_stage}", *_entry_lines(state, root, inner_stage, action)[1:]])
+                if inner_stage == "step-plan":
+                    sconcerns = state["accepted"].get(action, {}).get("concerns")
+                    if isinstance(sconcerns, list) and sconcerns:
+                        mapped_txt = ", ".join(
+                            f"{row.get('id')} ({','.join(str(s) for s in (row.get('steps') or ()))})"
+                            for row in sconcerns if isinstance(row, Mapping) and row.get("id")
+                        )
+                        if mapped_txt:
+                            lines.append(f"- Concerns mapped: {mapped_txt}")
     lines.extend(["", "## Outer loop", ""])
     for outer_stage in prompts.OUTER:
         action = current.get((None, outer_stage))
