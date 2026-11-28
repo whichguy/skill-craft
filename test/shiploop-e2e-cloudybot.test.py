@@ -257,7 +257,6 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "Visual",
             "Layer 5 — Exposed Runtime Tools Manifest",
             "must end with Layer 5",
-            "RemoteSiteSetting",
             "/services/data/v68.0/tooling",
             "sf_tooling_describe",
             "sf_tooling_query",
@@ -268,14 +267,46 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "Test Tooling API",
             "75%",
             "Test.isRunningTest()",
-            "uncommitted work pending",
             "Not Configured Yet",
             "Role-Aware Guided Setup Walkthrough",
             "Admin Settings (`Admin-Only`)",
             "My Preferences (Every User)",
             "Standard User",
+            "Day-0 Org-Capability Auto-Detection",
+            "server-side and UI readiness gate",
+            "Unified Human-in-the-Loop Approval & Clarification Protocol",
+            "single-use",
+            "12+",
+            "Reject",
+            "Ready to run",
+            "Manual Retention Cleanup",
+            "without leaving CloudyBot for Salesforce Setup",
         ):
             self.assertIn(clause, prompt)
+
+        # Keep platform implementation spoilers out of the PM spec so ShipLoop must discover them.
+        for spoiler in (
+            "RemoteSiteSetting",
+            "uncommitted work pending",
+            "Protected` Custom Settings",
+            "Protected Custom Setting",
+            "@AuraEnabled",
+            "createChatGenerations",
+            "5-depth Queueable",
+            "ContentVersion",
+        ):
+            self.assertNotIn(spoiler, prompt)
+
+        # Ensure ShipLoop's sentence indexer does not emit bare `---` or split `## N.` fragments,
+        # and that the 6,000-char inline packet excerpt covers the Section 1 operating envelope.
+        sys.path.insert(0, str(ROOT / "skills" / "shiploop" / "scripts"))
+        import shiploop_request as req
+        sents = req.sentences(prompt)
+        self.assertFalse([s for s in sents if s.strip() == "---"])
+        self.assertFalse([s for s in sents if s.strip().startswith("## ") and len(s.strip()) <= 8])
+        self.assertIn("standalone, unmanaged Salesforce DX application", prompt[:6000])
+        self.assertIn("backpressure", prompt[:6000])
+        self.assertIn("zero active scheduled or queued jobs when idle", prompt[:6000])
 
         spec = run.case_platform("cloudybot")
         self.assertIsNotNone(spec)
