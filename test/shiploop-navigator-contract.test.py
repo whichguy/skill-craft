@@ -3444,8 +3444,6 @@ class PlanningReviewDocumentsTest(unittest.TestCase):
                 self.assertIn(stated, option)
         pins = {
             "README.md": ("`--planning-review stage|none`", "`--planning-review none`", "`--planning-review none` requires it"),
-            "commands/shiploop.md": ("(required with `--planning-review none`)",),
-            "commands/shiploop-complete.md": ("planning_review", "a `none` run has no Plan Improve child"),
             "references/navigator.md": ("`stage` or `none`", "starts no Improve stage",
                                         "a `--planning-review none` run is refused without `--improve-skill`"),
             "references/state-files.md": ("`stage` or `none`",

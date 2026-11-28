@@ -36,6 +36,7 @@ PACKAGE = ROOT / "skills/shiploop"
 CLI = PACKAGE / "scripts/shiploop"
 sys.path.insert(0, str(PACKAGE / "scripts"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import shiploop_capture as capture_io  # noqa: E402
 import shiploop_inner_fixture as inner  # noqa: E402
 import shiploop_knowledge_support as knowledge_support  # noqa: E402
 import shiploop_lint as lint  # noqa: E402
@@ -2746,6 +2747,109 @@ sys.exit(rc)
             env=self.env(),
         )
         self.assertIn("shadowed top-level definition 'ok'", refusal)
+
+
+class CaptureModuleTests(unittest.TestCase):
+    """Direct unit tests for shiploop_capture PipeCapture, close_aborted, Recovery, and publish."""
+
+    def test_pipe_capture_reads_stdout_and_stderr_concurrently_and_publishes_complete(self):
+        with tempfile.TemporaryDirectory(prefix="shiploop-capture-") as tmp:
+            run_dir = Path(tmp).resolve() / "run"
+            run_dir.mkdir(mode=0o700)
+            proc = subprocess.Popen(
+                [
+                    sys.executable,
+                    "-c",
+                    "import sys; sys.stdout.write('out-1\\n'); sys.stdout.flush(); "
+                    "sys.stderr.write('err-1\\n'); sys.stderr.flush()",
+                ],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+            capture = capture_io.PipeCapture(proc)
+            stdout, stderr = capture.capture(timeout=10.0)
+            self.assertEqual(stdout, b"out-1\n")
+            self.assertEqual(stderr, b"err-1\n")
+            self.assertEqual(capture.eof, {"stdout": True, "stderr": True})
+
+            capture_io.publish(capture_io.Recovery(run_dir, "A1", "lint"), capture)
+            recovery_root = run_dir / "command-recovery"
+            self.assertEqual(stat.S_IMODE(recovery_root.stat().st_mode), 0o700)
+            entries = list(recovery_root.iterdir())
+            self.assertEqual(len(entries), 1)
+            attempt = entries[0]
+            self.assertEqual(stat.S_IMODE(attempt.stat().st_mode), 0o700)
+            self.assertEqual((attempt / "stdout").read_bytes(), b"out-1\n")
+            self.assertEqual((attempt / "stderr").read_bytes(), b"err-1\n")
+            self.assertEqual(stat.S_IMODE((attempt / "stdout").stat().st_mode), 0o600)
+            self.assertEqual(stat.S_IMODE((attempt / "stderr").stat().st_mode), 0o600)
+            self.assertFalse((attempt / ".metadata.tmp").exists())
+            metadata = json.loads((attempt / "metadata.json").read_text(encoding="utf-8"))
+            self.assertEqual(metadata, {
+                "action": "A1",
+                "operation": "lint",
+                "streams": {
+                    "stdout": {"bytes": 6, "eof": True},
+                    "stderr": {"bytes": 6, "eof": True},
+                },
+                "incomplete_capture": False,
+                "publication": "complete",
+            })
+
+    def test_timeout_preserves_partial_bytes_and_close_aborted_cleans_up(self):
+        with tempfile.TemporaryDirectory(prefix="shiploop-capture-to-") as tmp:
+            run_dir = Path(tmp).resolve() / "run"
+            run_dir.mkdir(mode=0o700)
+            proc = subprocess.Popen(
+                [
+                    sys.executable,
+                    "-c",
+                    "import sys, time; sys.stdout.write('partial-out'); sys.stdout.flush(); time.sleep(10)",
+                ],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+            capture = capture_io.PipeCapture(proc)
+            try:
+                with self.assertRaises(subprocess.TimeoutExpired):
+                    capture.capture(timeout=0.35)
+                self.assertEqual(b"".join(capture.chunks["stdout"]), b"partial-out")
+                self.assertFalse(capture.eof["stdout"])
+                capture_io.publish(capture_io.Recovery(run_dir, "A2", "timeout"), capture)
+                attempt = next((run_dir / "command-recovery").iterdir())
+                metadata = json.loads((attempt / "metadata.json").read_text(encoding="utf-8"))
+                self.assertTrue(metadata["incomplete_capture"])
+                self.assertEqual(metadata["streams"]["stdout"], {"bytes": 11, "eof": False})
+                self.assertEqual((attempt / "stdout").read_bytes(), b"partial-out")
+            finally:
+                capture_io.close_aborted(proc, capture)
+                if proc.poll() is None:
+                    proc.kill()
+                    proc.wait(timeout=5)
+
+    def test_publish_rejects_parent_traversal_and_unsafe_directory_mode(self):
+        with tempfile.TemporaryDirectory(prefix="shiploop-capture-err-") as tmp:
+            run_dir = Path(tmp).resolve() / "run"
+            run_dir.mkdir(mode=0o700)
+            proc = subprocess.Popen(
+                [sys.executable, "-c", "pass"],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+            capture = capture_io.PipeCapture(proc)
+            capture.capture(timeout=10.0)
+
+            with self.assertRaises(ValueError):
+                capture_io.publish(capture_io.Recovery(run_dir / "..", "A3", "bad"), capture)
+
+            recovery_root = run_dir / "command-recovery"
+            recovery_root.mkdir(mode=0o755)
+            recovery_root.chmod(0o755)
+            with self.assertRaises(PermissionError):
+                capture_io.publish(capture_io.Recovery(run_dir, "A3", "perms"), capture)
 
 
 if __name__ == "__main__":

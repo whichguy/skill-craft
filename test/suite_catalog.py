@@ -651,7 +651,7 @@ _SHIPLOOP_PACKET_SOURCES = frozenset({
 })
 _SHIPLOOP_PACKET_IDS = (*PACKET_SIZE_IDS, "shiploop-packet-obligations")
 
-# ShipLoop's prompt surface: the skill card, its references and its commands
+# ShipLoop's prompt surface: the skill card and its references
 # reach models through packets that these suites render and check.
 _SHIPLOOP_PROMPT_IDS = (
     "shiploop-package-integrity",
@@ -663,7 +663,7 @@ _SHIPLOOP_PROMPT_IDS = (
     "shiploop-reference",
     "shiploop-navigator-dry-run",
 )
-_SHIPLOOP_PROMPT_PREFIXES = ("skills/shiploop/references/", "skills/shiploop/commands/")
+_SHIPLOOP_PROMPT_PREFIXES = ("skills/shiploop/references/",)
 
 # The ShipLoop entrypoint and the protocol module it hands every command to;
 # every CLI suite runs through them, and no file name finds those suites.

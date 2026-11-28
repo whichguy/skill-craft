@@ -338,7 +338,6 @@ class TestGroupTests(unittest.TestCase):
                                                                          "shiploop-quality"},
             "skills/shiploop/references/research-loop.md": {"shiploop-guidance",
                                                             "shiploop-reference-routing"},
-            "skills/shiploop/commands/shiploop.md": {"shiploop-delegation"},
             "skills/shiploop/scripts/shiploop": {"shiploop-store", "shiploop-privacy",
                                                  "shiploop-keepalive"},
             "skills/shiploop/scripts/shiploop_protocol.py": {"shiploop-delegation", "shiploop-lint"},
@@ -983,8 +982,7 @@ class PacketSourceSelectionTest(unittest.TestCase):
         "skills/shiploop/scripts/shiploop_narrative.py",
     )
     # The prompt surface selected them before, through _SHIPLOOP_PROMPT_IDS; pinned so it keeps doing so.
-    SURFACE = ("skills/shiploop/SKILL.md", "skills/shiploop/references/inner-loop.md",
-               "skills/shiploop/commands/shiploop.md")
+    SURFACE = ("skills/shiploop/SKILL.md", "skills/shiploop/references/inner-loop.md")
 
     def test_the_packet_size_suites_are_the_four_named(self) -> None:
         self.assertEqual(set(suite_catalog.PACKET_SIZE_IDS), {"shiploop-step-packets", "shiploop-packet-recut",
