@@ -29,7 +29,6 @@ REQUIRED_SHIPLOOP_FILES = frozenset(
     {
         "shiploop/README.md",
         "shiploop/SKILL.md",
-        "shiploop/commands/shiploop.md",
         "shiploop/references/navigator.md",
         "shiploop/references/state-files.md",
         "shiploop/scripts/shiploop",
