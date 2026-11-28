@@ -32,9 +32,10 @@ served. `devloop` (the autonomous-engine shim) and its offline companion
 `evidence-gates` were archived on 2026-09-26 (owner decision); their source,
 engine and local projects are in `~/src-archive/2026-09-26/devloop/`.
 `improve-system-prompt` (Sheets Chat / GAS specific; stays in claude-craft),
-`review-fix-bench` (unbundled external runner), and `review-coverage` (depended
-on nonexistent `review-converge`, `review-plan`, and `improve-loop` skills) were
-retired on 2026-11-28.
+`review-fix-bench` (unbundled external runner), `review-coverage` (depended
+on nonexistent `review-converge`, `review-plan`, and `improve-loop` skills), and
+`closed-loop` (ShipLoop-specific loop whose adapter was already retired, replaced
+by `shiploop-e2e-audit` and `until-loop`) were retired on 2026-11-28.
 
 **External (not monorepo):** [lennox-s40](https://github.com/whichguy/lennox-s40) — local LAN thermostat control; `catalog/external-plugins.json` pins the standalone repo.
 

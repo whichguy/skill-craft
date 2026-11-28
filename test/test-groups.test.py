@@ -150,10 +150,11 @@ class TestGroupTests(unittest.TestCase):
         # The multi-host post-release refresh guard adds one core suite (2026-11-25): 61.
         # Retiring review-coverage removes one core suite (2026-11-28): 60.
         # Adding ci-strategy skill contract suite adds one core suite (2026-11-28): 61.
-        self.assertEqual(len([suite for suite in suite_catalog.SUITES if suite.family == "core"]), 61)
+        # Retiring closed-loop removes one core suite (2026-11-28): 60.
+        self.assertEqual(len([suite for suite in suite_catalog.SUITES if suite.family == "core"]), 60)
         # Bundled Grok/GAS harness (2 suites), Closed Loop ShipLoop adapter (3 suites), and Salesforce/hosted cases (14 suites) retired (2026-11-19).
-        # The pushpress suite left with its skill (2026-11-22): 190; shiploop-planning-loop adds one (2026-11-24): 191; shiploop-e2e-fork-completeness adds one (2026-11-24): 192; shiploop-evidence-testing adds one (2026-11-24): 193; shiploop-e2e-cloudybot adds one (2026-11-25): 194; shiploop-model-routing adds one (2026-11-25): 195; release-refresh adds one (2026-11-25): 196; retiring review-coverage removes one (2026-11-28): 195; ci-strategy adds one (2026-11-28): 196.
-        self.assertEqual(len(suite_catalog.SUITES), 196)
+        # The pushpress suite left with its skill (2026-11-22): 190; shiploop-planning-loop adds one (2026-11-24): 191; shiploop-e2e-fork-completeness adds one (2026-11-24): 192; shiploop-evidence-testing adds one (2026-11-24): 193; shiploop-e2e-cloudybot adds one (2026-11-25): 194; shiploop-model-routing adds one (2026-11-25): 195; release-refresh adds one (2026-11-25): 196; retiring review-coverage removes one (2026-11-28): 195; ci-strategy adds one (2026-11-28): 196; retiring closed-loop removes one (2026-11-28): 195.
+        self.assertEqual(len(suite_catalog.SUITES), 195)
         self.assertTrue(all(suite.hermetic for suite in suite_catalog.SUITES))
         self.assertTrue(all(suite.path in suite.argv for suite in suite_catalog.SUITES))
         self.assertTrue(all(suite.argv[0] in {"python3", "node", "bash"} for suite in suite_catalog.SUITES))
@@ -400,11 +401,12 @@ class TestGroupTests(unittest.TestCase):
         # ci-strategy skill contract suite joins core (2026-11-28): 196.
         # Tier 1 smoke enforces <= 30s per suite (2026-11-28): shiploop-navigator-contract, shiploop-planning-loop,
         # shiploop-navigator-dry-run, and shiploop-status-display leave _QUICK_PATHS.
+        # Retiring closed-loop removes one suite (2026-11-28): 195.
         import hashlib
         records = [(s.id, s.family, s.path, list(s.argv), sorted(s.groups), s.timeout_seconds, s.hermetic)
                    for s in suite_catalog.SUITES]
         digest = hashlib.sha256(json.dumps(records, separators=(',', ':')).encode()).hexdigest()
-        self.assertEqual(digest, "3d05cd1fe27588a970ec212939ae1d56be5f509f98cd2e703e42ddc093cd24e4")
+        self.assertEqual(digest, "2520f5b83931bfb97c4441f9b3938cb7cafc006b629ed084ff723a0956d82777")
 
     def test_smoke_stays_within_budget_and_hub_paths_identify_high_fanout_modules(self) -> None:
         self.assertEqual(suite_catalog.SMOKE_MAX_SECONDS, 30.0)

@@ -311,7 +311,6 @@ _CORE_SUITES = (
     _suite("improve-route", "core", "test/improve-route.test.py", "python3", "-B", "test/improve-route.test.py"),
     _suite("until-loop-vendor", "core", "test/until-loop-vendor.test.py", "python3", "test/until-loop-vendor.test.py"),
     _suite("rubric-eval", "core", "test/rubric-eval.test.py", "python3", "test/rubric-eval.test.py"),
-    _suite("closed-loop", "core", "test/closed-loop.test.py", "python3", "test/closed-loop.test.py"),
     _suite("dual-body-guard", "core", "test/dual-body-guard.test.sh", "bash", "test/dual-body-guard.test.sh"),
     _suite("plan-dispatcher-state", "core", "test/plan-dispatcher-state.test.js", "node", "test/plan-dispatcher-state.test.js"),
     _suite("plan-dispatcher-harness", "core", "test/plan-dispatcher-harness.test.js", "node", "--test", "test/plan-dispatcher-harness.test.js", groups=("agent-harness", "in-parallel")),
@@ -457,7 +456,7 @@ _FULL_ONLY_IDS = frozenset({
 # full CI receipt recorded in suite_durations.json. Keep their coverage, explicitly.
 # A new over-budget suite requires a full-only decision or a documented exception.
 _QUICK_OVER_BUDGET_IDS = frozenset({
-    "ask-agent-parallel", "closed-loop", "in-parallel-queue", "plan-dispatcher-scenarios",
+    "ask-agent-parallel", "in-parallel-queue", "plan-dispatcher-scenarios",
     "shiploop-navigator-contract", "shiploop-actual-improve-cli", "shiploop-loops",
     "shiploop-test-loop", "shiploop-keepalive", "shiploop-skill-calls",
     "shiploop-owner-notes", "shiploop-loophole-gates", "shiploop-handoff",
