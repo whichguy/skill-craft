@@ -56,8 +56,8 @@ def seconds(value):
     return value
 
 
-def render(receipt, expected_sha, group, job_status, expected_base=None, expected_changes=None):
-    """Return (Markdown, success). A claimed pass alone is never sufficient."""
+def render(receipt, expected_sha, group, job_status, expected_base=None, expected_changes=None, *, escape_text=True):
+    """Return (report, success). A claimed pass alone is never sufficient."""
     if not isinstance(receipt, dict) or receipt.get('schema') != 'skill-craft-hermetic-receipt/1':
         raise ValueError('invalid receipt schema')
     source = receipt.get('source')
@@ -108,16 +108,17 @@ def render(receipt, expected_sha, group, job_status, expected_base=None, expecte
     success = status == 'passed' and not failures and not missing and wall is not None and job_status == 'success'
     label = 'PASSED' if success else 'FAILED / INCOMPLETE'
     counts = selection_counts([group], changed, change_scope_available=expected_base != "")
-    lines = [f'### Hermetic {escape(group)}: {label}', '',
-             f'Source SHA: {escape(expected_sha)}', '',
-             f'Job: {escape(job_status)}; receipt: {escape(status)}; selected/completed: {len(ids)}/{len(done)}.', '',
-             'Scopes: ' + '; '.join(f'{escape(k)}: {v}' for k, v in counts.items()) + '.', '',
+    fmt = escape if escape_text else (lambda value: str(value).replace('\n', ' ').replace('\r', ' '))
+    lines = [f'### Hermetic {fmt(group)}: {label}', '',
+             f'Source SHA: {fmt(expected_sha)}', '',
+             f'Job: {fmt(job_status)}; receipt: {fmt(status)}; selected/completed: {len(ids)}/{len(done)}.', '',
+             'Scopes: ' + '; '.join(f'{fmt(k)}: {v}' for k, v in counts.items()) + '.', '',
              f'Wall duration: {wall if wall is not None else "unavailable (unfinished)"} seconds.', '',
-             'Runtimes: ' + escape(json.dumps(receipt['runtimes'], sort_keys=True)), '',
-             'Failures: ' + (', '.join(escape(r['id']) + ' (' + escape(r['status']) + ')' for r in failures) or 'none recorded'), '',
-             'Incomplete: ' + (', '.join(escape(i) for i in missing) or 'none'), '', 'Slowest completed suites:', '']
+             'Runtimes: ' + fmt(json.dumps(receipt['runtimes'], sort_keys=True)), '',
+             'Failures: ' + (', '.join(fmt(r['id']) + ' (' + fmt(r['status']) + ')' for r in failures) or 'none recorded'), '',
+             'Incomplete: ' + (', '.join(fmt(i) for i in missing) or 'none'), '', 'Slowest completed suites:', '']
     for r in sorted(completed, key=lambda r: -r['duration_seconds'])[:5]:
-        lines.append(f"- {escape(r['id'])}: {r['duration_seconds']:.3f} seconds")
+        lines.append(f"- {fmt(r['id'])}: {r['duration_seconds']:.3f} seconds")
     lines.extend(['', 'Scope is hermetic qualification; it does not establish live acceptance.', ''])
     return '\n'.join(lines), success
 
@@ -135,19 +136,28 @@ def main(argv=None):
     parser.add_argument('--job-status', required=True)
     parser.add_argument('--base', required=True, help='Planner base, empty for full runs')
     args = parser.parse_args(argv)
+    receipt_valid = False
     try:
         expected_changes = independent_changes(args.base)
-        report, success = render(json.loads(args.receipt.read_text()), args.expected_sha, args.group,
-                                 args.job_status, expected_base=args.base, expected_changes=expected_changes)
+        receipt = json.loads(args.receipt.read_text())
+        markdown_report, success = render(receipt, args.expected_sha, args.group, args.job_status,
+                                          expected_base=args.base, expected_changes=expected_changes, escape_text=True)
+        plain_report, _ = render(receipt, args.expected_sha, args.group, args.job_status,
+                                 expected_base=args.base, expected_changes=expected_changes, escape_text=False)
+        receipt_valid = True
     except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.CalledProcessError) as exc:
-        report = (f'### Hermetic {escape(args.group)}: FAILED / INCOMPLETE\n\n'
-                  f'Missing or invalid receipt: {escape(exc)}\n\n'
-                  f'Expected SHA: {escape(args.expected_sha)}; job: {escape(args.job_status)}.\n')
+        markdown_report = (f'### Hermetic {escape(args.group)}: FAILED / INCOMPLETE\n\n'
+                           f'Missing or invalid receipt: {escape(exc)}\n\n'
+                           f'Expected SHA: {escape(args.expected_sha)}; job: {escape(args.job_status)}.\n')
+        plain_report = (f'### Hermetic {args.group}: FAILED / INCOMPLETE\n\n'
+                        f'Missing or invalid receipt: {exc}\n\n'
+                        f'Expected SHA: {args.expected_sha}; job: {args.job_status}.\n')
         success = False
-    print(report)
+    print(plain_report)
     with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as output:
-        output.write(report + '\n')
-    return 0 if success else 1
+        output.write(markdown_report + '\n')
+    # Avoid duplicate red step/annotations when an already-failed job produced a valid receipt.
+    return 0 if (success or (receipt_valid and args.job_status != 'success')) else 1
 
 
 if __name__ == '__main__':

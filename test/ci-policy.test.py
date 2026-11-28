@@ -2,7 +2,6 @@
 """Exercise real Git routing and qualification guards, not a second policy copy."""
 import contextlib
 import io
-import itertools
 import json
 import os
 import re
@@ -142,7 +141,7 @@ class CIPolicyTests(unittest.TestCase):
         event_path = self.root / "event.json"
         event_path.write_text(json.dumps({"before": self.base}))
         workflow = (ROOT / ".github/workflows/ci.yml").read_text()
-        job = workflow.split("\n  release-boundary:\n", 1)[1].split("\n  hermetic:\n", 1)[0]
+        job = workflow.split("\n  plan:\n", 1)[1].split("\n  checks:\n", 1)[0]
         command = job.split('        run: python3 -B test/ci_policy.py boundary', 1)[1].splitlines()[0]
         shell = 'python3 -B ' + str(ROOT / 'test/ci_policy.py') + ' boundary' + command
         env = dict(os.environ, EXPECTED_SHA=candidate, GITHUB_EVENT_NAME="push", GITHUB_EVENT_PATH=str(event_path))
@@ -208,21 +207,22 @@ class CIPolicyTests(unittest.TestCase):
         self.assertIn("fromJSON(needs.plan.outputs.groups)", workflow)
         # Check every Python setup, rather than accepting one floating block while another stays pinned.
         setups = workflow.split("      - uses: actions/setup-python@v7\n")[1:]
-        self.assertEqual(len(setups), 3)
+        self.assertEqual(len(setups), 2)
         for setup in setups:
             settings = setup.split("      - ", 1)[0]
             self.assertEqual(re.findall(r"(?m)^          python-version: (.+)$", settings), ["'3.x'"])
             self.assertEqual(re.findall(r"(?m)^          check-latest: (.+)$", settings), ["true"])
         self.assertIn("node-version: '*'", workflow)
-        self.assertEqual(workflow.count("check-latest: true"), 5)
+        self.assertEqual(workflow.count("check-latest: true"), 4)
         runners = re.findall(r"(?m)^    runs-on: (.+)$", workflow)
-        self.assertEqual(len(runners), 4)
+        self.assertEqual(len(runners), 2)
         self.assertEqual(set(runners), {"ubuntu-latest"})
         self.assertIn("fail-fast: false", workflow)
         self.assertIn('--output "$RUNNER_TEMP/hermetic-$TEST_GROUP"', workflow)
         # Stand-in host markers, so the state-home guard sees keepalive and Until Loop leaks on CI too.
         self.assertIn("CLAUDECODE: '1'", workflow)
         self.assertIn("CLAUDE_CODE_SESSION_ID: ci-stand-in", workflow)
+        self.assertIn("retention-days: 14", workflow)
         self.assertIn("if-no-files-found: error", workflow)
         self.assertIn("uses: actions/upload-artifact@v7", workflow)
         self.assertIn("cancel-in-progress: ${{ github.event_name == 'pull_request' }}", workflow)
@@ -238,7 +238,7 @@ class CIPolicyTests(unittest.TestCase):
 
     def test_selected_quick_shards_receive_the_planned_range_and_cannot_be_suppressed(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text()
-        checks = workflow.split("\n  checks:\n", 1)[1].split("\n  release-boundary:\n", 1)[0]
+        checks = workflow.split("\n  checks:\n", 1)[1]
         self.assertIn("needs: plan", checks)
         self.assertIn("needs.plan.outputs.tier == 'quick' && '0' || '1'", checks)
         self.assertIn("name: ${{ needs.plan.outputs.tier }} / ${{ matrix.group }}", checks)
@@ -257,9 +257,9 @@ class CIPolicyTests(unittest.TestCase):
                 self.assertEqual(result.returncode == 0, bool(base) or group == "core")
                 if result.returncode == 0:
                     args = (self.root / "args").read_text().splitlines()
-                    expected = ["--group", group, "--output", str(self.root / ("hermetic-" + group))]
+                    expected = ["--group", group, "--jobs", "4", "--output", str(self.root / ("hermetic-" + group))]
                     if group.startswith("quick"):
-                        expected += ["--jobs", "4", "--changed-from", base]
+                        expected += ["--changed-from", base]
                     self.assertEqual(args, expected)
 
     def test_planner_cli_schedules_broad_quick_and_keeps_original_full_groups(self):
@@ -277,11 +277,11 @@ class CIPolicyTests(unittest.TestCase):
         self.assertEqual(planned["groups"], ["quick-1", "quick-2"])
         self.assertEqual(planned["base"], self.base)
         self.assertEqual(policy.FULL_GROUPS,
-                         ["core", "shiploop-1", "shiploop-2", "shiploop-3", "e2e-apparatus"])
+                         ["core", "shiploop-1", "shiploop-2", "shiploop-3"])
 
     def test_checks_job_turns_git_background_maintenance_off_before_it_runs_the_suites(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text()
-        job = workflow.split("\n  checks:\n", 1)[1].split("\n  release-boundary:\n", 1)[0]
+        job = workflow.split("\n  checks:\n", 1)[1]
         setting = "git config --global maintenance.auto false"
         # A commit makes git start a detached `git maintenance run --auto`, which holds objects/maintenance.lock for a
         # moment; fixtures that inventory or copy a tree right after a commit lost the lock to it on CI four times.
@@ -291,28 +291,19 @@ class CIPolicyTests(unittest.TestCase):
         code = "\n".join(line for line in workflow.splitlines() if not line.lstrip().startswith("#"))
         self.assertNotIn("GIT_CONFIG", code)
 
-    def test_release_boundary_job_sees_full_history_and_the_pr_first_parent(self):
+    def test_release_boundary_runs_in_plan_before_checks_with_full_history(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text()
-        job = workflow.split("\n  release-boundary:\n", 1)[1].split("\n  hermetic:\n", 1)[0]
-        self.assertIn("fetch-depth: 0", job)
-        self.assertIn('ci_policy.py boundary --expected-sha "$EXPECTED_SHA"', job)
-        self.assertIn("EXPECTED_SHA: ${{ github.sha }}", job)
-        self.assertIn("node-version: '*'", job)
-        self.assertNotIn("needs:", job)
-
-    def test_actual_aggregate_commands_reject_every_incomplete_job_state(self):
-        workflow = (ROOT / ".github/workflows/ci.yml").read_text()
-        gate = workflow.split("\n  hermetic:\n", 1)[1]
-        self.assertIn("needs: [plan, checks, release-boundary]", gate)
-        self.assertIn("if: ${{ always() }}", gate)
-        commands = "\n".join(line[10:] for line in gate.split("        run: |\n", 1)[1].splitlines())
-        summary = self.root / "summary"
-        for plan, checks, boundary in itertools.product(("success", "failure", "cancelled", "skipped", ""), repeat=3):
-            env = dict(os.environ, PLAN_RESULT=plan, CHECKS_RESULT=checks, BOUNDARY_RESULT=boundary, TIER="full",
-                       SOURCE_SHA=self.base, GITHUB_STEP_SUMMARY=str(summary))
-            result = subprocess.run(["bash", "-c", commands], env=env)
-            self.assertEqual(result.returncode == 0, plan == checks == boundary == "success",
-                             (plan, checks, boundary))
+        plan_job = workflow.split("\n  plan:\n", 1)[1].split("\n  checks:\n", 1)[0]
+        checks_job = workflow.split("\n  checks:\n", 1)[1]
+        self.assertIn("fetch-depth: 0", plan_job)
+        self.assertIn('ci_policy.py boundary --expected-sha "$EXPECTED_SHA"', plan_job)
+        self.assertIn("EXPECTED_SHA: ${{ github.sha }}", plan_job)
+        self.assertIn("node-version: '*'", plan_job)
+        self.assertLess(plan_job.index("ci_policy.py boundary"), plan_job.index("ci_policy.py plan"))
+        self.assertNotIn("needs:", plan_job)
+        self.assertIn("needs: plan", checks_job)
+        self.assertNotIn("\n  release-boundary:\n", workflow)
+        self.assertNotIn("\n  hermetic:\n", workflow)
 
     def test_plan_cli_records_actual_checkout_and_rejects_wrong_candidate(self):
         event = self.root / "event.json"
@@ -326,7 +317,7 @@ class CIPolicyTests(unittest.TestCase):
         self.assertIn('groups=["core",', output.read_text())
         self.assertEqual(json.loads(result.stdout)["source_sha"], self.base)
         self.assertEqual(json.loads(result.stdout)["groups"],
-                         ["core", "shiploop-1", "shiploop-2", "shiploop-3", "e2e-apparatus"])
+                         ["core", "shiploop-1", "shiploop-2", "shiploop-3"])
         output.unlink()
         result = subprocess.run([*command, "f" * 40], cwd=self.root, env=env, capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)

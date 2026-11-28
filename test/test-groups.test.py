@@ -182,7 +182,7 @@ class TestGroupTests(unittest.TestCase):
     def test_full_ci_components_are_the_complete_deduplicated_union(self) -> None:
         full = suite_catalog.select(("all",))
         components = suite_catalog.select((
-            "core", "shiploop-1", "shiploop-2", "shiploop-3", "e2e-apparatus",
+            "core", "shiploop-1", "shiploop-2", "shiploop-3",
         ))
         self.assertEqual(components, full)
         self.assertEqual(suite_catalog.select(ci_policy.FULL_GROUPS), full)
@@ -393,11 +393,12 @@ class TestGroupTests(unittest.TestCase):
         # All 190 rows after retiring the bundled harness, Closed Loop adapter, and Salesforce suites (2026-11-19),
         # and the defaults list's suite (2026-11-21): 191.
         # The planning-loop suite joined the catalog (2026-11-24): 191 rows; fork-completeness verifier brings it to 192; shiploop-evidence-testing adds one quick ShipLoop suite (2026-11-24): 193; shiploop-e2e-cloudybot adds one ShipLoop E2E suite (2026-11-25): 194; shiploop-model-routing adds one quick ShipLoop suite (2026-11-25): 195.
+        # planning-boundary and planning-comparison carry `core` group membership (2026-11-28) so full CI needs no 5-second apparatus VM.
         import hashlib
         records = [(s.id, s.family, s.path, list(s.argv), sorted(s.groups), s.timeout_seconds, s.hermetic)
                    for s in suite_catalog.SUITES]
         digest = hashlib.sha256(json.dumps(records, separators=(',', ':')).encode()).hexdigest()
-        self.assertEqual(digest, "4a2c8715e778d18002cf1589a236b9d138752ab47b09e9f3cd49ef09cb07ab54")
+        self.assertEqual(digest, "83d921f8ed099366d8ae4b441c219e946b7eae746b1e1a884eed21396387ba18")
 
     def test_smoke_affected_union_is_exact_and_full_inventory_is_preserved(self) -> None:
         full = suite_catalog.select(["all"])
@@ -675,6 +676,27 @@ class TestGroupTests(unittest.TestCase):
                 self.assertEqual([record[0] for record in runs["1"][3]], selected)
                 self.assertEqual([record[0] for record in runs["1"][3] if record[1] == "failed"],
                                  [failing] if failing else [])
+
+    def test_parallel_jobs_dispatch_longest_duration_first_while_yielding_in_catalog_order(self) -> None:
+        short = suite_catalog._suite("short", "core", "test/short.test.py", "python3", "test/short.test.py")
+        long = suite_catalog._suite("long", "core", "test/long.test.py", "python3", "test/long.test.py")
+        fallback = object()
+        submitted = []
+        real_submit = run_suites.futures.ThreadPoolExecutor.submit
+        def recording_submit(executor, fn, suite, *args, **kwargs):
+            submitted.append(suite)
+            return real_submit(executor, fn, suite, *args, **kwargs)
+        def fake_run(suite, on_start=None):
+            del on_start
+            label = getattr(suite, "id", "fallback")
+            return run_suites.ProcessOutcome("passed", 0, 0.1, label, "")
+        with mock.patch.dict(suite_catalog._DURATION_SECONDS,
+                             {short.path: 1.0, long.path: 200.0}, clear=True), \
+                mock.patch.object(run_suites.futures.ThreadPoolExecutor, "submit", new=recording_submit), \
+                mock.patch.object(run_suites, "_run_suite", side_effect=fake_run):
+            outcomes = list(run_suites._outcomes([short, fallback, long], jobs=2))
+        self.assertEqual(submitted, [long, fallback, short])
+        self.assertEqual([o.stdout for o in outcomes], ["short", "fallback", "long"])
 
     # Waits in the parallel-runner tests are generous on purpose: on success each returns as soon as its condition holds,
     # so the headroom costs nothing, and a loaded machine (load average 29 to 46 on 2026-10-26, journal F11) must not

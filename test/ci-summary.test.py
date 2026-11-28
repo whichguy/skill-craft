@@ -177,6 +177,37 @@ class SummaryTests(unittest.TestCase):
                 self.assertIn('PASSED' if result.returncode == 0 else 'FAILED / INCOMPLETE', summary.read_text())
                 summary.unlink()
 
+    def test_cli_avoids_duplicate_failure_on_valid_failed_job_and_keeps_stdout_readable(self):
+        failed = self.receipt()
+        failed['status'] = 'failed'
+        failed['completed'][0]['status'] = 'failed'
+        failed['completed'][0]['returncode'] = 1
+        failed_id = failed['completed'][0]['id']
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            receipt, summary = root / 'receipt.json', root / 'summary.md'
+            receipt.write_text(json.dumps(failed))
+            command = [sys.executable, '-B', str(ROOT / 'test/ci_summary.py'), '--receipt', str(receipt),
+                       '--base', '', '--expected-sha', SHA, '--group', 'smoke', '--job-status', 'failure']
+            result = subprocess.run(command, env=dict(os.environ, GITHUB_STEP_SUMMARY=str(summary)),
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(f'{failed_id} (failed)', result.stdout)
+            self.assertNotIn('&#45;', result.stdout)
+            self.assertIn('FAILED / INCOMPLETE', summary.read_text())
+            self.assertIn(ci_summary.escape(failed_id), summary.read_text())
+            summary.unlink()
+            # Missing or forged receipts still fail even when job_status is failure.
+            for bad in (None, json.dumps(dict(failed, source={'head': 'b' * 40}))):
+                if bad is None:
+                    receipt.unlink(missing_ok=True)
+                else:
+                    receipt.write_text(bad)
+                bad_res = subprocess.run(command, env=dict(os.environ, GITHUB_STEP_SUMMARY=str(summary)),
+                                         capture_output=True, text=True)
+                self.assertEqual(bad_res.returncode, 1)
+                summary.unlink()
+
     def test_workflow_reports_always_with_source_and_job_status(self):
         workflow = (ROOT / '.github/workflows/ci.yml').read_text()
         step = workflow.split('      - name: Summarize suite evidence\n', 1)[1].split('      - name:', 1)[0]

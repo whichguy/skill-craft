@@ -7,8 +7,8 @@ import re
 from pathlib import Path, PurePosixPath
 import subprocess
 
-# Five disjoint groups cover the full catalog once on CI's latest stable Python.
-FULL_GROUPS = ["core", "shiploop-1", "shiploop-2", "shiploop-3", "e2e-apparatus"]
+# Four disjoint groups cover the full catalog once on CI's latest stable Python.
+FULL_GROUPS = ["core", "shiploop-1", "shiploop-2", "shiploop-3"]
 
 
 def git(root, *args):

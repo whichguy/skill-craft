@@ -42,6 +42,21 @@ jobs:
         with:
           python-version: '3.x'
           check-latest: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '*'
+          check-latest: true
+          package-manager-cache: false
+      - name: Require stable Node runtime
+        run: node test/ci_node_stable.cjs
+      # Versions, plugins/, catalogs and the README inventory change only in
+      # release commits (scripts/release.py), whose output is verified against
+      # their source; ordinary commits add a change note. Fail fast before
+      # starting the test matrix.
+      - name: Release output only in release commits
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+        run: python3 -B test/ci_policy.py boundary --expected-sha "$EXPECTED_SHA"
       - name: Select qualification tier
         id: select
         env:
@@ -92,9 +107,9 @@ jobs:
           CLAUDECODE: '1'
           CLAUDE_CODE_SESSION_ID: ci-stand-in
         run: |
-          set -- --group "$TEST_GROUP" --output "$RUNNER_TEMP/hermetic-$TEST_GROUP"
+          set -- --group "$TEST_GROUP" --jobs 4 --output "$RUNNER_TEMP/hermetic-$TEST_GROUP"
           case "$TEST_GROUP" in
-            quick|quick-1|quick-2) test -n "$BASE"; set -- "$@" --jobs 4 --changed-from "$BASE" ;;
+            quick|quick-1|quick-2) test -n "$BASE"; set -- "$@" --changed-from "$BASE" ;;
           esac
           bash test/run-all.sh "$@"
       - name: Checkout unchanged
@@ -116,50 +131,5 @@ jobs:
         with:
           name: hermetic-${{ matrix.group }}
           path: ${{ runner.temp }}/hermetic-${{ matrix.group }}
+          retention-days: 14
           if-no-files-found: error
-
-  # Versions, plugins/, catalogs and the README inventory change only in
-  # release commits (scripts/release.py), whose output is verified against
-  # their source; ordinary commits add a change note.
-  release-boundary:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.x'
-          check-latest: true
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '*'
-          check-latest: true
-          package-manager-cache: false
-      - name: Require stable Node runtime
-        run: node test/ci_node_stable.cjs
-      - name: Release output only in release commits
-        env:
-          EXPECTED_SHA: ${{ github.sha }}
-        run: python3 -B test/ci_policy.py boundary --expected-sha "$EXPECTED_SHA"
-
-  # Keep the established aggregate name; the plan/summary states its actual tier.
-  hermetic:
-    if: ${{ always() }}
-    needs: [plan, checks, release-boundary]
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Require all selected hermetic groups
-        env:
-          PLAN_RESULT: ${{ needs.plan.result }}
-          CHECKS_RESULT: ${{ needs.checks.result }}
-          BOUNDARY_RESULT: ${{ needs.release-boundary.result }}
-          TIER: ${{ needs.plan.outputs.tier }}
-          SOURCE_SHA: ${{ needs.plan.outputs.source_sha }}
-        run: |
-          test "$PLAN_RESULT" = success || exit 1
-          test "$CHECKS_RESULT" = success || exit 1
-          test "$BOUNDARY_RESULT" = success || exit 1
-          printf 'CI %s passed for `%s`.\n' "$TIER" "$SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"

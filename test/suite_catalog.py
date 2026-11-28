@@ -339,9 +339,9 @@ SHIPLOOP_SUITES = tuple(_shiploop(path) for path in _SHIPLOOP_PATHS)
 # These apparatus IDs stay outside the ShipLoop leaf and legacy aggregate stem matches.
 _PLANNING_APPARATUS_SUITES = (
     _suite("planning-boundary", "e2e-apparatus", "test/shiploop-e2e-planning-boundary.test.py",
-           "python3", "-B", "test/shiploop-e2e-planning-boundary.test.py"),
+           "python3", "-B", "test/shiploop-e2e-planning-boundary.test.py", groups=("core",)),
     _suite("planning-comparison", "e2e-apparatus", "test/shiploop-e2e-planning-comparison.test.py",
-           "python3", "-B", "test/shiploop-e2e-planning-comparison.test.py"),
+           "python3", "-B", "test/shiploop-e2e-planning-comparison.test.py", groups=("core",)),
 )
 
 SUITES = (*_CORE_SUITES, *SHIPLOOP_SUITES, *_PLANNING_APPARATUS_SUITES)
