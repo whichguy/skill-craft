@@ -37,7 +37,7 @@ FIELDS = ("outcome", "requirement", "reason", "lower_layer_check", "settle", "ow
 # placeholder states its bar (run-5 batch F6): for a primary requirement only a passed test ID is accepted.
 TEMPLATE_ROW = {
     "outcome": "<request outcome no executed check observed>",
-    "requirement": "<the R-<n> it maps to>",
+    "requirement": "<the R-<n> or NFR-<n> it maps to>",
     "reason": "<why not observed here, or not due yet>",
     "lower_layer_check": "<ID of a unit or component test of its logic that ShipLoop ran and saw pass; for a "
                          "requirement not in primary, that or why none exists>",
@@ -46,7 +46,7 @@ TEMPLATE_ROW = {
     "due_stage": "handoff",
 }
 SHAPE = ("each entry is {outcome, requirement, reason, lower_layer_check, settle, owner, due_stage}: the request "
-         "outcome no executed check observed, the R-<n> it maps to, why, the passed unit or component test of its "
+         "outcome no executed check observed, the R-<n> or NFR-<n> it maps to, why, the passed unit or component test of its "
          "logic (for a requirement not in primary, that or why none exists), what the owner does and reports to "
          "settle it, who the owner is, and the later stage that reports it")
 SETTLEMENT_FIELDS = ("requirement", "outcome", "basis", "evidence_refs")
@@ -58,7 +58,7 @@ SETTLEMENT_RULE = (
     "scope withdrawal. Carry pending rows, defer their due_stage, or use the existing blocked/add-work routes; "
     "delivery-contract observation, correction and replanning gates still apply."
 )
-_REQUIREMENT = re.compile(r"^R-\d+$")
+_REQUIREMENT = re.compile(r"^(?:R|NFR)-\d+$")
 
 
 class UnverifiedError(ValueError):
@@ -123,7 +123,7 @@ def _check_entries(entries: list, allowed: tuple[str, ...],
             _need(not _is_placeholder(text), f"{label}.{name} is still a template placeholder: "
                   "replace it, or delete the template row when no outcome remains unverified")
         _need(_REQUIREMENT.fullmatch(entry["requirement"].strip()) is not None,
-              f"{label}.requirement {entry['requirement'].strip()!r} is not one requirement ID: name the R-<n> whose "
+              f"{label}.requirement {entry['requirement'].strip()!r} is not one requirement ID: name the R-<n> or NFR-<n> whose "
               "acceptance lines the outcome maps to")
         _need(_key(entry) not in seen, f"{label} duplicates a pending requirement/outcome identity")
         seen.add(_key(entry))
@@ -162,7 +162,7 @@ def check_restated(state: Mapping[str, Any], stage: str, result: Any) -> None:
             _need(isinstance(text, str) and bool(text.strip()) and not _is_placeholder(text),
                   f"{label}.{field} must be nonempty text without template placeholders")
         _need(_REQUIREMENT.fullmatch(row["requirement"].strip()) is not None,
-              label + ".requirement must be one R-<n>")
+              label + ".requirement must be one R-<n> or NFR-<n>")
         _need(row["basis"].strip() in ("observed", "user-correction"),
               label + ".basis must be observed or user-correction")
         refs = row["evidence_refs"]

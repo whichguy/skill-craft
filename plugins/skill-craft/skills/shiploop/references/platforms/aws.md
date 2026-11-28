@@ -37,3 +37,7 @@ Local development proves little beyond handler logic. sam local start-api/invoke
 - "DAX makes strongly consistent DynamoDB reads eventually consistent." Strong reads and TransactGetItems bypass DAX entirely. [DAX consistency](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.consistency.html)
 - "SAM local fully emulates AWS for integration testing." It only emulates Lambda/API Gateway routing, not downstream services. [SAM local start-api](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/serverless-sam-cli-using-start-api.html)
 - "Lambda function URL response streaming works the same inside a VPC." Not supported there; use the SDK InvokeWithResponseStream API instead. [Response streaming](https://docs.aws.amazon.com/lambda/latest/dg/configuration-response-streaming.html)
+
+## Tool state
+
+SAM and CDK write build and synthesis output to `.aws-sam/` and `cdk.out/` inside the project; both belong in `.gitignore` so test/deploy builds do not read as product changes.

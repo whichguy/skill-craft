@@ -354,12 +354,12 @@ def check_unverified(root: Path, state: Mapping[str, Any], stage: str, result: A
     if not rows:
         return
     repo = Path(str(state["repo"]))
-    held = knowledge.entries(repo, "spec.md")
+    held = knowledge.spec_entries(repo)
     for index, row in enumerate(rows):
         ident = str(row.get("requirement") or "").strip()
         _need(ident in held and not held[ident].retired,
               "unverified[" + str(index) + "].requirement " + ident + " has no current entry in " + str(_spec_path(repo))
-              + ": name the R-<n> whose acceptance lines the outcome maps to (current: "
+              + ": name the R-<n> or NFR-<n> whose acceptance lines the outcome maps to (current: "
               + (", ".join(knowledge.sort_ids(key for key, entry in held.items() if not entry.retired)) or "none") + ")")
     primary = set(primary_ids(state) or ())
     passed = passed_cases(root, state)

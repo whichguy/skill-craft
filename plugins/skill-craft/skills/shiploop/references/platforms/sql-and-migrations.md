@@ -17,3 +17,7 @@ Cover:
 1. Fresh schema migration (`up`), repeat/idempotency check where applicable, and forward/backward compatibility with existing seed rows;
 2. Concurrent write contention / stale-version conflict rejection, constraint/foreign-key violation diagnostics, and rollback integrity after mid-transaction failure;
 3. Keyset pagination boundary cases (`0` rows, exact page size, tie-breaker ordering) and query-plan / index presence for hot lookups.
+
+## Tool state
+
+Local database engines and test harnesses create journal and scratch files inside the workspace: SQLite sidecars (`*.db-wal`, `*.db-shm`) and disposable local `.sqlite` / `.db` test fixtures belong in `.gitignore`, never in product commits.

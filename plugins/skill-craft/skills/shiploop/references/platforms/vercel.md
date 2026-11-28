@@ -39,3 +39,7 @@ Recheck these against the linked pages when they matter to a decision.
 - "A Middleware auth check is sufficient" — Next.js calls this optimistic-only, and CVE-2025-29927 proved Middleware is bypassable via a spoofed header. [Data Security guide](https://nextjs.org/docs/app/guides/data-security)
 - "ISR route-segment config is still the primary caching API" — Next.js 16 moved to `"use cache"`/`cacheLife`/`cacheTag` under Cache Components. [Migrating to Cache Components](https://nextjs.org/docs/app/guides/migrating-to-cache-components)
 - "Edge Config is a general transactional database" — it's a read-optimized config store, not transactional. [Storage overview](https://vercel.com/docs/storage)
+
+## Tool state
+
+Framework builds and Vercel CLI write `.next/`, `.vercel/`, and `.turbo/` inside the project; all belong in `.gitignore`, never committed, so build/deploy checks do not leave untracked files that look like product changes.

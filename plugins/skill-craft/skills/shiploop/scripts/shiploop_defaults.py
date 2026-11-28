@@ -110,24 +110,6 @@ def recorded(state: Mapping[str, Any]) -> list[Mapping[str, str]] | None:
     return list(entries) if isinstance(entries, list) else None
 
 
-def _spec_entries(text: str) -> dict[str, knowledge.Entry]:
-    """Current ``R-<n>`` and ``NFR-<n>`` entries from ``spec.md`` text."""
-    if not text.strip():
-        return {}
-    found = dict(knowledge._entries(text, "R", "retired"))
-    found.update(knowledge._entries(text, "NFR", "retired"))
-    return found
-
-
-def _read_spec_entries(repo: Path) -> dict[str, knowledge.Entry]:
-    path = Path(repo) / knowledge.HOME / "spec.md"
-    try:
-        text = path.read_text(encoding="utf-8-sig", errors="replace") if path.is_file() else ""
-    except OSError:
-        text = ""
-    return _spec_entries(text)
-
-
 def check_submitted(repo: Path, stage: str, result: Any) -> None:
     """Refuse a submitted done spec result without a usable list; runs at the CLI gates only.
 
@@ -160,14 +142,12 @@ def check_submitted(repo: Path, stage: str, result: Any) -> None:
               "requirement ID: name the R-<n> or NFR-<n> whose clause states the choice; a choice two requirements "
               "touch is listed under the one that states it")
         if held is None:
-            held = _read_spec_entries(Path(repo))
+            held = knowledge.spec_entries(Path(repo))
         _need(requirement in held and not held[requirement].retired,
               f"{label}.requirement {requirement} has no current entry in "
               + str(Path(repo) / knowledge.HOME / "spec.md") + ": state the choice in a clause of an R-<n> under "
               "## Requirements or NFR-<n> under ## Non-functional requirements and name that ID (current: "
-              + (", ".join(sorted((key for key, found in held.items() if not found.retired),
-                                  key=lambda key: (0 if key.startswith("R-") else 1, int(key.split("-")[1]))))
-                 or "none") + ")")
+              + (", ".join(knowledge.sort_ids(key for key, found in held.items() if not found.retired)) or "none") + ")")
 
 
 def _text(value: Any) -> str:
@@ -201,8 +181,8 @@ def changed(state: Mapping[str, Any]) -> set[str] | None:
     entries = recorded(state)
     try:
         then_text = knowledge.committed_file_after(state, "spec", "spec.md")
-        then = _spec_entries(then_text) if then_text is not None else None
-        now = _read_spec_entries(Path(str(state.get("repo") or ""))) if then is not None else None
+        then = knowledge.spec_entries_from_text(then_text) if then_text is not None else None
+        now = knowledge.spec_entries(Path(str(state.get("repo") or ""))) if then is not None else None
     except (OSError, ValueError):
         return None
     if not entries or then is None or now is None:
@@ -309,7 +289,7 @@ def html_section(state: Mapping[str, Any]) -> list[str]:
 
 REVISIONS_HEADING = "Requirements revised during the work"
 # How a step plan that rewrote a requirement begins its summary (its duty 10).
-REVISED_SUMMARY = re.compile(r"Revised R-\d+\b")
+REVISED_SUMMARY = re.compile(r"Revised (?:R|NFR)-\d+\b")
 
 
 def revisions(state: Mapping[str, Any]) -> list[dict[str, str]]:
