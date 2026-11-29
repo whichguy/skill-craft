@@ -11,7 +11,12 @@ if TYPE_CHECKING:
     import shiploop_fields as fields
 
 
+_NAV = None
+
+
 def _nav():
+    if _NAV is not None:
+        return _NAV
     import shiploop_navigator as nav
     return nav
 

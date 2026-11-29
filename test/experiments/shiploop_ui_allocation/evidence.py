@@ -38,7 +38,19 @@ def _load_navigator(package: Path) -> Any:
     source = scripts / "shiploop_navigator.py"
     if not source.is_file():
         raise ValueError(f"selected package has no shiploop_navigator.py: {source}")
-    names = ("shiploop_navigator", "shiploop_prompts", "shiploop_consumer_delivery", "shiploop_planning_revision", "shiploop_privacy", "shiploop_store")
+    names = (
+        "shiploop_navigator",
+        "shiploop_results",
+        "shiploop_handoff_gates",
+        "shiploop_status_view",
+        "shiploop_improve_flow",
+        "shiploop_report_render",
+        "shiploop_prompts",
+        "shiploop_consumer_delivery",
+        "shiploop_planning_revision",
+        "shiploop_privacy",
+        "shiploop_store",
+    )
     prior = {name: sys.modules.pop(name, None) for name in names}
     sys.path.insert(0, str(scripts))
     try:

@@ -9070,6 +9070,7 @@ R23B_FIGURES = ROOT / "docs" / "experiments" / "run-review-r23-20261009" / "figu
 R23B_R1 = "20261008/r1-battleship-sonnet"  # ShipLoop 0.54-0.56 era: Improve packets without Goal and Done when
 R23B_R3 = "20261008/r3-battleship-sonnet"
 R23B_NAVIGATOR = ROOT / "skills" / "shiploop" / "scripts" / "shiploop_navigator.py"
+R23B_IMPROVE_FLOW = ROOT / "skills" / "shiploop" / "scripts" / "shiploop_improve_flow.py"
 R23B_IMPROVE_KEYS = ("goal", "doneWhen", "checkedBy", "output", "recovery")
 ACCEPTS_8 = ACCEPTS + [("extra", "reflect-and-revise", 150, "done")]  # eight visits: the size of the Improve sets in the saved runs
 
@@ -9152,7 +9153,7 @@ class R23bImprovePacketExportTests(unittest.TestCase):
         for phrase in ("Reviewing the returned ", ". Goal: ", "Done when (a done result must meet each", "Checked by:",
                        "The opening file holds exactly these headings", "Recovery command:"):
             self.assertIn(phrase, R23B_NEW_PACKET, phrase)  # the saved historical packet pins each literal text marker
-        engine = R23B_NAVIGATOR.read_text(encoding="utf-8")
+        engine = "\n".join((R23B_NAVIGATOR.read_text(encoding="utf-8"), R23B_IMPROVE_FLOW.read_text(encoding="utf-8")))
         # The review's goal, done-when list, checked-by sentence and recovery command are still printed, now in the hand-off file the
         # Improve stage's packet names (the packet itself is two lines), so the engine still has the wording each pattern looks for.
         for phrase in ("Reviewing the returned ", ". Goal: ", "Done when (a done result must meet each", '"Checked by: the Improve skill',

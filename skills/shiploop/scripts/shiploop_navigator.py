@@ -7739,6 +7739,19 @@ from shiploop_report_render import (  # noqa: E402, F401
     _render_report as _render_report,
 )
 
+# Pin each extracted submodule's navigator back-reference to this exact module
+# instance so isolated dynamic loaders that clear sys.modules and sys.path
+# after importing shiploop_navigator do not break subsequent _nav() calls.
+for _submod_name in (
+    "shiploop_results",
+    "shiploop_handoff_gates",
+    "shiploop_status_view",
+    "shiploop_improve_flow",
+    "shiploop_report_render",
+):
+    sys.modules[_submod_name]._NAV = sys.modules[__name__]
+del _submod_name
+
 
 def dispatch(core: Any, root: Path, state: Mapping[str, Any], args: Any,
              *, completion_guard: Any = None) -> int:

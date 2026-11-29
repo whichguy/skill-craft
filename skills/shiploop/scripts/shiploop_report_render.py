@@ -8,7 +8,12 @@ from pathlib import Path
 from typing import Any
 
 
+_NAV = None
+
+
 def _nav():
+    if _NAV is not None:
+        return _NAV
     import shiploop_navigator as nav
     return nav
 
