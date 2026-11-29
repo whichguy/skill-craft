@@ -10229,3 +10229,26 @@ Executed full opt-in CloudyBot delivery `run-06` on the default Antigravity Orch
   3. **E2E harness (`test/shiploop_e2e/run.py`):** Adding an idle-deadlock watchdog for stalled host child processes avoids burning full case timeouts on silent PTY hangs.
 
 Limits: `run-06` terminated during `W1 implement` before running `W1` tests or `W2`–`W5`; next step fixes ShipLoop's close-out (`shiploop_loops.py` + `shiploop_navigator.py`) and launches `run-07` (`--source checkout --keep-platform`).
+
+
+## 2026-11-29 — CloudyBot `run-07` on Antigravity Orchestrator (Neon): `PASS` (59/59 `done.json` close-outs; self-recovered `W4 S1` Node `setInterval` detour)
+
+Executed full opt-in CloudyBot delivery `run-07` on the default Antigravity Orchestrator (Neon) subject driver (`antigravity` / `gemini-pro-orchestrator-neon`, `--case cloudybot --source checkout --keep-platform`, commit `5c4edd2c145f09959c222b40bce470f691be751d`, `shiploop 1.1.1 / ShipLoop 2.26.1`, plugin `abd1677fb20f`, prompt `084e2592d4e9`, host build `1.5.19`) at `/Users/dadleet/e2e-runs/cloudybot-campaign-20261128-run07/live/run-07`:
+
+- **Overall verdict & delivery (`outcome_class: "PASS"`, `outcome_basis: "every verdict passed"`):**
+  - `invoked`: `PASS` (`/shiploop`); `plugin`: `PASS` (checkout build installed cleanly into `.antigravity-e2e/.agents/plugins/shiploop`); `process`: `PASS` (`exited`, `returncode: 0`, `resumes: 0`, `23238.6s` / `6h 27m 18s`).
+  - `shiploop`: `PASS` (`status: done`, `stage: done`, `revision: 101`, `report_html: true`, `85` accepted actions / `383.1 min` start-to-last-accept across `W1`–`W4`, `fast-forward-merge` to `3b0e327add3b416fc6165993c8618550d0643738` across `29` commits, `357` tracked files, `0` uncommitted/untracked, `R-1`..`R-20`); `committed`: `PASS`.
+  - `platform`: `PASS` (`--keep-platform` kept live `de` metadata intact; `493` guarded `sf` calls, `0` bypasses, `0` `left_behind`).
+  - **CloudyBot checks (`3/3 PASS`):**
+    - `project`: `PASS` (`24` Apex classes, `4` test classes, `3` exposed LWC, `1` tab, `1` app, `5` permsets).
+    - `deployed`: `PASS` in `org de` (`ApexClass=24`, `LightningComponentBundle=9`, `CustomTab=1`, `CustomApplication=1`, `PermissionSet=5`).
+    - `tests`: `PASS` (**`29` Apex tests passed across `4` classes with `83.3%` aggregate Apex coverage (`6275/7530`)**: `CloudyBotAcceptanceFaultTest`, `CloudyBotCoreTest`, `CloudyBotMemorySkillMarketTest`, `CloudyBotToolsHarnessTest`).
+- **Validation of commit `5c4edd2c145f09959c222b40bce470f691be751d` (`*-done.json` close-out fix):**
+  - Across all 4 work items, **`59/59` `run/loops/*-done.json` close-outs** completed with **zero** `until_loop_ephemeral.py` PTY `stdin` deadlocks (whereas `run-06` stalled immediately at `W1` rev `14`).
+  - Telemetry: `1,166` model calls, `512,492` peak input tokens, `1,475,429` output tokens (`0` compactions, `329,896,732` processed tokens), `23` Improve children (`28` review passes), `19` first-time refusals (`0` repeated).
+- **Live-caught `30m 26s` self-recovered detour (`[9773s]` → `[11599s]` in `W4 S1`):**
+  - An inline `node --input-type=module -e` smoke test mounted `cloudyBotChat` with `activeTask: { status: 'Running', ... }`, starting a `1000ms` `setInterval` in `cloudyBotChat.js:315` (`syncElapsedTimer`), printed `S1_OK` (`6` bytes) + passed headless Chrome `--dump-dom`, and stayed pinned in `uv_run -> kevent` (`PID 30284`, `0.0%` CPU) without calling `disconnectedCallback()` until `agy`'s ~30-minute shell timeout returned control; the builder cleaned up the task and completed `W4` cleanly.
+  - Candidate follow-up hardening (not blocking release of `5c4edd2c`): add explicit component-teardown (`disconnectedCallback` / `afterEach`) + subprocess `timeout` / `--user-data-dir` reminders to `skills/shiploop/references/platforms/ui.md`, add `sys.stdin.isatty()` fast-fail upstream in `whichguy/until-loop`, and add an idle-stall watchdog to `test/shiploop_e2e/run.py`.
+- **Evidence locations:** `/Users/dadleet/e2e-runs/cloudybot-campaign-20261128-run07/live/run-07/result.json`, `metrics.json`, `review-export/facts.md`, and `review-export/run-review.html`.
+
+Limits: `run-07` was a `--source checkout --keep-platform` run on `5c4edd2c` leaving live CloudyBot metadata in org `de` intentionally intact (`--keep-platform`); local `battleship` (and subsequent E2E ladder validation) still runs cleanly without mutating `de`.
