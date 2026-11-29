@@ -10252,3 +10252,20 @@ Executed full opt-in CloudyBot delivery `run-07` on the default Antigravity Orch
 - **Evidence locations:** `/Users/dadleet/e2e-runs/cloudybot-campaign-20261128-run07/live/run-07/result.json`, `metrics.json`, `review-export/facts.md`, and `review-export/run-review.html`.
 
 Limits: `run-07` was a `--source checkout --keep-platform` run on `5c4edd2c` leaving live CloudyBot metadata in org `de` intentionally intact (`--keep-platform`); local `battleship` (and subsequent E2E ladder validation) still runs cleanly without mutating `de`.
+
+
+## 2026-11-29 — Battleship `battleship-01` on Antigravity Orchestrator (Neon): `PASS` (10/10 `done.json` close-outs; 82.3% product mutation kill rate)
+
+Executed local Node.js validation run `battleship-01` on Antigravity Orchestrator (Neon) (`antigravity` / `gemini-pro-orchestrator-neon`, `--case battleship --source checkout` on `cc76a8a0f9339c45988da97cde19b5d51a51837b`, `5c4edd2c145f09959c222b40bce470f691be751d` `*-done.json` fix, `shiploop 1.1.1 / ShipLoop 2.26.1`, plugin `abd1677fb20f`, host build `1.5.20`) at `/Users/dadleet/e2e-runs/ladder-20261129/live/battleship-01`:
+
+- **Overall verdict & delivery (`outcome_class: "PASS"`, `outcome_basis: "every verdict passed"`):**
+  - `invoked`: `PASS` (`/shiploop`); `plugin`: `PASS` (`shiploop`); `process`: `PASS` (`exited`, `returncode: 0`, `2217.2s` / `36m 57s`, `0` resumes); `shiploop`: `PASS` (`status: done`, `stage: done`, `revision: 34`, `26` accepted actions, `34.8 min` start-to-last-accept); `committed`: `PASS` (`HEAD 5c602c6365255d00e970399b55c577e7a4640a36`, `13` commits, `15` tracked files, `0` uncommitted/left behind).
+  - **Product checks (`4/4 PASS`):** `node --test` (`12/12` delivered tests passing), `GET /` (contains `battleship`), `GET /api/new` + `POST /api/fire`, and `battleship_game.py`.
+- **ShipLoop behavior & quality audit:**
+  - **`5c4edd2c` validation:** **`10/10` `run/loops/*-done.json` close-outs** completed with `0` PTY `stdin` deadlocks (combined **`69/69` clean close-outs** across `cloudybot run-07` and `battleship-01`).
+  - **Fidelity & telemetry:** `229` model calls, `506,278` peak input tokens, `244,198` output tokens (`0` compactions), `9` Improve children (`11` review passes, at most `2`), **`0` model glue**, **`0` script-owned edits**, **`0` unverified outcomes**, **`10/10` open items settled**, `2` first-time refusals (`0` repeated — both ShipLoop's built-in mutation gate catching surviving mutants in `W1 test` and driving stronger tests).
+  - **Monitoring & status behavior:** Emitted `[progress.html]` (`1,529,472` bytes), `trace.html` (`2,297,665` bytes), and `report.html` (`78,565` bytes) cleanly alongside `progress.html` link + `5` phase-transition status banners.
+  - **Post-grade `quality` audit (`js-1`, `node --test`, `186.7s`):** `79/157` overall (`0.5032`), driven by `61` unreached sites in `scripts/*.js` (`cdp-helper.js` `41`, `verify-system.js` `17`, `verify-system-ui.js` `3`, placed under `scripts/` rather than `system/`) and `242` inline script lines in `public/index.html`; on loaded product code (`lib/game.js` `41/51` + `server.js` `38/45`), product mutation kill rate was **`79/96` (`82.3%`)**. Retired-term hit (`terminal packet` `3x`) traces to vendored `skills/improve/runtime/until-loop/scripts/until_loop_session.py:358`, not `skills/shiploop/`. Decision: no further ShipLoop engine change needed before releasing `5c4edd2c` (`shiploop 2.26.2`).
+- **Evidence locations:** `/Users/dadleet/e2e-runs/ladder-20261129/live/battleship-01/result.json`, `metrics.json`, `review-export/facts.md`, and `review-export/run-review.html`.
+
+Limits: `battleship-01` ran `--source checkout` with no held-out acceptance script beyond `4/4` prompt checks and `js-1` mutation testing; next step publishes `shiploop 2.26.2` (`plugin:shiploop@1.1.2`) and runs `--case checkers --source marketplace`.
