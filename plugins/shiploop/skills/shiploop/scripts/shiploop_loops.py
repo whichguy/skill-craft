@@ -196,7 +196,8 @@ def step_anchors(plan: Mapping[str, Any], step: Mapping[str, Any]) -> dict[str, 
     texts = " ".join(str(row.get("text") or "") for row in plan.get("criteria") or ()
                      if isinstance(row, Mapping) and str(row.get("id")) in listed)
     follows = [str(ident) for ident in plan.get("follows") or ()]
-    requirements = knowledge_home.requirement_ids(texts) or [ident for ident in follows if ident.startswith("R-")]
+    requirements = knowledge_home.requirement_ids(texts) or [ident for ident in follows
+                                                               if ident.startswith(("R-", "NFR-"))]
     decisions = [ident for ident in follows if ident.startswith("AD-")]
     home = knowledge_home.HOME
     return {"criteria": _and(listed) if listed else "the step's task",

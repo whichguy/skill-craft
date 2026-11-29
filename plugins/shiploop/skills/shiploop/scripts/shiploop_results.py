@@ -9,11 +9,16 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 
+_NAV = None
+
+
 def _nav():
+    if _NAV is not None:
+        return _NAV
     import shiploop_navigator as nav
     return nav
 
-_FOLLOWS_ENTRY_ID = re.compile(r"^(R|AD)-\d+$")
+_FOLLOWS_ENTRY_ID = re.compile(r"^(?:R|NFR|AD)-\d+$")
 
 
 def _normalise_work_items(value: Any, *, allow_empty: bool) -> list[dict[str, Any]]:
@@ -44,8 +49,8 @@ def _normalise_work_items(value: Any, *, allow_empty: bool) -> list[dict[str, An
             _nav()._need(isinstance(follows, list) and all(isinstance(ident, str) and _FOLLOWS_ENTRY_ID.fullmatch(ident)
                                                     for ident in follows)
                   and len(set(follows)) == len(follows),
-                  "work item " + item_id + "'s follows is a list of the R-<n> it serves and the AD-<n> it follows, "
-                  'each once, such as ["R-3", "AD-2"] ([] when none)')
+                  "work item " + item_id + "'s follows is a list of the R-<n> it serves and the AD-<n> it follows "
+                  '(or NFR-<n>), each once, such as ["R-3", "AD-2"] ([] when none)')
             row["follows"] = list(follows)
         if "context" in raw:
             row["context"] = _nav()._text(raw.get("context"), "work item context")
@@ -847,7 +852,7 @@ def _canonical_handoff(value: Mapping[str, Any], stage: str, outcome: str, resul
     if "follows" in value:
         follows = value["follows"]
         _nav()._need(isinstance(follows, list) and all(isinstance(ident, str) and _FOLLOWS_ENTRY_ID.fullmatch(ident) for ident in follows),
-              'follows is a list of the R-<n> and AD-<n> IDs this item follows, such as ["R-3", "AD-2"] ([] when none)'
+              'follows is a list of the R-<n> and AD-<n> (or NFR-<n>) IDs this item follows, such as ["R-3", "AD-2"] ([] when none)'
               + _nav()._SHAPE_TAIL)
         _nav()._need(len(set(follows)) == len(follows), "follows lists an ID twice" + _nav()._SHAPE_TAIL)
         result["follows"] = list(follows)

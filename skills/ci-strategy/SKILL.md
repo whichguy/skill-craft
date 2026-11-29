@@ -6,7 +6,7 @@ description: >-
   repos): stop overtesting trivial edits while eliminating undertesting and
   escaped regressions on major/hub changes, balance shards without CPU thrashing,
   and gate releases on verified full runs.
-version: 0.1.0
+version: 0.1.1
 license: MIT
 platforms:
   - linux

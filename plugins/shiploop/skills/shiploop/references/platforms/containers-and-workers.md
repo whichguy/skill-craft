@@ -16,3 +16,7 @@ Cover:
 1. Producer-to-worker end-to-end execution (enqueue -> scheduler/consumer wakeup -> terminal state transition and authoritative readback);
 2. Duplicate delivery idempotency (replaying the same message/job ID performs side effects once) and retry/dead-letter handling on poisoned payloads;
 3. Simulated worker crash / expired lease recovery (wedged `Running` item reclaims cleanly or transitions terminal) plus real `SIGTERM` graceful-drain tests on built worker/server images or processes.
+
+## Tool state
+
+Container builds and local worker emulators write scratch state inside the workspace: `.docker/` buildx outputs and disposable local bind-mount or queue data directories belong in `.gitignore` so local container/worker smoke runs do not read as product changes.

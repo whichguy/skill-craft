@@ -516,19 +516,15 @@ def normalise_test_cases(value: Any, spec_hint: str = "") -> List[Dict[str, Any]
     return rows
 
 
-def _requirement_order(ident: str) -> int:
-    return int(ident.split("-")[1])
-
-
 def requirement_ids_text(repo: Path, label: str) -> str:
-    """Which R-<n> a case's ``requirement`` may name, as a sentence: the IDs the living spec holds (a retired one is
-    marked), or that it holds none and the route out.  ``label`` is how the sentence names the spec."""
+    """Which R-<n> or NFR-<n> a case's ``requirement`` may name, as a sentence: the IDs the living spec holds (a
+    retired one is marked), or that it holds none and the route out.  ``label`` is how the sentence names the spec."""
     import shiploop_knowledge_home as knowledge
-    found = knowledge.entries(Path(repo), "spec.md")
+    found = knowledge.spec_entries(Path(repo))
     if not found:
         return label + " lists no R-<n> entry: report send-back naming the missing requirement."
     return label + " lists " + ", ".join(ident + (" (retired)" if found[ident].retired else "")
-                                         for ident in sorted(found, key=_requirement_order)) + "."
+                                         for ident in knowledge.sort_ids(found)) + "."
 
 
 def _plan_of(state: Mapping[str, Any]) -> Tuple[Optional[str], Mapping[str, Any]]:
@@ -562,7 +558,7 @@ def case_skeleton(state: Mapping[str, Any]) -> Optional[List[Dict[str, str]]]:
                 names += [str(name) for name in row.get("criteria") or () if str(name) not in names]
     text = {str(row.get("id")): str(row.get("text") or "") for row in plan.get("criteria") or ()
             if isinstance(row, Mapping)}
-    held = knowledge.entries(Path(str(state["repo"])), "spec.md") if listed else {}
+    held = knowledge.spec_entries(Path(str(state["repo"]))) if listed else {}
     rows = []
     for ident, names in listed.items():
         criterion = names[0] if len(names) == 1 else CASE_PLACEHOLDERS["criterion"]
@@ -636,7 +632,7 @@ def check_test_cases(root: Path, state: Mapping[str, Any],
                 ["Set each case's criterion to a criterion of this item's step plan.",
                  "; ".join(wrong) + "; the criteria are " + (", ".join(criteria) or "none") + "."])
     spec = Path(str(state["repo"])) / knowledge.HOME / "spec.md"
-    entries = knowledge.entries(Path(str(state["repo"])), "spec.md")
+    entries = knowledge.spec_entries(Path(str(state["repo"])))
     unknown, retired = [], []
     for case in cases:
         ids = knowledge.requirement_ids(case["requirement"])

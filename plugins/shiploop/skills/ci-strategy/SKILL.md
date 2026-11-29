@@ -6,7 +6,7 @@ description: >-
   repos): stop overtesting trivial edits while eliminating undertesting and
   escaped regressions on major/hub changes, balance shards without CPU thrashing,
   and gate releases on verified full runs.
-version: 0.1.0
+version: 0.1.1
 license: MIT
 platforms:
   - linux
@@ -20,7 +20,7 @@ metadata:
 
 Design and audit continuous integration pipelines so checks are **proportional to change risk**, **anchored on measured timings**, and **honest about coverage boundaries**. Avoid both extremes: paying multi-minute test taxes on trivial documentation edits, and running misleading "partial" subsets on high-fanout changes that let real regressions reach release tags.
 
-**Not for:** authoring individual unit/integration test cases (use `plan-test`) or auditing local test-run side effects and workspace cleanliness (use `test-harness`). This skill owns **pipeline tiers, selection rules, shard topology, time budgets, and release gates**.
+**Not for:** authoring individual unit or integration test cases (covered inside ShipLoop or your repository's test suites) or auditing local test-run side effects and workspace cleanliness (use `test-harness`). This skill owns **pipeline tiers, selection rules, shard topology, time budgets, and release gates**.
 
 ## Modes
 

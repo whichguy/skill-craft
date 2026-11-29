@@ -44,19 +44,19 @@ FIELDS = ("class", "statement", "source", "request_sentence", "needs")
 TEMPLATE_ROW = {
     "class": "<" + "|".join(CLASSES) + ">",
     "statement": "<what this run leaves for a later run>",
-    "source": "<unverified:R-<n> | assumption:<id> | lessons.<learned|considerations|open_next> | result:<stage> | "
+    "source": "<unverified:R-<n>|NFR-<n> | assumption:<id> | lessons.<learned|considerations|open_next> | result:<stage> | "
               "commit:<hash>>",
     "request_sentence": "<S<n> of the request a gap maps to; \"\" for any other class>",
     "needs": "<what closes it, and who answers or acts>",
 }
-SOURCES = ("unverified:R-<n> (a row of the unverified list), assumption:<id> (an assumption the run recorded), "
-           "lessons.<learned|considerations|open_next> (release-verify's lessons), result:<stage> (a stage's accepted "
-           "done result) or commit:<hash> (a commit of the repository)")
+SOURCES = ("unverified:R-<n> or unverified:NFR-<n> (a row of the unverified list), assumption:<id> (an assumption the "
+           "run recorded), lessons.<learned|considerations|open_next> (release-verify's lessons), result:<stage> (a "
+           "stage's accepted done result) or commit:<hash> (a commit of the repository)")
 SHAPE = ("each entry is {class, statement, source, request_sentence, needs}: one of " + ", ".join(CLASSES) + "; what the "
          "run leaves for a later run; the record it comes from, one of " + SOURCES + "; the request sentence S<n> a "
          "gap maps to (\"\" for any other class); and what closes it")
 _SENTENCE = re.compile(r"^S(\d{1,4})$")
-_UNVERIFIED = re.compile(r"^unverified:(R-\d+)$")
+_UNVERIFIED = re.compile(r"^unverified:((?:R|NFR)-\d+)$")
 _ASSUMPTION = re.compile(r"^assumption:(\S+)$")
 _LESSONS = re.compile(r"^lessons\.(\w+)$")
 _RESULT = re.compile(r"^result:([a-z-]+)$")

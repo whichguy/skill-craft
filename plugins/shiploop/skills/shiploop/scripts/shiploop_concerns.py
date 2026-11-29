@@ -199,6 +199,11 @@ def packet_lines(plan_concerns: Mapping[str, Any], item: str) -> List[str]:
             "from KNOWLEDGE/ and completed slices; optionally record applicable step-mapped rows in `concerns` (or "
             "pass []/omit). Deferred items are surfaced as a non-blocking checklist at product-acceptance and release-verify."
         ]
+    if plan_concerns and item not in plan_concerns:
+        return [
+            "Concerns for post-plan item " + item + " have no upfront plan map: assess applicable concerns now from "
+            "KNOWLEDGE/ and completed slices; optionally record applicable step-mapped rows in `concerns` (or pass []/omit)."
+        ]
     rows = [row for row in _item_rows(plan_concerns, item) if row.get("applies") == "yes"]
     if not rows:
         return []
