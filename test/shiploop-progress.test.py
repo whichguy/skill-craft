@@ -66,6 +66,10 @@ class RunCase(unittest.TestCase):
             deadline = time.monotonic() + 5
             while progress.running(self.run) and time.monotonic() < deadline:
                 time.sleep(.05)
+        try:
+            progress._stop_server(quiet=True)
+        except Exception:
+            pass
         for process in self.processes:
             try:
                 process.wait(timeout=5)
@@ -1508,6 +1512,100 @@ class HubModelAndServerTests(unittest.TestCase):
                 tmp_js.flush()
                 res = subprocess.run([node_bin, "--check", tmp_js.name], capture_output=True, text=True)
                 self.assertEqual(res.returncode, 0, res.stderr)
+
+
+class AutoManagedViewerTests(RunCase):
+    def test_init_auto_starts_hub_emits_live_url_and_halt_stops_it(self):
+        import shiploop_registry as registry
+        fresh_run = self.base / "auto-init-run"
+        result = self.cli("init", "--repo", str(self.repo), "--run-dir", str(fresh_run),
+                          "--prompt", "Auto hub lifecycle", auto="watch")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        first_line = result.stdout.splitlines()[0]
+        self.assertTrue(first_line.startswith("ShipLoop navigator |"), first_line)
+        view_line = next(line for line in result.stdout.splitlines() if line.startswith("Progress view: "))
+        self.assertIn("http://127.0.0.1:", view_line)
+        self.assertIn("share both URLs with the user", view_line)
+        info = registry.active_viewer()
+        self.assertIsNotNone(info)
+        self.assertEqual(info["managed_by"], "auto")
+        port = info["port"]
+        self.cli_ok("halt", "--run-dir", str(fresh_run), "--reason", "Stop run one")
+        self.wait_for(lambda: registry.active_viewer() is None)
+        with self.assertRaises(OSError):
+            socket.create_connection(("127.0.0.1", port), timeout=1).close()
+
+    def test_auto_viewer_survives_first_run_halt_while_second_active_then_stops(self):
+        import shiploop_registry as registry
+        run1 = self.base / "auto-r1"
+        run2 = self.base / "auto-r2"
+        self.assertEqual(self.cli("init", "--repo", str(self.repo), "--run-dir", str(run1),
+                                  "--prompt", "Run one", auto="watch").returncode, 0)
+        self.assertEqual(self.cli("init", "--repo", str(self.repo), "--run-dir", str(run2),
+                                  "--prompt", "Run two", auto="watch").returncode, 0)
+        self.wait_for(lambda: registry.active_viewer() is not None)
+        pid_before = registry.active_viewer()["pid"]
+        self.cli_ok("halt", "--run-dir", str(run1), "--reason", "First finished")
+        time.sleep(0.3)
+        still = registry.active_viewer()
+        self.assertIsNotNone(still)
+        self.assertEqual(still["pid"], pid_before)
+        self.cli_ok("halt", "--run-dir", str(run2), "--reason", "Second finished")
+        self.wait_for(lambda: registry.active_viewer() is None)
+
+    def test_explicit_background_promotes_auto_viewer_and_survives_halt(self):
+        import shiploop_registry as registry
+        run1 = self.base / "promote-r1"
+        self.assertEqual(self.cli("init", "--repo", str(self.repo), "--run-dir", str(run1),
+                                  "--prompt", "Promote auto viewer", auto="watch").returncode, 0)
+        self.wait_for(lambda: registry.active_viewer() is not None)
+        self.cli_ok("view", "--serve", "--background")
+        promoted = registry.active_viewer()
+        self.assertIsNotNone(promoted)
+        self.assertEqual(promoted["managed_by"], "user")
+        self.cli_ok("halt", "--run-dir", str(run1), "--reason", "Halt must keep user viewer")
+        time.sleep(0.3)
+        self.assertIsNotNone(registry.active_viewer())
+        self.cli_ok("view", "--stop-server")
+        self.wait_for(lambda: registry.active_viewer() is None)
+
+    def test_block_on_close_fast_shutdown_with_idle_preconnect_socket(self):
+        import shiploop_registry as registry
+        started = self.cli_ok("view", "--serve", "--background", "--port", "0", "--interval", ".1")
+        match = re.search(r"http://127\.0\.0\.1:(\d+)/", started.stdout)
+        self.assertIsNotNone(match, started.stdout)
+        port = int(match.group(1))
+        idle_sock = socket.create_connection(("127.0.0.1", port), timeout=2)
+        self.addCleanup(idle_sock.close)
+        t0 = time.monotonic()
+        self.cli_ok("view", "--stop-server")
+        elapsed = time.monotonic() - t0
+        self.assertLess(elapsed, 2.0, f"shutdown stalled on idle client socket ({elapsed:.2f}s)")
+        self.assertIsNone(registry.active_viewer())
+
+    def test_scan_run_parent_discovers_nested_e2e_runs_and_external_viewer_url(self):
+        import shiploop_registry as registry
+        live_root = self.base / "campaign" / "live"
+        nested_run = live_root / "checkers-01" / ".shiploop-runs" / "work-20261129-161832" / "run"
+        nested_run.mkdir(parents=True)
+        st = navigator.new_state(str(self.repo), "Nested E2E run", improve_skill="")
+        st["run_id"] = "nested-checkers-1"
+        navigator.save(nested_run, st)
+        discovered = registry.discover_runs(extra_roots=(live_root,), include_keepalive=False)
+        self.assertEqual([r["run_id"] for r in discovered], ["nested-checkers-1"])
+
+        ext_run = self.base / "ext-viewer-run"
+        res = subprocess.run(
+            [sys.executable, "-B", str(CLI), "init", "--repo", str(self.repo),
+             "--run-dir", str(ext_run), "--prompt", "External hub run"],
+            capture_output=True, text=True, timeout=15,
+            env={**os.environ, "SHIPLOOP_PROGRESS": "watch",
+                 "SHIPLOOP_VIEWER_URL": "http://127.0.0.1:49999/", "PYTHONDONTWRITEBYTECODE": "1"},
+        )
+        self.assertEqual(res.returncode, 0, res.stderr)
+        line = next(ln for ln in res.stdout.splitlines() if ln.startswith("Progress view: "))
+        self.assertIn("http://127.0.0.1:49999/runs/", line)
+        self.assertIsNone(registry.active_viewer())
 
 
 if __name__ == "__main__":

@@ -159,17 +159,19 @@ assert manifest["upstream"]["repository"] == "https://github.com/whichguy/until-
 assert re.fullmatch(r"[0-9a-f]{40}", manifest["upstream"]["commit"]), manifest["upstream"]
 entries = {entry["bundled_path"]: entry for entry in manifest["default_ephemeral_runtime"]}
 script = root / "runtime/until-loop/scripts/until_loop_ephemeral.py"
-# The runtime is byte-for-byte upstream: no adaptation, and the hash check below ties it to the manifest.
-assert "adaptation_reason" not in entries["scripts/until_loop_ephemeral.py"]
 assert hashlib.sha256(script.read_bytes()).hexdigest() == entries[
     "scripts/until_loop_ephemeral.py"
 ]["sha256"]
-assert hashlib.sha256((root / "runtime/until-loop/ADAPTER.md").read_bytes()).hexdigest() == entries[
-    "ADAPTER.md"
-]["sha256"]
-assert re.fullmatch(r"[0-9a-f]{64}", entries["ADAPTER.md"]["upstream_sha256"])
-assert entries["ADAPTER.md"]["adaptation_reason"].strip()
-assert entries["ADAPTER.md"]["sha256"] != entries["ADAPTER.md"]["upstream_sha256"]
+for adapted in (
+    "ADAPTER.md",
+    "scripts/until_loop_ephemeral.py",
+    "scripts/until_loop_session.py",
+    "scripts/until_loop_recover.py",
+):
+    assert hashlib.sha256((root / "runtime/until-loop" / adapted).read_bytes()).hexdigest() == entries[adapted]["sha256"], adapted
+    assert re.fullmatch(r"[0-9a-f]{64}", entries[adapted]["upstream_sha256"]), adapted
+    assert entries[adapted]["adaptation_reason"].strip(), adapted
+    assert entries[adapted]["sha256"] != entries[adapted]["upstream_sha256"], adapted
 # The upstream ephemeral runtime and its session/recovery helpers are vendored;
 # no legacy durable runtime is retained.
 assert set(manifest) == {"format", "upstream", "default_ephemeral_runtime"}, sorted(manifest)

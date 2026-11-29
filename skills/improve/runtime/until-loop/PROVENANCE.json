@@ -21,17 +21,23 @@
     {
       "bundled_path": "scripts/until_loop_ephemeral.py",
       "upstream_path": "scripts/until_loop_ephemeral.py",
-      "sha256": "fad65999c57893b43f2e308cc967746f90fcf3c14261d6d649ba0c002185ceb4"
+      "sha256": "9756c5e16565a709a13e06b96b133048acd26c052e476721cde7297f7fe60674",
+      "upstream_sha256": "fad65999c57893b43f2e308cc967746f90fcf3c14261d6d649ba0c002185ceb4",
+      "adaptation_reason": "Add fail-fast sys.stdin.isatty() guards and regular-file --input support to prevent interactive TTY stdin deadlocks, and replace retired 'terminal packet' phrasing with 'final packet'."
     },
     {
       "bundled_path": "scripts/until_loop_session.py",
       "upstream_path": "scripts/until_loop_session.py",
-      "sha256": "c79c030b79bf34373a265969eadf6a5dbf3dc286a5e5ec4b17746b1a0c91c430"
+      "sha256": "851f6322913422e734701492ef2cd4b19a91e3a7d5485e70c8773cf84d65616e",
+      "upstream_sha256": "c79c030b79bf34373a265969eadf6a5dbf3dc286a5e5ec4b17746b1a0c91c430",
+      "adaptation_reason": "Replace retired 'terminal packet' phrasing with 'final packet' in root completion instruction."
     },
     {
       "bundled_path": "scripts/until_loop_recover.py",
       "upstream_path": "scripts/until_loop_recover.py",
-      "sha256": "bae7c5fd50e550f107d1e84645e2e49c48eb68e4dc05521ea076e0cec3f09af1"
+      "sha256": "aba10ee0eaeb2b58b49f423611c867b54670a962e7c8924b8a7b64e969e44897",
+      "upstream_sha256": "bae7c5fd50e550f107d1e84645e2e49c48eb68e4dc05521ea076e0cec3f09af1",
+      "adaptation_reason": "Add fail-fast sys.stdin.isatty() guard so recovery hook helper never hangs on an interactive TTY."
     },
     {
       "bundled_path": "references/runtime-ephemeral.md",

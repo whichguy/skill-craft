@@ -957,8 +957,9 @@ class Unfinished(LiveCase):
 
 @needs_node
 class Escapee(LiveCase):
-    """The host leaves a process in a session of its own that holds the host's output open: the group kill cannot reach it, and
-    run.launch waits for the output to close. The drive abandons the launch (the watchdog) so the sample still ends and is graded."""
+    """The host leaves a process in a session of its own that holds the host's output open: ``run.launch()`` uses a
+    non-blocking selector pipe drain so it tears down cleanly without abandoning or waiting for the escapee, while
+    ``live._bounded_launch`` remains covered as a safety net when a launch thread itself blocks."""
 
     def setUp(self):
         patches = [mock.patch.object(live, "WATCHDOG_SECONDS", 2), mock.patch.object(live, "STOP_GRACE_SECONDS", 2)]
@@ -969,7 +970,7 @@ class Escapee(LiveCase):
         self.pid_file = self.tmp / f"escapee{self.count}.pid"
 
     def release(self) -> None:
-        """Kill the escapee and let the abandoned launch thread finish before the temporary folder goes."""
+        """Kill the escapee and let any background launch thread finish before the temporary folder goes."""
         if self.pid_file.exists():
             try:
                 os.kill(int(self.pid_file.read_text()), signal.SIGKILL)
@@ -986,7 +987,7 @@ class Escapee(LiveCase):
         self.assertLess(seconds, 60, "the escapee sleeps for 120 s")
         self.assertTrue(pid_alive(int(self.pid_file.read_text())), "it is in no group of ours and is left alone")
         self.assertEqual([s["status"] for s in result["sessions"]], ["stage-complete"])
-        self.assertTrue(result["abandoned"])
+        self.assertFalse(result["abandoned"])
         self.assertEqual((result["verdicts"]["process"], result["pass"]), (True, True), result["checks"])
 
     def test_the_timeout_is_a_bound_on_the_sample_even_then(self):
@@ -998,7 +999,7 @@ class Escapee(LiveCase):
         self.assertTrue(self.pid_file.exists(), "the escaped pipe holder must exist before the host times out")
         self.assertTrue(pid_alive(int(self.pid_file.read_text())))
         self.assertEqual([s["status"] for s in result["sessions"]], ["timeout"])
-        self.assertTrue(result["abandoned"])
+        self.assertFalse(result["abandoned"])
         self.assertEqual((result["verdicts"]["process"], result["verdicts"]["accepted"], result["pass"]), (False, False, False))
 
     def stopped_with_an_escapee(self, config: dict, act=None) -> tuple[Path, float, str]:
@@ -1030,7 +1031,7 @@ class Escapee(LiveCase):
         out, seconds, why = self.stopped_with_an_escapee({"stop_file": True})
         self.assertLess(seconds, 45, "the timeout is 60 s and the grace 2 s: the stop file started the grace clock")
         self.assertIn("stopped by", why)
-        self.assertTrue(json.loads((out / "drive.json").read_text())["abandoned"])
+        self.assertFalse(json.loads((out / "drive.json").read_text())["abandoned"])
         self.assertFalse((out / "stage-result.json").exists())
         self.assertFalse((out / "stop").exists())
 
@@ -1038,9 +1039,16 @@ class Escapee(LiveCase):
         out, seconds, why = self.stopped_with_an_escapee({}, act=lambda folder: run.terminate("SIGTERM"))
         self.assertLess(seconds, 45, "the timeout is 60 s and the grace 2 s: the signal started the grace clock")
         self.assertIn("terminated by SIGTERM", why)
-        self.assertTrue(json.loads((out / "drive.json").read_text())["abandoned"])
+        self.assertFalse(json.loads((out / "drive.json").read_text())["abandoned"])
         self.assertEqual(sessionlog.read(out)[-1]["end"]["status"], "stopped")
         self.assertFalse((out / "stage-result.json").exists())
+
+    def test_bounded_launch_abandons_a_genuinely_blocked_launch_after_watchdog(self):
+        release = threading.Event()
+        self.addCleanup(release.set)
+        result = live._bounded_launch(lambda: release.wait(30) or {}, timeout=0.2, stopped=[])
+        self.assertTrue(result.get("abandoned"))
+        self.assertEqual(result.get("status"), "timeout")
 
 
 class Watchdog(unittest.TestCase):

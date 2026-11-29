@@ -1665,7 +1665,7 @@ class OutcomeClassTest(unittest.TestCase):
         statuses = sorted(shiploop_navigator._STATUSES) + ["unknown"]
         self.assertEqual(set(statuses) - {"unknown"}, {"active", "paused", "blocked", "halted", "done"},
                          "the engine has a status this classifier was not written for")
-        processes = ["exited", "failed", "timeout", "stopped", "unknown", run.NOT_OBSERVED]
+        processes = ["exited", "failed", "timeout", "idle_timeout", "stopped", "unknown", run.NOT_OBSERVED]
         stops = [stop for stop, _ in run.RESUME_STOP_CLASSES] + ["ShipLoop run is blocked", "not evaluated (regraded)", "unknown"]
         for engine in statuses:
             for process in processes:
@@ -2038,6 +2038,20 @@ class ResumeDefaultsTest(QuietHarnessCase):
         self.assertEqual((result["host"], result["model"]), ("codex", "gpt-6.2-sol"))
         self.assertIn("regrade: no host starts", printed)
         self.assertEqual(len(self.sessions()), before)
+
+
+class HostStateIsolationTests(unittest.TestCase):
+    def test_antigravity_and_claude_hosts_isolate_shiploop_state_home(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "home"
+            real_home = str(Path(os.environ.get("HOME") or Path.home()))
+            agy = run.hosts.AntigravityHost("fake-agy").env(home)
+            self.assertEqual(agy["SHIPLOOP_STATE_HOME"], str(home / ".local" / "state" / "shiploop"))
+            self.assertEqual(agy["XDG_STATE_HOME"], str(home / ".local" / "state"))
+            claude = run.hosts.ClaudeHost("fake-claude").env(home)
+            self.assertEqual(claude["HOME"], real_home)
+            self.assertEqual(claude["SHIPLOOP_STATE_HOME"], str(home / ".local" / "state" / "shiploop"))
+            self.assertEqual(claude["SHIPLOOP_KEEPALIVE_HOME"], str(home / ".local" / "state" / "shiploop" / "keepalive"))
 
 
 if __name__ == "__main__":

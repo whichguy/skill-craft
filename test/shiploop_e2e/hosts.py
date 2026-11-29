@@ -21,6 +21,7 @@ import json
 import os
 from pathlib import Path
 import re
+import selectors
 import shlex
 import shutil
 import subprocess
@@ -234,6 +235,65 @@ def last_json_object(text: str) -> dict | None:
     return None
 
 
+def pump_nonblocking(stream, on_line, stop_event: threading.Event, on_finish=None) -> None:
+    """Drain ``stream`` line-by-line via non-blocking selector so escaped children never deadlock ``close()``."""
+    fd = stream.fileno()
+    os.set_blocking(fd, False)
+    sel = selectors.DefaultSelector()
+    sel.register(fd, selectors.EVENT_READ)
+    buf = bytearray()
+    try:
+        while not stop_event.is_set():
+            events = sel.select(timeout=0.1)
+            if not events:
+                continue
+            saw_eof = False
+            while True:
+                try:
+                    chunk = os.read(fd, 65536)
+                except (BlockingIOError, InterruptedError):
+                    break
+                except OSError:
+                    saw_eof = True
+                    break
+                if not chunk:
+                    saw_eof = True
+                    break
+                buf.extend(chunk)
+                while True:
+                    idx = buf.find(b"\n")
+                    if idx == -1:
+                        break
+                    line = bytes(buf[:idx + 1])
+                    del buf[:idx + 1]
+                    on_line(line)
+            if saw_eof:
+                break
+        # Final non-blocking drain in case bytes arrived right before stop_event fired.
+        while True:
+            try:
+                chunk = os.read(fd, 65536)
+            except (BlockingIOError, InterruptedError, OSError):
+                break
+            if not chunk:
+                break
+            buf.extend(chunk)
+            while True:
+                idx = buf.find(b"\n")
+                if idx == -1:
+                    break
+                line = bytes(buf[:idx + 1])
+                del buf[:idx + 1]
+                on_line(line)
+        if buf:
+            on_line(bytes(buf))
+            buf.clear()
+        if on_finish is not None:
+            on_finish()
+    finally:
+        sel.close()
+
+
 def run_agent(argv: list[str], cwd: Path, env: dict, events_path: Path, stderr_path: Path,
               timeout: int, translate=None, *, stdin_payload: bytes | None = None) -> dict:
     """Run one headless host process to completion (or kill it at `timeout`).
@@ -254,14 +314,17 @@ def run_agent(argv: list[str], cwd: Path, env: dict, events_path: Path, stderr_p
             stdin.seek(0)
         proc = subprocess.Popen(argv, cwd=cwd, stdin=stdin, stdout=subprocess.PIPE, stderr=err,
                                 env=env, start_new_session=True)
+        stop_reading = threading.Event()
 
-        def pump():
-            for raw in proc.stdout:
-                for line in translate(raw):
-                    out.write(line)
-            out.flush()
+        def on_line(raw: bytes) -> None:
+            for line in translate(raw):
+                out.write(line)
 
-        reader = threading.Thread(target=pump, daemon=True)
+        reader = threading.Thread(
+            target=pump_nonblocking,
+            args=(proc.stdout, on_line, stop_reading, out.flush),
+            daemon=True,
+        )
         reader.start()
         try:
             proc.wait(timeout=timeout)
@@ -270,7 +333,10 @@ def run_agent(argv: list[str], cwd: Path, env: dict, events_path: Path, stderr_p
             listeners.end_group(proc.pid)  # the whole group, while the unreaped leader still holds its number
             proc.wait()
             status = "timeout"
-        reader.join(timeout=10)
+        reader.join(timeout=0.5)
+        if reader.is_alive():
+            stop_reading.set()
+            reader.join(timeout=2.0)
         proc.stdout.close()
     return {"status": status, "returncode": proc.returncode, "elapsed_seconds": round(time.time() - start, 1)}
 
@@ -365,6 +431,7 @@ def _isolated_env(home: Path, git_config: Path | None, strip: tuple, extra: dict
     env.update(HOME=str(home), XDG_CONFIG_HOME=str(home / ".config"),
                XDG_DATA_HOME=str(home / ".local/share"), XDG_CACHE_HOME=str(home / ".cache"),
                XDG_STATE_HOME=str(home / ".local/state"),
+               SHIPLOOP_STATE_HOME=str(home / ".local/state/shiploop"),
                GIT_CONFIG_GLOBAL=str(git_config), GIT_TERMINAL_PROMPT="0", NO_COLOR="1", **THROWAWAY_HOME_ENV, **extra)
     return env
 
@@ -529,11 +596,15 @@ class ClaudeHost(Host):
             self.model = OLLAMA_MODEL  # the default; the runner sets the run's own model before env()
 
     def env(self, home, git_config=None):
+        state_dir = Path(home) / ".local" / "state" / "shiploop"
         if self.backend != "ollama":
-            return super().env(home, git_config)
-        env = {k: v for k, v in os.environ.items() if not k.startswith(OLLAMA_SCRUB_PREFIXES)}
-        env.update(GIT_TERMINAL_PROMPT="0", NO_COLOR="1", ANTHROPIC_BASE_URL=OLLAMA_URL, ANTHROPIC_API_KEY="ollama",
-                   **{name: self.model for name in OLLAMA_MODEL_VARS})
+            env = super().env(home, git_config)
+        else:
+            env = {k: v for k, v in os.environ.items() if not k.startswith(OLLAMA_SCRUB_PREFIXES)}
+            env.update(GIT_TERMINAL_PROMPT="0", NO_COLOR="1", ANTHROPIC_BASE_URL=OLLAMA_URL, ANTHROPIC_API_KEY="ollama",
+                       **{name: self.model for name in OLLAMA_MODEL_VARS})
+        env["SHIPLOOP_STATE_HOME"] = str(state_dir)
+        env.setdefault("SHIPLOOP_KEEPALIVE_HOME", str(state_dir / "keepalive"))
         return env
 
     def argv(self, *, prompt, prompt_file, cwd, model, effort, permission_mode, max_turns,
@@ -799,6 +870,8 @@ class AntigravityHost(Host):
         env["PATH"] = f"{python_folder}{os.pathsep}{env.get('PATH', os.defpath)}"
         env.update(
             HOME=str(home),
+            XDG_STATE_HOME=str(home / ".local" / "state"),
+            SHIPLOOP_STATE_HOME=str(home / ".local" / "state" / "shiploop"),
             GIT_CONFIG_GLOBAL=str(git_config),
             GIT_TERMINAL_PROMPT="0",
             NO_COLOR="1",

@@ -111,5 +111,60 @@ class HookVisibilityTests(unittest.TestCase):
         self.assertTrue(packet["verify_script"].startswith("/bin/sh <<'"))
 
 
+class TtyAndInputTests(unittest.TestCase):
+    def test_tty_stdin_fails_fast_without_blocking(self):
+        import os
+        import pty
+
+        master_fd, slave_fd = pty.openpty()
+        try:
+            proc = subprocess.run(
+                [sys.executable, "-B", str(SCRIPT), "start", "--isolated"],
+                stdin=slave_fd, capture_output=True, text=True, timeout=5,
+            )
+            self.assertEqual(proc.returncode, 2)
+            self.assertIn("TTY", proc.stdout + proc.stderr)
+
+            rec = subprocess.run(
+                [sys.executable, "-B", str(RUNTIME_DIR / "scripts/until_loop_recover.py"), "--host", "claude"],
+                stdin=slave_fd, capture_output=True, text=True, timeout=5,
+            )
+            self.assertEqual(rec.returncode, 0)
+            payload = json.loads(rec.stdout)
+            self.assertIn("TTY", payload.get("stopReason", ""))
+        finally:
+            os.close(slave_fd)
+            os.close(master_fd)
+
+    def test_input_flag_reads_regular_file_and_refuses_fifo(self):
+        import os
+        with tempfile.TemporaryDirectory() as tmp:
+            tpath = Path(tmp)
+            contract_file = tpath / "contract.json"
+            contract = {
+                "workspace": str(tpath), "work": "w", "exit_condition": "e", "repeat_condition": "r",
+                "context": {"request": "q", "scope": "s", "authority": "a", "environment": "e", "resources": []},
+            }
+            contract_file.write_text(json.dumps(contract))
+            res = subprocess.run(
+                [sys.executable, "-B", str(SCRIPT), "start", "--isolated", "--input", str(contract_file)],
+                stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=5,
+            )
+            self.assertEqual(res.returncode, 0, res.stderr)
+            fifo = tpath / "pipe.fifo"
+            os.mkfifo(fifo)
+            bad = subprocess.run(
+                [sys.executable, "-B", str(SCRIPT), "start", "--isolated", "--input", str(fifo)],
+                stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=5,
+            )
+            self.assertEqual(bad.returncode, 2)
+            self.assertIn("regular file", bad.stdout + bad.stderr)
+
+    def test_retired_terminal_packet_phrase_is_absent_from_runtime_scripts(self):
+        for py in sorted((RUNTIME_DIR / "scripts").glob("*.py")):
+            joined = "".join(py.read_text().splitlines())
+            self.assertNotIn("terminal packet", joined.lower(), str(py))
+
+
 if __name__ == "__main__":
     unittest.main()

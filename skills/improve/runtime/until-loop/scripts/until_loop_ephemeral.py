@@ -913,7 +913,7 @@ def _terminal_packet(
                 "evidence. Explain what was accomplished, whether the whole run completed or stopped "
                 "incomplete, and any prerequisite for future work. Distinguish reported claims from "
                 "verified outcomes; do not invent a future step, percentage, ETA, wait, or retry. "
-                "This terminal stop ends this loop invocation. If nested, return this exact terminal "
+                "This terminal stop ends this loop invocation. If nested, return this exact final "
                 "packet through the recorded reporting-owner handoff so the parent can resume its "
                 "own still-active run; that handoff does not reopen this loop. End this invocation."
             ),
@@ -1135,7 +1135,7 @@ def done(
             raise StateError("action token does not match the current run and action")
         updated, terminal = _transition(current, state_path, report)
         if terminal is not None:
-            # Persist the terminal packet before its state disappears.
+            # Persist the final packet before its state disappears.
             _write_receipt(current, terminal)
             _delete_owned(state_path, os.fstat(fd))
             return terminal
@@ -1160,21 +1160,42 @@ def _parser() -> argparse.ArgumentParser:
     start_parser.add_argument("--directory", help="legacy isolated state directory")
     start_parser.add_argument("--isolated", action="store_true", help="legacy isolated run, without session nesting")
     start_parser.add_argument("--receipt", help="absolute file the runtime writes every returned packet to")
+    start_parser.add_argument("--input", help="read contract JSON from regular file instead of stdin")
     next_parser = commands.add_parser("next")
     next_parser.add_argument("--state", help="omit to recover the host session stack")
     done_parser = commands.add_parser("done")
     done_parser.add_argument("--state", required=True)
     done_parser.add_argument("--action", required=True)
+    done_parser.add_argument("--input", help="read done report JSON from regular file instead of stdin")
     record_parser = commands.add_parser("record", help="read a verify_script run on stdin and record its results")
     record_parser.add_argument("--state", required=True)
     record_parser.add_argument("--action", required=True)
     checkpoint_parser = commands.add_parser("checkpoint", help="save partial progress without advancing")
     checkpoint_parser.add_argument("--state")
     checkpoint_parser.add_argument("--action", required=True)
+    checkpoint_parser.add_argument("--input", help="read checkpoint JSON from regular file instead of stdin")
     return parser
 
 
-def _stdin_json() -> object:
+def _stdin_json(input_path: str | None = None) -> object:
+    if input_path is not None:
+        flags = os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_NOFOLLOW", 0)
+        try:
+            fd = os.open(input_path, flags)
+        except OSError as error:
+            raise StateError(f"--input file could not be opened: {error}") from error
+        try:
+            with os.fdopen(fd, "r", encoding="utf-8") as handle:
+                info = os.fstat(handle.fileno())
+                if not stat.S_ISREG(info.st_mode):
+                    raise StateError("--input must be a regular file (refusing FIFO, socket, or TTY)")
+                return json.load(handle, parse_int=_parse_json_integer)
+        except (OSError, UnicodeError, ValueError) as error:
+            if isinstance(error, StateError):
+                raise
+            raise StateError("--input must contain valid JSON") from error
+    if sys.stdin.isatty():
+        raise StateError("expected JSON on standard input (or --input <file>), got interactive TTY; refusing to block")
     try:
         return json.load(sys.stdin, parse_int=_parse_json_integer)
     except ValueError as error:
@@ -1294,6 +1315,8 @@ def main(argv: list[str] | None = None) -> int:
             _, mutation_key = session.location(rt, create=False)
         if args.command == "record":
             try:
+                if sys.stdin.buffer.isatty():
+                    raise StateError("expected verification output on stdin, got interactive TTY; refusing to block")
                 summary = (session.record(rt, _state_path(args.state), args.action, sys.stdin.buffer, sys.stdout,
                                           key=mutation_key)
                            if session_command else record(args.state, args.action, sys.stdin.buffer, sys.stdout))
@@ -1304,7 +1327,7 @@ def main(argv: list[str] | None = None) -> int:
             sys.stdout.write(summary + "\n")
             return 0
         if args.command == "start":
-            contract = _stdin_json()
+            contract = _stdin_json(args.input)
             result = (session.start(rt, session_path, session_key, contract) if automatic_start
                       else start(contract, directory=args.directory, receipt=args.receipt))
         elif args.command == "next":
@@ -1314,10 +1337,11 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "checkpoint":
             if not session_command:
                 raise StateError("checkpoint requires a session stack")
-            result = session.checkpoint(rt, _state_path(args.state), args.action, _stdin_json(), key=mutation_key)
+            result = session.checkpoint(rt, _state_path(args.state), args.action, _stdin_json(args.input), key=mutation_key)
         else:
-            result = (session.done(rt, _state_path(args.state), args.action, _stdin_json(), key=mutation_key) if session_command
-                      else done(args.state, args.action, _stdin_json()))
+            payload = _stdin_json(args.input)
+            result = (session.done(rt, _state_path(args.state), args.action, payload, key=mutation_key) if session_command
+                      else done(args.state, args.action, payload))
     except StateError as error:
         _write_json(_error_packet(error, _known_state_path(args)))
         return 2

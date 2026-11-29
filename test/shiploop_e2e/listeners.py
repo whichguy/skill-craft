@@ -148,6 +148,23 @@ def _inside(place: str, spellings: set[str]) -> bool:
     return any(place == folder or place.startswith(folder + os.sep) for folder in spellings)
 
 
+def _is_shiploop_viewer_cmd(tokens: list[str]) -> bool:
+    if "--serve" not in tokens:
+        return False
+    basenames = {os.path.basename(tok) for tok in tokens}
+    return "shiploop_progress.py" in basenames or (("shiploop" in basenames or "shiploop.py" in basenames) and "view" in tokens)
+
+
+def _flag_value(tokens: list[str], name: str) -> str | None:
+    prefix = name + "="
+    for idx, tok in enumerate(tokens):
+        if tok == name and idx + 1 < len(tokens):
+            return tokens[idx + 1]
+        if tok.startswith(prefix):
+            return tok[len(prefix):]
+    return None
+
+
 def _is_external_shiploop_viewer(item: dict) -> bool:
     """Whether ``item`` is a shared multi-run ``shiploop view --serve --runs-root ...`` server.
 
@@ -160,14 +177,34 @@ def _is_external_shiploop_viewer(item: dict) -> bool:
         tokens = shlex.split(raw)
     except ValueError:
         tokens = raw.split()
-    if "--serve" not in tokens:
+    if not _is_shiploop_viewer_cmd(tokens):
         return False
     if not any(tok == "--runs-root" or tok.startswith("--runs-root=") for tok in tokens):
         return False
     if any(tok == "--run-dir" or tok.startswith("--run-dir=") for tok in tokens):
         return False
-    basenames = {os.path.basename(tok) for tok in tokens}
-    return "shiploop_progress.py" in basenames or (("shiploop" in basenames or "shiploop.py" in basenames) and "view" in tokens)
+    return True
+
+
+def _is_auto_shiploop_viewer_for(item: dict, spellings: set[str]) -> bool:
+    """True when ``item`` is an auto-managed ShipLoop hub whose ``--state-home`` belongs to ``spellings``.
+
+    Mid-run ``listeners.reap(out)`` runs between host sessions (paused, blocked, resumed); skipping this case's own
+    ``--auto`` viewer there avoids misreporting ShipLoop's Hub as a model-leaked server in ``left_behind``, while
+    ``lifecycle.cleanup(out)`` stops it cleanly if orphaned on abort.
+    """
+    raw = item.get("argv") or ""
+    try:
+        tokens = shlex.split(raw)
+    except ValueError:
+        tokens = raw.split()
+    if "--auto" not in tokens or not _is_shiploop_viewer_cmd(tokens):
+        return False
+    state_home = _flag_value(tokens, "--state-home")
+    if not state_home:
+        return False
+    resolved = os.path.realpath(state_home)
+    return _inside(state_home, spellings) or _inside(resolved, spellings)
 
 
 def under(items: list[dict], folder, protected=frozenset()) -> list[dict]:
@@ -175,14 +212,16 @@ def under(items: list[dict], folder, protected=frozenset()) -> list[dict]:
 
     The match is on a path boundary, never a bare prefix: `.../case-1` does not contain `.../case-10`. A working directory
     is a real path, so it is compared with the folder's real path; a command line spells the folder as it was given, so
-    its words are compared with both spellings (`--root=<path>` counts as the path). Pid 1, `protected`, and external
-    shared multi-run ShipLoop viewer hubs (whose cwd is outside `folder`) are skipped.
+    its words are compared with both spellings (`--root=<path>` counts as the path). Pid 1, `protected`, external shared
+    multi-run hubs, and this case's own `--auto` ShipLoop Hub (adopted by ``lifecycle.py``) are skipped.
     """
     real = os.path.realpath(folder)
     spellings = {real, str(folder)}
     chosen = []
     for item in items:
         if item["pid"] <= 1 or item["pid"] in protected:
+            continue
+        if _is_auto_shiploop_viewer_for(item, spellings):
             continue
         if item.get("cwd") and _inside(item["cwd"], {real}):
             chosen.append(item)

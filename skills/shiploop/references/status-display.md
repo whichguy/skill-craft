@@ -239,7 +239,7 @@ state or make evidence satisfy a gate.
 
 ### Browser viewer
 
-`view --serve` is the opt-in browser dashboard (owner, 2026-10-29). Without
+`view --serve` is the local read-only browser dashboard (owner, 2026-10-29). Without
 `--run-dir`, it starts the **Multi-Run Hub** on `127.0.0.1:41730` (probing
 subsequent ports if taken, `--port N`, `--port 0`), discovering runs from the
 best-effort XDG state registry, keepalive records, and `.shiploop-runs` roots
@@ -247,14 +247,20 @@ while surfacing attention priorities (`Waiting on you`, dead owner processes)
 and shared-source-repo warnings across concurrent runs. With `--run-dir`, it
 ensures that run's observer is running and serves `progress.html` (also at
 `/`), `trace.html` and `report.html` from that directory (default port derived
-from the run directory). Add `--background` to launch the server detached and
-print its URL and `--stop-server` command; `view --stop-server` stops it cleanly.
+from the run directory).
 
-The first packet of a run checks whether a live hub server is already running:
-if so, its `Progress view:` line gives the direct `/runs/<key>/` and `/` URLs;
-otherwise it prints the recommended `view --serve` command for the user to run
-in their own terminal (never auto-started by the agent). Later packets do not
-repeat it.
+On new run startup (`init` / `workspace start`), when `SHIPLOOP_PROGRESS != off`,
+`SHIPLOOP_VIEWER != off`, and no external `SHIPLOOP_VIEWER_URL` or active server is
+running, the CLI launches a detached `auto`-managed Hub (`view --serve --background
+--auto`) automatically before emitting the first packet, so Packet 1's
+`Progress view:` line immediately carries both `/runs/<key>/` and `/` URLs for the
+user to open. Once all runs reach a terminal state (`done` or `halted`), the CLI
+cleanly shuts down an `auto`-managed Hub (`SIGTERM`, or the Hub's own watchdog
+shuts down after grace/idle timeout); a server started explicitly by a user
+(`managed_by: "user"`) or promoted via `view --serve --background` is never
+auto-stopped (`view --stop-server` stops it manually). When sandbox rules block
+binding a loopback port, Packet 1 falls back to recommending the manual
+`view --serve` command for the user's terminal. Later packets do not repeat it.
 
 The viewer only reads; each run's observer still owns its pages. It answers GET
 and HEAD for the hub (`/`, `/api/runs`, `/api/poll`, `/api/runs/<key>/detail`,

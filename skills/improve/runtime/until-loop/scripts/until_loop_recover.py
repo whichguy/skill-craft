@@ -166,6 +166,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--host", choices=sorted(HOST_ID), required=True)
     args = parser.parse_args(argv)
     try:
+        if sys.stdin.isatty():
+            raise ValueError("expected JSON on standard input, got interactive TTY; refusing to block")
         output = recover(args.host, json.load(sys.stdin))
     except Exception as error:
         # Fail visibly even for unexpected parsing/validation errors at the host

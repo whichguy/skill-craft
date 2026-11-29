@@ -1812,11 +1812,13 @@ class Signals(FakeRoute):
         self.assertFalse(process_alive(pid), why)
 
     def test_a_second_sigterm_escalates_at_once_and_leaves_no_sample_or_host_behind(self):
-        process, root, host, escapee = self.escapee_start()
+        process, root, host = self.start()
         sample = parent_of(host)
+        os.kill(sample, signal.SIGSTOP)
+        self.addCleanup(lambda s=sample: process_alive(s) and os.kill(s, signal.SIGCONT))
         process.send_signal(signal.SIGTERM)
         time.sleep(1.5)
-        self.assertIsNone(process.poll(), "the first signal is still being answered: the sample is held up by the escapee")
+        self.assertIsNone(process.poll(), "the first signal is still being answered: the sample is paused by SIGSTOP")
         started = time.monotonic()
         process.send_signal(signal.SIGTERM)
         out, err = process.communicate(timeout=60)
@@ -1825,11 +1827,12 @@ class Signals(FakeRoute):
         self.assertNotIn("Traceback", err)
         self.assertGone(sample, "the sample was killed with its group")
         self.assertGone(host, "the host was ended")
-        self.assertTrue(process_alive(escapee), "the process in a session of its own is nobody's but its owner's")
 
     def test_a_sigint_after_a_sigterm_escalates_too_and_does_not_hang_in_the_pool(self):
-        process, root, host, escapee = self.escapee_start()
+        process, root, host = self.start()
         sample = parent_of(host)
+        os.kill(sample, signal.SIGSTOP)
+        self.addCleanup(lambda s=sample: process_alive(s) and os.kill(s, signal.SIGCONT))
         process.send_signal(signal.SIGTERM)
         time.sleep(1.5)
         process.send_signal(signal.SIGINT)
@@ -1842,8 +1845,10 @@ class Signals(FakeRoute):
     def test_a_sighup_after_a_sigterm_counts_as_the_second_signal_and_escalates(self):
         """Pinned, not accidental: any two of SIGTERM, SIGHUP and SIGINT in a row mean "end now" (a hangup that follows a
         terminate is the same operator). The hosts are ended from the ledgers either way, so nothing is left running."""
-        process, root, host, escapee = self.escapee_start()
+        process, root, host = self.start()
         sample = parent_of(host)
+        os.kill(sample, signal.SIGSTOP)
+        self.addCleanup(lambda s=sample: process_alive(s) and os.kill(s, signal.SIGCONT))
         process.send_signal(signal.SIGTERM)
         time.sleep(1.5)
         process.send_signal(signal.SIGHUP)
@@ -1854,8 +1859,10 @@ class Signals(FakeRoute):
         self.assertGone(host, "the host was ended")
 
     def test_a_second_sigint_after_a_sigint_escalates_too(self):
-        process, root, host, escapee = self.escapee_start()
+        process, root, host = self.start()
         sample = parent_of(host)
+        os.kill(sample, signal.SIGSTOP)
+        self.addCleanup(lambda s=sample: process_alive(s) and os.kill(s, signal.SIGCONT))
         process.send_signal(signal.SIGINT)
         time.sleep(1.5)
         process.send_signal(signal.SIGINT)

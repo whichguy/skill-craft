@@ -400,7 +400,7 @@ def validity(parsed: dict | None, process: dict) -> dict:
     must never read as a clean review (2026-10-16 E2E audit, docs/experiments/shiploop-e2e-audit-20261016/grading/).
     """
     status = process.get("status")
-    if status == "timeout":
+    if status in ("timeout", "idle_timeout"):
         return {"status": "timed_out", "reason": f"the reviewer timed out after {process.get('elapsed_seconds')} s"}
     if status != "exited":
         return {"status": "failed", "reason": f"the reviewer process {status} (rc {process.get('returncode')})"}

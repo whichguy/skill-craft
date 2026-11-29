@@ -2518,5 +2518,83 @@ class LifecyclePruneTests(unittest.TestCase):
             self.assertIn("clean Git fingerprint", reasons[str(dirty_run)])
 
 
+class DeadlockStallAndLadderTests(unittest.TestCase):
+    def test_launch_does_not_deadlock_when_grandchild_holds_stdout_open(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp).resolve()
+            work = out / "work"
+            work.mkdir()
+            # Child spawns a detached grandchild inheriting stdout FD 1, then exits immediately.
+            child_code = (
+                "import subprocess, sys\n"
+                "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'], "
+                "start_new_session=True)\n"
+                "print('{\"type\":\"system\",\"subtype\":\"init\"}', flush=True)\n"
+            )
+            with mock.patch.object(run.listeners, "reap", return_value={"observed": True, "reaped": [], "survived": []}):
+                t0 = time.monotonic()
+                res = run.launch([sys.executable, "-c", child_code], work, out, dict(os.environ), timeout=15, watch=False)
+                elapsed = time.monotonic() - t0
+            self.assertEqual(res["status"], "exited")
+            self.assertLess(elapsed, 4.0, f"launch() stalled tearing down pipe with open grandchild FD ({elapsed:.2f}s)")
+
+    def test_launch_idle_timeout_captures_stall_diag_and_stops_promptly(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp).resolve()
+            work = out / "work"
+            work.mkdir()
+            with mock.patch.object(run, "POLL_SECONDS", 0.2), \
+                    mock.patch.object(run.listeners, "reap", return_value={"observed": True, "reaped": [], "survived": []}):
+                t0 = time.monotonic()
+                res = run.launch(
+                    [sys.executable, "-c", "import time; time.sleep(30)"],
+                    work, out, dict(os.environ), timeout=20, watch=False, idle_timeout=1,
+                )
+                elapsed = time.monotonic() - t0
+            self.assertEqual(res["status"], "idle_timeout")
+            self.assertLess(elapsed, 5.0)
+            self.assertTrue((out / "stall-diag.txt").is_file())
+            self.assertIn("idle_timeout triggered", (out / "stall-diag.txt").read_text())
+
+    def test_listeners_under_skips_auto_viewer_and_lifecycle_adopts_orphaned_auto_viewer(self):
+        out = Path("/tmp/e2e-viewer-case").resolve()
+        item = {
+            "pid": 424242, "command": "python3", "ports": [41730], "cwd": "/",
+            "argv": f"python3 -B /path/shiploop_progress.py --serve --auto --state-home {out}/home/.local/state/shiploop",
+        }
+        self.assertEqual(run.listeners.under([item], out), [])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            t_out = Path(tmp).resolve()
+            vpath = t_out / run.lifecycle.VIEWER_RECORD
+            vpath.parent.mkdir(parents=True)
+            vpath.write_text(json.dumps({"pid": 99999, "managed_by": "auto"}))
+            table = {
+                99999: {
+                    "pid": 99999, "ppid": 1, "pgid": 99999, "started": "Sun Nov 29 12:00:00 2026",
+                    "command": f"python3 -B /x/shiploop_progress.py --serve --auto --state-home {vpath.parent}",
+                }
+            }
+            adopted = run.lifecycle.adopt_observers(t_out, table)
+            self.assertEqual(len(adopted), 1)
+            self.assertEqual(adopted[0]["role"], "viewer")
+            self.assertEqual(adopted[0]["pgid"], 99999)
+
+    def test_ladder_resolve_hosted_opt_in_and_summary_html(self):
+        import ladder
+        with self.assertRaisesRegex(ValueError, "--include-hosted"):
+            ladder.resolve_ladder("battleship,cloudybot")
+        self.assertEqual(ladder.resolve_ladder("battleship,checkers"), ["battleship", "checkers"])
+        self.assertEqual(ladder.resolve_ladder("battleship", include_hosted=["cloudybot"]), ["battleship", "cloudybot"])
+        html_doc = ladder.render_summary_html({
+            "source": "checkout", "started_at": "2026-11-29T12:00:00Z", "ended_at": "2026-11-29T12:05:00Z",
+            "hub_url": "http://127.0.0.1:41730", "pass": True,
+            "rungs": [{"case": "battleship", "pass": True, "log": "/tmp/b.log",
+                       "artifacts": {"progress": "/tmp/p.html", "summary": {"elapsed_seconds": 12.3, "checks_passed": 4, "checks_total": 4}}}],
+        })
+        self.assertIn("http://127.0.0.1:41730", html_doc)
+        self.assertIn("file:///tmp/p.html", html_doc)
+
+
 if __name__ == "__main__":
     unittest.main()

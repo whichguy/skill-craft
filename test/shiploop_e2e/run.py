@@ -975,9 +975,54 @@ def end_host(leader: int, signum: int, grace: float = SESSION_END_SECONDS) -> bo
     return False
 
 
+def _external_activity_stamp(out: Path) -> tuple[int, float]:
+    """Current ``stderr.txt`` size and max trace/loop mtime under ``out`` to detect silent tool progress."""
+    err_size = 0
+    with contextlib.suppress(OSError):
+        err_size = (out / "stderr.txt").stat().st_size
+    latest = 0.0
+    runs_root = out / ".shiploop-runs"
+    with contextlib.suppress(OSError):
+        if runs_root.is_dir():
+            for child in runs_root.iterdir():
+                run_dir = child / "run"
+                if not run_dir.is_dir():
+                    continue
+                for rel in ("trace.jsonl", "state.md", "loops"):
+                    p = run_dir / rel
+                    with contextlib.suppress(OSError):
+                        latest = max(latest, p.stat().st_mtime)
+    return (err_size, latest)
+
+
+def _capture_stall_diag(pid: int, out: Path, idle_s: float) -> None:
+    """Capture bounded ``ps`` / ``lsof`` diagnostics before killing a stalled host process group."""
+    parts = [f"idle_timeout triggered after {idle_s:.1f}s for pgid/leader pid={pid}\n"]
+    with contextlib.suppress(OSError, subprocess.SubprocessError):
+        ps_out = subprocess.run(
+            ["ps", "-axo", "pid=,ppid=,pgid=,stat=,etime=,command="],
+            capture_output=True, text=True, timeout=5, stdin=subprocess.DEVNULL, check=False,
+        )
+        if ps_out.returncode == 0:
+            group_lines = [line for line in ps_out.stdout.splitlines()
+                           if len(line.split()) >= 3 and line.split()[2] == str(pid)]
+            parts.append("=== process group ===\n" + ("\n".join(group_lines[:40]) or "(none)") + "\n")
+    with contextlib.suppress(OSError, subprocess.SubprocessError):
+        lsof_out = subprocess.run(
+            ["lsof", "-nP", "-g", str(pid)],
+            capture_output=True, text=True, timeout=5, stdin=subprocess.DEVNULL, check=False,
+        )
+        if lsof_out.returncode in (0, 1):
+            lines = lsof_out.stdout.splitlines()[:80]
+            parts.append("=== lsof (bounded 80 lines) ===\n" + ("\n".join(lines) or "(none)") + "\n")
+    with contextlib.suppress(OSError):
+        (out / "stall-diag.txt").write_text("".join(parts))
+
+
 def launch(argv: list[str], work: Path, out: Path, env: dict, timeout: int, watch: bool,
            first: bool = True, fresh: bool = True, translate=None, stop_when=None, stop_file: Path | None = None,
-           before_start=None, end_signal=None, hosted_state: Path | None = None) -> dict:
+           before_start=None, end_signal=None, hosted_state: Path | None = None,
+           idle_timeout: int | None = None) -> dict:
     """Run one host session. `stop_when`, polled every POLL_SECONDS, kills the session (status "interrupted").
 
     `end_signal()`, asked once when `stop_when` ended the session, may name a signal to send the host first (end_host): the
@@ -1028,8 +1073,17 @@ def launch(argv: list[str], work: Path, out: Path, env: dict, timeout: int, watc
         if hosted_state is None:
             owned = lifecycle.own(out, proc.pid, "host")
 
+        activity_lock = threading.Lock()
+        last_activity = time.monotonic()
+
+        def touch_activity() -> None:
+            nonlocal last_activity
+            with activity_lock:
+                last_activity = time.monotonic()
+
         def record(raw: bytes):
             nonlocal line, stop
+            touch_activity()
             events.write(raw)
             events.flush()
             number, line = line, line + 1
@@ -1046,33 +1100,52 @@ def launch(argv: list[str], work: Path, out: Path, env: dict, timeout: int, watc
                     stamps.flush()
                 view.event(event)
 
-        def pump():
-            # The host's translator turns its stream into the shared event shape.
-            for original in proc.stdout:
-                for raw in (translate or (lambda b: [b]))(original):
-                    record(raw)
-            view.flush_text()
+        def on_line(original: bytes) -> None:
+            for raw in (translate or (lambda b: [b]))(original):
+                record(raw)
 
-        reader = threading.Thread(target=pump, daemon=True)
+        stop_reading = threading.Event()
+        reader = threading.Thread(
+            target=hosts.pump_nonblocking,
+            args=(proc.stdout, on_line, stop_reading, view.flush_text),
+            daemon=True,
+        )
         reader.start()
         deadline = time.monotonic() + timeout
         status = None
         left: list = []  # what a session that ended left in its own group, ended with it
         sent_signal = None  # the signal end_signal named, once sent
+        ext_stamp = _external_activity_stamp(out)
+        next_idle_notice = 300
         try:
             # The leader is watched without being reaped (listeners.unreaped), so once it has ended its number is still its group's.
             next_check = 0.0
             while listeners.unreaped(proc.pid) == "running":
                 if time.monotonic() >= next_check:
-                    if time.monotonic() >= deadline:
+                    now_mono = time.monotonic()
+                    cur_stamp = _external_activity_stamp(out)
+                    if cur_stamp != ext_stamp:
+                        ext_stamp = cur_stamp
+                        touch_activity()
+                    with activity_lock:
+                        idle_s = now_mono - last_activity
+                    if idle_s < 60:
+                        next_idle_notice = 300
+                    elif watch and idle_s >= next_idle_notice:
+                        print(f"[idle {int(idle_s)}s]", flush=True)
+                        next_idle_notice += 300
+                    if now_mono >= deadline:
                         status = "timeout"
+                    elif idle_timeout is not None and idle_s >= idle_timeout:
+                        _capture_stall_diag(proc.pid, out, idle_s)
+                        status = "idle_timeout"
                     elif (stop_file is not None and stop_file.exists()) or TERMINATION.is_set():
                         status = "stopped"
                     elif stop_when is not None and stop_when():
                         status = "interrupted"
                     if status:
                         break
-                    next_check = time.monotonic() + POLL_SECONDS
+                    next_check = now_mono + POLL_SECONDS
                 time.sleep(EXIT_POLL_SECONDS)  # wake soon after the session ends: the stop checks above keep their own tick
             if status is None:
                 with contextlib.suppress(listeners.Unobserved):
@@ -1096,10 +1169,15 @@ def launch(argv: list[str], work: Path, out: Path, env: dict, timeout: int, watc
         if status is None:
             # A signal may have killed the group before this loop saw it: that is a stop, not a host failure.
             status = "stopped" if TERMINATION.is_set() else "exited" if proc.returncode == 0 else "failed"
-        reader.join(timeout=10)
+        # Reap escaped listeners BEFORE closing pipe reader so any leaked child holding stdout exits first (no close() deadlock).
+        reaped = listeners.reap(out)
+        reader.join(timeout=0.5)
+        if reader.is_alive():
+            stop_reading.set()
+            reader.join(timeout=2.0)
         proc.stdout.close()
     return {"status": status, "returncode": proc.returncode,
-            "elapsed_seconds": round(time.time() - start, 1), "stop": stop, "left_behind": listeners.reap(out),
+            "elapsed_seconds": round(time.time() - start, 1), "stop": stop, "left_behind": reaped,
             **({"end_signal": sent_signal} if sent_signal else {})}
 
 
@@ -1316,6 +1394,7 @@ def resume_command(out: Path, args) -> str:
     parts = ["python3", str(Path(__file__).resolve()), "--resume-run", str(out), "--host", args.host,
              "--model", args.model, *(["--effort", args.effort] if args.effort else []),
              *(["--timeout", str(args.timeout)] if args.timeout else []),
+             *(["--idle-timeout", str(args.idle_timeout)] if getattr(args, "idle_timeout", None) else []),
              *(["--max-resumes", str(args.max_resumes)] if args.max_resumes is not None else []),
              *(["--max-budget-usd", str(args.max_budget_usd)] if args.max_budget_usd else []),
              *hosts.permission_args(args.permission_mode)]
@@ -2672,8 +2751,8 @@ def keep_refusal(*, shiploop: dict, engine: dict, process: dict, stop_seen: bool
     if blocked := keep_blocker(process=process, stop_seen=stop_seen, stop_file=stop_file, invalid=invalid,
                                earlier_cleanup=earlier_cleanup):
         return blocked
-    if process.get("status") == "timeout":
-        return "the host timed out"
+    if process.get("status") in ("timeout", "idle_timeout"):
+        return "the host timed out" if process.get("status") == "timeout" else "the host stalled (idle timeout)"
     if engine.get("status") != "done":
         return f"ShipLoop is {engine.get('status') or 'unknown'}, not done"
     if not shiploop.get("pass"):
@@ -2698,7 +2777,7 @@ def keep_decision(*, keep_checks: tuple | list = (), **ended) -> tuple[str | Non
     why = keep_refusal(**ended)
     if why is None:
         return KEPT_FINISHED, None
-    unfinished = ended["process"].get("status") == "timeout" or ended["engine"].get("status") != "done"
+    unfinished = ended["process"].get("status") in ("timeout", "idle_timeout") or ended["engine"].get("status") != "done"
     if not (keep_checks and unfinished) or keep_blocker(process=ended["process"], stop_seen=ended["stop_seen"], stop_file=ended["stop_file"],
                                                          invalid=ended["invalid"], earlier_cleanup=ended.get("earlier_cleanup")):
         return None, why
@@ -2896,6 +2975,8 @@ def parser() -> argparse.ArgumentParser:
     permissions.add_argument("--codex-auto-review", action="store_const", const=hosts.CODEX_AUTO_REVIEW, dest="permission_mode",
                              help="use the Codex workspace sandbox with automatic review of individual commands")
     p.add_argument("--timeout", type=int, default=None, help="seconds before the host is killed; default: none")
+    p.add_argument("--idle-timeout", type=int, default=None,
+                   help="seconds of complete host/trace silence before stall diagnostics + stop; default: none")
     p.add_argument("--max-resumes", type=int, default=None,
                    help="resumable hosts (grok, codex): resume the same session at most this many times while ShipLoop is still active; "
                         "default: no limit")
@@ -3439,7 +3520,7 @@ def classify_attempt(row: dict, folder: dict | None) -> tuple[str, str | None]:
         if folder["earlier"] or folder["launches"] > 1:
             return "resumed", (f"resumed ({folder['launches']} launch(es), {folder['earlier']} earlier termination(s)): "
                                "a fragment of a run is not a baseline")
-        if folder["process_status"] in ("timeout", "stopped") or folder["termination"].get("engine_status") == "active":
+        if folder["process_status"] in ("timeout", "idle_timeout", "stopped") or folder["termination"].get("engine_status") == "active":
             return "ended by the harness", ("its host was killed by a deadline or a stop, or its engine is still active: the "
                                             "live path wrote no row for it")
         if folder["process_status"] == "not observed":
@@ -3858,6 +3939,7 @@ RESUME_STOP_CLASSES = (
     ("host is not resumable", "FAILED"),
     ("no host session id to resume", "FAILED"),
     ("run deadline spent", "STOPPED"),
+    ("idle timeout after ", "STOPPED"),
     ("resume budget spent", "STOPPED"),
     ("resumed host failed ", "FAILED"),
     ("resumed host made no ShipLoop progress ", "STOPPED"),
@@ -3918,7 +4000,7 @@ def outcome_class(passed: bool, t: dict) -> tuple[str | None, str]:
     if engine == "done":
         return "FAILED", "engine done; at least one verdict failed"
     process, stop = t.get("process_status"), t.get("resume_stop") or ""
-    if process in ("stopped", "timeout"):
+    if process in ("stopped", "timeout", "idle_timeout"):
         return "STOPPED", f"host {process} with the engine {engine}" + (f" at {stage}" if stage != "unknown" else "") + f"; {_head(stop)}"
     stops = t.get("session_stops")
     last_stop = str(stops[-1]) if isinstance(stops, list) and stops else ""
@@ -5035,13 +5117,15 @@ def _main(argv: list[str] | None, held: list, guard: "PlatformGuard | None" = No
                          first=resumed is None, translate=host.translator(),
                          stop_file=stop_file, kind="first" if resumed is None else "fresh",
                          reason="start" if resumed is None else "resume-run",
-                         told=resume_told(resumed["run_dir"], the_cli) if resumed else None)
+                         told=resume_told(resumed["run_dir"], the_cli) if resumed else None,
+                         idle_timeout=args.idle_timeout)
     if start_watch is not None:
         start_watch.stop()
     sessions = [] if regrade else [dict(process, resumed=None, host=host.name)]  # a regrade launched no session
     # A headless Grok session ends whenever the model ends its turn. While ShipLoop's
     # run is still active, resume that same session instead of losing the run.
     resume_stop = ("not evaluated (regraded)" if regrade
+                   else f"idle timeout after {args.idle_timeout}s" if process.get("status") == "idle_timeout"
                    else None if host.resumable else "host is not resumable")
     stop_seen = not regrade and process["status"] == "stopped"  # a requested stop ended the host
     # Resumed sessions in a row that left ShipLoop's revision unchanged (None before ShipLoop wrote any state counts too).
@@ -5061,6 +5145,9 @@ def _main(argv: list[str] | None, held: list, guard: "PlatformGuard | None" = No
         # only here: the engine is not running when its host goes away.
         if state.get("status") not in ("active", None):
             resume_stop = f"ShipLoop run is {state.get('status')}"
+            break
+        if process.get("status") == "idle_timeout":
+            resume_stop = f"idle timeout after {args.idle_timeout}s"
             break
         if stop_seen or stop_file.exists() or TERMINATION.is_set():
             stop_seen = True  # asked for between two sessions, or the host was stopped: never relaunched
@@ -5088,7 +5175,8 @@ def _main(argv: list[str] | None, held: list, guard: "PlatformGuard | None" = No
         launched_at, resumed_any = state.get("revision"), True
         process = session(argv, work, out, env, remaining, watch=not args.quiet, first=False,
                          translate=host.translator(), stop_file=stop_file, kind="continued", reason="resume-loop",
-                         told=resume_told(state.get("run_dir"), the_cli), resumed_session=session_id)
+                         told=resume_told(state.get("run_dir"), the_cli), resumed_session=session_id,
+                         idle_timeout=args.idle_timeout)
         sessions.append(dict(process, resumed=session_id, host=host.name))
         stop_seen = process["status"] == "stopped"
     if note_watcher is not None:

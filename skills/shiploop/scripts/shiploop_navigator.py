@@ -5266,8 +5266,8 @@ def _recovery_pointer_line(core: Any, root: Path) -> str:
 
 def _progress_view_line(core: Any, root: Path, state: Mapping[str, Any]) -> str:
     """The progress view line.  A run's first packet (no accepted step yet) checks whether a live ShipLoop hub server is
-    already running and either shares its live URLs or recommends to the LM what command to recommend to the user
-    (foreground ``--serve`` or ``--serve --background``); later packets keep the concise file link only."""
+    already running (including auto-started hub or external SHIPLOOP_VIEWER_URL) and shares its live URLs, or falls back
+    to recommending the ``--serve`` launch command when observation is disabled or sandboxed."""
     line = (f"Progress view: [HTML file](<{quote(str(root / 'progress.html'), safe='/ ')}>) — use this file to track "
             "changes during this ShipLoop run.")
     if state["history"]:
@@ -5275,17 +5275,25 @@ def _progress_view_line(core: Any, root: Path, state: Mapping[str, Any]) -> str:
     single = " ".join(shlex.quote(part) for part in ["python3", _command(core), "view", f"--run-dir={root}", "--serve"])
     hub = " ".join(shlex.quote(part) for part in ["python3", _command(core), "view", "--serve"])
     viewer = None
+    external_url = None
     try:
         import shiploop_registry as registry
-        viewer = registry.active_viewer()
+        external_url = registry.external_viewer_url()
+        viewer = None if external_url else registry.active_viewer()
     except Exception:  # noqa: BLE001 - discovery is strictly best-effort
         viewer = None
-    if isinstance(viewer, Mapping) and viewer.get("mode") == "hub" and isinstance(viewer.get("url"), str):
+        external_url = None
+    if external_url or (isinstance(viewer, Mapping) and viewer.get("mode") == "hub" and isinstance(viewer.get("url"), str)):
         import shiploop_registry as registry
         run_key = registry.safe_run_key(state.get("run_id"), root)
-        url = viewer["url"].rstrip("/")
+        url = (external_url or str(viewer["url"])).rstrip("/")
+        auto_note = (
+            " (auto-managed Hub; shuts down when ShipLoop finishes)"
+            if (not external_url and isinstance(viewer, Mapping) and viewer.get("managed_by") == "auto")
+            else ""
+        )
         return (f"{line} A live ShipLoop status server is already running — share both URLs with the user in your "
-                f"startup message: this run {url}/runs/{run_key}/ and all runs {url}/ "
+                f"startup message: this run {url}/runs/{run_key}/ and all runs {url}/{auto_note} "
                 f"(single-run command if needed: {single}).")
     return (f"{line} Recommend to the user in your startup message to launch the live browser dashboard in their "
             f"terminal (do not run foreground --serve yourself; it serves until stopped; for a detached server use "

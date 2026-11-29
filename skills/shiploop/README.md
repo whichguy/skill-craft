@@ -110,7 +110,8 @@ Watch it without interrupting:
 python3 "$SKILL_ROOT/scripts/shiploop" runs [--active] [--prune]           # list concurrent runs (or prune missing)
 python3 "$SKILL_ROOT/scripts/shiploop" status --run-dir "$RUN" [--watch]   # where it is, what is done, what is next
 open "$RUN/progress.html"                                                  # live page; no server needed
-python3 "$SKILL_ROOT/scripts/shiploop" view --serve [--background]         # multi-run hub in a browser at 127.0.0.1:41730
+python3 "$SKILL_ROOT/scripts/shiploop" view --serve [--background]         # multi-run browser hub at 127.0.0.1:41730 (auto-started on init)
+python3 "$SKILL_ROOT/scripts/shiploop" view --stop-server                  # stop the active browser viewer server early if desired
 ```
 
 `$SKILL_ROOT` is the directory holding the loaded `SKILL.md` and `$RUN` is the run directory the first packet prints

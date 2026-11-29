@@ -58,7 +58,7 @@ purpose files; open one when its trigger holds, read it whole, once:
 ## Start or resume
 
 Before the first `workspace start` or `init` of a run, read [starting a run](references/run-start.md):
-the progress-view link to show the user, the workspace return, the existing-implementation baseline,
+the live browser Hub URLs and progress-view link to surface immediately on startup (the CLI auto-starts a read-only background Hub when available and stops it cleanly when all runs reach `done`/`halted`, or falls back to offline `progress.html`), the workspace return, the existing-implementation baseline,
 the recorded Improve card and the consumer-delivery pilot.
 
 Keep ShipLoop's control channel in the conversation that invoked this skill.

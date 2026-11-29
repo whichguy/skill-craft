@@ -109,7 +109,7 @@ def _is_v2_review(value: dict) -> bool:
 def validity(parsed: dict | None, process: dict, review: dict, identity: str | None = None) -> dict:
     """Validate process success, exact review identity, and a one-to-one assessment for every discovery."""
     status = process.get("status")
-    if status == "timeout":
+    if status in ("timeout", "idle_timeout"):
         return {"status": "timed_out", "reason": f"the judge timed out after {process.get('elapsed_seconds')} s"}
     if status != "exited":
         return {"status": "failed", "reason": f"the judge process {status} (rc {process.get('returncode')})"}

@@ -145,6 +145,7 @@ class ShipLoopNoModelLaunchTests(unittest.TestCase):
             "PATH": str(fake_bin) + os.pathsep + os.environ.get("PATH", ""),
             "PYTHONDONTWRITEBYTECODE": "1",
             "SHIPLOOP_MODEL_LAUNCH_TRIPWIRE": str(self.tripwire),
+            "SHIPLOOP_PROGRESS": "off",
         }
         # An ordinary repository is a Git repository: init in an empty folder that is not one is the direct entry's
         # guarded case (a refusal naming workspace start), not the ordinary run these tests follow.

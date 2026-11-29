@@ -34,6 +34,7 @@ import math
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import signal
 import subprocess
@@ -300,8 +301,55 @@ def record_directories(out, host: str | None, work) -> None:
 
 # ---------------------------------------------------------------- ShipLoop's progress observer
 
+VIEWER_RECORD = "home/.local/state/shiploop/viewer.json"
+
+
 def _flag(words: list[str], name: str) -> str | None:
-    return words[words.index(name) + 1] if name in words[:-1] else None
+    prefix = name + "="
+    for idx, word in enumerate(words):
+        if word == name and idx + 1 < len(words):
+            return words[idx + 1]
+        if word.startswith(prefix):
+            return word[len(prefix):]
+    return None
+
+
+def viewer_records(folder) -> list[Path]:
+    """The isolated ``viewer.json`` record under an E2E output folder when present."""
+    candidate = Path(folder) / VIEWER_RECORD
+    return [candidate] if candidate.is_file() else []
+
+
+def _viewer_row(path: Path, now: dict[int, dict]) -> dict | None:
+    """The live auto-managed viewer process named by ``viewer.json`` under ``out/home``, else None."""
+    try:
+        found = json.loads(path.read_text())
+        pid = int(found["pid"])
+        if found.get("managed_by") != "auto":
+            return None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    row = now.get(pid)
+    if not row:
+        return None
+    try:
+        words = shlex.split(row["command"])
+    except ValueError:
+        words = row["command"].split()
+    state_home = _flag(words, "--state-home")
+    if "--serve" not in words or "--auto" not in words or not state_home:
+        return None
+    if os.path.realpath(state_home) != os.path.realpath(path.parent):
+        return None
+    return row
+
+
+def viewer(path: Path, now: dict[int, dict]) -> dict | None:
+    """The live orphaned auto-viewer (ppid 1, pgid == pid) a ``viewer.json`` names, or None."""
+    row = _viewer_row(path, now)
+    if not row or row["ppid"] != 1 or row["pgid"] != row["pid"]:
+        return None
+    return row
 
 
 def observer_records(folder) -> list[Path]:
@@ -358,7 +406,7 @@ def own_observer_records(folder) -> list[Path]:
 
 
 def adopt_observers(out, now: dict[int, dict]) -> list[dict]:
-    """Record, as groups of role ``observer``, the live observers of this run's ShipLoop runs that the ledger does not hold yet."""
+    """Record, as groups of role ``observer`` or ``viewer``, live ShipLoop observers/auto-viewers not yet in ledger."""
     known = {(row.get("pgid"), (row.get("leader") or {}).get("started")) for row in rows(out) if row.get("kind") == "group"}
     adopted = []
     for path in own_observer_records(out):
@@ -367,19 +415,24 @@ def adopt_observers(out, now: dict[int, dict]) -> list[dict]:
             with contextlib.suppress(OSError):
                 adopted.append(record(out, "group", id=f"{row['pid']}@{time.time():.6f}", pgid=row["pgid"], role="observer",
                                       leader=row, record=path.relative_to(Path(out)).as_posix()))
+    for path in viewer_records(out):
+        row = viewer(path, now)
+        if row and (row["pgid"], row["started"]) not in known:
+            with contextlib.suppress(OSError):
+                adopted.append(record(out, "group", id=f"{row['pid']}@{time.time():.6f}", pgid=row["pgid"], role="viewer",
+                                      leader=row, record=path.relative_to(Path(out)).as_posix()))
     return adopted
 
 
 def settle_observers(out) -> list[dict]:
-    """Adopt this run's observers, waiting up to OBSERVER_SETTLE_SECONDS for one whose starter is still running. A ShipLoop start
-    that was in the middle of its work when the host was ended has not yet left its observer an orphan; adopting only orphans
-    let it outlive the run, and the harness then refused every later launch because of it (2026-11-01)."""
+    """Adopt this run's observers and auto-viewers, waiting up to OBSERVER_SETTLE_SECONDS if starter is still running."""
     end = time.monotonic() + OBSERVER_SETTLE_SECONDS
     adopted: list[dict] = []
     while True:
         now = table()
         adopted += adopt_observers(out, now)
         waiting = [path for path in own_observer_records(out) if (row := _observer_row(path, now)) and row["ppid"] != 1]
+        waiting += [path for path in viewer_records(out) if (row := _viewer_row(path, now)) and row["ppid"] != 1]
         if not waiting or time.monotonic() >= end:
             return adopted
         time.sleep(POLL_SECONDS)
@@ -504,14 +557,14 @@ def orphans(root, own_out=None) -> list[dict]:
     for folder in environment.run_folders(root) if Path(root).is_dir() else []:
         if os.path.realpath(folder) == mine:
             continue
-        groups, records = open_groups(folder), observer_records(folder)
-        if (groups or records) and not listeners.case_alive(folder):
-            candidates.append((folder, groups, records))
+        groups, records, vrecords = open_groups(folder), observer_records(folder), viewer_records(folder)
+        if (groups or records or vrecords) and not listeners.case_alive(folder):
+            candidates.append((folder, groups, records, vrecords))
     if not candidates:
         return []
     now = table()
     found = []
-    for folder, groups, records in candidates:
+    for folder, groups, records, vrecords in candidates:
         seen = set()
         for group in groups:
             row = now.get(group["pgid"])
@@ -521,7 +574,12 @@ def orphans(root, own_out=None) -> list[dict]:
         for path in records:
             row = observer(path, now)
             if row and row["pid"] not in seen:
+                seen.add(row["pid"])
                 found.append({"output": str(folder), "role": "observer", **_named(row)})
+        for path in vrecords:
+            row = viewer(path, now)
+            if row and row["pid"] not in seen:
+                found.append({"output": str(folder), "role": "viewer", **_named(row)})
     return found
 
 
