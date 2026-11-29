@@ -2,6 +2,16 @@
 
 Written by scripts/release.py.
 
+## 2026-11-29
+
+### shiploop 1.1.2
+
+- Skills: shiploop 2.26.2
+
+### shiploop 2.26.2
+
+- Have `shiploop check` write `<action>-done.json` for passing inner-loop `done` results and instruct explicit stdin redirection (`< <Receipt dir>/<action>-done.json` or `<<'EOF' ... EOF`) so `until_loop_ephemeral.py done` never blocks on a PTY stdin.
+
 ## 2026-11-28
 
 ### shiploop 1.1.1

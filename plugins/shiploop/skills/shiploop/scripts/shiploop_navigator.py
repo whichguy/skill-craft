@@ -8027,6 +8027,11 @@ def dispatch(core: Any, root: Path, state: Mapping[str, Any], args: Any,
                     gate_lines, preparatory = _evaluate(core, root, state, action_id, cursor_stage, cursor_item,
                                                         submitted, count=True)
         if checking:
+            done_report_note = ""
+            if cursor_stage in loops.STAGES and isinstance(submitted, Mapping) and submitted.get("outcome") == "done":
+                done_report = loops.write_done_report(root, action_id, submitted)
+                done_report_note = (" Loop done report written: " + str(done_report)
+                                    + " (pass via: <done_argv> < " + shlex.quote(str(done_report)) + ").")
             # The gates above ran as a check; nothing is accepted, counted or committed.
             print("ShipLoop check: the check says yes for " + str(cursor_stage) + ": every script gate accepts this "
                   "result now. Nothing was accepted, counted or committed"
@@ -8035,7 +8040,8 @@ def dispatch(core: Any, root: Path, state: Mapping[str, Any], args: Any,
                   + (". The callback takes this answer (" + str(root / shiploop_check.answer_path(action_id))
                      + ") instead of running the gates again while the result and the files stay as they are now; any "
                      "change makes it run them again." if reusable else
-                     ". Completion will run the gates again: these checks require fresh execution."))
+                     ". Completion will run the gates again: these checks require fresh execution.")
+                  + done_report_note)
             if (cursor_stage == expectations.TEST_SPEC_STAGE and isinstance(submitted, Mapping)
                     and submitted.get("outcome") == "done"):
                 # Counted notices (a criterion nothing confirms): said where the model can still fix them, never a refusal.
