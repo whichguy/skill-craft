@@ -10210,3 +10210,22 @@ Executed full opt-in CloudyBot delivery `run-04` on the default Antigravity Orch
 
 Limits: `iterate.py --review-run` could not grade `run-04` directly prior to these fixes because `result.json` carried `plugin.pass: false`; `run-05` re-runs the full CloudyBot case under `--source marketplace` to verify both fixes end-to-end.
 
+
+## 2026-11-28 — CloudyBot `run-06` on Antigravity Orchestrator (Neon): `W1` `until_loop_ephemeral.py` PTY `stdin` deadlock
+
+Executed full opt-in CloudyBot delivery `run-06` on the default Antigravity Orchestrator (Neon) subject driver (`antigravity` / `gemini-pro-orchestrator-neon`, `--source marketplace --keep-platform`, `shiploop 1.1.1 / ShipLoop 2.26.1` at `78d15b880c618b4f9255601ed45e113db9aace2d`) at `/Users/dadleet/e2e-runs/cloudybot-campaign-20261128-run06/live/run-06`:
+
+- **Outcome & verdicts (`--grade-only` after terminating deadlocked `task-55` at ~45m):**
+  - `invoked`: `PASS` (`/shiploop`); `plugin`: `PASS` (`plugin_sha256: 407625a01304`); `shiploop`: `FAIL` (`active`, `inner-loop`, `revision: 14`, `report_html: false`); `committed`: `FAIL` (`worktree HEAD 82063905`, `0` product files committed at root); `checks`: `0/3` (`project`, `deployed`, `tests` all `false`; `--keep-platform` not honoured because ShipLoop was active).
+  - `platform_cleanup`: `PASS` (`42` new metadata items removed from org `de`, including `15` `CustomObject`, `6` `ApexClass`, `7` `PermissionSet`, `8` `CustomPermission`, `6` `RemoteSiteSetting`, and `2` `PermissionSetAssignment` entries; `74` guarded `sf` calls, `0` bypasses).
+  - `metrics`: `169` turns (lower bound), `6` ShipLoop command failures (`1` `test_layers`, `1` `concerns_gate`, `1` `expectations_gate`, `1` `handoff_step_notes`, `2` `other`), `open_item_settlement`: `0/0` due completed (`1` total), `nomenclature`: `terminal packet (the Until Loop's record)` matched `2` times inside `until-loop`'s `status_semantics` JSON (`event: 356`).
+  - Stages completed prior to deadlock: `intake` (`261.8s`, `16t`) → `discovery` (`72.0s`, `6t`) → `research` (`74.0s`, `7t`) → `spec` (`180.0s`, `17t`) → `test-strategy` (`108.0s`, `11t`) → `plan` (`267.0s`, `24t`) → `prepare` (`43.0s`, `5t`) → `W1` `step-plan` (`108.0s`, `13t`) → `test-spec` (`31.0s`, `3t`) → `validate-existing` (`0.0s`), reaching `W1 implement` (`2496.0s`, `58t`), where live org `de` probes verified `aiplatform.ModelsAPI` callout-before-DML ordering and 7-hop `Queueable -> 1-row Database.Batchable -> Queueable` chaining preserving `UserInfo.getUserId()`.
+- **Live-caught deadlock (`step-383` on `until_loop_ephemeral.py done`):**
+  - The builder closed `W1 implement` by running `python3 "$SHIPLP" check --run-dir="$RUN" --action=nav-570d81452ca74560975c9ae8f4c13cf6 && python3.15 "$ULOOP" done --state "$RUN/loops/innerloop-1vtai711.json" --action=YOMHFnvySv2QwleA2kD1axpn:1 && python3 "$SHIPLP" complete ...` without piping or redirecting JSON onto `stdin`.
+  - `until_loop_ephemeral.py:_stdin_json()` (`json.load(sys.stdin)`) does not check `sys.stdin.isatty()`. Inside Antigravity's PTY-backed `run_terminal_command` (`/dev/ttys034`), `PID 79427` blocked forever waiting for `stdin` EOF (`STAT=S+`, `0.04s` CPU over `15m 03s`, `0` children), stalling the 8-hour (`28800s`) run.
+- **Three-layer architectural diagnosis:**
+  1. **ShipLoop close-out (`skills/shiploop/`):** Have `shiploop check` atomically materialize `$RUN/loops/<action>-done.json` when an inner-loop `outcome: done` check passes, print the exact `< <path>` redirection, and make `_RESULT_HEAD` state `< <Receipt dir>/<action>-done.json` or `<<'EOF' ... EOF` (warning that bare `done_argv` blocks on a TTY).
+  2. **Upstream `whichguy/until-loop` (`v0.12.1`, vendored at `0.10.1`):** `_stdin_json()` and `record` still call `sys.stdin` without checking `sys.stdin.isatty()`; adding a fast-fail `StateError` on interactive TTY `stdin` plus optional `--input <path>` prevents PTY deadlocks at the runtime boundary (candidate for upstream PR + re-vendor).
+  3. **E2E harness (`test/shiploop_e2e/run.py`):** Adding an idle-deadlock watchdog for stalled host child processes avoids burning full case timeouts on silent PTY hangs.
+
+Limits: `run-06` terminated during `W1 implement` before running `W1` tests or `W2`–`W5`; next step fixes ShipLoop's close-out (`shiploop_loops.py` + `shiploop_navigator.py`) and launches `run-07` (`--source checkout --keep-platform`).
