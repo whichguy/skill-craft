@@ -12,6 +12,7 @@ from __future__ import annotations
 import importlib.util
 import hashlib
 import json
+import os
 import re
 import shlex
 import subprocess
@@ -1572,6 +1573,99 @@ class OneStepRunTests(unittest.TestCase):
     def test_a_plan_without_steps_counts_its_implement_actions(self) -> None:
         self.assertEqual(loops.one_step_run(self.state(1, None, implements=1)), "W1")
         self.assertIsNone(loops.one_step_run(self.state(1, None, implements=2)))
+
+
+class DoneReportCloseoutTests(unittest.TestCase):
+    """Auto-writing `<action>-done.json` on passing `shiploop check` and explicit non-TTY stdin guidance."""
+
+    def test_result_lines_name_done_json_and_warn_against_bare_done_argv(self):
+        for line in (loops.RESULT_LINE, loops.RESUME_RESULT_LINE):
+            self.assertIn("-done.json", line)
+            self.assertIn("<<'EOF'", line)
+            self.assertIn("never bare done_argv without stdin", line)
+
+    def test_write_done_report_closes_real_until_loop_via_stdin_redirection(self):
+        with tempfile.TemporaryDirectory(prefix="shiploop-done-report-") as temp:
+            repo = Path(temp).resolve() / "repo"
+            repo.mkdir()
+            subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+            run = Path(temp).resolve() / "run"
+            run.mkdir()
+            state = nav.new_state(str(repo), "Build a thing.", delegation="inline")
+            while nav.current_stage(state) != "document":
+                here, action = nav.current_stage(state), nav.current_action(state)["id"]
+                extra = ({"work_items": [{"id": "W1", "title": "one", "context": "c"}]} if here == "plan" else
+                         {"steps": [{"id": "S1", "task": "Make it."}]} if here == "step-plan" else {})
+                state = nav.apply(state, action, {"outcome": "done", "summary": "Synthetic", **extra})
+                if state.get("active_improve") is not None:
+                    state = nav.finish_improve(state, action, {"summary": "Synthetic review"})
+            nav.save(run, state)
+            action = nav.current_action(state)["id"]
+            for rel, text in loops.contract_writes(run, state).items():
+                target = run / rel
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(text, encoding="utf-8")
+            contract_file = run / loops.contract_path(action)
+            receipt = loops.receipt_path(run, action)
+            runtime_cli = loops.runtime(state)["runtime_cli"]
+            with contract_file.open("rb") as contract_fh:
+                started = subprocess.run(
+                    [sys.executable, "-B", runtime_cli, "start", "--receipt", str(receipt),
+                     "--directory", str(receipt.parent)],
+                    stdin=contract_fh, capture_output=True, text=True, check=True,
+                )
+            packet = json.loads(started.stdout)
+            done_path = loops.write_done_report(run, action, {
+                "outcome": "done", "headline": "Docs verified.", "summary": "Updated README.",
+                "evidence_refs": [str(receipt)],
+            })
+            self.assertEqual(done_path, run / loops.done_report_path(action))
+            with done_path.open("rb") as fh:
+                closed = subprocess.run([str(part) for part in packet["done_argv"]],
+                                        stdin=fh, capture_output=True, text=True, check=True)
+            terminal = json.loads(closed.stdout)
+            self.assertEqual(terminal["status"], "complete")
+
+    def test_shiploop_check_writes_done_report_only_when_check_passes(self):
+        with tempfile.TemporaryDirectory(prefix="shiploop-check-done-report-") as temp:
+            repo = Path(temp).resolve() / "repo"
+            repo.mkdir()
+            subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+            run = Path(temp).resolve() / "run"
+            run.mkdir()
+            state = nav.new_state(str(repo), "Build a thing.", delegation="inline")
+            while nav.current_stage(state) != "document":
+                here, action = nav.current_stage(state), nav.current_action(state)["id"]
+                extra = ({"work_items": [{"id": "W1", "title": "one", "context": "c"}]} if here == "plan" else
+                         {"steps": [{"id": "S1", "task": "Make it."}]} if here == "step-plan" else {})
+                state = nav.apply(state, action, {"outcome": "done", "summary": "Synthetic", **extra})
+                if state.get("active_improve") is not None:
+                    state = nav.finish_improve(state, action, {"summary": "Synthetic review"})
+            nav.save(run, state)
+            action = nav.current_action(state)["id"]
+            env = {**os.environ, "SHIPLOOP_PROGRESS": "off"}
+            printed = subprocess.run([sys.executable, "-B", str(ROOT / "skills/shiploop/scripts/shiploop"), "next",
+                                      "--run-dir", str(run)], capture_output=True, text=True, env=env, check=True)
+            command = callback_argv(printed.stdout)
+            check_cmd = [*command[:command.index("complete")], "check", *command[command.index("complete") + 1:]]
+            result = callback_result_path(printed.stdout)
+            result.parent.mkdir(parents=True, exist_ok=True)
+            done_path = run / loops.done_report_path(action)
+            # Refused check must not write <action>-done.json.
+            result.write_text("```shiploop-state\n" + json.dumps({"outcome": "done"}) + "\n```\n")
+            refused = subprocess.run(check_cmd, capture_output=True, text=True, env=env)
+            self.assertEqual(refused.returncode, 2)
+            self.assertFalse(done_path.exists())
+            # Passing check writes <action>-done.json and prints its redirection hint.
+            result.write_text("```shiploop-state\n" + json.dumps({
+                "outcome": "done", "summary": "Docs updated.", "headline": "Docs updated.",
+                "evidence_refs": [str(loops.receipt_path(run, action))], "assumptions": [],
+                "knowledge": fx.KNOWLEDGE_NONE,
+            }) + "\n```\n")
+            passed = subprocess.run(check_cmd, capture_output=True, text=True, env=env)
+            self.assertEqual(passed.returncode, 0, passed.stdout + passed.stderr)
+            self.assertTrue(done_path.is_file())
+            self.assertIn("Loop done report written: " + str(done_path), passed.stdout)
 
 
 if __name__ == "__main__":
