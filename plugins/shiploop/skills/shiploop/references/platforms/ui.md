@@ -7,8 +7,15 @@ interactive experience: direct manipulation, inline editing, live previews, drag
 and drop where it fits the task, keyboard paths for frequent actions, optimistic
 feedback reconciled with the confirmed result, and expressive animated
 transitions between states. Design every loading, empty, error and success
-state. Scale back only for a stated user constraint, a target runtime limit, or
-accessibility, and record which one. Preserve accepted component, interaction,
+state. Calibrate experience intensity to target scale and remote host quotas: deliver
+the richest, fastest, most tactile interactions (instant client filtering, live
+inline previews, keyboard paths, expressive transitions) for small-user, local,
+or team workloads, and deliberately dial down DOM churn and remote RPC chatter
+for high-volume, multi-tenant, or quota-constrained targets (virtualized or
+windowed views, cursor pagination, debounced queries, batched/coarse updates)
+while keeping visual craft, accessibility, and safeguards intact. Scale back
+only for a stated user constraint, target workload/scale, host quota or
+runtime limit, or accessibility, and record which one. Preserve accepted component, interaction,
 and visual premises. Separate editable drafts, request state, and accepted
 server state; name which response may update each surface. With overlapping
 requests or changed identity, prevent superseded results and errors from
@@ -23,9 +30,17 @@ selectors where a user-facing contract exists. [Playwright's guidance](https://p
 supports isolated, user-visible checks, but DOM or ARIA assertions alone are
 not a complete accessibility audit.
 
-Keep feature ownership and dependency direction explicit without copying a
-whole application's folder tree. Start with local state where it fits; introduce
-a shared store, memoization, or virtualization for a demonstrated need.
+Keep UI cleanly decoupled from API/domain logic: views bind through an explicit
+API/controller contract and hold zero duplicated pricing, validation, or access
+rules. Compose screens from small, single-purpose UI primitives (`data/props`
+in, semantic events out, slots/children composition) rather than monolithic
+page components driven by boolean mode flags. Lift static repeated descriptors
+to module-level constants outside render loops, and clean up timers, listeners,
+observers, and async subscriptions deterministically on unmount
+(`disconnectedCallback`, cleanup return, or `AbortController`). Keep feature
+ownership explicit; start with browser/UI state where it fits and introduce a
+shared store, memoization, or virtualization when state, scale, or host quotas
+warrant it.
 When delivery matters, verify production assets, routing, and host restrictions:
 a development server is not deployment evidence.
 
@@ -64,7 +79,7 @@ When planning acceptance for the selected choices, describe the visible focal po
 
 ## Testing
 
-Exercise rendered UI through both real browser checks (where an authorized browser or local server route exists) and committed local DOM/component unit tests (`node --test`, Jest/Vitest with `--verbose`). Even when a live remote/authenticated browser is gated, mount components locally with representative state to verify interactive form controls exist for editable settings (never passing a raw `JSON.stringify` or `<pre>` dump for configuration), event handlers invoke controller/API client bindings, initial open and context switches load persisted history rather than clearing to empty, loading/empty/error states render distinctly, and responsive rules (CSS container queries `@container` for embedded panels, viewport checks for pages) avoid horizontal overflow at narrow widths. Check light and dark themes, visible focus indicators, keyboard navigation, WCAG AA contrast, and `prefers-reduced-motion` semantics directly on rendered output.
+Exercise rendered UI through both real browser checks (where an authorized browser or local server route exists) and committed local DOM/component unit tests (`node --test --test-timeout=30000`, Jest/Vitest with `--verbose`). Always clean up mounted components, intervals, timers, event listeners, sockets, and local HTTP servers (`disconnectedCallback()`, `unmount()`, `clearInterval`/`clearTimeout`, `AbortController`, `.unref()`, `server.close()`) inside both suite teardown hooks (`afterEach` / `t.after`) and `try { ... } finally { ... }` blocks in one-off inline `node -e` or step `Proof` scripts so active handles never pin the Node event loop after assertions pass, and bound test runners explicitly so a leaked handle fails fast instead of stalling the session. Even when a live remote/authenticated browser is gated, mount components locally with representative state to verify interactive form controls exist for editable settings (never passing a raw `JSON.stringify` or `<pre>` dump for configuration), event handlers invoke controller/API client bindings, initial open and context switches load persisted history rather than clearing to empty, loading/empty/error states render distinctly, and responsive rules (CSS container queries `@container` for embedded panels, viewport checks for pages) avoid horizontal overflow at narrow widths. Check light and dark themes, visible focus indicators, keyboard navigation, WCAG AA contrast, and `prefers-reduced-motion` semantics directly on rendered output.
 
 ## Tool state
 

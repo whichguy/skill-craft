@@ -44,13 +44,19 @@ decision, not an absolute rule.
 ## Composition and layers
 
 Give every changed responsibility a clear owner and a sensible dependency
-direction. Separate domain decisions from transport, storage, and presentation
-details when the boundary improves current use or testing. Compose existing
-collaborators through their supported interfaces; use inheritance only where a
-real framework contract or substitutability demands it. Place wiring and
-configuration at an appropriate boundary, then verify through the real entry
-point and affected consumers. Do not add forwarding layers, factories, or a
-dependency-injection container solely for a hypothetical future.
+direction. When both an API/service and UI (or CLI) are in scope, keep domain
+decisions, calculations, and validation in pure, transport- and UI-independent
+modules behind explicit, versioned/idempotent API or RPC contracts so external
+callers, automations, UI controllers, and tests compose one authoritative seam.
+Apply two-way structural hygiene: **consolidate** thin internal pass-through
+wrappers, forwarding chains, or duplicate API/UI helpers into one clear owner
+(preserving documented public entrypoints and supported consumer import paths);
+**modularize** (split along single-owner seams) when a file, component, or
+function mixes unrelated concerns or grows unwieldy to read cold. Prefer
+declarative policy/dispatch tables over sprawling `if/elif` chains, and thin
+adapters around external platforms with quota-aware batching and idempotent
+retries. Use inheritance only where a framework contract demands it, and never
+add empty factories or containers for a hypothetical future.
 
 Which important structural constraint can an existing checker enforce? When
 useful, calibrate a repository-scoped rule with prohibited and permitted examples,
@@ -137,15 +143,17 @@ rules out persistence the change does not need.
 
 ## Flyweight and shared resources
 
-Measure the repeated cost and expected workload before sharing anything. Share
-only genuinely equivalent, immutable intrinsic data; keep instance-specific or
-mutable state outside the shared representation. Define a complete key,
-ownership, lifetime, concurrency behavior, and bounded retention. Check
-cross-request or tenant isolation and release behavior. Flyweight sharing is
-not memoizing results, pooling connections, or caching mutable state; choose
-the mechanism that matches the observed problem. Retain ordinary allocation
-when sharing has no demonstrated benefit or introduces unsafe coupling, and
-verify both behavior and resource use when sharing is selected.
+Consider flyweight sharing when many runtime instances, UI rows/components,
+rule definitions, catalog items, or parameterized test cases share identical
+read-only **intrinsic** metadata (schemas, badge/column descriptors, compiled
+patterns, tier definitions, or baseline test seed records). Freeze or make the
+shared intrinsic representation strictly immutable, index it by a complete
+deterministic key with bounded retention, and keep instance-specific, mutable,
+or caller/tenant-scoped **extrinsic** state (including role or tenant
+field-visibility masks) separate or explicitly inside the key. Check
+cross-request/tenant isolation and deterministic teardown. Flyweight sharing is
+not memoizing RPC results, pooling DB connections, or caching mutable state;
+retain ordinary allocation whenever state is small or unique per instance.
 
 ## State
 

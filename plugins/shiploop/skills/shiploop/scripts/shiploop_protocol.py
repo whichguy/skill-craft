@@ -1072,6 +1072,7 @@ def _main(core: Any, argv: Optional[Sequence[str]] = None) -> int:
     if args.command == "status" and getattr(args, "watch", False):
         return _watch_status(core, root, args.interval)
     progress_ready = False
+    needs_init_emit = False
     try:
         with core.run_lock(root):
             if (root / "state.md").exists():
@@ -1186,9 +1187,25 @@ def _main(core: Any, argv: Optional[Sequence[str]] = None) -> int:
                       "spec diff as not recorded.", file=sys.stderr)
             else:
                 knowledge_home.write_case_spec(root, state)
-            navigator.emit(core, root, state)
-            progress_ready = True
-            return 0
+            needs_init_emit = True
+        if needs_init_emit:
+            # Lock hierarchy: never acquire viewer locks or spawn background hub while holding core.run_lock(root).
+            try:
+                import shiploop_registry as registry
+                registry.register_run(root, state)
+            except Exception:  # noqa: BLE001
+                pass
+            try:
+                import shiploop_progress
+                shiploop_progress.ensure_viewer(root)
+            except Exception:  # noqa: BLE001
+                pass
+            with core.run_lock(root):
+                current_state = core.load_state(root)
+                _TRACE["after"] = current_state
+                navigator.emit(core, root, current_state)
+                progress_ready = True
+                return 0
     except navigator.NavigatorError as exc:
         _TRACE["error"] = str(exc)
         if args.command == "check":
@@ -1232,12 +1249,34 @@ def _main(core: Any, argv: Optional[Sequence[str]] = None) -> int:
         # The workflow lock has been released. Observation and run registration
         # are separate, best-effort helpers and never own an action or recovery.
         if progress_ready:
+            after_state = _TRACE.get("after")
             try:
-                after_state = _TRACE.get("after")
                 if isinstance(after_state, Mapping):
                     import shiploop_registry as registry
                     registry.register_run(root, after_state)
             except Exception:  # noqa: BLE001 - registry writes must never fail a transition
                 pass
             import shiploop_progress
-            shiploop_progress.ensure(root)
+            terminal = isinstance(after_state, Mapping) and after_state.get("status") in ("done", "halted")
+            if terminal:
+                try:
+                    if (
+                        args.command in ("complete", "halt")
+                        and os.environ.get("SHIPLOOP_PROGRESS", "watch").lower() != "off"
+                        and not os.path.lexists(root / shiploop_progress.DISABLED)
+                        and not shiploop_progress.running(root)
+                    ):
+                        shiploop_progress.observe(root, watch=False)
+                except Exception:  # noqa: BLE001
+                    pass
+                try:
+                    shiploop_progress.stop_auto_viewer_if_idle()
+                except Exception:  # noqa: BLE001
+                    pass
+            else:
+                shiploop_progress.ensure(root)
+                if args.command != "init":
+                    try:
+                        shiploop_progress.ensure_viewer(root)
+                    except Exception:  # noqa: BLE001
+                        pass

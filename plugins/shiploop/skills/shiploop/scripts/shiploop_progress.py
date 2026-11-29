@@ -6,8 +6,10 @@ show changes. Every sample rewrites one small version script instead; an open
 page loads it in the background and, when its version moved, loads the content
 script and swaps the changed blocks in place, so the browser never reloads the
 page. There is no model call or writable workflow mirror. The one listener is the
-opt-in read-only viewer of ``shiploop_progress_serve``, which the user starts
-with ``view --serve``; the observer never starts it.
+read-only viewer of ``shiploop_progress_serve`` (`view --serve`), which ShipLoop
+can start automatically as a detached background hub for active runs and shut
+down cleanly once its runs reach a terminal state, or which the user can run
+explicitly with ``view --serve``.
 """
 from __future__ import annotations
 
@@ -576,13 +578,22 @@ def _port(raw: str) -> int:
     return value
 
 
-def serve(root: Path | None, *, port: int | None, interval: float, idle_timeout: float,
-          extra_roots: Sequence[Path] = ()) -> int:
+def serve(root: Path | None, *, port: int | None, bind_host: str | None = None,
+          interval: float, idle_timeout: float,
+          extra_roots: Sequence[Path] = (), managed_by: str = "user",
+          require_lock: bool = False) -> int:
     """``view --serve``: serve one run when ``root`` is given, else the multi-run hub until interrupted."""
     import shiploop_progress_serve as viewer
 
     if root is None:
-        return viewer.serve_hub(extra_roots=extra_roots, port=port)
+        return viewer.serve_hub(
+            extra_roots=extra_roots,
+            port=port,
+            bind_host=bind_host,
+            managed_by=managed_by,
+            idle_timeout=idle_timeout,
+            require_lock=require_lock,
+        )
     try:
         if not finished(root) and not start(root, interval=interval, idle_timeout=idle_timeout):
             if running(root):
@@ -593,87 +604,174 @@ def serve(root: Path | None, *, port: int | None, interval: float, idle_timeout:
     except (OSError, ValueError, store.StorageError) as exc:
         print(f"ShipLoop progress observer unavailable: {exc}; serving the pages already published.",
               file=sys.stderr)
-    return viewer.serve(root, port=port)
+    extra_serve_kwargs: dict[str, Any] = {"bind_host": bind_host} if bind_host is not None else {}
+    return viewer.serve(root, port=port, **extra_serve_kwargs)
+
+
+def _viewer_matches_lstart(registry: Any, active: dict[str, Any], pid: int) -> bool:
+    """True unless a recorded process start timestamp clearly belongs to a different recycled PID."""
+    recorded = str(active.get("lstart") or "").strip()
+    if not recorded:
+        return True
+    observed = registry.process_lstart(pid)
+    if not observed:
+        return True
+    return observed == recorded
 
 
 def _start_server_background(
     *,
     run_dir: Path | None,
     port: int | None,
+    bind_host: str | None = None,
     interval: float,
     idle_timeout: float,
     extra_roots: Sequence[Path],
+    auto: bool = False,
+    quiet: bool = False,
 ) -> int:
     """Launch ``shiploop view --serve`` detached and confirm it is listening."""
+    import shiploop_progress_serve as viewer
     import shiploop_registry as registry
 
-    existing = registry.active_viewer()
-    if existing is not None and port is None and run_dir is None:
-        cli_path = Path(__file__).resolve().parent / "shiploop"
-        print(f"ShipLoop hub already running: {existing['url']}/ (pid {existing['pid']})")
-        print(f"Stop with: python3 {cli_path} view --stop-server")
-        return 0
-    command = [sys.executable, "-B", str(Path(__file__).resolve()), "--serve",
-               "--interval", str(interval), "--idle-timeout", str(idle_timeout)]
-    if run_dir is not None:
-        command += ["--run-dir", str(run_dir)]
-    if port is not None:
-        command += ["--port", str(port)]
-    for extra in extra_roots:
-        command += ["--runs-root", str(extra)]
-    process = subprocess.Popen(
-        command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        start_new_session=True, close_fds=True,
-    )
-    deadline = time.monotonic() + 3.0
-    while time.monotonic() < deadline:
-        active = registry.active_viewer()
-        if active is not None and active.get("pid") == process.pid:
-            cli_path = Path(__file__).resolve().parent / "shiploop"
-            label = "ShipLoop hub" if active.get("mode") == "hub" else "ShipLoop viewer"
-            print(f"{label}: {active['url']}/ (pid {process.pid}, read-only, this machine only)")
-            print(f"Stop with: python3 {cli_path} view --stop-server")
+    if bind_host is not None:
+        viewer.resolved_bind_host(bind_host)
+    cli_path = Path(__file__).resolve().parent / "shiploop"
+    with registry.viewer_lifecycle_lock():
+        existing = registry.active_viewer()
+        if existing is not None and port is None and run_dir is None:
+            if not auto and existing.get("managed_by") == "auto":
+                registry.promote_viewer_to_user()
+            if not quiet:
+                print(f"ShipLoop hub already running: {existing['url']}/ (pid {existing['pid']})")
+                print(f"Stop with: python3 {cli_path} view --stop-server")
             return 0
-        if process.poll() is not None:
-            break
-        time.sleep(0.05)
-    if process.poll() is None:
-        process.terminate()
-    print("ShipLoop viewer failed to start in the background.", file=sys.stderr)
-    return 2
+        resolved_roots = list(extra_roots)
+        if not auto and run_dir is None:
+            for root in registry.default_cwd_roots():
+                if root not in resolved_roots:
+                    resolved_roots.append(root)
+        resolved_state_home = str(registry.state_home())
+        command = [
+            sys.executable, "-B", str(Path(__file__).resolve()), "--serve",
+            "--interval", str(interval), "--idle-timeout", str(idle_timeout),
+            "--state-home", resolved_state_home, "--lock-viewer",
+        ]
+        if auto:
+            command.append("--auto")
+        if run_dir is not None:
+            command += ["--run-dir", str(run_dir)]
+        if port is not None:
+            command += ["--port", str(port)]
+        if bind_host is not None:
+            command += ["--bind", bind_host]
+        for extra in resolved_roots:
+            command += ["--runs-root", str(extra)]
+        try:
+            process = subprocess.Popen(
+                command, cwd="/", stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL, start_new_session=True, close_fds=True,
+            )
+        except OSError:
+            if not quiet:
+                print("ShipLoop viewer failed to start in the background.", file=sys.stderr)
+            return 2
+        deadline = time.monotonic() + 3.0
+        while time.monotonic() < deadline:
+            active = registry.active_viewer()
+            if active is not None and active.get("pid") == process.pid:
+                if not quiet:
+                    label = "ShipLoop hub" if active.get("mode") == "hub" else "ShipLoop viewer"
+                    scope = str(active.get("scope") or "this machine only")
+                    print(f"{label}: {active['url']}/ (pid {process.pid}, read-only, {scope})")
+                    print(f"Stop with: python3 {cli_path} view --stop-server")
+                return 0
+            if process.poll() is not None:
+                break
+            time.sleep(0.05)
+        if process.poll() is None:
+            process.terminate()
+        if not quiet:
+            print("ShipLoop viewer failed to start in the background.", file=sys.stderr)
+        return 2
 
 
-def _stop_server() -> int:
+def ensure_viewer(root: Path) -> bool:
+    """Best-effort auto-start of the multi-run browser hub for active runs; never writes to stdout."""
+    if os.environ.get("SHIPLOOP_PROGRESS", "watch").lower() == "off":
+        return False
+    if os.environ.get("SHIPLOOP_VIEWER", "auto").lower() == "off":
+        return False
+    try:
+        import shiploop_registry as registry
+        if registry.external_viewer_url() is not None:
+            return False
+        checked_root(root)
+        return _start_server_background(
+            run_dir=None, port=None, interval=2.0, idle_timeout=IDLE_TIMEOUT,
+            extra_roots=(), auto=True, quiet=True,
+        ) == 0
+    except (OSError, ValueError, store.StorageError):
+        return False
+
+
+def _stop_server(*, if_auto: bool = False, quiet: bool = False) -> int:
     """Stop the active viewer server recorded in ``viewer.json``."""
     import signal
     import shiploop_registry as registry
 
-    active = registry.active_viewer()
-    if active is None:
-        print("No ShipLoop viewer server is running.")
-        return 0
-    pid = active.get("pid")
-    if not isinstance(pid, int) or pid <= 1:
-        registry.clear_viewer_info()
-        print("No ShipLoop viewer server is running.")
-        return 0
-    try:
-        os.kill(pid, signal.SIGTERM)
-    except ProcessLookupError:
-        registry.clear_viewer_info(pid)
-        print("No ShipLoop viewer server is running.")
-        return 0
-    except OSError as exc:
-        print(f"Could not stop ShipLoop viewer (pid {pid}): {exc}", file=sys.stderr)
-        return 2
-    deadline = time.monotonic() + 3.0
-    while time.monotonic() < deadline:
-        if registry.active_viewer() is None:
-            print(f"Stopped ShipLoop viewer (pid {pid}).")
+    with registry.viewer_lifecycle_lock():
+        active = registry.active_viewer()
+        if active is None:
+            if not quiet:
+                print("No ShipLoop viewer server is running.")
             return 0
-        time.sleep(0.05)
-    print(f"Sent SIGTERM to ShipLoop viewer (pid {pid}); shutdown still in progress.")
-    return 0
+        if if_auto:
+            if active.get("managed_by") != "auto":
+                return 0
+            discovered = registry.discover_runs()
+            if any(row.get("state", {}).get("status") not in ("done", "halted") for row in discovered):
+                return 0
+        pid = active.get("pid")
+        if not isinstance(pid, int) or pid <= 1:
+            if not if_auto:
+                registry.clear_viewer_info()
+            if not quiet:
+                print("No ShipLoop viewer server is running.")
+            return 0
+        if not _viewer_matches_lstart(registry, active, pid):
+            if not quiet:
+                print(f"ShipLoop viewer pid {pid} no longer matches recorded start time.", file=sys.stderr)
+            return 0
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except ProcessLookupError:
+            registry.clear_viewer_info(pid)
+            if not quiet:
+                print("No ShipLoop viewer server is running.")
+            return 0
+        except OSError as exc:
+            if not quiet:
+                print(f"Could not stop ShipLoop viewer (pid {pid}): {exc}", file=sys.stderr)
+            return 2
+        deadline = time.monotonic() + 3.0
+        while time.monotonic() < deadline:
+            if registry.active_viewer() is None:
+                if not quiet:
+                    print(f"Stopped ShipLoop viewer (pid {pid}).")
+                return 0
+            time.sleep(0.05)
+        if not quiet:
+            print(f"Sent SIGTERM to ShipLoop viewer (pid {pid}); shutdown still in progress.")
+        return 0
+
+
+def stop_auto_viewer_if_idle() -> bool:
+    """Stop an ``auto``-managed viewer when no discovered run remains active; silent, never sends SIGKILL."""
+    try:
+        return _stop_server(if_auto=True, quiet=True) == 0
+    except OSError:
+        return False
 
 
 def main(argv: Sequence[str] | None = None, *, core: Any = None) -> int:
@@ -686,29 +784,45 @@ def main(argv: Sequence[str] | None = None, *, core: Any = None) -> int:
     mode.add_argument("--stop", action="store_true", help="stop observation and disable automatic restarts")
     mode.add_argument("--status", action="store_true", help="read observer and viewer status without modifying state")
     mode.add_argument("--serve", action="store_true",
-                      help="serve all discovered runs (default) or --run-dir read-only on 127.0.0.1")
+                      help="serve all discovered runs (default) or --run-dir read-only to loopback, local /24, or Tailscale")
     mode.add_argument("--stop-server", action="store_true", help="stop the active ShipLoop browser viewer server")
     parser.add_argument("--background", action="store_true",
                         help="with --serve: launch the viewer server detached and print its URL")
+    parser.add_argument("--auto", action="store_true",
+                        help="with --serve: mark viewer as auto-managed (exits when runs reach terminal state)")
+    parser.add_argument("--if-auto", action="store_true",
+                        help="with --stop-server: stop only when auto-managed and zero active runs remain")
+    parser.add_argument("--state-home", default=None, help=argparse.SUPPRESS)
+    parser.add_argument("--lock-viewer", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--runs-root", action="append", default=[],
                         help="with --serve or --status: extra run or .shiploop-runs directory to discover")
     parser.add_argument("--port", type=_port, default=None,
                         help="with --serve: TCP port (default: 41730 for hub or hash of --run-dir; 0 picks a free port)")
+    parser.add_argument("--bind", default=None,
+                        help="with --serve: bind IPv4 address (default: 0.0.0.0 for local /24 & Tailscale; 127.0.0.1 for loopback only)")
     parser.add_argument("--interval", type=_positive, default=2.0)
     parser.add_argument("--idle-timeout", type=_positive, default=IDLE_TIMEOUT)
     parser.add_argument("--instance", default="", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     if args.port is not None and not args.serve:
         parser.error("--port needs --serve")
+    if args.bind is not None and not args.serve:
+        parser.error("--bind needs --serve")
     if args.background and not args.serve:
         parser.error("--background needs --serve")
+    if args.auto and not args.serve:
+        parser.error("--auto needs --serve")
+    if args.if_auto and not args.stop_server:
+        parser.error("--if-auto needs --stop-server")
     if args.stop_server and args.run_dir is not None:
         parser.error("--stop-server takes no --run-dir")
     if not args.run_dir and not (args.serve or args.stop_server or args.status):
         parser.error("--run-dir is required except with --serve, --stop-server, or --status")
+    if args.state_home:
+        os.environ["SHIPLOOP_STATE_HOME"] = str(Path(args.state_home).expanduser())
     try:
         if args.stop_server:
-            return _stop_server()
+            return _stop_server(if_auto=args.if_auto)
         extra_roots = tuple(Path(item).expanduser().resolve() for item in args.runs_root)
         if args.run_dir is None:
             import shiploop_registry as registry
@@ -722,10 +836,13 @@ def main(argv: Sequence[str] | None = None, *, core: Any = None) -> int:
                 }, sort_keys=True))
                 return 0
             if args.background:
-                return _start_server_background(run_dir=None, port=args.port, interval=args.interval,
-                                                idle_timeout=args.idle_timeout, extra_roots=extra_roots)
-            return serve(None, port=args.port, interval=args.interval, idle_timeout=args.idle_timeout,
-                         extra_roots=extra_roots)
+                return _start_server_background(run_dir=None, port=args.port, bind_host=args.bind,
+                                                interval=args.interval, idle_timeout=args.idle_timeout,
+                                                extra_roots=extra_roots, auto=args.auto)
+            return serve(None, port=args.port, bind_host=args.bind, interval=args.interval,
+                         idle_timeout=args.idle_timeout, extra_roots=extra_roots,
+                         managed_by="auto" if args.auto else "user",
+                         require_lock=bool(args.auto or args.lock_viewer))
 
         root = checked_root(Path(args.run_dir).expanduser())
         if core is not None:
@@ -744,10 +861,11 @@ def main(argv: Sequence[str] | None = None, *, core: Any = None) -> int:
                 (root / DISABLED).unlink()
         if args.serve:
             if args.background:
-                return _start_server_background(run_dir=root, port=args.port, interval=args.interval,
-                                                idle_timeout=args.idle_timeout, extra_roots=extra_roots)
-            return serve(root, port=args.port, interval=args.interval, idle_timeout=args.idle_timeout,
-                         extra_roots=extra_roots)
+                return _start_server_background(run_dir=root, port=args.port, bind_host=args.bind,
+                                                interval=args.interval, idle_timeout=args.idle_timeout,
+                                                extra_roots=extra_roots, auto=args.auto)
+            return serve(root, port=args.port, bind_host=args.bind, interval=args.interval,
+                         idle_timeout=args.idle_timeout, extra_roots=extra_roots)
         if args.start:
             if not start(root, interval=args.interval, idle_timeout=args.idle_timeout):
                 if running(root):

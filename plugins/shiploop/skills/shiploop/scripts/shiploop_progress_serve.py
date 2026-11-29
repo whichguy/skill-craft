@@ -1,10 +1,12 @@
-"""Opt-in read-only viewer: serve one run or the multi-run hub on 127.0.0.1 for a browser.
+"""Read-only browser viewer: serve one run or the multi-run hub to loopback, local /24, or Tailscale.
 
-The user starts it in their own terminal with ``shiploop view --serve`` (or
-``shiploop view --serve --background``); ShipLoop never starts it implicitly, so
-every command stays visible to the user and the host's hooks. It answers GET and
-HEAD only, reads run files without modifying workflow state, and keeps strict
-loopback, Host-header, and Content-Security-Policy guards.
+ShipLoop starts an automatic background hub (``shiploop view --serve --background --auto``)
+for new active runs when no viewer or ``SHIPLOOP_VIEWER_URL`` is active, and stops that
+auto-managed hub once its runs reach a terminal state. Users may also run ``shiploop view
+--serve`` (or ``--background``) themselves, which stays alive until explicitly stopped. It
+answers GET and HEAD only, reads run files without modifying workflow state, enforces client
+source-network allowlists (loopback + local ``/24`` subnets + Tailscale when configured),
+Host-header checks, and Content-Security-Policy guards.
 """
 from __future__ import annotations
 
@@ -12,20 +14,33 @@ from datetime import datetime, timezone
 import errno
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import ipaddress
 import json
 import os
 from pathlib import Path
+import re
+import selectors
 import signal
+import socket
 import stat
+import subprocess
 import sys
 import threading
-from typing import Any, Callable, Mapping, Sequence
+import time
+from typing import Any, Callable, Iterable, Mapping, Sequence
 from urllib.parse import parse_qs, urlsplit
 import zlib
 
 from shiploop_hub_page import HUB_HTML as _HUB_HTML
 
 HOST = "127.0.0.1"
+DEFAULT_BIND_HOST = "0.0.0.0"
+LOOPBACK_V4 = ipaddress.IPv4Network("127.0.0.0/8")
+LOOPBACK_V6 = ipaddress.IPv6Network("::1/128")
+TAILSCALE_V4 = ipaddress.IPv4Network("100.64.0.0/10")
+TAILSCALE_V6 = ipaddress.IPv6Network("fd7a:115c:a1e0::/48")
+_HOST_LABEL_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
+_INET_ADDR_RE = re.compile(r"\binet (?:addr:)?(\d+\.\d+\.\d+\.\d+)\b")
 # Single-run default port comes from the run directory; the multi-run hub uses a stable default port.
 PORT_BASE = 40000
 PORT_SPAN = 20000
@@ -49,11 +64,173 @@ POLICY = (
     "default-src 'none'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline'; img-src data:; "
     "font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 )
-# The hub dashboard fetches /api/runs on the same loopback origin only.
+# The hub dashboard fetches /api/runs on the same origin only.
 HUB_POLICY = (
     "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; "
     "font-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 )
+
+
+def short_hostname() -> str:
+    """Lowercase single-label hostname for URL advertisement, or ``""`` when unavailable."""
+    raw = socket.gethostname().strip().rstrip(".")
+    label = raw.split(".", 1)[0].lower() if raw else ""
+    if not label or label == "localhost" or not _HOST_LABEL_RE.match(label):
+        return ""
+    return label
+
+
+def resolved_bind_host(bind_host: str | None = None) -> str:
+    """Effective socket bind IPv4 string from ``bind_host`` or ``SHIPLOOP_VIEWER_BIND``."""
+    raw = (bind_host if bind_host is not None else os.environ.get("SHIPLOOP_VIEWER_BIND", "")).strip()
+    if not raw:
+        return DEFAULT_BIND_HOST
+    low = raw.lower()
+    if low in ("localhost", "loopback", HOST):
+        return HOST
+    if low in ("local", "lan", "all", DEFAULT_BIND_HOST):
+        return DEFAULT_BIND_HOST
+    try:
+        return str(ipaddress.IPv4Address(raw))
+    except ValueError as exc:
+        raise ValueError(f"Invalid viewer bind host: {raw!r}") from exc
+
+
+def display_host(bind_host: str | None = None) -> str:
+    """Hostname to print in advertised viewer URLs."""
+    if resolved_bind_host(bind_host) == HOST:
+        return HOST
+    return short_hostname() or HOST
+
+
+def local_ipv4_addresses() -> frozenset[ipaddress.IPv4Address]:
+    """Best-effort set of non-loopback IPv4 addresses configured on this host."""
+    found: set[ipaddress.IPv4Address] = set()
+
+    def _add(raw_ip: str) -> None:
+        try:
+            addr = ipaddress.IPv4Address(raw_ip)
+        except ValueError:
+            return
+        if not addr.is_loopback and not addr.is_unspecified:
+            found.add(addr)
+
+    host_candidates = [socket.gethostname().strip()]
+    short = short_hostname()
+    if short and short not in host_candidates:
+        host_candidates.append(short)
+    for name in host_candidates:
+        if not name:
+            continue
+        try:
+            for item in socket.getaddrinfo(name, None, socket.AF_INET):
+                if item[4]:
+                    _add(str(item[4][0]))
+        except OSError:
+            pass
+    for probe_target in ("10.255.255.255", "192.0.2.1"):
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            sock.connect((probe_target, 1))
+            _add(str(sock.getsockname()[0]))
+        except OSError:
+            pass
+        finally:
+            sock.close()
+    # Tailscale `utun` interfaces may not map to `<host>.local`; read local interface addresses if none matched yet.
+    if not any(addr in TAILSCALE_V4 for addr in found):
+        for argv in (["ifconfig"], ["ip", "-4", "-o", "addr"]):
+            try:
+                done = subprocess.run(
+                    argv, capture_output=True, text=True, timeout=1, stdin=subprocess.DEVNULL, check=False,
+                )
+            except (OSError, subprocess.SubprocessError):
+                continue
+            if done.returncode == 0:
+                for match in _INET_ADDR_RE.finditer(done.stdout):
+                    _add(match.group(1))
+                break
+    return frozenset(found)
+
+
+def allowed_client_networks(
+    bind_host: str,
+    local_ips: Iterable[ipaddress.IPv4Address] | None = None,
+) -> tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...]:
+    """Client source CIDRs permitted to connect: loopback, plus local ``/24`` and Tailscale when non-loopback."""
+    nets: list[ipaddress.IPv4Network | ipaddress.IPv6Network] = [LOOPBACK_V4, LOOPBACK_V6]
+    if bind_host != HOST:
+        if bind_host != DEFAULT_BIND_HOST:
+            try:
+                ips: Iterable[ipaddress.IPv4Address] = (ipaddress.IPv4Address(bind_host),)
+            except ValueError:
+                ips = ()
+        else:
+            ips = local_ipv4_addresses() if local_ips is None else local_ips
+        for addr in sorted(ips, key=int):
+            if addr in TAILSCALE_V4:
+                for ts_net in (TAILSCALE_V4, TAILSCALE_V6):
+                    if ts_net not in nets:
+                        nets.append(ts_net)
+            elif (addr.is_private or addr.is_link_local) and not addr.is_loopback:
+                subnet = ipaddress.IPv4Network(f"{addr}/24", strict=False)
+                if subnet not in nets:
+                    nets.append(subnet)
+    return tuple(nets)
+
+
+def client_allowed(
+    client_ip: str,
+    networks: Sequence[ipaddress.IPv4Network | ipaddress.IPv6Network],
+) -> bool:
+    """True when ``client_ip`` belongs to one of ``networks``."""
+    try:
+        addr = ipaddress.ip_address(str(client_ip or "").split("%", 1)[0])
+    except ValueError:
+        return False
+    if isinstance(addr, ipaddress.IPv6Address) and addr.ipv4_mapped is not None:
+        addr = addr.ipv4_mapped
+    return any(addr in net for net in networks)
+
+
+def allowed_host_names(
+    bind_host: str,
+    local_ips: Iterable[ipaddress.IPv4Address] | None = None,
+) -> frozenset[str]:
+    """Lowercase hostnames/IPs (without port) valid in ``Host`` headers and ``SHIPLOOP_VIEWER_URL``."""
+    names: set[str] = {HOST, "localhost", "[::1]"}
+    if bind_host != HOST:
+        short = short_hostname()
+        full = socket.gethostname().strip().rstrip(".").lower()
+        if short:
+            names.add(short)
+            names.add(f"{short}.local")
+        if full:
+            names.add(full)
+        ips = local_ipv4_addresses() if local_ips is None else local_ips
+        for addr in ips:
+            names.add(str(addr))
+            if addr in TAILSCALE_V4:
+                try:
+                    rdns = socket.gethostbyaddr(str(addr))[0].strip().rstrip(".").lower()
+                except OSError:
+                    rdns = ""
+                if rdns:
+                    names.add(rdns)
+                    names.add(rdns.split(".", 1)[0])
+    return frozenset(names)
+
+
+def scope_label(
+    bind_host: str,
+    networks: Sequence[ipaddress.IPv4Network | ipaddress.IPv6Network],
+) -> str:
+    """Human-readable client reachability label for banners and metadata."""
+    if bind_host == HOST:
+        return "this machine only"
+    if TAILSCALE_V4 in networks:
+        return "local /24 & Tailscale"
+    return "local /24 only"
 
 
 def default_port(root: Path) -> int:
@@ -77,19 +254,64 @@ def read_page(root: Path, name: str) -> bytes:
         return handle.read()
 
 
-class _Server(ThreadingHTTPServer):
+class _ViewerServerBase(ThreadingHTTPServer):
+    allow_reuse_address = False
     daemon_threads = True
-    root: Path
+    block_on_close = False
+    bind_host: str = DEFAULT_BIND_HOST
+    display_host_name: str = HOST
+    allowed_networks: tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...] = (LOOPBACK_V4, LOOPBACK_V6)
+    _allowed_host_names: frozenset[str] = frozenset({HOST, "localhost", "[::1]"})
+    scope_desc: str = "this machine only"
 
     def allowed_hosts(self) -> frozenset[str]:
         port = self.server_address[1]
-        return frozenset({f"{HOST}:{port}", f"localhost:{port}", f"[::1]:{port}"})
+        return frozenset(f"{name}:{port}" for name in self._allowed_host_names)
+
+    def client_is_allowed(self, client_ip: str) -> bool:
+        return client_allowed(client_ip, self.allowed_networks)
+
+
+def _bind_viewer_socket(
+    server_cls: type[_ViewerServerBase],
+    handler_cls: type[BaseHTTPRequestHandler],
+    ports: Sequence[int],
+    bind_host: str | None = None,
+) -> _ViewerServerBase:
+    """Bind ``server_cls`` using resolved bind address (falling back to loopback if 0.0.0.0 is EACCES)."""
+    requested = resolved_bind_host(bind_host)
+    bind_attempts = [requested] if requested == HOST else [requested, HOST]
+    for effective_bind in bind_attempts:
+        for candidate in ports:
+            try:
+                server = server_cls((effective_bind, candidate), handler_cls)
+            except OSError as exc:
+                if exc.errno in (errno.EACCES, errno.EPERM) and effective_bind != HOST:
+                    break
+                if exc.errno != errno.EADDRINUSE or candidate == ports[-1]:
+                    raise
+                continue
+            ips = local_ipv4_addresses() if effective_bind != HOST else frozenset()
+            if effective_bind not in (HOST, DEFAULT_BIND_HOST):
+                ips = frozenset({ipaddress.IPv4Address(effective_bind)})
+            server.bind_host = effective_bind
+            server.display_host_name = display_host(effective_bind)
+            server.allowed_networks = allowed_client_networks(effective_bind, ips)
+            server._allowed_host_names = allowed_host_names(effective_bind, ips)
+            server.scope_desc = scope_label(effective_bind, server.allowed_networks)
+            return server
+    raise OSError(errno.EADDRINUSE, "no free port to serve on")
+
+
+class _Server(_ViewerServerBase):
+    root: Path
 
 
 class _Handler(BaseHTTPRequestHandler):
     server: _Server
     server_version = "ShipLoopViewer"
     sys_version = ""
+    timeout = 5.0
 
     def version_string(self) -> str:
         return self.server_version
@@ -115,7 +337,9 @@ class _Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
 
     def _serve(self, *, head: bool) -> None:
-        # A page on another site that resolves its own name to 127.0.0.1 would otherwise read these pages.
+        if not self.server.client_is_allowed(self.client_address[0]):
+            return self._send(403, b"Forbidden client\n", head=head)
+        # A page on another site that resolves its own name to loopback/host must not read these pages.
         if (self.headers.get("Host") or "").lower() not in self.server.allowed_hosts():
             return self._send(403, b"Unknown host\n", head=head)
         name, kind = PAGES.get(urlsplit(self.path).path, (None, ""))
@@ -141,52 +365,45 @@ class _Handler(BaseHTTPRequestHandler):
     do_POST = do_PUT = do_PATCH = do_DELETE = do_OPTIONS = _read_only
 
 
-def bind(root: Path, port: int | None) -> _Server:
-    """A listening server for ``root`` on 127.0.0.1."""
+def bind(root: Path, port: int | None, bind_host: str | None = None) -> _Server:
+    """A listening server for ``root``."""
     ports = [port] if port is not None else [default_port(root) + step for step in range(PORT_TRIES)]
-    for candidate in ports:
-        try:
-            server = _Server((HOST, candidate), _Handler)
-        except OSError as exc:
-            if exc.errno != errno.EADDRINUSE or candidate == ports[-1]:
-                raise
-            continue
-        server.root = root
-        return server
-    raise OSError(errno.EADDRINUSE, "no free port to serve on")
+    server = _bind_viewer_socket(_Server, _Handler, ports, bind_host=bind_host)
+    assert isinstance(server, _Server)
+    server.root = root
+    return server
 
 
-def _install_sigterm_handler() -> Any:
-    """Raise KeyboardInterrupt on SIGTERM in the main thread so cleanup runs cleanly."""
-    if threading.current_thread() is not threading.main_thread():
-        return None
-    previous = signal.getsignal(signal.SIGTERM)
-
-    def _handle(_signum: int, _frame: Any) -> None:
-        raise KeyboardInterrupt
-
-    signal.signal(signal.SIGTERM, _handle)
-    return previous
-
-
-def _restore_sigterm_handler(previous: Any) -> None:
-    if previous is not None and threading.current_thread() is threading.main_thread():
-        signal.signal(signal.SIGTERM, previous)
-
-
-def _register_viewer(mode: str, port: int, run_dir: Path | None = None, run_id: str = "") -> int | None:
-    """Acquire viewer.lock if free and publish viewer.json; returns lock fd or None."""
+def _write_viewer_record(
+    lock_fd: int | None,
+    mode: str,
+    port: int,
+    run_dir: Path | None = None,
+    run_id: str = "",
+    managed_by: str = "user",
+    host_name: str = HOST,
+    bind_host: str = HOST,
+    scope: str = "this machine only",
+) -> int | None:
+    """Acquire ``viewer.lock`` if not already held, publish ``viewer.json``, and return the lock fd."""
     try:
         import shiploop_registry as registry
-        lock_fd = registry.acquire_viewer_lock()
+        if lock_fd is None:
+            lock_fd = registry.acquire_viewer_lock()
         if lock_fd is None:
             return None
+        pid = os.getpid()
         registry.write_viewer_info({
-            "pid": os.getpid(),
-            "host": HOST,
+            "pid": pid,
+            "lstart": registry.process_lstart(pid),
+            "host": host_name,
+            "bind_host": bind_host,
+            "scope": scope,
             "port": port,
-            "url": f"http://{HOST}:{port}",
+            "url": f"http://{host_name}:{port}",
             "mode": mode,
+            "managed_by": managed_by,
+            "state_home": str(registry.state_home()),
             "run_dir": str(run_dir) if run_dir is not None else "",
             "run_id": run_id,
             "started_at": registry.now_utc(),
@@ -216,22 +433,107 @@ def _release_viewer(lock_fd: int | None) -> None:
         pass
 
 
-def serve(root: Path, *, port: int | None = None, out: Callable[[str], None] | None = None) -> int:
-    """Serve ``root``'s pages until interrupted; the address is announced once it is listening."""
-    server = bind(root, port)
-    actual_port = server.server_address[1]
-    lock_fd = _register_viewer("single", actual_port, run_dir=root)
-    previous_sigterm = _install_sigterm_handler()
-    say = out or (lambda text: print(text, flush=True))
-    say(f"ShipLoop viewer: http://{HOST}:{actual_port}/ (read-only, this machine only; Ctrl-C stops it)")
+def _serve_with_wakeup(
+    server: ThreadingHTTPServer,
+    *,
+    watch_tick: Callable[[], bool] | None = None,
+    watch_interval: float = 5.0,
+) -> None:
+    """Run ``server.serve_forever()`` with an async-signal-safe wakeup pipe for SIGTERM/SIGINT & watchdog."""
+    wake_r, wake_w = os.pipe()
+    os.set_blocking(wake_r, False)
+    os.set_blocking(wake_w, False)
+    on_main = threading.current_thread() is threading.main_thread()
+    prev_sigterm = signal.getsignal(signal.SIGTERM) if on_main else None
+    prev_sigint = signal.getsignal(signal.SIGINT) if on_main else None
+
+    def _wake(_signum: int, _frame: Any) -> None:
+        try:
+            os.write(wake_w, b"\x01")
+        except BaseException:  # noqa: BLE001 - strictly async-signal-safe pipe write
+            pass
+
+    def _watcher() -> None:
+        sel = selectors.DefaultSelector()
+        sel.register(wake_r, selectors.EVENT_READ)
+        try:
+            while True:
+                timeout = watch_interval if watch_tick is not None else None
+                events = sel.select(timeout=timeout)
+                if events:
+                    data = b""
+                    try:
+                        data = os.read(wake_r, 64)
+                    except OSError:
+                        pass
+                    if b"\x01" in data:
+                        server.shutdown()
+                    return
+                if watch_tick is not None:
+                    try:
+                        if watch_tick():
+                            server.shutdown()
+                            return
+                    except Exception:  # noqa: BLE001 - watchdog must never crash server
+                        pass
+        finally:
+            sel.close()
+
+    watcher = threading.Thread(target=_watcher, daemon=True)
+    watcher.start()
+    if on_main:
+        signal.signal(signal.SIGTERM, _wake)
+        signal.signal(signal.SIGINT, _wake)
     try:
-        server.serve_forever()
+        server.serve_forever(poll_interval=0.5)
     except KeyboardInterrupt:
         pass
     finally:
-        _restore_sigterm_handler(previous_sigterm)
-        _release_viewer(lock_fd)
+        if on_main:
+            if prev_sigterm is not None:
+                signal.signal(signal.SIGTERM, prev_sigterm)
+            if prev_sigint is not None:
+                signal.signal(signal.SIGINT, prev_sigint)
+        try:
+            os.write(wake_w, b"\x00")
+        except OSError:
+            pass
+        watcher.join(timeout=2.0)
+        for fd in (wake_r, wake_w):
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+
+
+def serve(
+    root: Path,
+    *,
+    port: int | None = None,
+    bind_host: str | None = None,
+    out: Callable[[str], None] | None = None,
+) -> int:
+    """Serve ``root``'s pages until interrupted; the address is announced once it is listening."""
+    server = bind(root, port, bind_host=bind_host)
+    actual_port = server.server_address[1]
+    lock_fd = _write_viewer_record(
+        None,
+        "single",
+        actual_port,
+        run_dir=root,
+        managed_by="user",
+        host_name=server.display_host_name,
+        bind_host=server.bind_host,
+        scope=server.scope_desc,
+    )
+    say = out or (lambda text: print(text, flush=True))
+    say(f"ShipLoop viewer: http://{server.display_host_name}:{actual_port}/ (read-only, {server.scope_desc}; Ctrl-C stops it)")
+    try:
+        _serve_with_wakeup(server)
+    finally:
+        # Close the listening socket BEFORE releasing viewer.lock so callers never observe lock-free + port-bound.
         server.server_close()
+        _release_viewer(lock_fd)
     return 0
 
 
@@ -511,8 +813,7 @@ def hub_runs_payload(
     }
 
 
-class _HubServer(ThreadingHTTPServer):
-    daemon_threads = True
+class _HubServer(_ViewerServerBase):
     extra_roots: tuple[Path, ...]
     cache: dict[str, tuple[tuple[Any, ...], dict[str, Any]]]
     state_cache: dict[str, tuple[int, int, Mapping[str, Any]]]
@@ -521,10 +822,6 @@ class _HubServer(ThreadingHTTPServer):
     _lock: threading.RLock
     _run_map: dict[str, Path]
     _run_entries: dict[str, dict[str, Any]]
-
-    def allowed_hosts(self) -> frozenset[str]:
-        port = self.server_address[1]
-        return frozenset({f"{HOST}:{port}", f"localhost:{port}", f"[::1]:{port}"})
 
     def _update_run_index(self, runs: Sequence[Mapping[str, Any]]) -> None:
         with self._lock:
@@ -606,6 +903,7 @@ class _HubHandler(BaseHTTPRequestHandler):
     server: _HubServer
     server_version = "ShipLoopHub"
     sys_version = ""
+    timeout = 5.0
 
     def version_string(self) -> str:
         return self.server_version
@@ -657,6 +955,8 @@ class _HubHandler(BaseHTTPRequestHandler):
         self._send(200, body, head=head, kind=kind, policy=POLICY)
 
     def _serve(self, *, head: bool) -> None:
+        if not self.server.client_is_allowed(self.client_address[0]):
+            return self._send(403, b"Forbidden client\n", head=head)
         if (self.headers.get("Host") or "").lower() not in self.server.allowed_hosts():
             return self._send(403, b"Unknown host\n", head=head)
         parsed = urlsplit(self.path)
@@ -767,67 +1067,118 @@ class _HubHandler(BaseHTTPRequestHandler):
     do_POST = do_PUT = do_PATCH = do_DELETE = do_OPTIONS = _read_only
 
 
-def bind_hub(extra_roots: Sequence[Path | str] = (), port: int | None = None) -> _HubServer:
-    """Bind the multi-run hub server on 127.0.0.1."""
+def bind_hub(
+    extra_roots: Sequence[Path | str] = (),
+    port: int | None = None,
+    bind_host: str | None = None,
+) -> _HubServer:
+    """Bind the multi-run hub server."""
     ports = [port] if port is not None else [DEFAULT_HUB_PORT + step for step in range(PORT_TRIES)]
-    for candidate in ports:
-        try:
-            server = _HubServer((HOST, candidate), _HubHandler)
-        except OSError as exc:
-            if exc.errno != errno.EADDRINUSE or candidate == ports[-1]:
-                raise
-            continue
-        server.extra_roots = tuple(Path(os.path.abspath(os.fspath(item))) for item in extra_roots)
-        server.cache = {}
-        server.state_cache = {}
-        server.detail_cache = {}
-        server._lock = threading.RLock()
-        server._run_map = {}
-        server._run_entries = {}
-        server.viewer_info = {
-            "pid": os.getpid(),
-            "host": HOST,
-            "port": server.server_address[1],
-            "url": f"http://{HOST}:{server.server_address[1]}",
-            "mode": "hub",
-        }
-        return server
-    raise OSError(errno.EADDRINUSE, "no free port to serve on")
+    server = _bind_viewer_socket(_HubServer, _HubHandler, ports, bind_host=bind_host)
+    assert isinstance(server, _HubServer)
+    server.extra_roots = tuple(Path(os.path.abspath(os.fspath(item))) for item in extra_roots)
+    server.cache = {}
+    server.state_cache = {}
+    server.detail_cache = {}
+    server._lock = threading.RLock()
+    server._run_map = {}
+    server._run_entries = {}
+    server.viewer_info = {
+        "pid": os.getpid(),
+        "host": server.display_host_name,
+        "bind_host": server.bind_host,
+        "scope": server.scope_desc,
+        "port": server.server_address[1],
+        "url": f"http://{server.display_host_name}:{server.server_address[1]}",
+        "mode": "hub",
+    }
+    return server
 
 
 def serve_hub(
     *,
     extra_roots: Sequence[Path | str] = (),
     port: int | None = None,
+    bind_host: str | None = None,
     out: Callable[[str], None] | None = None,
+    managed_by: str = "user",
+    idle_timeout: float = 1800.0,
+    auto_grace: float = 20.0,
+    require_lock: bool = False,
 ) -> int:
-    """Serve the multi-run ShipLoop hub until interrupted."""
+    """Serve the multi-run ShipLoop hub until interrupted or auto-watchdog triggers."""
     import shiploop_registry as registry
+
+    pre_lock_fd: int | None = None
+    if require_lock:
+        try:
+            pre_lock_fd = registry.acquire_viewer_lock()
+        except OSError:
+            pre_lock_fd = None
+        if pre_lock_fd is None:
+            return 0
 
     combined_roots: list[Path | str] = list(extra_roots)
     for root in registry.default_cwd_roots():
         if root not in combined_roots:
             combined_roots.append(root)
-    server = bind_hub(extra_roots=combined_roots, port=port)
+    try:
+        server = bind_hub(extra_roots=combined_roots, port=port, bind_host=bind_host)
+    except Exception:
+        _release_viewer(pre_lock_fd)
+        raise
     actual_port = server.server_address[1]
     server.viewer_info["port"] = actual_port
-    server.viewer_info["url"] = f"http://{HOST}:{actual_port}"
+    server.viewer_info["url"] = f"http://{server.display_host_name}:{actual_port}"
+    server.viewer_info["managed_by"] = managed_by
     try:
         registry.prune_registry()
     except Exception:  # noqa: BLE001
         pass
-    lock_fd = _register_viewer("hub", actual_port)
-    previous_sigterm = _install_sigterm_handler()
+    lock_fd = _write_viewer_record(
+        pre_lock_fd,
+        "hub",
+        actual_port,
+        managed_by=managed_by,
+        host_name=server.display_host_name,
+        bind_host=server.bind_host,
+        scope=server.scope_desc,
+    )
+
+    started_at = time.monotonic()
+    watchdog_state = {"last_activity": started_at, "last_version": "", "promoted": False}
+
+    def _auto_watchdog() -> bool:
+        if watchdog_state["promoted"]:
+            return False
+        info = registry._read_json_file(registry.viewer_info_path())
+        if info and info.get("pid") == os.getpid() and info.get("managed_by") == "user":
+            server.viewer_info["managed_by"] = "user"
+            watchdog_state["promoted"] = True
+            return False
+        payload = server.get_runs_payload()
+        active_runs = any(row.get("status") not in ("done", "halted") for row in payload.get("runs", ()))
+        now_mono = time.monotonic()
+        if active_runs:
+            runs_version = str(payload.get("runs_version") or "")
+            if runs_version != watchdog_state["last_version"]:
+                watchdog_state["last_version"] = runs_version
+                watchdog_state["last_activity"] = now_mono
+            return (now_mono - watchdog_state["last_activity"]) >= idle_timeout
+        return (now_mono - started_at) >= auto_grace
+
     say = out or (lambda text: print(text, flush=True))
-    say(f"ShipLoop hub: http://{HOST}:{actual_port}/ (read-only, all runs, this machine only; Ctrl-C stops it)")
+    say(f"ShipLoop hub: http://{server.display_host_name}:{actual_port}/ (read-only, all runs, {server.scope_desc}; Ctrl-C stops it)")
     try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        pass
+        _serve_with_wakeup(
+            server,
+            watch_tick=_auto_watchdog if managed_by == "auto" else None,
+            watch_interval=5.0,
+        )
     finally:
-        _restore_sigterm_handler(previous_sigterm)
-        _release_viewer(lock_fd)
+        # Close listening socket BEFORE releasing viewer.lock so port is free once lock clears.
         server.server_close()
+        _release_viewer(lock_fd)
     return 0
 
 

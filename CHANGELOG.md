@@ -4,6 +4,20 @@ Written by scripts/release.py.
 
 ## 2026-11-29
 
+### shiploop 1.2.0
+
+- Skills: improve 0.7.6, shiploop 2.27.0
+
+### improve 0.7.6
+
+- Fail fast on interactive TTY stdin in vendored `until-loop` CLI commands, add regular-file `--input <file>` support, and replace retired `terminal packet` phrasing with `final packet`.
+
+### shiploop 2.27.0
+
+- Balance ShipLoop planning, step-planning, coding, and testing guidance for explicit API/UI decoupling, destination-native stores with an explicit file-to-database state ladder, scale- and quota-calibrated UI intensity, two-way structural hygiene (consolidate duplicates / modularize monoliths), immutable intrinsic flyweight metadata (keeping tenant visibility extrinsic), immutable-seed + override-builder boundary testing, and server-side security/rate-limit reassessment on exposed HTTP/API/RPC boundaries without adding unrequested second stores or leaking UI scope into backend-only items.
+- Auto-start a deadlock-free read-only Multi-Run Hub on `init` (surfacing live run and Hub URLs in Packet 1), shut down `auto`-managed Hubs cleanly once all runs reach a terminal state without touching user-started servers, support `SHIPLOOP_VIEWER_URL`, and add explicit component/timer teardown and bounded test timeouts in `references/platforms/ui.md`.
+- Advertise the machine's short local hostname in ShipLoop viewer and Hub URLs (enabling Tailscale and local `/24` browser access from phones/LAN), enforce client source-network filtering (`127.0.0.0/8`, local `/24` subnets, and Tailscale `100.64.0.0/10` / `fd7a:115c:a1e0::/48` when present), and add `--bind` / `SHIPLOOP_VIEWER_BIND` for explicit bind control.
+
 ### shiploop 1.1.2
 
 - Skills: shiploop 2.26.2

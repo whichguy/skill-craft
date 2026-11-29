@@ -11,6 +11,7 @@ workflow transitions, while host hooks (``shiploop-keepalive-observe``) or
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
 from datetime import datetime, timezone
 import errno
 import fcntl
@@ -20,7 +21,9 @@ import os
 from pathlib import Path
 import re
 import stat
-from typing import Any, Mapping, Sequence
+import subprocess
+from typing import Any, Iterator, Mapping, Sequence
+from urllib.parse import urlsplit
 
 import shiploop_store as store
 
@@ -53,6 +56,10 @@ def registry_dir() -> Path:
 
 def viewer_lock_path() -> Path:
     return state_home() / "viewer.lock"
+
+
+def viewer_lifecycle_lock_path() -> Path:
+    return state_home() / "viewer-lifecycle.lock"
 
 
 def viewer_info_path() -> Path:
@@ -193,8 +200,8 @@ def _keepalive_home() -> Path:
     return Path(base) / "shiploop" / "keepalive"
 
 
-def _scan_run_parent(parent: Path) -> list[Path]:
-    """Return candidate run directories directly under a ``.shiploop-runs``-style parent."""
+def _scan_run_parent(parent: Path, *, allow_nested: bool = True) -> list[Path]:
+    """Return candidate run directories directly under a ``.shiploop-runs``-style parent (plus one E2E hop)."""
     found: list[Path] = []
     try:
         if parent.is_symlink() or not parent.is_dir():
@@ -209,6 +216,14 @@ def _scan_run_parent(parent: Path) -> list[Path]:
                 found.append(child / "run")
             elif (child / "state.md").exists():
                 found.append(child)
+            elif allow_nested:
+                # Campaign/E2E live roots store `<case>/.shiploop-runs/work-*/run/state.md` or `<case>/work/.shiploop/state.md`.
+                nested_runs = child / ".shiploop-runs"
+                if nested_runs.is_dir() and not nested_runs.is_symlink():
+                    found.extend(_scan_run_parent(nested_runs, allow_nested=False))
+                work_direct = child / "work" / ".shiploop"
+                if work_direct.is_dir() and not work_direct.is_symlink() and (work_direct / "state.md").exists():
+                    found.append(work_direct)
     except OSError:
         pass
     return found
@@ -458,6 +473,93 @@ def shared_source_repo_conflicts(runs: Sequence[Mapping[str, Any]]) -> dict[str,
 
 
 # ---------------------------------------------------------------- viewer discovery
+
+def external_viewer_url() -> str | None:
+    """Validated local/Tailscale HTTP URL from ``SHIPLOOP_VIEWER_URL`` when set, else None."""
+    raw = os.environ.get("SHIPLOOP_VIEWER_URL", "").strip()
+    if not raw:
+        return None
+    try:
+        parsed = urlsplit(raw)
+    except ValueError:
+        return None
+    if parsed.scheme != "http" or parsed.username or parsed.password:
+        return None
+    host = (parsed.hostname or "").lower()
+    import shiploop_progress_serve as viewer
+    if host not in viewer.allowed_host_names(viewer.DEFAULT_BIND_HOST):
+        return None
+    try:
+        port = parsed.port
+    except ValueError:
+        return None
+    if not port or not (1 <= port <= 65535):
+        return None
+    return f"http://{host}:{port}"
+
+
+def process_lstart(pid: int) -> str:
+    """Process start timestamp string for ``pid`` (best-effort PID reuse guard)."""
+    if pid <= 1:
+        return ""
+    try:
+        done = subprocess.run(
+            ["ps", "-o", "lstart=", "-p", str(pid)],
+            capture_output=True, text=True, timeout=2, stdin=subprocess.DEVNULL, check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return done.stdout.strip() if done.returncode == 0 else ""
+
+
+@contextmanager
+def viewer_lifecycle_lock() -> Iterator[bool]:
+    """Serialize auto-viewer startup/shutdown decisions across concurrent processes; fails open on IO errors."""
+    path = viewer_lifecycle_lock_path()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path.is_symlink():
+            yield False
+            return
+        flags = os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0)
+        fd = os.open(path, flags, 0o600)
+    except OSError:
+        yield False
+        return
+    locked = False
+    try:
+        info = os.fstat(fd)
+        if stat.S_ISREG(info.st_mode) and info.st_nlink == 1:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            locked = True
+        yield locked
+    except OSError:
+        yield False
+    finally:
+        if locked:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_UN)
+            except OSError:
+                pass
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+
+
+def promote_viewer_to_user() -> bool:
+    """Promote an active ``auto`` viewer in ``viewer.json`` to ``user`` so terminal runs will not stop it."""
+    record = active_viewer()
+    if not record or record.get("managed_by") == "user":
+        return False
+    updated = {key: value for key, value in record.items() if key != "schema"}
+    updated["managed_by"] = "user"
+    try:
+        write_viewer_info(updated)
+        return True
+    except OSError:
+        return False
+
 
 def acquire_viewer_lock() -> int | None:
     """Acquire the exclusive viewer lock non-blocking; returns its fd, or None when held."""
