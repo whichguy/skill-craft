@@ -142,6 +142,16 @@ FAKE_SF_CODE = textwrap.dedent(r"""
         if "FROM PermissionSetTabSetting" in soql:
             print(json.dumps({"status": 0, "result": {"records": state.get("tab_visibility", [])}}))
             raise SystemExit(0)
+        if "FROM Flow " in soql or soql.endswith("FROM Flow"):
+            import re
+            m = re.search(r"Definition\.DeveloperName LIKE '([^']+)%'", soql)
+            pref = m.group(1).lower() if m else ""
+            recs = [
+                r for r in state.get("flows", [])
+                if not pref or (r.get("Definition") or {}).get("DeveloperName", "").lower().startswith(pref)
+            ]
+            print(json.dumps({"status": 0, "result": {"records": recs}}))
+            raise SystemExit(0)
         print(json.dumps({"status": 0, "result": {"records": []}}))
         raise SystemExit(0)
 
@@ -154,6 +164,16 @@ FAKE_SF_CODE = textwrap.dedent(r"""
             state["group_members"] = [r for r in state.get("group_members", []) if r["Id"] != rid]
         elif sobject == "ContentDocument":
             state["content_documents"] = [r for r in state.get("content_documents", []) if r["Id"] != rid]
+        elif sobject == "Flow":
+            target = next((r for r in state.get("flows", []) if r["Id"] == rid), None)
+            if target is not None:
+                if target.get("Status") == "Active" or (target.get("Definition") or {}).get("ActiveVersionId") == rid:
+                    print(json.dumps({"status": 1, "message": "cannot delete active Flow version"}))
+                    raise SystemExit(1)
+                dev = (target.get("Definition") or {}).get("DeveloperName")
+                state["flows"] = [r for r in state.get("flows", []) if r["Id"] != rid]
+                if dev and not any((r.get("Definition") or {}).get("DeveloperName") == dev for r in state["flows"]):
+                    state["metadata"]["Flow"] = [x for x in state.get("metadata", {}).get("Flow", []) if x != dev]
         save_state()
         print(json.dumps({"status": 0, "result": {"id": rid, "success": True}}))
         raise SystemExit(0)
@@ -169,6 +189,15 @@ FAKE_SF_CODE = textwrap.dedent(r"""
         raise SystemExit(0)
 
     if argv[:3] == ["api", "request", "rest"]:
+        if len(argv) > 3 and "tooling/sobjects/FlowDefinition/" in argv[3] and "--method" in argv and argv[argv.index("--method") + 1] == "PATCH":
+            def_id = argv[3].rsplit("/", 1)[-1]
+            for r in state.get("flows", []):
+                if r.get("DefinitionId") == def_id:
+                    r["Status"] = "Obsolete"
+                    if isinstance(r.get("Definition"), dict):
+                        r["Definition"]["ActiveVersionId"] = None
+            save_state()
+            raise SystemExit(0)
         tok = state.get("leak_token")
         if tok:
             sys.stdout.write(json.dumps({"ok": True, "echoSession": tok}) + "\n")
@@ -195,6 +224,15 @@ FAKE_SF_CODE = textwrap.dedent(r"""
             for tel in tree.findall(f"{ns}types"):
                 kind = tel.find(f"{ns}name").text
                 members = {m.text for m in tel.findall(f"{ns}members")}
+                if kind == "Flow":
+                    active_devs = {
+                        (r.get("Definition") or {}).get("DeveloperName")
+                        for r in state.get("flows", [])
+                        if r.get("Status") == "Active" or (r.get("Definition") or {}).get("ActiveVersionId")
+                    }
+                    if members & active_devs:
+                        print(json.dumps({"status": 1, "message": "insufficient access rights on cross-reference id"}))
+                        raise SystemExit(1)
                 cur = state.get("metadata", {}).get(kind, [])
                 state.setdefault("metadata", {})[kind] = [x for x in cur if x not in members]
                 if kind in state.get("dates", {}):
@@ -735,6 +773,23 @@ class CloudyBotGuardAndCheckerTests(unittest.TestCase):
         state["metadata"]["ApexClass"].extend(["CloudyBotDriver", "ForeignAppHelper"])
         state["metadata"]["CustomPermission"].append("CloudyBotManage")
         state["metadata"]["Group"].extend(["CloudyBot_RevOps", "ForeignPublicGroup"])
+        state["metadata"]["Flow"].extend(["CloudyBotSampleFlow", "ForeignHelperFlow"])
+        state["flows"] = [
+            {
+                "Id": "301aj00004M2mmbAAB",
+                "Status": "Active",
+                "VersionNumber": 1,
+                "DefinitionId": "300aj000040ssUPAAY",
+                "Definition": {"DeveloperName": "CloudyBotSampleFlow", "ActiveVersionId": "301aj00004M2mmbAAB"},
+            },
+            {
+                "Id": "301aj00004M2mmcAAB",
+                "Status": "Active",
+                "VersionNumber": 1,
+                "DefinitionId": "300aj000040ssUQAAY",
+                "Definition": {"DeveloperName": "ForeignHelperFlow", "ActiveVersionId": "301aj00004M2mmcAAB"},
+            },
+        ]
         state["assignments"].append({"Id": "0Pa000000000001AAA", "PermissionSetName": "CloudyBot_User"})
         state["cron_triggers"].extend([
             {"Id": "08e000000000001AAA", "Name": "CloudyBotWake_123", "State": "WAITING"},
@@ -783,6 +838,9 @@ class CloudyBotGuardAndCheckerTests(unittest.TestCase):
         after = json.loads(self.state_file.read_text())
         self.assertNotIn("CloudyBotDriver", after["metadata"]["ApexClass"])
         self.assertNotIn("CloudyBotManage", after["metadata"]["CustomPermission"])
+        self.assertNotIn("CloudyBotSampleFlow", after["metadata"]["Flow"])
+        self.assertIn("ForeignHelperFlow", after["metadata"]["Flow"])
+        self.assertEqual([r["Id"] for r in after["flows"]], ["301aj00004M2mmcAAB"])
         self.assertIn("ForeignAppHelper", after["metadata"]["ApexClass"])
         self.assertIn("ForeignPublicGroup", after["metadata"]["Group"])
         self.assertEqual(after["assignments"], [])

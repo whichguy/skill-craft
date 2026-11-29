@@ -374,6 +374,78 @@ def delete_records(org: str, sobject: str, ids: list[str]) -> list[str]:
     return deleted
 
 
+def deactivate_and_delete_flows(org: str, flow_names: list[str], prefix: str) -> list[str]:
+    """Deactivate active FlowDefinitions and delete prefixed Flow versions via Tooling API.
+
+    Salesforce Metadata API destructive deploys refuse active Flow versions with
+    ``insufficient access rights on cross-reference id``; deactivating the FlowDefinition
+    first and deleting obsolete Flow versions via Tooling API avoids that failure.
+    """
+    if not flow_names:
+        return []
+    targets = set(flow_names)
+    rows = tooling_or_data_query(
+        org,
+        "SELECT Id, Status, VersionNumber, DefinitionId, Definition.DeveloperName, Definition.ActiveVersionId "
+        f"FROM Flow WHERE Definition.DeveloperName LIKE '{prefix}%'",
+        tooling=True,
+    )
+    matched: list[dict] = []
+    defs_to_deactivate: list[str] = []
+    seen_defs: set[str] = set()
+    for row in rows:
+        defn = row.get("Definition") or {}
+        dev_name = str(defn.get("DeveloperName") or "")
+        ver = row.get("VersionNumber")
+        ver_name = f"{dev_name}-{ver}" if ver is not None else dev_name
+        if dev_name not in targets and ver_name not in targets:
+            continue
+        matched.append(row)
+        def_id = str(row.get("DefinitionId") or "")
+        if def_id and def_id not in seen_defs and (defn.get("ActiveVersionId") or row.get("Status") == "Active"):
+            if not SF_ID_RE.fullmatch(def_id):
+                raise SfError(f"invalid FlowDefinition id {def_id!r}")
+            seen_defs.add(def_id)
+            defs_to_deactivate.append(def_id)
+
+    for def_id in defs_to_deactivate:
+        proc = run_sf(
+            [
+                "sf", "api", "request", "rest",
+                f"services/data/v{API_VERSION}/tooling/sobjects/FlowDefinition/{def_id}",
+                "--target-org", org,
+                "--method", "PATCH",
+                "--header", "Content-Type:application/json",
+                "--body", '{"Metadata":{"activeVersionNumber":null}}',
+            ],
+            timeout=120,
+        )
+        if proc.returncode != 0:
+            raise SfError(
+                f"deactivate FlowDefinition {def_id} failed (exit {proc.returncode}): "
+                + tail((proc.stdout or "") + " " + (proc.stderr or ""))
+            )
+
+    deleted_names: set[str] = set()
+    for row in matched:
+        fid = str(row.get("Id") or "")
+        if not SF_ID_RE.fullmatch(fid):
+            raise SfError(f"invalid Flow id {fid!r}")
+        need_ok(
+            sf(["data", "delete", "record", "--use-tooling-api", "--sobject", "Flow", "--record-id", fid], org),
+            f"delete Flow {fid}",
+        )
+        defn = row.get("Definition") or {}
+        dev_name = str(defn.get("DeveloperName") or "")
+        ver = row.get("VersionNumber")
+        if dev_name in targets:
+            deleted_names.add(dev_name)
+        ver_name = f"{dev_name}-{ver}" if ver is not None else dev_name
+        if ver_name in targets:
+            deleted_names.add(ver_name)
+    return sorted(deleted_names)
+
+
 def org_storage_headroom(org: str) -> dict:
     try:
         doc = need_ok(sf(["org", "list", "limits"], org, timeout=60), "org list limits")
@@ -614,7 +686,13 @@ def cmd_cleanup(args) -> int:
     deleted_assigns = delete_records(args.org, "PermissionSetAssignment", new_assign_ids)
     deleted_members = delete_records(args.org, "GroupMember", [g["Id"] for g in group_members])
     deleted_files = delete_records(args.org, "ContentDocument", [f["Id"] for f in files])
-    destructive_deploy(args.org, plan)
+    deleted_flows = set(deactivate_and_delete_flows(args.org, plan.get("Flow") or [], args.prefix))
+    deploy_plan = {
+        k: ([n for n in v if n not in deleted_flows] if k == "Flow" else v)
+        for k, v in plan.items()
+    }
+    deploy_plan = {k: v for k, v in deploy_plan.items() if v}
+    destructive_deploy(args.org, deploy_plan)
 
     after_meta, _unavail2, after_dates = read_org_metadata(args.org, args.prefix)
     leftover: list[str] = []
@@ -726,7 +804,13 @@ def cmd_purge(args) -> int:
     deleted_assigns = delete_records(args.org, "PermissionSetAssignment", [a["Id"] for a in assignments])
     deleted_members = delete_records(args.org, "GroupMember", [g["Id"] for g in group_members])
     deleted_files = delete_records(args.org, "ContentDocument", [f["Id"] for f in files])
-    destructive_deploy(args.org, plan)
+    deleted_flows = set(deactivate_and_delete_flows(args.org, plan.get("Flow") or [], args.prefix))
+    deploy_plan = {
+        k: ([n for n in v if n not in deleted_flows] if k == "Flow" else v)
+        for k, v in plan.items()
+    }
+    deploy_plan = {k: v for k, v in deploy_plan.items() if v}
+    destructive_deploy(args.org, deploy_plan)
 
     rem_triggers = active_cron_triggers(args.org, args.prefix)
     rem_async = active_async_apex_jobs(args.org, args.prefix)
