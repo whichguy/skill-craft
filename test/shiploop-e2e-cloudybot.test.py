@@ -382,12 +382,18 @@ class CloudyBotGuardAndCheckerTests(unittest.TestCase):
                 "metadata": {
                     "ApexClass": ["ExistingOtherClass"],
                     "LightningComponentBundle": ["existingOtherLwc"],
+                    "AuraDefinitionBundle": [],
+                    "ApexPage": [],
+                    "ApexComponent": [],
+                    "LightningMessageChannel": [],
                     "CustomTab": [],
                     "CustomApplication": [],
                     "PermissionSet": [],
                     "PermissionSetGroup": [],
                     "CustomPermission": [],
                     "CustomObject": [],
+                    "GlobalValueSet": [],
+                    "CustomNotificationType": [],
                     "CustomMetadata": [],
                     "Group": [],
                     "ApexTrigger": [],
@@ -401,6 +407,7 @@ class CloudyBotGuardAndCheckerTests(unittest.TestCase):
                     "RemoteSiteSetting": [],
                     "CspTrustedSite": [],
                     "CorsWhitelistOrigin": [],
+                    "ContentAsset": [],
                     "StaticResource": [],
                 },
                 "dates": {
@@ -598,18 +605,25 @@ class CloudyBotGuardAndCheckerTests(unittest.TestCase):
         state = json.loads(self.state_file.read_text())
         state["metadata"]["ApexClass"].extend(["CloudyBotDriver", "CloudyBotDriverTest", "ForeignAppHelper"])
         state["metadata"]["LightningComponentBundle"].append("cloudyBotConsole")
+        state["metadata"]["AuraDefinitionBundle"].extend(["cloudyBotAura", "foreignAura"])
+        state["metadata"]["ApexPage"].extend(["CloudyBotPage", "ForeignPage"])
+        state["metadata"]["ApexComponent"].extend(["CloudyBotComp", "ForeignComp"])
+        state["metadata"]["LightningMessageChannel"].extend(["CloudyBotChannel", "ForeignChannel"])
         state["metadata"]["CustomTab"].append("CloudyBot_Console")
         state["metadata"]["CustomApplication"].append("CloudyBot")
         state["metadata"]["PermissionSet"].append("CloudyBot_User")
         state["metadata"]["PermissionSetGroup"].append("CloudyBot_Operators")
         state["metadata"]["CustomPermission"].append("CloudyBot_Admin")
         state["metadata"]["CustomObject"].append("CloudyBot_Task__c")
+        state["metadata"]["GlobalValueSet"].extend(["CloudyBotModels", "ForeignValues"])
+        state["metadata"]["CustomNotificationType"].extend(["CloudyBotAlert", "ForeignAlert"])
         state["metadata"]["Group"].extend(["CloudyBot_RevOps", "ForeignPublicGroup"])
         state["metadata"]["RemoteSiteSetting"].append("CloudyBot_GitHub")
         state["metadata"]["CspTrustedSite"].append("CloudyBot_Api")
         state["metadata"]["CorsWhitelistOrigin"].extend(["CloudyBot_LocalCors", "ForeignCors"])
         state["metadata"]["QuickAction"].extend(["CloudyBot_SendBriefing", "ForeignQuickAction"])
         state["metadata"]["CustomLabel"].extend(["CloudyBot_Welcome", "ForeignLabel"])
+        state["metadata"]["ContentAsset"].extend(["CloudyBotLogo", "ForeignLogo"])
         state["metadata"]["StaticResource"].append("CloudyBot_Assets")
         state["dates"]["ApexClass"]["CloudyBotDriver"] = "2026-11-25T00:00:00Z"
         state["assignments"].append({"Id": "0Pa000000000001AAA", "PermissionSetName": "CloudyBot_User"})
@@ -672,12 +686,25 @@ class CloudyBotGuardAndCheckerTests(unittest.TestCase):
         self.assertEqual(after["assignments"], [])
         self.assertIn("ExistingOtherClass", after["metadata"]["ApexClass"])
         self.assertIn("ForeignAppHelper", after["metadata"]["ApexClass"])
+        self.assertIn("foreignAura", after["metadata"]["AuraDefinitionBundle"])
+        self.assertIn("ForeignPage", after["metadata"]["ApexPage"])
+        self.assertIn("ForeignComp", after["metadata"]["ApexComponent"])
+        self.assertIn("ForeignChannel", after["metadata"]["LightningMessageChannel"])
+        self.assertIn("ForeignValues", after["metadata"]["GlobalValueSet"])
+        self.assertIn("ForeignAlert", after["metadata"]["CustomNotificationType"])
         self.assertIn("ForeignPublicGroup", after["metadata"]["Group"])
         self.assertIn("ForeignCors", after["metadata"]["CorsWhitelistOrigin"])
         self.assertIn("ForeignQuickAction", after["metadata"]["QuickAction"])
         self.assertIn("ForeignLabel", after["metadata"]["CustomLabel"])
+        self.assertIn("ForeignLogo", after["metadata"]["ContentAsset"])
         self.assertNotIn("CloudyBotDriver", after["metadata"]["ApexClass"])
+        self.assertNotIn("cloudyBotAura", after["metadata"]["AuraDefinitionBundle"])
+        self.assertNotIn("CloudyBotPage", after["metadata"]["ApexPage"])
+        self.assertNotIn("CloudyBotComp", after["metadata"]["ApexComponent"])
+        self.assertNotIn("CloudyBotChannel", after["metadata"]["LightningMessageChannel"])
         self.assertNotIn("CloudyBot_Task__c", after["metadata"]["CustomObject"])
+        self.assertNotIn("CloudyBotModels", after["metadata"]["GlobalValueSet"])
+        self.assertNotIn("CloudyBotAlert", after["metadata"]["CustomNotificationType"])
         self.assertNotIn("CloudyBot_RevOps", after["metadata"]["Group"])
         self.assertNotIn("CloudyBot_Operators", after["metadata"]["PermissionSetGroup"])
         self.assertNotIn("CloudyBot_Admin", after["metadata"]["CustomPermission"])
@@ -686,7 +713,19 @@ class CloudyBotGuardAndCheckerTests(unittest.TestCase):
         self.assertNotIn("CloudyBot_LocalCors", after["metadata"]["CorsWhitelistOrigin"])
         self.assertNotIn("CloudyBot_SendBriefing", after["metadata"]["QuickAction"])
         self.assertNotIn("CloudyBot_Welcome", after["metadata"]["CustomLabel"])
+        self.assertNotIn("CloudyBotLogo", after["metadata"]["ContentAsset"])
         self.assertNotIn("CloudyBot_Assets", after["metadata"]["StaticResource"])
+        deploy_calls = [
+            json.loads(line)["argv"]
+            for line in self.calls_log.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        destructive_calls = [
+            argv for argv in deploy_calls
+            if argv[:3] == ["project", "deploy", "start"] and "--post-destructive-changes" in argv
+        ]
+        self.assertTrue(destructive_calls)
+        self.assertTrue(all("--purge-on-delete" in argv for argv in destructive_calls))
         receipt = json.loads((self.pdir / "cleanup-receipt.json").read_text(encoding="utf-8"))
         self.assertEqual(receipt["schema"], "shiploop-e2e-cleanup-receipt/1")
         self.assertTrue(receipt["verified"])

@@ -41,6 +41,10 @@ DESTRUCTIVE_ORDER = (
     "FlexiPage",
     "QuickAction",
     "LightningComponentBundle",
+    "AuraDefinitionBundle",
+    "ApexPage",
+    "ApexComponent",
+    "LightningMessageChannel",
     "Flow",
     "PlatformEventSubscriberConfig",
     "ApexTrigger",
@@ -50,6 +54,8 @@ DESTRUCTIVE_ORDER = (
     "CustomPermission",
     "CustomMetadata",
     "CustomObject",
+    "GlobalValueSet",
+    "CustomNotificationType",
     "CustomLabel",
     "Group",
     "NamedCredential",
@@ -57,6 +63,7 @@ DESTRUCTIVE_ORDER = (
     "RemoteSiteSetting",
     "CspTrustedSite",
     "CorsWhitelistOrigin",
+    "ContentAsset",
     "StaticResource",
 )
 
@@ -192,7 +199,8 @@ def tooling_or_data_query(org: str, soql: str, tooling: bool = True) -> list[dic
 
 def name_prefixes(kind: str, prefix: str) -> tuple[str, ...]:
     lwc = camel_prefix(prefix)
-    if kind in ("ApexClass", "ApexTrigger", "CustomObject", "CustomLabel", "PermissionSet", "PermissionSetGroup",
+    if kind in ("ApexClass", "ApexTrigger", "ApexPage", "ApexComponent", "CustomObject", "CustomLabel",
+                "GlobalValueSet", "CustomNotificationType", "PermissionSet", "PermissionSetGroup",
                 "CustomPermission", "CustomMetadata", "Group", "PlatformEventSubscriberConfig", "QuickAction",
                 "NamedCredential", "ExternalCredential", "RemoteSiteSetting", "CspTrustedSite",
                 "CorsWhitelistOrigin", "StaticResource", "Flow"):
@@ -405,6 +413,7 @@ def destructive_deploy(org: str, plan: dict[str, list[str]]) -> None:
                     str(pkg),
                     "--post-destructive-changes",
                     str(dest),
+                    "--purge-on-delete",
                     "--ignore-warnings",
                     "--wait",
                     "10",
