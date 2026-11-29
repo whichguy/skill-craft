@@ -164,6 +164,49 @@ class PromptTests(unittest.TestCase):
                       STEP_REVIEW)
         self.assertIn("a public function with no contract docstring", STEP_REVIEW)
 
+    def test_api_ui_decoupling_storage_ladder_and_cohesion_guidance(self) -> None:
+        cc_norm = " ".join(prompts.CODE_CRAFT.split())
+        id_norm = " ".join(prompts.INTERACTION_DESIGN.split())
+        plan_norm = " ".join(prompts.DUTIES["plan"].split())
+        sp_norm = " ".join(prompts.DUTIES["step-plan"].split())
+        ts_norm = " ".join(prompts.DUTIES["test-spec"].split())
+        t_norm = " ".join(prompts.DUTIES["test"].split())
+        practices = " ".join(
+            (PACKAGE / "references/coding-practices.md").read_text(encoding="utf-8").split()
+        )
+        ui_card = " ".join(
+            (PACKAGE / "references/platforms/ui.md").read_text(encoding="utf-8").split()
+        )
+
+        # Prompt-budget ceiling check alongside improve-route byte budgets.
+        self.assertLessEqual(len(prompts.CODE_CRAFT), 4_016)
+        self.assertIn("data-in/events-out", cc_norm)
+        self.assertIn("Destination-native stores when equivalent (no second store/broker)", cc_norm)
+        self.assertIn("Consolidate thin internal wrappers and API/UI duplicates", cc_norm)
+
+        # Storage ladder + native leverage + safeguard floor in INTERACTION_DESIGN and plan duty.
+        for block in (id_norm, plan_norm):
+            self.assertIn("single-writer lock", block)
+            self.assertIn("expand -> backfill -> contract", block)
+            self.assertIn("server-side rate", block)
+        self.assertIn("Decouple API/domain contracts from UI views", id_norm)
+
+        # Two-way cohesion, security reassessment + native limiters, and UI non-leakage in step-plan.
+        self.assertIn("consolidate scattered near-duplicates", sp_norm)
+        self.assertIn("modularize/split an overgrown", sp_norm)
+        self.assertIn("using existing or native limiters with no unrequested second store/broker", sp_norm)
+        self.assertIn("never adding UI scope to backend/CLI-only items", sp_norm)
+
+        # Test craft and reference cards.
+        self.assertIn("immutable baseline fixture", ts_norm)
+        self.assertIn("limit - 1", ts_norm)
+        self.assertIn("immutable read-only baseline seed fixture", t_norm)
+        self.assertIn("limit +- 1", t_norm)
+        self.assertIn("extrinsic", practices)
+        self.assertIn("field-visibility masks", practices)
+        self.assertIn("Calibrate experience intensity to target scale and remote host quotas", ui_card)
+        self.assertIn("--test-timeout=30000", ui_card)
+
 
 if __name__ == "__main__":
     unittest.main()

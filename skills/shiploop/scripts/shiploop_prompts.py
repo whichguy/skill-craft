@@ -659,11 +659,34 @@ layers already offer, from their documentation, configuration and code. Do not a
 identity, sharing or persistence the request does not call for; when the request
 leaves them open, take the default you would choose, record it as an assumption
 in the result's summary, and continue.
-Choose the simplest placement that meets the request: a single-user game or tool
-with no shared or lasting state runs entirely in the client. Add server state,
-identity, a store or a live channel only for a requirement that needs it, and use
-the runtime's native storage, identity, cache, workflow and notification services
-before building your own. When a terse request places a capability inside an
+Choose the simplest placement and state rung that meets the request:
+(a) Browser/UI state only (memory, URL state, or origin storage) for ephemeral
+view state, unsent drafts, and single-user games or tools with no cross-device
+or hidden-opponent state;
+(b) Destination-native stores, identity, objects, schemas, and async primitives
+first whenever the target platform or repository already provides them at
+equivalent effort or value — adopting only companion services (queues, caches,
+schedulers) the workload's volume requires, adding no second store or broker when
+an existing database suffices, batching remote calls within host quotas,
+persisting acknowledged state and required audit records durably before
+replying (direct/`waitUntil` only for low-volume non-durable side notifications),
+and using operator CLI/jobs rather than inventing an admin UI for a one-off
+migration;
+(c) Inspectable files first (atomic write-rename JSON, append-only JSONL,
+Markdown/YAML with a clear schema and single-writer lock or version CAS so
+concurrent edits never clobber) when durable data-store state is needed on a
+general runtime without a native store and volume/concurrency are modest;
+(d) Structured database upgrade (embedded WAL SQLite or relational/indexed DB,
+with forward-compatible `expand -> backfill -> contract` migrations) as
+multi-writer contention, indexed/relational queries, transactional invariants,
+or scale outgrow flat files.
+Decouple API/domain contracts from UI views so external callers, automations,
+and the UI share one authoritative backend seam (zero core business rules buried
+in UI click handlers). Default UI to an elegant, expressive, accessible
+experience composed of small `data-in/events-out` primitives; calibrate runtime
+intensity to target scale and remote host quotas (instant tactile richness on
+local/team targets vs. windowed/virtualized views, cursor pagination, and
+debounced/batched RPCs on high-volume or quota-constrained targets, recording why). When a terse request places a capability inside an
 existing host platform or multi-subsystem application, ground why it lives in
 that host at single-item cardinality (`1` target, `1` operation, read-only diff
 preview): keep Day-0 operator readiness verification when introducing a new
@@ -671,9 +694,7 @@ external provider or unconfigured integration (reusing already-configured host
 subsystems as-is), caller-scoped host-context reads, and human-confirmed mutation
 safety before agent-proposed, irreversible or cross-entity writes, while
 excluding unrequested external channels, batching or adjacent products.
-Simplicity removes machinery, never safeguards: at every placement, keep the
-personal-data handling above, a server-side check on every action by a caller the
-product does not control, validation and abuse limits on anonymous input, and a
+Simplicity, native leverage, and scale/quota calibration alter machinery and intensity, never safeguards, durability, accessibility or correctness: at every placement, keep the personal-data handling above, server-side authorization (and CRUD/FLS where applicable) on every action by an untrusted caller, inbound webhook/RPC caller auth, idempotency on retried mutations, input validation, request body/payload/query bounds, and server-side rate/abuse limits on exposed HTTP/API/RPC endpoints, and a
 record of every background or asynchronous failure that reaches whoever must act. For each hop, pick the lightest channel that meets the
 freshness the request states: request/response; polling at a stated interval;
 email or platform notification for changes hours apart; server-sent events,
@@ -712,57 +733,47 @@ RECONCILIATION_STAGES = stage_spec.with_block("reconciliation")
 CODE_CRAFT = """\
 Code craft. Write for the next maintainer, a person or a model, who opens one
 file cold with no run history. Every rule serves that reader.
-1. Match the house. The repository's error types, validation helpers, docstring
-   style and logging come first; record any justified departure. Add no
-   dependency, option or fallback without a present need. An argument that
-   lets an existing unit serve this change instead of a copy is a present need.
-2. Fail at the door. A function reachable from outside its module (exported
-   API, CLI handler, request or event handler, callback) checks its arguments
-   before any effect: required values present, type and shape, range or allowed
-   set, and consistency between arguments. Reject with the house error type,
-   naming the argument, the constraint and the received value (redacted when
-   sensitive). Code called only by validated code may trust its caller; say so
-   once where that is not obvious. Never swallow an error or substitute a
-   success default; keep the original cause when rethrowing.
-3. State the contract where it lives. A new file opens with one or two lines on
-   its purpose. A public function's docstring gives purpose, argument
-   constraints, return, errors raised and side effects. In a body, comment only
-   what the code cannot say: why this approach, an invariant, a workaround and
-   its trigger, a removed approach that must not return.
-4. Spend tokens on information. Delete comments that restate a name, signature
-   or the next line. No banners, change history or commented-out code. Prefer a
-   precise name to a comment and one authoritative explanation to several.
-5. Small, not thin. KISS and YAGNI limit features and speculative
-   abstractions. They never remove an argument check, an error path, a
-   contract docstring, or the rich UI interaction the plan calls for.
-6. Make failure diagnosable. Check a response's contract, not only transport
-   success. Before mutation or cleanup, keep the context that explains a
-   failure: operation, relevant IDs, expected versus observed. Errors name the
-   operation and that mismatch. Reuse the existing debug switch for short,
-   redacted state summaries at major actions, with no diagnostic work while it
-   is off. Keep secrets and duplicate stack traces out of user-facing messages.
-7. Write text that can be translated. User-facing messages go through the
-   repository's message catalog or i18n helper when one exists; otherwise keep
-   each message one whole sentence with named placeholders, never assembled
-   from fragments, so it can be externalized later. Format numbers, dates,
-   currency and plurals through locale-aware APIs. Keep log text, error codes
-   and machine identifiers stable and untranslated.
-8. Put it where it belongs. New code lives in the namespace the step plan
-   chose, with the narrowest visibility a present consumer needs. A new name
-   must not collide with or shadow one in the shared space of any runtime it
-   runs in (such as globals, an import path, a shell or a platform org) or in a
-   library the code uses. No new generic bucket such as `utils`. Stored data
-   follows the planned schema and storage policy.
-9. Compose before you build. Before writing a new unit, evaluate reusing an
-   existing one unchanged, composing existing ones, or augmenting one (a new
-   argument, an extension point, or a shared piece extracted from existing
-   code) while its current callers keep working. Augment only when the units
-   share one meaning, not merely similar code: a near-copy of existing logic
-   is a defect, and so is a parameter that fuses two different rules. State
-   the option chosen and why in one line.
+1. Match the house. Repo error types, validators, docstrings and logging come
+   first; record any justified departure. No dependency, option or fallback
+   without present need (an argument letting an existing unit serve qualifies).
+2. Fail at the door. Exported APIs, CLI/request/event handlers and callbacks
+   check arguments before any effect (presence, type/shape, range, cross-arg
+   consistency) using the house error type naming argument, constraint and
+   redacted value. Validated internals may trust callers; say so once. Never
+   swallow errors or return success defaults; keep cause on rethrow.
+3. State the contract where it lives. New files open with one line on purpose;
+   public docstrings state purpose, constraints, return, errors, side effects.
+   In bodies, comment only why, invariants, workaround triggers, or ruled-out
+   approaches.
+4. Spend tokens on information. Delete comments restating names/signatures. No
+   banners, history or commented code. One authoritative note beats several.
+5. Small, not thin. KISS/YAGNI limit features and speculative abstractions;
+   they never remove argument checks, error paths, contract docstrings,
+   safeguards, or the rich UI interaction the plan calls for (tuned to scale
+   and quotas).
+6. Make failure diagnosable. Check response contract, not just transport ok.
+   Preserve operation, IDs and expected vs observed context on failure; keep
+   secrets and duplicate stack traces out of messages. Reuse debug switch with
+   zero work when off.
+7. Write text that can be translated. User-facing text uses the repo catalog or
+   i18n helper; else whole sentences with named placeholders, never assembled
+   from fragments. Format numbers/dates/plurals locale-aware. Keep log text,
+   error codes and machine identifiers stable and untranslated.
+8. Put it where it belongs. New code lives in the planned namespace, with the
+   narrowest visibility a present consumer needs, colliding with no runtime or
+   library name. No `utils` bucket: keep domain rules in pure modules behind
+   clean API/service contracts. Stored data follows the planned schema and
+   storage ladder.
+9. Compose before you build. Reuse unchanged, compose small primitives (`data-in/events-out`
+   UI over mode flags; clean teardown), or augment for one shared
+   meaning (no near-copies or rule-fusing flags). Consolidate thin internal
+   wrappers and API/UI duplicates (preserving public entrypoints); split
+   monoliths within `paths`; use thin adapters, policy tables over `if/else`
+   sprawl, and immutable shared metadata where warranted (tenant state extrinsic).
 10. Concurrency only for a shown gain: bounded, ordered, each error surfaced.
-11. Platform services before hand-written infrastructure.
-12. Bound remote calls: timeout, idempotent retries with backoff, paged lists.
+11. Destination-native stores when equivalent (no second store/broker); else
+    locked/CAS files first, DB as complexity grows.
+12. Bound remote calls: timeout, quota-aware batching, idempotent backoff retries, paging.
 13. No hard-coded URLs, IDs, credentials, limits or environment names.
 14. Inject the clock, randomness and I/O.
 """
@@ -1482,14 +1493,27 @@ DUTIES = {
    - data storage per environment (Schema and storage guidance): existing and destination schema, owner and change
      mechanism; for a new schema its store, keys, field types, constraints, relationships, version, migration and
      storage policy (authority, retention, sensitive fields, quotas).
-   Plan no empty package or directory for a hypothetical future.
+   Keep core domain rules, calculations, and validation in pure, UI- and transport-independent modules behind explicit
+   API/service contracts when both API and UI surfaces exist (so external/CLI callers, automations, tests, and UI views
+   share one authoritative seam). Consolidate scattered internal pass-throughs and API/UI duplicates into one owner
+   (preserving public entrypoints), modularize responsibilities that would grow monolithic across W1..Wn, and plan no
+   empty package or directory for a hypothetical future.
 8. Decide the interaction structure (Interaction design guide); record each decision as an AD-<n> in
    KNOWLEDGE/architecture.md:
-   - placement: the simplest that meets KNOWLEDGE/spec.md. A single-user game or tool with no shared or lasting state
-     runs entirely in the client. Add server state, identity, a store or live channel only for a requirement that
-     needs it, and use the runtime's native storage, identity, cache, workflow and notification services first;
-   - safeguards at every placement: KNOWLEDGE/spec.md's personal-data handling, a server-side check on every action by a
-     caller the product does not control, validation and abuse limits on anonymous input, a record of every
+   - placement and state ladder: the simplest rung that meets KNOWLEDGE/spec.md. A single-user game or tool with no
+     shared or lasting state runs entirely in the client (memory, URL or origin storage). When durable or shared state
+     is needed: leverage destination-native stores, object models, identity, and async primitives directly whenever
+     offered at equivalent effort or value — adopting only companion services the workload's volume requires, without
+     adding a second store or broker when an existing DB suffices, batching within remote platform quotas, persisting
+     acknowledged state/audit records durably before replying (direct/`waitUntil` only for low-volume non-durable side
+     notifications), and using operator CLI/jobs over unrequested admin UIs for one-off migrations; otherwise prefer
+     plain inspectable files first (atomic JSON/JSONL, Markdown/YAML with single-writer lock or CAS version check) at
+     modest volume/concurrency, upgrading to a structured/relational database (with `expand -> backfill -> contract`
+     migrations) as multi-writer contention, indexed queries, transactions or scale require it;
+   - safeguards at every placement: KNOWLEDGE/spec.md's personal-data handling, server-side authorization (and CRUD/FLS
+     where applicable) on every action by a caller the product does not control, inbound webhook/RPC caller auth,
+     idempotency on retried mutations, input validation, request body/payload/query bounds, and server-side rate/abuse
+     limits on exposed HTTP/API/RPC endpoints, a record of every
      background or async failure that reaches whoever must act;
    - channels: per hop the lightest that meets the stated freshness (request/response; polling at a stated interval;
      email or platform notification for changes hours apart; server-sent events, WebSockets or push only when
@@ -1505,7 +1529,10 @@ DUTIES = {
    reduced-motion alternative or an explicit static choice. A human-facing UI takes the ambition the request states
    (a simple one when it asks for simple); one that states none defaults to an ambitious, highly interactive design:
    name the rich interactions planned (direct manipulation, inline editing, live preview, keyboard paths, animated
-   transitions) and any scaled back, with the reason. A consequential UI choice gives the
+   transitions, composed from small reusable primitives decoupled from backend API/domain logic) and any scaled back
+   or intensity-tuned for target scale or remote host quotas (virtualized/windowed lists, cursor pagination, debounced
+   or batched server/RPC updates on high-volume or quota-constrained targets, while keeping full richness on small/team
+   targets), with the reason. A consequential UI choice gives the
    guide's ambition, the reuse, evolve or upgrade decision, effort and benefit, and the compatibility check.
    Allocate each UI decision to the item that owns it (UI planning ownership guide) and put it, with planned check
    locators, in that item's `context` and `evidence_refs`. Reuse accepted choices for unaffected scope. Start no
@@ -1611,7 +1638,12 @@ Change no product file in this stage.
    including recorded `spec` defaults, `plan` assumptions and `RUN/experiments/` decisions) and KNOWLEDGE/architecture.md
    (`### Design basis` and `AD-<n>`). Check shared prerequisites against the supplier's recorded result and current
    architecture/environment evidence. Reuse established state and plan only the item's remaining change inside the item's
-   scope (available APIs and other parts of the request do not widen it). If the plan no longer requires it, report
+   scope (available APIs and other parts of the request do not widen it). Check touched product and test files'
+   size and cohesion: consolidate scattered near-duplicates, thin internal pass-through wrappers, or duplicated API/UI
+   business rules into one pure domain owner (keeping supported public entrypoints intact), or modularize/split an
+   overgrown or mixed-concern module, UI view, or test file along single-owner seams (declaring new split paths in
+   `paths` with `absent` expectations so `implement` and `test` can extract cleanly). When upgrading state storage or
+   schemas, order forward-compatible expand/backfill (`migrate-before`) and existing-data compatibility checks. If the plan no longer requires it, report
    blocked (`awaiting` an answer: drop or keep) citing the superseding result; never skip the item or repair the queue
    here. A prerequisite outside the item gets its supplier route in the summary and the blocked outcome.
    - **Confidence triage.** When every load-bearing choice for this item is already evidenced and high-confidence, draft
@@ -1702,6 +1734,9 @@ Change no product file in this stage.
 9. **Concerns and plan record.** Map each concern the plan gave this item to the steps that deliver it.
    Reassess security at changed boundaries from the current item, even if the plan's security row says no or is absent.
    Put relevant protections and observable checks in the criteria; list checks due later as open items in the summary.
+   On exposed HTTP/API/RPC or webhook boundaries, enforce server-side authz/CRUD/FLS, caller auth, idempotent writes,
+   request body/payload caps, and server-side rate limits using existing or native limiters with no unrequested second
+   store/broker (client debounce never substitutes).
    On rolling-wave (`deferred`) or stateful/async/UI items, also check active-state coexistence at changed boundaries
    (live drafts/focus survive refreshes, caller identity crosses hops, retries stay idempotent, errors exit cleanly).
    Record in `summary` (each step's task and criteria stay its only directive), for the topics this item touches only:
@@ -1710,7 +1745,10 @@ Change no product file in this stage.
      the exact setup-error vs. non-setup-error classifier boundary, specific missing prerequisite, prescriptive
      step-by-step walkthrough or who/where/how escalation, and observable criteria confirming both setup interception
      and non-setup exclusion);
-   - the Coding decision guide's selection: runtime and version, artifact and boundary, matching sections only;
+   - the Coding decision guide's selection: runtime and version, API and UI boundary, remote-host quota/concurrency
+     rules, and applicable design principles (pure domain seam, thin external adapters, composable UI primitives when
+     UI is in scope — never adding UI scope to backend/CLI-only items — policy tables or shared immutable metadata
+     where repeated read-only descriptors warrant, scale-calibrated UX intensity), matching sections only;
 """ + _PLAN_RECORD_INTERACTIONS + """\
    - when the item adds or moves code or stored data, replays a pinned value (fixed dice, seed data), or changes
      interactions, UI or service state: also record what the Plan record guide (GUIDES/plan-record.md) lists for that
@@ -1759,8 +1797,9 @@ Write no test code in this stage.
    checks a file is not RED. "characterisation" if it already passes.
 """ + _TEST_SPEC_PROCEDURE + """\
 5. Cover positive, failure and boundary pairs per spec clause (valid, boundary/edge, invalid). Group multi-aspect
-   behaviours as cohesive focused tests (e.g. `describe('<ID> ...')`) rather than stuffing dozens of unrelated
-   assertions into one monolithic test block. Each new or changed public entry point: one rejection case per constraint
+   behaviours as cohesive focused tests (e.g. `describe('<ID> ...')`) using an immutable baseline fixture + small
+   override builders and pinning exact numeric/collection boundaries (`limit - 1`, `limit`, `limit + 1`) rather than
+   stuffing dozens of unrelated assertions into one monolithic test block. Each new or changed public entry point: one rejection case per constraint
    (missing, wrong type or shape, out of range), asserting the error type, the argument named and unchanged state,
    and one case per documented throw or refusal branch. Never close a user-, API-, or CLI-facing requirement solely with
    direct internal helper/service unit tests: include an automated integration test entering through the outermost
@@ -1860,7 +1899,11 @@ preparatory commit); a mismatch there is a send-back.
    only against the behaviour it simulates. Each quoted test case becomes a test titled with its ID as its own word,
    in the suite and command its case names (Repeatable test-suite guide, Target-native test selection), asserting the
    spec's oracle, never the code's behaviour. Reuse existing harness, helpers and fixtures first (Reusable test
-   facilities). Build a missing facility within this item and validate it before the tests that use it; record it in
+   facilities), and apply clean test craft: keep one immutable read-only baseline seed fixture and compose per-case
+   inputs via small override builders/factories instead of copy-pasting setup blocks or mutating shared state; use
+   table-driven/parameterized helpers or `describe('<ID> ...')` groups to pin exact boundary limits (`limit` and
+   `limit +- 1`) while printing each required `<ID>` as its own word; keep API/domain and UI/target-native surface
+   checks cleanly structured and split oversized test suites along module boundaries declared in `paths`. Build a missing facility within this item and validate it before the tests that use it; record it in
    KNOWLEDGE/environment.md ## Harnesses and suites (locator, interface, readiness, owner, revalidation condition).
    Use the plan concerns assigned to test that apply to this step. Write no case due at a later stage. Decide where
    each new test belongs: a new suite (a recorded command must run it), the minimum suite (it runs at every step) or
