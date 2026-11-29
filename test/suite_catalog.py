@@ -677,11 +677,17 @@ _SHIPLOOP_PROMPT_IDS = (
 )
 _SHIPLOOP_PROMPT_PREFIXES = ("skills/shiploop/references/",)
 
-# The ShipLoop entrypoint and the protocol module it hands every command to;
-# every CLI suite runs through them, and no file name finds those suites.
+# The ShipLoop entrypoint, its protocol module, and the five core navigator
+# submodules extracted from shiploop_navigator.py; suites invoke these through
+# shiploop / shiploop_navigator rather than naming each extracted file directly.
 _SHIPLOOP_WIDE_PATHS = frozenset({
     "skills/shiploop/scripts/shiploop",
     "skills/shiploop/scripts/shiploop_protocol.py",
+    "skills/shiploop/scripts/shiploop_report_render.py",
+    "skills/shiploop/scripts/shiploop_status_view.py",
+    "skills/shiploop/scripts/shiploop_handoff_gates.py",
+    "skills/shiploop/scripts/shiploop_results.py",
+    "skills/shiploop/scripts/shiploop_improve_flow.py",
 })
 
 # A file most suites reference (the navigator, the store, the prompt catalog,

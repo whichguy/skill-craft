@@ -31,7 +31,7 @@ class CIStrategySkillTests(unittest.TestCase):
         text = CARD.read_text(encoding="utf-8")
         fm, body = _split_frontmatter(text)
         self.assertRegex(fm, r"(?m)^name:\s*ci-strategy\s*$")
-        self.assertRegex(fm, r"(?m)^version:\s*0\.1\.0\s*$")
+        self.assertRegex(fm, r"(?m)^version:\s*\d+\.\d+\.\d+\s*$")
         self.assertRegex(fm, r"(?m)^license:\s*MIT\s*$")
         self.assertRegex(fm, r"(?m)^\s+kind:\s*prompt-only\s*$")
         desc_match = re.search(r"(?m)^description:\s*>-?\s*\n((?:[ \t]+.*\n)*)", fm)
@@ -41,7 +41,16 @@ class CIStrategySkillTests(unittest.TestCase):
         self.assertLessEqual(len(desc), 1024)
         self.assertTrue(body.strip())
 
-        for forbidden in ("allowed-tools:", "`skills/", "AskUserQuestion", "superpowers:", "npm test", "git -C"):
+        for forbidden in (
+            "allowed-tools:",
+            "`skills/",
+            "AskUserQuestion",
+            "superpowers:",
+            "npm test",
+            "git -C",
+            "plan-test",
+            "closed-loop",
+        ):
             self.assertNotIn(forbidden, text)
         self.assertNotRegex(text, re.compile(r"\b(?:sonnet|opus|gpt-|claude-)\b", re.I))
 

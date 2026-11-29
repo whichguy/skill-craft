@@ -414,6 +414,7 @@ class TestGroupTests(unittest.TestCase):
         for suite in smoke:
             self.assertLessEqual(suite_catalog._DURATION_SECONDS.get(suite.path, suite_catalog._FALLBACK_DURATION_SECONDS),
                                  suite_catalog.SMOKE_MAX_SECONDS, suite.id)
+        self.assertEqual(set(suite_catalog._DURATION_SECONDS), {s.path for s in suite_catalog.SUITES})
         with mock.patch.dict(suite_catalog._DURATION_SECONDS, {smoke[0].path: 31.0}):
             with self.assertRaisesRegex(ValueError, f"smoke suites exceed 30s budget: {smoke[0].id}"):
                 suite_catalog.validate_catalog()
@@ -422,10 +423,17 @@ class TestGroupTests(unittest.TestCase):
                 "skills/shiploop/scripts/shiploop_prompts.py",
                 "skills/shiploop/scripts/shiploop_workspace.py",
                 "skills/shiploop/scripts/shiploop_protocol.py",
+                "skills/shiploop/scripts/shiploop_handoff_gates.py",
+                "skills/shiploop/scripts/shiploop_results.py",
                 "skills/improve/SKILL.md",
                 "test/shiploop-privacy.test.py",
             ]),
-            ("skills/shiploop/scripts/shiploop_prompts.py", "skills/shiploop/scripts/shiploop_protocol.py"),
+            (
+                "skills/shiploop/scripts/shiploop_handoff_gates.py",
+                "skills/shiploop/scripts/shiploop_prompts.py",
+                "skills/shiploop/scripts/shiploop_protocol.py",
+                "skills/shiploop/scripts/shiploop_results.py",
+            ),
         )
 
     def test_smoke_affected_union_is_exact_and_full_inventory_is_preserved(self) -> None:

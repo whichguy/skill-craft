@@ -88,7 +88,6 @@
     "test/release-preflight.test.py": 4.702,
     "test/release-push.test.py": 4.195,
     "test/release-refresh.test.py": 5.104,
-    "test/review-coverage.test.sh": 11.255,
     "test/rubric-eval.test.py": 0.961,
     "test/scaffold-skill.test.sh": 0.264,
     "test/shiploop-actual-improve-cli.test.py": 816.11,
