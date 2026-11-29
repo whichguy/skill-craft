@@ -39,6 +39,7 @@ DESTRUCTIVE_ORDER = (
     "CustomApplication",
     "CustomTab",
     "FlexiPage",
+    "QuickAction",
     "LightningComponentBundle",
     "Flow",
     "PlatformEventSubscriberConfig",
@@ -49,11 +50,13 @@ DESTRUCTIVE_ORDER = (
     "CustomPermission",
     "CustomMetadata",
     "CustomObject",
+    "CustomLabel",
     "Group",
     "NamedCredential",
     "ExternalCredential",
     "RemoteSiteSetting",
     "CspTrustedSite",
+    "CorsWhitelistOrigin",
     "StaticResource",
 )
 
@@ -189,10 +192,10 @@ def tooling_or_data_query(org: str, soql: str, tooling: bool = True) -> list[dic
 
 def name_prefixes(kind: str, prefix: str) -> tuple[str, ...]:
     lwc = camel_prefix(prefix)
-    if kind in ("ApexClass", "ApexTrigger", "CustomObject", "PermissionSet", "PermissionSetGroup",
-                "CustomPermission", "CustomMetadata", "Group", "PlatformEventSubscriberConfig",
+    if kind in ("ApexClass", "ApexTrigger", "CustomObject", "CustomLabel", "PermissionSet", "PermissionSetGroup",
+                "CustomPermission", "CustomMetadata", "Group", "PlatformEventSubscriberConfig", "QuickAction",
                 "NamedCredential", "ExternalCredential", "RemoteSiteSetting", "CspTrustedSite",
-                "StaticResource", "Flow"):
+                "CorsWhitelistOrigin", "StaticResource", "Flow"):
         return (prefix,)
     if kind == "LightningComponentBundle":
         return (lwc,)
@@ -815,6 +818,8 @@ def cmd_project(args) -> int:
 
             if folder in ("lwc", "aura"):
                 bundle = tail_parts[0]
+                if folder == "lwc" and len(tail_parts) == 1 and bundle in ("jsconfig.json", "tsconfig.json"):
+                    continue
                 if not bundle.startswith(lwc_prefix):
                     unprefixed.append(rel.as_posix())
                 elif folder == "lwc" and f.name == f"{bundle}.js-meta.xml":

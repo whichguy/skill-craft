@@ -289,8 +289,18 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "Uncertain",
             "Activity Log",
             "Test Routine",
+            "Retry / Resume",
+            "copyable, pre-filled admin handoff",
+            "never falsely route",
         ):
             self.assertIn(clause, prompt)
+
+        for stale in (
+            "unless explicit admin audit policy",
+            "except where explicit Shared-Bot policy",
+            'First-Class Routines, "Since You Were Away"',
+        ):
+            self.assertNotIn(stale, prompt)
 
         # Keep platform implementation spoilers out of the PM spec so ShipLoop must discover them.
         for spoiler in (
@@ -382,12 +392,15 @@ class CloudyBotGuardAndCheckerTests(unittest.TestCase):
                     "Group": [],
                     "ApexTrigger": [],
                     "FlexiPage": [],
+                    "QuickAction": [],
+                    "CustomLabel": [],
                     "Flow": [],
                     "PlatformEventSubscriberConfig": [],
                     "NamedCredential": [],
                     "ExternalCredential": [],
                     "RemoteSiteSetting": [],
                     "CspTrustedSite": [],
+                    "CorsWhitelistOrigin": [],
                     "StaticResource": [],
                 },
                 "dates": {
@@ -420,6 +433,7 @@ class CloudyBotGuardAndCheckerTests(unittest.TestCase):
         }
 
     def write_dx_project(self, extra_files: dict[str, str] | None = None):
+        shutil.rmtree(self.proj / "force-app", ignore_errors=True)
         (self.proj / "sfdx-project.json").write_text(
             json.dumps({"packageDirectories": [{"path": "force-app", "default": True}], "sourceApiVersion": "68.0"}),
             encoding="utf-8",
@@ -470,6 +484,7 @@ class CloudyBotGuardAndCheckerTests(unittest.TestCase):
         self.assertEqual(self.run_guard("org", "list").returncode, 0)
         self.assertEqual(self.run_guard("data", "query", "--target-org", "de", "--query", "SELECT Id FROM Account").returncode, 0)
         self.assertEqual(self.run_guard("org", "assign", "permset", "--target-org", "de", "--name", "CloudyBot_User").returncode, 0)
+        self.assertEqual(self.run_guard("org", "assign", "permsetgroup", "--target-org", "de", "--name", "CloudyBot_Operators").returncode, 0)
 
         # Scoped `sf api request rest` discovery, Tooling GET, and prefix-scoped Apex REST calls pass and scrub leaked tokens
         for ok_rest in (
@@ -499,6 +514,8 @@ class CloudyBotGuardAndCheckerTests(unittest.TestCase):
             ("data", "query", "--query", "SELECT Id FROM Account"),
             ("data", "query", "--target-org", "other", "--query", "SELECT Id FROM Account"),
             ("org", "assign", "permset", "--target-org", "de", "--name", "OtherPerm"),
+            ("org", "assign", "permsetgroup", "--target-org", "de", "--name", "OtherGroup"),
+            ("org", "assign", "permsetgroup", "--target-org", "de", "--name", "CloudyBot_Operators", "--on-behalf-of", "user@example.com"),
             ("project", "deploy", "start", "--target-org", "de", "--post-destructive-changes", "d.xml"),
             ("project", "deploy", "start", "--target-org", "de", "--wait", "2"),
             ("api", "request", "rest", "/services/data/"),
@@ -522,25 +539,31 @@ class CloudyBotGuardAndCheckerTests(unittest.TestCase):
 
         self.assertEqual(self.run_guard("org", "list", deny_all=True, name="sfdx").returncode, 2)
 
-        # Prefixed Public Groups, Permission Set Groups, Custom Permissions, and Sharing Rules deploy cleanly
+        # Prefixed Public Groups, Permission Set Groups, Custom Permissions, Sharing Rules, and LWC IDE configs deploy cleanly
         self.write_dx_project({
             "groups/CloudyBot_RevOps.group-meta.xml": "<Group/>",
             "permissionsetgroups/CloudyBot_Operators.permissionsetgroup-meta.xml": "<PermissionSetGroup/>",
             "customPermissions/CloudyBot_Admin.customPermission-meta.xml": "<CustomPermission/>",
             "sharingRules/CloudyBot_Bot__c.sharingRules-meta.xml": "<SharingRules/>",
+            "lwc/jsconfig.json": "{}",
+            "lwc/tsconfig.json": "{}",
         })
         self.assertEqual(self.run_guard("project", "deploy", "start", "--target-org", "de", "--wait", "10").returncode, 0)
+        self.assertEqual(self.run_checker("project", "--org", "de", "--prefix", "CloudyBot").returncode, 0)
 
-        # Unprefixed files in force-app (including groups / permissionsetgroups) are refused by deploy scope
+        # Unprefixed files in force-app (including groups, permsetgroups, unprefixed LWC, or nested jsconfig.json/) are refused
         for extra in (
             {"classes/RogueHelper.cls": "public class RogueHelper {}"},
             {"groups/RogueGroup.group-meta.xml": "<Group/>"},
             {"permissionsetgroups/RogueGroup.permissionsetgroup-meta.xml": "<PermissionSetGroup/>"},
+            {"lwc/rogueComp/rogueComp.js": "export default class RogueComp {}"},
+            {"lwc/jsconfig.json/evil.js": "export default class Evil {}"},
         ):
             self.write_dx_project(extra)
             bad_dep = self.run_guard("project", "deploy", "start", "--target-org", "de", "--wait", "10")
             self.assertEqual(bad_dep.returncode, 2, extra)
-            self.assertIn("Rogue", bad_dep.stderr)
+            self.assertTrue("Rogue" in bad_dep.stderr or "rogue" in bad_dep.stderr or "jsconfig.json" in bad_dep.stderr)
+            self.assertEqual(self.run_checker("project", "--org", "de", "--prefix", "CloudyBot").returncode, 1, extra)
 
         # Guard log matches run.guard_coverage expectations
         events = self.root / "events.jsonl"
@@ -584,6 +607,9 @@ class CloudyBotGuardAndCheckerTests(unittest.TestCase):
         state["metadata"]["Group"].extend(["CloudyBot_RevOps", "ForeignPublicGroup"])
         state["metadata"]["RemoteSiteSetting"].append("CloudyBot_GitHub")
         state["metadata"]["CspTrustedSite"].append("CloudyBot_Api")
+        state["metadata"]["CorsWhitelistOrigin"].extend(["CloudyBot_LocalCors", "ForeignCors"])
+        state["metadata"]["QuickAction"].extend(["CloudyBot_SendBriefing", "ForeignQuickAction"])
+        state["metadata"]["CustomLabel"].extend(["CloudyBot_Welcome", "ForeignLabel"])
         state["metadata"]["StaticResource"].append("CloudyBot_Assets")
         state["dates"]["ApexClass"]["CloudyBotDriver"] = "2026-11-25T00:00:00Z"
         state["assignments"].append({"Id": "0Pa000000000001AAA", "PermissionSetName": "CloudyBot_User"})
@@ -647,6 +673,9 @@ class CloudyBotGuardAndCheckerTests(unittest.TestCase):
         self.assertIn("ExistingOtherClass", after["metadata"]["ApexClass"])
         self.assertIn("ForeignAppHelper", after["metadata"]["ApexClass"])
         self.assertIn("ForeignPublicGroup", after["metadata"]["Group"])
+        self.assertIn("ForeignCors", after["metadata"]["CorsWhitelistOrigin"])
+        self.assertIn("ForeignQuickAction", after["metadata"]["QuickAction"])
+        self.assertIn("ForeignLabel", after["metadata"]["CustomLabel"])
         self.assertNotIn("CloudyBotDriver", after["metadata"]["ApexClass"])
         self.assertNotIn("CloudyBot_Task__c", after["metadata"]["CustomObject"])
         self.assertNotIn("CloudyBot_RevOps", after["metadata"]["Group"])
@@ -654,6 +683,9 @@ class CloudyBotGuardAndCheckerTests(unittest.TestCase):
         self.assertNotIn("CloudyBot_Admin", after["metadata"]["CustomPermission"])
         self.assertNotIn("CloudyBot_GitHub", after["metadata"]["RemoteSiteSetting"])
         self.assertNotIn("CloudyBot_Api", after["metadata"]["CspTrustedSite"])
+        self.assertNotIn("CloudyBot_LocalCors", after["metadata"]["CorsWhitelistOrigin"])
+        self.assertNotIn("CloudyBot_SendBriefing", after["metadata"]["QuickAction"])
+        self.assertNotIn("CloudyBot_Welcome", after["metadata"]["CustomLabel"])
         self.assertNotIn("CloudyBot_Assets", after["metadata"]["StaticResource"])
         receipt = json.loads((self.pdir / "cleanup-receipt.json").read_text(encoding="utf-8"))
         self.assertEqual(receipt["schema"], "shiploop-e2e-cleanup-receipt/1")

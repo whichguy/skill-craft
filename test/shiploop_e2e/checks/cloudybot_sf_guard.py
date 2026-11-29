@@ -80,6 +80,7 @@ PINNED_COMMANDS = {
     ("apex", "get", "log"),
     ("apex", "list", "log"),
     ("org", "assign", "permset"),
+    ("org", "assign", "permsetgroup"),
 }
 SECRET_REST_OBJECTS = (
     "NamedCredential",
@@ -241,6 +242,8 @@ def component_allowed(rel: Path, prefix: str, lwc_prefix: str) -> bool:
         return True
     if kind in ("lwc", "aura"):
         bundle = rest[0]
+        if kind == "lwc" and len(rest) == 1 and bundle in ("jsconfig.json", "tsconfig.json"):
+            return True
         if bundle.startswith("."):
             return True
         return bundle.startswith(lwc_prefix)
@@ -576,15 +579,17 @@ def decide(argv: list[str], org: str, prefix: str, deny_all: bool, cmd_name: str
         if err:
             return False, err
 
-    if cmd == ("org", "assign", "permset"):
+    if cmd in (("org", "assign", "permset"), ("org", "assign", "permsetgroup")):
+        cmd_label = " ".join(cmd)
         if has_any_flag(argv, ("--on-behalf-of", "-b")):
-            return False, "`org assign permset` forbids --on-behalf-of"
+            return False, f"`{cmd_label}` forbids --on-behalf-of"
         names = extract_flag_values(argv, ("--name", "-n"))
         if not names:
-            return False, "`org assign permset` requires --name"
+            return False, f"`{cmd_label}` requires --name"
+        noun = "permission set group" if cmd[-1] == "permsetgroup" else "permission set"
         for n in names:
             if not re.fullmatch(re.escape(prefix) + r"[A-Za-z0-9_]*", n):
-                return False, f"permission set {n!r} must start with {prefix!r}"
+                return False, f"{noun} {n!r} must start with {prefix!r}"
 
     return True, "allowed"
 
@@ -671,7 +676,7 @@ def main() -> int:
             sys.stderr.write(
                 f"Allowed: org `{org}`, prefix `{prefix}` (LWC `{camel_prefix(prefix)}`), "
                 "commands: org list/metadata/limits, sobject, data query, api request rest (scoped), "
-                "project deploy start/validate/report, apex run/run test/get test/log, org assign permset.\n"
+                "project deploy start/validate/report, apex run/run test/get test/log, org assign permset/permsetgroup.\n"
             )
         return 2
 
