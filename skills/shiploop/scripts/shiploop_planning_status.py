@@ -46,6 +46,17 @@ def _clean_text(value: Any, limit: int = 200) -> str:
     return privacy.clean_display_text(value, limit)
 
 
+def _normalize_origin(raw: Any, default: str) -> str:
+    """Normalize an explicit experiment origin while preserving ``Plan Improve``."""
+    cleaned = _clean_text(raw, 32)
+    if not cleaned:
+        return default
+    lowered = cleaned.lower()
+    if lowered in ("plan-improve", "plan improve", "plan_improve"):
+        return "Plan Improve"
+    return lowered
+
+
 def _excerpt_decision(text: str, limit: int = 200) -> str:
     cleaned_lines = []
     for raw in text.splitlines():
@@ -168,6 +179,8 @@ def _scan_one_experiment(base: Path, rel_dir: str, name: str, *, origin: str) ->
                 outcome = _clean_text(meta.get("outcome") or meta.get("finding"), 200)
                 explicit_status = _clean_text(meta.get("status"), 32)
                 explicit_origin = _clean_text(meta.get("stage") or meta.get("origin"), 32)
+                if explicit_origin:
+                    explicit_origin = _normalize_origin(explicit_origin, origin)
                 if isinstance(meta.get("plan_changed"), bool):
                     plan_changed = meta["plan_changed"]
                 latest_mtime_ns = max(latest_mtime_ns or 0, mtime_ns)
@@ -184,7 +197,7 @@ def _scan_one_experiment(base: Path, rel_dir: str, name: str, *, origin: str) ->
                     decision_text,
                 )
                 if org_match:
-                    explicit_origin = _clean_text(org_match.group(1), 32)
+                    explicit_origin = _normalize_origin(org_match.group(1), origin)
             if question is None:
                 hdr_match = re.search(
                     r"(?im)^(?:#+\s*|[-*]\s*|\*\*)?(?:question|assumption|settles)(?:\*\*)?\s*:\s*([QA]\d+)\b",

@@ -4260,12 +4260,30 @@ def planning_observability(run_dir: Path | None, state: dict | None = None) -> d
             if entry.is_symlink():
                 continue
             if entry.is_dir() and not entry.name.startswith("."):
-                dec = entry / "decision.md"
-                if dec.is_file() and not dec.is_symlink():
-                    dec_head = dec.read_text(encoding="utf-8", errors="replace")[:4096]
-                    org = re.search(r"(?im)^(?:#+\s*|[-*]\s*|\*\*)?(?:stage|origin)(?:\*\*)?\s*:\s*([a-z][a-z0-9_-]*)\b", dec_head)
-                    if org and org.group(1).lower() not in ("plan",):
-                        continue
+                explicit_origin = ""
+                meta = entry / "meta.json"
+                if meta.is_file() and not meta.is_symlink():
+                    try:
+                        with meta.open("rb") as fh:
+                            meta_obj = json.loads(fh.read(16 * 1024).decode("utf-8"))
+                        if isinstance(meta_obj, dict):
+                            raw_org = meta_obj.get("stage") or meta_obj.get("origin")
+                            if isinstance(raw_org, str):
+                                explicit_origin = raw_org.strip().lower()
+                    except (OSError, UnicodeError, ValueError):
+                        pass
+                if not explicit_origin:
+                    dec = entry / "decision.md"
+                    if dec.is_file() and not dec.is_symlink():
+                        dec_head = dec.read_text(encoding="utf-8", errors="replace")[:4096]
+                        org = re.search(
+                            r"(?im)^(?:#+\s*|[-*]\s*|\*\*)?(?:stage|origin)(?:\*\*)?\s*:\s*([a-z][a-z0-9_-]*)\b",
+                            dec_head,
+                        )
+                        if org:
+                            explicit_origin = org.group(1).lower()
+                if explicit_origin and explicit_origin != "plan":
+                    continue
                 experiment_dirs += 1
             elif entry.is_file() and re.fullmatch(r"plan-iter-\d+\.md", entry.name):
                 snapshot_count += 1

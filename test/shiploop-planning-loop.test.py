@@ -1021,6 +1021,44 @@ class PlanningLoopStatusAndObservabilityTests(PlanningLoopCliBase):
         self.assertNotIn("experiments/99-w2-seam/decision.md", w1_rels)
         self.assertIn("experiments/99-w2-seam/decision.md", w2_rels)
 
+    def test_case_insensitive_experiment_origin_and_metrics_meta_parity(self) -> None:
+        """Mixed-case Stage/Origin headers normalize in planning_status, and e2e metrics honors meta.json stage/origin."""
+        import shiploop_planning_status as planning_status
+
+        e2e_dir = str(ROOT / "test" / "shiploop_e2e")
+        added = e2e_dir not in sys.path
+        if added:
+            sys.path.insert(0, e2e_dir)
+        try:
+            import metrics as e2e_metrics
+        finally:
+            if added and e2e_dir in sys.path:
+                sys.path.remove(e2e_dir)
+
+        repo = self.init_repo(name="repo-origin-norm")
+        run_dir = self.init_run(repo, name="run-origin-norm", planning_review="none")
+
+        d_sp_dec = run_dir / "experiments" / "01-sp-dec"
+        d_sp_dec.mkdir(parents=True, exist_ok=True)
+        (d_sp_dec / "decision.md").write_text("Stage: Step-Plan\nProbed seam.\n", encoding="utf-8")
+
+        d_sp_meta = run_dir / "experiments" / "02-sp-meta"
+        d_sp_meta.mkdir(parents=True, exist_ok=True)
+        (d_sp_meta / "meta.json").write_text(json.dumps({"stage": "Step-Plan", "finding": "ok"}), encoding="utf-8")
+
+        d_plan = run_dir / "experiments" / "03-plan-meta"
+        d_plan.mkdir(parents=True, exist_ok=True)
+        (d_plan / "meta.json").write_text(json.dumps({"origin": "PLAN", "hypothesis": "check"}), encoding="utf-8")
+
+        exps, _ = planning_status.scan_experiments(run_dir, dict(self.saved(run_dir)))
+        origins = {row["id"]: row["origin"] for row in exps}
+        self.assertEqual(origins["01-sp-dec"], "step-plan")
+        self.assertEqual(origins["02-sp-meta"], "step-plan")
+        self.assertEqual(origins["03-plan-meta"], "plan")
+
+        obs = e2e_metrics.planning_observability(run_dir, dict(self.saved(run_dir)))
+        self.assertEqual(obs["plan_experiment_dirs"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

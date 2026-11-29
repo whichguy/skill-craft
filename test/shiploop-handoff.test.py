@@ -3824,6 +3824,51 @@ class StepScopeTests(RepoCase):
         reviewed = navigator._reviewed_input_lines(self.root, state, "implement", "W1")
         self.assertIn("- Platform guides: GUIDES/platforms/vercel.md, GUIDES/platforms/llm-and-agents.md.", reviewed)
 
+    def test_reviewed_input_lines_surface_isolated_experiments_and_deferred_concerns(self) -> None:
+        state = self.step_state(TWO_STEPS)
+        state["work_items"] = [{"id": "W1", "title": "one"}, {"id": "W2", "title": "two"}]
+        state["history"] = [
+            {"action": "plan-1", "stage": "plan", "workitem": None, "outcome": "done"},
+            {"action": "w1-sp", "stage": "step-plan", "workitem": "W1", "outcome": "done"},
+        ]
+        state["accepted"] = {
+            "plan-1": {"outcome": "done", "concerns": {"W1": "deferred", "W2": "deferred"}},
+            "w1-sp": {"outcome": "done", "evidence_refs": ["experiments/01-w1-seam/decision.md"],
+                      "concerns": [{"id": "security", "steps": ["S1"], "note": "check auth"}]},
+        }
+        (self.root / "experiments" / "00-plan-q1").mkdir(parents=True, exist_ok=True)
+        (self.root / "experiments" / "00-plan-q1" / "decision.md").write_text("Stage: plan\nPlan probe.\n", encoding="utf-8")
+        (self.root / "experiments" / "01-w1-seam").mkdir(parents=True, exist_ok=True)
+        (self.root / "experiments" / "01-w1-seam" / "decision.md").write_text("Stage: step-plan\nW1 probe.\n", encoding="utf-8")
+        (self.root / "experiments" / "02-w2-seam").mkdir(parents=True, exist_ok=True)
+        (self.root / "experiments" / "02-w2-seam" / "decision.md").write_text("Stage: Step-Plan\nW2 probe.\n", encoding="utf-8")
+        imp_dir = Path(state["repo"]) / ".shiploop-improve" / ".experiments" / state["run_id"] / "act-p" / "probe"
+        imp_dir.mkdir(parents=True, exist_ok=True)
+        (imp_dir / "decision.md").write_text("Improve probe.\n", encoding="utf-8")
+
+        state["active_improve"] = {"stage": "plan", "action_id": "plan-1", "improve_action": "rev", "skill": "improve"}
+        plan_lines = navigator._reviewed_input_lines(self.root, state, "plan", None)
+        self.assertIn("- Isolated experiment findings: RUN/experiments/00-plan-q1/decision.md.", plan_lines)
+
+        state["active_improve"] = {
+            "stage": "step-plan",
+            "action_id": "w2-sp",
+            "improve_action": "rev",
+            "skill": "improve",
+            "seed_result": {"outcome": "done", "evidence_refs": ["experiments/02-w2-seam/decision.md"]},
+        }
+        sp_lines = navigator._reviewed_input_lines(self.root, state, "step-plan", "W2")
+        sp_text = "\n".join(sp_lines)
+        self.assertIn("RUN/experiments/02-w2-seam/decision.md", sp_text)
+        self.assertNotIn("00-plan-q1", sp_text)
+        self.assertNotIn("01-w1-seam", sp_text)
+        self.assertNotIn(".shiploop-improve", sp_text)
+
+        state["stage"] = "implement"
+        state["active_improve"] = {"stage": "implement", "action_id": "w1-imp", "improve_action": "rev", "skill": "improve"}
+        imp_lines = navigator._reviewed_input_lines(self.root, state, "implement", "W1")
+        self.assertIn("- The reviewed packet also carries the applicable plan concern decisions.", imp_lines)
+
 
 class ItemRecordsTests(RepoCase):
     """system-test-author lists each completed item's test-decision records (row VR-4); its duty points at that block."""

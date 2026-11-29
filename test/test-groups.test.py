@@ -1016,6 +1016,7 @@ class PacketSourceSelectionTest(unittest.TestCase):
         "skills/shiploop/scripts/shiploop_status_view.py",
         "skills/shiploop/scripts/shiploop_results.py",
         "skills/shiploop/scripts/shiploop_improve_flow.py",
+        "skills/shiploop/scripts/shiploop_handoff_gates.py",
         "skills/shiploop/scripts/shiploop_stage_spec.py",
         "skills/shiploop/scripts/shiploop_loops.py",
         "skills/shiploop/scripts/shiploop_narrative.py",

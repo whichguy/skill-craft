@@ -4067,6 +4067,14 @@ class ProgressiveStateArrivalElaborationTests(unittest.TestCase):
             with self.subTest(focus=focus_name):
                 self.assertNotIn("setup-interception", focus_text)
 
+    def test_nfr_follows_and_step_annotation_prompt_parity(self) -> None:
+        self.assertIn("`follows` (the R-<n>/NFR-<n>/AD-<n> it serves)", normalized(prompts.DUTIES["plan"]))
+        step_plan = normalized(prompts.DUTIES["step-plan"])
+        self.assertIn("naming the R-<n>/NFR-<n> served.", step_plan)
+        self.assertIn("each R-<n>, NFR-<n> and AD-<n> followed; each must exist in KNOWLEDGE/spec.md or KNOWLEDGE/architecture.md.", step_plan)
+        self.assertIn("in its R-<n>/NFR-<n> entry of KNOWLEDGE/spec.md ending (<item>/<step>).", normalized(prompts.DUTIES["implement"]))
+        self.assertIn("KNOWLEDGE/spec.md: a line inside the R-<n>/NFR-<n> entry it concerns, ending with this step's mark (<item>/<step>):", normalized(prompts.DUTIES["document"]))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
