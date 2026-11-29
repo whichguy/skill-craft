@@ -32,26 +32,17 @@ def _load_store(package: Path) -> Any:
     return module
 
 
+def _is_shiploop_module(name: str) -> bool:
+    return name == "shiploop_navigator" or name == "backchain_graph" or name.startswith("shiploop_")
+
+
 def _load_navigator(package: Path) -> Any:
     """Load navigator and its sibling modules from exactly the selected package."""
     scripts = package / "scripts"
     source = scripts / "shiploop_navigator.py"
     if not source.is_file():
         raise ValueError(f"selected package has no shiploop_navigator.py: {source}")
-    names = (
-        "shiploop_navigator",
-        "shiploop_results",
-        "shiploop_handoff_gates",
-        "shiploop_status_view",
-        "shiploop_improve_flow",
-        "shiploop_report_render",
-        "shiploop_prompts",
-        "shiploop_consumer_delivery",
-        "shiploop_planning_revision",
-        "shiploop_privacy",
-        "shiploop_store",
-    )
-    prior = {name: sys.modules.pop(name, None) for name in names}
+    prior = {name: sys.modules.pop(name) for name in list(sys.modules) if _is_shiploop_module(name)}
     sys.path.insert(0, str(scripts))
     try:
         module = importlib.import_module("shiploop_navigator")
@@ -60,9 +51,10 @@ def _load_navigator(package: Path) -> Any:
         return module
     finally:
         sys.path.pop(0)
-        for name in names:
-            sys.modules.pop(name, None)
-        sys.modules.update({name: module for name, module in prior.items() if module is not None})
+        for name in list(sys.modules):
+            if _is_shiploop_module(name):
+                del sys.modules[name]
+        sys.modules.update(prior)
 
 
 def _digest(path: Path) -> str:

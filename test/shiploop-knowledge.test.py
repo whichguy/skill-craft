@@ -2563,6 +2563,43 @@ class CaseSpecAndRetentionTests(HomeFixture):
             handoff_gates.handoff_sources(self.repo, state, "implement")
             self.assertGreaterEqual(patched_scope.call_count, 1)
 
+        # Isolated package loaders restore sys.modules and remove scripts/ from sys.path
+        # after importing shiploop_navigator; every extracted submodule's _nav() must
+        # stay bound to that isolated navigator instance.
+        import importlib
+        scripts_dir = str(ROOT / "skills/shiploop/scripts")
+        saved_modules = {
+            name: sys.modules.pop(name)
+            for name in list(sys.modules)
+            if name == "shiploop_navigator" or name == "backchain_graph" or name.startswith("shiploop_")
+        }
+        saved_path = list(sys.path)
+        try:
+            sys.path.insert(0, scripts_dir)
+            isolated_nav = importlib.import_module("shiploop_navigator")
+            for name in list(sys.modules):
+                if name == "shiploop_navigator" or name == "backchain_graph" or name.startswith("shiploop_"):
+                    del sys.modules[name]
+            sys.path[:] = [p for p in saved_path if p != scripts_dir]
+            for fn in (
+                isolated_nav._canonical_result,
+                isolated_nav.handoff_sources,
+                isolated_nav.status_block,
+                isolated_nav._improve_pass,
+                isolated_nav._render_report,
+            ):
+                self.assertIs(fn.__globals__["_nav"](), isolated_nav)
+            self.assertIn(
+                "=== ShipLoop status ===",
+                isolated_nav.status_block(isolated_nav.new_state(str(self.repo), "Isolated"), str(self.repo)),
+            )
+        finally:
+            for name in list(sys.modules):
+                if name == "shiploop_navigator" or name == "backchain_graph" or name.startswith("shiploop_"):
+                    del sys.modules[name]
+            sys.modules.update(saved_modules)
+            sys.path[:] = saved_path
+
     def test_document_step_reflection_marks_do_not_promote_unchanged_master_requirements(self) -> None:
         home = self.repo / "docs/shiploop"
         home.mkdir(parents=True, exist_ok=True)

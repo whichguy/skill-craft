@@ -21,11 +21,19 @@ SPEC.loader.exec_module(evidence)
 
 class EvidenceTests(unittest.TestCase):
     def test_selected_navigator_import_restores_module_cache(self) -> None:
-        names = ("shiploop_navigator", "shiploop_prompts", "shiploop_consumer_delivery", "shiploop_planning_revision", "shiploop_privacy", "shiploop_store")
-        before = {name: sys.modules.get(name) for name in names}
+        before = {name: mod for name, mod in sys.modules.items() if evidence._is_shiploop_module(name)}
         navigator = evidence._load_navigator(PACKAGE)
         self.assertEqual(Path(navigator.__file__).resolve(), PACKAGE / "scripts" / "shiploop_navigator.py")
-        self.assertEqual({name: sys.modules.get(name) for name in names}, before)
+        after = {name: mod for name, mod in sys.modules.items() if evidence._is_shiploop_module(name)}
+        self.assertEqual(after, before)
+        for fn in (
+            navigator._canonical_result,
+            navigator.handoff_sources,
+            navigator.status_block,
+            navigator._improve_pass,
+            navigator._render_report,
+        ):
+            self.assertIs(fn.__globals__["_nav"](), navigator)
 
     def write_state(self, root: Path, imports: dict | None = None) -> Path:
         store = evidence._load_store(PACKAGE)
