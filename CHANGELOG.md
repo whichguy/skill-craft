@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-11-28
 
+### shiploop 1.1.1
+
+- Skills: shiploop 2.26.1
+
+### shiploop 2.26.1
+
+- Fix case-insensitive experiment origin normalization across planning status and metrics, surface isolated experiment findings and step-plan deferred concerns in Improve review inputs, align `NFR-<n>` prompt guidance across `plan`, `step-plan`, `implement`, and `document`, and harden `_SHIPLOOP_PACKET_SOURCES` and navigator `_NAV` binding.
+
 ### shiploop 1.1.0
 
 - Skills: ci-strategy 0.1.1, shiploop 2.26.0

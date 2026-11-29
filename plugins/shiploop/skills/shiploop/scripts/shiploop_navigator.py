@@ -7749,8 +7749,10 @@ for _submod_name in (
     "shiploop_improve_flow",
     "shiploop_report_render",
 ):
-    sys.modules[_submod_name]._NAV = sys.modules[__name__]
-del _submod_name
+    _submod = sys.modules.get(_submod_name)
+    if _submod is not None:
+        _submod._NAV = sys.modules[__name__]
+del _submod_name, _submod
 
 
 def dispatch(core: Any, root: Path, state: Mapping[str, Any], args: Any,

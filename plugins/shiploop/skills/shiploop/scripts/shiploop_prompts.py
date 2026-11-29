@@ -1560,7 +1560,7 @@ DUTIES = {
     citing saved output under `RUN/experiments/`, and optional `effect` stating how the observation changed or
     confirmed the plan; open: `due_item`, `reason`, `settle`), plus optional `question` (`"Q<n>"`) accounting for
     every intake `route: "experiment"` question. An open assumption's `due_item` is the `work_items` ID that settles it.
-17. Return the complete ordered `work_items`, each with `id`, `title`, `follows` (the R-<n>/AD-<n> it serves),
+17. Return the complete ordered `work_items`, each with `id`, `title`, `follows` (the R-<n>/NFR-<n>/AD-<n> it serves),
     optional `slice` (`spine`, `enrich`, `prerequisite`, `corrective`) and optional `context`, covering every approved
     outcome, including required independent work with no downstream consumer.
 18. `summary` is supporting reference; each item's ready and done conditions stay its only execution directive.
@@ -1633,7 +1633,7 @@ Change no product file in this stage.
    authorized setup, invocation, result retrieval and teardown route. Reuse an existing facility before the smallest
    missing one (Reusable test facilities); record its locator and readiness gap in the summary.
 3. **`criteria`** (`[{"id": "C1", "text": "...", "confirm": "executed"}]`). Each text: `<condition>. Confirm by: <what
-   a command observes>; pass when <expected result>`, naming the R-<n> served.
+   a command observes>; pass when <expected result>`, naming the R-<n>/NFR-<n> served.
    - `confirm`: `executed` when a recorded command runs the behaviour (a text search runs nothing); `searched` for
      text the item writes (documentation, a docstring, a listed term), named by a search command; `inspected` only
      with `code` and `layer` naming a Test layers row that is `unverified`.
@@ -1695,7 +1695,7 @@ Change no product file in this stage.
    stage writes. The item commit takes these, the changed documentation and KNOWLEDGE/. No test command and only non-code
    paths skips the test stage; a diff touching no code or test path skips document. A new check script is a durable
    artifact: list it here with its consumer, or keep it in RUN/scratch.
-8. **`follows`**: each R-<n> and AD-<n> followed; each must exist in KNOWLEDGE/spec.md or KNOWLEDGE/architecture.md.
+8. **`follows`**: each R-<n>, NFR-<n> and AD-<n> followed; each must exist in KNOWLEDGE/spec.md or KNOWLEDGE/architecture.md.
    For any `modified` master R-<n>, scope step tasks and criteria strictly to Case `C-<n>`'s delta lines (the full
    master entry stays context) and keep untouched existing behavior as `works` preservation expectations rather than
    reimplementing it.
@@ -1830,7 +1830,7 @@ preparatory commit); a mismatch there is a send-back.
 4. **Hand off.** `not_covered`: each behaviour the change added that no test-spec case covers, else empty. `learned`,
    `decisions`: lessons for later steps and choices made, with why; the step commit carries them. Write back a
    departure from KNOWLEDGE/architecture.md as a new AD-<n> under ## Decisions, a newly working command under
-   KNOWLEDGE/environment.md ## Commands, and an acceptance detail as a line in its R-<n> entry of KNOWLEDGE/spec.md
+   KNOWLEDGE/environment.md ## Commands, and an acceptance detail as a line in its R-<n>/NFR-<n> entry of KNOWLEDGE/spec.md
    ending (<item>/<step>).
 5. **Services.** Apply the accepted contract and Service discovery guidance; revalidate target state and authority
    before any effect; keep unrelated remote fields and existing operational owners. Unresolved cache access or async
@@ -1933,7 +1933,7 @@ preparatory commit); a mismatch there is a send-back.
    working. Durable facts go in the repository's docs, never only in run notes.
 3. **Reflect.** With the step built, tested and documented, record what it showed in the knowledge home, where the
    next steps' packets read it:
-   - KNOWLEDGE/spec.md: a line inside the R-<n> entry it concerns, ending with this step's mark (<item>/<step>): a
+   - KNOWLEDGE/spec.md: a line inside the R-<n>/NFR-<n> entry it concerns, ending with this step's mark (<item>/<step>): a
      vague clause this step made precise, stated as observable behaviour, or the files and test file that now meet it.
      Leave every existing line verbatim (never edit or remove a pending-verification line). Add lines only; a requirement
      whose intent moved is no edit: report send-back naming the R-<n> and what it must say.

@@ -94,6 +94,64 @@ def improve_handoff_text(core: Any, root: Path, state: Mapping[str, Any]) -> str
     return _nav().prose_symbols(_nav()._render_improve(core, root, state, head), core, Path(root), state, child=child_dir)
 
 
+def _reviewed_experiment_rels(root: Path, state: Mapping[str, Any], stage: str, workitem: str | None) -> list[str]:
+    """Return isolated ``RUN/experiments/...`` findings relevant to ``stage`` (and ``workitem`` at ``step-plan``)."""
+    import re
+    import shiploop_planning_status as planning_status
+
+    if stage not in ("plan", "step-plan"):
+        return []
+    experiments, _ = planning_status.scan_experiments(root, state)
+    exps = [row for row in experiments if row.get("origin") != "Plan Improve" and str(row.get("relative", "")).startswith("experiments/")]
+    if not exps:
+        return []
+    if stage == "plan":
+        return ["RUN/" + str(row["relative"]) for row in exps if row.get("origin") == "plan"][:4]
+
+    seed_refs: set[str] = set()
+    seed = (state.get("active_improve") or {}).get("seed_result")
+    if isinstance(seed, Mapping):
+        for ref in seed.get("evidence_refs") or ():
+            if isinstance(ref, str) and ref.strip():
+                seed_refs.add(ref.replace("\\", "/").strip().rstrip("/"))
+
+    other_refs: set[str] = set()
+    accepted = state.get("accepted") or {}
+    for hist in state.get("history") or ():
+        if not isinstance(hist, Mapping) or hist.get("stage") != "step-plan" or hist.get("workitem") == workitem:
+            continue
+        res = accepted.get(hist.get("action")) if isinstance(accepted, Mapping) else None
+        if isinstance(res, Mapping):
+            for ref in res.get("evidence_refs") or ():
+                if isinstance(ref, str) and ref.strip():
+                    other_refs.add(ref.replace("\\", "/").strip().rstrip("/"))
+
+    other_items = [
+        str(row["id"]).lower()
+        for row in (state.get("work_items") or ())
+        if isinstance(row, Mapping) and isinstance(row.get("id"), str) and row.get("id") and row["id"] != workitem
+    ]
+    item_pat = re.compile(rf"(?<![a-z0-9]){re.escape(str(workitem).lower())}(?![a-z0-9])") if workitem else None
+    other_pats = [re.compile(rf"(?<![a-z0-9]){re.escape(other)}(?![a-z0-9])") for other in other_items]
+
+    out: list[str] = []
+    for row in exps:
+        rel = str(row["relative"]).replace("\\", "/")
+        rel_dir = rel.rsplit("/decision.md", 1)[0]
+        cited_here = any(ref == rel or ref.endswith("/" + rel) or ref == rel_dir or ref.endswith("/" + rel_dir) for ref in seed_refs)
+        cited_other = any(ref == rel or ref.endswith("/" + rel) or ref == rel_dir or ref.endswith("/" + rel_dir) for ref in other_refs)
+        if not cited_here and row.get("origin") != "step-plan":
+            continue
+        if cited_other and not cited_here:
+            continue
+        ident = str(row.get("id", "")).lower()
+        if not cited_here and other_pats and (not item_pat or not item_pat.search(ident)):
+            if any(pat.search(ident) for pat in other_pats):
+                continue
+        out.append("RUN/" + rel)
+    return out[:4]
+
+
 def _reviewed_input_lines(root: Path, state: Mapping[str, Any], stage: str, workitem: str | None) -> list[str]:
     """What the reviewed stage read and was handed, named by file (U2 of the 2026-10-17 packet review: 60-65 KB of each
     68-98 KB handoff re-quoted what the producer packet holds).  Its packet lists the knowledge files by contents and quotes
@@ -110,10 +168,13 @@ def _reviewed_input_lines(root: Path, state: Mapping[str, Any], stage: str, work
     cards = _nav().knowledge.platform_cards(state["repo"], Path(__file__).resolve().parent.parent / "references" / "platforms")
     if cards:
         lines.append("- Platform guides: " + ", ".join("GUIDES/platforms/" + name + ".md" for name in cards) + ".")
+    exp_rels = _reviewed_experiment_rels(root, state, stage, workitem)
+    if exp_rels:
+        lines.append("- Isolated experiment findings: " + ", ".join(exp_rels) + ".")
     keys = [key for key in _nav().CONSUMES.get(stage, ()) if key != "criteria"]
     if keys:
         lines.append("- Hand-offs, quoted there by value: " + ", ".join(keys) + ".")
-    if _nav()._concern_handoff_sources(state, stage):
+    if _nav()._concern_handoff_sources(state, stage) or _nav()._step_concerns_lines(state, stage):
         lines.append("- The reviewed packet also carries the applicable plan concern decisions.")
     if "criteria" in _nav().CONSUMES.get(stage, ()):
         for source in _nav().handoff_sources(root, state, stage):
