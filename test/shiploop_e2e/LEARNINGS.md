@@ -10308,3 +10308,25 @@ Executed full checkout-source Checkers qualification run `checkers-design-01` on
 
 Limits: `checkers-design-01` qualifies `269fea624` end-to-end on local zero-dependency Node.js web+API delivery; multi-surface remote platforms (`Salesforce`, `Apps Script`, high-volume scaleout, and brownfield consolidation/splitting) remain covered by the `124`-plan cross-host offline suite (`docs/shiploop-design-principles-cross-host-2026-11-29.md`) rather than separate live E2E runs.
 
+
+## 2026-11-29 — Three-Pillar Auto-Hub, Pipe/TTY Deadlock Prevention & Declarative E2E Ladder (`hello-auto-viewer` + `ladder-checkout`: `PASS`)
+
+Executed end-to-end verification of commit `19c718213c17c388d7297b76f4a58b298cc3681a` (`--source checkout`, `antigravity` / `gemini-pro-orchestrator-neon`, `shiploop 1.1.2 / ShipLoop 2.26.2`, followed by cherry-pick `091df50ae` for short-hostname URLs + `/24` & Tailscale client filtering + macOS `allow_reuse_address = False`):
+
+- **Stage A — Standalone Auto-Hub Smoke (`hello-auto-viewer`, `/Users/dadleet/e2e-runs/verify-20261129/live/hello-auto-viewer`):**
+  - `PASS` (`exited rc=0`, `1392.6s`, `176` turns, `1` session, `0` compactions, `8` Improve children / `8` passes, `2/2` checks PASS, `HEAD 908a1b34e419cb2386efb7ad3d9ff77c3cde957b`).
+  - **Managed Auto-Hub lifecycle verified:** `shiploop init` automatically started a detached Hub (`PID 17756`, `managed_by: "auto"`, `mode: "hub"`) at `:41730` inside isolated `SHIPLOOP_STATE_HOME`; Packet 1 startup output shared both `/runs/nav-a356b1847833458589b86f49adda79ee/` and `/`; upon reaching `done` (`rev 30`), `viewer.json` was automatically removed, `PID 17756` exited (`ps` rc=1), `:41730` closed (`lsof` rc=1), and `left_behind` recorded `reaped: []`, `survived: []`.
+  - **Nomenclature:** `31` scanned texts, `retired: {}` (`0` occurrences of retired `"terminal packet"`).
+- **Stage B — Declarative E2E Ladder (`ladder.py --cases battleship,checkers`, `/Users/dadleet/e2e-runs/verify-20261129/ladder-checkout`):**
+  - `ladder-result.json`: `pass: true` (`2026-11-29T21:15:52Z` to `2026-11-29T22:29:27Z`); shared Campaign Hub (`http://127.0.0.1:51035/`, `PID 22548`) cleanly exited on ladder completion (`.viewer-state/viewer.json` removed, `:51035` closed, `lifecycle.holder("port-3000") == None`); `ladder-summary.html` generated.
+  - **Rung 1 (`battleship`):** `PASS` (`1789s`, `186` turns, `1` session, `rev 30`, `8` Improve children, `4/4` checks PASS, `HEAD c6a3c473ca4d3a170c83c218981a98ec97d958fb`), `js-1` mutation `58/109` (`0.5321`, `132.9s`, `6` timeouts, `0` invalid, `0` unconfirmed; `lib/game.js` `31/40`, `server.js` `27/28`), `left_behind: {reaped: [], survived: []}`, `nomenclature`: `32` texts scanned / `retired: {}`.
+  - **Rung 2 (`checkers`):** `PASS` (`2065s`, `227` turns, `1` session, `rev 34`, `9` Improve children / `9` passes, `4/4` checks PASS, `HEAD e4b879b0cbc57775be8c36d256308a8916e485f7`), **`6/6` held-out acceptance PASS** (`held_out_seen: 0`), **`js-1` mutation `140/160` (`0.875`, `402.8s`, `31` timeouts, `3` port refusals, `0` invalid, `0` unconfirmed)** (improving over `checkers-01` `124/146 = 0.8493`), `left_behind: {reaped: [], survived: []}`, `nomenclature`: `37` texts scanned / `retired: {}`. W1 Playwright/server UI mutation check completed in `31.8s` with `0` active-handle hangs.
+- **MacOS Socket Shadowing & Tailscale/Local Hostname Support (`091df50ae`):**
+  - During concurrent validation when `checkers-design-01` held `127.0.0.1:41730`, live testing revealed that macOS/BSD `SO_REUSEADDR = 1` lets `0.0.0.0:41730` bind without `EADDRINUSE` over `127.0.0.1:41730`. Setting `_ViewerServerBase.allow_reuse_address = False` ensures port probing advances cleanly (`41730 -> 41731`) without shadowing active listeners.
+  - Verified live HTTP access on `BigDog` (port `53257`): advertised `http://bigdog:53257/` (`scope: "local /24 & Tailscale"`), `http://bigdog:53257/` (`200`), Tailscale `http://100.67.242.36:53257/` (`200`), loopback `http://127.0.0.1:53257/` (`200`), rejected `Host: evil.example:53257` (`403`), and cleaned up `viewer.json` cleanly on `--stop-server`.
+  - Hermetic suites on `main` (`091df50ae`): `shiploop-progress.test.py` (`61/61` in `21.701s`), `shiploop-e2e-run-trace.test.py` (`30/30` in `6.280s`), `shiploop-package-integrity.test.py` (`23/23` in `11.908s`), and `check-release-boundary.py --base origin/main` (`OK`).
+- **Evidence locations:** `/Users/dadleet/e2e-runs/verify-20261129/live/hello-auto-viewer/{result,metrics}.json`, `/Users/dadleet/e2e-runs/verify-20261129/ladder-checkout/ladder-summary.html`, `/Users/dadleet/e2e-runs/verify-20261129/ladder-checkout/ladder-result.json`, and `/Users/dadleet/e2e-runs/verify-20261129/ladder-checkout/live/{battleship,checkers}/{result,metrics}.json`.
+
+Limits: Remote host E2E runs (`cloudybot` against Salesforce org `de`) remain separate owner-gated verification (`cloudybot run-07` still lives in org `de`); `hello-auto-viewer` and `ladder-checkout` exercised local checkout runs prior to cherry-picking the read-only viewer bind/hostname change `091df50ae`.
+
+
