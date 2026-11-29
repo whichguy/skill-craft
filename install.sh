@@ -46,8 +46,8 @@ usage() {
   printf 'Status outcomes: absent | symlink-owned | symlink-wrong | copy-owned |\n' >&2
   printf '  copy-owned-stale | foreign | foreign-file\n' >&2
   printf 'When Claude plugin inventory is available, --status also reports plugin-track\n' >&2
-  printf '(the skill-craft plugin carries every skill) and warns on double-install only\n' >&2
-  printf 'when that plugin is confirmed enabled.\n' >&2
+  printf '(the shiploop and skill-craft plugins carry all public skills) and warns on double-install only\n' >&2
+  printf 'when a matching plugin is confirmed enabled.\n' >&2
   printf 'Only the installed_plugins.json version 2 shape {"version": 2, "plugins":\n' >&2
   printf '{id: [records]}} is read; any other shape gets one unsupported-inventory note.\n' >&2
   printf 'Plugin state is confirmed-enabled only for literal JSON enabled:true; otherwise\n' >&2
@@ -279,8 +279,8 @@ if [[ "$action" != "install" && "$install_agents" -eq 1 ]]; then
   exit 64
 fi
 
-# Claude, Grok, Codex and Cursor install every skill through the skill-craft
-# marketplace plugin, so linking them by default would load each skill twice.
+# Claude, Grok, Codex and Cursor install public skills through the shiploop and
+# skill-craft marketplace plugins, so linking them by default would load each skill twice.
 # Hermes copies are written only when selected.
 if [[ "$host_flag_set" -eq 0 ]]; then
   install_opencode=1

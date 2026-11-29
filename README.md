@@ -151,8 +151,8 @@ gemini extensions install https://github.com/whichguy/skill-craft
 
 Two public plugins ship from `catalog/plugins.json`: `shiploop@whichguy` (ShipLoop
 and its 7 companion delivery skills plus hooks: `/shiploop:shiploop` in Claude,
-`$shiploop:shiploop` in Codex) and `skill-craft@whichguy` (11 standalone
-skills for architecture, planning, prompt engineering, and skill authoring:
+`$shiploop:shiploop` in Codex) and `skill-craft@whichguy` (5 standalone
+skills for planning, prompt evaluation, adversarial review, and skill authoring:
 `/skill-craft:skill-interop` in Claude, `$skill-craft:skill-interop` in Codex).
 Two repo-internal maintainer skills (`shiploop-e2e-audit`,
 `shiploop-run-review`) stay outside `plugins/` and are

@@ -120,7 +120,7 @@ host checkout into a tree that is bind-mounted into the container as `/opt/data`
 |-------|--------|
 | Skill-dir symlink (Claude, Grok, Codex, Cursor) | **implemented** |
 | Skill-dir materialized copy (Hermes default) | **implemented** |
-| Two public plugin views `plugins/shiploop/` (`shiploop:<leaf>`, ShipLoop + 7 companion delivery skills + hooks) and `plugins/skill-craft/` (`skill-craft:<leaf>`, 11 standalone skills) via `sync-plugin-views.sh` + `catalog/plugins.json`; 2 repo-internal `internalSkills` excluded from `plugins/` and symlinked under `.agents/skills/` and `.claude/skills/` | **implemented** |
+| Two public plugin views `plugins/shiploop/` (`shiploop:<leaf>`, ShipLoop + 7 companion delivery skills + hooks) and `plugins/skill-craft/` (`skill-craft:<leaf>`, 5 standalone skills) via `sync-plugin-views.sh` + `catalog/plugins.json`; 2 repo-internal `internalSkills` excluded from `plugins/` and symlinked under `.agents/skills/` and `.claude/skills/` | **implemented** |
 | Grok/Cursor same-repository catalogs + Gemini CLI `gemini-extension.json` / `scripts/gemini-archive.py` | **implemented** — generated from skill frontmatter and `catalog/plugins.json`; distribution and publication steps in [distribution.md](distribution.md) |
 | `plugin.json` metadata/icon/hooks/prompts derived from `SKILL.md` + `catalog/plugins.json` | **implemented** (`scripts/skill-frontmatter-to-plugin-json.js`; sync exhaustively partitions `skills/`) |
 | Root catalogs in this repository, all named `whichguy` (install `shiploop@whichguy`, `skill-craft@whichguy`); external plugins pinned in `catalog/external-plugins.json` | **implemented** |

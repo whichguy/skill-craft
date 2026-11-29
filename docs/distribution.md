@@ -4,8 +4,9 @@
 flowchart TD
   S[Authoritative skills] --> I[Local installer]
   I --> H[Grok Claude Cursor Codex OpenCode]
-  S --> P[One generated skill-craft plugin]
-  P --> A[Antigravity GitHub subfolder]
+  S --> P[Generated shiploop and skill-craft plugins]
+  S --> G[Gemini CLI extension]
+  P --> A[Antigravity marketplace and GitHub Releases]
   P --> N[Grok and Cursor catalogs]
   P --> M[Claude and Codex catalogs]
 ```
@@ -38,7 +39,7 @@ host flags the installer targets only OpenCode (Hermes needs `--hermes-only`):
 
 To develop against the checkout on a plugin host, link it explicitly (for example
 `./install.sh --claude-only --skill shiploop`) and disable the plugin meanwhile;
-`--status` warns when an enabled `skill-craft` plugin would load the same skill
+`--status` warns when an enabled `shiploop` or `skill-craft` plugin would load the same skill
 twice. Add `--skill shiploop` to select one skill. Links use `~/.grok/skills`, `~/.claude/skills`, `~/.cursor/skills`, `~/.codex/skills`, and
 `${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills`. Keep the checkout in place. Update with `git pull` and rerun
 the installer when new skills are added. Restart the host session to refresh discovery.
@@ -209,7 +210,7 @@ put `<plugin>:` into the source card's name.
 | Skill-dir skill in Codex | `$shiploop` | `$skill-interop` | Select the separately side-loaded skill |
 
 In a fresh task, the host exposes the packaged `skills/shiploop/SKILL.md` as
-`skill-craft:shiploop`. If a side-loaded `shiploop` also exists, a bare
+`shiploop:shiploop`. If a side-loaded `shiploop` also exists, a bare
 `$shiploop` does not establish that the marketplace copy was selected. Inspect
 the loaded card's path and plugin identity when verifying an installation. A
 bare `/shiploop` is not a registered command in headless Claude; use the
@@ -305,8 +306,8 @@ plan (one team marketplace) or Enterprise, and it was not tried here (Round 12, 
 
 Run the guarded multi-host refresh helper from the clean, fast-forwarded canonical
 checkout so Claude Code, Codex, Antigravity, Grok, and Cursor update together and
-verify both the outer `skill-craft` bundle version and every bundled skill's
-version (including `shiploop` and newly added skills):
+verify both public plugin versions (`shiploop` and `skill-craft`) and every bundled
+skill's version (including `shiploop` and newly added skills):
 
 ```sh
 python3 scripts/release-refresh.py --repo /Users/dadleet/src/skill-craft
@@ -316,8 +317,8 @@ python3 scripts/release-refresh.py --repo /Users/dadleet/src/skill-craft --check
 `release-refresh.py` refuses when the checkout carries unreleased `changes/` notes
 or unsynced plugin views, checks for live runs executing from the real host plugin
 paths before touching Codex, Antigravity, or Grok, runs each host's refresh sequence,
-and fails closed if any host's installed `skill-craft` version, `shiploop` version,
-or bundled skill inventory disagrees with the release.
+and fails closed if any host's installed `shiploop` or `skill-craft` plugin version,
+inner skill versions, or bundled skill inventory disagrees with the release.
 
 Under the hood, each host refreshes and reads back differently:
 
@@ -348,14 +349,15 @@ Grok 1.0.77, Cursor Agent 2026.09.23):
 
 After a release that adds or changes a skill, also compare one installed skill
 directory with the published one: extract `git archive origin/main
-plugins/skill-craft/skills/<leaf>` into an empty directory and run `diff -rq`
+plugins/<plugin>/skills/<leaf>` into an empty directory and run `diff -rq`
 against each host's copy.
 
 #### Check for live runs before refreshing Codex, Antigravity or Grok
 
 A ShipLoop run calls its CLI by the installed plugin's path, and every packet
-repeats that path. On Codex the path names the version
-(`~/.codex/plugins/cache/whichguy/skill-craft/<version>/skills/shiploop/scripts/shiploop`),
+repeats that path. On Codex the path names the plugin and version
+(`~/.codex/plugins/cache/whichguy/<plugin>/<version>/skills/shiploop/scripts/shiploop`,
+using `shiploop` since the plugin split and `skill-craft` in earlier `<= 4.x` releases),
 and `codex plugin marketplace upgrade whichguy` deletes every other version
 folder. Seen twice while processes of a run started on 3.3.0 (its viewers, and
 on the first day its observer) were live from that folder (Codex CLI 0.171.0
@@ -373,10 +375,10 @@ The other hosts differ:
 
 - **Claude Code** keeps old version folders (36 on 2026-11-20), so its refresh
   leaves a live run's path in place.
-- **Antigravity** replaces `~/.gemini/config/plugins/skill-craft` in place on
+- **Antigravity** replaces `~/.gemini/config/plugins/<plugin>` in place on
   `agy plugin install`, so a live Antigravity run executing from that directory
   would have its files replaced mid-run.
-- **Grok** updates one folder in place (`~/.grok/installed-plugins/skill-craft-<id>`),
+- **Grok** updates one folder in place (`~/.grok/installed-plugins/<plugin>-<id>`),
   so a live Grok run would get the new release's files mid-run. No live Grok
   run has been refreshed, so the effect is not measured.
 - **Cursor** runs Claude Code's copy.
@@ -386,13 +388,14 @@ automatically before refreshing Codex, Antigravity, or Grok (ignoring isolated
 throwaway E2E homes). To inspect processes manually before refreshing:
 
 ```sh
-ps -ax -ww -o command | grep -o -E '/[^ ]*(plugins/cache|installed-plugins|\.gemini/config/plugins)/[^ ]*skill-craft[^ /]*(/[0-9][0-9.]*)?' | sort | uniq -c
+ps -ax -ww -o command | grep -o -E '/[^ ]*(plugins/cache|installed-plugins|\.gemini/config/plugins)/[^ ]*(shiploop|skill-craft)[^ /]*(/[0-9][0-9.]*)?' | sort | uniq -c
 ```
 
 If a run is live, refresh that host after it ends. To refresh anyway, restore
-the deleted version at once. The cache folder is exactly `plugins/skill-craft`
-of that version's release commit (`diff -rq` showed no difference for 3.3.0 and
-for 4.1.0):
+the deleted version at once. For historical `<= 4.x` releases (`3.3.0`, `4.1.0` —
+`diff -rq` showed no difference for either), the cache folder came from
+`plugins/skill-craft`; post-split ShipLoop runs come from `plugins/shiploop`
+(`Skill-Craft-Release:.*plugin:shiploop@<version>`):
 
 ```sh
 version=3.3.0
@@ -519,8 +522,8 @@ python3 test/shiploop_e2e/run.py --case hello --host codex --source marketplace
 ```
 
 For step 1, require `PASS required published clean-install checks` and inspect the scratch directory's numbered
-command, stdout, stderr and exit logs. The checks cover native Claude install, installed bytes against the recorded
-`origin/main` commit's `plugins/skill-craft`, all eight entry modes, the installed guard/card agreement (minimum 3.15),
+command, stdout, stderr and exit logs. The checks cover native Claude `shiploop@whichguy` install, installed bytes against the recorded
+`origin/main` commit's `plugins/shiploop`, all eight entry modes, the installed guard/card agreement (`shiploop_pyfloor.FLOOR`, `3.9` unless bumped),
 CLI help and workspace start in a clean environment, and all five hooks quiet without Python. The optional real
 old-interpreter check requires CLI refusal exit 2 and quiet hook exit 0; absent Docker, daemon or local image is an
 explicit `SKIP`, not a pass of that check. A failed required check exits nonzero. This is a no-model install check;
@@ -539,12 +542,12 @@ default backend is Anthropic since 2026-11-01; Ollama's monthly usage cap had bl
 Steps 2 and 3 refuse to start while `origin/main` carries an unreleased change note, because the harness insists that what it
 tests is what the marketplace serves, and another session's merge can add a note within minutes of a release. The refusal
 names the note. If the marketplace payload is still the release you mean to check (`git diff --stat <release commit>
-origin/main -- plugins/skill-craft .claude-plugin catalog/skill-craft-plugin.json` prints nothing), step 2 can run that
+origin/main -- plugins/shiploop .claude-plugin catalog/plugins.json` prints nothing), step 2 can run that
 payload through `--plugin-dir`, and the evidence must say that the gate was bypassed and why:
 
 ```sh
-D=$(mktemp -d) && git archive origin/main plugins/skill-craft | tar -x -C "$D"
-python3 test/shiploop_e2e/run.py --case hello --host claude --plugin-dir "$D/plugins/skill-craft" --max-budget-usd 25
+D=$(mktemp -d) && git archive origin/main plugins/shiploop | tar -x -C "$D"
+python3 test/shiploop_e2e/run.py --case hello --host claude --plugin-dir "$D/plugins/shiploop" --max-budget-usd 25
 ```
 
 Step 3 has no such route, because a native install is its point: wait for the next release, or skip it. Evidence: the 2.27.x

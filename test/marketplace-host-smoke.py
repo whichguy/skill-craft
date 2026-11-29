@@ -22,7 +22,7 @@ from typing import Any, Mapping
 import package_build
 
 ROOT = Path(__file__).resolve().parents[1]
-# Every skill ships in the one plugins/skill-craft bundle; these are the
+# Public skills ship across plugins/shiploop and plugins/skill-craft; these are the
 # bundled skills this smoke exercises, not separate installable plugins.
 LEAVES = ("skill-interop", "rubric-eval")
 SKILL_PLUGINS = {"skill-interop": "skill-craft", "rubric-eval": "skill-craft"}
