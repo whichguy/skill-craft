@@ -941,11 +941,17 @@ record appears twice in `result.json` by design (the copy in `start` is this inv
 ```sh
 bash test/run-integration.sh shiploop-e2e --suite web-service   # focused: one style, in depth
 bash test/run-integration.sh shiploop-e2e --suite breadth       # one case per named style: the generality gate
+python3 test/shiploop_e2e/ladder.py --list-suites               # show suites + expanded gates/rungs
+python3 test/shiploop_e2e/ladder.py --suite release-ladder --output /path/to/campaign
 ```
 
 Each case in `cases.json` has a `style`; `suites.json` groups them into focused
-suites (one style) and the `breadth` suite (one case of each style in its `styles`:
-`web-service`, `cli-files` and `stateful-service`). Breadth names the styles it
+suites (one style), `breadth` (one case of each style in its `styles`:
+`web-service`, `cli-files` and `stateful-service`), and composed batch/ladder
+suites (using `includes` to reference other suites, `gate` to fast-fail on cheap
+checks, and optional `verify_auto_hub_gate: true` so the gate rung verifies
+ShipLoop's standalone auto-Hub start/stop lifecycle before the Campaign Hub takes
+over for later rungs: e.g. `web-ladder`, `release-ladder`, `full-local`). Breadth names the styles it
 leaves out in `not_covered`: `smoke` (hello covers it in the smoke suite and as the
 batch gate), `parallel-graph` (no qualified passing baseline; its cases run only
 with `--case`; since 2026-10-29 they are graded on nothing parallel, see "The chain cases, retired" below), `hosted-platform` (its cases deploy to a real hosted org and need

@@ -4118,6 +4118,35 @@ def shared_tmp_writes(outputs: list[Path]) -> dict[str, list[str]]:
     return {name: runs for name, runs in sorted(writers.items()) if len(runs) > 1}
 
 
+def expand_suite(name: str, suites: dict, _seen: tuple[str, ...] = ()) -> tuple[list[str], list[str]]:
+    """Expand a suite's ``gate``, ``includes``, and ``cases`` in order without cycles or duplicates."""
+    if name in _seen:
+        cycle = " -> ".join([*_seen, name])
+        raise ValueError(f"cycle in suite includes: {cycle}")
+    if name.startswith("_") or name not in suites or not isinstance(suites[name], dict):
+        known = ", ".join(k for k in suites if not k.startswith("_") and isinstance(suites[k], dict))
+        raise ValueError(f"unknown suite {name!r}; known: {known}")
+    spec = suites[name]
+    gates: list[str] = []
+    cases: list[str] = []
+
+    def _add(target: list[str], items) -> None:
+        for item in items or ():
+            if item not in target:
+                target.append(item)
+
+    _add(gates, spec.get("gate"))
+    for inc in spec.get("includes") or ():
+        if not isinstance(inc, str) or inc.startswith("_") or inc not in suites or not isinstance(suites[inc], dict):
+            raise ValueError(f"suite {name!r} includes unknown suite {inc!r}")
+        sub_gates, sub_cases = expand_suite(inc, suites, (*_seen, name))
+        _add(gates, sub_gates)
+        _add(cases, sub_cases)
+    _add(cases, spec.get("cases"))
+    cases = [c for c in cases if c not in gates]
+    return gates, cases
+
+
 def suite_chains(order: list[str], cases: dict) -> list[list[str]]:
     """Independent chains: a case with its follow-ons, in suite order. Chains share nothing, so they may run
     concurrently; a follow-on always runs after its predecessor, in the same chain."""
@@ -4210,17 +4239,17 @@ def run_suite(args, argv: list[str]) -> int:
 
 def _run_suite(args, argv: list[str]) -> int:
     suites = json.loads(SUITES.read_text())
-    if args.suite not in suites or args.suite.startswith("_"):
-        raise SystemExit(f"unknown suite {args.suite!r}; known: {', '.join(k for k in suites if not k.startswith('_'))}")
+    try:
+        gate, order = expand_suite(args.suite, suites)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from None
     cases = json.loads(CASES.read_text())
-    gate = suites[args.suite].get("gate") or []
-    for name in [*gate, *suites[args.suite]["cases"]]:
+    for name in [*gate, *order]:
         require_case_readiness(name, cases[name])
     # Once, up front (like the version gate): a refusal raised inside a case's worker thread would reach the suite only after
     # the running chains finish, with no suite-result.json. Its cases skip their own check (--suite-name).
     refuse_stale_listeners(None)
-    refuse_lifecycle(planned_output(args.output, "suite-" + args.suite), runs=len(suites[args.suite].get("gate") or [])
-                     + len(suites[args.suite]["cases"]))
+    refuse_lifecycle(planned_output(args.output, "suite-" + args.suite), runs=len(gate) + len(order))
     base = new_output_dir(args.output, "suite-" + args.suite)
     os.environ.setdefault(environment.RUNS_ROOT_ENV, str(environment.runs_root(base)))
     passthrough, skip = [], {"--suite", "--output", "--case", "--continue-from", "--max-parallel"}
@@ -4250,12 +4279,11 @@ def _run_suite(args, argv: list[str]) -> int:
         code = main([*passthrough, "--case", case, "--output", str(out), "--suite-name", args.suite])
         gate_rows.append({"case": case, "pass": code == 0, "output": str(out), "gate": True})
     if not all(row["pass"] for row in gate_rows):
-        summary = gate_rows + [{"case": case, "skipped": "the gate failed"} for case in suites[args.suite]["cases"]]
+        summary = gate_rows + [{"case": case, "skipped": "the gate failed"} for case in order]
         (base / "suite-result.json").write_text(json.dumps({"suite": args.suite, "cases": summary}, indent=2) + "\n")
         print(f"suite {args.suite}: gate failed ({', '.join(r['case'] for r in gate_rows if not r['pass'])}); "
               "the other cases did not run")
         return 1
-    order = suites[args.suite]["cases"]
     chains = suite_chains(order, cases)
     if len(chains) > 1 and not args.serial and "--quiet" not in passthrough:
         passthrough.append("--quiet")  # concurrent live views would interleave

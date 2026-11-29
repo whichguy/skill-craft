@@ -120,12 +120,13 @@ class SuiteTest(HarnessCase):
         cases = json.loads(run.CASES.read_text())
         suites = {k: v for k, v in json.loads(run.SUITES.read_text()).items() if not k.startswith("_")}
         for name, suite in suites.items():
-            for case in suite["cases"]:
+            gate, expanded = run.expand_suite(name, suites)
+            for case in [*gate, *expanded]:
                 self.assertIn(case, cases, name)
                 if suite["kind"] == "focused":
                     self.assertEqual(cases[case]["style"], suite["style"], (name, case))
         focused = {s["style"] for s in suites.values() if s["kind"] == "focused" and s["style"] != "smoke"}
-        breadth = {cases[c]["style"] for c in suites["breadth"]["cases"]}
+        breadth = {cases[c]["style"] for c in run.expand_suite("breadth", suites)[1]}
         self.assertEqual(breadth, focused)
 
     def test_each_named_suite_selects_exactly_the_styles_its_claim_names(self):
@@ -137,7 +138,8 @@ class SuiteTest(HarnessCase):
         styles_in_catalog = {case["style"] for name, case in cases.items() if not name.startswith("_")}
         for name, suite in suites.items():
             with self.subTest(suite=name):
-                selected = {cases[case]["style"] for case in suite.get("gate", []) + suite["cases"]}
+                gate, expanded = run.expand_suite(name, suites)
+                selected = {cases[case]["style"] for case in [*gate, *expanded]}
                 self.assertEqual(selected, set(suite["styles"]), "the suite's cases must cover exactly the styles it claims")
         breadth = suites["breadth"]
         self.assertEqual(len(breadth["cases"]), len(breadth["styles"]), "breadth runs one case per style it claims")
@@ -152,6 +154,24 @@ class SuiteTest(HarnessCase):
             self.assertIn(f"`{style}`", claim, f"SPEC's breadth claim names {style}")
             self.assertIn(f"`{style}`", readme, f"README names {style}")
         self.assertNotIn("one case of every style", claim)
+
+    def test_run_suite_with_included_batch_and_follows(self):
+        self.use_catalog(
+            {
+                "g": {"style": "s", "prompt": "p", "checks": []},
+                "first": {"style": "t", "prompt": "p", "checks": ["test -f hello.py"]},
+                "second": {"style": "t", "follows": "first", "prompt": "q", "checks": [], "retention": []},
+            },
+            {
+                "base": {"kind": "focused", "style": "t", "cases": ["first"]},
+                "comp": {"kind": "batch", "gate": ["g"], "includes": ["base"], "cases": ["second"]},
+            },
+        )
+        code, result = self.run_suite("comp")
+        self.assertEqual(code, 0, result)
+        self.assertEqual([r["case"] for r in result["cases"]], ["g", "first", "second"])
+        second = json.loads((self.tmp / "suite-out" / "second" / "result.json").read_text())
+        self.assertEqual(second["follow_on"]["prior"], str((self.tmp / "suite-out" / "first").resolve()))
 
     def test_case_checks_name_existing_helper_scripts_and_subcommands(self):
         cases = json.loads(run.CASES.read_text())
@@ -2580,6 +2600,26 @@ class DeadlockStallAndLadderTests(unittest.TestCase):
             self.assertEqual(adopted[0]["role"], "viewer")
             self.assertEqual(adopted[0]["pgid"], 99999)
 
+    def test_expand_suite_resolves_includes_deduplicates_and_rejects_cycles(self):
+        suites = json.loads(run.SUITES.read_text())
+        self.assertEqual(run.expand_suite("release-ladder", suites), (["hello"], ["battleship", "checkers"]))
+        self.assertEqual(
+            run.expand_suite("full-local", suites),
+            (["hello"], ["battleship", "checkers", "csv-report", "seat-reservations", "battleship-scoring"]),
+        )
+        synthetic = {
+            "a": {"kind": "focused", "style": "s", "cases": ["c1", "c2"]},
+            "b": {"kind": "batch", "gate": ["g1"], "includes": ["a"], "cases": ["c2", "c3"]},
+            "cyc1": {"includes": ["cyc2"], "cases": []},
+            "cyc2": {"includes": ["cyc1"], "cases": []},
+            "bad": {"includes": ["missing"], "cases": []},
+        }
+        self.assertEqual(run.expand_suite("b", synthetic), (["g1"], ["c1", "c2", "c3"]))
+        with self.assertRaisesRegex(ValueError, "cycle"):
+            run.expand_suite("cyc1", synthetic)
+        with self.assertRaisesRegex(ValueError, "unknown suite"):
+            run.expand_suite("bad", synthetic)
+
     def test_ladder_resolve_hosted_opt_in_and_summary_html(self):
         import ladder
         with self.assertRaisesRegex(ValueError, "--include-hosted"):
@@ -2594,6 +2634,213 @@ class DeadlockStallAndLadderTests(unittest.TestCase):
         })
         self.assertIn("http://127.0.0.1:41730", html_doc)
         self.assertIn("file:///tmp/p.html", html_doc)
+
+    def test_ladder_suite_plan_validation_and_list_suites(self):
+        import ladder
+        plan = ladder.resolve_suite_plan()
+        self.assertEqual(plan["suite"], "release-ladder")
+        self.assertEqual(
+            [(r["case"], r["role"], r["verify_auto_hub"], r["follows"]) for r in plan["rungs"]],
+            [
+                ("hello", "gate", True, None),
+                ("battleship", "case", False, None),
+                ("checkers", "case", False, None),
+            ],
+        )
+        full = ladder.resolve_suite_plan(suite_name="full-local", include_hosted=["cloudybot"])
+        self.assertEqual(
+            [(r["case"], r["role"], r["follows"]) for r in full["rungs"]],
+            [
+                ("hello", "gate", None),
+                ("battleship", "case", None),
+                ("checkers", "case", None),
+                ("csv-report", "case", None),
+                ("seat-reservations", "case", None),
+                ("battleship-scoring", "case", "battleship"),
+                ("cloudybot", "hosted", None),
+            ],
+        )
+        with self.assertRaisesRegex(ValueError, "not both"):
+            ladder.resolve_suite_plan(suite_name="smoke", cases_arg="hello")
+        with self.assertRaisesRegex(ValueError, "--include-hosted"):
+            ladder.resolve_suite_plan(cases_arg="battleship,cloudybot")
+        with self.assertRaisesRegex(ValueError, "follows"):
+            ladder.resolve_suite_plan(cases_arg="battleship-scoring")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = ladder.main(["--list-suites"])
+        self.assertEqual(rc, 0)
+        self.assertIn("release-ladder", buf.getvalue())
+        self.assertIn("full-local", buf.getvalue())
+
+    def test_ladder_start_campaign_hub_hostname_fallback_and_verify_auto_hub(self):
+        import ladder
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            fake_res = mock.Mock(returncode=0, stdout="Hub listening at http://bigdog:51234/\n", stderr="")
+            with mock.patch.object(ladder.subprocess, "run", return_value=fake_res):
+                url = ladder.start_campaign_hub(root / "live", root / "missing-state")
+            self.assertEqual(url, "http://bigdog:51234")
+
+            rung_dir = root / "hello-rung"
+            pkt = rung_dir / ".shiploop-runs" / "work-1" / "run" / "packets" / "nav-1.md"
+            pkt.parent.mkdir(parents=True)
+            pkt.write_text(
+                "Progress view: http://bigdog:41730/runs/nav-1/ and all runs http://bigdog:41730/ (auto-managed Hub; shuts down when ShipLoop finishes)\n",
+                encoding="utf-8",
+            )
+            ok_res = {"left_behind": {"reaped": [], "survived": []}}
+            passed = ladder.verify_rung_auto_hub(rung_dir, ok_res)
+            self.assertTrue(passed["pass"], passed)
+            self.assertEqual(passed["url"], "http://bigdog:41730/runs/nav-1/")
+
+            vjson = rung_dir / "home" / ".local" / "state" / "shiploop" / "viewer.json"
+            vjson.parent.mkdir(parents=True)
+            vjson.write_text('{"pid": 1}', encoding="utf-8")
+            lingering = ladder.verify_rung_auto_hub(rung_dir, ok_res)
+            self.assertFalse(lingering["pass"])
+            self.assertFalse(lingering["viewer_json_cleaned"])
+            vjson.unlink()
+
+            pkt.write_text("Progress view: [HTML file](progress.html)\n", encoding="utf-8")
+            no_url = ladder.verify_rung_auto_hub(rung_dir, ok_res)
+            self.assertFalse(no_url["pass"])
+            self.assertFalse(no_url["packet_live_url"])
+
+    def test_ladder_collect_artifacts_loaded_mutation_health_and_baseline_delta(self):
+        import ladder
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            baselines_path = root / "baselines.jsonl"
+            baselines_path.write_text(
+                json.dumps({"case": "battleship", "pass": True, "host": "antigravity", "model": "m1", "turns": 200, "started": 1000.0, "ended": 2500.0}) + "\n",
+                encoding="utf-8",
+            )
+            index = ladder.load_baseline_index(baselines_path)
+            rung_dir = root / "b-rung"
+            rung_dir.mkdir()
+            (rung_dir / "result.json").write_text(json.dumps({
+                "case": "battleship", "host": "antigravity", "model": "m1", "pass": True, "outcome_class": "passed",
+                "process": {"elapsed_seconds": 1700.0, "resumes": 0, "sessions": [{}]},
+                "left_behind": {"reaped": [], "survived": []},
+                "checks": [{"pass": True}, {"pass": True}],
+                "quality": {
+                    "acceptance": {"ids": ["a", "b"], "passed": ["a", "b"]},
+                    "mutation": {
+                        "killed": 58, "sites": 109, "ratio": 0.5321,
+                        "per_file": {
+                            "lib/game.js": {"sites": 40, "killed": 31, "loaded_by_tests": True},
+                            "server.js": {"sites": 28, "killed": 27, "loaded_by_tests": True},
+                            "scripts/browser-check.js": {"sites": 41, "killed": 0, "loaded_by_tests": False},
+                        },
+                    },
+                },
+            }), encoding="utf-8")
+            (rung_dir / "metrics.json").write_text(json.dumps({
+                "turns": 185,
+                "nomenclature": {"texts_scanned": 30, "retired": {"legacy": 0}},
+            }), encoding="utf-8")
+
+            art = ladder._collect_rung_artifacts(rung_dir, baseline_index=index, case_name="battleship")
+            s = art["summary"]
+            self.assertEqual(s["loaded_mutation_killed"], 58)
+            self.assertEqual(s["loaded_mutation_sites"], 68)
+            self.assertAlmostEqual(s["loaded_mutation_ratio"], 58 / 68, places=4)
+            self.assertEqual(s["unloaded_mutation_files"], ["scripts/browser-check.js"])
+            self.assertEqual(s["delta_elapsed_seconds"], 200.0)
+            self.assertEqual(s["delta_turns"], -15)
+            self.assertEqual(s["left_behind_reaped"], 0)
+            self.assertEqual(s["retired_terms_count"], 0)
+
+    def test_ladder_main_auto_hub_gate_follows_and_resume(self):
+        import ladder
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            campaign = root / "campaign"
+            compare_bl = root / "compare-baselines.jsonl"
+            compare_bl.write_text(
+                json.dumps({"case": "battleship", "pass": True, "host": "antigravity", "model": "m1", "turns": 190, "started": 100.0, "ended": 1100.0}) + "\n",
+                encoding="utf-8",
+            )
+            synthetic_suites = {
+                "base": {"kind": "batch", "gate": ["hello"], "cases": ["battleship", "battleship-scoring"], "verify_auto_hub_gate": True},
+            }
+            seen_calls: list[tuple[str, str | None, list[str]]] = []
+            fail_battleship_once = {"done": False}
+
+            def fake_subprocess(cmd, env, log_path, active_holder):
+                case = cmd[cmd.index("--case") + 1]
+                out_dir = Path(cmd[cmd.index("--output") + 1])
+                out_dir.mkdir(parents=True, exist_ok=True)
+                log_path.parent.mkdir(parents=True, exist_ok=True)
+                log_path.write_text(f"log {case}\n", encoding="utf-8")
+                seen_calls.append((case, env.get("SHIPLOOP_VIEWER_URL"), list(cmd)))
+
+                if case == "hello":
+                    pkt = out_dir / ".shiploop-runs" / "work-1" / "run" / "packets" / "nav-1.md"
+                    pkt.parent.mkdir(parents=True, exist_ok=True)
+                    pkt.write_text(
+                        "Progress view: http://bigdog:41731/runs/nav-1/ (auto-managed Hub; shuts down when ShipLoop finishes)\n",
+                        encoding="utf-8",
+                    )
+                if case == "battleship" and not fail_battleship_once["done"]:
+                    fail_battleship_once["done"] = True
+                    (out_dir / "result.json").write_text(json.dumps({
+                        "case": case, "pass": False, "process": {"elapsed_seconds": 50.0, "sessions": []},
+                        "left_behind": {"reaped": [], "survived": []}, "checks": [{"pass": False}],
+                    }), encoding="utf-8")
+                    return 1
+                (out_dir / "result.json").write_text(json.dumps({
+                    "case": case, "host": "antigravity", "model": "m1", "pass": True,
+                    "process": {"elapsed_seconds": 1200.0, "resumes": 0, "sessions": [{}]},
+                    "left_behind": {"reaped": [], "survived": []}, "checks": [{"pass": True}],
+                }), encoding="utf-8")
+                (out_dir / "metrics.json").write_text(json.dumps({
+                    "turns": 180, "nomenclature": {"texts_scanned": 10, "retired": {}},
+                }), encoding="utf-8")
+                return 0
+
+            with mock.patch.object(ladder, "load_suites", return_value=synthetic_suites), \
+                 mock.patch.object(ladder, "start_campaign_hub", return_value="http://bigdog:51000"), \
+                 mock.patch.object(ladder, "stop_campaign_hub", return_value=True), \
+                 mock.patch.object(ladder, "_run_rung_subprocess", side_effect=fake_subprocess):
+                buf1 = io.StringIO()
+                with contextlib.redirect_stdout(buf1):
+                    rc1 = ladder.main([
+                        "--suite", "base", "--output", str(campaign), "--compare-baseline", str(compare_bl),
+                    ])
+                self.assertEqual(rc1, 1)
+                res1 = json.loads((campaign / "ladder-result.json").read_text())
+                self.assertFalse(res1["pass"])
+                self.assertEqual(
+                    [(r["case"], r["pass"], bool(r.get("skipped"))) for r in res1["rungs"]],
+                    [("hello", True, False), ("battleship", False, False), ("battleship-scoring", False, True)],
+                )
+                self.assertIsNone(seen_calls[0][1])  # hello ran without SHIPLOOP_VIEWER_URL
+                self.assertEqual(seen_calls[1][1], "http://bigdog:51000")
+
+                seen_calls.clear()
+                buf2 = io.StringIO()
+                with contextlib.redirect_stdout(buf2):
+                    rc2 = ladder.main([
+                        "--suite", "base", "--output", str(campaign), "--compare-baseline", str(compare_bl), "--resume",
+                    ])
+                self.assertEqual(rc2, 0)
+                self.assertEqual([c[0] for c in seen_calls], ["battleship", "battleship-scoring"])
+                bs_cmd = seen_calls[1][2]
+                self.assertIn("--continue-from", bs_cmd)
+                self.assertEqual(bs_cmd[bs_cmd.index("--continue-from") + 1], str((campaign / "live" / "battleship").resolve()))
+                res2 = json.loads((campaign / "ladder-result.json").read_text())
+                self.assertTrue(res2["pass"])
+                self.assertTrue(res2["rungs"][0]["resumed"])
+                self.assertEqual(res2["rungs"][1]["artifacts"]["summary"]["delta_elapsed_seconds"], 200.0)
+                self.assertEqual(res2["rungs"][1]["artifacts"]["summary"]["delta_turns"], -10)
+                archived = list((campaign / "live").glob("battleship.failed-*"))
+                self.assertEqual(len(archived), 1)
+                html_doc = (campaign / "ladder-summary.html").read_text()
+                self.assertIn("auto-hub PASS", html_doc)
+                self.assertIn("follows battleship", html_doc)
+                self.assertIn("resumed", html_doc)
 
 
 if __name__ == "__main__":

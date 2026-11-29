@@ -1,5 +1,5 @@
 {
-  "_doc": "Focused suites iterate one style in depth; breadth runs one case of each style it names in `styles` and names every other catalog style in `not_covered` with the reason; a batch suite verifies one release's batch of changes: its gate cases run first and alone, and the rest run only if the gate passed (SPEC: E2E suites, Batch changes, then verify the batch). Every suite's `styles` is exactly the styles of its cases (test: SuiteTest.test_each_named_suite_selects_exactly_the_styles_its_claim_names).",
+  "_doc": "Focused suites iterate one style in depth; breadth runs one case of each style it names in `styles` and names every other catalog style in `not_covered` with the reason; a batch suite verifies one release's batch of changes: its gate cases run first and alone, and the rest run only if the gate passed (SPEC: E2E suites, Batch changes, then verify the batch). A suite may also set `includes` (other named suites expanded recursively in order, cycles forbidden) and `verify_auto_hub_gate` (when its gate verifies ShipLoop's standalone auto-Hub lifecycle). Every suite's `styles` is exactly the styles of its expanded cases (test: SuiteTest.test_each_named_suite_selects_exactly_the_styles_its_claim_names).",
   "web-service": {
     "kind": "focused",
     "style": "web-service",
@@ -81,5 +81,55 @@
       "battleship": "web style; concurrency with seat-reservations",
       "battleship-scoring": "follow-on: retention of spec, environment and architecture across runs"
     }
+  },
+  "web-ladder": {
+    "kind": "focused",
+    "style": "web-service",
+    "styles": [
+      "web-service"
+    ],
+    "description": "Greenfield Node web games: Battleship then Checkers (mutation + held-out acceptance)",
+    "cases": [
+      "battleship",
+      "checkers"
+    ]
+  },
+  "release-ladder": {
+    "kind": "batch",
+    "styles": [
+      "smoke",
+      "web-service"
+    ],
+    "description": "Pre-release local ladder: hello smoke + standalone auto-Hub gate, then Battleship and Checkers",
+    "gate": [
+      "hello"
+    ],
+    "includes": [
+      "web-ladder"
+    ],
+    "cases": [],
+    "verify_auto_hub_gate": true
+  },
+  "full-local": {
+    "kind": "batch",
+    "styles": [
+      "smoke",
+      "web-service",
+      "cli-files",
+      "stateful-service"
+    ],
+    "description": "Full local ladder: hello smoke gate, web-ladder, cli-files, stateful-service, plus battleship-scoring follow-on retention",
+    "gate": [
+      "hello"
+    ],
+    "includes": [
+      "web-ladder",
+      "cli-files",
+      "stateful-service"
+    ],
+    "cases": [
+      "battleship-scoring"
+    ],
+    "verify_auto_hub_gate": true
   }
 }
