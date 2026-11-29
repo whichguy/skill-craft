@@ -385,7 +385,7 @@ class ViewerTests(RunCase):
         self.addCleanup(stop)
         ready, _, _ = select.select([process.stdout], [], [], 10)
         line = process.stdout.readline() if ready else ""
-        match = re.search(r"^ShipLoop (?:viewer|hub): http://127\.0\.0\.1:(\d+)/ ", line)
+        match = re.search(r"^ShipLoop (?:viewer|hub): http://[^/:]+:(\d+)/ ", line)
         self.assertIsNotNone(match, f"announcement {line!r}; exit {process.poll()}")
         return process, int(match.group(1))
 
@@ -463,10 +463,67 @@ class ViewerTests(RunCase):
                 self.assertEqual(status, 403)
                 self.assertNotIn(b"secret", body)
 
-    def test_viewer_listens_on_loopback_only(self):
+    def test_viewer_listens_on_loopback_when_requested_and_local_by_default(self):
+        loopback_server = viewer.bind(self.run, 0, bind_host="127.0.0.1")
+        self.addCleanup(loopback_server.server_close)
+        self.assertEqual(loopback_server.server_address[0], "127.0.0.1")
+        self.assertEqual(loopback_server.display_host_name, "127.0.0.1")
+
+        default_server = viewer.bind(self.run, 0)
+        self.addCleanup(default_server.server_close)
+        self.assertIn(default_server.server_address[0], ("0.0.0.0", "127.0.0.1"))
+        self.assertEqual(default_server.display_host_name, viewer.display_host(default_server.bind_host))
+        self.assertIn(viewer.LOOPBACK_V4, default_server.allowed_networks)
+
+    def test_viewer_enforces_local_24_and_tailscale_client_networks_and_host_headers(self):
+        import ipaddress
+        from urllib.parse import urlsplit
+
+        lan_ip = ipaddress.IPv4Address("192.168.1.187")
+        ts_ip = ipaddress.IPv4Address("100.67.242.36")
+        nets_lan_only = viewer.allowed_client_networks("0.0.0.0", (lan_ip,))
+        self.assertTrue(viewer.client_allowed("127.0.0.1", nets_lan_only))
+        self.assertTrue(viewer.client_allowed("::1", nets_lan_only))
+        self.assertTrue(viewer.client_allowed("::ffff:127.0.0.1", nets_lan_only))
+        self.assertTrue(viewer.client_allowed("192.168.1.42", nets_lan_only))
+        self.assertFalse(viewer.client_allowed("192.168.2.5", nets_lan_only))
+        self.assertFalse(viewer.client_allowed("10.0.0.5", nets_lan_only))
+        self.assertFalse(viewer.client_allowed("8.8.8.8", nets_lan_only))
+        self.assertFalse(viewer.client_allowed("100.99.1.1", nets_lan_only))
+
+        nets_with_ts = viewer.allowed_client_networks("0.0.0.0", (lan_ip, ts_ip))
+        self.assertTrue(viewer.client_allowed("100.99.1.1", nets_with_ts))
+        self.assertTrue(viewer.client_allowed("192.168.1.42", nets_with_ts))
+        self.assertFalse(viewer.client_allowed("192.168.2.5", nets_with_ts))
+
+        (self.run / progress.PAGE).write_text("<h1>viewer ok</h1>")
         server = viewer.bind(self.run, 0)
-        self.addCleanup(server.server_close)
-        self.assertEqual(server.server_address[0], "127.0.0.1")
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.1}, daemon=True)
+        thread.start()
+        self.addCleanup(lambda: (server.shutdown(), thread.join(timeout=2), server.server_close()))
+
+        self.assertEqual(self.get(port, host=f"{server.display_host_name}:{port}")[0], 200)
+        self.assertEqual(self.get(port, host=f"127.0.0.1:{port}")[0], 200)
+        self.assertEqual(self.get(port, host=f"evil.example:{port}")[0], 403)
+
+        orig_nets = server.allowed_networks
+        server.allowed_networks = (ipaddress.IPv4Network("192.168.1.0/24"),)
+        try:
+            status, _, body = self.get(port, host=f"127.0.0.1:{port}")
+            self.assertEqual((status, body), (403, b"Forbidden client\n"))
+        finally:
+            server.allowed_networks = orig_nets
+
+        import shiploop_registry as registry
+        short = viewer.short_hostname()
+        if short:
+            with mock.patch.dict(os.environ, {"SHIPLOOP_VIEWER_URL": f"http://{short}:49999/"}):
+                ext = registry.external_viewer_url()
+                self.assertIsNotNone(ext)
+                self.assertEqual(urlsplit(ext).hostname, short)
+        with mock.patch.dict(os.environ, {"SHIPLOOP_VIEWER_URL": "http://evil.example:49999/"}):
+            self.assertIsNone(registry.external_viewer_url())
 
     def test_default_port_is_stable_per_run_and_moves_on_when_taken(self):
         port = viewer.default_port(Path("/runs/a"))
@@ -491,7 +548,8 @@ class ViewerTests(RunCase):
         lines = []
         with mock.patch.object(viewer._Server, "serve_forever", side_effect=KeyboardInterrupt):
             self.assertEqual(viewer.serve(self.run, port=0, out=lines.append), 0)
-        match = re.search(r"^ShipLoop viewer: http://127\.0\.0\.1:(\d+)/ \(read-only", lines[0])
+        expected_host = re.escape(viewer.display_host())
+        match = re.search(rf"^ShipLoop viewer: http://{expected_host}:(\d+)/ \(read-only", lines[0])
         self.assertIsNotNone(match, lines)
         with self.assertRaises(OSError):
             socket.create_connection(("127.0.0.1", int(match.group(1))), timeout=2).close()
@@ -576,13 +634,13 @@ class ViewerTests(RunCase):
     def test_background_serve_stop_server_and_live_hub_recommendation(self):
         import shiploop_registry as registry
         started = self.cli_ok("view", "--serve", "--background", "--port", "0", "--interval", ".1")
-        match = re.search(r"http://127\.0\.0\.1:(\d+)/", started.stdout)
+        match = re.search(r"http://([^/:]+):(\d+)/", started.stdout)
         self.assertIsNotNone(match, started.stdout)
-        port = int(match.group(1))
+        host, port = match.group(1), int(match.group(2))
         self.wait_for(lambda: registry.active_viewer() is not None)
         info = registry.active_viewer()
         self.assertEqual(info["mode"], "hub")
-        self.assertEqual(info["url"].rstrip("/"), f"http://127.0.0.1:{port}")
+        self.assertEqual(info["url"].rstrip("/"), f"http://{host}:{port}")
         run2 = self.base / "run2"
         run2.mkdir()
         (run2 / ".lock").touch()
@@ -590,8 +648,8 @@ class ViewerTests(RunCase):
         state2["run_id"] = "run-concurrent-2"
         navigator.save(run2, state2)
         line = navigator._progress_view_line(None, run2, state2)
-        self.assertIn(f"http://127.0.0.1:{port}/runs/run-concurrent-2/", line)
-        self.assertIn(f"all runs http://127.0.0.1:{port}/", line)
+        self.assertIn(f"http://{host}:{port}/runs/run-concurrent-2/", line)
+        self.assertIn(f"all runs http://{host}:{port}/", line)
         self.assertIn("share both URLs with the user", line)
         stopped = self.cli_ok("view", "--stop-server")
         self.assertIn("stopped", stopped.stdout.lower())
@@ -1524,7 +1582,7 @@ class AutoManagedViewerTests(RunCase):
         first_line = result.stdout.splitlines()[0]
         self.assertTrue(first_line.startswith("ShipLoop navigator |"), first_line)
         view_line = next(line for line in result.stdout.splitlines() if line.startswith("Progress view: "))
-        self.assertIn("http://127.0.0.1:", view_line)
+        self.assertRegex(view_line, r"https?://[^/:]+:\d+/runs/")
         self.assertIn("share both URLs with the user", view_line)
         info = registry.active_viewer()
         self.assertIsNotNone(info)
@@ -1572,7 +1630,7 @@ class AutoManagedViewerTests(RunCase):
     def test_block_on_close_fast_shutdown_with_idle_preconnect_socket(self):
         import shiploop_registry as registry
         started = self.cli_ok("view", "--serve", "--background", "--port", "0", "--interval", ".1")
-        match = re.search(r"http://127\.0\.0\.1:(\d+)/", started.stdout)
+        match = re.search(r"http://[^/:]+:(\d+)/", started.stdout)
         self.assertIsNotNone(match, started.stdout)
         port = int(match.group(1))
         idle_sock = socket.create_connection(("127.0.0.1", port), timeout=2)

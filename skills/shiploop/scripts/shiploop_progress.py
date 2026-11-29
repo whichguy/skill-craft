@@ -578,7 +578,8 @@ def _port(raw: str) -> int:
     return value
 
 
-def serve(root: Path | None, *, port: int | None, interval: float, idle_timeout: float,
+def serve(root: Path | None, *, port: int | None, bind_host: str | None = None,
+          interval: float, idle_timeout: float,
           extra_roots: Sequence[Path] = (), managed_by: str = "user",
           require_lock: bool = False) -> int:
     """``view --serve``: serve one run when ``root`` is given, else the multi-run hub until interrupted."""
@@ -588,6 +589,7 @@ def serve(root: Path | None, *, port: int | None, interval: float, idle_timeout:
         return viewer.serve_hub(
             extra_roots=extra_roots,
             port=port,
+            bind_host=bind_host,
             managed_by=managed_by,
             idle_timeout=idle_timeout,
             require_lock=require_lock,
@@ -602,7 +604,8 @@ def serve(root: Path | None, *, port: int | None, interval: float, idle_timeout:
     except (OSError, ValueError, store.StorageError) as exc:
         print(f"ShipLoop progress observer unavailable: {exc}; serving the pages already published.",
               file=sys.stderr)
-    return viewer.serve(root, port=port)
+    extra_serve_kwargs: dict[str, Any] = {"bind_host": bind_host} if bind_host is not None else {}
+    return viewer.serve(root, port=port, **extra_serve_kwargs)
 
 
 def _viewer_matches_lstart(registry: Any, active: dict[str, Any], pid: int) -> bool:
@@ -620,6 +623,7 @@ def _start_server_background(
     *,
     run_dir: Path | None,
     port: int | None,
+    bind_host: str | None = None,
     interval: float,
     idle_timeout: float,
     extra_roots: Sequence[Path],
@@ -627,8 +631,11 @@ def _start_server_background(
     quiet: bool = False,
 ) -> int:
     """Launch ``shiploop view --serve`` detached and confirm it is listening."""
+    import shiploop_progress_serve as viewer
     import shiploop_registry as registry
 
+    if bind_host is not None:
+        viewer.resolved_bind_host(bind_host)
     cli_path = Path(__file__).resolve().parent / "shiploop"
     with registry.viewer_lifecycle_lock():
         existing = registry.active_viewer()
@@ -656,6 +663,8 @@ def _start_server_background(
             command += ["--run-dir", str(run_dir)]
         if port is not None:
             command += ["--port", str(port)]
+        if bind_host is not None:
+            command += ["--bind", bind_host]
         for extra in resolved_roots:
             command += ["--runs-root", str(extra)]
         try:
@@ -673,7 +682,8 @@ def _start_server_background(
             if active is not None and active.get("pid") == process.pid:
                 if not quiet:
                     label = "ShipLoop hub" if active.get("mode") == "hub" else "ShipLoop viewer"
-                    print(f"{label}: {active['url']}/ (pid {process.pid}, read-only, this machine only)")
+                    scope = str(active.get("scope") or "this machine only")
+                    print(f"{label}: {active['url']}/ (pid {process.pid}, read-only, {scope})")
                     print(f"Stop with: python3 {cli_path} view --stop-server")
                 return 0
             if process.poll() is not None:
@@ -774,7 +784,7 @@ def main(argv: Sequence[str] | None = None, *, core: Any = None) -> int:
     mode.add_argument("--stop", action="store_true", help="stop observation and disable automatic restarts")
     mode.add_argument("--status", action="store_true", help="read observer and viewer status without modifying state")
     mode.add_argument("--serve", action="store_true",
-                      help="serve all discovered runs (default) or --run-dir read-only on 127.0.0.1")
+                      help="serve all discovered runs (default) or --run-dir read-only to loopback, local /24, or Tailscale")
     mode.add_argument("--stop-server", action="store_true", help="stop the active ShipLoop browser viewer server")
     parser.add_argument("--background", action="store_true",
                         help="with --serve: launch the viewer server detached and print its URL")
@@ -788,12 +798,16 @@ def main(argv: Sequence[str] | None = None, *, core: Any = None) -> int:
                         help="with --serve or --status: extra run or .shiploop-runs directory to discover")
     parser.add_argument("--port", type=_port, default=None,
                         help="with --serve: TCP port (default: 41730 for hub or hash of --run-dir; 0 picks a free port)")
+    parser.add_argument("--bind", default=None,
+                        help="with --serve: bind IPv4 address (default: 0.0.0.0 for local /24 & Tailscale; 127.0.0.1 for loopback only)")
     parser.add_argument("--interval", type=_positive, default=2.0)
     parser.add_argument("--idle-timeout", type=_positive, default=IDLE_TIMEOUT)
     parser.add_argument("--instance", default="", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     if args.port is not None and not args.serve:
         parser.error("--port needs --serve")
+    if args.bind is not None and not args.serve:
+        parser.error("--bind needs --serve")
     if args.background and not args.serve:
         parser.error("--background needs --serve")
     if args.auto and not args.serve:
@@ -822,11 +836,12 @@ def main(argv: Sequence[str] | None = None, *, core: Any = None) -> int:
                 }, sort_keys=True))
                 return 0
             if args.background:
-                return _start_server_background(run_dir=None, port=args.port, interval=args.interval,
-                                                idle_timeout=args.idle_timeout, extra_roots=extra_roots,
-                                                auto=args.auto)
-            return serve(None, port=args.port, interval=args.interval, idle_timeout=args.idle_timeout,
-                         extra_roots=extra_roots, managed_by="auto" if args.auto else "user",
+                return _start_server_background(run_dir=None, port=args.port, bind_host=args.bind,
+                                                interval=args.interval, idle_timeout=args.idle_timeout,
+                                                extra_roots=extra_roots, auto=args.auto)
+            return serve(None, port=args.port, bind_host=args.bind, interval=args.interval,
+                         idle_timeout=args.idle_timeout, extra_roots=extra_roots,
+                         managed_by="auto" if args.auto else "user",
                          require_lock=bool(args.auto or args.lock_viewer))
 
         root = checked_root(Path(args.run_dir).expanduser())
@@ -846,11 +861,11 @@ def main(argv: Sequence[str] | None = None, *, core: Any = None) -> int:
                 (root / DISABLED).unlink()
         if args.serve:
             if args.background:
-                return _start_server_background(run_dir=root, port=args.port, interval=args.interval,
-                                                idle_timeout=args.idle_timeout, extra_roots=extra_roots,
-                                                auto=args.auto)
-            return serve(root, port=args.port, interval=args.interval, idle_timeout=args.idle_timeout,
-                         extra_roots=extra_roots)
+                return _start_server_background(run_dir=root, port=args.port, bind_host=args.bind,
+                                                interval=args.interval, idle_timeout=args.idle_timeout,
+                                                extra_roots=extra_roots, auto=args.auto)
+            return serve(root, port=args.port, bind_host=args.bind, interval=args.interval,
+                         idle_timeout=args.idle_timeout, extra_roots=extra_roots)
         if args.start:
             if not start(root, interval=args.interval, idle_timeout=args.idle_timeout):
                 if running(root):

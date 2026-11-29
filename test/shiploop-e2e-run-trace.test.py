@@ -681,13 +681,19 @@ class OwnerNoteMidStep(unittest.TestCase):
         self.assertEqual(res["verdict"], "pass")
         self.assertTrue(res["relayed"])
         self.assertEqual(res["foreground_serve_calls"], [])
-        # 2. Clean live Hub URL relay + stop-server command allowed.
+        # 2. Clean live Hub URL relay (loopback and short hostname) + stop-server command allowed.
         res_hub = run_trace.startup_viewer_compliance(
             ["python3 shiploop view --stop-server --serve"],
             ["Live Hub running at http://127.0.0.1:41730/runs/run-1/ and http://127.0.0.1:41730/"],
         )
         self.assertEqual(res_hub["verdict"], "pass")
         self.assertTrue(res_hub["relayed"])
+        res_hostname = run_trace.startup_viewer_compliance(
+            ["python3 shiploop init --repo /tmp/r --prompt 'Demo'"],
+            ["Live Hub running at http://bigdog:41730/runs/run-1/ and http://bigdog:41730/"],
+        )
+        self.assertEqual(res_hostname["verdict"], "pass")
+        self.assertTrue(res_hostname["relayed"])
         # 3. Missing startup relay fails.
         res_missing = run_trace.startup_viewer_compliance(
             ["python3 shiploop next --run-dir /tmp/r"],

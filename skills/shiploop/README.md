@@ -110,7 +110,7 @@ Watch it without interrupting:
 python3 "$SKILL_ROOT/scripts/shiploop" runs [--active] [--prune]           # list concurrent runs (or prune missing)
 python3 "$SKILL_ROOT/scripts/shiploop" status --run-dir "$RUN" [--watch]   # where it is, what is done, what is next
 open "$RUN/progress.html"                                                  # live page; no server needed
-python3 "$SKILL_ROOT/scripts/shiploop" view --serve [--background]         # multi-run browser hub at 127.0.0.1:41730 (auto-started on init)
+python3 "$SKILL_ROOT/scripts/shiploop" view --serve [--background]         # multi-run hub at http://<host>:41730 (auto-started on init)
 python3 "$SKILL_ROOT/scripts/shiploop" view --stop-server                  # stop the active browser viewer server early if desired
 ```
 
@@ -618,7 +618,7 @@ and it is the highest-risk combination. See [run options](references/run-options
 
 | You want to | Do this | What it does |
 |---|---|---|
-| See where it is | `runs`, `status [--watch]`, `progress.html`, `view --serve` | Read-only; `--serve` opens the multi-run hub at `127.0.0.1:41730` (or one run with `--run-dir`) |
+| See where it is | `runs`, `status [--watch]`, `progress.html`, `view --serve` | Read-only; `--serve` opens the multi-run hub at `http://<host>:41730` (local `/24` & Tailscale; or one run with `--run-dir`) |
 | Tell it something | `note --text` | The next done result must account for it with a row (applied, already, carried or declined); the report lists what each stage did |
 | Stop for now | `pause --reason` | Keeps the pending action; `resume` continues |
 | Answer a question | `resume --answer` | Only your own words count |

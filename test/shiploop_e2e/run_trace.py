@@ -362,7 +362,7 @@ def startup_viewer_compliance(commands: list[str] | tuple[str, ...],
     sample_texts = [str(t) for t in (assistant_texts or ())[:3] if str(t).strip()]
     joined = "\n".join(sample_texts)
     relayed = bool(
-        re.search(r"https?://127\.0\.0\.1:\d+/(?:runs/[^\s)\]>]+/)?", joined)
+        re.search(r"https?://[A-Za-z0-9.\[\]:-]+:\d+/(?:runs/[^\s)\]>]+/)?", joined)
         or (re.search(r"\bview\b", joined) and "--serve" in joined)
     )
     if fg_calls:

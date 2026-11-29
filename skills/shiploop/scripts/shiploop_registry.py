@@ -475,7 +475,7 @@ def shared_source_repo_conflicts(runs: Sequence[Mapping[str, Any]]) -> dict[str,
 # ---------------------------------------------------------------- viewer discovery
 
 def external_viewer_url() -> str | None:
-    """Validated loopback HTTP URL from ``SHIPLOOP_VIEWER_URL`` when set, else None."""
+    """Validated local/Tailscale HTTP URL from ``SHIPLOOP_VIEWER_URL`` when set, else None."""
     raw = os.environ.get("SHIPLOOP_VIEWER_URL", "").strip()
     if not raw:
         return None
@@ -486,7 +486,8 @@ def external_viewer_url() -> str | None:
     if parsed.scheme != "http" or parsed.username or parsed.password:
         return None
     host = (parsed.hostname or "").lower()
-    if host not in ("127.0.0.1", "localhost"):
+    import shiploop_progress_serve as viewer
+    if host not in viewer.allowed_host_names(viewer.DEFAULT_BIND_HOST):
         return None
     try:
         port = parsed.port

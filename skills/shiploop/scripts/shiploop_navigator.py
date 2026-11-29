@@ -5295,9 +5295,15 @@ def _progress_view_line(core: Any, root: Path, state: Mapping[str, Any]) -> str:
         return (f"{line} A live ShipLoop status server is already running — share both URLs with the user in your "
                 f"startup message: this run {url}/runs/{run_key}/ and all runs {url}/{auto_note} "
                 f"(single-run command if needed: {single}).")
+    default_host = "127.0.0.1"
+    try:
+        import shiploop_progress_serve as viewer
+        default_host = viewer.display_host()
+    except Exception:  # noqa: BLE001 - best-effort hostname display
+        default_host = "127.0.0.1"
     return (f"{line} Recommend to the user in your startup message to launch the live browser dashboard in their "
             f"terminal (do not run foreground --serve yourself; it serves until stopped; for a detached server use "
-            f"--background): {hub} (all concurrent runs, default http://127.0.0.1:41730/) or {single} (this run only).")
+            f"--background): {hub} (all concurrent runs, default http://{default_host}:41730/) or {single} (this run only).")
 
 
 def _context_index_lines(root: Path, state: Mapping[str, Any], stage: str,

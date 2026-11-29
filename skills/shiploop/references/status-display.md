@@ -147,15 +147,16 @@ guarantee.
 Use the same selected package's CLI and exact run directory:
 
 ```sh
-python3 "$CLI" view --serve                                      # multi-run browser hub at 127.0.0.1:41730 (all runs)
+python3 "$CLI" view --serve                                      # multi-run browser hub at http://<host>:41730 (all runs)
 python3 "$CLI" view --serve --background                         # detached hub server; prints URL and stop command
+python3 "$CLI" view --serve --bind 127.0.0.1                     # strict loopback-only hub
 python3 "$CLI" view --stop-server                                # stop the active browser hub/viewer server
 python3 "$CLI" view --run-dir "$RUN_DIR"                         # write one offline snapshot
 python3 "$CLI" view --run-dir "$RUN_DIR" --start                 # start or reuse background observer
 python3 "$CLI" view --run-dir "$RUN_DIR" --watch                 # watch in this foreground process
 python3 "$CLI" view --run-dir "$RUN_DIR" --status                # observer + viewer status, read-only
 python3 "$CLI" view --run-dir "$RUN_DIR" --stop                  # stop; disable automatic restarts
-python3 "$CLI" view --run-dir "$RUN_DIR" --serve                 # serve this single run on 127.0.0.1 until Ctrl-C
+python3 "$CLI" view --run-dir "$RUN_DIR" --serve                 # serve this single run until Ctrl-C
 python3 "$CLI" runs [--active] [--watch] [--prune] [--json]      # list, prune stale, or watch concurrent runs
 python3 "$CLI" status --run-dir "$RUN_DIR" [--watch]             # print status block (or watch transitions)
 ```
@@ -239,15 +240,16 @@ state or make evidence satisfy a gate.
 
 ### Browser viewer
 
-`view --serve` is the local read-only browser dashboard (owner, 2026-10-29). Without
-`--run-dir`, it starts the **Multi-Run Hub** on `127.0.0.1:41730` (probing
-subsequent ports if taken, `--port N`, `--port 0`), discovering runs from the
-best-effort XDG state registry, keepalive records, and `.shiploop-runs` roots
-while surfacing attention priorities (`Waiting on you`, dead owner processes)
-and shared-source-repo warnings across concurrent runs. With `--run-dir`, it
-ensures that run's observer is running and serves `progress.html` (also at
-`/`), `trace.html` and `report.html` from that directory (default port derived
-from the run directory).
+`view --serve` is the read-only browser dashboard (owner, 2026-10-29). Without
+`--run-dir`, it starts the **Multi-Run Hub** on port `41730` (probing subsequent
+ports if taken, `--port N`, `--port 0`, advertising `http://<hostname>:<port>/` for
+local/Tailscale clickability or `127.0.0.1` with `--bind 127.0.0.1` /
+`SHIPLOOP_VIEWER_BIND=127.0.0.1`), discovering runs from the best-effort XDG state
+registry, keepalive records, and `.shiploop-runs` roots while surfacing attention
+priorities (`Waiting on you`, dead owner processes) and shared-source-repo warnings
+across concurrent runs. With `--run-dir`, it ensures that run's observer is running
+and serves `progress.html` (also at `/`), `trace.html` and `report.html` from that
+directory (default port derived from the run directory).
 
 On new run startup (`init` / `workspace start`), when `SHIPLOOP_PROGRESS != off`,
 `SHIPLOOP_VIEWER != off`, and no external `SHIPLOOP_VIEWER_URL` or active server is
@@ -259,7 +261,7 @@ cleanly shuts down an `auto`-managed Hub (`SIGTERM`, or the Hub's own watchdog
 shuts down after grace/idle timeout); a server started explicitly by a user
 (`managed_by: "user"`) or promoted via `view --serve --background` is never
 auto-stopped (`view --stop-server` stops it manually). When sandbox rules block
-binding a loopback port, Packet 1 falls back to recommending the manual
+binding a local listener, Packet 1 falls back to recommending the manual
 `view --serve` command for the user's terminal. Later packets do not repeat it.
 
 The viewer only reads; each run's observer still owns its pages. It answers GET
@@ -271,14 +273,16 @@ unknown run or path, 403 for a file that is a symbolic link or has a second hard
 link. The interactive Hub workspace uses a single sequential poller with a hard
 minimum interval of 2 seconds (`MIN_POLL_MS = 2000`, backing off to 10 seconds
 when hidden) and serves read-only, credential-screened artifact previews on
-demand. It refuses a request whose `Host` is not its own address, listens on
-loopback only, and sets `no-store` and a strict content security policy
-(`connect-src 'self'` on the hub for `/api/runs`, `/api/poll`, and
-`/api/runs/<key>/*`; `connect-src 'none'` on per-run pages). While it runs, any
-process on this machine can read the pages. Primary evidence navigation opens
-embedded previews, including over HTTP; disk paths remain selectable for manual
-inspection. Progress and trace use relative page links, and the saved-report
-link points at the viewer's own `report.html`.
+demand. It enforces client source-IP filtering (loopback `127.0.0.0/8` & `::1`,
+local `/24` LAN subnets, and Tailscale `100.64.0.0/10` / `fd7a:115c:a1e0::/48`
+when configured; `--bind 127.0.0.1` restricts to loopback only), refuses requests
+whose `Host` header does not match its own local/Tailscale name or IP and port,
+and sets `no-store` and a strict content security policy (`connect-src 'self'` on
+the hub for `/api/runs`, `/api/poll`, and `/api/runs/<key>/*`; `connect-src 'none'`
+on per-run pages). Primary evidence navigation opens embedded previews, including
+over HTTP; disk paths remain selectable for manual inspection. Progress and trace
+use relative page links, and the saved-report link points at the viewer's own
+`report.html`.
 
 ## Run trace
 

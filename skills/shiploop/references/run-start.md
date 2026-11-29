@@ -7,13 +7,15 @@ Split from the ShipLoop skill card (`../SKILL.md`). Read before the first `works
 After a successful run initialization or packet command, the CLI starts the
 read-only file observer (`progress.html` + `trace.html`, self-refreshing without a
 server) AND best-effort starts an auto-managed read-only Multi-Run Hub server
-(`view --serve --background --auto`) on `127.0.0.1:41730` unless `SHIPLOOP_PROGRESS=off`,
-`SHIPLOOP_VIEWER=off`, or an external `SHIPLOOP_VIEWER_URL` / active Hub is already
-present. That auto-managed Hub exits cleanly on its own once all tracked runs reach
-a terminal state (`done` or `halted`) without stopping user-started servers or
-concurrent active runs (`view --stop-server` stops any server explicitly). Open the
-packet's live Hub URL (or `progress.html`) to follow the plan, recorded activity,
-and specs. See [live progress view](status-display.md#live-html-progress-view)
+(`view --serve --background --auto`) on port `41730` (advertising the short machine
+hostname, e.g. `http://<hostname>:41730/`, and accepting loopback, local `/24`, and
+Tailscale clients when configured; set `SHIPLOOP_VIEWER_BIND=127.0.0.1` for strict
+loopback only) unless `SHIPLOOP_PROGRESS=off`, `SHIPLOOP_VIEWER=off`, or an external
+`SHIPLOOP_VIEWER_URL` / active Hub is already present. That auto-managed Hub exits cleanly
+on its own once all tracked runs reach a terminal state (`done` or `halted`) without
+stopping user-started servers or concurrent active runs (`view --stop-server` stops any
+server explicitly). Open the packet's live Hub URL (or `progress.html`) to follow the
+plan, recorded activity, and specs. See [live progress view](status-display.md#live-html-progress-view)
 for start/stop controls, draft-versus-accepted labels, and freshness limits.
 
 After the first successful `workspace start` or `init`, show the user the
@@ -22,8 +24,8 @@ HTML file to track changes during this ShipLoop run." Make "HTML file" the link
 by copying the packet's Markdown link verbatim, preserving its encoded target
 and angle brackets. When the first packet's `Progress view:` line reports a live
 Hub URL (or `SHIPLOOP_VIEWER_URL`), share both this run's URL
-(`http://127.0.0.1:<port>/runs/<key>/`) and the all-runs Hub URL
-(`http://127.0.0.1:<port>/`) prominently alongside it; when no server is running
+(`http://<host>:<port>/runs/<key>/`) and the all-runs Hub URL
+(`http://<host>:<port>/`) prominently alongside it; when no server is running
 (e.g. observation disabled or sandboxed), copy the packet's recommended
 `view --serve --background` launch command instead — never run foreground
 `--serve` yourself because it blocks until interrupted. Show it once per run,
