@@ -48,14 +48,15 @@ direction. When both an API/service and UI (or CLI) are in scope, keep domain
 decisions, calculations, and validation in pure, transport- and UI-independent
 modules behind explicit, versioned/idempotent API or RPC contracts so external
 callers, automations, UI controllers, and tests compose one authoritative seam.
-Apply two-way structural hygiene: **consolidate** thin internal pass-through
-wrappers, forwarding chains, or duplicate API/UI helpers into one clear owner
-(preserving documented public entrypoints and supported consumer import paths);
-**modularize** (split along single-owner seams) when a file, component, or
-function mixes unrelated concerns or grows unwieldy to read cold. Prefer
-declarative policy/dispatch tables over sprawling `if/elif` chains, and thin
-adapters around external platforms with quota-aware batching and idempotent
-retries. Use inheritance only where a framework contract demands it, and never
+Apply two-way structural hygiene (leaving small, already-cohesive files in place
+with minimal diff): **consolidate** thin internal pass-through wrappers,
+forwarding chains, or duplicate API/UI helpers into one clear owner (preserving
+documented public entrypoints, supported consumer import paths, and
+caller-observable behavior — characterizing edge behavior first); **modularize**
+(split along single-owner seams) when a file, component, or function mixes
+unrelated concerns or grows unwieldy to read cold. Prefer declarative
+policy/dispatch tables over sprawling `if/elif` chains, and thin adapters around
+external platforms with quota-aware batching and replay-safe idempotent retries. Use inheritance only where a framework contract demands it, and never
 add empty factories or containers for a hypothetical future.
 
 Which important structural constraint can an existing checker enforce? When
@@ -143,6 +144,7 @@ rules out persistence the change does not need.
 
 ## Flyweight and shared resources
 
+Measure the repeated cost and expected workload before sharing anything.
 Consider flyweight sharing when many runtime instances, UI rows/components,
 rule definitions, catalog items, or parameterized test cases share identical
 read-only **intrinsic** metadata (schemas, badge/column descriptors, compiled
