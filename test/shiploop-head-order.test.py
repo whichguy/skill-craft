@@ -765,6 +765,41 @@ class EmitTests(unittest.TestCase):
             self.assertTrue(shown.getvalue().endswith(navigator.HEAD_END + "\n"))
             self.assertNotIn(navigator.HEAD_END, text.splitlines())  # the file has no closing line; its line B only names it
 
+    def test_packet_one_places_progress_view_inside_head_window_without_duplicating_chrome(self) -> None:
+        import os
+        state = navigator.new_state("/repo", "Do the thing.")
+        with tempfile.TemporaryDirectory(prefix="shiploop-head-order-") as temp:
+            run_dir = Path(temp) / "run"
+            run_dir.mkdir()
+            store.write_record(run_dir / "state.md", state)
+            state = store.read_record(run_dir / "state.md")
+            old_env = os.environ.get("SHIPLOOP_VIEWER_URL")
+            os.environ["SHIPLOOP_VIEWER_URL"] = "http://bigdog:41730"
+            try:
+                packet = navigator.render(None, run_dir, state)
+            finally:
+                if old_env is None:
+                    os.environ.pop("SHIPLOOP_VIEWER_URL", None)
+                else:
+                    os.environ["SHIPLOOP_VIEWER_URL"] = old_env
+            url = f"http://bigdog:41730/runs/{state['run_id']}/"
+            self.assertEqual(packet.count("Progress view:"), 1)
+            self.assertIn(url, packet)
+            pos = packet.index("Progress view:")
+            self.assertLess(pos, 5_000, f"Packet 1 Progress view at offset {pos} must survive ~5 KB head truncation")
+            # Simulate Antigravity's ~10,240-byte middle cut (5,000-byte head + 5,000-byte tail)
+            antigravity_cut = packet[:5_000] + "\n...\n" + packet[-5_000:]
+            self.assertIn(url, antigravity_cut)
+            # Packet 2+ keeps progress-view in CHROME after lookups
+            blocks = navigator._producer_blocks(None, run_dir, self._second_state(state), None, path=run_dir / "packets" / "p.md")
+            tiers = {block.name: block.tier for block in blocks}
+            self.assertEqual(tiers.get("progress-view"), navigator.CHROME)
+
+    @staticmethod
+    def _second_state(state: dict) -> dict:
+        action = navigator.current_action(state)
+        return navigator.apply(state, action["id"], {"outcome": "done", "summary": "Mapped intake."})
+
 
 class PrimaryRequirementPacketTests(unittest.TestCase):
     """Review of plan F3: complete plan and reflect-and-revise prints preserve the spec's primary requirement line."""

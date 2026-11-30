@@ -270,6 +270,23 @@ class StageTableTest(unittest.TestCase):
             "changes/shiploop-run-review/ patch note.",
         )
 
+    def test_implement_done_when_and_concern_errors_name_exact_fields(self) -> None:
+        import shiploop_concerns as concerns
+
+        implement_spec = spec.stage("implement")
+        last_condition = implement_spec.done_when[-1]
+        self.assertIn("`not_covered`", last_condition)
+        self.assertIn("`summary`", last_condition)
+        with self.assertRaises(concerns.ConcernError) as ctx_plan:
+            concerns.canonical_plan({"W1": [{"concern": "ui", "applies": "no", "reason": "none"}]})
+        self.assertIn('(key must be "id")', str(ctx_plan.exception))
+        with self.assertRaises(concerns.ConcernError) as ctx_step:
+            concerns.canonical_step_plan([{"id": "bogus", "steps": ["S1"]}])
+        self.assertIn('(key must be "id")', str(ctx_step.exception))
+        with self.assertRaises(concerns.ConcernError) as ctx_step_keys:
+            concerns.canonical_step_plan([{"concern": "ui", "steps": ["S1"]}])
+        self.assertIn('"id": "<concern>"', str(ctx_step_keys.exception))
+
 
 if __name__ == "__main__":
     unittest.main()
