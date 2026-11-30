@@ -941,6 +941,82 @@ class ValidationTest(unittest.TestCase):
             self.release_record(run_dir, 2, None, False, where="two")
             self.assertEqual(self.fidelity.validation(run_dir)["release_verify"]["where"], "ten")
 
+    def test_verify_notes_outside_tests_are_not_counted_as_unread(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run_dir = Path(tmp) / "run"
+            self.release_record(run_dir, 1, "2026-10-09T10:00:00Z", True)
+            (run_dir / "notes").mkdir(parents=True)
+            (run_dir / "notes" / "nav-rel-release-verify.md").write_text("# operator note mentioning verify\n")
+            validation = self.fidelity.validation(run_dir)
+            self.assertEqual((validation["records"], validation["unread"]), (1, 0))
+            self.assertIsNone(self.fidelity.reader_disagreement(validation, metrics.verifications(run_dir)))
+
+    def test_document_no_affected_rerun_waiver_scope_and_fail_closed_guards(self):
+        declared = {
+            "test": {"check": "script-run", "runs": ["test-loop"]},
+            "document": {"check": "script-run", "runs": ["loop-terminal", "lint-gate", "test-rerun"]},
+        }
+
+        def build_evidence(*, lint_scope: str, prev_runs: list[dict] | None, doc_added: list[dict] | None = None):
+            with tempfile.TemporaryDirectory() as tmp:
+                run_dir = Path(tmp) / "run"
+                for sub in ("results", "tests", "lint", "loops"):
+                    (run_dir / sub).mkdir(parents=True)
+                history = ([{"action": "nav-test", "stage": "test", "workitem": "W1", "outcome": "done"}]
+                           if prev_runs is not None else [])
+                history.append({"action": "nav-doc", "stage": "document", "workitem": "W1", "outcome": "done"})
+                state = {
+                    "status": "done", "stage": "done", "lint": "report",
+                    "history": history,
+                    "accepted": {
+                        **({"nav-test": {"outcome": "done", "summary": "ran tests"}} if prev_runs is not None else {}),
+                        "nav-doc": {"outcome": "done", "summary": "updated docs",
+                                    **({"added_tests": doc_added} if doc_added is not None else {})},
+                    },
+                    "improve_results": {},
+                }
+                if prev_runs is not None:
+                    (run_dir / "tests" / "nav-test-verify1.md").write_text(
+                        "```shiploop-state\n" + json.dumps({
+                            "schema": "shiploop-test-loop/v2", "action": "nav-test",
+                            "stage": "test", "passed": True, "runs": prev_runs,
+                        }) + "\n```\n"
+                    )
+                (run_dir / "lint" / "nav-doc.gate1.md").write_text(
+                    "```shiploop-state\n" + json.dumps({
+                        "action": "nav-doc", "stage": "document", "kind": "pass",
+                        "block": f"ShipLoop lint\n{lint_scope}\nCoverage:\n- (none)\n",
+                    }) + "\n```\n"
+                )
+                (run_dir / "loops" / "nav-doc-terminal.json").write_text("{}")
+                return self.fidelity.evidence(run_dir, state, declared)
+
+        docs_scope = "Scope: 2 files changed since the base (rename-aware):\n- M README.md\n- M docs/spec.md"
+        code_scope = "Scope: 1 file changed since the base (rename-aware):\n- M src/app.py"
+        zero_scope = "Scope: 0 files changed since the base (rename-aware):\n- (none)"
+        focused_run = [{"command": "pytest", "suite": "focused", "counts": {"ran": 2, "failed": 0}, "status": "passed"}]
+        check_run = [{"command": "rg -n docs", "suite": "check", "counts": None, "status": "passed"}]
+
+        ev_docs_ok = build_evidence(lint_scope=docs_scope, prev_runs=focused_run)
+        self.assertEqual(ev_docs_ok["declared_script_run_without_record"], [])
+        self.assertEqual(ev_docs_ok["stages"][1]["waived"], ["verify"])
+
+        ev_zero_ok = build_evidence(lint_scope=zero_scope, prev_runs=None)
+        self.assertEqual(ev_zero_ok["declared_script_run_without_record"], [])
+        self.assertEqual(ev_zero_ok["stages"][0]["waived"], ["verify"])
+
+        ev_code_fail = build_evidence(lint_scope=code_scope, prev_runs=focused_run)
+        self.assertEqual(ev_code_fail["declared_script_run_without_record"], ["document"])
+        self.assertNotIn("waived", ev_code_fail["stages"][1])
+
+        ev_check_fail = build_evidence(lint_scope=docs_scope, prev_runs=[*focused_run, *check_run])
+        self.assertEqual(ev_check_fail["declared_script_run_without_record"], ["document"])
+        self.assertNotIn("waived", ev_check_fail["stages"][1])
+
+        ev_added_fail = build_evidence(lint_scope=docs_scope, prev_runs=focused_run, doc_added=[{"command": "pytest"}])
+        self.assertEqual(ev_added_fail["declared_script_run_without_record"], ["document"])
+        self.assertNotIn("waived", ev_added_fail["stages"][1])
+
     def test_an_observed_block_with_no_where_is_no_release_verify_record(self):
         with tempfile.TemporaryDirectory() as tmp:
             run_dir = Path(tmp) / "run"

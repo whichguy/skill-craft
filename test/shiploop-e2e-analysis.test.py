@@ -4908,6 +4908,57 @@ class HarnessArtifactReadsAndPreTraceGrantTest(unittest.TestCase):
                 {"event": 4, "tool": "run_terminal_command", "markers": ["<out>/invocation.json", "shiploop_e2e/checks/"]},
             ])
 
+    def test_antigravity_crlf_narrative_truncation_and_cancelled_false_positives(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "out"
+            run_dir = out / ".shiploop-runs" / "r1" / "run"
+            (run_dir / "results").mkdir(parents=True)
+            write_engine_records(run_dir, [("A1", "intake", "done", 108.0)])
+            narrative_block = (
+                "ShipLoop navigator | intake | revision 0\r\n"
+                "=== ShipLoop narrative ===\r\n"
+                "Show the user this narrative verbatim.\r\n"
+                "#### \U0001f6a2 ShipLoop \u2014 # Case\r\n"
+                "**Now** \u2014 map the request\r\n"
+                "=== end ShipLoop narrative ===\r\n"
+            )
+            trunc_banner = (
+                "The tool's output was truncated due to being too long. You can find the full output "
+                "in a file at file:///tmp/output.txt.\n\nHere is a preview\n"
+            )
+            stream = [
+                {"type": "usage", "usage": {"input_tokens": 100, "output_tokens": 5}},
+                {"type": "tool_call", "toolCallId": "c1", "toolName": "run_terminal_command",
+                 "rawInput": {"command": "python3 /p/shiploop init --repo /repo"}},
+                {"type": "tool_call_update", "toolCallId": "c1", "status": "completed",
+                 "rawOutput": {"exit_code": 0, "output_for_prompt": trunc_banner + narrative_block}},
+                {"type": "text", "data": "#### \U0001f6a2 ShipLoop \u2014 # Case\n"},
+                {"type": "text", "data": "**Now** \u2014 map the request\n"},
+                # Failed test commands whose stdout contains "cancelled" must NOT trigger cancelled_tool_calls.
+                {"type": "tool_call", "toolCallId": "c2", "toolName": "run_terminal_command",
+                 "rawInput": {"command": "node --test --test-reporter=tap test/ui.test.mjs"}},
+                {"type": "tool_call_update", "toolCallId": "c2", "status": "failed",
+                 "content": [{"type": "content", "content": {"type": "text",
+                             "text": "Command exited with code 1.\n\n# pass 2\n# fail 1\n# cancelled 0\n"}}],
+                 "rawOutput": {"exit_code": 1, "output_for_prompt": "# pass 2\n# fail 1\n# cancelled 0\n"}},
+                {"type": "end", "stopReason": "end_turn", "num_turns": 2},
+            ]
+            (out / "events.jsonl").write_text("".join(json.dumps(e) + "\n" for e in stream), encoding="utf-8")
+            (out / "timeline.jsonl").write_text(
+                "".join(json.dumps({"line": i, "t": 100.0 + i}) + "\n" for i in range(len(stream))),
+                encoding="utf-8",
+            )
+            m = metrics.collect(out, run_dir)
+            self.assertEqual(m["truncated_outputs"], 1)
+            self.assertEqual(m["cancelled_tool_calls"], [])
+            narr = metrics.narrative(out, run_dir)
+            self.assertEqual((narr["emitted"], narr["shown"], narr["verbatim"]), (1, 1, 1))
+            self.assertTrue(metrics.cancelled_update({
+                "type": "tool_call_update", "status": "failed",
+                "content": [{"type": "content", "content": {"type": "text",
+                            "text": "User cancelled the execution for tool `run_terminal_command`"}}],
+            }))
+
 
 if __name__ == "__main__":
     unittest.main()

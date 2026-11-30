@@ -28,6 +28,7 @@ import shlex
 import metrics
 import run_trace
 import shiploop_expectations
+import shiploop_item_scope
 
 SCHEMA = "shiploop-e2e-fidelity/v1"
 # Files the engine keeps beside a run (shiploop_workspace.MANIFEST, RETURN_PLAN, RETURN_RECEIPT): script-owned, and named in a
@@ -385,6 +386,93 @@ def _automatic_validate_existing_loop_waiver(run_dir: Path, action: str, work_it
             and all(isinstance(result, dict) and result.get("matches") is True for result in results))
 
 
+def _numbered_suffix(path: Path, pattern: str) -> int:
+    match = re.search(pattern, path.name)
+    return int(match.group(1)) if match else -1
+
+
+def _document_lint_scope_paths(lint_path: Path, action: str) -> list[str] | None:
+    """Return changed paths from a passing document lint gate record, or None when unreadable/ambiguous."""
+    found = metrics.STATE_BLOCK.search(lint_path.read_text(errors="replace"))
+    try:
+        record = json.loads(found.group("json")) if found else None
+    except ValueError:
+        return None
+    if (not isinstance(record, dict) or record.get("action") != action
+            or record.get("stage") != "document" or record.get("kind") != "pass"):
+        return None
+    block = record.get("block")
+    if not isinstance(block, str):
+        return None
+    lines = block.splitlines()
+    scope_idx = None
+    expected_count = None
+    for idx, line in enumerate(lines):
+        match = re.match(r"^Scope: (\d+) files? changed since the base\b", line)
+        if match:
+            scope_idx = idx
+            expected_count = int(match.group(1))
+            break
+    if scope_idx is None or expected_count is None:
+        return None
+    sublines = []
+    for line in lines[scope_idx + 1:]:
+        if line == "Coverage:":
+            break
+        sublines.append(line)
+    else:
+        return None
+    if expected_count == 0:
+        return [] if sublines == ["- (none)"] else None
+    if len(sublines) != expected_count:
+        return None
+    paths: list[str] = []
+    for line in sublines:
+        if not line.startswith("- "):
+            return None
+        rest = line[2:].strip()
+        parts = rest.split(None, 1)
+        if len(parts) != 2:
+            return None
+        target = parts[1].strip()
+        segments = [seg.strip() for seg in target.split(" -> ")] if " -> " in target else [target]
+        for seg in segments:
+            if seg.startswith('"') and seg.endswith('"') and len(seg) >= 2:
+                seg = seg[1:-1].replace('\\"', '"').replace("\\\\", "\\")
+            if not seg:
+                return None
+            paths.append(seg)
+    return paths
+
+
+def _document_no_affected_rerun_waiver(run_dir: Path, action: str, work_item, records: list[str], needs: list[str],
+                                       prev_test_action: str | None, entry: dict | None) -> bool:
+    """Prove ShipLoop's document `_test_rerun_gate` had no affected commands to rerun (`commands == []`)."""
+    if (not isinstance(action, str) or not isinstance(work_item, str) or not work_item
+            or "verify" not in needs or "verify" in records or "lint" not in records):
+        return False
+    if isinstance(entry, dict) and (entry.get("added_tests") or []):
+        return False
+    gates = sorted(run_dir.glob(f"lint/{action}.gate*.md"), key=lambda p: (_numbered_suffix(p, r"\.gate(\d+)\.md$"), p.name))
+    if not gates:
+        return False
+    paths = _document_lint_scope_paths(gates[-1], action)
+    if paths is None or shiploop_item_scope.behavioural_paths(paths):
+        return False
+    if not paths:
+        return True
+    if not isinstance(prev_test_action, str) or not prev_test_action:
+        return False
+    verifies = sorted(run_dir.glob(f"tests/{prev_test_action}-verify*.md"),
+                      key=lambda p: (_numbered_suffix(p, r"-verify(\d+)\.md$"), p.name))
+    if not verifies:
+        return False
+    prev_record = _verify_record(verifies[-1])
+    if prev_record is None:
+        return False
+    return not any(isinstance(row, dict) and row.get("suite") == "check" for row in prev_record.get("runs") or [])
+
+
 def evidence(run_dir: Path | None, state: dict, declared: dict | None) -> dict:
     """One row per accepted action (state.md's history, in order) with the class of evidence it rests on.
 
@@ -408,11 +496,14 @@ def evidence(run_dir: Path | None, state: dict, declared: dict | None) -> dict:
     kinds = dict.fromkeys(RECORD_KINDS, 0)
     rows, missing, unmapped = [], [], set()
     traced, trace_read = None, False
+    last_test_by_item: dict[str, str] = {}
     lint_off = state.get("lint") == "off"
     for item in history:
         if not isinstance(item, dict) or not isinstance(item.get("action"), str):
             continue
         action = item["action"]
+        stage_name = item.get("stage")
+        workitem_id = item.get("workitem")
         entry = accepted.get(action) if isinstance(accepted.get(action), dict) else None
         records = _records(run_dir, action, improved)
         for kind in records:
@@ -430,26 +521,34 @@ def evidence(run_dir: Path | None, state: dict, declared: dict | None) -> dict:
         else:
             klass = "file" if refs["outside"] else "note" if refs["note"] else "sentence"
         counts[klass] += 1
-        row = (declared or {}).get(item.get("stage")) or {}
+        row = (declared or {}).get(stage_name) or {}
         check, runs = row.get("check"), row.get("runs") or []
         known = [RUN_KIND[name] for name in runs if name in RUN_KIND]
         unknown = [name for name in runs if name not in RUN_KIND]
         unmapped.update(unknown)
         needs = None if declared is None or unknown else sorted({kind for kind in known if not (lint_off and kind == "lint")})
         waived = []
-        if (run_dir is not None and item.get("stage") == "validate-existing" and check == "script-run"
+        if (run_dir is not None and stage_name == "validate-existing" and check == "script-run"
                 and item.get("outcome") == "done" and needs is not None and "loop" in needs
                 and "loop" not in records):
             if not trace_read:
                 traced = run_trace.read(run_dir)
                 trace_read = True
-            if _automatic_validate_existing_loop_waiver(run_dir, action, item.get("workitem"), records, needs,
+            if _automatic_validate_existing_loop_waiver(run_dir, action, workitem_id, records, needs,
                                                          [kind for kind in needs if kind not in records], traced):
                 waived = ["loop"]
+        elif (run_dir is not None and stage_name == "document" and check == "script-run"
+              and item.get("outcome") == "done" and klass != "skipped"
+              and needs is not None and "verify" in needs and "verify" not in records):
+            prev_test = last_test_by_item.get(workitem_id) if isinstance(workitem_id, str) else None
+            if _document_no_affected_rerun_waiver(run_dir, action, workitem_id, records, needs, prev_test, entry):
+                waived = ["verify"]
+        if stage_name == "test" and isinstance(workitem_id, str) and workitem_id:
+            last_test_by_item[workitem_id] = action
         lacks = None if needs is None else [kind for kind in needs if kind not in records and kind not in waived]
         if check == "script-run" and item.get("outcome") == "done" and klass != "skipped" and lacks:
-            missing.append(item.get("stage"))
-        row = {"action": action, "stage": item.get("stage"), "work_item": item.get("workitem"), "outcome": item.get("outcome"),
+            missing.append(stage_name)
+        row = {"action": action, "stage": stage_name, "work_item": workitem_id, "outcome": item.get("outcome"),
                "declared": check, "needs": needs, "lacks": lacks, "class": klass, "records": records, "refs": refs}
         if waived:
             row["waived"] = waived
@@ -518,7 +617,7 @@ def validation(run_dir: Path | None) -> dict:
     pins that both agree on the saved runs."""
     if run_dir is None or not Path(run_dir).is_dir():
         raise Unmeasured("no ShipLoop run directory, so its verify records cannot be read")
-    files = sorted(Path(run_dir).rglob("*-verify*.md"))
+    files = sorted(Path(run_dir).glob("tests/*-verify*.md"))
     suites: dict[str, dict] = {}
     commands, schemas, accepted_stages = set(), set(), set()
     passed = could_not_run = red = unread = runs = accepted_rows = 0

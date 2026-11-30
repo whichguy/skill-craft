@@ -506,10 +506,18 @@ def tool_call_events(event: dict) -> list[tuple]:
     return [(call_id, tool, arg) for _, call_id, tool, arg in _tool_call_blocks(event)]
 
 
+_USER_CANCELLED = re.compile(r"\buser\s+cancell?ed\b|\bcancell?ed\s+by\s+(?:the\s+)?user\b", re.I)
+ANTIGRAVITY_TRUNCATED = "The tool's output was truncated due to being too long."
+
+
 def cancelled_update(event: dict) -> bool:
-    """Grok's headless permission check refused the call: a failed update whose content says the user cancelled it."""
+    """Host permission refusal: a failed update whose content states the user cancelled execution.
+
+    Matches explicit user-cancellation phrasing rather than bare ``cancelled`` so failing test output
+    (such as ``node --test`` TAP ``# cancelled 0``) or prompt text is never miscounted as a permission refusal.
+    """
     return (event.get("type") == "tool_call_update" and event.get("status") == "failed"
-            and "cancelled" in json.dumps(event.get("content") or "").lower())
+            and bool(_USER_CANCELLED.search(json.dumps(event.get("content") or ""))))
 
 
 class CallOccurrence(NamedTuple):
@@ -2767,7 +2775,9 @@ def collect(out: Path, run_dir: Path | None = None, tools: ToolLog | None = None
             # Grok's headless permission check refused the call; the turn ends with it.
             cancelled.append((tools.calls.get(event.get("toolCallId")) or {}).get("command", "")[:160])
         elif kind == "tool_call_update" and isinstance(event.get("rawOutput"), dict):
-            if event["rawOutput"].get("truncated"):  # Grok repeats the update; count each call once
+            raw_out = event["rawOutput"]
+            if raw_out.get("truncated") or ANTIGRAVITY_TRUNCATED in visible(raw_out):
+                # Grok repeats the update; Antigravity middle-elides long command output in output_for_prompt.
                 truncated.add(event.get("toolCallId"))
         elif kind == "auto_compact_completed":
             compactions += 1
@@ -3011,7 +3021,7 @@ def collect(out: Path, run_dir: Path | None = None, tools: ToolLog | None = None
     }
 
 
-NARRATIVE = re.compile(r"=== ShipLoop narrative ===\n(?P<rule>[^\n]*)\n(?P<body>.*?)=== end ShipLoop narrative ===", re.S)
+NARRATIVE = re.compile(r"=== ShipLoop narrative ===\r?\n(?P<rule>[^\r\n]*)\r?\n(?P<body>.*?)=== end ShipLoop narrative ===", re.S)
 PACKET_STAGE = re.compile(r"ShipLoop navigator \| (?P<stage>[\w-]+) \|(?: revision (?P<revision>\d+))?")
 STATE_BLOCK = re.compile(r"```shiploop-state\n(?P<json>.*?)\n```", re.S)
 
@@ -3073,7 +3083,7 @@ def narrative(out: Path, run_dir: Path | None = None) -> dict:
         if match and call not in seen and "Show the user" in match.group("rule"):
             seen.add(call)
             stage = PACKET_STAGE.search(output)
-            body = match.group("body")
+            body = match.group("body").replace("\r\n", "\n").replace("\r", "\n")
             emissions.append({"stage": stage.group("stage") if stage else None,
                               "body": body, "lines": _lines(body), "text": ""})
             said_before = False
@@ -3188,7 +3198,7 @@ def verifications(run_dir: Path | None) -> dict:
     them on an unchanged tree, so its rows were executed once, by that check (whose record this reader does not read),
     not again: ``commands`` is recorded results, not executions.
     """
-    records = sorted(run_dir.rglob("*-verify*.md")) if run_dir and run_dir.is_dir() else []
+    records = sorted(run_dir.glob("tests/*-verify*.md")) if run_dir and run_dir.is_dir() else []
     passed = commands = could_not_run = red = 0
     for path in records:
         text = path.read_text(errors="replace")
