@@ -10330,3 +10330,21 @@ Executed end-to-end verification of commit `19c718213c17c388d7297b76f4a58b298cc3
 Limits: Remote host E2E runs (`cloudybot` against Salesforce org `de`) remain separate owner-gated verification (`cloudybot run-07` still lives in org `de`); `hello-auto-viewer` and `ladder-checkout` exercised local checkout runs prior to cherry-picking the read-only viewer bind/hostname change `091df50ae`.
 
 
+## 2026-11-30 — Multi-Host Follow-Up Back-Tests (`seat-reservations`, `user-listing` Codex + Antigravity) & `cand_v6` Checkout Qualification (`user-listing-v6-01`): `4/4 PASS`
+
+Executed execution-level follow-up qualification across four live ShipLoop E2Es at `/Users/dadleet/e2e-runs/followup-audit-20261129/live/`:
+
+- **Published Marketplace Back-Tests (`shiploop 1.2.0 / 2.27.0`, plugin sha `88593be051ee`, `origin/main` `83910e982`):**
+  1. **`seat-reservations-ag-01` (`antigravity` / `gemini-pro-orchestrator-neon`):** `PASS` (`exited rc=0`, `1872.9s`, `183` turns, `1` session, `0` compactions, `23` accepted actions across `28.3 min`, `8` Improve children / `9` passes, `0` model glue, `0` test-quality dodges, `HEAD 6198f9aa26b1`, `7` files, `10/10` unit/HTTP tests). All **`4/4` checks PASS** (`unit`, `contract`, `restart`, `concurrency`), with `server.py` (`505` lines) using SQLite `WAL`, `busy_timeout`, and `BEGIN IMMEDIATE` atomic reservation transactions.
+  2. **`user-listing-codex-01` (`codex` / `gpt-6.2-sol@high`):** `PASS` (`exited rc=0`, `740.7s`, `74` model calls / `217` turns, `1` session, `0` compactions, `23` accepted actions across `11.8 min`, `8` Improve children / `9` passes, `0` model glue, `0` test-quality dodges, `HEAD 44dc83c4d456` / returned `a57161320c38`, `16/16` tests passing across `src/paginate.js` `15`L, `src/server.js` `59`L). All **`3/3` checks PASS** (`suite`, `pristine node-base`, `serve.py`) and **`11/11` held-out acceptance PASS** (`0` held-out names in host events).
+  3. **`user-listing-ag-01` (`antigravity` / `gemini-pro-orchestrator-neon`):** `PASS` (`exited rc=0`, `1524.0s` total / `1347.5s` session 2, `157` turns across `2` sessions / `1` resume, `0` compactions, `23` accepted actions across `22.4 min`, `8` Improve children / `8` passes, `0` model glue, `0` test-quality dodges, `HEAD 991edde378fb`, `21/21` delivered tests passing across `src/paginate.js` `15`L, `src/server.js` `76`L, `src/users.js` `31`L). All **`3/3` checks PASS** (`suite`, `pristine node-base`, `serve.py`) and **`11/11` held-out acceptance PASS** (`0` held-out names in host events).
+- **`cand_v6` Checkout Qualification (`user-listing-v6-01`, `--source checkout` on commit `7e8d8cd35f01edd76ff13dccb6e7a9c3e7ef271f`, plugin sha `fb904864c282`, prompt sha `cad74b753941`, host build `1.5.20`):**
+  - `outcome_class: "PASS"` (`every verdict passed`): `invoked: PASS`, `plugin: PASS`, `process: PASS` (`exited rc=0`, `1745.2s`, `1` session, `0` resumes), `shiploop: PASS` (`status: done`, `23` accepted actions across `26.4 min`, `0` send-backs, `0` left behind, `6/6` open items settled, `31/31` packet prints with kept copies), `committed: PASS` (`HEAD 3a95fe8940ab`, `11` commits, `16` tracked files, `docs/shiploop/spec.md` `5` IDs).
+  - Prompt checks **`3/3` PASS** (`base_tests.py suite node-base`, `base_tests.py pristine node-base`, `serve.py`, `13/13` release-verify tests) and **`11/11` held-out acceptance PASS** (`0` held-out names in host events); `194` turns, `0` compactions, `0` model glue, `0` test-quality dodges, `8` Improve children (`10` review passes, max `2`).
+  - Dual-grader (`Opus 5.5 Medium` + `Carbon Medium`) offline verification & `12`-cell `cand_v6` confirmation recorded in `docs/shiploop-followup-dual-grader-and-backtest-2026-11-30.md`.
+- **Evidence locations:** `/Users/dadleet/e2e-runs/followup-audit-20261129/live/{seat-reservations-ag-01,user-listing-codex-01,user-listing-ag-01,user-listing-v6-01}/{result,metrics}.json`, `review-export/facts.md`.
+
+Limits: Remote multi-surface E2E verification (`cloudybot` run-08 on org `de`) ran independently in parallel on `1.2.0 / 2.27.0`; `cand_v6` hot-path rate-limiter and replay/CAS wording refinements are qualified locally by the `12`-pair dual-grader confirmation plus `user-listing-v6-01` (`PASS`, `11/11`).
+
+
+
