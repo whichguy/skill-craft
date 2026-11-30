@@ -178,7 +178,7 @@ class LoopholeGateTests(contract.RealCliCase):
                 command, path, action = contract.printed_callback(head)
                 good = self.fill_done(head)
                 if stage == "release-verify":
-                    template = contract.store.loads(head.split("Result template:\n", 1)[1]
+                    template = contract.store.loads(contract.full_packet_text(head).split("Result template:\n", 1)[1]
                                                     .split("\nAllowed outcomes:", 1)[0])
                     good["unverified"] = template["unverified"]
                     self.assertEqual(good["unverified"],

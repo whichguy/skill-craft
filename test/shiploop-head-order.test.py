@@ -166,24 +166,47 @@ class PrintedPacketTests(unittest.TestCase):
             for key, row in renders(delegation, INSTALL_RUN_DIR).items():
                 with self.subTest(route=delegation, packet=key):
                     self.assertNotIn(navigator.HEAD_END, row["whole"].splitlines())
-                    self.assertEqual(row["printed"], row["whole"] + navigator.HEAD_END + "\n")
-                    self.assertFalse(row["head"])
+                    whole_with_end = row["whole"] + navigator.HEAD_END + "\n"
+                    if row["state"].get("active_improve") is not None or len(whole_with_end.encode("utf-8")) <= navigator.ENVELOPE_LIMIT:
+                        self.assertEqual(row["printed"], whole_with_end)
+                        self.assertFalse(row["head"])
+                    else:
+                        self.assertTrue(row["head"])
+                        self.assertLessEqual(len(row["printed"].encode("utf-8")), navigator.ENVELOPE_LIMIT)
+                        if row["state"]["status"] == "active":
+                            self.assertLessEqual(len(row["printed"].encode("utf-8")), 4_500)
+                        self.assertIsNotNone(packet_view.head_packet_path(row["printed"]))
 
     def test_producer_prints_keep_every_required_token_at_the_normal_install(self) -> None:
         for delegation in ("inline", "ask-agent"):
             for key, row, p0, p1 in producers(delegation, INSTALL_RUN_DIR):
                 with self.subTest(route=delegation, packet=key):
                     for token in [token for token in p0 + p1 if token != navigator.HEAD_END]:
+                        self.assertIn(token, row["whole"])
+                    stage = plans.stage_of(key)
+                    for token in (
+                        "ShipLoop navigator | " + stage + " | revision ",
+                        prompts.RECOVERY_POINTER_PREFIX,
+                        prompts.PACKET_POINTER_PREFIX,
+                        "Callback for this stage (",
+                        " complete --run-dir=",
+                        prompts.OWNER_RULE,
+                        "Goal: ",
+                        "Keepalive marker: SHIPLOOP-RUN run=",
+                        navigator.HEAD_END,
+                    ):
                         self.assertIn(token, row["printed"])
+                    self.assertLessEqual(len(row["printed"].encode("utf-8")), navigator.ENVELOPE_LIMIT)
 
     def test_producer_prints_are_complete_at_both_install_lengths(self) -> None:
         for delegation in ("inline", "ask-agent"):
             for length in (INSTALL_RUN_DIR, LIVE_RUN_DIR):
                 for key, row, p0, p1 in producers(delegation, length):
                     with self.subTest(route=delegation, run_dir=length, packet=key):
-                        self.assertEqual(row["printed"], row["whole"] + navigator.HEAD_END + "\n")
-                        for token in p0 + p1:
-                            self.assertIn(token, row["printed"], token)
+                        for token in [token for token in p0 + p1 if token != navigator.HEAD_END]:
+                            self.assertIn(token, row["whole"], token)
+                        self.assertLessEqual(len(row["printed"].encode("utf-8")), navigator.ENVELOPE_LIMIT)
+                        self.assertIsNotNone(packet_view.packet_file_named(row["printed"]))
 
     OTHER_KINDS = {  # packet kind -> (a state test, the tokens its print must hold)
         "improve": (lambda key, state: state.get("active_improve") is not None,
@@ -210,7 +233,11 @@ class PrintedPacketTests(unittest.TestCase):
                         found[kind] += 1
                         with self.subTest(route=delegation, run_dir=length, kind=kind, packet=key):
                             text = row["printed"]
-                            self.assertEqual(text, row["whole"] + navigator.HEAD_END + "\n")
+                            whole_with_end = row["whole"] + navigator.HEAD_END + "\n"
+                            if kind == "improve" or len(whole_with_end.encode("utf-8")) <= navigator.ENVELOPE_LIMIT:
+                                self.assertEqual(text, whole_with_end)
+                            else:
+                                self.assertLessEqual(len(text.encode("utf-8")), navigator.ENVELOPE_LIMIT)
                             self.assertEqual(text.splitlines().count(navigator.HEAD_END), 1)
                             if kind in ("paused", "halted", "done"):
                                 path = packet_view.packet_file_named(text)
@@ -229,18 +256,19 @@ class PrintedPacketTests(unittest.TestCase):
         for delegation in ("inline", "ask-agent"):
             for length in (INSTALL_RUN_DIR, LIVE_RUN_DIR):
                 for key, row, _p0, _p1 in producers(delegation, length):
-                    text = row["printed"]
-                    if len(text) <= HOST_CUT:
+                    whole_with_end = row["whole"] + navigator.HEAD_END + "\n"
+                    if len(whole_with_end) <= HOST_CUT:
                         continue
                     over += 1
-                    seen = middle_cut_view(text)
+                    seen = middle_cut_view(whole_with_end)
                     with self.subTest(route=delegation, run_dir=length, packet=key):
-                        self.assertEqual(text, row["whole"] + navigator.HEAD_END + "\n")
+                        self.assertLessEqual(len(row["printed"].encode("utf-8")), navigator.ENVELOPE_LIMIT)
+                        self.assertLessEqual(len(row["printed"]), HOST_CUT)
                         self.assertTrue(seen.endswith(navigator.HEAD_END + "\n"))
-                        missing_middle = [line for line in text.splitlines()
+                        missing_middle = [line for line in whole_with_end.splitlines()
                                           if line and line not in seen]
                         self.assertTrue(missing_middle, "the simulated host view must demonstrate actual middle loss")
-                        path = packet_view.packet_file_named(text)
+                        path = packet_view.packet_file_named(whole_with_end)
                         self.assertIsNotNone(path)
                         self.assertEqual(packet_view.packet_file_named(seen), path)
                         without_marker = seen.replace("\n" + navigator.HEAD_END + "\n", "\n")
@@ -265,10 +293,11 @@ class OrderTests(unittest.TestCase):
         for delegation in ("inline", "ask-agent"):
             for key, row, _p0, _p1 in producers(delegation, INSTALL_RUN_DIR):
                 with self.subTest(route=delegation, packet=key):
-                    for text in (row["printed"], row["whole"]):
+                    whole = row["whole"] + navigator.HEAD_END + "\n"
+                    for text in (row["printed"], whole):
                         positions = [text.find(token) for token in self.ORDER if token in text]
                         self.assertEqual(positions, sorted(positions))
-                        # The emitted print and the packet file open with pointers, callback and owner rule.
+                        # Both the printed envelope and the packet file open with pointers, callback and owner rule.
                         self.assertEqual(sum(token in text for token in self.ORDER[:5]), 5)
 
     def test_the_callback_is_the_third_line_after_the_header_in_every_producer_print_and_file(self) -> None:
@@ -309,20 +338,20 @@ class OrderTests(unittest.TestCase):
 
     def test_the_loop_block_sits_between_the_goal_and_the_status_in_a_looped_stage(self) -> None:
         """An implement step is the one exception (implement-step fix plan D4, unit W2-B): its Step block takes that
-        place and its packet print and file alike end with the loop. Both routes issue one implement action per step
-        (design T §9.1 2c-1)."""
+        place and its packet file ends with the loop. Compact envelopes carry the Until Loop prerequisite cue."""
         for delegation in ("inline", "ask-agent"):
             for key, row, _p0, _p1 in producers(delegation, INSTALL_RUN_DIR):
                 if plans.stage_of(key) not in loops.STAGES:
                     continue
                 with self.subTest(route=delegation, packet=key):
-                    text = row["printed"]
+                    if row["head"]:
+                        self.assertIn("Until Loop required", row["printed"])
+                    text = row["whole"]
                     if plans.stage_of(key) == "implement":
                         self.assertLess(text.index("\nChecked by: "), text.index("\n" + navigator.STEP_LOOP_LINE))
                         self.assertLess(text.index("\nStep S"), text.index("Keepalive marker: "))
-                        for form in (text, row["whole"]):
-                            tail = form.replace(navigator.HEAD_END + "\n", "").rstrip().split("\n\n")[-1]
-                            self.assertTrue(tail.startswith(loops.BLOCK_HEADING), tail[:80])
+                        tail = text.replace(navigator.HEAD_END + "\n", "").rstrip().split("\n\n")[-1]
+                        self.assertTrue(tail.startswith(loops.BLOCK_HEADING), tail[:80])
                         continue
                     self.assertLess(text.index("\nChecked by: "), text.index("Until Loop (no iteration limit"))
                     if plans.stage_of(key) in loops.ARGUMENT_STAGES:
@@ -431,7 +460,7 @@ class TierTests(unittest.TestCase):
                 self.assertEqual(whole.count(paragraph), 1)
                 self.assertLess(whole.index("Result template:"), whole.index(paragraph))
                 self.assertLess(whole.index(plans.prompts.BACKCHAIN_STUB), whole.index("Result template:"))
-                self.assertNotIn(paragraph, row["printed"][:row["printed"].index("Result template:")])
+                self.assertNotIn(paragraph, whole[:whole.index("Result template:")])
         for stage in plans.stage_spec.STAGES:
             for delegation in ("inline", "ask-agent"):
                 text, moved = plans.prompts.prompt_split(stage, delegation=delegation)
@@ -486,8 +515,8 @@ class CitationTests(unittest.TestCase):
 
     @staticmethod
     def unresolved(row) -> list[str]:
-        """What the print's stage text cites and the print does not hold."""
-        state, printed = row["state"], row["printed"]
+        """What the print's stage text cites and the packet file does not hold."""
+        state, whole = row["state"], row["whole"]
         stage = navigator.current_stage(state)
         text = " ".join(navigator._named_text(state, stage, navigator.delegation(state)).split())
         located = {label for label, ref in prompts.STAGE_REFERENCES.get(stage, ())
@@ -495,13 +524,13 @@ class CitationTests(unittest.TestCase):
         labels = ({label for label, _ in prompts.STAGE_REFERENCES.get(stage, ())}
                   | {label for label, _ in run_reference.POLICIES} | {"Backchain planning guide"})
         missing = [label for label in sorted(labels)
-                   if label in text and label not in located and "\n" + label + ": " not in printed]
-        missing += [token for phrase, token in CitationTests.PACKET_LINES if phrase in text and token not in printed]
+                   if label in text and label not in located and "\n" + label + ": " not in whole]
+        missing += [token for phrase, token in CitationTests.PACKET_LINES if phrase in text and token not in whole]
         item = item_of(state)
         if "packet's Step block" in text and item and navigator.implement_progress(state, item)[1] \
-                and "\nStep S" not in printed:
+                and "\nStep S" not in whole:
             missing.append("\nStep S")
-        if "GUIDES/" in printed and "GUIDES = " not in printed:
+        if "GUIDES/" in whole and "GUIDES = " not in whole:
             missing.append("GUIDES = ")
         return missing
 
@@ -513,7 +542,10 @@ class CitationTests(unittest.TestCase):
     def test_the_complete_print_preserves_the_same_cited_material_as_its_packet_file(self) -> None:
         for fixture, route, key, row in self.rows():
             with self.subTest(fixture=fixture, route=route, packet=key):
-                self.assertEqual(row["printed"], row["whole"] + navigator.HEAD_END + "\n")
+                if row["head"]:
+                    self.assertLessEqual(len(row["printed"].encode("utf-8")), navigator.ENVELOPE_LIMIT)
+                else:
+                    self.assertEqual(row["printed"], row["whole"] + navigator.HEAD_END + "\n")
                 self.assertEqual(row["printed"].splitlines().count(navigator.HEAD_END), 1)
 
     def test_an_inline_implement_print_includes_its_steps_criteria_and_the_hand_off_names_them(self) -> None:
@@ -528,14 +560,14 @@ class CitationTests(unittest.TestCase):
             plan = plans.PLAN if item == "W1" else plans.SECOND_PLAN
             wanted = [row_ for row_ in plan["criteria"] if row_["id"] in steps[done]["criteria"]]
             with self.subTest(packet=key):
-                for text in (row["printed"], row["whole"]):
-                    self.assertIn("\n  Serves (each criterion this step satisfies, in the step plan's words):", text)
-                    for criterion in wanted:
-                        self.assertEqual(text.count(criterion["text"]), 1, criterion["id"])
-                        self.assertLess(text.index("\nStep " + steps[done]["id"]), text.index(criterion["text"]))
-                    self.assertIn(navigator.HANDOFF_HEAD, text)
-                    self.assertIn("criteria (" + item + " step-plan): " + ", ".join(c["id"] for c in wanted)
-                                  + " (printed in the Step block above)", text)
+                text = row["whole"]
+                self.assertIn("\n  Serves (each criterion this step satisfies, in the step plan's words):", text)
+                for criterion in wanted:
+                    self.assertEqual(text.count(criterion["text"]), 1, criterion["id"])
+                    self.assertLess(text.index("\nStep " + steps[done]["id"]), text.index(criterion["text"]))
+                self.assertIn(navigator.HANDOFF_HEAD, text)
+                self.assertIn("criteria (" + item + " step-plan): " + ", ".join(c["id"] for c in wanted)
+                              + " (printed in the Step block above)", text)
                 self.assertIn(navigator.HANDOFF_HEAD, row["whole"])
                 seen += 1
         self.assertGreaterEqual(seen, 3)
@@ -672,9 +704,9 @@ class PlanRecordTests(unittest.TestCase):
                 for stage in ("spec", "step-plan"):
                     row = next(row for key, row in rows.items() if plans.stage_of(key) == stage)
                     with self.subTest(request=request, route=route, stage=stage):
-                        text = " ".join(row["printed"].split())
-                        self.assertFalse(row["head"])
-                        self.assertEqual(row["printed"], row["whole"] + navigator.HEAD_END + "\n")
+                        self.assertTrue(row["head"])
+                        self.assertLessEqual(len(row["printed"].encode("utf-8")), navigator.ENVELOPE_LIMIT)
+                        text = " ".join(row["whole"].split())
                         if stage == "spec":
                             self.assertIn("For a new graphical UI", text)
                             self.assertIn("fill unspecified visual choices", text)
@@ -705,9 +737,9 @@ class PlanRecordTests(unittest.TestCase):
                 packet = next(row for key, row in rows.items() if plans.stage_of(key) == "step-plan")
                 printed = packet["printed"]
                 with self.subTest(route=delegation, run_dir=length):
-                    self.assertFalse(packet["head"])
-                    self.assertEqual(printed, packet["whole"] + navigator.HEAD_END + "\n")
-                    flat = " ".join(printed.split())
+                    self.assertTrue(packet["head"])
+                    self.assertLessEqual(len(printed.encode("utf-8")), navigator.ENVELOPE_LIMIT)
+                    flat = " ".join(packet["whole"].split())
                     for cue in ("a Design basis paragraph", "Give baseline and delta;", "planned recovery checks;",
                                 "design guidance identity and version or digest (or named fallback)",
                                 "first UI planning reads the UI visual-direction guide and records or reuses an AD-<n>",
@@ -723,9 +755,9 @@ class PlanRecordTests(unittest.TestCase):
                 plain_packet = next(row for key, row in plain_rows.items() if plans.stage_of(key) == "step-plan")
                 plain = plain_packet["printed"]
                 with self.subTest(route=delegation, run_dir=length, non_ui=True):
-                    self.assertFalse(plain_packet["head"])
-                    self.assertEqual(plain, plain_packet["whole"] + navigator.HEAD_END + "\n")
-                    flat_plain = " ".join(plain.split())
+                    self.assertTrue(plain_packet["head"])
+                    self.assertLessEqual(len(plain.encode("utf-8")), navigator.ENVELOPE_LIMIT)
+                    flat_plain = " ".join(plain_packet["whole"].split())
                     # A keyword miss must not remove the semantic criterion rule. It applies only to a UI-changing step.
                     self.assertIn("For each step adding/changing visible UI, the criterion itself names spec UI requirements", flat_plain)
                     self.assertNotIn("first UI planning reads the UI visual-direction guide", flat_plain)
@@ -742,8 +774,8 @@ class PlanRecordTests(unittest.TestCase):
                     if plans.stage_of(key) != "step-plan":
                         continue
                     with self.subTest(route=delegation, run_dir=length, packet=key):
-                        self.assertIn("GUIDES/plan-record.md", row["printed"])
-                        self.assertIn("interactions, UI or service state", row["printed"])
+                        self.assertIn("GUIDES/plan-record.md", row["whole"])
+                        self.assertIn("interactions, UI or service state", row["whole"])
 
 
 class EmitTests(unittest.TestCase):
@@ -814,7 +846,7 @@ class PrimaryRequirementPacketTests(unittest.TestCase):
                                            cli_path_length=CLI_PATH_LENGTH, walk=walk)
         finally:
             primary.primary_ids = real
-        return {plans.stage_of(key): row["printed"] for key, row in rows.items()
+        return {plans.stage_of(key): row for key, row in rows.items()
                 if plans.stage_of(key) in ("plan", "reflect-and-revise") and plans.is_producer(key, row["state"])}
 
     def test_the_plan_and_reflect_and_revise_prints_keep_one_six_and_thirty_primary_requirements(self) -> None:
@@ -822,9 +854,9 @@ class PrimaryRequirementPacketTests(unittest.TestCase):
             for count in (1, 6, 30):
                 with self.subTest(route=route, primary=count):
                     ids = ["R-" + str(n) for n in range(1, count + 1)]
-                    for stage, printed in self.render(route, ids).items():
-                        self.assertIn("Primary requirements (spec primary)", printed, stage)
-                        self.assertTrue(printed.endswith(navigator.HEAD_END + "\n"), stage)
+                    for stage, row in self.render(route, ids).items():
+                        self.assertIn("Primary requirements (spec primary)", row["whole"], stage)
+                        self.assertTrue(row["printed"].endswith(navigator.HEAD_END + "\n"), stage)
 
 
 if __name__ == "__main__":

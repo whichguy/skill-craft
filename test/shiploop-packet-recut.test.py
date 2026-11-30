@@ -246,18 +246,24 @@ class PrintedPacketTests(unittest.TestCase):
         for route in prompts.DELEGATIONS:
             for key, row in self.emitted(route).items():
                 with self.subTest(route=route, packet=key):
-                    self.assertEqual(row["printed"], row["whole"] + navigator.HEAD_END + "\n")
-                    self.assertFalse(row["head"])
+                    whole_with_end = row["whole"] + navigator.HEAD_END + "\n"
+                    if key.endswith("-improve") or len(whole_with_end.encode("utf-8")) <= navigator.ENVELOPE_LIMIT:
+                        self.assertEqual(row["printed"], whole_with_end)
+                        self.assertFalse(row["head"])
+                    else:
+                        self.assertTrue(row["head"])
+                        self.assertLessEqual(len(row["printed"].encode("utf-8")), navigator.ENVELOPE_LIMIT)
                     self.assertEqual(row["printed"].splitlines().count(navigator.HEAD_END), 1)
                     if len(row["whole"]) > 20_000:
                         long_packets += 1
                     if not key.endswith("-improve"):
-                        self.assertIn("Current stage guidance:", row["printed"])
-                        self.assertIn("\nRULES ", row["printed"])
+                        self.assertIn("Current stage guidance:", row["whole"])
+                        self.assertIn("\nRULES ", row["whole"])
         self.assertGreaterEqual(long_packets, 4, "the case no longer exercises full output over the retired host cut")
 
     def test_the_progress_block_ends_inside_the_status_hooks_window_and_leads_the_duties(self) -> None:
         import shiploop_status_hook as hook
+        whole_map = packets.offline_packets(CASES["node-fix-bug"], printed=False)
         for key, text in packets.offline_packets(CASES["node-fix-bug"], printed=True).items():
             with self.subTest(packet=key):
                 shown = hook.packet_progress(text)
@@ -269,7 +275,10 @@ class PrintedPacketTests(unittest.TestCase):
                     continue
                 end = text.index(shown) + len(shown)
                 self.assertLess(end, hook.WINDOW)
-                self.assertLess(end, text.index("Current stage guidance:"))
+                whole = whole_map[key]
+                whole_shown = hook.packet_progress(whole)
+                self.assertIsNotNone(whole_shown)
+                self.assertLess(whole.index(whole_shown) + len(whole_shown), whole.index("Current stage guidance:"))
 
     def test_the_ask_agent_route_keeps_the_duties_and_status_window_in_complete_prints(self) -> None:
         import shiploop_status_hook as hook
@@ -278,8 +287,8 @@ class PrintedPacketTests(unittest.TestCase):
                 continue
             with self.subTest(packet=key):
                 text = row["printed"]
-                self.assertEqual(text, row["whole"] + navigator.HEAD_END + "\n")
-                self.assertIn("Current stage guidance:", text)
+                self.assertIn("Current stage guidance:", row["whole"])
+                self.assertLessEqual(len(text.encode("utf-8")), navigator.ENVELOPE_LIMIT)
                 shown = hook.packet_progress(text)
                 self.assertLess(text.index(shown) + len(shown), hook.WINDOW)
 
@@ -287,9 +296,10 @@ class PrintedPacketTests(unittest.TestCase):
         for route in prompts.DELEGATIONS:
             for key, row in self.emitted(route).items():
                 with self.subTest(route=route, packet=key):
-                    self.assertEqual(row["printed"], row["whole"] + navigator.HEAD_END + "\n")
+                    self.assertEqual(row["printed"].splitlines().count(navigator.HEAD_END), 1)
                     if not key.endswith("-improve"):
                         self.assertIn("Full packet:", row["printed"])
+                        self.assertIn("Current stage guidance:", row["whole"])
 
 
 class OwnerLinesTests(unittest.TestCase):
@@ -312,6 +322,12 @@ class OwnerLinesTests(unittest.TestCase):
                         r"rule out a middle cut\. The file also holds the hand-offs, the knowledge files' contents and the "
                         r"request or its file\. Its References block lists the other references and what each holds; open "
                         r"only the section a step needs, never a whole reference file, and do not re-read the ShipLoop skill card\.$")
+    PACKET_ENVELOPE = re.compile(
+        r"^Full packet: (/\S+\.md) - \d+ lines, [\d,]+ bytes "
+        r"\(stdout holds only this compact envelope so terminal output caps never truncate your prompt\)\. "
+        r"Open and read ALL \d+ lines of /\S+\.md with your file-reading tool "
+        r"\(or chunked shell reads if no file tool can read /\S+\.md\) before acting or writing a result\.(?: If your file tool paginates, read through line \d+\.)?$"
+    )
 
     def check(self, text: str, label: str, kind: str = "producer") -> None:
         """The top block of one packet, found by constant and label (shiploop_packet_view), once each, in order."""
@@ -325,7 +341,8 @@ class OwnerLinesTests(unittest.TestCase):
         if "pointer" in view:
             self.assertRegex(view["pointer"], self.POINTER, label)
         if "packet" in view:
-            self.assertRegex(view["packet"], self.PACKET, label)
+            pattern = self.PACKET_ENVELOPE if "compact envelope" in view["packet"] else self.PACKET
+            self.assertRegex(view["packet"], pattern, label)
         # Once each, and the old index pointer is gone (nothing says the pointers twice).
         self.assertEqual(text.count("Owner rule:"), 1 if "owner" in view else 0, label)
         self.assertEqual(text.count("Lost context, or unsure"), 1 if "pointer" in view else 0, label)
@@ -431,7 +448,10 @@ class OwnerLinesTests(unittest.TestCase):
                 view = packet_view.assert_callback_after_pointers(self, out.getvalue())
                 written = navigator.packet_path(run, state)
                 self.assertTrue(written.is_file())
-                self.assertEqual(self.PACKET.match(view["packet"]).group(1), str(written))
+                pattern = self.PACKET_ENVELOPE if "compact envelope" in view["packet"] else self.PACKET
+                self.assertEqual(pattern.match(view["packet"]).group(1), str(written))
+                self.assertEqual(self.PACKET.match(
+                    packet_view.top_block(written.read_text(encoding="utf-8"))["packet"]).group(1), str(written))
                 self.assertEqual(view["pointer"], prompts.recovery_pointer(navigator._callback(CORE, run, "next")))
                 self.assertIn(f"revision {state['revision']}", index.read_text(encoding="utf-8"))
                 # line B promises "its References block lists the other references and what each holds"

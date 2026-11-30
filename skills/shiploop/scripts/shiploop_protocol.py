@@ -972,6 +972,9 @@ def _main(core: Any, argv: Optional[Sequence[str]] = None) -> int:
                              help="new run: script-owned advisory lint fix (default), report or off")
             sub.add_argument("--planning-review", choices=navigator.PLANNING_REVIEW_MODES, default=None,
                              help="new run: which planning results start an Improve stage, stage (default) or none")
+        if name == "next":
+            sub.add_argument("--full", action="store_true",
+                             help="print the complete packet to stdout instead of the compact envelope")
         if name == "delegation":
             sub.add_argument("--set", dest="delegation_value", choices=navigator.DELEGATIONS, required=True,
                              help="execution delegation for this run's future assignments")

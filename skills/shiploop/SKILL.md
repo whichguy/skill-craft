@@ -175,7 +175,13 @@ python3 "$CLI" next --run-dir "$RUN_DIR"
 ```
 
 For a settled navigator run, `next` rereads the saved current state: it neither
-advances it nor chooses a successor. Use `init` only once for a new run. Before
+advances it nor chooses a successor. Packets larger than `8 KB` print a compact
+stdout envelope (`ShipLoop navigator | ...`, callback, Keepalive marker, Hub
+URLs, narrative, and `Full packet: <path>`) so host terminal caps never truncate
+your prompt: open and read ALL lines of that packet file with your file-reading
+tool before starting work or writing a result (`next --full`, `context`, or
+`SHIPLOOP_PACKET_STDOUT=full` prints the complete packet to stdout for
+shell-only hosts). Use `init` only once for a new run. Before
 working from an existing run, confirm the printed original goal and repository
 identity. If a locator is missing or paths have moved, recover access to the
 same run and identity or leave it incomplete; never create a replacement run to

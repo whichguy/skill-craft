@@ -172,13 +172,18 @@ class StepPacketTests(unittest.TestCase):
                     full = navigator.emit(None, run_dir, saved)
                 # The compatibility measure is intentionally passed here: normal emission must preserve all text even
                 # when a caller supplies a custom length function.
-                printed = navigator.printed_text(None, run_dir, saved, navigator.packet_path(run_dir, saved), full,
+                packet_file = navigator.packet_path(run_dir, saved)
+                printed = navigator.printed_text(None, run_dir, saved, packet_file, full,
                                                  measure=budget.reference_measure(temp))
+                printed_full = navigator.printed_text(None, run_dir, saved, packet_file, full,
+                                                      measure=budget.reference_measure(temp), full=True)
         self.assertTrue(shown.getvalue().endswith("\n" + navigator.HEAD_END + "\n"))
         self.assertGreater(len(full), 20_000)
-        self.assertEqual(printed, full + navigator.HEAD_END + "\n")
+        self.assertLessEqual(len(printed.encode("utf-8")), navigator.ENVELOPE_LIMIT)
         self.assertEqual(shown.getvalue(), printed)
-        self.assertIn("Current stage guidance:", printed)
+        self.assertIn(f"Full packet: {packet_file} - ", printed)
+        self.assertEqual(printed_full, full + navigator.HEAD_END + "\n")
+        self.assertIn("Current stage guidance:", printed_full)
 
     def test_a_large_test_layers_field_keeps_its_field_file_and_complete_packet(self) -> None:
         """No gate bounds test-strategy layers; emission keeps the full packet while the field locator keeps its value."""
@@ -208,11 +213,16 @@ class StepPacketTests(unittest.TestCase):
                 saved = store.read_record(run_dir / "state.md")
                 with contextlib.redirect_stdout(io.StringIO()):
                     full = navigator.emit(None, run_dir, saved)
-                printed = navigator.printed_text(None, run_dir, saved, navigator.packet_path(run_dir, saved), full,
+                packet_file = navigator.packet_path(run_dir, saved)
+                printed = navigator.printed_text(None, run_dir, saved, packet_file, full,
                                                  measure=budget.reference_measure(temp))
-                self.assertEqual(printed, full + navigator.HEAD_END + "\n")
-                self.assertIn("Current stage guidance:", printed)
-                self.assertIn(whole[0], printed)  # the leading lines print
+                printed_full = navigator.printed_text(None, run_dir, saved, packet_file, full,
+                                                      measure=budget.reference_measure(temp), full=True)
+                self.assertLessEqual(len(printed.encode("utf-8")), navigator.ENVELOPE_LIMIT)
+                self.assertIn(f"Full packet: {packet_file} - ", printed)
+                self.assertEqual(printed_full, full + navigator.HEAD_END + "\n")
+                self.assertIn("Current stage guidance:", printed_full)
+                self.assertIn(whole[0], printed_full)  # the leading lines print in full packet
                 found = re.search(r"RUN/(fields/\S+-test-layers\.md) holds all " + str(len(whole)) + " whole", full)
                 self.assertIsNotNone(found, "the packet names the file that holds every layers line")
                 self.assertEqual((run_dir / found.group(1)).read_text(encoding="utf-8"), "\n".join(whole) + "\n")

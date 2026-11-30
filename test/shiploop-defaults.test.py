@@ -52,7 +52,7 @@ def defaults_module():
 
 
 def template_of(head: str) -> dict:
-    return store.loads(head.split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
+    return store.loads(contract.full_packet_text(head).split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
 
 
 class DefaultsCase(contract.RealCliCase):
@@ -226,8 +226,9 @@ class RouteTests(DefaultsCase):
         self.assertTrue((run / "results" / (action + ".md")).is_file())      # the file the line names exists
         for line in defaults_module().row_lines([BACKFILL, HOURS]):
             self.assertIn(line, packet)
-        # Required text: the printed head carries it, not only the packet file.
-        self.assertIn("Defaults the spec recorded", head)
+        # Packet file carries the full Defaults block, while compact stdout points to it.
+        self.assertIn("Full packet:", head)
+        self.assertIn("Defaults the spec recorded", packet)
         # Nothing here tells the model to stop, to ask, or that a sentence changes the run.
         for absent in (" note --run-dir ", "changes any", "owner note"):
             self.assertNotIn(absent, "\n".join(nav.defaults.packet_lines(state, run, "test-strategy", [])))

@@ -2645,14 +2645,17 @@ class CliBoundaryRegressionTests(unittest.TestCase):
         self.assertEqual(initial.count("Current stage guidance:"), 1)
         # The first callback line is the only one: no second "Call this when done:" and no "Write the structured
         # result to:" line (the callback's --result names the file).
-        # Normal emission prints the complete packet; its pointer names the same file without implying a head was emitted.
-        self.assertIsNone(_packet_path_from_stdout(started.stdout), started.stdout)
+        # Normal emission prints a compact <= 8 KB envelope past ENVELOPE_LIMIT pointing at the full packet file.
+        packet_file = (run_dir / "packets" / f"{action_id}.md").resolve()
+        packet_body = packet_file.read_text(encoding="utf-8")
+        self.assertEqual(_packet_path_from_stdout(started.stdout), packet_file)
         self.assertEqual(started.stdout.count("Callback for this stage "), 1)
         self.assertNotIn("Call this when done:", initial)
         self.assertNotIn("Write the structured result to:", initial)
         # The two pointers, the callback and the owner rule lead the packet, in that order (2026-10-17), found by constant
         # and label (shiploop_packet_view), not by line number.
-        view = assert_top_block(self, initial, require=("pointer", "packet", "callback", "owner"))
+        view = assert_top_block(self, started.stdout, require=("pointer", "packet", "callback", "owner"))
+        assert_top_block(self, packet_body, require=("pointer", "packet", "callback", "owner"))
         self.assertTrue(view["header"].startswith("ShipLoop navigator | intake | "), view["header"])
         self.assertEqual(view["pointer"], prompts.recovery_pointer(" ".join(shlex.quote(part) for part in (
             "python3", str(cli.resolve()), "next", f"--run-dir={run_dir.resolve()}"))))

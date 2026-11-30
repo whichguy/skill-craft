@@ -118,7 +118,9 @@ class SendBackMidItemTests(unittest.TestCase):
         self.assertEqual(self.head(), s1, "a send-back commits nothing")
         rows = nav.fix_forward_rows(self.state(), "W1")
         self.assertEqual([(row["id"], row["done"]) for row in rows], [("S1", True)])
-        packet = self.cli("next", "--run-dir", str(self.run_dir)).stdout
+        env_out = self.cli("next", "--run-dir", str(self.run_dir)).stdout
+        self.assertIn("Full packet: ", env_out)
+        packet = self.cli("next", "--run-dir", str(self.run_dir), "--full").stdout
         self.assertIn("Fix forward: S1 is done (reviewed and committed) and never runs again.", packet)
         self.assertIn(nav._done_row_text(rows[0]), packet, "the packet prints the row to copy")
         self.assertEqual(nav.planning_revision.done_steps(self.state(), "W1"), 1)

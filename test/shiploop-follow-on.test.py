@@ -72,7 +72,7 @@ class FollowOnCase(contract.RealCliCase):
     def block(self, head: str, follow_on: object) -> dict:
         """The printed done template filled minimally, with this ``follow_on`` in place of the fixture's."""
         filled = self.fill_done(head)
-        template = store.loads(head.split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
+        template = store.loads(contract.full_packet_text(head).split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
         # No reader observation happened: carry the packet's actual pending rows, not fill_done's empty default.
         filled["unverified"] = template["unverified"]
         filled["follow_on"] = follow_on
@@ -147,7 +147,7 @@ class ShapeTests(unittest.TestCase):
 class RouteTests(FollowOnCase):
     def test_the_handoff_template_prints_the_row_and_the_duty_names_each_class_once(self) -> None:
         _run, head = self.at_handoff()
-        template = store.loads(head.split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
+        template = store.loads(contract.full_packet_text(head).split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
         self.assertEqual(template["follow_on"], [dict(follow_on_module().TEMPLATE_ROW)])
         packet = " ".join(contract.full_packet_text(head).split())
         for name in CLASSES:

@@ -4207,7 +4207,7 @@ class ConcernHandoffTests(RepoCase):
                 packet = navigator.emit(None, self.root, state)
             pointer = f"fields/{action}-{stage}-W1-concerns-handoff.md"
             self.assertIn("RUN/" + pointer, packet)
-            self.assertIn("RUN/" + pointer, stdout.getvalue())
+            self.assertIn("Full packet: ", stdout.getvalue())
             self.assertIn("- security (owner: system-test-author; anchor: R-7): ", packet)
             spill = self.root / pointer
             content = spill.read_text(encoding="utf-8")

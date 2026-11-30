@@ -137,6 +137,7 @@ class NoteRun(contract.RealCliCase):
 
     def owes(self, packet: str) -> list[str]:
         """The note ids a packet's block says this stage owes (empty: no block)."""
+        packet = contract.full_packet_text(packet)
         if "Owner notes this stage must account for (" not in packet:
             return []
         block = packet.split("Owner notes this stage must account for (", 1)[1].split(DUTY[:40], 1)[0]
@@ -251,15 +252,17 @@ class BeforeThePacketTests(NoteRun):
         run, _head = self.new_run("research")
         self.note(run)
         head = self.next(run)
+        packet = contract.full_packet_text(head)
         written = owner_notes.read(run)[0]["written_at"][11:16]
+        self.assertIn("Prerequisites inside packet: Owner notes owed: N1.", head)
         self.assertIn("Owner notes this stage must account for (the run owner wrote these during the run; verbatim, "
                       "oldest first; each is a file in RUN/owner-notes/):\n"
-                      f"    N1 {written}Z  {WORDS}\n" + DUTY + "\nGoal: ", head)
+                      f"    N1 {written}Z  {WORDS}\n" + DUTY + "\nGoal: ", packet)
         # The template has one row for it, and the checked line names the gate first.
-        template = store.loads(head.split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
+        template = store.loads(packet.split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
         self.assertEqual(template["notes"], [{"note": "N1", "did": owner_notes.DID_PLACEHOLDER,
                                               "detail": owner_notes.DETAIL_PLACEHOLDER}])
-        checked = next(line for line in lines(head) if line.startswith("Checked by: "))
+        checked = next(line for line in lines(packet) if line.startswith("Checked by: "))
         self.assertIn('refuses a missing or extra "notes" row for an owner note this stage owes, a did outside applied, '
                       "already, carried or declined, or an empty detail; ", checked)
         self.accept(head, self.result(head, row(did="applied", detail="research names src/dates.py as the one "
@@ -323,8 +326,9 @@ class RefusalTests(NoteRun):
         run, _head = self.new_run("plan")
         self.note(run)
         head = self.next(run)
-        self.assertIn(', and name in "item" the work item of this result\'s queue that does it), ', head)
-        template = store.loads(head.split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
+        packet = contract.full_packet_text(head)
+        self.assertIn(', and name in "item" the work item of this result\'s queue that does it), ', packet)
+        template = store.loads(packet.split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
         self.assertEqual(template["notes"][0]["item"], owner_notes.ITEM_PLACEHOLDER)
         good = self.result(head, row(did="applied", detail="W1 reuses src/dates.py", item="W1"))
         for label, bad, fault in (
@@ -347,11 +351,12 @@ class RefusalTests(NoteRun):
         self.walk(run, self.at("reflect-and-revise", "W2"), results=THREE_ITEMS)
         self.note(run)
         head = self.next(run)
-        self.assertNotIn('"carried"', head.split("Owner notes this stage must account for", 1)[1].split("Goal:", 1)[0])
+        packet = contract.full_packet_text(head)
+        self.assertNotIn('"carried"', packet.split("Owner notes this stage must account for", 1)[1].split("Goal:", 1)[0])
         self.assertIn("A note that needs no work is \"already\". An owner note is the direction the rule on a changed "
                       "requirement waits for: when one changes a requirement, revise that requirement's entry in "
                       "KNOWLEDGE/spec.md in place (the ID stays; say the owner note revised it; keep no copy of the old "
-                      "clause), queue the item that follows it, and report done, not blocked.", head)
+                      "clause), queue the item that follows it, and report done, not blocked.", packet)
         good = self.result(head)
         for label, bad, fault in (
                 ("carried", row(did="carried", detail="needs W3"),
@@ -400,7 +405,7 @@ class LedgerTests(NoteRun):
                           and (nav.loops.current_step(state, "W1") or {}).get("id") == "S2",
                           results=two_steps, rows={"implement": [row()]})
         self.assertEqual(owner_notes.standing(owner_notes.ledger(state)["N1"]), "settled")
-        packet = self.next(run)
+        packet = contract.full_packet_text(self.next(run))
         self.assertEqual(self.owes(packet), [])
         self.assertIn("Owner notes accounted for: N1 already at implement of W1 (step ", packet)
 
@@ -412,14 +417,14 @@ class LedgerTests(NoteRun):
         for stage in ("test", "document"):
             with self.subTest(stage):
                 self.walk(run, self.at(stage))
-                packet = self.next(run)
+                packet = contract.full_packet_text(self.next(run))
                 self.assertEqual(self.owes(packet), [])
                 self.assertIn("N1 carried by implement of W1 (step ", packet)
                 self.assertIn(", for W1 reflect-and-revise;", packet)
         self.walk(run, self.at("reflect-and-revise"))
         head = self.next(run)
         self.assertEqual(self.owes(head), ["N1"])
-        self.assertIn("      Carried here by implement of W1 (step ", head)
+        self.assertIn("      Carried here by implement of W1 (step ", contract.full_packet_text(head))
         self.refuse(run, head, self.result(head))
         self.accept(head, self.result(head, row(detail="R-1 already names src/dates.py")))
 
@@ -429,7 +434,7 @@ class LedgerTests(NoteRun):
         self.accept(head, self.result(head, row(did="carried", detail="research picks the helper")))
         head = self.next(run)
         self.assertEqual(self.owes(head), ["N1"])
-        self.assertIn("      Carried here by discovery (step 2): research picks the helper", head)
+        self.assertIn("      Carried here by discovery (step 2): research picks the helper", contract.full_packet_text(head))
 
     def test_settled_notes_stay_settled_through_a_reconcile_and_both_send_backs(self) -> None:
         with self.subTest("a reconcile"):
@@ -484,7 +489,7 @@ class LedgerTests(NoteRun):
         self.assertIn("ShipLoop navigator | step-plan |", head)
         self.assertEqual(self.owes(head), ["N1"])
         self.walk(run, self.at("product-acceptance"), rows={"step-plan": [row(detail="W2's plan reuses it")]})
-        packet = self.next(run)
+        packet = contract.full_packet_text(self.next(run))
         self.assertEqual(self.owes(packet), [])
         self.assertIn("N1 already at step-plan of W2 (step ", packet)
 
@@ -832,7 +837,7 @@ class NoNoteTests(NoteRun):
             path.unlink()
         (run / owner_notes.DIR).rmdir()
         nav.validate(self.state(run))
-        packet = self.next(run)
+        packet = contract.full_packet_text(self.next(run))
         self.assertIn("Owner notes accounted for: N1 already at discovery (step 2)", packet)
         report = self.cli("report", "--run-dir", str(run))
         self.assertEqual(report.returncode, 0, report.stderr)
@@ -1127,15 +1132,15 @@ class StandingTextPacketTests(NoteRun):
     def test_a_run_with_no_note_names_an_owner_note_only_in_the_standing_clauses(self) -> None:
         run, _head = self.new_run("prepare", results=THREE_ITEMS)
         self.walk(run, self.at("step-plan", "W1"), results=THREE_ITEMS)
-        packet = flat(self.next(run))
+        packet = flat(contract.full_packet_text(self.next(run)))
         self.assertIn(STEP_PLAN_EXCEPTION, packet)
         self.assertEqual(packet.lower().count("owner note"), 1)
         self.walk(run, self.at("document", "W1"), results=THREE_ITEMS)
-        packet = flat(self.next(run))
+        packet = flat(contract.full_packet_text(self.next(run)))
         self.assertIn(DOCUMENT_SENTENCE, packet)
         self.assertNotIn("owner note", packet.lower())
         self.walk(run, self.at("reflect-and-revise", "W1"), results=THREE_ITEMS)
-        packet = flat(self.next(run))
+        packet = flat(contract.full_packet_text(self.next(run)))
         action = nav.current_action(self.state(run))["id"]
         rule = json.loads((run / nav.loops.contract_path(action)).read_text(encoding="utf-8"))["repeat_condition"]
         self.assertIn(EXCEPTION, rule)
@@ -1513,7 +1518,7 @@ class RouteTests(RouteRun):
         self.walk(run, self.at("reflect-and-revise"))
         head = self.next(run)
         self.assertEqual(self.owes(head), ["N1"])
-        self.assertIn("      Carried here by step-plan of W1 (step ", head)
+        self.assertIn("      Carried here by step-plan of W1 (step ", contract.full_packet_text(head))
         self.accept(head, self.result(head, row(detail="the item already does what N1 asks")))
         self.finish_review(run)                   # the last item's reflect-and-revise waits for its review
         ledger = owner_notes.ledger(self.state(run))

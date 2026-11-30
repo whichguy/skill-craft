@@ -160,28 +160,36 @@ class HookStatusAndMarkerTests(KeepaliveTestCase):
 
 
 class RepeatPacketTests(KeepaliveTestCase):
-    """next is the recovery command: every packet is the full packet."""
+    """next replays the compact stdout envelope by default, and next --full prints the complete packet."""
 
-    def test_plain_next_after_a_packet_is_the_full_packet(self) -> None:
-        # The script cannot know whether the host lost the rules since this packet was shown.
+    def test_plain_next_after_a_packet_reprints_the_envelope_and_full_prints_the_packet(self) -> None:
         recovered = shiploop("next", "--run-dir", str(self.run_dir)).stdout
         self.assertEqual(recovered, self.packet)
+        self.assertLessEqual(len(recovered.encode("utf-8")), nav.ENVELOPE_LIMIT)
         full = _packet_file_text(recovered)
         self.assertIn("Original request (preserve user scope", full)
         self.assertIn("Recovery command (reprints the current packet from saved state", full)
+        full_out = shiploop("next", "--run-dir", str(self.run_dir), "--full").stdout
+        self.assertEqual(full_out, full + nav.HEAD_END + "\n")
 
     def test_the_result_contract_ends_the_required_text_after_the_duties(self) -> None:
-        # The printed text of this active, non-checkpoint stage (an intake packet has no active_improve, so the print is
-        # the whole packet): the callback leads, then the goal; the result template follows the status and the duties
-        # and rules and ends the required text (the print order of the efficiency plan, section 6.1).
-        lines = self.packet.splitlines()
+        # Both the compact stdout envelope and the full packet lead with the top block (pointers, callback, owner, goal),
+        # while the full packet places the result template and Allowed outcomes after Current stage guidance.
+        env_lines = self.packet.splitlines()
+        env_callback = next(i for i, line in enumerate(env_lines) if line.startswith("Callback for this stage"))
+        self.assertFalse(any(line.startswith("Write the structured result to: ") for line in env_lines))
+        self.assertIn("with the result written to " + str(self.run_dir / "inbox"), env_lines[env_callback])
+        self.assertNotIn("--result", env_lines[env_callback])
+        assert_top_block(self, env_lines, require=("pointer", "packet", "callback", "owner", "goal"))
+        env_markers = [i for i, line in enumerate(env_lines) if line.startswith("Keepalive marker: ")]
+        self.assertEqual(len(env_markers), 1)
+        self.assertLess(env_callback, env_markers[0])
+
+        full_text = _packet_file_text(self.packet)
+        lines = full_text.splitlines()
         callback = next(i for i, line in enumerate(lines) if line.startswith("Callback for this stage"))
-        # The "Write the structured result to:" line is gone (2026-10-11 dedupe): the callback line names the result
-        # file, and the result template follows the stage's duties.
-        self.assertFalse(any(line.startswith("Write the structured result to: ") for line in lines))
         self.assertIn("with the result written to " + str(self.run_dir / "inbox"), lines[callback])
         self.assertNotIn("--result", lines[callback])  # complete reads that one path by default
-        # the top block, in order (the pointers, the callback, the owner rule, then the goal), found by label
         assert_top_block(self, lines, require=("pointer", "packet", "callback", "owner", "goal"))
         contract = next(i for i, line in enumerate(lines) if line == "Result template:")
         guidance = lines.index("Current stage guidance:")
@@ -189,7 +197,7 @@ class RepeatPacketTests(KeepaliveTestCase):
         self.assertLess(guidance, contract)
         # The template is the fence alone (owner decision D4, 2026-10-17): no "# ShipLoop navigator result" heading.
         self.assertEqual(lines[contract + 1], "```shiploop-state")
-        self.assertNotIn("# ShipLoop navigator result", self.packet)
+        self.assertNotIn("# ShipLoop navigator result", full_text)
         outcomes = next(i for i, line in enumerate(lines) if line.startswith("Allowed outcomes: "))
         self.assertEqual(sum(line == "Result template:" for line in lines), 1)
         self.assertEqual(sum(line.startswith("Allowed outcomes: ") for line in lines), 1)
@@ -201,23 +209,28 @@ class RepeatPacketTests(KeepaliveTestCase):
         self.assertLess(markers[0], guidance)
 
         # The packet file is the same text without the end line a print carries.
-        full_lines = _packet_file_text(self.packet).splitlines()
+        full_lines = full_text.splitlines()
         self.assertLess(full_lines.index("Current stage guidance:"), next(
             i for i, line in enumerate(full_lines) if line.startswith("Allowed outcomes: ")))
 
-    def test_every_next_is_the_full_packet_and_writes_no_display_records(self) -> None:
+    def test_every_next_is_deterministic_and_full_next_prints_complete_packet_without_display_records(self) -> None:
         shiploop("pause", "--run-dir", str(self.run_dir), "--reason", "user asked")
         shiploop("resume", "--run-dir", str(self.run_dir))
         again = shiploop("next", "--run-dir", str(self.run_dir)).stdout
-        # Recovery prints the complete body at every size and does not append it twice from the pointer.
-        self.assertIsNone(_packet_path_from_stdout(again), again)
         state = store.read_record(self.run_dir / "state.md")
-        packet = nav.packet_path(self.run_dir, state).read_text(encoding="utf-8")
-        self.assertEqual(again, packet + nav.HEAD_END + "\n")
+        expected_path = nav.packet_path(self.run_dir, state)
+        self.assertEqual(_packet_path_from_stdout(again), expected_path)
+        self.assertLessEqual(len(again.encode("utf-8")), nav.ENVELOPE_LIMIT)
         self.assertEqual(again.splitlines().count(nav.HEAD_END), 1)
-        self.assertIn("Original request (preserve user scope", again)
         repeated = shiploop("next", "--run-dir", str(self.run_dir))
         self.assertEqual(repeated.stdout, again)
+
+        full_again = shiploop("next", "--run-dir", str(self.run_dir), "--full").stdout
+        self.assertIsNone(_packet_path_from_stdout(full_again), full_again)
+        packet = expected_path.read_text(encoding="utf-8")
+        self.assertEqual(full_again, packet + nav.HEAD_END + "\n")
+        self.assertEqual(full_again.splitlines().count(nav.HEAD_END), 1)
+        self.assertIn("Original request (preserve user scope", full_again)
         for name in ("rules.md", "last-packet.json"):
             self.assertFalse((self.run_dir / name).exists(), name)
 

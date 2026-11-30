@@ -1316,13 +1316,13 @@ class SummaryPlaceholderTests(unittest.TestCase):
         stages = set()
         for packet in self.packets:
             with self.subTest(where=packet["where"]):
-                stage, head = packet["stage"], packet["printed"]
+                stage, body = packet["stage"], packet["file"]
                 expected = (navigator.TEST_SUMMARY_PLACEHOLDER if stage in test_loop.STAGES
                             else prompts.summary_placeholder(stage))
-                found = _TEMPLATE_SUMMARY.search(head.split("Result template:", 1)[1])
+                found = _TEMPLATE_SUMMARY.search(body.split("Result template:", 1)[1])
                 self.assertIsNotNone(found, "no summary in the printed template")
                 self.assertEqual(json.loads(found.group(1)), expected)
-                self.assertEqual(head.count(expected), 1, "the placeholder is printed once in the head")
+                self.assertEqual(body.count(expected), 1, "the placeholder is printed once in the packet file")
                 stages.add(stage)
         self.assertEqual(stages, set(prompts.STAGES), "the walk reached every producer stage")
 

@@ -161,6 +161,14 @@ def printed_callback(head: str) -> tuple[str, Path, str]:
     return command, callback_result_path(head), action
 
 
+def full_packet_text(head: str) -> str:
+    """The whole packet: what ``emit`` printed, or the file a head's "Full packet:" line points at (over ENVELOPE_LIMIT)."""
+    line = next((row for row in head.splitlines() if row.startswith("Full packet: ")), None)
+    if line is None:
+        return head
+    return Path(line.removeprefix("Full packet: ").split(" - ", 1)[0]).read_text(encoding="utf-8")
+
+
 class RealCliCase(unittest.TestCase):
     """A temporary repository, run directories and the real CLI."""
 
@@ -213,6 +221,11 @@ class RealCliCase(unittest.TestCase):
     def run_printed(self, command: str) -> subprocess.CompletedProcess:
         """Run a command line exactly as a packet printed it."""
         return self.run_argv(shlex.split(command))
+
+    @staticmethod
+    def full_packet(head: str) -> str:
+        """The whole packet, whitespace-flattened."""
+        return " ".join(full_packet_text(head).split())
 
     def new_run(self, stage: str = "intake", *, entered: bool = False, flags: tuple[str, ...] = (),
                 results: dict | None = None, **init: str) -> tuple[Path, str]:
@@ -297,7 +310,7 @@ class RealCliCase(unittest.TestCase):
 
     def fill_done(self, head: str) -> dict:
         """The printed done template with each placeholder replaced by real content, field by field."""
-        template = store.loads(head.split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
+        template = store.loads(full_packet_text(head).split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
         values, block = self.field_values(), {}
         for key in template:
             if key == "outcome":
@@ -574,7 +587,7 @@ class RefusalRouteTests(RealCliCase):
         with self.subTest("the unverified template row copied unchanged"):
             run, head = self.new_run("product-acceptance")
             command, path, action = printed_callback(head)
-            template = store.loads(head.split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
+            template = store.loads(full_packet_text(head).split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
             self.assertEqual(len(template["unverified"]), 1)  # the head prints one example row to replace or delete
             write_block(path, dict(self.fill_done(head), unverified=template["unverified"]))
             self.assertIn("still a template placeholder", self.refused(command, run))
@@ -589,12 +602,6 @@ class RefusalRouteTests(RealCliCase):
             self.assertIn("keeps this run's planning knowledge in the repository", reply)
             self.accept_after_the_knowledge_files(command, run)
             self.assertEqual(self.recorded(run, action)["outcome"], "done")
-
-    @staticmethod
-    def full_packet(head: str) -> str:
-        """The whole packet, whitespace-flattened.  ``emit`` prints it whole up to PRINT_LIMIT (re-cut round 2); only an
-        over-limit packet prints a head with a "Full packet:" pointer."""
-        return " ".join(full_packet_text(head).split())
 
     def test_a_check_row_with_ids_is_refused_with_the_rule_the_packet_prints_and_the_row_without_them_is_accepted(self) -> None:
         # Packet review 2026-10-10, row 2: the refusal came 4+ times because only the template's focused row showed ids.
@@ -1049,7 +1056,8 @@ class RefusalRouteTests(RealCliCase):
         """
         run, head = self.new_run("test-strategy")
         command, path, _ = printed_callback(head)
-        done_when = " ".join(head.split("Done when", 1)[1].split("Checked by:", 1)[0].split())
+        full = full_packet_text(head)
+        done_when = " ".join(full.split("Done when", 1)[1].split("Checked by:", 1)[0].split())
         for part in ("each case that needs a host tool (a browser, a device, an account, a service)",
                      "testing tools are discovered through the host and repository, preferring repeatable executable "
                      "test scripts for automated checks and available, suitable Chrome DevTools for interactive browser "
@@ -1064,7 +1072,7 @@ class RefusalRouteTests(RealCliCase):
         self.assertEqual(done_when.count("current probe"), 1)  # an existing route probe can cover shared cases
         # The check claims no script validation of discovery, interaction, or semantics: the model confirms the condition,
         # while the CLI verifies only that the cited path exists.
-        checked = head.split("Checked by:", 1)[1].split("\n", 1)[0]
+        checked = full.split("Checked by:", 1)[1].split("\n", 1)[0]
         self.assertIn("you confirm each condition", checked)
         self.assertNotIn("probe", checked)
         output = self.base / "probe-output.txt"
@@ -1101,10 +1109,10 @@ class RefusalRouteTests(RealCliCase):
         implement = self.accepted(spec_command)
         # Every expectation matches, so ShipLoop records validate-existing and issues implement.
         self.assertIn("ShipLoop navigator | implement | ", implement)
-        # Decision 20 (owner 2026-10-18): implement is outside loops.ARGUMENT_STAGES, so its head points at the loop's
-        # own packets for the exit conditions instead of printing them between argument markers; the one Done-when
-        # list is the Contract file's exit_condition, which the loop's packets state each time.
-        self.assertIn(nav.DONE_WHEN_LOOP_PACKETS, implement)
+        # Decision 20 (owner 2026-10-18): implement is outside loops.ARGUMENT_STAGES, so its packet file points at
+        # the loop's own packets for the exit conditions instead of printing them between argument markers; the one
+        # Done-when list is the Contract file's exit_condition, which the loop's packets state each time.
+        self.assertIn(nav.DONE_WHEN_LOOP_PACKETS, full_packet_text(implement))
         state = self.state(run)
         action_id = loops.cursor(state)[1]
         contract = json.loads((run / loops.contract_path(action_id)).read_text())
@@ -1125,7 +1133,7 @@ def printed_shapes(head: str) -> dict[str, str]:
     keyword and the colon; ``send-back`` and ``add-work`` have none.
     """
     shapes = {}
-    for line in head.splitlines():
+    for line in full_packet_text(head).splitlines():
         found = re.match(r"(blocked|send-back|add-work)\b[^:]*: (\{.*)$", line)
         if found:
             shapes[found.group(1)] = found.group(2)
@@ -1139,7 +1147,7 @@ def first_object(text: str) -> dict:
 
 
 def allowed_outcomes(head: str) -> list[str]:
-    line = next(row for row in head.splitlines() if row.startswith("Allowed outcomes: "))
+    line = next(row for row in full_packet_text(head).splitlines() if row.startswith("Allowed outcomes: "))
     return [part.strip().split(" ", 1)[0].rstrip(".") for part in line.removeprefix("Allowed outcomes: ").split(" | ")]
 
 
@@ -1170,7 +1178,7 @@ class PersonObservationRouteTests(RealCliCase):
     def test_a_partial_reply_completes_release_verify_with_the_unanswered_cases_open_for_handoff(self) -> None:
         run, head = self.new_run("release-verify")
         command, path, blocked = printed_callback(head)
-        guidance = " ".join(head.split())
+        guidance = self.full_packet(head)
         for words in ("step 1 reaches the consumer entry", "one yes/no line per case",
                       "The run's exclusions bind the run, not the person", "an unanswered case is not-run"):
             self.assertIn(words, guidance)  # the ask's shape and the partial-reply rule, before the person is asked
@@ -1181,14 +1189,15 @@ class PersonObservationRouteTests(RealCliCase):
         self.assertEqual(self.state(run)["status"], "blocked")
         resumed = self.cli("resume", "--run-dir", str(run), "--observed", self.REPLY)
         self.assertEqual(resumed.returncode, 0, resumed.stdout + resumed.stderr)
-        printed = resumed.stdout  # what the host prints: the head when the packet passes the print limit
-        # The reply and what it settles are in the print itself, not only in the packet file (F-20).
-        self.assertIn("  Reply: " + self.REPLY, printed)
-        rule = next(row for row in printed.splitlines() if row.startswith("Cases the reply leaves unanswered: "))
+        printed = resumed.stdout  # compact stdout envelope when the packet passes ENVELOPE_LIMIT
+        full_resumed = full_packet_text(printed)
+        # The reply and what it settles live in the packet file (and in full stdout when <= ENVELOPE_LIMIT).
+        self.assertIn("  Reply: " + self.REPLY, full_resumed)
+        rule = next(row for row in full_resumed.splitlines() if row.startswith("Cases the reply leaves unanswered: "))
         self.assertIn("an open item in `assumptions` (due_stage handoff, the reply quoted in its reason)", rule)
         self.assertIn("block again only if the reply answers none of the asked cases", rule)
         self.assertNotIn("delivery obligation", rule)  # this run has no delivery contract
-        self.assertLess(printed.index(rule), printed.index("Result template:"))
+        self.assertLess(full_resumed.index(rule), full_resumed.index("Result template:"))
         command, path, action = printed_callback(printed)
         self.assertNotEqual(action, blocked)
         # Follow the rule: line 1 passed on the reply, lines 2 and 3 not-run, then done (no second ask).
@@ -1464,7 +1473,7 @@ class StepSizingRouteTests(RealCliCase):
         run, head = self.new_run("intake")
         command, path, action = printed_callback(head)
         good = self.fill_done(head)
-        template = store.loads(head.split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
+        template = store.loads(full_packet_text(head).split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
         self.assertEqual(template["questions"], [nav.QUESTION_ROW])          # the template prints the ledger's shape
         self.assertIn("9. Key questions.", full_packet_text(head))          # and the duty that asks for it
         self.assertIn("K12 Terms and references", full_packet_text(head))   # with the terms category (2026-11-01, QB5)
@@ -1512,7 +1521,7 @@ class StepSizingRouteTests(RealCliCase):
         the template offers the criterion, and the focused command names it."""
         run, head = self.new_run("step-plan", results={"plan": {"assumptions": [OPEN_ASSUMPTION]}})
         command, path, action = printed_callback(head)
-        template = store.loads(head.split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
+        template = store.loads(full_packet_text(head).split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
         self.assertEqual(template["criteria"][-1], {"id": "C3", "text": "<what this item's test shows for A1>",
                                                     "confirm": "executed", "from": "A1"})
         self.assertIn("C3", template["test_commands"][0]["criteria"])
@@ -1558,7 +1567,7 @@ class StepSizingRouteTests(RealCliCase):
         criteria and the IDs listed, and the plan with an ID for each is accepted through the same callback."""
         run, head = self.new_run("step-plan")
         command, path, action = printed_callback(head)
-        self.assertIn("starts with a file guard, or lacks an ID per criterion", head)   # the Checked-by line lists the gate
+        self.assertIn("starts with a file guard, or lacks an ID per criterion", full_packet_text(head))   # the Checked-by line lists the gate
         good = self.fill_done(head)
         second = {"id": "C2", "text": "a bad row changes nothing: its rejection test reads the file back",
                   "confirm": "executed"}
@@ -1611,12 +1620,13 @@ class StepSizingRouteTests(RealCliCase):
         which the CLI wrote before it printed and which holds the field as written."""
         step = dict(RESULTS["step-plan"]["steps"][0], task="Build it. " + "x" * 800, proof="test -f built.txt" + " && true" * 90)
         run, head = self.new_run("implement", results={"step-plan": {"steps": [step]}})
+        packet = full_packet_text(head)
         for field, text in (("task", step["task"]), ("proof", step["proof"])):
-            found = re.search(r"RUN/(fields/\S+-S1-" + field + r"\.md) holds all ([\d,]+) characters", head)
-            self.assertIsNotNone(found, field + " is printed cut and names its file:\n" + head)
+            found = re.search(r"RUN/(fields/\S+-S1-" + field + r"\.md) holds all ([\d,]+) characters", packet)
+            self.assertIsNotNone(found, field + " is printed cut and names its file:\n" + packet)
             self.assertEqual(found.group(2), f"{len(text):,}")
             self.assertEqual((run / found.group(1)).read_text(encoding="utf-8"), text + "\n")
-            self.assertNotIn(text, head)
+            self.assertNotIn(text, packet)
         self.assertEqual(sorted(path for path in nav.field_files(self.state(run))),
                          sorted(path for path in (p.relative_to(run).as_posix() for p in (run / "fields").iterdir())))
 
@@ -1640,8 +1650,9 @@ class StepSizingRouteTests(RealCliCase):
             with self.subTest(label):
                 step = dict(RESULTS["step-plan"]["steps"][0], id=step_id, task="Build it. " + "x" * 800)
                 run, head = self.new_run("implement", results={"step-plan": {"steps": [step]}})
-                found = re.search(r"RUN/(fields/\S+\.md) holds all ([\d,]+) characters", head)
-                self.assertIsNotNone(found, head[-600:])
+                packet = full_packet_text(head)
+                found = re.search(r"RUN/(fields/\S+\.md) holds all ([\d,]+) characters", packet)
+                self.assertIsNotNone(found, packet[-600:])
                 written = (run / found.group(1)).resolve()
                 self.assertEqual(written.parent, (run / "fields").resolve())
                 self.assertEqual(written.read_text(encoding="utf-8"), step["task"] + "\n")
@@ -1710,7 +1721,7 @@ class StepSizingRouteTests(RealCliCase):
                 plan["test_commands"] = [*STEP_PLAN["test_commands"],
                                          {"command": "grep -q hello later.txt", "suite": "check", "criteria": ["C2"]}]
                 run, head = self.new_run("implement", entered=True, results={"step-plan": plan})
-                self.assertIn("Proof (ShipLoop runs it", head)
+                self.assertIn("Proof (ShipLoop runs it", full_packet_text(head))
                 step_command, step_path, step_action = printed_callback(head)
                 (self.repo_of(run) / "built.txt").write_text("hello\n")   # S1's work; later.txt is S2's
                 write_block(step_path, self.fill_done(head))
@@ -1786,7 +1797,7 @@ class StepSizingRouteTests(RealCliCase):
     def test_the_printed_template_steps_are_accepted_as_written_once_placeholders_are_filled(self) -> None:
         run, head = self.new_run("step-plan")
         command, path, action = printed_callback(head)
-        template = store.loads(head.split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
+        template = store.loads(full_packet_text(head).split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
 
         def fill(value, key=""):
             """Replace each placeholder; every structural field (ids, deps, criteria, suites) stays as printed."""
@@ -1853,9 +1864,9 @@ class UnverifiedRouteTests(RealCliCase):
             for field in self.FIELDS:
                 self.assertIn(entry[field], due)
         self.assertIn("Restate the list in your result's unverified: drop an entry due: release-check", due)
-        # The rule is in the printed head too (stage-prompt review, 2026-10-31: 8 of 63 first submissions refused).
-        self.assertIn("Restate `unverified` from product-acceptance", " ".join(head.split()))
-        template = store.loads(head.split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
+        # The rule is in the packet file (and in stdout when <= ENVELOPE_LIMIT).
+        self.assertIn("Restate `unverified` from product-acceptance", self.full_packet(head))
+        template = store.loads(full_packet_text(head).split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
         self.assertEqual(template["unverified"], [UNVERIFIED_ENTRY, UNVERIFIED_EARLY])
         _, head = self.at("handoff", **listed)
         handoff = self.full_packet(head)
@@ -1915,7 +1926,7 @@ class UnverifiedRouteTests(RealCliCase):
         run, head = self.new_run("handoff", results=restated)
         handoff = self.full_packet(head)
         self.assertIn("The request outcomes still unverified, as release-check left the list", handoff)
-        self.assertIn("Restate `unverified` from release-check", " ".join(head.split()))
+        self.assertIn("Restate `unverified` from release-check", handoff)
         self.assertIn(UNVERIFIED_ENTRY["outcome"], handoff)
         self.assertNotIn(UNVERIFIED_EARLY["outcome"], handoff)
         report = self.cli("report", "--run-dir", str(run)).stdout
@@ -2275,7 +2286,7 @@ class R07ContinuityTests(RealCliCase):
             with self.subTest(basis):
                 run, head, rows = self.r07_initial()
                 head = self.r07_revisit_head(run, head)
-                template = store.loads(head.split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
+                template = store.loads(full_packet_text(head).split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
                 self.assertEqual(template["unverified"], rows)
                 self.assertEqual(template["settled"], [])
                 self.assertNotIn("drop an entry due: product-acceptance", full_packet_text(head))
@@ -2307,7 +2318,7 @@ class R07ContinuityTests(RealCliCase):
             settled=[self.r07_settlement(rows[0], "user-correction")]))
         self.assertEqual(reply.returncode, 0, reply.stdout + reply.stderr)
         head = self.r07_revisit_head(run, head)
-        template = store.loads(head.split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
+        template = store.loads(full_packet_text(head).split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
         self.assertEqual(template["unverified"], rows[1:])
         self.r07_refusal(run, head, dict(self.fill_done(head), unverified=rows[1:],
             settled=[self.r07_settlement(rows[0])]), "settled keys must exactly equal")
@@ -2333,7 +2344,7 @@ class R07ContinuityTests(RealCliCase):
 
     def test_r07_first_empty_unchanged_deferral_and_pending_handoff(self) -> None:
         run, head = self.new_run("product-acceptance")
-        self.assertNotIn("settled", store.loads(head.split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0]))
+        self.assertNotIn("settled", store.loads(full_packet_text(head).split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0]))
         reply, _ = self.r07_submit(run, head, dict(self.fill_done(head), unverified=[]))
         self.assertEqual(reply.returncode, 0, reply.stdout + reply.stderr)
         rows = self.r07_entries("release-check")
@@ -2540,8 +2551,8 @@ class OutcomeShapeTests(RealCliCase):
                 self.assertEqual(sorted(printed_shapes(head)), sorted(others))
                 # The packet says "outcome" and "summary" are top-level; the no-wrap rule and the awaiting shapes are
                 # reference.md's (re-cut round 2), which the packet points at as reference#blocked.
-                self.assertIn('"outcome" and "summary" top-level', " ".join(head.split()))
-                self.assertIn("reference#blocked", head)
+                self.assertIn('"outcome" and "summary" top-level', self.full_packet(head))
+                self.assertIn("reference#blocked", full_packet_text(head))
                 self.assertIn("not wrap it in action or result keys", " ".join(self.reference_text().split()))
                 self.assertIn('"kind": "present"', self.reference_text())
 
@@ -2590,7 +2601,7 @@ class OutcomeShapeTests(RealCliCase):
         """The failure the shapes prevent: change the outcome of the done template and keep its other fields."""
         run, head = self.new_run("plan")
         command, path, _ = printed_callback(head)
-        template = store.loads(head.split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
+        template = store.loads(full_packet_text(head).split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
         template.update(outcome="blocked", summary="Stopped.", headline="Stopped.",
                         evidence_refs=[str(self.evidence)])
         write_block(path, template)
@@ -2598,7 +2609,7 @@ class OutcomeShapeTests(RealCliCase):
 
     def test_the_release_plan_template_carries_the_entry_its_gate_requires(self) -> None:
         _, head = self.new_run("release-plan")
-        template = store.loads(head.split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
+        template = store.loads(full_packet_text(head).split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
         self.assertEqual(sorted(template["consumer_entry"]), ["how", "sources"])
 
     def test_the_opening_shiploop_writes_names_the_four_opening_headings(self) -> None:
@@ -2610,14 +2621,6 @@ class OutcomeShapeTests(RealCliCase):
         for name in nav.OPENING_SECTIONS:
             self.assertIn(f"## {name}\n", opening.read_text(encoding="utf-8"))  # the opening ShipLoop froze into start.json
             self.assertNotIn(f"## {name}\n", handoff)  # the handoff no longer prints an opening template to fill
-
-
-def full_packet_text(head: str) -> str:
-    """The whole packet: what ``emit`` printed, or the file a head's "Full packet:" line points at (over PRINT_LIMIT)."""
-    line = next((row for row in head.splitlines() if row.startswith("Full packet: ")), None)
-    if line is None:
-        return head
-    return Path(line.removeprefix("Full packet: ").split(" - ", 1)[0]).read_text(encoding="utf-8")
 
 
 class LoopRefusalRouteTests(RealCliCase):
@@ -3197,7 +3200,7 @@ class EveryStageRouteTests(RealCliCase):
         for stage, fields in required.items():
             with self.subTest(stage=stage):
                 _run, head = self.new_run(stage)
-                template = store.loads(head.split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
+                template = store.loads(full_packet_text(head).split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
                 for field in fields:
                     self.assertIn(field, template)
                 if stage == "step-plan":
@@ -3265,7 +3268,7 @@ UNRESOLVED_CONTRACT = {"kind": "contract", "contract": {**DELIVERY_FIELDS, "nece
 
 def printed_template(head: str) -> dict:
     """The done template a producer head prints."""
-    return store.loads(head.split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
+    return store.loads(full_packet_text(head).split("Result template:\n", 1)[1].split("\nAllowed outcomes:", 1)[0])
 
 
 class PacketReviewRefusalRouteTests(RealCliCase):
@@ -3321,7 +3324,7 @@ class PacketReviewRefusalRouteTests(RealCliCase):
         # edit at document that breaks a command is refused at the check before done is claimed.
         run, head = self.new_run("document", entered=True)
         command, path, _ = printed_callback(head)
-        checked = next(row for row in head.splitlines() if row.startswith("Checked by: "))
+        checked = next(row for row in full_packet_text(head).splitlines() if row.startswith("Checked by: "))
         self.assertIn("reruns what this stage's edits could affect", checked)
         self.assertIn("refuses done unless each passes", checked)
         self.assertIn("in place of `complete`", checked)
@@ -3351,7 +3354,7 @@ class PacketReviewRefusalRouteTests(RealCliCase):
                                  results={"intake": {"delivery_assessment": UNRESOLVED_CONTRACT}})
         self.write_knowledge(run)
         command, path, action = printed_callback(head)
-        checked = next(row for row in head.splitlines() if row.startswith("Checked by: "))
+        checked = next(row for row in full_packet_text(head).splitlines() if row.startswith("Checked by: "))
         self.assertIn("a delivery contract whose necessity is still unresolved, or required with its authority not "
                       "approved: settle both in the template's delivery_assessment", checked)
         settle = printed_template(head)["delivery_assessment"]
@@ -3392,7 +3395,7 @@ class PacketReviewRefusalRouteTests(RealCliCase):
         for stage, results, expected in cases:
             with self.subTest(stage=stage, expected=expected[:40]):
                 run, head = self.new_run(stage, results=results)
-                checked = next(row for row in head.splitlines() if row.startswith("Checked by: "))
+                checked = next(row for row in full_packet_text(head).splitlines() if row.startswith("Checked by: "))
                 self.assertIn(expected, checked)
                 self.assertNotIn("every recorded test command", checked)
         command, path, action = printed_callback(head)  # the empty list: done is accepted with no command run

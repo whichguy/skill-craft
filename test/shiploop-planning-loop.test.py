@@ -263,7 +263,7 @@ class PlanUntilLoopTests(PlanningLoopCliBase):
         run_dir = self.init_run(repo, planning_review="none")
         self.advance_to_plan(repo, run_dir)
         # Packet includes the Until Loop and Experiment sandbox even under --planning-review none.
-        pkt = self.cli("next", "--run-dir", run_dir).stdout
+        pkt = self.cli("next", "--run-dir", run_dir, "--full").stdout
         self.assertIn("Until Loop (no iteration limit", pkt)
         self.assertIn("Experiment sandbox: RUN/experiments/<exp-id>/", pkt)
 
@@ -330,7 +330,7 @@ class IntakeExperimentHandoffTests(PlanningLoopCliBase):
         (repo / "docs" / "shiploop").mkdir(parents=True, exist_ok=True)
         (repo / "docs" / "shiploop" / "environment.md").write_text("# Environment\n\n## Commands\n- python3 -m unittest\n", encoding="utf-8")
         self.complete_stage(run_dir, {"outcome": "done", "summary": "Discovered baseline."})
-        research_pkt = self.cli("next", "--run-dir", run_dir).stdout
+        research_pkt = self.cli("next", "--run-dir", run_dir, "--full").stdout
         self.assertIn("Q1: Does SQLite WAL allow concurrent readers?", research_pkt)
         self.assertNotIn("Q2: Which Python version", research_pkt)
 
@@ -344,7 +344,7 @@ class IntakeExperimentHandoffTests(PlanningLoopCliBase):
         self.complete_stage(run_dir, {"outcome": "done", "summary": "Strategy.", **fx.fixture_test_layers(),
                                       "evidence_refs": [str(repo / "docs" / "shiploop" / "environment.md")]})
 
-        plan_pkt = self.cli("next", "--run-dir", run_dir).stdout
+        plan_pkt = self.cli("next", "--run-dir", run_dir, "--full").stdout
         self.assertIn("Q1: Does SQLite WAL allow concurrent readers?", plan_pkt)
         self.assertIn('"question": "<Qid>"', plan_pkt)
 
@@ -565,7 +565,7 @@ class PlanningLoopStatusAndObservabilityTests(PlanningLoopCliBase):
         self.complete_stage(run_dir, {"outcome": "done", "summary": "Strategy.", **fx.fixture_test_layers(),
                                       "evidence_refs": [str(repo / "docs" / "shiploop" / "environment.md")]})
 
-        pkt = self.cli("next", "--run-dir", run_dir).stdout
+        pkt = self.cli("next", "--run-dir", run_dir, "--full").stdout
         self.assertIn('exit_assessment: "unsatisfied"', pkt)
 
         state = self.saved(run_dir)
@@ -925,7 +925,7 @@ class PlanningLoopStatusAndObservabilityTests(PlanningLoopCliBase):
         self.assertEqual(nav.current_stage(self.saved(run_dir)), "test-spec")
 
         # Downstream inner stage and context-index reflect the AD-2 follows updated at step-plan.
-        ts_pkt = self.cli("next", "--run-dir", run_dir).stdout
+        ts_pkt = self.cli("next", "--run-dir", run_dir, "--full").stdout
         self.assertIn("Work item follows: R-1, AD-1, AD-2", ts_pkt)
         self.assertIn("- Follows: R-1, AD-1, AD-2", (run_dir / "context-index.md").read_text(encoding="utf-8"))
 

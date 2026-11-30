@@ -638,16 +638,18 @@ class RenderedPacketsTests(unittest.TestCase):
         cls.renders = {(route, printed): offline.offline_packets(case, route, printed)
                        for route in ("inline", "ask-agent") for printed in (False, True)}
 
-    def looped(self):
+    def looped(self, *, only_files: bool = False):
         """(label, stage, text) of every looped stage's packet; an Improve stage's packet has its own Skill-tool line."""
         for (route, printed), packets in self.renders.items():
+            if only_files and printed:
+                continue
             for key, text in packets.items():
                 if not key.endswith("-improve"):
                     yield f"{route} {'head' if printed else 'file'} {key}", key.split("-", 1)[1], text
 
     def test_every_looped_stage_prints_the_run_line_then_the_command_and_names_no_tool(self):
         seen, unavailable = set(), []
-        for label, stage, text in self.looped():
+        for label, stage, text in self.looped(only_files=True):
             with self.subTest(packet=label):
                 for forbidden in ("Skill tool", "skill until-loop"):
                     self.assertNotIn(forbidden, text)
@@ -668,14 +670,18 @@ class RenderedPacketsTests(unittest.TestCase):
                     self.assertTrue(block.lines[4].startswith("Contract: ") and " · Receipt: " in block.lines[4])
                     self.assertFalse(block.begins, "no argument markers outside ARGUMENT_STAGES")
                 self.assertEqual(len([line for line in block.lines if " start --receipt " in line]), 1)
+        for label, _stage, text in self.looped():
+            if "head " in label and len(text.encode("utf-8")) <= nav.ENVELOPE_LIMIT and "Full packet: " in text:
+                with self.subTest(envelope=label):
+                    self.assertIn("Until Loop required", text)
         self.assertEqual(seen, set(stage_spec.INNER) - {"implement"}, "every other inner stage was rendered with its block")
         self.assertEqual(set(unavailable), {"implement"})
 
     def test_the_head_and_the_test_stage_name_the_argument_by_its_name_not_the_slash_form(self):
-        texts = [text for _label, _stage, text in self.looped()]
+        texts = [text for _label, _stage, text in self.looped(only_files=True)]
         self.assertTrue(any(nav.DONE_WHEN_LOOP in text for text in texts))
         self.assertIn("the Until Loop argument below", nav.DONE_WHEN_LOOP)
-        floors = [text for _label, stage, text in self.looped() if stage == "test"]
+        floors = [text for _label, stage, text in self.looped(only_files=True) if stage == "test"]
         self.assertTrue(floors and all("recorded command in the Until Loop argument above from " in text for text in floors))
 
 
@@ -1358,7 +1364,8 @@ class MissingContractTests(unittest.TestCase):
             self.assertTrue(contract.is_file())
             self.assertEqual(json.loads(contract.read_text()), loops.contract(run, state, action))
             self.assertNotIn("The loop contract is missing", (run / "packets" / (action + ".md")).read_text())
-            active = support.LoopBlock(printed.stdout).run(repo)
+            packet_text = (run / "packets" / (action + ".md")).read_text()
+            active = support.LoopBlock(packet_text).run(repo)
             backing = Path(active["state_file"])
             self.assertEqual(backing.parent, run / "loops")
             self.assertEqual(active["receipt"], str(loops.receipt_path(run, action)))
@@ -1535,7 +1542,8 @@ class WorkTextTests(Synthetic):
                               "headline": "Docs updated.", "evidence_refs": [str(loops.receipt_path(run, action))],
                               "assumptions": [], "knowledge": fx.KNOWLEDGE_NONE})
                               + "\n```\n")
-            checked_by = next(line for line in printed.stdout.splitlines() if line.startswith("Checked by: "))
+            packet_text = (run / "packets" / (action + ".md")).read_text()
+            checked_by = next(line for line in packet_text.splitlines() if line.startswith("Checked by: "))
             self.assertIn(prompts.CHECK_HOW, checked_by)
             check = [*command[:command.index("complete")], "check", *command[command.index("complete") + 1:]]
             checked = subprocess.run(check, capture_output=True, text=True,

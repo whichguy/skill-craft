@@ -122,28 +122,140 @@ class PacketBoundsTests(unittest.TestCase):
         self.assertIn("status_reason", packet)
         self.assertIn("Resume:", packet)
 
-    def test_large_active_and_nonactive_packets_print_whole_past_old_limits(self):
-        """Normal emission preserves the complete body and marker regardless of packet size or run status."""
-        import contextlib, io
+    def test_large_active_and_nonactive_packets_print_compact_envelope_and_full_override(self):
+        """Past ENVELOPE_LIMIT, normal stdout prints a compact envelope pointing at the full packet file; full=True and
+        SHIPLOOP_PACKET_STDOUT=full still print the whole body regardless of size or run status."""
+        import contextlib, io, os
         from unittest import mock
         active = self.state()
         paused = navigator.control(active, "pause", reason="user asked")
-        text = "x" * 100_001 + "ACTIVE_OR_PAUSED_SUFFIX\n"
-        for state in (active, paused):
+        real_active = navigator.render(None, self.run, active) + "\n" + "x" * 100_000 + "\nACTIVE_SUFFIX\n"
+        real_paused = navigator.render(None, self.run, paused) + "\n" + "y" * 100_000 + "\nPAUSED_SUFFIX\n"
+        for state, text in ((active, real_active), (paused, real_paused)):
             store.write_record(self.run / "state.md", state)
-            with self.subTest(status=state["status"]), mock.patch.object(navigator, "render", return_value=text):
+            path = navigator.packet_path(self.run, state)
+            with self.subTest(status=state["status"], mode="compact"), mock.patch.object(
+                navigator, "render_with_fields", return_value=(text, {})
+            ):
                 printed = io.StringIO()
                 with contextlib.redirect_stdout(printed):
                     navigator.emit(None, self.run, state)
-                expected = text + navigator.HEAD_END + "\n"
-                self.assertGreater(len(printed.getvalue()), 100_000)
-                self.assertEqual(printed.getvalue(), expected)
-                self.assertEqual(printed.getvalue().splitlines().count(navigator.HEAD_END), 1)
-                self.assertEqual(navigator.packet_path(self.run, state).read_text(), text)
+                out = printed.getvalue()
+                self.assertLessEqual(len(out.encode("utf-8")), navigator.ENVELOPE_LIMIT)
+                self.assertIn(f"Full packet: {path} - ", out)
+                if state["status"] == "paused":
+                    self.assertIn(f"open {path} if you need the full run context", out)
+                    self.assertIn("Resume:", out)
+                    self.assertIn("user asked", out)
+                else:
+                    self.assertIn("Open and read ALL ", out)
+                self.assertEqual(out.splitlines().count(navigator.HEAD_END), 1)
+                self.assertEqual(path.read_text(), text)
+
+            for full_mode in ("arg", "env"):
+                with self.subTest(status=state["status"], mode=full_mode), mock.patch.object(
+                    navigator, "render_with_fields", return_value=(text, {})
+                ):
+                    printed = io.StringIO()
+                    env_ctx = (
+                        mock.patch.dict(os.environ, {"SHIPLOOP_PACKET_STDOUT": "full"})
+                        if full_mode == "env"
+                        else contextlib.nullcontext()
+                    )
+                    with env_ctx, contextlib.redirect_stdout(printed):
+                        navigator.emit(None, self.run, state, full=(full_mode == "arg"))
+                    expected = text + navigator.HEAD_END + "\n"
+                    self.assertGreater(len(printed.getvalue()), 100_000)
+                    self.assertEqual(printed.getvalue(), expected)
+                    self.assertEqual(printed.getvalue().splitlines().count(navigator.HEAD_END), 1)
 
         path = navigator.packet_path(self.run, active)
-        measured = navigator.printed_text(None, self.run, active, path, text, measure=lambda _value: 10**9)
-        self.assertEqual(measured, text + navigator.HEAD_END + "\n")
+        measured_compact = navigator.printed_text(None, self.run, active, path, real_active, measure=lambda _value: 10**9)
+        self.assertLessEqual(len(measured_compact.encode("utf-8")), navigator.ENVELOPE_LIMIT)
+        measured_full = navigator.printed_text(
+            None, self.run, active, path, real_active, measure=lambda _value: 10**9, full=True
+        )
+        self.assertEqual(measured_full, real_active + navigator.HEAD_END + "\n")
+
+    def test_active_improve_packet_prints_full_past_envelope_limit(self):
+        """Active-improve prompts remain complete in stdout even when they exceed ENVELOPE_LIMIT."""
+        import contextlib, io
+        from unittest import mock
+        state = self.state()
+        while navigator.current_stage(state) != "spec":
+            state = self.complete(state)
+        waiting = navigator.apply(state, navigator.current_action(state)["id"], {"outcome": "done", "summary": "Fixture"})
+        self.assertIsNotNone(waiting.get("active_improve"))
+        store.write_record(self.run / "state.md", waiting)
+        big_improve = "x" * 12_000 + "\nIMPROVE_TAIL\n"
+        with mock.patch.object(navigator, "render_with_fields", return_value=(big_improve, {})):
+            printed = io.StringIO()
+            with contextlib.redirect_stdout(printed):
+                navigator.emit(None, self.run, waiting)
+        self.assertEqual(printed.getvalue(), big_improve + navigator.HEAD_END + "\n")
+
+    def test_unbounded_paths_follows_and_test_cases_spill_to_fields(self):
+        """Large changed paths, followed requirement details, and per-work-item test_cases spill losslessly to RUN/fields/."""
+        import contextlib, io
+        from unittest import mock
+        state = self.state()
+        while navigator.current_stage(state) != "document":
+            stage = navigator.current_stage(state)
+            extra = {}
+            if stage == "plan":
+                extra["work_items"] = [{"id": "W1", "title": "Core widget"}]
+            elif stage == "step-plan":
+                extra["paths"] = [f"src/mod_{i:03d}.py" for i in range(120)]
+                extra["follows"] = [f"R-{i}" for i in range(1, 200)]
+            elif stage == "test-spec":
+                extra["test_cases"] = [
+                    {
+                        "id": f"TC-{i:03d}",
+                        "criterion": f"C-{i:03d}",
+                        "requirement": "R-1",
+                        "oracle": "oracle check detail " * 15,
+                        "red": "failing detail " * 15,
+                        "green": "passing detail " * 15,
+                    }
+                    for i in range(25)
+                ]
+            state = self.complete(state, **extra)
+        # Seed a bulky R-1..R-30 text in follows via _entry_lines / follows formatting so follows exceeds FOLLOWS_PRINT,
+        # and mock git.changed_since so document's commit-scope block exercises > CHANGED_PATHS_PRINT.
+        doc_action = navigator.current_action(state)["id"]
+        spec_dir = self.repo / "docs" / "shiploop"
+        spec_dir.mkdir(parents=True, exist_ok=True)
+        (spec_dir / "spec.md").write_text(
+            "".join(f"### R-{i}\nRequirement {i}: " + ("long requirement clause " * 20) + "\n\n" for i in range(1, 31)),
+            encoding="utf-8",
+        )
+        store.write_record(self.run / "state.md", state)
+        many_changed = [f"src/mod_{i:03d}.py" for i in range(250)]
+        with mock.patch.object(navigator.item_scope, "changed_paths_or_reason", return_value=(many_changed, "")), \
+                contextlib.redirect_stdout(io.StringIO()):
+            navigator.emit(None, self.run, state)
+        packet = navigator.packet_path(self.run, state).read_text()
+        field_dir = self.run / "fields"
+        changed_file = field_dir / f"{doc_action}-changed-paths.md"
+        step_plan_file = field_dir / f"{doc_action}-step-plan-paths.md"
+        uncommitted_file = field_dir / f"{doc_action}-uncommitted-paths.md"
+        follows_file = field_dir / f"{doc_action}-follows.md"
+        cases_file = field_dir / f"{doc_action}-W1-test-cases.md"
+        self.assertTrue(changed_file.is_file())
+        self.assertTrue(step_plan_file.is_file())
+        self.assertTrue(uncommitted_file.is_file())
+        self.assertTrue(follows_file.is_file())
+        self.assertTrue(cases_file.is_file())
+        self.assertIn("src/mod_249.py", changed_file.read_text().splitlines())
+        self.assertIn("src/mod_119.py", step_plan_file.read_text().splitlines())
+        self.assertIn("src/mod_249.py", uncommitted_file.read_text().splitlines())
+        self.assertIn("### R-30", follows_file.read_text())
+        self.assertIn("TC-024", cases_file.read_text())
+        self.assertIn("changed-paths.md", packet)
+        self.assertIn("step-plan-paths.md", packet)
+        self.assertIn("uncommitted-paths.md", packet)
+        self.assertIn("follows.md", packet)
+        self.assertIn("W1-test-cases.md", packet)
 
     def test_an_improve_printing_does_not_overwrite_the_producer_packet_that_was_sent(self):
         """A reviewed stage printed its producer packet and then the Improve child's at the same path, so after a run the
@@ -328,12 +440,18 @@ LIMIT_KINDS = {
     "shiploop_navigator.STEP_TASK_PRINT": "print budget",
     "shiploop_navigator.STEP_PROOF_PRINT": "print budget",
     "shiploop_navigator.STEP_CRITERIA_PRINT": "print budget",
+    "shiploop_navigator.CHANGED_PATHS_PRINT": "print budget",
+    "shiploop_navigator.FOLLOWS_PRINT": "print budget",
+    "shiploop_navigator.TEST_CASES_PRINT": "print budget",
     "shiploop_test_layers.LINES_PRINT": "print budget",
     "shiploop_context_index.SUMMARY_LIMIT": "display cut",
     "shiploop_context_index.PLAN_SUMMARY_LIMIT": "display cut",
     "shiploop_expectations.OUTPUT_LIMIT": "display cut",
     "shiploop_lint.PAGE_BYTES": "display cut",
     "shiploop_narrative.NARRATIVE_LIMIT": "display cut",
+    "shiploop_navigator.ENVELOPE_LIMIT": "display cut",
+    "shiploop_navigator.PAGINATION_BYTES": "display cut",
+    "shiploop_navigator.PAGINATION_LINES": "display cut",
     "shiploop_navigator.PRINT_LIMIT": "legacy diagnostic threshold",
     "shiploop_navigator.HEAD_LIMIT": "legacy compact-head helper",
     "shiploop_navigator.HEADLINE_SHOWN": "display cut",

@@ -363,12 +363,17 @@ class StatusBlockTests(unittest.TestCase):
         self.assertEqual(set(after) - set(before), intended)
         self.assertEqual({path: data for path, data in after.items() if path not in intended}, before)
         written = packet_path.read_text(encoding="utf-8")
-        self.assertEqual(nxt.stdout, written + navigator.HEAD_END + "\n")
+        self.assertLessEqual(len(nxt.stdout.encode("utf-8")), navigator.ENVELOPE_LIMIT)
+        self.assertIn(f"Full packet: {packet_path} - ", nxt.stdout)
         self.assertEqual(nxt.stdout.splitlines().count(navigator.HEAD_END), 1)
         self.assertEqual(nxt.stdout.count(status_line), 1)
         self.assertNotIn(BEGIN, nxt.stdout)
         self.assertEqual(written.count(status_line), 1)
         self.assertNotIn(BEGIN, written)
+        full_nxt = subprocess.run(cli + ["next", "--run-dir", str(root), "--full"], env=ENV,
+                                  text=True, capture_output=True, timeout=30)
+        self.assertEqual(full_nxt.returncode, 0, full_nxt.stderr)
+        self.assertEqual(full_nxt.stdout, written + navigator.HEAD_END + "\n")
 
     def test_status_block_shows_live_plan_loop_and_experiments_when_root_given(self) -> None:
         state = self.advance_to(self.state(), "plan")

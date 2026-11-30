@@ -52,7 +52,7 @@ class ConsumerDeliveryCliTests(unittest.TestCase):
         self.assertEqual(recovered.returncode, 0, recovered.stderr)
         self.assertEqual(before, state_path.read_bytes())
         self.assertIn(state["action"]["id"], recovered.stdout)
-        self.assertIn("delivery_assessment", recovered.stdout)
+        self.assertIn("delivery_assessment", self.cli("next", "--run-dir", str(self.run), "--full").stdout)
 
     def test_default_run_stays_unmarked_and_cannot_be_retrofitted(self):
         result = self.init()
@@ -160,7 +160,9 @@ class ConsumerDeliveryCliTests(unittest.TestCase):
                 )
         self.assertEqual(navigator.current_stage(after), "system-test-author")
         navigator.save(self.run, after)
-        packet = self.cli("next", "--run-dir", str(self.run)).stdout
+        env_out = self.cli("next", "--run-dir", str(self.run)).stdout
+        self.assertIn("Full packet: ", env_out)
+        packet = self.cli("next", "--run-dir", str(self.run), "--full").stdout
         self.assertIn("Delivery promotions: dev (dev-api; approved) -> prod (prod-api; approved)", packet)
 
 
