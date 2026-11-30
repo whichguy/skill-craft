@@ -13,11 +13,12 @@ inline previews, keyboard paths, expressive transitions) for small-user, local,
 or team workloads, and deliberately dial down DOM churn and remote RPC chatter
 for high-volume, multi-tenant, or quota-constrained targets (virtualized or
 windowed views, cursor pagination, debounced queries, batched/coarse updates)
-while keeping visual craft, accessibility, and safeguards intact. Scale back
+while keeping visual craft, accessibility (keyboard paths, focus restoration, and
+screen-reader row/count semantics), and safeguards intact. Scale back
 only for a stated user constraint, target workload/scale, host quota or
 runtime limit, or accessibility, and record which one. Preserve accepted component, interaction,
 and visual premises. Separate editable drafts, request state, and accepted
-server state; name which response may update each surface. With overlapping
+server state (including rollback or conflict-merge UX on `409` or network failure); name which response may update each surface. With overlapping
 requests or changed identity, prevent superseded results and errors from
 replacing the latest accepted state. Cancellation does not undo a server effect.
 

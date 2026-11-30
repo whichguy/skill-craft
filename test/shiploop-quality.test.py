@@ -206,6 +206,10 @@ class PromptTests(unittest.TestCase):
         self.assertIn("field-visibility masks", practices)
         self.assertIn("Calibrate experience intensity to target scale and remote host quotas", ui_card)
         self.assertIn("--test-timeout=30000", ui_card)
+        self.assertIn("never synchronous primary-DB writes per GET", sp_norm)
+        self.assertIn("caller-observable behavior", sp_norm)
+        self.assertIn("Measure the repeated cost and expected workload before sharing anything.", practices)
+        self.assertIn("focus restoration", ui_card)
 
 
 if __name__ == "__main__":

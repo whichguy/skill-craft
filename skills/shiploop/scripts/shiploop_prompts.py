@@ -673,7 +673,7 @@ replying (direct/`waitUntil` only for low-volume non-durable side notifications)
 and using operator CLI/jobs rather than inventing an admin UI for a one-off
 migration;
 (c) Inspectable files first (atomic write-rename JSON, append-only JSONL,
-Markdown/YAML with a clear schema and single-writer lock or version CAS so
+Markdown/YAML with a clear schema and single-writer lock or atomic conditional CAS so
 concurrent edits never clobber) when durable data-store state is needed on a
 general runtime without a native store and volume/concurrency are modest;
 (d) Structured database upgrade (embedded WAL SQLite or relational/indexed DB,
@@ -694,7 +694,7 @@ external provider or unconfigured integration (reusing already-configured host
 subsystems as-is), caller-scoped host-context reads, and human-confirmed mutation
 safety before agent-proposed, irreversible or cross-entity writes, while
 excluding unrequested external channels, batching or adjacent products.
-Simplicity, native leverage, and scale/quota calibration alter machinery and intensity, never safeguards, durability, accessibility or correctness: at every placement, keep the personal-data handling above, server-side authorization (and CRUD/FLS where applicable) on every action by an untrusted caller, inbound webhook/RPC caller auth, idempotency on retried mutations, input validation, request body/payload/query bounds, and server-side rate/abuse limits on exposed HTTP/API/RPC endpoints, and a
+Simplicity, native leverage, and scale/quota calibration alter machinery and intensity, never safeguards, durability, accessibility or correctness: at every placement, keep the personal-data handling above, server-side authorization (and CRUD/FLS where applicable) on every action by an untrusted caller, inbound webhook/RPC caller auth, replay-safe idempotency on retried mutations (returning stored outcome before OCC checks without mutating terminal state), input validation, outbound webhook URL/SSRF guards, request body/payload/query bounds, and server-side rate/abuse limits on exposed HTTP/API/RPC endpoints (edge/LB or bounded in-memory buckets on read/GET hot paths — never synchronous primary-DB writes per GET), and a
 record of every background or asynchronous failure that reaches whoever must act. For each hop, pick the lightest channel that meets the
 freshness the request states: request/response; polling at a stated interval;
 email or platform notification for changes hours apart; server-sent events,
@@ -767,9 +767,10 @@ file cold with no run history. Every rule serves that reader.
 9. Compose before you build. Reuse unchanged, compose small primitives (`data-in/events-out`
    UI over mode flags; clean teardown), or augment for one shared
    meaning (no near-copies or rule-fusing flags). Consolidate thin internal
-   wrappers and API/UI duplicates (preserving public entrypoints); split
-   monoliths within `paths`; use thin adapters, policy tables over `if/else`
-   sprawl, and immutable shared metadata where warranted (tenant state extrinsic).
+   wrappers and API/UI duplicates (preserving public entrypoints and caller
+   behavior; leave small cohesive files in place); split monoliths within
+   `paths`; use thin adapters, policy tables over `if/else` sprawl, and
+   immutable shared metadata only when repeated cost warrants (tenant state extrinsic).
 10. Concurrency only for a shown gain: bounded, ordered, each error surfaced.
 11. Destination-native stores when equivalent (no second store/broker); else
     locked/CAS files first, DB as complexity grows.
@@ -1496,7 +1497,7 @@ DUTIES = {
    Keep core domain rules, calculations, and validation in pure, UI- and transport-independent modules behind explicit
    API/service contracts when both API and UI surfaces exist (so external/CLI callers, automations, tests, and UI views
    share one authoritative seam). Consolidate scattered internal pass-throughs and API/UI duplicates into one owner
-   (preserving public entrypoints), modularize responsibilities that would grow monolithic across W1..Wn, and plan no
+   (preserving public entrypoints and caller behavior; leaving small cohesive files in place), modularize responsibilities that would grow monolithic across W1..Wn, and plan no
    empty package or directory for a hypothetical future.
 8. Decide the interaction structure (Interaction design guide); record each decision as an AD-<n> in
    KNOWLEDGE/architecture.md:
@@ -1507,13 +1508,15 @@ DUTIES = {
      adding a second store or broker when an existing DB suffices, batching within remote platform quotas, persisting
      acknowledged state/audit records durably before replying (direct/`waitUntil` only for low-volume non-durable side
      notifications), and using operator CLI/jobs over unrequested admin UIs for one-off migrations; otherwise prefer
-     plain inspectable files first (atomic JSON/JSONL, Markdown/YAML with single-writer lock or CAS version check) at
+     plain inspectable files first (atomic JSON/JSONL, Markdown/YAML with single-writer lock or atomic conditional CAS) at
      modest volume/concurrency, upgrading to a structured/relational database (with `expand -> backfill -> contract`
      migrations) as multi-writer contention, indexed queries, transactions or scale require it;
    - safeguards at every placement: KNOWLEDGE/spec.md's personal-data handling, server-side authorization (and CRUD/FLS
      where applicable) on every action by a caller the product does not control, inbound webhook/RPC caller auth,
-     idempotency on retried mutations, input validation, request body/payload/query bounds, and server-side rate/abuse
-     limits on exposed HTTP/API/RPC endpoints, a record of every
+     replay-safe idempotency on retried mutations (returning stored outcome before OCC checks without mutating terminal
+     state), input validation, outbound webhook URL/SSRF guards, request body/payload/query bounds, and server-side rate/abuse
+     limits on exposed HTTP/API/RPC endpoints (edge/LB or bounded in-memory buckets on read/GET hot paths — never synchronous
+     primary-DB writes per GET), a record of every
      background or async failure that reaches whoever must act;
    - channels: per hop the lightest that meets the stated freshness (request/response; polling at a stated interval;
      email or platform notification for changes hours apart; server-sent events, WebSockets or push only when
@@ -1639,10 +1642,11 @@ Change no product file in this stage.
    (`### Design basis` and `AD-<n>`). Check shared prerequisites against the supplier's recorded result and current
    architecture/environment evidence. Reuse established state and plan only the item's remaining change inside the item's
    scope (available APIs and other parts of the request do not widen it). Check touched product and test files'
-   size and cohesion: consolidate scattered near-duplicates, thin internal pass-through wrappers, or duplicated API/UI
-   business rules into one pure domain owner (keeping supported public entrypoints intact), or modularize/split an
-   overgrown or mixed-concern module, UI view, or test file along single-owner seams (declaring new split paths in
-   `paths` with `absent` expectations so `implement` and `test` can extract cleanly). When upgrading state storage or
+   size and cohesion (leaving small, already-cohesive files in place with minimal diff): consolidate scattered near-duplicates,
+   thin internal pass-through wrappers, or duplicated API/UI business rules into one pure domain owner (keeping supported
+   public entrypoints and caller-observable behavior intact), or modularize/split an overgrown or mixed-concern module,
+   UI view, or test file along single-owner seams (declaring new split paths in `paths` with `absent` expectations so
+   `implement` and `test` can extract cleanly). When upgrading state storage or
    schemas, order forward-compatible expand/backfill (`migrate-before`) and existing-data compatibility checks. If the plan no longer requires it, report
    blocked (`awaiting` an answer: drop or keep) citing the superseding result; never skip the item or repair the queue
    here. A prerequisite outside the item gets its supplier route in the summary and the blocked outcome.
@@ -1734,9 +1738,11 @@ Change no product file in this stage.
 9. **Concerns and plan record.** Map each concern the plan gave this item to the steps that deliver it.
    Reassess security at changed boundaries from the current item, even if the plan's security row says no or is absent.
    Put relevant protections and observable checks in the criteria; list checks due later as open items in the summary.
-   On exposed HTTP/API/RPC or webhook boundaries, enforce server-side authz/CRUD/FLS, caller auth, idempotent writes,
-   request body/payload caps, and server-side rate limits using existing or native limiters with no unrequested second
-   store/broker (client debounce never substitutes).
+   On exposed HTTP/API/RPC or webhook boundaries, enforce server-side authz/CRUD/FLS, caller auth, replay-safe idempotent
+   writes (returning stored outcome without mutating terminal state), outbound webhook URL/SSRF guards, request body/payload
+   caps, and server-side rate limits using existing or native limiters with no unrequested second store/broker (edge/LB or
+   bounded in-memory buckets on read/GET hot paths — never synchronous primary-DB writes per GET — and shared/existing-store
+   buckets only where low-QPS cross-replica limits require it; client debounce never substitutes).
    On rolling-wave (`deferred`) or stateful/async/UI items, also check active-state coexistence at changed boundaries
    (live drafts/focus survive refreshes, caller identity crosses hops, retries stay idempotent, errors exit cleanly).
    Record in `summary` (each step's task and criteria stay its only directive), for the topics this item touches only:
@@ -1899,8 +1905,9 @@ preparatory commit); a mismatch there is a send-back.
    only against the behaviour it simulates. Each quoted test case becomes a test titled with its ID as its own word,
    in the suite and command its case names (Repeatable test-suite guide, Target-native test selection), asserting the
    spec's oracle, never the code's behaviour. Reuse existing harness, helpers and fixtures first (Reusable test
-   facilities), and apply clean test craft: keep one immutable read-only baseline seed fixture and compose per-case
-   inputs via small override builders/factories instead of copy-pasting setup blocks or mutating shared state; use
+   facilities), and apply clean test craft: where setup repeats across cases, keep one immutable read-only baseline seed
+   fixture and compose per-case inputs via small override builders/factories instead of copy-pasting setup blocks or mutating
+   shared state (keeping trivial stateless bugfix tests direct and inline); use
    table-driven/parameterized helpers or `describe('<ID> ...')` groups to pin exact boundary limits (`limit` and
    `limit +- 1`) while printing each required `<ID>` as its own word; keep API/domain and UI/target-native surface
    checks cleanly structured and split oversized test suites along module boundaries declared in `paths`. Build a missing facility within this item and validate it before the tests that use it; record it in
