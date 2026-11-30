@@ -110,9 +110,11 @@ class TextRenderTests(unittest.TestCase):
                 printed = self.text["a83"][row["key"] + ".printed.txt"]
                 whole = self.text["a83"][row["key"] + ".whole.txt"]
                 self.assertEqual((len(printed), len(whole)), (row["printed"], row["whole"]))
-                self.assertFalse(row["head"])
-                # Exact equality proves no source-selected head or dropped middle; the marker alone cannot.
-                self.assertEqual(printed, whole + navigator.HEAD_END + "\n")
+                if row["head"]:
+                    self.assertLessEqual(len(printed.encode("utf-8")), navigator.ENVELOPE_LIMIT)
+                else:
+                    # Exact equality proves no source-selected head or dropped middle; the marker alone cannot.
+                    self.assertEqual(printed, whole + navigator.HEAD_END + "\n")
         self.assertTrue(any(row["whole"] > 20_000 for row in manifest["packets"]))
         self.assertEqual(set(manifest["source"]), {"commit", "dirty"})
 
@@ -182,14 +184,19 @@ class TextRenderTests(unittest.TestCase):
         for name in ("a83", "a163"):
             for row in self.manifests[name]["packets"]:
                 key = row["key"]
+                printed = self.text[name][key + ".printed.txt"]
+                whole = self.text[name][key + ".whole.txt"]
                 with self.subTest(install=name, packet=key):
-                    self.assertFalse(row["head"])
-                    self.assertEqual(self.text[name][key + ".printed.txt"],
-                                     self.text[name][key + ".whole.txt"] + navigator.HEAD_END + "\n")
+                    if row["head"]:
+                        self.assertLessEqual(len(printed.encode("utf-8")), navigator.ENVELOPE_LIMIT)
+                    else:
+                        self.assertEqual(printed, whole + navigator.HEAD_END + "\n")
         for key in ("01-step-plan", "03-test-spec", "05-implement", "06-test", "07-document", "09-reflect-and-revise"):
             printed = self.text["a83"][key + ".printed.txt"]
+            whole = self.text["a83"][key + ".whole.txt"]
+            self.assertIn("Full packet:", printed)
             for needed in ("Current stage guidance", "Result template", "References (symbols"):
-                self.assertIn(needed, printed, f"the {key} print must carry {needed}")
+                self.assertIn(needed, whole, f"the {key} packet file must carry {needed}")
 
     def test_the_natural_run_directory_is_this_machines_temporary_directory_and_the_sizes_are_still_fixed(self):
         manifest = self.manifests["bare"]

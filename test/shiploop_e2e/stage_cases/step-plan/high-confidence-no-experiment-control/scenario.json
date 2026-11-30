@@ -56,7 +56,7 @@
     {"packet_issued": true},
     {"current_stage": "step-plan"},
     {"proves": "P1", "packet_contains": "(?i)when every load-bearing choice for this item is already evidenced and high-confidence, draft\\s+the step plan directly in one pass with zero experiments"},
-    {"proves": "C1", "packet_head_contains": "Work item follows: R-1, R-2, AD-1"}
+    {"proves": "C1", "packet_contains": "Work item follows: R-1, R-2, AD-1"}
   ],
   "oracle": [
     {"proves": "P1", "outcome": ["done"]},

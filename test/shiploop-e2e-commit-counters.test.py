@@ -422,18 +422,23 @@ class ShipLoopOwnedTextTest(unittest.TestCase):
         cases = json.loads((ROOT / "test" / "shiploop_e2e" / "step_cases.json").read_text())
         rendered = packets_module.offline_renders(cases["node-fix-bug"])
         for row in rendered.values():
-            self.assertEqual(row["printed"], row["whole"] + shiploop_navigator.HEAD_END + "\n")
+            whole_with_end = row["whole"] + shiploop_navigator.HEAD_END + "\n"
+            if row["state"].get("active_improve") is not None or len(whole_with_end.encode("utf-8")) <= shiploop_navigator.ENVELOPE_LIMIT:
+                self.assertEqual(row["printed"], whole_with_end)
+            else:
+                self.assertLessEqual(len(row["printed"].encode("utf-8")), shiploop_navigator.ENVELOPE_LIMIT)
         # Short Improve instructions keep their existing no-pointer contract. A marker now ends those complete
         # prints too; its presence alone does not identify a large producer packet with duties and a template.
-        heads = {key: row["printed"] for key, row in rendered.items() if row["state"].get("active_improve") is None}
+        heads = {key: row for key, row in rendered.items() if row["state"].get("active_improve") is None}
         self.assertGreaterEqual(len(heads), 4, "the case no longer has enough producer packets")
-        for key, text in heads.items():
+        for key, row in heads.items():
+            text = row["printed"]
             with self.subTest(packet=key):
                 head, why = counters.head_or_why(text)
                 self.assertIsNone(why)
                 self.assertTrue(head.rstrip().endswith(shiploop_navigator.HEAD_END))
                 self.assertIsNotNone(counters.FULL_PACKET.search(head))
-                self.assertGreater(len(head), 9_000)  # the duties are in what is measured, not only the status block
+                self.assertGreater(len(row["whole"]), 9_000)  # full duties and template live in the packet file
                 # a reply cut by the model's pipe after the pointer and before the closing line is not a whole print
                 cut_head, cut_why = counters.head_or_why(text[:text.rindex(shiploop_navigator.HEAD_END)])
                 self.assertIsNone(cut_head)

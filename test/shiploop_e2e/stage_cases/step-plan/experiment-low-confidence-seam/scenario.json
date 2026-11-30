@@ -82,8 +82,8 @@
   "render": [
     {"packet_issued": true},
     {"current_stage": "step-plan"},
-    {"proves": "P1", "packet_head_contains": "Work item follows: R-1, R-2, AD-1"},
-    {"proves": "P1", "packet_head_contains": "Open plan assumptions due at W1: A1"},
+    {"proves": "P1", "packet_contains": "Work item follows: R-1, R-2, AD-1"},
+    {"proves": "P1", "packet_contains": "Open plan assumptions due at W1: A1"},
     {"proves": "P1", "packet_contains": "Confidence triage"},
     {"proves": "C1", "packet_contains": "Until Loop \\(no iteration limit"}
   ],

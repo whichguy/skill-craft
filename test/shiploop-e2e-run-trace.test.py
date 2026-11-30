@@ -660,8 +660,9 @@ class OwnerNoteMidStep(unittest.TestCase):
             self.assertTrue(refused.stderr.startswith("ShipLoop navigator: owner note N1 is not accounted for: read "),
                             refused.stderr)
             self.assertIn(owner_note.TEXT[:40], refused.stderr)
-            # The packet read next quotes it with the duty, as every packet does until a row settles it.
-            self.assertIn(owner_note.TEXT[:40], cli("next", "--run-dir", str(run)).stdout)
+            # The compact stdout envelope names the owed owner note prerequisite; --full / packet file quotes it whole.
+            self.assertIn("Prerequisites inside packet: Owner notes owed: N1.", cli("next", "--run-dir", str(run)).stdout)
+            self.assertIn(owner_note.TEXT[:40], cli("next", "--run-dir", str(run), "--full").stdout)
             row = '"notes": [{"note": "N1", "did": "applied", "detail": "The summary cites N1."}], "evidence_refs"'
             (run / "inbox" / f"{intake}.md").write_text(INTAKE.replace("(fact).", "(fact). Read owner note N1.")
                                                         .replace('"evidence_refs"', row), encoding="utf-8")

@@ -3631,6 +3631,7 @@ FILE_CLASSES: tuple[tuple[str, re.Pattern], ...] = (
     ("knowledge", re.compile(r"/docs/shiploop/")),
     ("script", re.compile(r"/skills/shiploop/scripts/shiploop_\w+\.py$")),
     ("result_record", re.compile(r"/run/(?:results|tests|lint|notes|loops|quality|expectations|inbox)/")),
+    ("field_file", re.compile(r"/fields/nav-[0-9a-f]+-[\w.-]+\.(?:md|patch)$")),
 )
 CHILD_CLASSES = ("handoff", "child_record")
 BUCKETS = ("packet_output", "shiploop_messages", "files", "child_handoffs", "runtime_output", "other")

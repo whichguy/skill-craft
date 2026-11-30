@@ -621,7 +621,7 @@ class Builds(unittest.TestCase):
         self.assertEqual(navigator.current_stage(state), "step-plan")
         self.assertEqual(planning_revision.done_steps(state, item), 1, "S1's document was accepted before the send-back")
         self.assertEqual([row["id"] for row in navigator.fix_forward_rows(state, item)], ["S1"])
-        self.assertIn("Fix forward: S1 is done (reviewed and committed)", bundle.packet_head)
+        self.assertIn("Fix forward: S1 is done (reviewed and committed)", bundle.packet)
         worktree = Path(state["repo"])
         self.assertIn("src/notes.js", git(worktree, "show", "--name-only", "--format=", "HEAD").split(),
                       "S1's change is its step commit")

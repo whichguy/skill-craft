@@ -169,6 +169,7 @@ RULES: tuple[Rule, ...] = (
     # A printed head's footer (packet_head): the one recovery line, then the progress view and the pause line (tail-callbacks).
     _r("recovery", r"^Recovery \(reprints this head"),
     _r("stage-rules", r"^Never end the turn while a ShipLoop command is still running\."),
+    _r("stage-rules", r"^Prerequisites inside packet: "),
     _r("progress-view", r"^Progress view: "),
     # The closing line of every print: "print" since R4 of the run-5 batch (2026-10-24), "head" from 2026-10-16 to then.
     _r("head-end", r"^=== end ShipLoop (print|head) ===$"),

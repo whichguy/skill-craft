@@ -160,15 +160,20 @@ class LedgerHoldsTests(unittest.TestCase):
         self.assertGreaterEqual(applies["until-loop-no-argument"], 20)
         self.assertGreaterEqual(applies["callback"], 60)
 
-    def test_every_stage_print_is_the_complete_file_plus_one_marker(self) -> None:
-        """Long and short producer and Improve packets share the same complete-emission contract."""
+    def test_every_stage_print_is_enveloped_past_limit_or_complete_under_limit(self) -> None:
+        """Improve prints and small prints preserve the complete file plus closing marker; larger producer prints
+        stay within ENVELOPE_LIMIT UTF-8 bytes as compact stdout envelopes pointing to the full file."""
         nav = obligations._imports()[0]
         limit = nav.PRINT_LIMIT
         long_packets = [p for p in self.packets if len(p["file"]) > limit]
         self.assertGreaterEqual(len(long_packets), 2)
         for packet in self.packets:
             with self.subTest(packet=packet["where"]):
-                self.assertEqual(packet["printed"], packet["file"] + nav.HEAD_END + "\n")
+                whole_with_end = packet["file"] + nav.HEAD_END + "\n"
+                if packet["kind"] == "improve" or len(whole_with_end.encode("utf-8")) <= nav.ENVELOPE_LIMIT:
+                    self.assertEqual(packet["printed"], whole_with_end)
+                else:
+                    self.assertLessEqual(len(packet["printed"].encode("utf-8")), nav.ENVELOPE_LIMIT)
                 self.assertEqual(packet["printed"].splitlines().count(nav.HEAD_END), 1)
 
 
@@ -189,14 +194,15 @@ class LedgerNoticesTests(unittest.TestCase):
 
     def test_taking_a_token_out_of_one_stage_names_that_stage(self) -> None:
         target = next(p["where"] for p in self.packets if p["where"].startswith("dry-run inline ") and p["stage"] == "test")
-        mutated = [dict(p, printed=p["printed"].replace("Checked by:", "")) if p["where"] == target else p for p in self.packets]
+        mutated = [dict(p, file=p["file"].replace("Checked by:", "")) if p["where"] == target else p for p in self.packets]
         found = obligations.check(self.ledger, mutated)
         self.assertEqual({(v["id"], v["where"]) for v in found}, {("checked-by", target)})
 
     def test_the_rows_a_checkout_loses_are_listed_once_each_in_ledger_order(self) -> None:
         self.assertEqual(obligations.lost(self.ledger, self.packets), [])
-        mutated = [dict(p, printed=p["printed"].replace("Checked by:", "").replace("Goal:", "")) for p in self.packets]
-        self.assertEqual(obligations.lost(self.ledger, mutated), ["goal-done-when", "checked-by"])
+        mutated = [dict(p, printed=p["printed"].replace("Goal:", ""),
+                        file=p["file"].replace("Checked by:", "").replace("Goal:", "")) for p in self.packets]
+        self.assertEqual(obligations.lost(self.ledger, mutated), ["goal-head", "goal-done-when", "checked-by"])
 
     def test_the_arm_checks_record_keeps_what_the_battery_wrote_and_adds_the_lost_rows(self) -> None:
         script = ROOT / "test" / "shiploop_e2e" / "obligations.py"

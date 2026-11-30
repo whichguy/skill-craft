@@ -938,17 +938,19 @@ class RenderedTextTests(unittest.TestCase):
                                          + "; ".join(sorted({line[:70] for _, line in worst})[:8]))
 
     def test_a_complete_print_names_its_packet_file_and_the_references_are_not_the_duty(self):
-        head = self.renders["inline"]["01-step-plan"]["printed"]
-        rows = labels(head)
         row = self.renders["inline"]["01-step-plan"]
-        self.assertFalse(row["head"])
-        self.assertEqual(head, row["whole"] + "=== end ShipLoop print ===\n")
+        head = row["printed"]
+        rows = labels(head)
+        self.assertTrue(row["head"])
+        self.assertLessEqual(len(head.encode("utf-8")), 8_000)
         self.assertEqual([s for s, line in rows if line.startswith("=== end ShipLoop print ===")], ["head-end"])
         self.assertEqual([s for s, line in rows if line.startswith("Full packet: ")], ["pointer-lines"])
-        # The result template ends the required text; the References block is a lookup behind it (efficiency plan 6.1).
-        self.assertEqual([s for s, line in rows if line.startswith(("References (", "Result template:"))],
+        # The result template ends the required text in the packet file; the References block is a lookup behind it.
+        whole = row["whole"]
+        whole_rows = labels(whole)
+        self.assertEqual([s for s, line in whole_rows if line.startswith(("References (", "Result template:"))],
                          ["result-contract", "references"])
-        sections = anatomy.section_bytes(head)
+        sections = anatomy.section_bytes(whole)
         self.assertGreater(sections["stage-duty"], sections["guidance-common"])
 
 

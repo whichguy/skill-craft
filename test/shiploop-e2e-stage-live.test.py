@@ -399,7 +399,7 @@ class GoodSample(LiveCase):
         self.assertEqual((bundle.issued, bundle.settled), (True, False))
         self.assertEqual(bundle.current_stage, "implement", "the run moved on from the seeded stage")
         self.assertIn("E1", bundle.packet)
-        self.assertIn("E1 works", bundle.packet_head)
+        self.assertIn("E1 works", bundle.packet)
         first = next(r for r in bundle.trace if r.get("kind") == "packet" and r.get("action") == self.result["action_id"])
         if not first.get("whole"):  # the print was cut short: the head is what was printed, not the packet file
             self.assertNotEqual(bundle.packet_head, bundle.packet)
