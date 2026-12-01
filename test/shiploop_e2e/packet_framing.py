@@ -13,4 +13,4 @@ HEAD_END_UNTIL_R4 = "=== end ShipLoop head ==="
 
 # Match either closing marker only as a complete line. A packet's second pointer line names a marker in a sentence near
 # the top of every print, so substring search can report a closing marker that a cut reply never actually reached.
-HEAD_END_LINE = re.compile(r"^(?:" + re.escape(HEAD_END) + "|" + re.escape(HEAD_END_UNTIL_R4) + r")$", re.M)
+HEAD_END_LINE = re.compile(r"^(?:" + re.escape(HEAD_END) + "|" + re.escape(HEAD_END_UNTIL_R4) + r")\r?$", re.M)

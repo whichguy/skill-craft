@@ -1426,7 +1426,7 @@ def model_visible_output(raw) -> str:
 
 
 def host_truncations(events_path: Path) -> list[dict]:
-    """Tool results the host cut off before the model saw them (Grok's ~20 KB cap)."""
+    """Tool results the host cut off before the model saw them (Grok's ~20 KB cap or Antigravity's ~10 KB middle-cut)."""
     calls, cut = {}, {}
     for line in events_path.read_text(errors="replace").splitlines():
         try:
@@ -1437,12 +1437,22 @@ def host_truncations(events_path: Path) -> list[dict]:
             continue
         if event.get("type") == "tool_call":
             arg = event.get("rawInput") if isinstance(event.get("rawInput"), dict) else {}
-            calls[event.get("toolCallId")] = str(arg.get("command") or arg.get("target_file") or "")[-160:]
-        elif event.get("type") == "tool_call_update" and isinstance(event.get("rawOutput"), dict):
+            calls[event.get("toolCallId")] = str(
+                arg.get("command") or arg.get("CommandLine") or arg.get("target_file") or arg.get("Path") or ""
+            )[-160:]
+        elif event.get("type") == "tool_call_update" and "rawOutput" in event:
             raw = event["rawOutput"]
-            if raw.get("truncated"):
-                cut[event.get("toolCallId")] = {"total_bytes": raw.get("total_bytes"),
-                                                "shown_chars": len(model_visible_output(raw))}
+            shown = model_visible_output(raw)
+            is_grok_cut = isinstance(raw, dict) and bool(raw.get("truncated"))
+            is_agy_cut = (
+                "The tool's output was truncated due to being too long." in shown
+                or "<truncated " in shown and "bytes from the middle of the output>" in shown
+            )
+            if is_grok_cut or is_agy_cut:
+                cut[event.get("toolCallId")] = {
+                    "total_bytes": raw.get("total_bytes") if isinstance(raw, dict) else None,
+                    "shown_chars": len(shown),
+                }
     return [dict(item, call=calls.get(call_id, "")) for call_id, item in cut.items()]
 
 

@@ -471,14 +471,19 @@ def within(t: float, after: float, until: float) -> bool:
 
 
 def target_paths(arg: dict) -> list[str]:
-    """The file paths a tool call names, each once and in the order it names them: the single target of Claude's and
-    Grok's edit tools, and Codex's `paths` (its file_change repeats the first path as `target_file`)."""
+    """The file paths a tool call names, each once and in the order it names them: the single target of Claude's,
+    Grok's, and Antigravity's edit tools, and Codex's `paths` (its file_change repeats the first path as `target_file`)."""
     found: list[str] = []
     listed = arg.get("paths") if isinstance(arg.get("paths"), list) else []
-    for value in (arg.get("target_file"), arg.get("file_path"), arg.get("path"), *listed):
+    for value in (arg.get("target_file"), arg.get("file_path"), arg.get("path"), arg.get("Path"), *listed):
         if isinstance(value, str) and value and value not in found:
             found.append(value)
     return found
+
+
+def _is_whole_read_arg(arg: dict) -> bool:
+    """True when a file-read tool call requests a full file without host pagination/slice arguments."""
+    return not any(key in arg for key in ("offset", "limit", "StartLine", "EndLine", "ByteOffset"))
 
 
 def call_target(arg: dict) -> str:
@@ -654,7 +659,7 @@ class ToolLog:
         self.calls[key] = {
             "t": t, "command": command, "expanded": expanded, "invoked": expanded + wrappers, "tool": tool,
             "packet": "/packets/" in expanded or "/packets/" in str(target or ""),
-            "whole": "offset" not in arg and "limit" not in arg, "file": str(target or "")}
+            "whole": _is_whole_read_arg(arg), "file": str(target or "")}
         verb = SHIPLOOP_COMMAND.search(self.calls[key]["invoked"])
         if verb:
             action = ACTION_ARG.search(self.calls[key]["invoked"])
@@ -2239,9 +2244,9 @@ WINDOW_SOURCES = ("shiploop_packets", "shiploop_reads", "product_reads", "run_re
 # FILE_CLASSES names that are ShipLoop's own skill files (its scripts, references and cards): reading one fills the
 # context with ShipLoop's own text, the same text shiploop_packets tallies when the CLI prints it instead.
 SHIPLOOP_FILE_CLASSES = ("script", "reference", "entry_card", "improve_card", "adapter")
-# FILE_CLASSES names that are the run's own written record (results, lint, tests, an Improve child's handoff and
-# files): read back, these are what the run itself produced under its run directory, not knowledge or product source.
-RUN_RECORD_FILE_CLASSES = ("run_file", "result_record", "handoff", "child_record")
+# FILE_CLASSES names that are the run's own written record (results, lint, tests, spilled fields, an Improve child's
+# handoff and files): read back, these are what the run itself produced under its run directory, not knowledge or product source.
+RUN_RECORD_FILE_CLASSES = ("run_file", "result_record", "field_file", "handoff", "child_record")
 WEB_TOOL = re.compile(r"web[ _]?search|web[ _]?fetch", re.I)
 
 
@@ -3631,7 +3636,7 @@ FILE_CLASSES: tuple[tuple[str, re.Pattern], ...] = (
     ("knowledge", re.compile(r"/docs/shiploop/")),
     ("script", re.compile(r"/skills/shiploop/scripts/shiploop_\w+\.py$")),
     ("result_record", re.compile(r"/run/(?:results|tests|lint|notes|loops|quality|expectations|inbox)/")),
-    ("field_file", re.compile(r"/fields/nav-[0-9a-f]+-[\w.-]+\.(?:md|patch)$")),
+    ("field_file", re.compile(r"/fields/[A-Za-z][\w-]*-[\w.-]+\.(?:md|patch)$")),
 )
 CHILD_CLASSES = ("handoff", "child_record")
 BUCKETS = ("packet_output", "shiploop_messages", "files", "child_handoffs", "runtime_output", "other")
@@ -3818,7 +3823,7 @@ def classify_call(tool: str, arg: dict, shown: str) -> dict:
             return {"bucket": "files" if cls else "other", "cls": cls, "mode": "whole" if cls else None, "path": skill, "read": False}
         path = paths[0] if paths else ""
         cls = file_class(path) if path and (tool in READ_TOOLS or tool in SEARCH_TOOLS) else None
-        mode = None if cls is None else ("whole" if tool in READ_TOOLS and "offset" not in arg and "limit" not in arg else "slice")
+        mode = None if cls is None else ("whole" if tool in READ_TOOLS and _is_whole_read_arg(arg) else "slice")
         return {"bucket": ("child_handoffs" if cls in CHILD_CLASSES else "files") if cls else "other", "cls": cls, "mode": mode,
                 "path": path, "read": tool in READ_TOOLS}
     expanded = expand_variables(command, shell_variables(command))

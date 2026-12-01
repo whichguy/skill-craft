@@ -109,6 +109,7 @@ def head_or_why(reply: str) -> tuple[str | None, str | None]:
     from 2026-10-16; before that the status block's end, then the narrative block when one follows it); or (None, why) with one of
     the NOT_WHOLE_* reasons.  A head with its closing line needs no status block: from 2026-10-17 a packet carries the narrative
     or one status line instead (packet review F6)."""
+    reply = reply.replace("\r\n", "\n")
     end = reply.find(STATUS_END)
     closing_line = HEAD_END_LINE.search(reply)
     closing = closing_line.start() if closing_line else -1
@@ -143,9 +144,10 @@ def head_or_why(reply: str) -> tuple[str | None, str | None]:
 
 def heads(reply: str):
     """Each head in a reply as (text from its first line to the next head's first line or the end of the reply)."""
-    starts = [match.start() for match in HEAD_START.finditer(reply)]
+    normalized = reply.replace("\r\n", "\n")
+    starts = [match.start() for match in HEAD_START.finditer(normalized)]
     for index, start in enumerate(starts):
-        yield reply[start:starts[index + 1] if index + 1 < len(starts) else len(reply)]
+        yield normalized[start:starts[index + 1] if index + 1 < len(starts) else len(normalized)]
 
 
 def _packet_file(path: Path) -> tuple[str | None, int]:
@@ -166,6 +168,8 @@ def packets(out: Path, run_dir: Path | None, tools) -> tuple[list[dict] | None, 
     if not folder.is_dir():
         return None, {"packets": "the run directory has no packets folder"}
     files = {path.stem: path for path in folder.glob("*.md") if path.is_file()}
+    file_meta = {stem: _packet_file(path) for stem, path in files.items()}
+    improve_by_rev = {(stage, revision): stem for stem, (stage, revision) in file_meta.items() if stage == "improve"}
     printed: dict[str, int] = {}
     cut = 0
     for reply in tools.replies:
@@ -175,13 +179,17 @@ def packets(out: Path, run_dir: Path | None, tools) -> tuple[list[dict] | None, 
             head, _why = head_or_why(text)
             found = FULL_PACKET.search(head) if head else None
             stem = Path(found.group("path")).stem if found else None
+            if stem is None and head is not None:
+                hdr = HEADER.search(head)
+                if hdr and hdr.group("stage") == "improve":
+                    stem = improve_by_rev.get((hdr.group("stage"), int(hdr.group("revision"))))
             if head is None:
                 cut += 1
             elif stem in files:
                 printed.setdefault(stem, len(head.encode("utf-8")))
     rows = []
     for stem, path in files.items():
-        stage, revision = _packet_file(path)
+        stage, revision = file_meta[stem]
         rows.append((revision, stem, {"action": stem, "stage": stage, "file_bytes": path.stat().st_size,
                                       "head_bytes": printed.get(stem)}))
     block = [row for _revision, _stem, row in sorted(rows, key=lambda item: item[:2])]

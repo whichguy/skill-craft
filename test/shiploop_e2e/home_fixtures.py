@@ -71,7 +71,7 @@ def write_home(repo: Path, kind: str) -> dict[str, int]:
 
 def walk(kind: str, route: str = "inline", scenario: str = "delivery") -> list[dict]:
     """Every packet of the dry-run ``scenario`` over a ``kind`` home: ``{"stage", "kind", "file", "printed"}`` for each (``file``
-    is the packet file, ``printed`` what emit prints for it: the whole text up to PRINT_LIMIT, else the head)."""
+    is the packet file, ``printed`` what emit prints for it: the full packet under ``ENVELOPE_LIMIT`` else the compact envelope)."""
     _home, navigator, dry_run = _imports()
     found = []
     with tempfile.TemporaryDirectory(prefix="shiploop-home-") as temp:
@@ -86,8 +86,7 @@ def walk(kind: str, route: str = "inline", scenario: str = "delivery") -> list[d
             stage = navigator.sequence_stage(state)
             action = navigator.current_action(state)
             text = navigator.render(dry_run.CORE, run, state)
-            printed = text if len(text) <= navigator.PRINT_LIMIT else navigator.packet_head(
-                dry_run.CORE, run, state, navigator.packet_path(run, state))
+            printed = navigator.printed_text(dry_run.CORE, run, state, navigator.packet_path(run, state), text)
             found.append({"stage": stage, "kind": "improve" if stage == navigator.IMPROVE_STAGE else "producer",
                           "file": text.replace(temp, "TMP"), "printed": printed.replace(temp, "TMP")})
             if step.get("command", "done") == "finish-improve":

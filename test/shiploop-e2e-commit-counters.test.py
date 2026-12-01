@@ -286,6 +286,50 @@ class WhyAHeadIsNotWholeTest(unittest.TestCase):
         reasons = {counters.NOT_WHOLE_BEFORE_CLOSING, counters.NOT_WHOLE_IN_NARRATIVE, counters.NOT_WHOLE_SHORTENED}
         self.assertEqual(len(reasons), 3)
 
+    def test_crlf_pty_replies_and_improve_packets_without_full_packet_pointer_are_measured(self):
+        action = "nav-" + "a1b2c3d4e5f60718" * 2
+        imp_action = "nav-" + "1234567890abcdef" * 2
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            run_dir = tmp_path / "run"
+            packets_dir = run_dir / "packets"
+            packets_dir.mkdir(parents=True)
+            (packets_dir / f"{action}.md").write_text("ShipLoop navigator | intake | revision 0\nfull\n")
+            (packets_dir / f"{imp_action}.md").write_text("ShipLoop navigator | improve | revision 1 | the intake result\nfull\n")
+            prod_reply = (
+                f"ShipLoop navigator | intake | revision 0\r\n"
+                f"Full packet: {packets_dir}/{action}.md - 2 lines, 44 bytes\r\n"
+                f"Callback for this stage (run once): python3 /s/shiploop complete --run-dir={run_dir} --action={action}\r\n"
+                f"Keepalive marker: SHIPLOOP-RUN run=r rev=0 dir={run_dir}\r\n"
+                f"{shiploop_navigator.HEAD_END}\r\n"
+            )
+            imp_reply = (
+                f"ShipLoop navigator | improve | revision 1 | the intake result\r\n"
+                f"1. Run improve.\r\n"
+                f"Keepalive marker: SHIPLOOP-RUN run=r rev=1 dir={run_dir}\r\n"
+                f"{shiploop_navigator.HEAD_END}\r\n"
+            )
+            head, why = counters.head_or_why(prod_reply)
+            self.assertIsNone(why)
+            self.assertIsNotNone(head)
+            fake_tools = types.SimpleNamespace(replies=[
+                {"packet": False, "text": prod_reply},
+                {"packet": False, "text": imp_reply},
+            ])
+            block, unmeasured = counters.packets(tmp_path, run_dir, fake_tools)
+            self.assertEqual(unmeasured, {})
+            self.assertEqual([r["action"] for r in block], [action, imp_action])
+            self.assertTrue(all(r["head_bytes"] is not None for r in block))
+            # Verify Antigravity Path + field_file classification in metrics (M1).
+            field_path = str(run_dir / "fields" / f"{action}-follows.md")
+            classified = metrics.classify_call("read_file", {"Path": field_path}, "83 lines, 9457 bytes")
+            self.assertEqual(classified["cls"], "field_file")
+            self.assertEqual(classified["mode"], "whole")
+            self.assertEqual(metrics.window_source("read_file", {"Path": field_path}, "83 lines, 9457 bytes"),
+                             "run_record_reads")
+            self.assertEqual(metrics.classify_call("read_file", {"Path": str(packets_dir / f"{action}.md"), "StartLine": 1},
+                                                   "10 lines, 500 bytes")["mode"], "slice")
+
 
 class CodexHeadsTest(unittest.TestCase):
     """v1210-battleship-luna-xhigh: the translated tool_call_update carries `output_for_prompt` with no exit line."""

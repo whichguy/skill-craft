@@ -27,7 +27,7 @@ SCRIPTS = ROOT / "skills" / "shiploop" / "scripts"
 SCHEMA = "shiploop-packet-obligations/v1"
 SURFACES = ("head", "file")
 KINDS = ("producer", "improve")
-ROUTES = ("inline", "ask-agent")
+ROUTES = ("inline", "ask-agent", "agents")
 SLICE_CASE = "node-fix-bug"
 
 

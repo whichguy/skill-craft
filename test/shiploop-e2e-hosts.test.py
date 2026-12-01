@@ -303,7 +303,9 @@ class SeedTest(HarnessCase):
                                 capture_output=True, text=True)
         self.assertEqual(packet.returncode, 0, packet.stderr)
         self.assertIn("Full packet:", packet.stdout)
-        self.assertTrue(packet.stdout.startswith("ShipLoop navigator | step-plan |"), packet.stdout[:200])
+        self.assertTrue(packet.stdout.startswith("Execute the prompt in a fresh context."), packet.stdout[:200])
+        self.assertIn("\nShipLoop navigator | step-plan |", packet.stdout)
+        self.assertLessEqual(len(packet.stdout.encode("utf-8")), 8_000)
         self.assertTrue(packet.stdout.endswith("=== end ShipLoop print ===\n"))
         full_packet = subprocess.run([sys.executable, str(self.CLI), "next", "--run-dir", seeded["run_dir"], "--full"],
                                      capture_output=True, text=True)
