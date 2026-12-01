@@ -10347,4 +10347,23 @@ Executed execution-level follow-up qualification across four live ShipLoop E2Es 
 Limits: Remote multi-surface E2E verification (`cloudybot` run-08 on org `de`) ran independently in parallel on `1.2.0 / 2.27.0`; `cand_v6` hot-path rate-limiter and replay/CAS wording refinements are qualified locally by the `12`-pair dual-grader confirmation plus `user-listing-v6-01` (`PASS`, `11/11`).
 
 
+## 2026-11-30 — Compact `<= 8 KB` Stdout Envelopes & `RUN/fields/` Spills (`4bc48df94`, `f99d80939`, `4d7ac4257` + `bf5e6f5b5`): Antigravity `hello` & `csv-report` `2/2 PASS`, `0` ShipLoop Packet Truncations, `31/31` Measured Packets
+
+Executed two clean post-commit checkout qualification runs on Antigravity (`antigravity` / `gemini-pro-orchestrator-neon`, `--source checkout` at `HEAD bf5e6f5b5442d87a1a85f767bb5df7a7e1bc9a10`, `shiploop 1.2.1 / ShipLoop 2.27.1`, plugin sha `ee68bb478f60`, prompt sha `d2d7e2dabeeb`, host build `1.5.20`) vouching for Packet 1 Hub URL ordering (`4bc48df9414a151741b48087b752b9f91a521bdb`), compact `<= 8 KB` stdout envelopes + `RUN/fields/` spills (`f99d80939fb34c58cc15d3ddff69e607e8dbe498`), and follow-up review fixes (`4d7ac4257` + E2E apparatus `bf5e6f5b5`):
+
+- **Clean post-fix checkout runs (in parallel, overlapping 1424.5s):**
+  1. **`envelope-fix-hello-20261130-161214` (`case=hello`):** `PASS` (`exited rc=0`, `1428.9s`, `183` turns, `1` session, `0` compactions, **`0` ShipLoop command failures**, `0` model glue, `0` test-quality dodges, `8` Improve children / `10` passes, `narrative relayed 6/6 verbatim`, `HEAD 6e39815f` / `6` files, `2/2` checks PASS).
+     - `packets_unmeasured: {}`, **`31/31` packets measured** (`null head_bytes: 0`, `max_head_bytes: 4,654 B`, `max_file_bytes: 40,001 B`); `31/31` packet prints with kept copies; all `RUN/fields/*-follows.md` counts (`43 == 43`) match frozen packets; `knowledge_reads` populated (`architecture.md`, `environment.md`, `spec.md`).
+  2. **`envelope-fix-csv-20261130-161220` (`case=csv-report`):** `PASS` (`exited rc=0`, `1507.6s`, `170` turns vs pre-fix `189`, `1` session, `0` compactions, `2` normal first-time refusals / `0` repeated, `0` model glue, `0` test-quality dodges, `8` Improve children / `8` passes, `narrative relayed 6/6 verbatim`, `HEAD 9b23b1a6` / `6` files, **`5/5` checks PASS**).
+     - `packets_unmeasured: {}`, **`31/31` packets measured** (`null head_bytes: 0`, `max_head_bytes: 4,801 B`, **`max_file_bytes: 41,042 B`** down from pre-fix `44,273 B`); **H1 live proof:** `document` `RUN/fields/nav-9fd0ca1660424738ab91683fb291aab7-follows.md` stayed frozen at `61 == 61` lines across `active_improve`; **M4 live proof:** `nav-006eba15441041e182c855ea198fbd8a-W1-test-cases.md` was materialized once under `test-spec` and shared across `implement`, `test`, `document`, and `system-test-author` (`45 == 45` lines); `knowledge_reads` populated (`architecture.md`, `environment.md`, `spec.md`).
+- **Pre-fix dirty-tree smoke runs & `baselines.jsonl` provenance:**
+  - Prior smoke runs `envelope-smoke-hello-20261130-085419` (`PASS`, `2/2`) and `envelope-smoke-csv-20261130-091902` (`PASS`, `5/5`) executed on dirty working-tree code prior to `f99d80939` (so their rows in `baselines.jsonl` record `"local_head": "cca9ffef61642df9aab7a8f465c08ba35196255b"` and pre-M2 `head_bytes: null`); forensic audit surfaced **H1** live in `csv-report` (`follows.md` overwritten `83 -> 89` lines during Improve) and **M1–M2** (`metrics.py` `Path`, `counters.py` PTY `\r\n`), all fixed and re-verified clean in `4d7ac4257`, `bf5e6f5b5`, and this round.
+- **Remaining non-ShipLoop truncation note:**
+  - `truncated_outputs` (`32` in `hello`, `30` in `csv-report` — now accurately recorded in both `metrics.json` and `result.json`'s `host_truncations()`) are **100% from vendored `skills/improve/runtime/until-loop/scripts/until_loop_ephemeral.py`** (`> 10,240 B` Antigravity terminal middle-cuts); **0 standalone ShipLoop packet prints** were truncated (`31/31` prints matched whole). Eliminating those remaining `until_loop_ephemeral.py` truncations requires an upstream `until-loop` release + SHA-256 re-vendor.
+- **Evidence locations:** `/Users/dadleet/e2e-runs/envelope-fix-hello-20261130-161214/{result,metrics}.json`, `/Users/dadleet/e2e-runs/envelope-fix-csv-20261130-161220/{result,metrics}.json`, and prior smoke runs `/Users/dadleet/e2e-runs/envelope-smoke-{hello-20261130-085419,csv-20261130-091902}/`.
+
+Limits: Remote multi-surface E2E verification (`cloudybot` run-08) ran earlier on `1.2.0 / 2.27.0`; `envelope-fix-{hello,csv}` ran concurrently on `antigravity`, so wall-time comparisons between those two overlapped runs are not isolated.
+
+
+
 
