@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-11-30
 
+### shiploop 1.2.3
+
+- Skills: shiploop 2.27.3
+
+### shiploop 2.27.3
+
+- Update the ShipLoop Multi-Run Hub, trace model/page, and run observer watch signatures to watch and display compact stdout envelopes (`head_file`) and externalized `RUN/fields/` files, fix blank story-card packet event summaries, and add in-drawer clickable navigation for referenced `RUN/fields/` files.
+
 ### shiploop 1.2.2
 
 - Skills: shiploop 2.27.2

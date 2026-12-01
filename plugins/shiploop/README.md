@@ -24,7 +24,7 @@ Every skill is namespaced by this plugin: in Claude, invoke `/shiploop:<skill>` 
 | [improve-agent](skills/improve-agent/SKILL.md) | `/shiploop:improve-agent` | 0.1.3 | Run Improve in a fresh native agent |
 | [in-parallel](skills/in-parallel/SKILL.md) | `/shiploop:in-parallel` | 0.1.1 | Use for "in parallel" or when one goal should be divided among independent native agents and returned as one verified… |
 | [plan-dispatcher](skills/plan-dispatcher/SKILL.md) | `/shiploop:plan-dispatcher` | 0.6.7 | Use when executing or resuming an agreed dependency graph with one main dispatcher and parallel native workers: claim… |
-| [shiploop](skills/shiploop/SKILL.md) | `/shiploop:shiploop` | 2.27.2 | Markdown-authoritative delivery harness. Start or resume once, follow the script's current action packet, and submit… |
+| [shiploop](skills/shiploop/SKILL.md) | `/shiploop:shiploop` | 2.27.3 | Markdown-authoritative delivery harness. Start or resume once, follow the script's current action packet, and submit… |
 | [test-harness](skills/test-harness/SKILL.md) | `/shiploop:test-harness` | 0.1.3 | Run harness, audit side effects, fix, rerun |
 
 ## Support

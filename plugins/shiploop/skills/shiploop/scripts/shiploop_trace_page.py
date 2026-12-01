@@ -429,6 +429,7 @@ function bootTrace(TRACE) {
         el("div", {class: "meta"}, run.status_reason || "report.html holds the achievement report")));
     const stopped = run.status !== "active";
     const packetFile = now.packet;
+    const headFile = now.head_file;
     return el("section", {}, el("h2", {}, "Now"),
       el("div", {class: "card now" + (stopped ? " stopped" : "")},
         el("div", {class: "where"}, where(now) + (now.reviewing ? " · reviewing " + now.reviewing : "")),
@@ -443,6 +444,7 @@ function bootTrace(TRACE) {
           now.packets ? el("span", {}, count(now.packets, "packet")) : null, now.refusals ? el("span", {}, now.refusals + " refused") : null),
         el("div", {class: "row-actions"},
           packetFile ? el("button", {class: "primary", onclick: () => openPacket(packetFile, "Current packet: " + where(now))}, "Open current packet") : null,
+          headFile && TRACE.texts[headFile] !== undefined ? el("button", {onclick: () => openPacket(headFile, "Stdout envelope: " + where(now))}, "Open stdout envelope") : null,
           el("button", {onclick: () => focusAction(now.action)}, "Show its events"))));
   }
 
