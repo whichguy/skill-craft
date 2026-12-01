@@ -320,11 +320,12 @@ table.m3 td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:
       <div class="subline" id="drawer-meta" style="margin-top:4px"></div>
     </div>
     <div style="display:flex;gap:8px;flex:none">
+      <button class="m3-btn" id="drawer-back" type="button" style="display:none">← Back</button>
       <button class="m3-btn" id="drawer-copy" type="button">Copy</button>
       <button class="m3-btn primary" id="drawer-close" type="button">Close</button>
     </div>
   </div>
-  <div class="drawer-body" id="drawer-body"><pre class="drawer-pre" id="drawer-text"></pre></div>
+  <div class="drawer-body" id="drawer-body"><div class="chips" id="drawer-refs" style="margin-bottom:10px;display:none"></div><pre class="drawer-pre" id="drawer-text"></pre></div>
 </aside>
 <div class="snackbar" id="snackbar" role="status" aria-live="polite"></div>
 
@@ -437,6 +438,13 @@ table.m3 td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:
     if (v < 1e6) return (v / 1000).toFixed(1).replace(/\.0$/, "") + "k tok";
     return (v / 1e6).toFixed(2).replace(/\.00$/, "") + "M tok";
   };
+  const fmtBytes = (n) => {
+    const v = Number(n);
+    if (!Number.isFinite(v) || v < 0) return "";
+    if (v < 1024) return String(Math.round(v)) + " B";
+    if (v < 1024 * 1024) return (v / 1024).toFixed(1).replace(/\.0$/, "") + " KB";
+    return (v / (1024 * 1024)).toFixed(2).replace(/\.00$/, "") + " MB";
+  };
   const tokenTip = (u) => {
     if (!u || typeof u !== "object") return "";
     const bits = [];
@@ -504,7 +512,61 @@ table.m3 td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:
   };
 
   // ---- Inspector Drawer ----
-  const openDrawer = async ({eyebrow, title, meta, text, scope, relative}) => {
+  const drawerStack = [];
+  let drawerCurrent = null;
+  let drawerReqSeq = 0;
+
+  const syncDrawerBack = () => {
+    const backBtn = document.getElementById("drawer-back");
+    if (backBtn) backBtn.style.display = drawerStack.length ? "" : "none";
+  };
+
+  const renderDrawerRefs = (contentText, currentRel) => {
+    const refsEl = document.getElementById("drawer-refs");
+    if (!refsEl) return;
+    refsEl.replaceChildren();
+    refsEl.style.display = "none";
+    if (typeof contentText !== "string" || !contentText || !state.selectedKey) return;
+    const pat = new RegExp("RUN/(fields/[A-Za-z0-9._-]+)", "g");
+    const found = [];
+    const seen = new Set();
+    let m;
+    while ((m = pat.exec(contentText)) !== null) {
+      const rel = m[1].replace(/\.+$/, "");
+      if (!rel || rel === "fields/" || rel === currentRel || seen.has(rel)) continue;
+      seen.add(rel);
+      found.push(rel);
+      if (found.length >= 16) break;
+    }
+    if (!found.length) return;
+    refsEl.append(
+      el("span", {class: "muted", style: "font-size:.75rem;font-weight:600"}, "Referenced RUN/fields:"),
+      ...found.map((rel) => el("button", {
+        type: "button",
+        class: "btn-copy",
+        onclick: () => openDrawer({
+          eyebrow: "SPILLED FIELD",
+          title: rel.slice("fields/".length),
+          scope: "run",
+          relative: rel,
+          pushBack: true,
+        }),
+      }, rel.slice("fields/".length)))
+    );
+    refsEl.style.display = "flex";
+  };
+
+  const openDrawer = async ({eyebrow, title, meta, text, scope, relative, pushBack = false, isBack = false}) => {
+    if (pushBack && drawerCurrent) {
+      if (drawerStack.length >= 10) drawerStack.shift();
+      drawerStack.push(drawerCurrent);
+    } else if (!isBack) {
+      drawerStack.length = 0;
+    }
+    drawerCurrent = {eyebrow, title, meta, text, scope, relative};
+    syncDrawerBack();
+
+    const seq = ++drawerReqSeq;
     const drawer = document.getElementById("drawer");
     const backdrop = document.getElementById("drawer-backdrop");
     document.getElementById("drawer-eyebrow").textContent = eyebrow || "ARTIFACT";
@@ -512,6 +574,7 @@ table.m3 td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:
     document.getElementById("drawer-meta").textContent = meta || "";
     const pre = document.getElementById("drawer-text");
     pre.textContent = text !== undefined ? text : "Loading artifact…";
+    renderDrawerRefs(text !== undefined ? text : "", relative || "");
     drawer.classList.add("open");
     drawer.setAttribute("aria-hidden", "false");
     backdrop.classList.add("open");
@@ -522,21 +585,33 @@ table.m3 td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:
           + encodeURIComponent(scope || "run") + "&path=" + encodeURIComponent(relative),
           {cache: "no-store"}
         );
+        if (seq !== drawerReqSeq) return;
         if (!resp.ok) {
           pre.textContent = "Unable to load artifact (" + resp.status + ").";
+          renderDrawerRefs("", relative);
           return;
         }
         const data = await resp.json();
+        if (seq !== drawerReqSeq) return;
         document.getElementById("drawer-meta").textContent =
           data.path + " · " + data.bytes + " bytes · sha256 " + String(data.sha256 || "").slice(0, 12)
           + (data.truncated ? " (truncated at 256 KB)" : "");
-        pre.textContent = data.content || "(empty file)";
+        const bodyText = data.content || "";
+        pre.textContent = bodyText || "(empty file)";
+        renderDrawerRefs(bodyText, relative);
       } catch (_) {
+        if (seq !== drawerReqSeq) return;
         pre.textContent = "Failed to fetch artifact from Hub.";
+        renderDrawerRefs("", relative);
       }
     }
   };
   const closeDrawer = () => {
+    drawerReqSeq++;
+    drawerStack.length = 0;
+    drawerCurrent = null;
+    syncDrawerBack();
+    renderDrawerRefs("", "");
     document.getElementById("drawer").classList.remove("open");
     document.getElementById("drawer").setAttribute("aria-hidden", "true");
     document.getElementById("drawer-backdrop").classList.remove("open");
@@ -826,6 +901,15 @@ table.m3 td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:
         el("pre", {class: "pass-log-pre"}, now.pass_log.tail || "(empty)")));
     }
 
+    if ((now.fields || []).length) {
+      focusSubPanels.push(el("div", {class: "mini-panel"},
+        el("h4", {}, "Spilled Fields (RUN/fields)"),
+        el("div", {class: "chips"}, now.fields.map((f) =>
+          el("button", {type: "button", class: "btn-copy", onclick: () => openDrawer({
+            eyebrow: "SPILLED FIELD", title: f.label || f.name, scope: "run", relative: f.path,
+          })}, f.label || f.name)))));
+    }
+
     const cliCmds = now.cli_commands || {};
     const focusCard = el("section", {class: focusCls},
       el("div", {class: "focus-head"},
@@ -844,6 +928,11 @@ table.m3 td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:
             ? el("button", {type: "button", class: "m3-btn tonal", onclick: () => openDrawer({
                 eyebrow: "CURRENT PACKET", title: now.where || "Current packet", scope: "run", relative: now.packet_file,
               })}, iconSvg("file", 14), "View packet")
+            : null,
+          now.head_file
+            ? el("button", {type: "button", class: "m3-btn", onclick: () => openDrawer({
+                eyebrow: "STDOUT ENVELOPE", title: (now.where || "Current") + " stdout envelope", scope: "run", relative: now.head_file,
+              })}, "View envelope")
             : null)),
       now.reason ? el("div", {class: "banner" + (now.display_status === "blocked" ? " danger" : "")},
         iconSvg("alert", 17), el("div", {style: "flex:1"}, el("strong", {}, (now.display_label || "Stopped") + ": "), now.reason),
@@ -948,7 +1037,8 @@ table.m3 td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:
                 g.label + ": " + g.disposition + (g.reused ? " (reused)" : "")))) : null,
             el("div", {class: "links"},
               c.result_path ? el("button", {type: "button", class: "btn-copy", onclick: () => openDrawer({eyebrow: "ACCEPTED RESULT", title: c.result_path, scope: "run", relative: c.result_path})}, "View result file") : null,
-              c.improve && c.improve.receipt_path ? el("button", {type: "button", class: "btn-copy", onclick: () => openDrawer({eyebrow: "IMPROVE RECEIPT", title: c.improve.receipt_path, scope: "run", relative: c.improve.receipt_path})}, "View Improve receipt") : null),
+              c.improve && c.improve.receipt_path ? el("button", {type: "button", class: "btn-copy", onclick: () => openDrawer({eyebrow: "IMPROVE RECEIPT", title: c.improve.receipt_path, scope: "run", relative: c.improve.receipt_path})}, "View Improve receipt") : null,
+              (c.fields || []).map((f) => el("button", {type: "button", class: "btn-copy", onclick: () => openDrawer({eyebrow: "SPILLED FIELD", title: f.label || f.name, scope: "run", relative: f.path})}, "Field: " + (f.label || f.name)))),
             (c.events || []).length ? el("div", {class: "ev-list"}, c.events.map((ev) =>
               el("div", {class: "ev-row" + (ev.refused ? " refused" : "")},
                 el("span", {class: "mono muted"}, fmtClock(ev.at)),
@@ -958,7 +1048,9 @@ table.m3 td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:
                   ev.ms !== null && ev.ms !== undefined ? el("span", {class: "muted"}, " · " + fmtSpan(ev.ms / 1000)) : null,
                   ev.usage && ev.usage.total_tokens ? el("span", {class: "muted", title: tokenTip(ev.usage)}, " · " + fmtTokens(ev.usage.total_tokens)) : null,
                   ev.file ? el("button", {type: "button", class: "btn-copy", style: "margin-left:8px;padding:2px 8px;font-size:.7rem",
-                    onclick: () => openDrawer({eyebrow: "SENT PACKET", title: c.stage + " packet", scope: "run", relative: ev.file})}, "View packet") : null)))) : null));
+                    onclick: () => openDrawer({eyebrow: "SENT PACKET", title: c.stage + " packet", scope: "run", relative: ev.file})}, "View packet") : null,
+                  ev.head_file ? el("button", {type: "button", class: "btn-copy", style: "margin-left:6px;padding:2px 8px;font-size:.7rem",
+                    onclick: () => openDrawer({eyebrow: "STDOUT ENVELOPE", title: c.stage + " stdout envelope", scope: "run", relative: ev.head_file})}, "View envelope") : null)))) : null));
         details.addEventListener("toggle", () => {
           if (details.open) state.openCards.add(c.action);
           else state.openCards.delete(c.action);
@@ -1268,7 +1360,9 @@ table.m3 td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:
             ev.ms !== null && ev.ms !== undefined ? el("span", {class: "muted"}, " · " + fmtSpan(ev.ms / 1000)) : null,
             ev.usage && ev.usage.total_tokens ? el("span", {class: "muted", title: tokenTip(ev.usage)}, " · " + fmtTokens(ev.usage.total_tokens)) : null,
             ev.file ? el("button", {type: "button", class: "btn-copy", style: "margin-left:8px;padding:2px 8px;font-size:.7rem",
-              onclick: () => openDrawer({eyebrow: "PACKET", title: (ev.stage || "") + " packet", scope: "run", relative: ev.file})}, "View packet") : null))))
+              onclick: () => openDrawer({eyebrow: "PACKET", title: (ev.stage || "") + " packet", scope: "run", relative: ev.file})}, "View packet") : null,
+            ev.head_file ? el("button", {type: "button", class: "btn-copy", style: "margin-left:6px;padding:2px 8px;font-size:.7rem",
+              onclick: () => openDrawer({eyebrow: "STDOUT ENVELOPE", title: (ev.stage || "") + " stdout envelope", scope: "run", relative: ev.head_file})}, "View envelope") : null))))
         : el("div", {class: "empty"}, "No trace events match.");
     };
 
@@ -1299,6 +1393,18 @@ table.m3 td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:
               traceListWrap.replaceChildren(buildTraceList());
             }})),
         traceListWrap),
+      (d.fields || []).length ? el("section", {class: "card"},
+        el("div", {class: "eyebrow"}, "SPILLED PACKET FIELDS (RUN/fields)"),
+        el("h3", {style: "margin:0"}, "Externalized Fields & Diffs (" + d.fields.length + ")"),
+        el("div", {class: "table-wrap"}, el("table", {class: "m3"},
+          el("thead", {}, el("tr", {}, el("th", {}, "Stage / Action"), el("th", {}, "File"), el("th", {}, "Size"), el("th", {}, ""))),
+          el("tbody", {}, d.fields.map((f) => el("tr", {},
+            el("td", {}, (f.item ? f.item + " · " : "") + (f.stage || f.action || "run")),
+            el("td", {class: "mono"}, f.label || f.name),
+            el("td", {class: "mono muted"}, fmtBytes(f.bytes)),
+            el("td", {}, el("button", {type: "button", class: "btn-copy", onclick: () => openDrawer({
+              eyebrow: "SPILLED FIELD", title: f.label || f.name, scope: "run", relative: f.path,
+            })}, "Inspect")))))))) : null,
       el("section", {class: "card"},
         el("div", {class: "eyebrow"}, "COVERAGE & SOURCES"),
         el("div", {class: "chips"}, (tr.sources || []).map((s) =>
@@ -1589,6 +1695,11 @@ table.m3 td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:
     });
   });
 
+  document.getElementById("drawer-back").addEventListener("click", () => {
+    const prev = drawerStack.pop();
+    if (prev) openDrawer({...prev, isBack: true});
+    else syncDrawerBack();
+  });
   document.getElementById("drawer-close").addEventListener("click", closeDrawer);
   document.getElementById("drawer-backdrop").addEventListener("click", closeDrawer);
   document.getElementById("drawer-copy").addEventListener("click", () => {

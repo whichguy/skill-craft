@@ -135,7 +135,7 @@ _WATCH_RUN_FILES = (
     "state.md", "timeline.json", "trace.jsonl", "skill-calls.jsonl",
     "progress-observations.jsonl", "callback-attempts", "report.html",
 )
-_WATCH_RUN_DIRS = ("loops", "checks", "tests", "expectations", "owner-notes", "inbox", "notes", "improve", "experiments")
+_WATCH_RUN_DIRS = ("loops", "checks", "tests", "expectations", "owner-notes", "inbox", "notes", "improve", "experiments", "fields", "packets")
 
 
 def _stat_entry(path: Path) -> tuple[Any, ...]:

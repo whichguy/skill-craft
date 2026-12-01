@@ -1571,6 +1571,105 @@ class HubModelAndServerTests(unittest.TestCase):
                 res = subprocess.run([node_bin, "--check", tmp_js.name], capture_output=True, text=True)
                 self.assertEqual(res.returncode, 0, res.stderr)
 
+    def test_hub_envelopes_fields_watch_signatures_and_http_serving(self):
+        import shiploop_hub_model as hub_model
+        import shiploop_progress as progress
+        import shiploop_registry as registry
+
+        rdir, st = self._make_run("r-env", "Envelope & spilled fields viewer test", run_id="run-env-1")
+        aid1 = navigator.current_action(st)["id"]
+        (rdir / "packets" / "sent").mkdir(parents=True, exist_ok=True)
+        (rdir / "packets" / f"{aid1}.md").write_text("Full intake packet\nSee RUN/fields/" + aid1 + "-follows.md\n")
+        (rdir / "packets" / "sent" / f"{aid1}-1-head.md").write_text("Stdout envelope 1\nSee RUN/fields/" + aid1 + "-follows.md\n")
+        (rdir / "fields").mkdir(exist_ok=True)
+        (rdir / "fields" / f"{aid1}-follows.md").write_text("# Followed scope\nFull lines.\n")
+        (rdir / "trace.jsonl").write_text(
+            json.dumps({
+                "v": 1, "ts": 1000.0, "at": "2026-11-30T10:00:00Z", "kind": "packet",
+                "action": aid1, "stage": "intake",
+                "file": f"packets/{aid1}.md",
+                "head_file": f"packets/sent/{aid1}-1-head.md",
+                "chars": 12000, "printed": 45, "whole": False,
+            }) + "\n"
+        )
+        st = navigator.apply(st, aid1, {"outcome": "done", "headline": "Intake done", "summary": "Scoped."})
+        navigator.save(rdir, st)
+
+        aid2 = navigator.current_action(st)["id"]
+        (rdir / "packets" / f"{aid2}.md").write_text("Full discovery packet\n")
+        (rdir / "packets" / "sent" / f"{aid2}-2-head.md").write_text("Discovery stdout envelope\n")
+        (rdir / "fields" / f"{aid2}-product-diff.patch").write_text("diff --git a/x b/x\n+ok\n")
+        with (rdir / "trace.jsonl").open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps({
+                "v": 1, "ts": 2000.0, "at": "2026-11-30T10:05:00Z", "kind": "packet",
+                "action": aid2, "stage": "discovery",
+                "file": f"packets/{aid2}.md",
+                "head_file": f"packets/sent/{aid2}-2-head.md",
+                "chars": 15000, "printed": 26, "whole": False,
+            }) + "\n")
+
+        detail = hub_model.build_run_detail(rdir)
+        # Story card packet event summary must be populated (not blank)
+        self.assertIn("printed head", detail["story_cards"][0]["events"][0]["summary"])
+        self.assertEqual(detail["story_cards"][0]["events"][0]["head_file"], f"packets/sent/{aid1}-1-head.md")
+        self.assertEqual([f["label"] for f in detail["story_cards"][0]["fields"]], ["follows.md"])
+        # Active stage card & live_now expose head_file and spilled fields including .patch
+        self.assertEqual(detail["live_now"]["head_file"], f"packets/sent/{aid2}-2-head.md")
+        self.assertEqual([f["label"] for f in detail["live_now"]["fields"]], ["product-diff.patch"])
+        self.assertEqual([f["label"] for f in detail["story_cards"][1]["fields"]], ["product-diff.patch"])
+        self.assertEqual(
+            {(f["action"], f["stage"], f["label"]) for f in detail["fields"]},
+            {(aid1, "intake", "follows.md"), (aid2, "discovery", "product-diff.patch")},
+        )
+
+        # Watch signatures must invalidate when fields/ or packets/ change without state revision bump
+        sig_d0 = hub_model.detail_watch_signature(rdir, st)
+        sig_w0 = progress._watch_signature(rdir)
+        (rdir / "fields" / f"{aid2}-extra.md").write_text("new field\n")
+        self.assertNotEqual(sig_d0, hub_model.detail_watch_signature(rdir, st))
+        self.assertNotEqual(sig_w0, progress._watch_signature(rdir))
+        sig_d1 = hub_model.detail_watch_signature(rdir, st)
+        sig_w1 = progress._watch_signature(rdir)
+        (rdir / "packets" / f"{aid2}.md").write_text("Updated packet\n")
+        self.assertNotEqual(sig_d1, hub_model.detail_watch_signature(rdir, st))
+        self.assertNotEqual(sig_w1, progress._watch_signature(rdir))
+
+        registry.register_run(rdir, st)
+        _, port = self._start_hub()
+        s_root, _, b_root = self._http(port, "/")
+        self.assertEqual(s_root, 200)
+        html_body = b_root.decode("utf-8")
+        self.assertIn("View envelope", html_body)
+        self.assertIn("drawer-refs", html_body)
+        self.assertIn("SPILLED PACKET FIELDS", html_body)
+
+        sd, _, bd = self._http(port, "/api/runs/run-env-1/detail")
+        self.assertEqual(sd, 200)
+        detail_http = json.loads(bd)
+        self.assertEqual(detail_http["live_now"]["head_file"], f"packets/sent/{aid2}-2-head.md")
+        self.assertEqual(len(detail_http["fields"]), 3)
+
+        for rel, expected_sub in (
+            (f"packets/sent/{aid1}-1-head.md", "Stdout envelope 1"),
+            (f"fields/{aid1}-follows.md", "# Followed scope"),
+            (f"fields/{aid2}-product-diff.patch", "+ok"),
+        ):
+            sa, _, ba = self._http(port, f"/api/runs/run-env-1/artifact?scope=run&path={rel}")
+            self.assertEqual(sa, 200)
+            self.assertIn(expected_sub, json.loads(ba)["content"])
+
+        _, _, p0_raw = self._http(port, "/api/poll?run=run-env-1&runs_v=&run_v=")
+        p0 = json.loads(p0_raw)
+        (rdir / "fields" / f"{aid2}-poll-added.md").write_text("arrived later\n")
+        _, _, p1_raw = self._http(
+            port,
+            f"/api/poll?run=run-env-1&runs_v={p0['runs_version']}&run_v={p0['run_version']}",
+        )
+        p1 = json.loads(p1_raw)
+        self.assertFalse(p1["unchanged"])
+        self.assertNotEqual(p1["run_version"], p0["run_version"])
+        self.assertEqual(len(p1["detail"]["fields"]), 4)
+
 
 class AutoManagedViewerTests(RunCase):
     def test_init_auto_starts_hub_emits_live_url_and_halt_stops_it(self):

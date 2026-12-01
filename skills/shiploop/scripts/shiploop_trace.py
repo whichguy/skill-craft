@@ -597,6 +597,7 @@ def build(root: str | Path, *, now: float | None = None, core=None, captures=Non
     now_action = (improve or {}).get("improve_action") or (action or {}).get("id")
     last_packet = packets.get(now_action)
     packet_file = (last_packet or {}).get("file")
+    head_file = (last_packet or {}).get("head_file")
     if packet_file is None and now_action and (run / "packets" / f"{now_action}.md").is_file():
         packet_file = f"packets/{now_action}.md"
     since = first_packet.get(now_action)
@@ -618,7 +619,7 @@ def build(root: str | Path, *, now: float | None = None, core=None, captures=Non
             "since": _iso(since), "started_at": _iso(now_entered), "paused_seconds": now_paused,
             "tokens": by_action_tokens.get(now_action),
             "model": now_model.get("model"), "effort": now_model.get("effort"),
-            "packet": packet_file, **tally(now_action),
+            "packet": packet_file, "head_file": head_file, **tally(now_action),
         }
 
     plan = _plan(state, accepted_at, improve_results, tally)
@@ -1336,6 +1337,14 @@ def action_digest(model: Mapping[str, Any], action: str) -> str:
     files = [f"packets/{action}.md", f"inbox/{action}.md", f"results/{action}.md", f"notes/{action}.md",
              f"commits/{action}.txt", f"loops/{action}-terminal.json", f"improve/{action}"]
     present = [name for name in files if (run / name).exists()]
+    fields_dir = run / "fields"
+    if fields_dir.is_dir() and not fields_dir.is_symlink():
+        try:
+            for child in sorted(fields_dir.iterdir()):
+                if child.name.startswith(f"{action}-") and not child.is_symlink() and child.is_file():
+                    present.append(f"fields/{child.name}")
+        except OSError:
+            pass
     lines.append("Files:    " + (", ".join("RUN/" + name for name in present) if present else "none"))
     lines.append("=== end ShipLoop trace ===")
     return "\n".join(lines) + "\n"

@@ -125,6 +125,9 @@ def detail_watch_signature(
         ))
     for folder_name in ("commits", "decisions", "lint"):
         parts.extend(_dir_entries_sig(run_dir / folder_name))
+    parts.extend(_dir_entries_sig(run_dir / "fields", limit=128))
+    parts.extend(_dir_entries_sig(run_dir / "packets", limit=128))
+    parts.append(_stat_entry(run_dir / "packets" / "sent"))
     child = state.get("active_improve")
     if isinstance(child, Mapping) and child.get("skill"):
         try:
@@ -804,6 +807,99 @@ def _enrich_graphs(
     return enriched
 
 
+def _event_summary(event: Mapping[str, Any], limit: int = 220) -> str:
+    raw = (
+        event.get("error")
+        or event.get("why")
+        or event.get("text")
+        or event.get("verb")
+        or event.get("skill")
+        or (story_data._packet_summary(event) if event.get("kind") == "packet" else "")
+        or (event.get("kind") if limit >= 240 else "")
+        or ""
+    )
+    return _clean_text(raw, limit)
+
+
+def _field_record(run_root: Path, name: str, action: str | None = None) -> dict[str, Any] | None:
+    if (
+        not isinstance(name, str)
+        or not name
+        or name in (".", "..")
+        or name.startswith(".")
+        or "/" in name
+        or "\\" in name
+        or "\x00" in name
+    ):
+        return None
+    target = run_root / "fields" / name
+    try:
+        info = target.lstat()
+    except OSError:
+        return None
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        return None
+    label = name[len(action) + 1 :] if (action and name.startswith(f"{action}-")) else name
+    return {
+        "name": name,
+        "label": label,
+        "path": f"fields/{name}",
+        "bytes": info.st_size,
+        "action": action,
+    }
+
+
+def _action_fields(
+    run_root: Path,
+    action_id: str,
+    field_names: Sequence[str],
+    limit: int = 24,
+) -> list[dict[str, Any]]:
+    if not isinstance(action_id, str) or not action_id:
+        return []
+    prefix = f"{action_id}-"
+    out: list[dict[str, Any]] = []
+    for name in sorted(field_names):
+        if len(out) >= limit:
+            break
+        if not isinstance(name, str) or not name.startswith(prefix):
+            continue
+        rec = _field_record(run_root, name, action=action_id)
+        if rec is not None:
+            out.append(rec)
+    return out
+
+
+def _collect_run_fields(
+    run_root: Path,
+    field_names: Sequence[str],
+    action_meta: Mapping[str, tuple[str | None, Any]],
+    limit: int = 120,
+) -> list[dict[str, Any]]:
+    ordered_actions = sorted(
+        (act_id for act_id in action_meta if isinstance(act_id, str) and act_id),
+        key=lambda aid: (-len(aid), aid),
+    )
+    out: list[dict[str, Any]] = []
+    for name in sorted(field_names):
+        if len(out) >= limit:
+            break
+        matched_action: str | None = None
+        stage_val: str | None = None
+        item_val: Any = None
+        for act_id in ordered_actions:
+            if name.startswith(f"{act_id}-"):
+                matched_action = act_id
+                stage_val, item_val = action_meta[act_id]
+                break
+        rec = _field_record(run_root, name, action=matched_action)
+        if rec is not None:
+            rec["stage"] = stage_val
+            rec["item"] = item_val
+            out.append(rec)
+    return out
+
+
 def _capture_core_safe(run_root: Path) -> dict[str, Any]:
     """Capture ``state.md`` and ``timeline.json`` once using the existing shared-lock / archive pattern."""
     try:
@@ -845,6 +941,7 @@ def build_run_detail(run_dir: Path, *, entry: Mapping[str, Any] | None = None) -
     expectation_names = set(story_data._listing(run_root, "expectations"))
     lint_names = story_data._listing(run_root, "lint")
     decision_names = set(story_data._listing(run_root, "decisions"))
+    field_names = story_data._listing(run_root, "fields")
 
     events = trace_model.get("events") or []
     events_by_action: dict[str, list[dict[str, Any]]] = {}
@@ -948,10 +1045,7 @@ def build_run_detail(run_dir: Path, *, entry: Mapping[str, Any] | None = None) -
                 "exit": e.get("exit"),
                 "ms": _extract_duration_ms(e),
                 "usage": _extract_token_usage(e),
-                "summary": _clean_text(
-                    e.get("error") or e.get("why") or e.get("text") or e.get("verb") or e.get("skill") or "",
-                    220,
-                ),
+                "summary": _event_summary(e, 220),
                 "file": e.get("file"),
                 "head_file": e.get("head_file"),
                 "refused": trace_mod.refused(e),
@@ -1008,9 +1102,11 @@ def build_run_detail(run_dir: Path, *, entry: Mapping[str, Any] | None = None) -
             ],
             "decision_answer": dec_answer,
             "result_path": f"results/{act_id}.md" if (run_root / "results" / f"{act_id}.md").is_file() else None,
+            "fields": _action_fields(run_root, act_id, field_names),
             "events": card_events,
         })
 
+    cur_fields: list[dict[str, Any]] = []
     if state.get("status") != "done" and isinstance(now_action_id, str) and now_action_id:
         cur_action_for_files = (active_improve.get("action_id") if active_improve else None) or now_action_id
         cur_events = events_by_action.get(now_action_id, []) + (
@@ -1023,6 +1119,12 @@ def build_run_detail(run_dir: Path, *, entry: Mapping[str, Any] | None = None) -
         cur_tokens = _normalize_trace_tokens(trace_now.get("tokens"))
         if cur_tokens is None:
             cur_tokens = _merge_token_usage(_extract_token_usage(e) for e in cur_events)
+        seen_field_paths: set[str] = set()
+        for cand_action in (str(cur_action_for_files), now_action_id):
+            for frow in _action_fields(run_root, cand_action, field_names):
+                if frow["path"] not in seen_field_paths:
+                    seen_field_paths.add(frow["path"])
+                    cur_fields.append(frow)
         story_cards.append({
             "seq": len(story_cards) + 1,
             "action": now_action_id,
@@ -1072,6 +1174,7 @@ def build_run_detail(run_dir: Path, *, entry: Mapping[str, Any] | None = None) -
             "evidence_refs": [],
             "decision_answer": None,
             "result_path": None,
+            "fields": cur_fields,
             "events": [
                 {
                     "id": e.get("id"),
@@ -1081,10 +1184,7 @@ def build_run_detail(run_dir: Path, *, entry: Mapping[str, Any] | None = None) -
                     "exit": e.get("exit"),
                     "ms": _extract_duration_ms(e),
                     "usage": _extract_token_usage(e),
-                    "summary": _clean_text(
-                        e.get("error") or e.get("why") or e.get("text") or e.get("verb") or e.get("skill") or "",
-                        220,
-                    ),
+                    "summary": _event_summary(e, 220),
                     "file": e.get("file"),
                     "head_file": e.get("head_file"),
                     "refused": trace_mod.refused(e),
@@ -1187,11 +1287,7 @@ def build_run_detail(run_dir: Path, *, entry: Mapping[str, Any] | None = None) -
             "skill": e.get("skill"),
             "gate": e.get("gate"),
             "outcome": e.get("outcome"),
-            "summary": _clean_text(
-                e.get("error") or e.get("why") or e.get("text") or e.get("verb") or e.get("skill")
-                or (story_data._packet_summary(e) if e.get("kind") == "packet" else e.get("kind") or ""),
-                240,
-            ),
+            "summary": _event_summary(e, 240),
             "file": e.get("file"),
             "head_file": e.get("head_file"),
             "refused": trace_mod.refused(e),
@@ -1208,6 +1304,28 @@ def build_run_detail(run_dir: Path, *, entry: Mapping[str, Any] | None = None) -
     run_token_usage = _normalize_trace_tokens(run_trace_info.get("tokens"))
     if run_token_usage is None:
         run_token_usage = _merge_token_usage(_extract_token_usage(e) for e in events)
+
+    action_meta: dict[str, tuple[str | None, Any]] = {}
+    for h_entry in history:
+        act_id = h_entry.get("action")
+        if isinstance(act_id, str) and act_id:
+            action_meta[act_id] = (str(h_entry.get("stage") or "") or None, h_entry.get("workitem"))
+    for imp_entry in improve_results.values():
+        if isinstance(imp_entry, Mapping):
+            imp_id = imp_entry.get("improve_action")
+            if isinstance(imp_id, str) and imp_id:
+                action_meta.setdefault(imp_id, ("improve", None))
+    if isinstance(now_action_id, str) and now_action_id:
+        action_meta.setdefault(
+            now_action_id,
+            ("improve" if active_improve else (str(stage_now or "") or None), item_now),
+        )
+    if active_improve and isinstance(active_improve.get("action_id"), str) and active_improve.get("action_id"):
+        action_meta.setdefault(
+            str(active_improve["action_id"]),
+            (str(active_improve.get("stage") or stage_now or "") or None, item_now),
+        )
+    spilled_fields = _collect_run_fields(run_root, field_names, action_meta)
 
     payload = {
         "schema": SCHEMA,
@@ -1255,6 +1373,8 @@ def build_run_detail(run_dir: Path, *, entry: Mapping[str, Any] | None = None) -
             "next_text": _clean_text(next_text, 240),
             "action_id": now_action_id,
             "packet_file": (trace_model.get("now") or {}).get("packet"),
+            "head_file": (trace_model.get("now") or {}).get("head_file"),
+            "fields": cur_fields,
             "stage_started_at": _stage_started_at(
                 timeline, state, latest_packet_at=(trace_model.get("now") or {}).get("since") or tail_info["latest_packet_at"]
             ),
@@ -1284,6 +1404,7 @@ def build_run_detail(run_dir: Path, *, entry: Mapping[str, Any] | None = None) -
         "work_items": snap.get("work_items") or [],
         "graphs": graphs,
         "documents": documents,
+        "fields": spilled_fields,
         "notes": trace_model.get("notes") or [],
         "governance": _workspace_governance(run_root, state),
         "trace_summary": {

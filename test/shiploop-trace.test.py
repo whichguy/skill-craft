@@ -1332,6 +1332,42 @@ class StageLifecycleAndUsageTelemetryTests(unittest.TestCase):
         self.assertIsNone(model["steps"][0]["tokens"])
         self.assertIsNone(model["run"]["tokens"])
 
+    def test_now_exposes_head_file_and_action_digest_lists_spilled_fields(self) -> None:
+        import shiploop_navigator as nav
+
+        repo = self.base / "env-repo"
+        repo.mkdir()
+        run_dir = self.base / "env-run"
+        run_dir.mkdir()
+        (run_dir / ".lock").touch()
+        state = nav.new_state(str(repo), "Trace envelope and fields fixture.", improve_skill="")
+        act = nav.current_action(state)["id"]
+        (run_dir / "state.md").write_text(nav.store.dumps(state, "ShipLoop navigator state"), encoding="utf-8")
+        (run_dir / "packets" / "sent").mkdir(parents=True, exist_ok=True)
+        (run_dir / "packets" / f"{act}.md").write_text("Full packet body", encoding="utf-8")
+        (run_dir / "packets" / "sent" / f"{act}-1-head.md").write_text("Compact stdout envelope", encoding="utf-8")
+        (run_dir / "fields").mkdir(exist_ok=True)
+        (run_dir / "fields" / f"{act}-follows.md").write_text("Full followed spec lines\n", encoding="utf-8")
+        store.append_jsonl(
+            run_dir / trace.TRACE_FILE,
+            {
+                "kind": "packet",
+                "action": act,
+                "stage": "intake",
+                "file": f"packets/{act}.md",
+                "head_file": f"packets/sent/{act}-1-head.md",
+                "chars": 12000,
+                "printed": 23,
+                "whole": False,
+                "ts": 1767261700.0,
+            },
+        )
+        model = trace.build(run_dir, now=1767261780.0)
+        self.assertEqual(model["now"]["head_file"], f"packets/sent/{act}-1-head.md")
+        self.assertIn(f"RUN/fields/{act}-follows.md", trace.action_digest(model, act))
+        html = trace.render_html(run_dir, model)
+        self.assertIn("Open stdout envelope", html)
+
 
 if __name__ == "__main__":
     unittest.main()
