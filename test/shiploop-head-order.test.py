@@ -215,6 +215,9 @@ class PrintedPacketTests(unittest.TestCase):
         "paused": (lambda key, state: state["status"] == "paused",
                    ("ShipLoop navigator | ", "Full packet: ", "Paused, unfinished: ", "Resume: python3 ", "Keepalive marker: SHIPLOOP-RUN run=",
                     "=== ShipLoop narrative ===")),
+        "blocked": (lambda key, state: state["status"] == "blocked",
+                    ("ShipLoop navigator | ", "Full packet: ", "Keepalive marker: SHIPLOOP-RUN run=",
+                     ("=== ShipLoop narrative ===", "Where: "))),
         "halted": (lambda key, state: state["status"] == "halted",
                    ("ShipLoop navigator | ", "Full packet: ", "Halted, unfinished: ", "No callback is valid while halted.",
                     "Keepalive marker: SHIPLOOP-RUN run=", "=== ShipLoop narrative ===")),
@@ -222,11 +225,35 @@ class PrintedPacketTests(unittest.TestCase):
                  ("ShipLoop navigator | ", "Full packet: ", "It's all complete.", "Report: ", "=== ShipLoop narrative ===")),
     }
 
-    def test_improve_paused_halted_and_done_prints_are_complete_and_keep_required_text(self) -> None:
+    def test_improve_paused_blocked_halted_and_done_prints_are_complete_and_keep_required_text(self):
         for delegation in ("inline", "ask-agent"):
             for length in (INSTALL_RUN_DIR, LIVE_RUN_DIR):
                 found = dict.fromkeys(self.OTHER_KINDS, 0)
-                for key, row in renders(delegation, length).items():
+                rendered = dict(renders(delegation, length))
+                # Include synthetic large (> 8 KB) blocked and done states to exercise non-active _stdout_envelope.
+                with tempfile.TemporaryDirectory() as extra_tmp:
+                    run_root = Path(extra_tmp) / ("r-" + "x" * 100 if length == LIVE_RUN_DIR else "r")
+                    repo_root = Path(extra_tmp) / "repo"
+                    run_root.mkdir(parents=True)
+                    repo_root.mkdir()
+                    blk = navigator.new_state(str(repo_root), "Build it.", delegation=delegation)
+                    blk = navigator.apply(blk, navigator.current_action(blk)["id"], {
+                        "outcome": "blocked", "summary": "Need confirmation",
+                        "awaiting": {"kind": "answer", "question": "Which port? " + ("detail " * 400),
+                                     "no_default": "Ask user"},
+                    })
+                    blk_full = navigator.render(None, run_root, blk)
+                    rendered["synthetic-blocked"] = {
+                        "state": blk, "whole": blk_full,
+                        "printed": navigator.printed_text(None, run_root, blk, navigator.packet_path(run_root, blk), blk_full),
+                    }
+                    # Force envelope compression check even if rendered < 8 KB
+                    rendered["synthetic-blocked-env"] = {
+                        "state": blk, "whole": blk_full,
+                        "printed": navigator.printed_text(None, run_root, blk, navigator.packet_path(run_root, blk),
+                                                          blk_full, measure=lambda _v: 10**9),
+                    }
+                for key, row in rendered.items():
                     for kind, (is_kind, wanted) in self.OTHER_KINDS.items():
                         if not is_kind(key, row["state"]):
                             continue
@@ -234,12 +261,12 @@ class PrintedPacketTests(unittest.TestCase):
                         with self.subTest(route=delegation, run_dir=length, kind=kind, packet=key):
                             text = row["printed"]
                             whole_with_end = row["whole"] + navigator.HEAD_END + "\n"
-                            if kind == "improve" or len(whole_with_end.encode("utf-8")) <= navigator.ENVELOPE_LIMIT:
+                            if key != "synthetic-blocked-env" and len(whole_with_end.encode("utf-8")) <= navigator.ENVELOPE_LIMIT:
                                 self.assertEqual(text, whole_with_end)
                             else:
                                 self.assertLessEqual(len(text.encode("utf-8")), navigator.ENVELOPE_LIMIT)
                             self.assertEqual(text.splitlines().count(navigator.HEAD_END), 1)
-                            if kind in ("paused", "halted", "done"):
+                            if kind in ("paused", "blocked", "halted", "done"):
                                 path = packet_view.packet_file_named(text)
                                 self.assertIsNotNone(path)
                                 without_marker = text.replace("\n" + navigator.HEAD_END + "\n", "\n")

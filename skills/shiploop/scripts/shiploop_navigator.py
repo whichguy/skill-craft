@@ -1407,10 +1407,11 @@ HEAD_LIMIT = 30_000
 # lookups, chrome and quoted blocks only while that last block still ends before it.
 HEAD_REQUIRED_END = 29_500
 # Print budgets for unbounded inner-loop path/handoff blocks (spill whole values to RUN/fields/ past these sizes
-# so RUN/packets/<action>.md stays within a single file-reader call).
+# so RUN/packets/<action>.md stays comfortably below host 46,080-byte file-reader pagination caps).
 CHANGED_PATHS_PRINT = 1_500
-FOLLOWS_PRINT = 6_000
-TEST_CASES_PRINT = 8_000
+FOLLOWS_PRINT = 3_500
+TEST_CASES_PRINT = 4_000
+SPEC_DIFF_PRINT = 4_000
 # Universal stdout envelope ceiling (UTF-8 bytes): keeps every CLI packet print below the tightest host terminal
 # cap (e.g. Antigravity's ~10,240 B middle cut) with headroom for chained output.
 ENVELOPE_LIMIT = 8_000
@@ -1501,6 +1502,94 @@ def emit(core: Any, root: Path, state: Mapping[str, Any], *, host: str | None = 
     return text
 
 
+def _cap_envelope_to_limit(lines: list[str], *, path: Path, limit: int = ENVELOPE_LIMIT) -> str:
+    """Guarantee a compact stdout envelope fits ``limit`` UTF-8 bytes without clipping closing markers or callbacks."""
+    out = "\n".join(lines) + "\n"
+    if _utf8_len(out) <= limit:
+        return out
+    # Trim expendable detail rows (between marker/narrative/progress rules and HEAD_END, or long cue/tail lines)
+    # while keeping structural headers, pointers, callbacks, Keepalive marker, and HEAD_END intact.
+    note = f"(additional detail trimmed for stdout limit; inspect {path} directly.)"
+    trimmed = list(lines)
+    # Drop numbered list rows, lint journal notices, or bullet rows inside the tail from the end backwards first.
+    essential_prefixes = (
+        "ShipLoop navigator |",
+        "Lost context,",
+        guidance.PACKET_POINTER_PREFIX,
+        "Callback for this stage",
+        "Keepalive marker:",
+        "It's all complete.",
+        "Report:",
+        "Halted, unfinished:",
+        "Blocked, waiting",
+        "Blocked, unfinished:",
+        "Paused, unfinished:",
+        "Question for the user:",
+        "Steps for the user:",
+        "Ask them to report:",
+        "Waiting on an outside service:",
+        "It is back when",
+        "End your turn with this,",
+        "When they reply:",
+        "When it is back:",
+        "The current action remains pending;",
+        "Resume:",
+        "No callback is valid",
+        "This is agent-declared completion",
+        "Host-recorded labels",
+        guidance.PROGRESS_RULE[:24],
+        HEAD_END,
+    )
+    # Pass 1: drop non-essential lines starting before HEAD_END (backwards so headings stay near top).
+    idx = len(trimmed) - 2
+    inserted_note = False
+    while _utf8_len("\n".join(trimmed) + "\n") > limit and idx > 0:
+        line = trimmed[idx]
+        if not any(line.startswith(pref) for pref in essential_prefixes):
+            trimmed.pop(idx)
+            if not inserted_note:
+                trimmed.insert(min(idx, len(trimmed) - 1), note)
+                inserted_note = True
+        idx -= 1
+    out = "\n".join(trimmed) + "\n"
+    if _utf8_len(out) <= limit:
+        return out
+    # Pass 2: extreme pathological fallback — drop narrative/progress middle while keeping core operational anchors.
+    anchors = [
+        line for line in trimmed
+        if any(line.startswith(pref) for pref in (
+            "Execute the prompt in a fresh context.",
+            "Keep the invoking parent alive",
+            "ShipLoop navigator |",
+            "Lost context,",
+            guidance.PACKET_POINTER_PREFIX,
+            "Callback for this stage",
+            "1. ",
+            "2. ",
+            "Keepalive marker:",
+            "Report:",
+            "Question for the user:",
+            "Steps for the user:",
+            "Waiting on an outside service:",
+            "When they reply:",
+            "When it is back:",
+            "Resume:",
+            "Halted, unfinished:",
+            HEAD_END,
+        ))
+    ]
+    if note not in anchors and len(anchors) >= 2:
+        anchors.insert(-1, note)
+    out = "\n".join(anchors) + "\n"
+    if _utf8_len(out) <= limit:
+        return out
+    # Last resort: shrink non-essential anchor lines so total never passes ENVELOPE_LIMIT.
+    while _utf8_len(out) > limit and len(anchors) > 4:
+        anchors.pop(-2)
+        out = "\n".join(anchors) + "\n"
+    return out
+
+
 def _stdout_envelope(core: Any, root: Path, state: Mapping[str, Any], path: Path, text: str,
                      timeline: Mapping[str, Any] | None = None) -> str:
     """Compact <= 8 KB stdout envelope pointing to the full packet file on disk."""
@@ -1508,6 +1597,13 @@ def _stdout_envelope(core: Any, root: Path, state: Mapping[str, Any], path: Path
     route = delegation(state)
     line_count = len(text.splitlines())
     byte_count = len(text.encode("utf-8"))
+    if state["status"] == "active" and state.get("active_improve") is not None:
+        # Oversized active_improve packet (e.g. many unconsumed lint journals): preserve improve instructions & pointer <= 8 KB.
+        imp_lines = [line for line in text.splitlines() if not line.startswith("UNCONSUMED LINT JOURNAL")]
+        imp_lines.insert(1, f"{guidance.PACKET_POINTER_PREFIX}{path} - {line_count} lines, {byte_count:,} bytes "
+                            "(full improve packet and lint journal details).")
+        imp_lines.append(HEAD_END)
+        return _cap_envelope_to_limit(imp_lines, path=path)
     if state["status"] == "active":
         prelude, inner, _outer = graph(state)
         workitem = _current_work_item(state)
@@ -1515,21 +1611,33 @@ def _stdout_envelope(core: Any, root: Path, state: Mapping[str, Any], path: Path
         spec = loops.worded_stage(stage, _implement_scope(state, stage))
         pagination = (f" If your file tool paginates, read through line {line_count}."
                       if byte_count > PAGINATION_BYTES or line_count > PAGINATION_LINES else "")
-        packet_line = (
-            f"{guidance.PACKET_POINTER_PREFIX}{path} - {line_count} lines, {byte_count:,} bytes "
-            "(stdout holds only this compact envelope so terminal output caps never truncate your prompt). "
-            f"Open and read ALL {line_count} lines of {path} with your file-reading tool "
-            f"(or chunked shell reads if no file tool can read {path}) before acting or writing a result."
-            + pagination
-        )
+        ask_agent_inner = stage in inner and route == guidance.ASK_AGENT
+        if ask_agent_inner:
+            packet_line = (
+                f"{guidance.PACKET_POINTER_PREFIX}{path} - {line_count} lines, {byte_count:,} bytes "
+                "(stdout holds this dispatch envelope so terminal caps never truncate instructions). "
+                f"Pass {path} to one fresh native worker (do not load all {line_count} lines into the parent context; "
+                f"the worker must open and read ALL {line_count} lines before acting; if executing inline, open and read "
+                f"ALL {line_count} lines yourself)." + pagination
+            )
+        else:
+            packet_line = (
+                f"{guidance.PACKET_POINTER_PREFIX}{path} - {line_count} lines, {byte_count:,} bytes "
+                "(stdout holds only this compact envelope so terminal output caps never truncate your prompt). "
+                f"Open and read ALL {line_count} lines of {path} with your file-reading tool "
+                f"(or chunked shell reads if no file tool can read {path}) before acting or writing a result."
+                + pagination
+            )
         cues: list[str] = []
         if stage in loops.STAGES:
             cues.append("Until Loop required")
         if owed:
             cues.append("Owner notes owed: " + ", ".join(str(note["id"]) for note in owed))
-        if stage in inner and route != guidance.INLINE:
-            cues.append(f"Delegation: {route} (fresh worker context)")
+        if ask_agent_inner:
+            cues.append("Delegation: ask-agent (fresh worker context)")
+        prefix_lines = [guidance.inner_context(guidance.ASK_AGENT, improve=False), ""] if ask_agent_inner else []
         lines = [
+            *prefix_lines,
             f"ShipLoop navigator | {stage} | revision {state['revision']}",
             guidance.recovery_pointer(_callback(core, root, "next")),
             packet_line,
@@ -1546,7 +1654,7 @@ def _stdout_envelope(core: Any, root: Path, state: Mapping[str, Any], path: Path
             *progress_lines(state, timeline, root=root),
             HEAD_END,
         ]
-        return "\n".join(lines) + "\n"
+        return _cap_envelope_to_limit(lines, path=path)
     packet_line = (
         f"{guidance.PACKET_POINTER_PREFIX}{path} - {line_count} lines, {byte_count:,} bytes "
         f"(stdout holds the status, narrative, and required action; open {path} if you need the full run context)."
@@ -1556,6 +1664,7 @@ def _stdout_envelope(core: Any, root: Path, state: Mapping[str, Any], path: Path
         f"ShipLoop navigator | {stage} | revision {state['revision']}",
         guidance.recovery_pointer(_callback(core, root, "next")),
         packet_line,
+        guidance.OWNER_RULE,
         f"Keepalive marker: {KEEPALIVE_MARKER} run={state['run_id']} rev={state['revision']} dir={root}",
         *([f"Delegation change: this action keeps {route}; actions issued after it use "
            f"{recorded_delegation(state)}."] if route != recorded_delegation(state) else []),
@@ -1566,17 +1675,17 @@ def _stdout_envelope(core: Any, root: Path, state: Mapping[str, Any], path: Path
         *tail,
         HEAD_END,
     ]
-    return "\n".join(lines) + "\n"
+    return _cap_envelope_to_limit(lines, path=path)
 
 
 def printed_text(core: Any, root: Path, state: Mapping[str, Any], path: Path, text: str,
                  timeline: Mapping[str, Any] | None = None, *,
                  measure: Callable[[str], int] = _utf8_len, full: bool = False) -> str:
-    """Return what stdout prints for a packet: full text when <= ``ENVELOPE_LIMIT`` UTF-8 bytes (or ``active_improve`` /
+    """Return what stdout prints for a packet: full text when <= ``ENVELOPE_LIMIT`` UTF-8 bytes (or
     ``full=True`` / ``SHIPLOOP_PACKET_STDOUT=full``), otherwise a compact <= 8 KB envelope pointing to ``path``."""
     whole = text + HEAD_END + "\n"
     if (full or os.environ.get("SHIPLOOP_PACKET_STDOUT", "").strip().lower() == "full"
-            or state.get("active_improve") is not None or measure(whole) <= ENVELOPE_LIMIT):
+            or measure(whole) <= ENVELOPE_LIMIT):
         return whole
     return _stdout_envelope(core, root, state, path, text, timeline=timeline)
 
@@ -5884,7 +5993,15 @@ def _source_lines(root: Path, state: Mapping[str, Any], source: Any, listed: Col
             baseline = "none"
         if (Path(root) / knowledge.RUN_STARTING_KNOWLEDGE).exists():
             baseline = "starting bytes; HEAD " + baseline
-        return [head + " (baseline " + baseline + "), " + SPEC_DIFF_NOTE + ":", *_spec_diff_lines(source.value, listed)]
+        full_lines = [head + " (baseline " + baseline + "), " + SPEC_DIFF_NOTE + ":",
+                      *_spec_diff_lines(source.value, listed)]
+        body_size = len("\n".join(full_lines[1:]))
+        if body_size <= SPEC_DIFF_PRINT or not consumer_id:
+            return full_lines
+        shown = fields.block(full_lines, body_size, SPEC_DIFF_PRINT, consumer_id, "spec-diff", header=1, wrap=True)
+        if collector is not None and shown.file is not None:
+            collector[shown.file[0]] = shown.file[1]
+        return shown.lines
     if source.key == "assumptions":
         label = "open items" + (" for " + str(source.workitem) if source.workitem else "")
         if not source.value:
@@ -5910,7 +6027,7 @@ def _source_lines(root: Path, state: Mapping[str, Any], source: Any, listed: Col
         body_size = len("\n".join(full_lines[1:]))
         if body_size <= FOLLOWS_PRINT or not consumer_id:
             return full_lines
-        shown = fields.block(full_lines, body_size, FOLLOWS_PRINT, consumer_id, "follows", header=1)
+        shown = fields.block(full_lines, body_size, FOLLOWS_PRINT, consumer_id, "follows", header=1, wrap=True)
         if collector is not None and shown.file is not None:
             collector[shown.file[0]] = shown.file[1]
         return shown.lines
@@ -5935,8 +6052,10 @@ def _source_lines(root: Path, state: Mapping[str, Any], source: Any, listed: Col
         body_size = len("\n".join(lines[1:]))
         if body_size <= TEST_CASES_PRINT or not consumer_id:
             return lines
+        producer_id = (planning_revision.current_actions(state).get((source.workitem, "test-spec"))
+                       if source.workitem else None) or consumer_id
         field_name = f"{source.workitem}-test-cases" if source.workitem else "test-cases"
-        shown = fields.block(lines, body_size, TEST_CASES_PRINT, consumer_id, field_name, header=1)
+        shown = fields.block(lines, body_size, TEST_CASES_PRINT, producer_id, field_name, header=1, wrap=True)
         if collector is not None and shown.file is not None:
             collector[shown.file[0]] = shown.file[1]
         return shown.lines
@@ -6709,16 +6828,18 @@ def _commit_scope_lines(root: Path, state: Mapping[str, Any], stage: str, work_i
 
 
 def _against_plan(paths: Sequence[str], declared: Sequence[str]) -> str:
-    """``paths`` as a list, or, when two or more of them are step-plan paths, naming the step plan's list (printed on the
-    line above) once instead of repeating it: "every step-plan path[ except ...][, plus ...]" (packet review D-6: the two
-    lists shared 17 of their paths).  A plan that declares a glob keeps the full list: a glob is no path to except."""
+    """``paths`` as a list, or, when shorter and two or more of them are step-plan paths, naming the step plan's list
+    once instead of repeating it: "every step-plan path[ except ...][, plus ...]" (packet review D-6).  A plan that
+    declares a glob or has more unchanged paths than changed keeps the plain list."""
+    plain = ", ".join(paths) or "none"
     in_plan = [path for path in paths if path in declared]
     if len(in_plan) < 2 or any(char in path for path in declared for char in "*?["):
-        return ", ".join(paths) or "none"
+        return plain
     missing = [path for path in declared if path not in paths]
     extra = [path for path in paths if path not in declared]
-    return (("every step-plan path" if not missing else "the step-plan paths except " + ", ".join(missing))
-            + (", plus " + ", ".join(extra) if extra else ""))
+    short = (("every step-plan path" if not missing else "the step-plan paths except " + ", ".join(missing))
+             + (", plus " + ", ".join(extra) if extra else ""))
+    return short if len(short) < len(plain) else plain
 
 
 class StepView(NamedTuple):
@@ -7965,7 +8086,8 @@ def dispatch(core: Any, root: Path, state: Mapping[str, Any], args: Any,
         section = getattr(args, "section", "navigator")
         if section != "navigator":
             print(f"Navigator context has no separate artifact reader for {section!r}; current packet follows.")
-        ctx_text, ctx_extra = render_with_fields(core, root, state)
+        timeline = load_timeline(root)
+        ctx_text, ctx_extra = render_with_fields(core, root, state, timeline=timeline)
         write_field_files(root, state, extra=ctx_extra)
         print(ctx_text + HEAD_END + "\n", end="")
         return 0

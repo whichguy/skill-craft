@@ -231,7 +231,10 @@ parent alive and run this Improve invocation inline.": the parent runs the whole
 invocation itself (see step 3 below) and never clears for it.
 
 On the opt-in `delegation: ask-agent` route, active INNER **producer**
-packets begin with "Execute the prompt in a fresh context." The Improve route file instead says "Keep the invoking parent
+packets begin with "Execute the prompt in a fresh context." and point to
+`Full packet:` so the parent passes that packet file to one fresh worker without
+loading all of it into the parent context (`next --full` prints the complete
+packet directly when needed). The Improve route file instead says "Keep the invoking parent
 alive": never clear, replace or wrap the live parent for Improve. An `implement` packet on that route is one step, built by
 one fresh worker in the shared checkout, which makes no commit and runs no callback: the parent submits it.
 

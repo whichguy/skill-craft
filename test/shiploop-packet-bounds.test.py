@@ -177,8 +177,8 @@ class PacketBoundsTests(unittest.TestCase):
         )
         self.assertEqual(measured_full, real_active + navigator.HEAD_END + "\n")
 
-    def test_active_improve_packet_prints_full_past_envelope_limit(self):
-        """Active-improve prompts remain complete in stdout even when they exceed ENVELOPE_LIMIT."""
+    def test_active_improve_packet_prints_full_under_limit_and_envelopes_past_limit(self):
+        """Active-improve prompts remain complete under ENVELOPE_LIMIT and shrink safely past it."""
         import contextlib, io
         from unittest import mock
         state = self.state()
@@ -187,18 +187,36 @@ class PacketBoundsTests(unittest.TestCase):
         waiting = navigator.apply(state, navigator.current_action(state)["id"], {"outcome": "done", "summary": "Fixture"})
         self.assertIsNotNone(waiting.get("active_improve"))
         store.write_record(self.run / "state.md", waiting)
-        big_improve = "x" * 12_000 + "\nIMPROVE_TAIL\n"
+        normal_improve = "ShipLoop navigator | improve | revision 1 | the spec result\n1. Run improve.\nKeepalive marker: SHIPLOOP-RUN run=r1 rev=1 dir=/tmp/r\n"
+        with mock.patch.object(navigator, "render_with_fields", return_value=(normal_improve, {})):
+            printed = io.StringIO()
+            with contextlib.redirect_stdout(printed):
+                navigator.emit(None, self.run, waiting)
+        self.assertEqual(printed.getvalue(), normal_improve + navigator.HEAD_END + "\n")
+
+        big_improve = (
+            "ShipLoop navigator | improve | revision 1 | the spec result\n"
+            "1. Run the improve skill on the spec result.\n"
+            "2. When complete run complete.\n"
+            + ("UNCONSUMED LINT JOURNAL (supporting): " + "j" * 300 + "\n") * 45
+            + "Keepalive marker: SHIPLOOP-RUN run=r1 rev=1 dir=/tmp/r\n"
+        )
         with mock.patch.object(navigator, "render_with_fields", return_value=(big_improve, {})):
             printed = io.StringIO()
             with contextlib.redirect_stdout(printed):
                 navigator.emit(None, self.run, waiting)
-        self.assertEqual(printed.getvalue(), big_improve + navigator.HEAD_END + "\n")
+        out = printed.getvalue()
+        self.assertLessEqual(len(out.encode("utf-8")), navigator.ENVELOPE_LIMIT)
+        self.assertIn("Full packet:", out)
+        self.assertIn("Keepalive marker: SHIPLOOP-RUN run=", out)
+        self.assertTrue(out.endswith(navigator.HEAD_END + "\n"))
 
-    def test_unbounded_paths_follows_and_test_cases_spill_to_fields(self):
-        """Large changed paths, followed requirement details, and per-work-item test_cases spill losslessly to RUN/fields/."""
+    def test_unbounded_paths_follows_test_cases_and_spec_diff_spill_to_fields(self):
+        """Large changed paths, followed requirements, spec_diff, and test_spec-keyed test_cases spill cleanly to RUN/fields/."""
         import contextlib, io
         from unittest import mock
         state = self.state()
+        test_spec_action = None
         while navigator.current_stage(state) != "document":
             stage = navigator.current_stage(state)
             extra = {}
@@ -208,12 +226,13 @@ class PacketBoundsTests(unittest.TestCase):
                 extra["paths"] = [f"src/mod_{i:03d}.py" for i in range(120)]
                 extra["follows"] = [f"R-{i}" for i in range(1, 200)]
             elif stage == "test-spec":
+                test_spec_action = navigator.current_action(state)["id"]
                 extra["test_cases"] = [
                     {
                         "id": f"TC-{i:03d}",
                         "criterion": f"C-{i:03d}",
                         "requirement": "R-1",
-                        "oracle": "oracle check detail " * 15,
+                        "oracle": ("oracle_check_" + "x" * 18 + " ") * 100,
                         "red": "failing detail " * 15,
                         "green": "passing detail " * 15,
                     }
@@ -221,7 +240,7 @@ class PacketBoundsTests(unittest.TestCase):
                 ]
             state = self.complete(state, **extra)
         # Seed a bulky R-1..R-30 text in follows via _entry_lines / follows formatting so follows exceeds FOLLOWS_PRINT,
-        # and mock git.changed_since so document's commit-scope block exercises > CHANGED_PATHS_PRINT.
+        # mock changed_paths_or_reason > CHANGED_PATHS_PRINT, and seed spec_diff > SPEC_DIFF_PRINT.
         doc_action = navigator.current_action(state)["id"]
         spec_dir = self.repo / "docs" / "shiploop"
         spec_dir.mkdir(parents=True, exist_ok=True)
@@ -229,9 +248,13 @@ class PacketBoundsTests(unittest.TestCase):
             "".join(f"### R-{i}\nRequirement {i}: " + ("long requirement clause " * 20) + "\n\n" for i in range(1, 31)),
             encoding="utf-8",
         )
+        big_spec_diff = "diff --git a/docs/shiploop/spec.md b/docs/shiploop/spec.md\n--- a/docs/shiploop/spec.md\n+++ b/docs/shiploop/spec.md\n@@ -1 +1,80 @@\n" + "".join(
+            f"+### R-{i}\n+Clause {i} " + ("detail " * 15) + "\n" for i in range(1, 60)
+        )
         store.write_record(self.run / "state.md", state)
         many_changed = [f"src/mod_{i:03d}.py" for i in range(250)]
         with mock.patch.object(navigator.item_scope, "changed_paths_or_reason", return_value=(many_changed, "")), \
+                mock.patch.object(navigator.knowledge, "spec_diff", return_value=big_spec_diff), \
                 contextlib.redirect_stdout(io.StringIO()):
             navigator.emit(None, self.run, state)
         packet = navigator.packet_path(self.run, state).read_text()
@@ -240,22 +263,184 @@ class PacketBoundsTests(unittest.TestCase):
         step_plan_file = field_dir / f"{doc_action}-step-plan-paths.md"
         uncommitted_file = field_dir / f"{doc_action}-uncommitted-paths.md"
         follows_file = field_dir / f"{doc_action}-follows.md"
-        cases_file = field_dir / f"{doc_action}-W1-test-cases.md"
+        spec_diff_file = field_dir / f"{doc_action}-spec-diff.md"
+        cases_file = field_dir / f"{test_spec_action}-W1-test-cases.md"
         self.assertTrue(changed_file.is_file())
         self.assertTrue(step_plan_file.is_file())
         self.assertTrue(uncommitted_file.is_file())
         self.assertTrue(follows_file.is_file())
+        self.assertTrue(spec_diff_file.is_file())
         self.assertTrue(cases_file.is_file())
+        # Keyed by test-spec producer action ID (M4), never duplicated under document's consumer action ID.
+        self.assertFalse((field_dir / f"{doc_action}-W1-test-cases.md").exists())
         self.assertIn("src/mod_249.py", changed_file.read_text().splitlines())
         self.assertIn("src/mod_119.py", step_plan_file.read_text().splitlines())
         self.assertIn("src/mod_249.py", uncommitted_file.read_text().splitlines())
         self.assertIn("### R-30", follows_file.read_text())
+        self.assertIn("### R-59", spec_diff_file.read_text())
         self.assertIn("TC-024", cases_file.read_text())
+        # Long oracle lines inside spilled field files are soft-wrapped below host 2,000-char Read caps (M3).
+        self.assertTrue(all(len(line) <= fields.FIELD_WRAP_WIDTH for line in cases_file.read_text().splitlines()))
         self.assertIn("changed-paths.md", packet)
         self.assertIn("step-plan-paths.md", packet)
         self.assertIn("uncommitted-paths.md", packet)
         self.assertIn("follows.md", packet)
-        self.assertIn("W1-test-cases.md", packet)
+        self.assertIn("spec-diff.md", packet)
+        self.assertIn(f"{test_spec_action}-W1-test-cases.md", packet)
+
+    def test_active_improve_backfill_does_not_overwrite_existing_field_files(self):
+        """H1: Improve backfill preserves frozen pre-stage RUN/fields inputs instead of overwriting with post-stage edits."""
+        import contextlib, io
+        state = self.state()
+        while navigator.current_stage(state) != "document":
+            extra = {}
+            if navigator.current_stage(state) == "plan":
+                extra["work_items"] = [{"id": "W1", "title": "Widget"}]
+            elif navigator.current_stage(state) == "step-plan":
+                extra["paths"] = ["src/a.py"]
+                extra["follows"] = [f"R-{i}" for i in range(1, 35)]
+            state = self.complete(state, **extra)
+        doc_action = navigator.current_action(state)["id"]
+        spec_dir = self.repo / "docs" / "shiploop"
+        spec_dir.mkdir(parents=True, exist_ok=True)
+        (spec_dir / "spec.md").write_text(
+            "".join(f"### R-{i}\nInitial requirement {i}: " + ("clause " * 25) + "\n\n" for i in range(1, 35)),
+            encoding="utf-8",
+        )
+        store.write_record(self.run / "state.md", state)
+        with contextlib.redirect_stdout(io.StringIO()):
+            navigator.emit(None, self.run, state)
+        follows_file = self.run / "fields" / f"{doc_action}-follows.md"
+        self.assertTrue(follows_file.is_file())
+        pre_stage_content = follows_file.read_text()
+        # Simulate document stage appending lines to KNOWLEDGE/spec.md before complete transitions into active_improve.
+        (spec_dir / "spec.md").write_text(
+            pre_stage_spec := ((spec_dir / "spec.md").read_text()
+                               + "".join(f"### R-{i}\nAdded during document {i}: " + ("extra " * 25) + "\n\n"
+                                         for i in range(31, 35))),
+            encoding="utf-8",
+        )
+        self.assertTrue(pre_stage_spec)
+        waiting = navigator.apply(state, doc_action, {"outcome": "done", "summary": "Updated docs"})
+        self.assertIsNotNone(waiting.get("active_improve"))
+        store.write_record(self.run / "state.md", waiting)
+        with contextlib.redirect_stdout(io.StringIO()):
+            navigator.emit(None, self.run, waiting)
+        self.assertEqual(follows_file.read_text(), pre_stage_content)
+        # When a producer field file is genuinely missing (e.g. seeded into Improve), backfill still materializes it.
+        follows_file.unlink()
+        with contextlib.redirect_stdout(io.StringIO()):
+            navigator.emit(None, self.run, waiting)
+        self.assertTrue(follows_file.is_file())
+
+    def test_paths_line_avoids_inverted_except_list_when_few_paths_changed(self):
+        """H3: 2 changed paths out of 80 declared step-plan paths print plainly without spilling unchanged exceptions."""
+        declared = [f"src/components/feature_{i:02d}/module_{i:02d}.py" for i in range(80)]
+        changed = declared[:2]
+        collector = {}
+        line, spilled = navigator._paths_line(
+            navigator.CHANGED_SINCE_BASE, changed, action_id="nav-test", field_name="changed-paths",
+            allowed=declared, collector=collector,
+        )
+        self.assertFalse(spilled)
+        self.assertEqual(collector, {})
+        self.assertNotIn("step-plan paths except", line)
+        self.assertIn(changed[0], line)
+        self.assertIn(changed[1], line)
+
+    def test_nonactive_done_and_blocked_envelopes_stay_within_envelope_limit(self):
+        """H2/L4: Large done and blocked states stay <= ENVELOPE_LIMIT while preserving OWNER_RULE, callbacks, and reports."""
+        state = self.state()
+        while navigator.current_stage(state) != "plan":
+            state = self.complete(state)
+        state = self.complete(state, work_items=[{"id": "W1", "title": "Widget"}])
+        # Drive to done, then augment spec defaults + revised step-plans so rendered full text > 8,000 B.
+        while state["status"] != "done":
+            st = navigator.current_stage(state)
+            if st == "spec":
+                state = self.complete(
+                    state,
+                    defaults=[
+                        {"requirement": f"R-{i}", "question": f"How should feature {i} behave?",
+                         "decided": f"Default choice {i} " + ("detail " * 15),
+                         "alternative": f"Alt {i}", "reason": f"Safe default {i}"}
+                        for i in range(1, 26)
+                    ],
+                )
+            elif st == "step-plan":
+                state = self.complete(state)
+            else:
+                state = self.complete(state)
+        done_path = navigator.packet_path(self.run, state)
+        done_full = navigator.render(None, self.run, state)
+        done_env = navigator.printed_text(None, self.run, state, done_path, done_full)
+        self.assertLessEqual(len(done_env.encode("utf-8")), navigator.ENVELOPE_LIMIT)
+        self.assertIn("Lost context, or unsure?", done_env)
+        self.assertIn("Report:", done_env)
+        self.assertIn("Keepalive marker:", done_env)
+        self.assertIn("This is agent-declared completion", done_env)
+        self.assertTrue(done_env.endswith(navigator.HEAD_END + "\n"))
+
+        # Blocked with 30 awaiting user steps > ENVELOPE_LIMIT full text
+        blocked = self.state()
+        blocked = navigator.apply(
+            blocked,
+            navigator.current_action(blocked)["id"],
+            {
+                "outcome": "blocked",
+                "summary": "Waiting on user steps",
+                "awaiting": {
+                    "kind": "present",
+                    "steps": [f"Step {i}: " + ("confirm configuration setting " * 10) for i in range(1, 35)],
+                    "report": "Confirm when ready",
+                    "no_default": "User must approve",
+                },
+            },
+        )
+        blk_path = navigator.packet_path(self.run, blocked)
+        blk_full = navigator.render(None, self.run, blocked)
+        blk_env = navigator.printed_text(None, self.run, blocked, blk_path, blk_full)
+        self.assertLessEqual(len(blk_env.encode("utf-8")), navigator.ENVELOPE_LIMIT)
+        self.assertIn("When they reply:", blk_env)
+        self.assertIn("Keepalive marker:", blk_env)
+        self.assertTrue(blk_env.endswith(navigator.HEAD_END + "\n"))
+
+    def test_delegation_envelopes_for_agents_and_ask_agent_inner_stages(self):
+        """H4: agents inner runs inline without fresh-worker cue; ask-agent opens with SERIAL_INNER_CONTEXT & hook compatibility."""
+        import shiploop_status_hook as hook
+        for route in ("agents", "ask-agent"):
+            st = navigator.new_state(str(self.repo), "Build widget.", delegation=route)
+            while navigator.current_stage(st) != "step-plan":
+                extra = {"work_items": [{"id": "W1", "title": "Widget"}]} if navigator.current_stage(st) == "plan" else {}
+                st = navigator.apply(st, navigator.current_action(st)["id"],
+                                     {"outcome": "done", "summary": "Fixture", **extra})
+                if st.get("active_improve"):
+                    st = navigator.finish_improve(
+                        st,
+                        st["active_improve"]["action_id"],
+                        {"classification": "trivial", "exit_assessment": "satisfied",
+                         "continuation_assessment": "allowed", "evidence": "ok", "handoff": "done"},
+                        None,
+                    )
+            path = navigator.packet_path(self.run, st)
+            full = navigator.render(None, self.run, st)
+            env = navigator.printed_text(None, self.run, st, path, full)
+            self.assertLessEqual(len(env.encode("utf-8")), navigator.ENVELOPE_LIMIT)
+            if route == "agents":
+                self.assertNotIn("fresh worker context", env)
+                self.assertTrue(env.startswith("ShipLoop navigator | step-plan |"))
+                self.assertIn("Open and read ALL ", env)
+            else:
+                self.assertTrue(env.startswith("Execute the prompt in a fresh context."))
+                self.assertIn("Pass " + str(path) + " to one fresh native worker", env)
+                self.assertIn("Delegation: ask-agent (fresh worker context)", env)
+            # Claude Code PostToolUse hook must still parse the compact envelope progress block on both routes.
+            payload = {
+                "tool_name": "Bash",
+                "tool_input": {"command": f"python3 skills/shiploop/scripts/shiploop next --run-dir={self.run}"},
+                "tool_response": {"stdout": env},
+            }
+            self.assertIsNotNone(hook.status_message(payload))
 
     def test_an_improve_printing_does_not_overwrite_the_producer_packet_that_was_sent(self):
         """A reviewed stage printed its producer packet and then the Improve child's at the same path, so after a run the
@@ -436,6 +621,7 @@ LIMIT_KINDS = {
     "shiploop_concerns.ROWS_PRINT": "print budget",
     "shiploop_defaults.ROWS_PRINT": "print budget",
     "shiploop_fields.MIN_SHOWN_CHARS": "display cut",
+    "shiploop_fields.FIELD_WRAP_WIDTH": "display cut",
     "shiploop_fields.COMPONENT_MAX": "guard",
     "shiploop_navigator.STEP_TASK_PRINT": "print budget",
     "shiploop_navigator.STEP_PROOF_PRINT": "print budget",
@@ -443,6 +629,7 @@ LIMIT_KINDS = {
     "shiploop_navigator.CHANGED_PATHS_PRINT": "print budget",
     "shiploop_navigator.FOLLOWS_PRINT": "print budget",
     "shiploop_navigator.TEST_CASES_PRINT": "print budget",
+    "shiploop_navigator.SPEC_DIFF_PRINT": "print budget",
     "shiploop_test_layers.LINES_PRINT": "print budget",
     "shiploop_context_index.SUMMARY_LIMIT": "display cut",
     "shiploop_context_index.PLAN_SUMMARY_LIMIT": "display cut",

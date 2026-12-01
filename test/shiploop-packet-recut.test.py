@@ -328,6 +328,13 @@ class OwnerLinesTests(unittest.TestCase):
         r"Open and read ALL \d+ lines of /\S+\.md with your file-reading tool "
         r"\(or chunked shell reads if no file tool can read /\S+\.md\) before acting or writing a result\.(?: If your file tool paginates, read through line \d+\.)?$"
     )
+    PACKET_DISPATCH_ENVELOPE = re.compile(
+        r"^Full packet: (/\S+\.md) - \d+ lines, [\d,]+ bytes "
+        r"\(stdout holds this dispatch envelope so terminal caps never truncate instructions\)\. "
+        r"Pass /\S+\.md to one fresh native worker \(do not load all \d+ lines into the parent context; "
+        r"the worker must open and read ALL \d+ lines before acting; if executing inline, open and read ALL \d+ lines yourself\)\."
+        r"(?: If your file tool paginates, read through line \d+\.)?$"
+    )
 
     def check(self, text: str, label: str, kind: str = "producer") -> None:
         """The top block of one packet, found by constant and label (shiploop_packet_view), once each, in order."""
@@ -341,7 +348,12 @@ class OwnerLinesTests(unittest.TestCase):
         if "pointer" in view:
             self.assertRegex(view["pointer"], self.POINTER, label)
         if "packet" in view:
-            pattern = self.PACKET_ENVELOPE if "compact envelope" in view["packet"] else self.PACKET
+            if "dispatch envelope" in view["packet"]:
+                pattern = self.PACKET_DISPATCH_ENVELOPE
+            elif "compact envelope" in view["packet"]:
+                pattern = self.PACKET_ENVELOPE
+            else:
+                pattern = self.PACKET
             self.assertRegex(view["packet"], pattern, label)
         # Once each, and the old index pointer is gone (nothing says the pointers twice).
         self.assertEqual(text.count("Owner rule:"), 1 if "owner" in view else 0, label)
