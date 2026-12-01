@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import textwrap
 from typing import List, NamedTuple, Optional, Sequence, Tuple
 
 DIR = "fields"
@@ -27,6 +28,8 @@ DIR = "fields"
 COMPONENT_MAX = 80
 # Display: the fewest characters of a block's first body line that a packet prints when only the block's label fits.
 MIN_SHOWN_CHARS = 80
+# Display: wrap spilled field-file lines past this width so host file readers with 2,000-char line caps never clip.
+FIELD_WRAP_WIDTH = 1_600
 _UNSAFE = re.compile(r"[^A-Za-z0-9._-]")
 
 
@@ -70,8 +73,22 @@ def inline(text: str, budget: int, action: str, field: str) -> Shown:
                   + " characters)"], (relative, text.strip("\n") + "\n"))
 
 
+def wrap_lines(lines: Sequence[str], width: int = FIELD_WRAP_WIDTH) -> List[str]:
+    """Soft-wrap long single lines inside spilled field files without breaking tokens or adding noise under ``width``."""
+    wrapped: List[str] = []
+    for raw in lines:
+        line = str(raw)
+        if len(line) <= width:
+            wrapped.append(line)
+            continue
+        indent = line[:len(line) - len(line.lstrip(" "))] + "  "
+        wrapped.extend(textwrap.wrap(line, width=width, subsequent_indent=indent,
+                                     break_long_words=False, break_on_hyphens=False) or [line])
+    return wrapped
+
+
 def block(lines: Sequence[str], size: int, budget: int, action: str, field: str, indent: str = "",
-          header: int = 0) -> Shown:
+          header: int = 0, *, wrap: bool = False) -> Shown:
     """The lines of a required block (concern rows, criteria, test layers): all of them while ``size``, the field's own
     measure, fits ``budget``; else the leading lines that fit the budget, at least the first (cut to it), then a line
     naming the file that holds every line.  ``header`` is how many leading lines are labels: when only they fit, the
@@ -91,8 +108,10 @@ def block(lines: Sequence[str], size: int, budget: int, action: str, field: str,
         shown.append(cut(lines[len(shown)], max(budget - used, MIN_SHOWN_CHARS)))
     left = len(lines) - len(shown)
     told = (f"{left} more line{'s' if left != 1 else ''} not printed here" if left else "cut here")
-    return Shown(shown + [indent + "(" + told + ": RUN/" + relative + " holds all " + str(len(lines)) + " whole)"],
-                 (relative, "\n".join(lines) + "\n"))
+    file_lines = wrap_lines(lines) if wrap else list(lines)
+    return Shown(shown + [indent + "(" + told + ": RUN/" + relative + " holds all " + str(len(file_lines)) + " whole)"],
+                 (relative, "\n".join(file_lines) + "\n"))
 
 
-__all__ = ("COMPONENT_MAX", "DIR", "MIN_SHOWN_CHARS", "Shown", "block", "component", "cut", "inline", "path")
+__all__ = ("COMPONENT_MAX", "DIR", "FIELD_WRAP_WIDTH", "MIN_SHOWN_CHARS", "Shown",
+           "block", "component", "cut", "inline", "path", "wrap_lines")

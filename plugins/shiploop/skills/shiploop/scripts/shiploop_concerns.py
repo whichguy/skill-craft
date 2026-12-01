@@ -86,7 +86,7 @@ def canonical_plan(value: Any) -> Dict[str, Any]:
         for raw in rows:
             _need(isinstance(raw, Mapping), f"each concern row for {item} is an object")
             name = raw.get("id")
-            _need(name in CONCERN_IDS, f"{item}: unknown concern {name!r}; the concerns are " + ", ".join(CONCERN_IDS))
+            _need(name in CONCERN_IDS, f'{item}: unknown concern {name!r} (key must be "id"); the concerns are ' + ", ".join(CONCERN_IDS))
             _need(name not in seen, f"{item}: concern {name} is listed twice")
             applies = raw.get("applies")
             if applies == "yes":
@@ -155,7 +155,7 @@ def canonical_step_plan(value: Any) -> List[Dict[str, Any]]:
         _need(isinstance(raw, Mapping) and set(raw) == {"id", "steps"},
               'each step-plan concern row is {"id": "<concern>", "steps": ["<step id>", ...]}')
         name = raw.get("id")
-        _need(name in CONCERN_IDS, f"unknown concern {name!r}")
+        _need(name in CONCERN_IDS, f'unknown concern {name!r} (key must be "id")')
         _need(name not in seen, f"concern {name} is mapped twice")
         steps = raw.get("steps")
         _need(isinstance(steps, list) and steps and all(isinstance(step, str) and step for step in steps),

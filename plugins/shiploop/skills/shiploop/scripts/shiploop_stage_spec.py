@@ -421,8 +421,8 @@ _ROWS = (
             STEP_CRITERIA_CONDITION,
             STEP_PROOF_CONDITION,
             "after the last edit, the lint gate reports no unwaived new finding on a line this step changed",
-            "the result lists each behaviour the change added that no test-spec case covers (or none), and whether "
-            "each of the step's skills was used",
+            "the result's `not_covered` lists each behaviour the change added that no test-spec case covers (or none), "
+            "and its `summary` states whether each of the step's skills was used",
         ),
         develop="Make the planned change in the execution checkout, one reviewed step at a time, matching the house style.",
         test="After each meaningful change, run the step's Proof; change the work, never the Proof or what it "

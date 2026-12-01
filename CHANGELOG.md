@@ -2,6 +2,17 @@
 
 Written by scripts/release.py.
 
+## 2026-11-30
+
+### shiploop 1.2.2
+
+- Skills: shiploop 2.27.2
+
+### shiploop 2.27.2
+
+- Print a universal compact stdout envelope (<= 8,000 UTF-8 bytes) across active, Improve, and non-active (`done`/`blocked`/`halted`/`paused`) packets exceeding 8 KB while keeping the complete packet authoritative on disk (`RUN/packets/<action>.md`, with `next --full` / `context` / `SHIPLOOP_PACKET_STDOUT=full` escape hatches and fresh-worker pass-through on `ask-agent` inner stages), and spill oversized `changed-paths` / `follows` / `test_cases` / `spec_diff` blocks into wrapped `RUN/fields/` files without overwriting pre-stage inputs during Improve.
+- Move the Packet 1 `Progress view:` line (live Hub URLs or `--serve` guidance) into the early `status` block right after `Keepalive marker:` so it survives Antigravity's ~10 KB middle-elision truncation, clarify `implement`'s `done_when` wording to name `not_covered` and `summary` (eliminating `unsupported fields: skills_used` refusals), and clarify `shiploop_concerns` `unknown concern` errors with `(key must be "id")`.
+
 ## 2026-11-29
 
 ### shiploop 1.2.1

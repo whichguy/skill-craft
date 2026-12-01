@@ -119,8 +119,8 @@ class _Paths:
         return self.head + ", ".join(shown) + more(len(self.paths) - len(shown)) + self.tail
 
 
-# The most one command's output holds (the return-review and workspace commands' lists), sized to Claude Code's
-# ~30,000-character Bash stdout ceiling (Codex and Antigravity allow more; replaces Grok's retired 20,000 cutoff).
+# The most one command's output holds (the return-review and workspace commands' lists), kept under Claude Code's
+# ~30,000-character Bash stdout ceiling (replaces Grok's retired 20,000 cutoff; navigator packets use ENVELOPE_LIMIT).
 OUTPUT_LIMIT = 30_000
 
 
@@ -129,8 +129,8 @@ def _fit(parts: Sequence[str | _Paths], limit: Optional[int] = None) -> list[str
 
     A plain string is a fixed line and prints whole.  Each ``_Paths`` takes an even share of the room the fixed lines
     leave, in order, so a short list leaves its room to the longer ones after it.  Claude Code keeps ~30,000 characters
-    of Bash stdout (Codex and Antigravity allow more), and the line a cleared context needs is the last one (the next
-    command), so the whole output, not each list, is held to the limit.
+    of Bash stdout (Antigravity middle-cuts near ~10,240 chars), and the line a cleared context needs is the last one (the
+    next command), so the whole output, not each list, is held to the limit.
     """
     room = (limit or OUTPUT_LIMIT) - sum(len(part) + 1 for part in parts if isinstance(part, str))
     lists = sum(not isinstance(part, str) for part in parts)
@@ -972,6 +972,9 @@ def _main(core: Any, argv: Optional[Sequence[str]] = None) -> int:
                              help="new run: script-owned advisory lint fix (default), report or off")
             sub.add_argument("--planning-review", choices=navigator.PLANNING_REVIEW_MODES, default=None,
                              help="new run: which planning results start an Improve stage, stage (default) or none")
+        if name == "next":
+            sub.add_argument("--full", action="store_true",
+                             help="print the complete packet to stdout instead of the compact envelope")
         if name == "delegation":
             sub.add_argument("--set", dest="delegation_value", choices=navigator.DELEGATIONS, required=True,
                              help="execution delegation for this run's future assignments")

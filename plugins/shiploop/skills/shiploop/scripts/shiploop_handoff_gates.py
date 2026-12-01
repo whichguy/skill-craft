@@ -184,17 +184,50 @@ def field_files(state: Mapping[str, Any]) -> dict[str, str]:
     return files
 
 
-def write_field_files(root: Path, state: Mapping[str, Any]) -> None:
-    """Write the RUN/fields files that ``field_files`` derives from state, each only when it is missing or differs: the
-    whole text of every field the current packet or its Improve handoff prints cut (``shiploop_fields``).  ``emit`` and
-    the ``context`` command call it before they print, so a packet never names a file that is not there."""
+def write_field_files(root: Path, state: Mapping[str, Any],
+                      extra: Mapping[str, str] | None = None) -> None:
+    """Write the RUN/fields files that ``field_files`` and render spills derive from state, each only when missing or
+    differing: ``emit`` and ``context`` call it before writing the packet file and printing."""
     files = dict(_nav().field_files(state))
+    if extra:
+        files.update(extra)
     if state.get("status") == "active" and not state.get("active_improve"):
         stage, action, workitem = _nav()._active_cursor(state)
         if stage == "test" and isinstance(action, Mapping) and workitem:
             patch, _why = _nav().item_scope.changed_patch_or_reason(root, str(workitem))
             if patch:
                 files["fields/" + str(action["id"]) + "-product-diff.patch"] = patch
+    elif state.get("status") == "active" and isinstance(state.get("active_improve"), Mapping):
+        # Backfill only missing RUN/fields files for the reviewed producer stage (never overwrite
+        # pre-stage inputs that already exist on disk after stage edits updated working-tree files).
+        child = state["active_improve"]
+        producer_state = dict(state)
+        producer_state["active_improve"] = None
+        needs_backfill = True
+        try:
+            producer_packet = _nav().packet_path(root, producer_state)
+            if producer_packet.is_file():
+                pkt_text = producer_packet.read_text(encoding="utf-8", errors="replace")
+                refs = [m.rstrip(".") for m in re.findall(r"RUN/(fields/[A-Za-z0-9._/-]+)", pkt_text)]
+                needs_backfill = any(not (Path(root) / rel).is_file() for rel in refs)
+        except Exception:  # noqa: BLE001 - fall back to best-effort backfill
+            needs_backfill = True
+        if needs_backfill:
+            try:
+                _txt, reviewed_extra = _nav().render_with_fields(None, root, producer_state)
+                for rel, text in reviewed_extra.items():
+                    if not (Path(root) / rel).is_file():
+                        files.setdefault(rel, text)
+            except Exception:  # noqa: BLE001 - best-effort backfill for synthetic improve states
+                pass
+            if child.get("stage") == "test" and child.get("action_id"):
+                diff_rel = "fields/" + str(child["action_id"]) + "-product-diff.patch"
+                if not (Path(root) / diff_rel).is_file():
+                    workitem = _nav()._current_work_item(producer_state)
+                    if workitem:
+                        patch, _why = _nav().item_scope.changed_patch_or_reason(root, str(workitem))
+                        if patch:
+                            files.setdefault(diff_rel, patch)
     for relative, text in files.items():
         target = Path(root) / relative
         if target.is_file():

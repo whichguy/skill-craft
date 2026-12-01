@@ -5,7 +5,7 @@ description: >-
   script's current action packet, and submit its exact callback until
   the script reports completion with an HTML achievement report. Use when the
   user says shiploop, ship the project, or requests a durable delivery loop.
-version: 2.27.1
+version: 2.27.2
 allowed-tools: all
 license: MIT
 platforms:
@@ -175,7 +175,13 @@ python3 "$CLI" next --run-dir "$RUN_DIR"
 ```
 
 For a settled navigator run, `next` rereads the saved current state: it neither
-advances it nor chooses a successor. Use `init` only once for a new run. Before
+advances it nor chooses a successor. Packets larger than `8 KB` print a compact
+stdout envelope (`ShipLoop navigator | ...`, callback, Keepalive marker, Hub
+URLs, narrative, and `Full packet: <path>`) so host terminal caps never truncate
+your prompt: open and read ALL lines of that packet file with your file-reading
+tool before starting work or writing a result (`next --full`, `context`, or
+`SHIPLOOP_PACKET_STDOUT=full` prints the complete packet to stdout for
+shell-only hosts). Use `init` only once for a new run. Before
 working from an existing run, confirm the printed original goal and repository
 identity. If a locator is missing or paths have moved, recover access to the
 same run and identity or leave it incomplete; never create a replacement run to
@@ -225,7 +231,10 @@ parent alive and run this Improve invocation inline.": the parent runs the whole
 invocation itself (see step 3 below) and never clears for it.
 
 On the opt-in `delegation: ask-agent` route, active INNER **producer**
-packets begin with "Execute the prompt in a fresh context." The Improve route file instead says "Keep the invoking parent
+packets begin with "Execute the prompt in a fresh context." and point to
+`Full packet:` so the parent passes that packet file to one fresh worker without
+loading all of it into the parent context (`next --full` prints the complete
+packet directly when needed). The Improve route file instead says "Keep the invoking parent
 alive": never clear, replace or wrap the live parent for Improve. An `implement` packet on that route is one step, built by
 one fresh worker in the shared checkout, which makes no commit and runs no callback: the parent submits it.
 

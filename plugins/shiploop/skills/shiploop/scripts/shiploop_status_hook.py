@@ -38,8 +38,8 @@ LINE = re.compile(r"^Where: (?P<where>.+?) · (?P<label>Next|Waiting on you|Wait
                   r"(?P<value>.+?)(?: · Goal: .*)?$", re.M)
 HEADER = "ShipLoop navigator | "
 # The progress must end this early in stdout: Claude Code keeps the first ~30,000 characters of oversized Bash
-# output (measured 2026-09-25; Codex and Antigravity allow more), so matching WINDOW / PRINT_LIMIT at 30,000
-# guarantees the whole printed progress block reaches the hook.
+# output (measured 2026-09-25; Antigravity middle-cuts near ~10,240 chars, which compact envelopes keep under 8,000 B),
+# so matching WINDOW / PRINT_LIMIT at 30,000 guarantees the whole printed progress block reaches the hook.
 WINDOW = 30_000
 ENTRY_POINTS = {"shiploop": None}
 PACKET_VERBS = {
