@@ -176,13 +176,26 @@ class VoyagePlanTests(unittest.TestCase):
         self.assertEqual(default_plan["voyage"], "voyage")
         self.assertEqual(
             [r["case"] for r in default_plan["rungs"]],
-            ["hello", "csv-report", "battleship", "checkers", "ticket-import", "user-listing", "user-roles"],
+            ["hello", "battleship", "checkers"],
         )
         self.assertTrue(default_plan["rungs"][0]["verify_auto_hub"])
         self.assertEqual(default_plan["rungs"][0]["role"], "gate")
 
-        quick_plan = voyages.resolve_voyage_plan(voyage_name="quick-voyage")
-        self.assertEqual([r["case"] for r in quick_plan["rungs"]], ["hello", "battleship", "checkers"])
+        cb_plan = voyages.resolve_voyage_plan(voyage_name="cloudybot-voyage")
+        self.assertEqual(
+            [r["case"] for r in cb_plan["rungs"]],
+            ["hello", "battleship", "checkers", "cloudybot"],
+        )
+        self.assertEqual(cb_plan["rungs"][-1]["role"], "hosted")
+        self.assertTrue(cb_plan["rungs"][-1]["platform"])
+
+        dedup_cb = voyages.resolve_voyage_plan(voyage_name="cloudybot-voyage", include_hosted=["cloudybot"])
+        self.assertEqual([r["case"] for r in dedup_cb["rungs"]], ["hello", "battleship", "checkers", "cloudybot"])
+
+        with self.assertRaisesRegex(ValueError, "cannot implicitly run hosted-platform cases cloudybot"):
+            voyages.resolve_voyage_plan(
+                voyages={"voyage": {"gate": ["hello"], "cases": ["battleship"], "hosted": ["cloudybot"]}}
+            )
 
         bf_plan = voyages.resolve_voyage_plan(voyage_name="brownfield-voyage")
         self.assertEqual([r["case"] for r in bf_plan["rungs"]], ["hello", "ticket-import", "user-listing", "user-roles"])
@@ -204,7 +217,8 @@ class VoyagePlanTests(unittest.TestCase):
             voyages.resolve_voyage_plan(voyage_name="voyage", cases_arg="hello")
 
         listed = voyages.format_voyages_list()
-        self.assertIn("quick-voyage", listed)
+        self.assertIn("cloudybot-voyage", listed)
+        self.assertIn("hosted: cloudybot", listed)
         self.assertIn("release-ladder", listed)
 
 

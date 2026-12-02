@@ -1,28 +1,27 @@
 {
   "_doc": "Progressive ShipLoop E2E sea-trial voyages driven by sail.py. Serial by design so fixed-port cases (3000, 4180) never collide.",
   "voyage": {
-    "description": "Default full complexity sea trial: hello (auto-Hub gate) -> csv-report -> battleship -> checkers -> ticket-import -> user-listing -> user-roles",
-    "gate": [
-      "hello"
-    ],
-    "cases": [
-      "csv-report",
-      "battleship",
-      "checkers",
-      "ticket-import",
-      "user-listing",
-      "user-roles"
-    ],
-    "verify_auto_hub_gate": true
-  },
-  "quick-voyage": {
-    "description": "Fast greenfield sea trial: hello (auto-Hub gate) -> battleship -> checkers",
+    "description": "Default local sea trial (simple -> games): hello (auto-Hub gate) -> battleship -> checkers",
     "gate": [
       "hello"
     ],
     "cases": [
       "battleship",
       "checkers"
+    ],
+    "verify_auto_hub_gate": true
+  },
+  "cloudybot-voyage": {
+    "description": "Full progressive sea trial (simple -> games -> CloudyBot on Salesforce org de): hello (auto-Hub gate) -> battleship -> checkers -> cloudybot",
+    "gate": [
+      "hello"
+    ],
+    "cases": [
+      "battleship",
+      "checkers"
+    ],
+    "hosted": [
+      "cloudybot"
     ],
     "verify_auto_hub_gate": true
   },

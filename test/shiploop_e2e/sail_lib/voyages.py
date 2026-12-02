@@ -42,6 +42,7 @@ def resolve_voyage_plan(
     voyages_map = dict(voyages) if voyages is not None else load_voyages()
     suites_map = dict(suites) if suites is not None else ladder.load_suites()
     hosted = [item.strip() for item in include_hosted if item.strip()]
+    explicit_voyage = voyage_name is not None
 
     if voyage_name is None and suite_name is None and cases_arg is None and not hosted:
         voyage_name = DEFAULT_VOYAGE
@@ -49,6 +50,7 @@ def resolve_voyage_plan(
     raw_items: list[tuple[str, str]] = []
     spec: Mapping[str, Any] | None = None
     source_label: str | None = None
+    voyage_hosted: list[str] = []
 
     if voyage_name is not None:
         if voyage_name.startswith("_") or voyage_name not in voyages_map:
@@ -58,7 +60,14 @@ def resolve_voyage_plan(
         source_label = f"voyage:{voyage_name}"
         gates = list(spec.get("gate") or ())
         main_cases = [c for c in (spec.get("cases") or ()) if c not in gates]
+        voyage_hosted = [str(c).strip() for c in (spec.get("hosted") or ()) if str(c).strip()]
+        if voyage_hosted and not explicit_voyage:
+            raise ValueError(
+                f"default voyage {voyage_name!r} cannot implicitly run hosted-platform cases "
+                f"{', '.join(voyage_hosted)}; select a hosted voyage explicitly or pass --include-hosted"
+            )
         raw_items = [(c, "gate") for c in gates] + [(c, "case") for c in main_cases]
+        hosted = list(dict.fromkeys([*voyage_hosted, *hosted]))
     elif suite_name is not None:
         spec = suites_map.get(suite_name) if isinstance(suites_map.get(suite_name), Mapping) else None
         source_label = f"suite:{suite_name}"
@@ -138,10 +147,13 @@ def format_voyages_list(
             continue
         gates = list(spec.get("gate") or ())
         cases = [c for c in (spec.get("cases") or ()) if c not in gates]
+        hosted = [str(c).strip() for c in (spec.get("hosted") or ()) if str(c).strip()]
         parts: list[str] = []
         if gates:
             parts.append(f"gate: {', '.join(gates)}")
         parts.append(f"cases: {', '.join(cases) if cases else '(none)'}")
+        if hosted:
+            parts.append(f"hosted: {', '.join(hosted)}")
         if spec.get("verify_auto_hub_gate"):
             parts.append("auto-hub-gate")
         default_tag = " [default]" if name == DEFAULT_VOYAGE else ""

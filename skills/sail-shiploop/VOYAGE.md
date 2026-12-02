@@ -31,8 +31,8 @@ python3 -B "$SOURCE/test/shiploop_e2e/sail.py" --list-voyages
 
 | Voyage | Progressive Rungs (serial) | Purpose |
 | --- | --- | --- |
-| `voyage` *(default)* | `hello` *(auto-Hub gate)* -> `csv-report` -> `battleship` -> `checkers` -> `ticket-import` -> `user-listing` -> `user-roles` | Full local complexity escalation: smoke -> CLI/files -> interactive web + mutation + held-out -> brownfield + follow-on chain. |
-| `quick-voyage` | `hello` *(auto-Hub gate)* -> `battleship` -> `checkers` | Fast greenfield shakedown. |
+| `voyage` *(default)* | `hello` *(auto-Hub gate)* -> `battleship` -> `checkers` | Default local sea trial (`simple -> games`): auto-Hub smoke gate -> interactive web games with mutation + held-out acceptance. |
+| `cloudybot-voyage` | `hello` *(auto-Hub gate)* -> `battleship` -> `checkers` -> `cloudybot` *(hosted, org `de`)* | Full progressive sea trial (`simple -> games -> CloudyBot`); runs Salesforce org `de` preflight before Rung 1. |
 | `brownfield-voyage` | `hello` *(auto-Hub gate)* -> `ticket-import` -> `user-listing` -> `user-roles` | Focused brownfield & follow-on continuity shakedown. |
 | `deep-voyage` | `hello` *(auto-Hub gate)* -> `csv-report` -> `seat-reservations` -> `battleship` -> `battleship-scoring` -> `checkers` -> `ticket-import` -> `user-listing` -> `user-roles` -> `roundtable` -> `roundtable-rooms` | Extended multi-chain endurance voyage. |
 
@@ -48,9 +48,10 @@ python3 -B "$SOURCE/test/shiploop_e2e/sail.py" \
 Useful campaign flags:
 - `--suite NAME` or `--cases a,b,c` to run an existing `suites.json` suite or
   explicit local cases through the `sail.py` triage/fix/delivery engine.
-- `--include-hosted cloudybot` to append a hosted-platform sea trial after
-  local rungs (runs `--preflight-only` before Rung 1 so missing platform creds
-  fail immediately).
+- `--voyage cloudybot-voyage` runs `simple -> games -> cloudybot` directly, or pass
+  `--include-hosted cloudybot` to append a hosted-platform sea trial to any
+  other voyage, suite, or `--cases` selection (runs `--preflight-only` before
+  Rung 1 so missing platform creds fail immediately).
 - `--source auto|checkout|marketplace` (`auto` checks checkout vs. installed
   host builds and chooses appropriately).
 - `--open` / `--no-open` and `--keep-viewer` to control browser auto-opening and
