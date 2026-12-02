@@ -1059,6 +1059,8 @@ class Cycle1RegressionTests(unittest.TestCase):
                 self.assertIn("--list", text)
                 self.assertRegex(text.lower(), r"withheld|unlinked")
                 self.assertRegex(text.lower(), r"git ls-files|missing")
+                self.assertRegex(text.lower(), r"sequentially|serially")
+                self.assertRegex(text.lower(), r"1-4|focused")
 
 
 if __name__ == "__main__":

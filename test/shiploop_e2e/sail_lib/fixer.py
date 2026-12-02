@@ -31,11 +31,13 @@ def _withheld_test_instruction(base_sha: str) -> str:
         f"Held-out acceptance files (including cataloged E2E calibration suites) are temporarily unlinked from this "
         f"worktree while you work, so NEVER run `bash test/run-all.sh` without `--list` (its catalog completeness "
         f"check fails on withheld targets) and NEVER pass withheld or missing E2E suite filenames to any tool, "
-        f"`git ls-files`, or search command (doing so halts and rolls back the run). Instead, discover affected "
-        f"suites with `bash test/run-all.sh --group quick --changed-from {base_sha} --list`, run the listed "
-        f"ShipLoop/core suites individually (`python3 -B test/<suite>.test.py` / `node test/skill-frontmatter.test.js`), "
-        f"and fix any failures you caused; `sail.py` runs full `bash test/run-all.sh --group quick --changed-from "
-        f"{base_sha}` plus `stage_suite` verify/render automatically after restoring withheld files."
+        f"`git ls-files`, or search command (doing so halts and rolls back the run). Also DO NOT run all suites from "
+        f"`--list` sequentially (running 30+ suites serially can exhaust your session timeout before committing). "
+        f"Instead, run `ruff check` plus only your 1-4 directly targeted focused `python3 -B test/shiploop-*.test.py` "
+        f"suite(s) for the edited files (optionally use `bash test/run-all.sh --group quick --changed-from {base_sha} "
+        f"--list` to look up a suite name), fix any failures you caused, and commit promptly; `sail.py` runs full "
+        f"parallel `bash test/run-all.sh --group quick --changed-from {base_sha}` plus `stage_suite` verify/render "
+        f"automatically right after restoring withheld files."
     )
 
 

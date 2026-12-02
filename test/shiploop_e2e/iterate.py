@@ -121,10 +121,11 @@ Rules:
 - Held-out acceptance files (including cataloged E2E calibration suites) are temporarily unlinked from this
   worktree while you work, so do not run `bash test/run-all.sh` without `--list` (its catalog check fails
   on withheld targets) and never pass missing/withheld E2E suite filenames to commands or `git ls-files`.
-  Instead, discover affected suites with `bash test/run-all.sh --group quick --changed-from {base} --list`,
-  run those ShipLoop/core suites individually (`python3 -B test/<suite>.test.py`), and fix failures you
-  caused; the harness runs full `bash test/run-all.sh --group quick --changed-from {base}` after restoring
-  withheld files.
+  Also do not run all suites from `--list` sequentially (a 30+ suite serial loop can hit timeout before
+  committing); instead run `ruff check` and your 1-4 directly targeted focused `python3 -B test/shiploop-*.test.py`
+  suite(s) for the edited files (use `bash test/run-all.sh --group quick --changed-from {base} --list` only to
+  look up suite names), fix failures you caused, and commit promptly; the harness runs full parallel
+  `bash test/run-all.sh --group quick --changed-from {base}` after restoring withheld files.
 - Commit with `git -C {worktree} add <explicit paths>` and a message whose final paragraph
   is `Co-Authored-By: ShipLoop E2E improver <shiploop-e2e@example.invalid>`.
 - Do not push, release or touch other branches.
