@@ -119,6 +119,7 @@ def triage_run(
     return {
         "action": action,
         "pass": passed,
+        "assessment_valid": _review_and_judge_valid(review, verdict),
         "non_trivial": non_trivial,
         "trivial": trivial,
         "owner_challenges": list(routes.get("owner_challenges") or []),

@@ -752,6 +752,16 @@ def run_voyage(
                 report.write_voyage_artifacts(campaign, state)
 
                 action = triage_res["action"]
+                if not triage_res.get("assessment_valid", True):
+                    rung["status"] = "HALT_ASSESSMENT_INVALID"
+                    state["status"] = "HALT_ASSESSMENT_INVALID"
+                    state["stop_reason"] = (
+                        f"{case}-c{cycle_num} assessment invalid "
+                        f"(review={(rev.get('validity') or {}).get('status')}, "
+                        f"judge={(verdict.get('validity') or {}).get('status')})"
+                    )
+                    emit("HALT_ASSESSMENT_INVALID", state["stop_reason"])
+                    break
                 if action == triage_mod.PASS_ADVANCE:
                     rung["status"] = "PASS"
                     state["passed_run_dirs"][case] = str(rung_dir)
@@ -963,6 +973,14 @@ def run_voyage(
                 state["status"] = "PASS"
                 emit("PASS", f"all rungs passed (--worktree-only); verified branch {branch} in {worktree}")
 
+    except BaseException as exc:
+        if isinstance(exc, KeyboardInterrupt) or stop_event.is_set():
+            state["status"] = "HALT_INTERRUPTED"
+            state["stop_reason"] = state.get("stop_reason") or "interrupted"
+        else:
+            state["status"] = "HALT_ERROR"
+            state["stop_reason"] = f"unexpected {type(exc).__name__}: {exc}"
+        raise
     finally:
         if threading.current_thread() is threading.main_thread():
             signal.signal(signal.SIGINT, prev_sigint)

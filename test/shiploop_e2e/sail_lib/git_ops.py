@@ -100,6 +100,11 @@ def unique_evidence_path(
     safe_sha = short_sha[:12] or "unknown"
     relative = f"test/shiploop_e2e/evidence/{keys[0]}-c{cycle}-{safe_sha}.json"
     dest = worktree / relative
+    suffix = 2
+    while dest.exists():
+        relative = f"test/shiploop_e2e/evidence/{keys[0]}-c{cycle}-{safe_sha}-{suffix}.json"
+        dest = worktree / relative
+        suffix += 1
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(text, encoding="utf-8")
     return relative
@@ -150,9 +155,7 @@ def pin_rejected_commit(
     if commit_sha:
         git(worktree, "update-ref", ref_name, commit_sha)
         pinned_ref = ref_name
-        diff = git_run(worktree, "diff", f"{base_sha}..{commit_sha}").stdout
-    else:
-        diff = git_run(worktree, "diff", base_sha).stdout
+    diff = git_run(worktree, "diff", base_sha).stdout
     if diff:
         p = stage / "rejected.patch"
         p.write_text(diff, encoding="utf-8")

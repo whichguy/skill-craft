@@ -160,6 +160,28 @@ def render_voyage_html(state: Mapping[str, Any]) -> str:
         f"<div class='meta'>Detail: {html.escape(str(state['stop_reason']))}</div>"
         if state.get("stop_reason") else ""
     )
+    confirmation_html = ""
+    if state.get("confirmation_smoke"):
+        smoke = state["confirmation_smoke"]
+        outcome = "PASS" if smoke.get("pass") else "FAIL"
+        confirmation_html = (
+            "<h2>Final Confirmation Smoke</h2>"
+            f"<div class='meta'>Case <code>{html.escape(str(smoke.get('case', '-')))}</code>: "
+            f"<strong>{outcome}</strong> "
+            f"(dir=<code>{html.escape(str(smoke.get('run_dir', '-')))}</code>, "
+            f"learnings=<code>{html.escape(str(smoke.get('learnings_commit', '-')))}</code>)</div>"
+        )
+    delivery_html = ""
+    if state.get("delivery"):
+        dlv = state["delivery"]
+        parts = [f"<li>Status: <strong>{html.escape(str(dlv.get('status', '-')))}</strong></li>"]
+        if dlv.get("followup_command"):
+            parts.append(
+                f"<li>Follow-up: <code>{html.escape(str(dlv['followup_command']))}</code></li>"
+            )
+        if dlv.get("error"):
+            parts.append(f"<li>Detail: {html.escape(str(dlv['error']))}</li>")
+        delivery_html = f"<h2>Autopilot Delivery</h2><ul>{''.join(parts)}</ul>"
     return (
         "<!DOCTYPE html><html lang='en'><head><meta charset='UTF-8'/>"
         "<title>Sail the ShipLoop — Voyage Summary</title>"
@@ -185,14 +207,30 @@ def render_voyage_html(state: Mapping[str, Any]) -> str:
         f"{stop_html}"
         "<table><thead><tr><th>Rung / Cycle</th><th>Run</th><th>Triage</th><th>Fix</th>"
         "<th>Learnings Commit</th><th>Preserved Notes</th></tr></thead>"
-        f"<tbody>{''.join(rows)}</tbody></table></div></body></html>\n"
+        f"<tbody>{''.join(rows)}</tbody></table>"
+        f"{confirmation_html}{delivery_html}"
+        "</div></body></html>\n"
     )
+
+
+def _scrub_obj(value: Any) -> Any:
+    """Recursively scrub credential-bearing strings without corrupting JSON structure or non-strings."""
+    if isinstance(value, str):
+        return runner.scrub(value)
+    if isinstance(value, list):
+        return [_scrub_obj(item) for item in value]
+    if isinstance(value, dict):
+        return {
+            (runner.scrub(k) if isinstance(k, str) else k): _scrub_obj(v)
+            for k, v in value.items()
+        }
+    return value
 
 
 def write_voyage_artifacts(output_dir: Path, state: Mapping[str, Any]) -> None:
     """Scrub credentials and atomically write voyage-state.json, voyage-log.md, and voyage-summary.html."""
-    state_json = runner.scrub(json.dumps(state, indent=2, ensure_ascii=False) + "\n")
-    scrubbed_state = json.loads(state_json)
+    scrubbed_state = _scrub_obj(state)
+    state_json = json.dumps(scrubbed_state, indent=2, ensure_ascii=False) + "\n"
     log_md = runner.scrub(render_voyage_markdown(scrubbed_state))
     summary_html = runner.scrub(render_voyage_html(scrubbed_state))
     atomic_write(output_dir / "voyage-state.json", state_json)

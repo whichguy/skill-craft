@@ -21,7 +21,7 @@ if str(HARNESS) not in sys.path:
 import judge  # noqa: E402
 import learning_records  # noqa: E402
 import review as review_module  # noqa: E402
-from sail_lib import delivery, fixer, git_ops, hub, triage, voyage, voyages  # noqa: E402
+from sail_lib import delivery, fixer, git_ops, hub, report, triage, voyage, voyages  # noqa: E402
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -853,6 +853,160 @@ class AutopilotDeliveryTests(unittest.TestCase):
             self.assertEqual(res["status"], "blocked")
             self.assertIn("missing change note", res["error"])
             self.assertEqual(_git(repo, "rev-parse", "HEAD"), main_before)
+
+
+class Cycle1RegressionTests(unittest.TestCase):
+    def test_write_voyage_artifacts_scrubs_safely_and_renders_html_sections(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            state = {
+                "campaign_id": "reg-report",
+                "status": "DELIVERED",
+                "worktree": "/tmp/wt",
+                "branch": "sail/reg-report",
+                "base_sha": "abc1234",
+                "hub_url": "http://127.0.0.1:41234",
+                "accessToken": 12345,
+                "nested": [
+                    {
+                        "refreshToken": None,
+                        "ok": True,
+                        "secret": "accessToken=topsecret-abc",
+                    }
+                ],
+                "rungs": [],
+                "confirmation_smoke": {
+                    "case": "hello",
+                    "pass": True,
+                    "run_dir": "/tmp/run/hello-confirm-c1",
+                    "learnings_commit": "deadbeef",
+                },
+                "delivery": {
+                    "status": "PUSHED_REFRESH_DEFERRED",
+                    "followup_command": "python3 scripts/release-refresh.py",
+                    "error": "needs <manual> refresh",
+                },
+            }
+            report.write_voyage_artifacts(out, state)
+            parsed = json.loads((out / "voyage-state.json").read_text(encoding="utf-8"))
+            self.assertEqual(parsed["accessToken"], 12345)
+            self.assertIsNone(parsed["nested"][0]["refreshToken"])
+            self.assertIs(parsed["nested"][0]["ok"], True)
+            self.assertEqual(parsed["nested"][0]["secret"], "accessToken=[redacted]")
+            html_text = (out / "voyage-summary.html").read_text(encoding="utf-8")
+            self.assertIn("Final Confirmation Smoke", html_text)
+            self.assertIn("hello-confirm-c1", html_text)
+            self.assertIn("Autopilot Delivery", html_text)
+            self.assertIn("PUSHED_REFRESH_DEFERRED", html_text)
+            self.assertIn("python3 scripts/release-refresh.py", html_text)
+            self.assertIn("needs &lt;manual&gt; refresh", html_text)
+
+    def test_git_ops_unique_evidence_collision_and_dirty_on_commit_rejected_patch(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            repo, _ = _init_temp_repo(tmp_path)
+            base_sha = _git(repo, "rev-parse", "HEAD")
+
+            run_dir = tmp_path / "run"
+            exp_dir = run_dir / "review-export"
+            exp_dir.mkdir(parents=True)
+            bundle = json.dumps({"docs": {"runs": {"hello-run": {"ok": True}}}})
+            (exp_dir / "review-export.json").write_text(bundle, encoding="utf-8")
+
+            p1 = git_ops.unique_evidence_path(repo, run_dir, cycle=1, short_sha="abcdef123456")
+            p2 = git_ops.unique_evidence_path(repo, run_dir, cycle=1, short_sha="abcdef123456")
+            self.assertEqual(p1, "test/shiploop_e2e/evidence/hello-run-c1-abcdef123456.json")
+            self.assertEqual(p2, "test/shiploop_e2e/evidence/hello-run-c1-abcdef123456-2.json")
+            self.assertTrue((repo / p1).is_file())
+            self.assertTrue((repo / p2).is_file())
+
+            # Pinning a committed fix plus dirty tracked edits preserves both in rejected.patch.
+            wt, _ = git_ops.create_worktree(repo, "reg-pin")
+            (wt / "skills" / "shiploop" / "SKILL.md").write_text("# committed fix\n", encoding="utf-8")
+            _git(wt, "add", "skills/shiploop/SKILL.md")
+            _git(wt, "commit", "-q", "-m", "fix: committed part")
+            commit_sha = _git(wt, "rev-parse", "HEAD")
+            (wt / "skills" / "shiploop" / "SKILL.md").write_text("# dirty on commit\n", encoding="utf-8")
+
+            pinned = git_ops.pin_rejected_commit(
+                wt,
+                campaign_id="reg-pin",
+                case="hello",
+                cycle=1,
+                base_sha=base_sha,
+                commit_sha=commit_sha,
+                stage=tmp_path / "pin-stage",
+            )
+            self.assertEqual(pinned["ref"], "refs/shiploop-sail/reg-pin/hello-c1")
+            patch_text = Path(pinned["patch"]).read_text(encoding="utf-8")
+            self.assertIn("# dirty on commit", patch_text)
+            self.assertEqual(_git(wt, "rev-parse", "HEAD"), base_sha)
+
+    def test_invalid_assessment_halts_instead_of_advancing(self) -> None:
+        helper = MockedVoyageFlowTests()
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            repo, _ = _init_temp_repo(tmp_path)
+            out = tmp_path / "campaign"
+
+            def fake_sub(cmd, *, cwd, env, log_path, quiet, active_holder):
+                case = cmd[cmd.index("--case") + 1]
+                rdir = Path(cmd[cmd.index("--output") + 1])
+                helper._write_fake_run_result(rdir, case, passed=True)
+                return 0
+
+            def bad_review(_run_dir, **_kwargs):
+                return {"status": "invalid", "validity": {"status": "invalid", "reasons": ["bad json"]}}
+
+            def bad_judge(_run_dir, _rev, **_kwargs):
+                return {"status": "invalid", "validity": {"status": "invalid", "reasons": ["missing"]}}
+
+            delivered: list[dict] = []
+            args = _sample_args(cases="hello,csv-report", output=out, autopilot=True)
+            with mock.patch.object(voyage, "_build_worktree_plugin", return_value=repo / "plugins" / "shiploop"):
+                rc = voyage.run_voyage(
+                    args,
+                    repo_root=repo,
+                    run_subprocess_fn=fake_sub,
+                    review_fn=bad_review,
+                    judge_fn=bad_judge,
+                    fix_fn=lambda *_a, **_k: {"status": "applied"},
+                    deliver_fn=lambda **kw: (delivered.append(kw) or {"status": "DELIVERED"}),
+                    hub_start_fn=lambda *a, **k: "http://127.0.0.1:44444",
+                    hub_stop_fn=lambda *a, **k: True,
+                    open_url_fn=lambda *a, **k: (True, ""),
+                )
+            self.assertEqual(rc, 1)
+            self.assertEqual(delivered, [])
+            state = json.loads((out / "voyage-state.json").read_text(encoding="utf-8"))
+            self.assertEqual(state["status"], "HALT_ASSESSMENT_INVALID")
+            self.assertEqual(state["rungs"][0]["status"], "HALT_ASSESSMENT_INVALID")
+            self.assertEqual(state["passed_run_dirs"], {})
+
+    def test_unexpected_exception_persists_halt_error_in_voyage_state(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            repo, _ = _init_temp_repo(tmp_path)
+            out = tmp_path / "campaign"
+
+            def exploding_sub(*_args, **_kwargs):
+                raise RuntimeError("boom accessToken=secret123")
+
+            args = _sample_args(cases="hello", output=out, autopilot=False)
+            with mock.patch.object(voyage, "_build_worktree_plugin", return_value=repo / "plugins" / "shiploop"):
+                with self.assertRaisesRegex(RuntimeError, "boom"):
+                    voyage.run_voyage(
+                        args,
+                        repo_root=repo,
+                        run_subprocess_fn=exploding_sub,
+                        hub_start_fn=lambda *a, **k: "http://127.0.0.1:44444",
+                        hub_stop_fn=lambda *a, **k: True,
+                        open_url_fn=lambda *a, **k: (True, ""),
+                    )
+            state = json.loads((out / "voyage-state.json").read_text(encoding="utf-8"))
+            self.assertEqual(state["status"], "HALT_ERROR")
+            self.assertIn("RuntimeError: boom", state["stop_reason"])
+            self.assertIn("[redacted]", state["stop_reason"])
 
 
 if __name__ == "__main__":
