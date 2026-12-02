@@ -3,12 +3,8 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
-import io
 import json
-import os
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -22,11 +18,10 @@ HARNESS = ROOT / "test" / "shiploop_e2e"
 if str(HARNESS) not in sys.path:
     sys.path.insert(0, str(HARNESS))
 
-import boundary  # noqa: E402
 import judge  # noqa: E402
 import learning_records  # noqa: E402
 import review as review_module  # noqa: E402
-from sail_lib import delivery, fixer, git_ops, hub, report, triage, voyage, voyages  # noqa: E402
+from sail_lib import delivery, fixer, git_ops, hub, triage, voyage, voyages  # noqa: E402
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -633,6 +628,149 @@ class MockedVoyageFlowTests(unittest.TestCase):
                 )
             self.assertIn("missing sf creds", str(cm.exception))
             self.assertEqual(ran_rung1, [])
+            self.assertFalse((repo / ".worktrees" / "sail-camp-hosted").exists())
+
+    def test_resume_after_halt_resets_status_and_completes_remaining_rungs(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            repo, _ = _init_temp_repo(tmp_path)
+            out = tmp_path / "camp halt"
+            out.mkdir(parents=True)
+            (out / "live" / "hello-c1" / "work").mkdir(parents=True)
+            (out / "logs").mkdir()
+            (out / "stages").mkdir()
+            self._write_fake_run_result(out / "live" / "hello-c1", "hello", passed=True)
+            # Dispose work/.git on non-predecessor passed rung to verify resume does not needlessly re-run it
+            (out / "live" / "hello-c1" / "work" / ".git").rmdir()
+            wt, branch = git_ops.create_worktree(repo, "camp-halt")
+
+            (out / "voyage-state.json").write_text(json.dumps({
+                "schema": "sail-shiploop/v1",
+                "campaign_id": "camp-halt",
+                "status": "HALT_INTERRUPTED",
+                "source_label": "cases",
+                "source_mode": "checkout",
+                "worktree": str(wt),
+                "branch": branch,
+                "started_at": "2026-12-01T00:00:00Z",
+                "updated_at": "2026-12-01T00:00:00Z",
+                "hub_url": None,
+                "total_fixes": 0,
+                "dirty_fix_since_last_e2e": False,
+                "stop_reason": "interrupted by signal",
+                "passed_run_dirs": {"hello": str(out / "live" / "hello-c1")},
+                "confirmation_smoke": None,
+                "delivery": None,
+                "rungs": [
+                    {"case": "hello", "role": "gate", "follows": None, "verify_auto_hub": False, "status": "PASS", "attempts": [{"cycle": 1, "pass": True}]},
+                    {"case": "csv-report", "role": "case", "follows": None, "verify_auto_hub": False, "status": "pending", "attempts": []},
+                ],
+            }), encoding="utf-8")
+
+            ran = []
+
+            def fake_sub(cmd, *, cwd, env, log_path, quiet, active_holder):
+                case = cmd[cmd.index("--case") + 1]
+                rdir = Path(cmd[cmd.index("--output") + 1])
+                ran.append(case)
+                self._write_fake_run_result(rdir, case, passed=True)
+                return 0
+
+            args = _sample_args(cases="hello,csv-report", output=out, resume=True)
+            with mock.patch.object(voyage, "_build_worktree_plugin", return_value=repo / "plugins" / "shiploop"):
+                rc = voyage.run_voyage(
+                    args,
+                    repo_root=repo,
+                    run_subprocess_fn=fake_sub,
+                    review_fn=lambda *_a, **_k: _make_v2_review([]),
+                    judge_fn=lambda _d, rev, **_k: _make_verdict(rev, []),
+                    hub_ensure_fn=lambda *a, **k: None,
+                    hub_stop_fn=lambda *a, **k: True,
+                )
+            self.assertEqual(rc, 0)
+            self.assertEqual(ran, ["csv-report"])
+            self.assertEqual(json.loads((out / "voyage-state.json").read_text())["status"], "PASS")
+
+    def test_output_dir_with_spaces_sanitizes_branch_name(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            repo, _ = _init_temp_repo(tmp_path)
+            out = tmp_path / "my campaign dir"
+
+            def fake_sub(cmd, *, cwd, env, log_path, quiet, active_holder):
+                case = cmd[cmd.index("--case") + 1]
+                rdir = Path(cmd[cmd.index("--output") + 1])
+                self._write_fake_run_result(rdir, case, passed=True)
+                return 0
+
+            with mock.patch.object(voyage, "_build_worktree_plugin", return_value=repo / "plugins" / "shiploop"):
+                rc = voyage.run_voyage(
+                    _sample_args(cases="hello", output=out),
+                    repo_root=repo,
+                    run_subprocess_fn=fake_sub,
+                    review_fn=lambda *_a, **_k: _make_v2_review([]),
+                    judge_fn=lambda _d, rev, **_k: _make_verdict(rev, []),
+                    hub_start_fn=lambda *a, **k: None,
+                    hub_stop_fn=lambda *a, **k: True,
+                )
+            self.assertEqual(rc, 0)
+            state = json.loads((out / "voyage-state.json").read_text())
+            self.assertNotIn(" ", state["branch"])
+            self.assertTrue(state["branch"].startswith("sail/my-campaign-dir"))
+
+    def test_strict_nontrivial_fix_passes_parallel_and_rolls_back_on_drop(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            repo, _ = _init_temp_repo(tmp_path)
+            wt, _ = git_ops.create_worktree(repo, "strictdrop")
+            pre_sha = _git(wt, "rev-parse", "HEAD")
+            stage = tmp_path / "stage"
+
+            def fake_improver(worktree, prompt_text, stage_dir, case, profile, **_kw):
+                stage_dir.mkdir(parents=True, exist_ok=True)
+                (stage_dir / "events.jsonl").write_text(json.dumps({"type": "result", "result": "{}"}) + "\n", encoding="utf-8")
+                (stage / "fix-plan.md").write_text("# Plan\nHypothesis\n", encoding="utf-8")
+                (worktree / "skills" / "shiploop" / "SKILL.md").write_text("# strict edit\n", encoding="utf-8")
+                (worktree / "changes" / "shiploop").mkdir(parents=True, exist_ok=True)
+                (worktree / "changes" / "shiploop" / "strict.md").write_text("---\nbump: patch\n---\nStrict.\n", encoding="utf-8")
+                _git(worktree, "add", "skills/shiploop/SKILL.md", "changes/shiploop/strict.md")
+                _git(worktree, "commit", "-q", "-m", "strict candidate")
+                return {
+                    "process": {"status": "exited", "returncode": 0},
+                    "report": {},
+                    "base": pre_sha,
+                    "commits": [_git(worktree, "rev-parse", "HEAD")],
+                    "changed": ["skills/shiploop/SKILL.md", "changes/shiploop/strict.md"],
+                    "out_of_scope": [],
+                    "uncommitted": [],
+                    "withheld": [],
+                    "held_out_named": 0,
+                    "grading": {"changed": []},
+                }
+
+            seen_parallel = []
+
+            def fake_strict(_epoch, _rec, _pred, _ctrl, _cand, _cases, _drv, _cal, s_args, _ledger, **_kw):
+                seen_parallel.append((s_args.parallel, s_args.skip_reviews, s_args.budget))
+                return {"decision": "DROP", "reasons": ["no gain"]}
+
+            with mock.patch.object(fixer, "_build_plugin", return_value=wt / "skills" / "shiploop"):
+                res = fixer.apply_fix_cycle(
+                    wt,
+                    campaign_id="strictdrop",
+                    case="hello",
+                    cycle_num=1,
+                    mode="nontrivial",
+                    findings=[{"id": "D1", "title": "Fix"}],
+                    stage=stage,
+                    args=_sample_args(strict=True, attempts=2, tolerance=0.25),
+                    verify_fn=lambda *_a, **_k: {"pass": True, "failed_step": None, "tail": ""},
+                    improver_fn=fake_improver,
+                    strict_qualify_fn=fake_strict,
+                )
+            self.assertEqual(seen_parallel, [(1, False, None)])
+            self.assertEqual(res["status"], "rejected")
+            self.assertEqual(_git(wt, "rev-parse", "HEAD"), pre_sha)
 
 
 class AutopilotDeliveryTests(unittest.TestCase):
@@ -694,6 +832,27 @@ class AutopilotDeliveryTests(unittest.TestCase):
             res_foreign = delivery.deliver_voyage(repo_root=repo, worktree=wt2, branch=branch2)
             self.assertEqual(res_foreign["status"], "blocked")
             self.assertIn("skills/shiploop/", res_foreign["error"])
+
+    def test_delivery_boundary_failure_leaves_root_main_unchanged(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            repo, _ = _init_temp_repo(tmp_path, with_remote=True)
+            main_before = _git(repo, "rev-parse", "HEAD")
+            wt, branch = git_ops.create_worktree(repo, "dlvfail")
+            (wt / "skills" / "shiploop" / "SKILL.md").write_text("# unmerged\n", encoding="utf-8")
+            _git(wt, "add", "skills/shiploop/SKILL.md")
+            _git(wt, "commit", "-q", "-m", "fix(shiploop): unnoted")
+
+            def fake_run_cmd(argv, *, cwd, timeout=1800):
+                if "check-release-boundary.py" in " ".join(argv):
+                    return subprocess.CompletedProcess(argv, 1, stdout="", stderr="missing change note")
+                return subprocess.run(argv, cwd=str(cwd), capture_output=True, text=True, check=False)
+
+            with mock.patch.object(delivery, "_run_cmd", side_effect=fake_run_cmd):
+                res = delivery.deliver_voyage(repo_root=repo, worktree=wt, branch=branch)
+            self.assertEqual(res["status"], "blocked")
+            self.assertIn("missing change note", res["error"])
+            self.assertEqual(_git(repo, "rev-parse", "HEAD"), main_before)
 
 
 if __name__ == "__main__":

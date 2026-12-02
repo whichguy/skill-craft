@@ -4,8 +4,8 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 import json
-import os
 from pathlib import Path
+import re
 import secrets
 import shutil
 import signal
@@ -41,6 +41,18 @@ MAX_ASSESSMENT_RETRIES = 3
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def _sanitize_campaign_id(repo_root: Path, raw_name: str) -> str:
+    """Return a Git-branch-safe, collision-free campaign slug for sail/<id>."""
+    base = re.sub(r"[^A-Za-z0-9._-]+", "-", raw_name).strip("-.") or f"sail-{secrets.token_hex(3)}"
+    candidate = base
+    while (
+        (repo_root / ".worktrees" / f"sail-{candidate}").exists()
+        or git_ops.git_run(repo_root, "show-ref", "--verify", "--quiet", f"refs/heads/sail/{candidate}").returncode == 0
+    ):
+        candidate = f"{base}-{secrets.token_hex(2)}"
+    return candidate
 
 
 def _archive_incomplete_dir(live_root: Path, rung_dir: Path, label: str) -> Path:
@@ -372,6 +384,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     p.add_argument("--attempts", type=int, default=None)
     p.add_argument("--tolerance", type=float, default=None)
     p.add_argument("--generality-case", default=None)
+    p.add_argument("--parallel", type=int, default=1, help="with --strict: concurrent promotion/5 attempts")
+    p.add_argument("--skip-reviews", action="store_true", help="with --strict: skip per-attempt promotion reviews")
 
     deliv_grp = p.add_mutually_exclusive_group()
     deliv_grp.add_argument("--autopilot", dest="autopilot", action="store_true", default=True)
@@ -466,6 +480,8 @@ def run_voyage(
         if not state_file.is_file():
             raise SystemExit(f"cannot --resume without existing state file: {state_file}")
         state = json.loads(state_file.read_text(encoding="utf-8"))
+        state["status"] = "RUNNING"
+        state["stop_reason"] = None
         worktree = Path(state["worktree"])
         branch = state["branch"]
         campaign_id = state["campaign_id"]
@@ -484,19 +500,19 @@ def run_voyage(
         if args.source == "marketplace":
             ladder.check_marketplace_freshness(repo_root)
 
-        campaign_id = campaign.name
+        campaign_id = _sanitize_campaign_id(repo_root, campaign.name)
         campaign.mkdir(parents=True, exist_ok=True)
         live_root.mkdir(parents=True, exist_ok=True)
         logs_root.mkdir(parents=True, exist_ok=True)
         stages_root.mkdir(parents=True, exist_ok=True)
 
-        base_sha = git_ops.git(repo_root, "rev-parse", "HEAD")
-        worktree, branch = git_ops.create_worktree(repo_root, campaign_id, base_ref=base_sha)
-
         hosted_cases = [r["case"] for r in plan["rungs"] if r["role"] == "hosted"]
         if hosted_cases:
             emit("PREFLIGHT", f"hosted cases before Rung 1: {', '.join(hosted_cases)}")
-            hosted_preflight_fn(worktree, hosted_cases, campaign, args)
+            hosted_preflight_fn(repo_root, hosted_cases, campaign, args)
+
+        base_sha = git_ops.git(repo_root, "rev-parse", "HEAD")
+        worktree, branch = git_ops.create_worktree(repo_root, campaign_id, base_ref=base_sha)
 
         source_mode = _resolve_initial_source_mode(worktree, args.source)
         state = {
@@ -568,6 +584,9 @@ def run_voyage(
         signal.signal(signal.SIGTERM, _on_signal)
 
     ledger = worktree / "test" / "shiploop_e2e" / learning_records.LEDGER.name
+    needed_predecessors = {
+        r["follows"] for r in state["rungs"] if r.get("follows") and r.get("status") != "PASS"
+    }
     try:
         for rung in state["rungs"]:
             case = rung["case"]
@@ -578,7 +597,8 @@ def run_voyage(
 
             if rung.get("status") == "PASS" and case in state["passed_run_dirs"]:
                 pred_dir = Path(state["passed_run_dirs"][case])
-                if (pred_dir / "result.json").is_file() and (pred_dir / "work" / ".git").exists():
+                needs_work = case in needed_predecessors
+                if (pred_dir / "result.json").is_file() and (not needs_work or (pred_dir / "work" / ".git").exists()):
                     emit("RESUMED_PASS", f"{case} (reusing {pred_dir})")
                     continue
                 emit("RESUME_RERUN", f"{case} passed directory incomplete ({pred_dir}); re-running")
@@ -595,11 +615,13 @@ def run_voyage(
                     break
                 continue_from = Path(pred_str)
 
-            cycle_num = max(1, len(rung.get("attempts") or []))
-            if rung.get("attempts"):
-                last_att = rung["attempts"][-1]
-                if last_att.get("fix") and last_att["fix"].get("status") == "applied":
-                    cycle_num = int(last_att["cycle"]) + 1
+            attempts = rung.get("attempts") or []
+            if attempts:
+                last_att = attempts[-1]
+                last_cycle = int(last_att.get("cycle") or 1)
+                cycle_num = last_cycle + 1 if (last_att.get("fix") or {}).get("status") == "applied" else last_cycle
+            else:
+                cycle_num = 1
 
             while True:
                 if stop_event.is_set():
@@ -632,11 +654,10 @@ def run_voyage(
                     run_subprocess_fn=run_subprocess_fn,
                 )
                 result = run_out["result"]
-                auto_hub_ok = True
+                auto_hub_info: dict[str, Any] | None = None
                 if rung.get("verify_auto_hub"):
-                    ah = ladder.verify_rung_auto_hub(rung_dir, result or None)
-                    auto_hub_ok = bool(ah.get("pass"))
-                    if not auto_hub_ok and result.get("pass"):
+                    auto_hub_info = ladder.verify_rung_auto_hub(rung_dir, result or None)
+                    if not auto_hub_info.get("pass") and result.get("pass"):
                         result["pass"] = False
 
                 emit("GRADED", f"{case}-c{cycle_num}: pass={bool(result.get('pass'))}, rc={run_out['returncode']}")
@@ -654,6 +675,7 @@ def run_voyage(
                         "cycle": cycle_num,
                         "pass": False,
                         "run_dir": str(rung_dir),
+                        **({"auto_hub": auto_hub_info} if auto_hub_info is not None else {}),
                         "triage": {"action": "HALT_ENV_WIRING"},
                     })
                     emit("HALT_ENV_WIRING", state["stop_reason"])
@@ -720,6 +742,7 @@ def run_voyage(
                     "cycle": cycle_num,
                     "pass": bool(result.get("pass")),
                     "run_dir": str(rung_dir),
+                    **({"auto_hub": auto_hub_info} if auto_hub_info is not None else {}),
                     "learnings_commit": l_commit,
                     "triage": triage_res,
                     "fix": None,

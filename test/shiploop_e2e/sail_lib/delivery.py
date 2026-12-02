@@ -129,18 +129,9 @@ def deliver_voyage(
             ),
         }
 
-    # 3. Fast-forward main to sail/<id> (never squash).
-    ff_done = _run_cmd(["git", "-C", str(repo_root), "merge", "--ff-only", wt_head], cwd=repo_root, timeout=120)
-    if ff_done.returncode != 0:
-        return {
-            "status": "blocked",
-            "push_succeeded": False,
-            "refresh_succeeded": False,
-            "error": f"fast-forward merge of {branch} into {target_branch} failed: {(ff_done.stderr or ff_done.stdout).strip()}",
-        }
-
+    # 3. Verify release boundary & quick tier inside worktree BEFORE mutating main.
     boundary_cmd = [sys.executable, "-B", "scripts/check-release-boundary.py", "--base", remote_sha]
-    b_check = _run_cmd(boundary_cmd, cwd=repo_root, timeout=300)
+    b_check = _run_cmd(boundary_cmd, cwd=worktree, timeout=300)
     if b_check.returncode != 0:
         return {
             "status": "blocked",
@@ -150,13 +141,32 @@ def deliver_voyage(
         }
 
     quick_cmd = ["bash", "test/run-all.sh", "--group", "quick", "--changed-from", remote_sha]
-    q_check = _run_cmd(quick_cmd, cwd=repo_root, timeout=1800)
+    q_check = _run_cmd(quick_cmd, cwd=worktree, timeout=1800)
     if q_check.returncode != 0:
         return {
             "status": "blocked",
             "push_succeeded": False,
             "refresh_succeeded": False,
-            "error": f"quick tier failed on {target_branch}: {(q_check.stderr or q_check.stdout).strip()[-1000:]}",
+            "error": f"quick tier failed on {branch}: {(q_check.stderr or q_check.stdout).strip()[-1000:]}",
+        }
+
+    # Fast-forward main to sail/<id> (never squash).
+    ff_done = _run_cmd(["git", "-C", str(repo_root), "merge", "--ff-only", wt_head], cwd=repo_root, timeout=120)
+    if ff_done.returncode != 0:
+        return {
+            "status": "blocked",
+            "push_succeeded": False,
+            "refresh_succeeded": False,
+            "error": f"fast-forward merge of {branch} into {target_branch} failed: {(ff_done.stderr or ff_done.stdout).strip()}",
+        }
+
+    def _restore_main(err_msg: str) -> dict[str, Any]:
+        _run_cmd(["git", "-C", str(repo_root), "reset", "--hard", "-q", main_head], cwd=repo_root, timeout=60)
+        return {
+            "status": "blocked",
+            "push_succeeded": False,
+            "refresh_succeeded": False,
+            "error": err_msg,
         }
 
     # 4. Run release.py when pending change notes exist.
@@ -165,21 +175,11 @@ def deliver_voyage(
         log("pending change notes found; running scripts/release.py --dry-run")
         dry = _run_cmd([sys.executable, "-B", "scripts/release.py", "--dry-run"], cwd=repo_root, timeout=300)
         if dry.returncode != 0:
-            return {
-                "status": "blocked",
-                "push_succeeded": False,
-                "refresh_succeeded": False,
-                "error": f"release.py --dry-run failed: {(dry.stderr or dry.stdout).strip()}",
-            }
+            return _restore_main(f"release.py --dry-run failed: {(dry.stderr or dry.stdout).strip()}")
         log("cutting release via scripts/release.py")
         rel = _run_cmd([sys.executable, "-B", "scripts/release.py"], cwd=repo_root, timeout=600)
         if rel.returncode != 0:
-            return {
-                "status": "blocked",
-                "push_succeeded": False,
-                "refresh_succeeded": False,
-                "error": f"release.py failed: {(rel.stderr or rel.stdout).strip()}",
-            }
+            return _restore_main(f"release.py failed: {(rel.stderr or rel.stdout).strip()}")
         released_commit = git_ops.git(repo_root, "rev-parse", "HEAD")
 
     # 5. Push + GitHub Release + Host Refresh via scripts/release-push.py.
@@ -187,8 +187,9 @@ def deliver_voyage(
     expected_tree = git_ops.git(repo_root, "rev-parse", "HEAD^{tree}")
     checks: list[list[str]] = [
         [sys.executable, "-B", "scripts/check-release-boundary.py", "--base", remote_sha],
-        ["bash", "scripts/sync-plugin-views.sh", "--check"],
     ]
+    if released_commit is not None:
+        checks.append(["bash", "scripts/sync-plugin-views.sh", "--check"])
     push_cmd = [
         sys.executable, "-B", "scripts/release-push.py",
         "--repo", str(repo_root),

@@ -1,6 +1,7 @@
 """Bounded trivial and non-trivial fix application, worktree verification, strict qualification, and rollback."""
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 import re
@@ -19,7 +20,6 @@ import iterate  # noqa: E402
 import learning_records  # noqa: E402
 import prediction as prediction_mod  # noqa: E402
 import review as reviewer  # noqa: E402
-import run as runner  # noqa: E402
 
 from . import git_ops  # noqa: E402
 
@@ -421,6 +421,21 @@ def apply_fix_cycle(
             )
             return {**rb, "mode": mode, "verification": verification}
         all_commits.extend(rep.get("commits") or [])
+        repaired_changed = git_ops.git(worktree, "diff", "--name-only", pre_fix_sha, "HEAD").split()
+        repaired_oos = [p for p in repaired_changed if not boundary.candidate_path(p)]
+        if repaired_oos or (
+            any(p.startswith("skills/shiploop/") for p in repaired_changed) and not _has_change_note(repaired_changed)
+        ):
+            reason = (
+                f"repair left out-of-scope paths {repaired_oos}"
+                if repaired_oos
+                else "repair changed ShipLoop source without preserving a changes/shiploop/<slug>.md note"
+            )
+            rb = _reject_and_rollback(
+                worktree, campaign_id=campaign_id, case=case, cycle_num=cycle_num,
+                pre_fix_sha=pre_fix_sha, stage=stage, reason=reason, record_ids=record_ids,
+            )
+            return {**rb, "mode": mode, "verification": verification}
         verification = verify_fn(worktree, pre_fix_sha, stage / "verify-2")
 
     if not verification["pass"]:
@@ -480,6 +495,13 @@ def apply_fix_cycle(
         pred_file.write_text(json.dumps(pred, indent=2) + "\n", encoding="utf-8")
         driver = cycle_mod._expected_driver(args)
         ledger = worktree / "test" / "shiploop_e2e" / learning_records.LEDGER.name
+        strict_args = argparse.Namespace(**vars(args))
+        if not hasattr(strict_args, "parallel") or strict_args.parallel is None:
+            strict_args.parallel = 1
+        if not hasattr(strict_args, "skip_reviews") or strict_args.skip_reviews is None:
+            strict_args.skip_reviews = False
+        if not hasattr(strict_args, "budget"):
+            strict_args.budget = None
         strict_result = strict_qualify_fn(
             stage / "epoch",
             rec_id,
@@ -489,7 +511,7 @@ def apply_fix_cycle(
             strict_cases_map,
             driver,
             cal,
-            args,
+            strict_args,
             ledger,
             candidate_ref=git_ops.git(worktree, "rev-parse", "HEAD"),
         )
