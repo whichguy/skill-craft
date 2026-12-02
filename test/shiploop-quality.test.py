@@ -183,17 +183,25 @@ class PromptTests(unittest.TestCase):
         self.assertIn("data-in/events-out", cc_norm)
         self.assertIn("Destination-native stores when equivalent (no second store/broker)", cc_norm)
         self.assertIn("Consolidate thin internal wrappers and API/UI duplicates", cc_norm)
+        self.assertIn("leave small cohesive files in place", cc_norm)
 
         # Storage ladder + native leverage + safeguard floor in INTERACTION_DESIGN and plan duty.
         for block in (id_norm, plan_norm):
             self.assertIn("single-writer lock", block)
+            self.assertIn("atomic conditional CAS", block)
             self.assertIn("expand -> backfill -> contract", block)
+            self.assertIn("replay-safe idempotency", block)
+            self.assertIn("outbound webhook URL/SSRF guards", block)
             self.assertIn("server-side rate", block)
+            self.assertIn("never synchronous primary-DB writes per GET", block)
         self.assertIn("Decouple API/domain contracts from UI views", id_norm)
+        self.assertIn("leaving small cohesive files in place", plan_norm)
 
         # Two-way cohesion, security reassessment + native limiters, and UI non-leakage in step-plan.
         self.assertIn("consolidate scattered near-duplicates", sp_norm)
         self.assertIn("modularize/split an overgrown", sp_norm)
+        self.assertIn("replay-safe idempotent writes", sp_norm)
+        self.assertIn("outbound webhook URL/SSRF guards", sp_norm)
         self.assertIn("using existing or native limiters with no unrequested second store/broker", sp_norm)
         self.assertIn("never adding UI scope to backend/CLI-only items", sp_norm)
 
@@ -201,15 +209,19 @@ class PromptTests(unittest.TestCase):
         self.assertIn("immutable baseline fixture", ts_norm)
         self.assertIn("limit - 1", ts_norm)
         self.assertIn("immutable read-only baseline seed fixture", t_norm)
+        self.assertIn("keeping trivial stateless bugfix tests direct and inline", t_norm)
         self.assertIn("limit +- 1", t_norm)
         self.assertIn("extrinsic", practices)
         self.assertIn("field-visibility masks", practices)
+        self.assertIn("replay-safe idempotent retries", practices)
         self.assertIn("Calibrate experience intensity to target scale and remote host quotas", ui_card)
         self.assertIn("--test-timeout=30000", ui_card)
         self.assertIn("never synchronous primary-DB writes per GET", sp_norm)
         self.assertIn("caller-observable behavior", sp_norm)
         self.assertIn("Measure the repeated cost and expected workload before sharing anything.", practices)
         self.assertIn("focus restoration", ui_card)
+        self.assertIn("screen-reader row/count semantics", ui_card)
+        self.assertIn("rollback or conflict-merge UX on `409` or network failure", ui_card)
 
 
 if __name__ == "__main__":
