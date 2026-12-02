@@ -418,12 +418,10 @@ outside your repo. The script detects this before creating anything and exits 3 
 ### 12. Delegate steps to fresh workers
 
 ```text
-/shiploop:shiploop <request>. Use ask-agent delegation.
+/shiploop:shiploop <request>. Use agents delegation.
 ```
 
-Name the option in your request and the skill passes `--delegation ask-agent` to `workspace start`. The default `inline` route runs every step in the conversation you started. `ask-agent` runs each implementation step and each
-Improve review in a fresh native worker. Switch an existing run from its next action with
-`shiploop delegation --run-dir "$RUN" --set ask-agent`. See [run options](references/run-options.md#execution-delegation).
+Name the option in your request and the skill passes `--delegation agents` (or `--delegation ask-agent` for the legacy Ask Agent route) to `workspace start`. The default `inline` route runs every step in the conversation you started. `agents` keeps every producer stage inline while running Improve checkpoints in a direct coding-capable native worker; `ask-agent` runs each implementation step and each Improve review in a fresh native worker via `improve-agent`. Switch an existing run from its next action with `shiploop delegation --run-dir "$RUN" --set agents` (or `inline`, `ask-agent`). See [run options](references/run-options.md#execution-delegation).
 
 ## A real run, stage by stage
 

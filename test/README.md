@@ -136,7 +136,7 @@ checked-in `suite_durations.json` costs and their receipt provenance. Every
 ShipLoop suite needs an explicit cost; the deterministic fallback remains for
 other scheduling inputs. These are scheduling slices of the same full inventory.
 
-The original `python3 test/shiploop-e2e.test.py` command still runs all 521 harness
+The original `python3 test/shiploop-e2e.test.py` command still runs all 598 harness
 tests. The catalog schedules its `analysis`, `hosts`, and `resources` components
 once each, so they can run concurrently. Shared fixtures live in
 `shiploop-e2e-support.py`; the aggregate preserves imports used by other suites.
@@ -174,7 +174,7 @@ The `e2e-apparatus` family covers the source planning-boundary and
 planning-comparison suites (`test/shiploop-e2e-planning-boundary.test.py` and
 `test/shiploop-e2e-planning-comparison.test.py`) using synthetic fixtures, with
 no model calls. The bundled Grok/GAS audit harness and its `check_suite.py`
-runner were retired when `shiploop-e2e-audit` unified around `test/shiploop_e2e/`.
+runner were retired when `shiploop-e2e-audit` (now `sail-shiploop`) unified around `test/shiploop_e2e/`.
 
 `shiploop-package-integrity` statically checks the ShipLoop package: every
 relative Markdown link resolves, every reference is reachable by name from the
@@ -480,7 +480,7 @@ guide: known ordinary PR/main ranges run `quick`; release-containing pushes,
 unknown ranges, exact CI infrastructure changes and weekly schedules run full. It ignores tag and feature-branch pushes. A manual dispatch accepts
 `tier=quick` (the default, promoted to full for unknown ranges or CI infrastructure edits) or `tier=full`. Full runs
 `core`, the three deterministic ShipLoop shards and `e2e-apparatus`: five jobs
-covering all 195 unique suites once, plus the four parallel browser fixtures.
+covering all 196 unique suites once, plus the four parallel browser fixtures.
 The 76-suite local `python-floor` component selector is not a repeated CI group.
 Select qualification by changed behavior and dependencies:
 runtime, state, graph, callback and recovery changes need their affected suites.

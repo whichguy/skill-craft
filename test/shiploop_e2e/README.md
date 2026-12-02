@@ -72,8 +72,8 @@ choice. Missing or busy workspace locks, pending transactions, unreadable launch
 ambiguous runs and invalid bindings remain unresolved. Returning after removal of
 the execution worktree is unsupported. Inspection does not recover transactions.
 
-Use the returned source with the case's existing checks. The full Grok quality
-adapter supports [request preparation and scoped reassessment](GROK_CHAT_FULL.md#nonblocking-recovery-operations).
+Use the returned source with the case's existing checks; operator-driven recovery
+uses those checks with the retained recovery context.
 An operator still conducts independent review, executes missing tests and live
 observations, submits their actual proof, then reassesses the failed obligations.
 Retain separate evidence for every required command and covered cleanup; a quality
@@ -127,8 +127,8 @@ it does not establish a measured improvement.
 Each host is one class in `hosts.py` (`HOSTS`); nothing else branches on the
 host name. A host builds its argv, its isolated profile (Grok and Codex get a
 throwaway HOME whose profile links only the user's `auth.json`), its plugin
-install, how a prompt invokes the skill (`/skill-craft:shiploop` or Codex's
-`$skill-craft:shiploop`), and a translator. Codex's `codex exec --json` stream is
+install, how a prompt invokes the skill (Claude `/shiploop:shiploop`, Codex
+`$shiploop:shiploop`, or Grok and Antigravity `/shiploop`), and a translator. Codex's `codex exec --json` stream is
 translated into Grok's event shape as it is captured, so metrics, the transcript
 and the reviewer read one format. Codex reports no dollar cost, so its cost is
 unknown, and it has no turn cap. Adding a host means adding one class.
@@ -221,10 +221,10 @@ and starts one host process in `work/`, printing each message and tool call as i
 happens. It refuses to launch if `work/` is not empty; nothing, not even `.git`, is
 pre-created. It grades five verdicts into `result.json`:
 
-- **invoked**: the host registered the ShipLoop command it was given (Grok
-  `/shiploop`, since Grok does not namespace plugin skills; Claude
-  `/skill-craft:shiploop`, since a bare `/shiploop` is not registered there);
-- **plugin**: exactly one skill-craft plugin loaded, and it is the build under test (a
+- **invoked**: the host registered the ShipLoop command it was given (Grok and
+  Antigravity `/shiploop`, since they do not namespace plugin skills; Claude
+  `/shiploop:shiploop` and Codex `$shiploop:shiploop`, since a bare `/shiploop` is not registered there);
+- **plugin**: exactly one `shiploop` plugin loaded, and it is the build under test (a
   resumed or regraded Grok or Codex run keeps the verdict made when it was launched,
   which `invocation.json` records and a regrade restates from the run's own
   `result.json`, because those streams cannot show what loaded; Claude's init event
@@ -784,10 +784,10 @@ OUT=/Users/dadleet/e2e-runs/$(date +%Y%m%d)/s6-after-spec        # the prompt na
 python3 test/shiploop_e2e/run.py --source checkout --output "$OUT" --timeout 3000 --check "python3 -m unittest -q" \
   --check "test \"\$(python3 hello.py)\" = 'Hello, world!'" --prompt "Create hello.py that prints exactly \"Hello, world!\" \
 when run, plus a unittest test in test_hello.py that verifies that output. Start ShipLoop with the run option \
---planning-review none and --improve-skill $OUT/build/plugins/skill-craft/skills/improve/SKILL.md." &
+--planning-review none and --improve-skill $OUT/build/plugins/shiploop/skills/improve/SKILL.md." &
 python3 stop-watcher.py "$OUT" after spec          # the watcher below; "inside spec" for the inside of a stage
 wait                                               # run.py prints STOPPED and exits non-zero: the stop is the plan
-python3 test/shiploop_e2e/run.py --resume-run "$OUT" --plugin-dir "$OUT/build/plugins/skill-craft" --timeout 3000
+python3 test/shiploop_e2e/run.py --resume-run "$OUT" --plugin-dir "$OUT/build/plugins/shiploop" --timeout 3000
 ```
 
 ```python
@@ -809,7 +809,7 @@ while True:
 ```
 
 The example builds this checkout (`--source checkout`), which is why the Improve card's path is known before the run starts; with
-`--source marketplace` it is `$OUT/marketplace/plugins/skill-craft/skills/improve/SKILL.md` for Claude and carries a hash or
+`--source marketplace` it is `$OUT/marketplace/plugins/shiploop/skills/improve/SKILL.md` for Claude and carries a hash or
 version under `$OUT/home` for Grok and Codex, so a Grok probe uses a checkout build (the r3 run did). Pass the first launch's
 `--host`, `--model` and `--effort` to both commands. The watcher polls every 0.5 s and the harness checks the stop file
 every 2 s (`run.POLL_SECONDS`), so the host runs up to about 2.5 s past the boundary, and a `complete` already started in a
@@ -1562,8 +1562,8 @@ scenarios, including the observations that need an authorized subscriber org.
 
 By default (`--source marketplace`) a run tests exactly what the `whichguy`
 marketplace publishes now. Grok runs add `whichguy/skill-craft` and install
-`skill-craft` inside the isolated profile, the way a user does; Claude runs use
-an exact export of `origin/main`'s `plugins/skill-craft`, the payload the
+`shiploop` inside the isolated profile, the way a user does; Claude runs use
+an exact export of `origin/main`'s `plugins/shiploop`, the payload the
 marketplace serves. Before launching, the harness fetches `origin` and refuses
 to run unless this checkout's `HEAD` is `origin/main`, the installed plugin
 version equals the catalog's, and the installed ShipLoop version equals the
