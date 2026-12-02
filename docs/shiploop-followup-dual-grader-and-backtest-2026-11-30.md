@@ -34,5 +34,5 @@ All three execution-level live ShipLoop runs completed with `outcome_class: "PAS
 Targeted surgical refinements addressing all three load-bearing tensions (restoring *"Measure the repeated cost..."*, keeping trivial single-file fixes and inline tests exempt from ceremony, preserving caller-observable semantics, separating edge/LB or bounded in-memory GET hot-path limiters from low-QPS store limiters, and adding atomic CAS / replay-safe idempotency / SSRF / `409`-UI rollback / virtualization accessibility phrases) were extracted cleanly (`cand_v6`) and re-evaluated against `base` on `D0a`, `D4`, `D6`:
 
 - **Opus 5.5 Medium:** `10W / 2L / 0T` vs. `v120`'s `9W / 2L / 1T` (`D0a` improved `1/2/1 -> 2/2/0` at `91.66`; `D4 4/0/0` at `95.31`; `D6 4/0/0` at `97.50`; `0` `f5_bloat`).
-- **Carbon Medium:** `9W / 3L / 0T` vs. `v120`'s `8W / 4/0` (`D6` improved `3/1/0 -> 4/0/0` sweep at `97.50`; `D4 4/0/0` at `93.75`; Carbon **`f5_bloat` dropped `4 -> 1`**).
+- **Carbon Medium:** `9W / 3L / 0T` vs. `v120`'s `8W / 4L / 0T` (`D6` improved `3/1/0 -> 4/0/0` sweep at `97.50`; `D4 4/0/0` at `93.75`; Carbon **`f5_bloat` dropped `4 -> 1`**).
 - Both synchronous per-GET primary-DB rate-limit write warnings (`D4`) and `MemoryStore` contradiction warnings (`D6`) dropped to `0` across both graders.

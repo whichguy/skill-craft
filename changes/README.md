@@ -79,7 +79,7 @@ move an older branch onto the new workflow:
    `docs/skill-release-checklist.md`, `test/shiploop-full-runtime.test.py`.
 2. `git reset --soft origin/main` to collapse the branch into one staged change.
 3. Restore release output from `origin/main`:
-   `git restore --source=origin/main --staged --worktree -- plugins .claude-plugin .agents/plugins .grok-plugin .cursor-plugin`.
+   `git restore --source=origin/main --staged --worktree -- plugins .antigravity-plugin .claude-plugin .agents/plugins .grok-plugin .cursor-plugin gemini-extension.json catalog/plugins.json CHANGELOG.md`.
 4. By hand, put each `version:` line in `skills/*/SKILL.md` and the README
    inventory block back to their `origin/main` values.
 5. Add a `changes/<leaf>/<slug>.md` note for every skill the branch changed.

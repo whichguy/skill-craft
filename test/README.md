@@ -480,7 +480,7 @@ guide: known ordinary PR/main ranges run `quick`; release-containing pushes,
 unknown ranges, exact CI infrastructure changes and weekly schedules run full. It ignores tag and feature-branch pushes. A manual dispatch accepts
 `tier=quick` (the default, promoted to full for unknown ranges or CI infrastructure edits) or `tier=full`. Full runs
 `core`, the three deterministic ShipLoop shards and `e2e-apparatus`: five jobs
-covering all 207 unique suites once, plus the four parallel browser fixtures.
+covering all 195 unique suites once, plus the four parallel browser fixtures.
 The 76-suite local `python-floor` component selector is not a repeated CI group.
 Select qualification by changed behavior and dependencies:
 runtime, state, graph, callback and recovery changes need their affected suites.
@@ -548,14 +548,6 @@ macOS sandbox/CLI preflight is an explicit experiment check; a hermetic pass doe
 not establish that host-specific boundary. See the
 [capability apparatus](experiments/shiploop_capabilities/README.md).
 
-Review Coverage now distinguishes residual-review convergence from final
-delivery verification. Its [Finalization contract](../skills/review-coverage/SKILL.md#finalization-after-completedlanded-review)
-requires current evidence after cleanup, with a concrete manual result when
-automated tests are explicitly N/A. `test/review-coverage.test.sh` checks that
-contract across source instructions and emitted goal/run packets; it does not
-prove that every host or model executes the instructions correctly. This guide
-does not claim that all documentation or quality debt is closed.
-
 ## Marketplace package and consumer gates
 
 The core group runs `marketplace-package`, `installed-skill-invocation` and
@@ -564,18 +556,18 @@ bundled helpers from copied read-only package trees (including paths with spaces
 and check prompt dependency/capability contracts. They do not run model benchmarks.
 
 `installed-skill-invocation` also runs Plan Dispatcher
-(`plugins/skill-craft/skills/plan-dispatcher`) from a read-only copy. The
+(`plugins/shiploop/skills/plan-dispatcher`) from a read-only copy. The
 core `plan-dispatcher-state`, `-cli`, `-progress`, `-planning-context` and
 `-compound` suites exercise `skills/plan-dispatcher` directly or from a cold
 copy, with a deterministic fake host (`test/fixtures/plan-dispatcher/`); they
 launch no native agent or model. The current-Dispatcher qualification below is
 unchanged: it still takes an explicit external checkout.
 
-`bash test/run-integration.sh marketplace-claude|marketplace-grok|marketplace-codex`
+`bash test/run-integration.sh marketplace-claude|marketplace-codex`
 means choose **one** named target. Each requires that real CLI and uses a temporary
 local catalog and disposable profile with an allowlisted environment. The test
-installs the Skill Interop helper, exercises it after installation, then installs,
-runs and removes Review Coverage. No ambient provider credentials are inherited,
+installs `skill-craft` and `shiploop`, exercises `skill-interop` and `rubric-eval`
+from an unrelated project, and removes the target. No ambient provider credentials are inherited,
 no model call is made, and no personal plugin state should change. These checks
 prove local installed behavior only, not that a published release serves these
 bytes, nor public review.

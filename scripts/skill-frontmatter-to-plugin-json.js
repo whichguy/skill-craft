@@ -293,7 +293,7 @@ function buildClaudePlugin(plugin, owner) {
     repository: REPOSITORY,
     license: "MIT",
     icon: "./assets/icon.png",
-    keywords: [plugin.name, "portable-skills", ...plugin.skills],
+    keywords: [...new Set([plugin.name, "portable-skills", ...plugin.skills])],
   };
 }
 
@@ -320,7 +320,7 @@ function buildCursorPlugin(plugin, owner, hookFiles = {}) {
     homepage: REPOSITORY,
     repository: REPOSITORY,
     license: "MIT",
-    keywords: [plugin.name, "portable-skills", ...plugin.skills],
+    keywords: [...new Set([plugin.name, "portable-skills", ...plugin.skills])],
     skills: "skills",
   };
   if (hookFiles[HOOK_FILES.cursor]) cursor.hooks = `./${HOOK_FILES.cursor}`;
@@ -337,7 +337,7 @@ function buildCodexPlugin(plugin, owner, hookFiles = {}) {
     homepage: REPOSITORY,
     repository: REPOSITORY,
     license: "MIT",
-    keywords: [plugin.name, "portable-skills", ...plugin.skills],
+    keywords: [...new Set([plugin.name, "portable-skills", ...plugin.skills])],
     skills: "./skills/",
     ...(hookFiles[HOOK_FILES.codex] ? { hooks: `./${HOOK_FILES.codex}` } : {}),
     interface: {
@@ -756,7 +756,20 @@ function buildPackageReadme(plugin, marketplaceName) {
     `Add the \`${marketplaceName}\` marketplace and install \`${plugin.name}@${marketplaceName}\`, then start a fresh host session so it loads the packaged skills:`,
     "",
     "```sh",
-    `/plugin install ${plugin.name} --marketplace whichguy/skill-craft`,
+    "# Claude Code",
+    "claude plugin marketplace add whichguy/skill-craft",
+    `claude plugin install ${plugin.name}@${marketplaceName}`,
+    "",
+    "# Codex",
+    "codex plugin marketplace add whichguy/skill-craft",
+    `codex plugin add ${plugin.name}@${marketplaceName}`,
+    "",
+    "# Antigravity",
+    `agy plugin install ${REPOSITORY}/tree/main/plugins/${plugin.name}`,
+    "",
+    "# Grok",
+    "grok plugin marketplace add whichguy/skill-craft",
+    `grok plugin install ${plugin.name} --trust`,
     "```",
     "",
     "## Use",

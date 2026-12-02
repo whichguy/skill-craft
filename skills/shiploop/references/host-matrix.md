@@ -18,12 +18,13 @@ start` or `init` instructions and each returned command exactly.
 | Claude Code | `/shiploop:shiploop` | `shiploop@whichguy` |
 | Grok | Select the installed plugin's ShipLoop skill | Native marketplace package |
 | Cursor | Select the installed plugin's ShipLoop skill | Native marketplace package |
-| Antigravity | Select the installed ShipLoop skill (`.agents/skills/shiploop` or `shiploop` plugin) | Native Antigravity plugin (`1.1.2`, `1.5.16`; keepalive via `hooks.json`) |
+| Antigravity | `/shiploop` (or select the installed ShipLoop skill) | Native Antigravity plugin (`1.1.2`, `1.5.16`; keepalive via `hooks.json`) |
+| Gemini CLI | Select the installed ShipLoop skill (`gemini extensions install https://github.com/whichguy/skill-craft`) | `gemini-extension.json` skill discovery (all 13 public skills; no keepalive hooks or `host-bindings.json` subagent profile) |
 | Hermes | Select the installed ShipLoop card | Host-supported materialized package |
 
 The marketplace name identifies the catalog; the plugin name supplies the
 Codex/Claude skill namespace. ShipLoop and its bundled delivery skills (`improve`,
-`ask-agent`, `in-parallel`, `plan-dispatcher`, `review-coverage`, `test-harness`,
+`ask-agent`, `in-parallel`, `plan-dispatcher`, `ci-strategy`, `test-harness`,
 `improve-agent`) ship together in the `shiploop` plugin, while general planning/prompt
 skills ship in `skill-craft`. Keep one discovered installation per skill.
 Skill-directory installations are a separate distribution mode and do not

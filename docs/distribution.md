@@ -94,7 +94,7 @@ its skills change or on output-only drift; each skill keeps its own `version:` f
 the changelog.
 
 Plan Dispatcher is an ordinary skill here (`skills/plan-dispatcher`), shipped in the `shiploop`
-plugin alongside ShipLoop, Improve, Ask-Agent, In-Parallel, and Test Harness. Backchain, its former planning sibling, was retired on 2026-11-16
+plugin alongside ShipLoop, Improve, Improve Agent, Ask-Agent, In-Parallel, CI Strategy, and Test Harness. Backchain, its former planning sibling, was retired on 2026-11-16
 (docs/backchain-efficiency-journal-2026-11.md, Round 16); its research harness stays in the
 separate Backchain development checkout.
 Improve remains owned here and includes its own compatible runtime; the standalone
@@ -110,7 +110,7 @@ grok plugin list --available --json
 ```
 
 After publishing the native index, consumers register `whichguy/skill-craft`.
-Install the plugin with `grok plugin install skill-craft --trust`, only
+Install either plugin with `grok plugin install shiploop --trust` or `grok plugin install skill-craft --trust`, only
 after reviewing its contents. Grok
 supports these same-repository local source entries and the existing
 `.claude-plugin/plugin.json` package manifests. Its installed user guide documents
@@ -149,11 +149,18 @@ release push (`scripts/release-push.py`):
 
 ```sh
 agy plugin validate https://raw.githubusercontent.com/whichguy/skill-craft/main/.antigravity-plugin/marketplace.json --strict
-agy plugin validate https://github.com/whichguy/skill-craft/tree/main/plugins/shiploop --strict
+agy plugin validate https://github.com/whichguy/skill-craft/tree/main/plugins/shiploop
+agy plugin validate https://github.com/whichguy/skill-craft/tree/main/plugins/skill-craft --strict
 agy plugin install https://github.com/whichguy/skill-craft/tree/main/plugins/shiploop
 agy plugin install https://github.com/whichguy/skill-craft/tree/main/plugins/skill-craft
 agy plugin list --json
 ```
+
+`--strict` passes on `.antigravity-plugin/marketplace.json` (whose deterministic
+release `.zip` archives omit `.claude-plugin`, `.codex-plugin`, `.cursor-plugin`,
+and `hooks/`) and on `plugins/skill-craft`; validating the multi-host subfolder
+`tree/main/plugins/shiploop` directly emits one expected multi-host warning
+(`hooks/hooks.json: never loaded` in favor of root `hooks.json`).
 
 `agy plugin install` unpacks each plugin (`shiploop` with ShipLoop + companion delivery skills + native `PostToolUse` and `Stop` keepalive hooks, and `skill-craft` with standalone skills) into
 `~/.gemini/config/plugins/<plugin>`, which is shared live across the
@@ -231,8 +238,8 @@ uses same-repository paths, as required by the
 [Cursor multi-plugin format](https://cursor.com/docs/reference/plugins).
 
 For a local plugin smoke test, first remove skill-dir installs of the same skills.
-Place or symlink the generated `plugins/skill-craft` directory under
-`~/.cursor/plugins/local/skill-craft`, reload Cursor, and inspect **Customize →
+Place or symlink the generated `plugins/shiploop` or `plugins/skill-craft` directory under
+`~/.cursor/plugins/local/<plugin>`, reload Cursor, and inspect **Customize →
 Plugins** and **Skills**. Do not link the whole monorepo there. Remove the test
 link when finished. This tests the package; it is not a public catalog submission.
 
@@ -274,10 +281,10 @@ Cursor imports Claude Code's installed plugins and marks them **Imported**. It w
 1.2 s for two plugins). With no native copy, the Installed list shows skill-craft **Imported** at the version Claude Code has installed: 2.42.0
 with 26 skills on 2026-11-15, read in the app after the registration was removed and Cursor was quit and reopened (Round 12,
 F34 to F38 of [the portability journal](shiploop-portability-audit-journal.md)). So Cursor's refresh after a release is Claude
-Code's, `claude plugin update skill-craft@whichguy`, followed by a Cursor launch: a running Cursor did not react to a version
+Code's, `claude plugin update skill-craft@whichguy` and `claude plugin update shiploop@whichguy`, followed by a Cursor launch: a running Cursor did not react to a version
 bump for 15 minutes.
 
-On such a machine do not run `cursor-agent plugin marketplace add` for this repository and do not click **Add** for skill-craft:
+On such a machine do not run `cursor-agent plugin marketplace add` for this repository and do not click **Add** for `shiploop` or `skill-craft`:
 that installs a native copy pinned to one commit, and the native copy is the one the app shows (2026-11-15: v2.41.1 with 27
 skills stayed on screen while Claude Code had 2.41.2 with 26; Round 12, F36). If a registration exists, remove it with
 `cursor-agent plugin marketplace remove whichguy`; the app keeps the registration it loaded until it is quit and reopened. Do
@@ -285,11 +292,11 @@ not press **Uninstall** on the Imported row: that row is Claude Code's copy, and
 
 A machine with Cursor but without Claude Code has nothing to import, so it takes the native route, which is pinned: register the
 repository root, reload the app (first check that every sidebar chat reads Completed), then **Customize → Browse Marketplace →
-Personal → Whichguy → skill-craft → Add**. After each release repeat the remove, the add, the reload and the Add, because
+Personal → Whichguy → Add** for `skill-craft` and `shiploop`. After each release repeat the remove, the add, the reload and the Add, because
 `update` re-indexes the same commit and does not advance it. After a `remove` and a relaunch the plugin was no longer
 installed (Round 11, F30), so the Add is a fresh install; if a running app still shows the old install as **Added**,
 **Uninstall** it, which leaves Cursor's cloud agents without the plugin until the next Add, reload the window, then **Add**.
-Once the marketplace plugin is installed, move any copy under `~/.cursor/plugins/local/skill-craft` out of the way so the
+Once the marketplace plugins are installed, move any copies under `~/.cursor/plugins/local/` out of the way so the
 skills do not load twice.
 
 Team-scoped marketplace import remains a Teams or Enterprise administrator action
@@ -424,7 +431,7 @@ python3 scripts/check-marketplace-packages.py --root "$OUT"
 python3 test/installed-skill-invocation.test.py
 ```
 
-`build-packages.py` writes every package, the five host catalogs and the README
+`build-packages.py` writes every package, the five host catalogs, `gemini-extension.json`, and the README
 inventory into `OUT` without touching the checkout; package tests build the same
 way through `test/package_build.py` (or reuse `SKILL_CRAFT_PACKAGES`). The sync
 it runs refuses an empty source tree or missing inventory markers. Never run
@@ -432,10 +439,10 @@ it runs refuses an empty source tree or missing inventory markers. Never run
 generated manifests.
 
 Every package contains its own LICENSE, generated root README, canonical skill
-tree, and Claude, Cursor and Codex manifests. Authored skill READMEs remain next
+tree, and Antigravity, Claude, Cursor and Codex manifests. Authored skill READMEs remain next
 to their SKILL.md. The Codex adapter declares `./skills/`; it does not require
 an MCP server. A skill with `host-hooks.json` also gets generated host hook files
-under `hooks/`, and its Codex and Cursor manifests name theirs. The offline package checker rejects incomplete payloads,
+under `hooks/` and root `hooks.json` (Antigravity), and its Codex and Cursor manifests name theirs. The offline package checker rejects incomplete payloads,
 escaping paths, leftover symlinks and invalid metadata. It is not host approval.
 
 Script-backed cards bind the directory of the **loaded** SKILL.md before running
@@ -450,13 +457,13 @@ Optional real-host checks (installed CLIs required):
 
 ```sh
 bash test/run-integration.sh marketplace-claude
-bash test/run-integration.sh marketplace-grok
 bash test/run-integration.sh marketplace-codex
+bash test/run-integration.sh marketplace-codex-ask-agent
 ```
 
-These create disposable host profiles and local catalogs, install Skill Interop,
-invoke its installed marketplace helper, install Review Coverage, run its bundled
-script from an unrelated project, and remove the target. They do not inherit
+These create disposable host profiles and local catalogs, install `skill-craft`
+and `shiploop`, invoke `skill-interop` and `rubric-eval` (and `ask-agent` for
+`marketplace-codex-ask-agent`) from an unrelated project, and remove the target. They do not inherit
 provider credentials, alter personal plugin registrations, call a model, or prove
 that remote pins already serve these bytes. Cursor import and public marketplace
 review remain separate manual checks.

@@ -2,7 +2,7 @@
 
 Source and release output are separate. Feature work edits source under
 `skills/`, `agents/` and `catalog/` and adds a change note. Only a
-release commit changes versions, `plugins/`, the five host catalogs, the README
+release commit changes versions, `plugins/`, the five host catalogs, `gemini-extension.json`, the README
 inventory and `CHANGELOG.md`.
 
 ## Every change
@@ -53,7 +53,7 @@ inventory and `CHANGELOG.md`.
    the checkout to HEAD and keeps the notes: fix the problem and rerun. Never
    commit release output by hand.
 4. **Qualify** the release commit at the tier the notes call for. The opt-in
-   `marketplace-claude`, `marketplace-grok`, `marketplace-codex`, and
+   `marketplace-claude`, `marketplace-codex`, and
    `marketplace-codex-ask-agent` targets of `test/run-integration.sh` exercise
    real host CLIs in disposable profiles. Record host versions; anything not
    run stays explicitly unverified.
