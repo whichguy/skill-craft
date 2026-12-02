@@ -1670,6 +1670,39 @@ class HubModelAndServerTests(unittest.TestCase):
         self.assertNotEqual(p1["run_version"], p0["run_version"])
         self.assertEqual(len(p1["detail"]["fields"]), 4)
 
+    def test_hub_top_stats_filter_nulls_and_close_drawer_on_switch(self):
+        import shiploop_hub_model as hub_model
+        import shiploop_hub_page as hub_page
+
+        html = hub_page.HUB_HTML
+        self.assertIn('.filter(Boolean));', html.split('document.getElementById("top-stats").replaceChildren', 1)[1].split(");", 1)[0] + ");")
+        self.assertIn("closeDrawer();", html.split("const selectRun = ", 1)[1].split("};", 1)[0])
+        self.assertIn("if (state.overview) closeDrawer();", html.split('document.getElementById("mode-overview").addEventListener', 1)[1].split("syncUrl();", 1)[0])
+
+        # Verify completed improve_action spilled fields attribute to reviewed story card & parent stage
+        rdir, st = self._make_run("r-imp-fld", "Improve field attribution", run_id="run-imp-fld", improve_skill="improve")
+        for st_name in ("intake", "discovery", "research"):
+            aid = navigator.current_action(st)["id"]
+            st = navigator.apply(st, aid, {"outcome": "done", "headline": f"{st_name} done", "summary": f"Done {st_name}."})
+        a_spec = navigator.current_action(st)["id"]
+        st = navigator.apply(st, a_spec, {"outcome": "done", "headline": "Spec done", "summary": "Scoped.", "defaults": []})
+        st = navigator.finish_improve(st, a_spec, {
+            "summary": "Reviewed spec.",
+            "review_refs": ["ok"],
+            "check_refs": ["ok"],
+            "lessons": "Clean spec.",
+        })
+        imp_aid = st["improve_results"][a_spec].get("improve_action") or "imp-deadbeef1234"
+        st["improve_results"][a_spec]["improve_action"] = imp_aid
+        navigator.save(rdir, st)
+        (rdir / "fields").mkdir(exist_ok=True)
+        (rdir / "fields" / f"{imp_aid}-follows.md").write_text("Improve spilled field\n")
+
+        detail = hub_model.build_run_detail(rdir)
+        spec_card = next(c for c in detail["story_cards"] if c["action"] == a_spec)
+        self.assertEqual([f["label"] for f in spec_card["fields"]], ["follows.md"])
+        self.assertEqual(detail["fields"][0]["stage"], "improve (spec)")
+
 
 class AutoManagedViewerTests(RunCase):
     def test_init_auto_starts_hub_emits_live_url_and_halt_stops_it(self):

@@ -533,7 +533,8 @@ table.m3 td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:
     let m;
     while ((m = pat.exec(contentText)) !== null) {
       const rel = m[1].replace(/\.+$/, "");
-      if (!rel || rel === "fields/" || rel === currentRel || seen.has(rel)) continue;
+      const name = rel.slice("fields/".length);
+      if (!rel || !name || name.startsWith(".") || rel === currentRel || seen.has(rel)) continue;
       seen.add(rel);
       found.push(rel);
       if (found.length >= 16) break;
@@ -633,13 +634,13 @@ table.m3 td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:
     if (!data) return;
     const c = data.counts || {};
     document.title = (c.attention > 0 ? "(" + c.attention + ") " : "") + "ShipLoop Hub · Concurrent Runs";
-    document.getElementById("top-stats").replaceChildren(
+    document.getElementById("top-stats").replaceChildren(...[
       el("span", {class: "stat-chip"}, (c.total || 0) + " runs"),
       c.attention ? el("span", {class: "stat-chip warn"}, c.attention + " needs attention") : null,
       el("span", {class: "stat-chip live"}, (c.active || 0) + " active"),
       c.paused ? el("span", {class: "stat-chip"}, c.paused + " paused") : null,
-      el("span", {class: "stat-chip"}, (c.done || 0) + " finished")
-    );
+      el("span", {class: "stat-chip"}, (c.done || 0) + " finished"),
+    ].filter(Boolean));
 
     const needle = state.query.trim().toLowerCase();
     const visible = (data.runs || []).filter((r) => {
@@ -1508,6 +1509,7 @@ table.m3 td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:
   };
 
   const selectRun = (runKey) => {
+    if (state.selectedKey !== runKey || state.overview) closeDrawer();
     state.overview = false;
     state.selectedKey = runKey;
     state.runVersion = "";
@@ -1581,8 +1583,10 @@ table.m3 td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:
         state.runsVersion = data.runs_version || "";
         const runs = state.runsPayload.runs || [];
         if (!state.overview && (!state.selectedKey || !runs.some((r) => r.run_key === state.selectedKey))) {
+          const prevKey = state.selectedKey;
           if (runs.length) state.selectedKey = (wantAuto && data.selected_run) ? data.selected_run : runs[0].run_key;
           else state.overview = true;
+          if (state.overview || state.selectedKey !== prevKey) closeDrawer();
           syncUrl();
         }
         changed = true;
@@ -1649,6 +1653,7 @@ table.m3 td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:
   });
   document.getElementById("mode-overview").addEventListener("click", () => {
     state.overview = !state.overview;
+    if (state.overview) closeDrawer();
     document.getElementById("mode-overview").classList.toggle("active", state.overview);
     if (!state.overview) {
       const runs = (state.runsPayload && state.runsPayload.runs) || [];

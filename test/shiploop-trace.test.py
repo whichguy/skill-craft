@@ -1368,6 +1368,33 @@ class StageLifecycleAndUsageTelemetryTests(unittest.TestCase):
         html = trace.render_html(run_dir, model)
         self.assertIn("Open stdout envelope", html)
 
+        # Under a tight PAGE_TEXT_LIMIT, compact head_file envelopes & now.packet survive instead of being starved by older full packets
+        act2 = "nav-bbbb2222333344445555666677778888"
+        (run_dir / "packets" / f"{act}.md").write_text("OLD_FULL_" + ("X" * 400), encoding="utf-8")
+        (run_dir / "packets" / f"{act2}.md").write_text("CUR_FULL", encoding="utf-8")
+        (run_dir / "packets" / "sent" / f"{act2}-2-head.md").write_text("CUR_HEAD", encoding="utf-8")
+        store.append_jsonl(
+            run_dir / trace.TRACE_FILE,
+            {
+                "kind": "packet",
+                "action": act2,
+                "stage": "discovery",
+                "file": f"packets/{act2}.md",
+                "head_file": f"packets/sent/{act2}-2-head.md",
+                "chars": 20,
+                "printed": 8,
+                "whole": False,
+                "ts": 1767261750.0,
+            },
+        )
+        m2 = trace.build(run_dir, now=1767261780.0)
+        with mock.patch.object(trace, "PAGE_TEXT_LIMIT", 120):
+            texts = trace.page_texts(run_dir, m2)
+        self.assertIn(f"packets/sent/{act2}-2-head.md", texts)
+        self.assertIn(f"packets/sent/{act}-1-head.md", texts)
+        self.assertIn(f"packets/{act2}.md", texts)
+        self.assertNotIn(f"packets/{act}.md", texts)
+
 
 if __name__ == "__main__":
     unittest.main()
