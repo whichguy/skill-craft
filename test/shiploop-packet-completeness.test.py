@@ -429,6 +429,24 @@ class ObservedHarmPacketTests(unittest.TestCase):
         # step-plan's duty (rewritten 2026-10-10, re-cut 2026-10-11) states the same rule in its own words.
         self.assertIn("judged by exit code, no `ids` or `min_tests`", flat(self.found[("step-plan", "producer")]))
 
+    # D-RELEASE-PLAN-SUITE-ENUM (2026-12-02): after context compaction, a cold release-plan packet omitted the allowed
+    # consumer_checks suite enum ('focused', 'regression', 'check'), causing an exit-2 refusal on submission.
+    def test_the_outer_command_stages_name_every_allowed_suite_and_the_countable_vs_check_rule(self) -> None:
+        expected_enum = "suite `" + "`, `".join(test_loop.SUITES[:-1]) + "` or `" + test_loop.SUITES[-1] + "`"
+        for stage in ("system-test-author", "release-plan"):
+            text = flat(self.found[(stage, "producer")])
+            with self.subTest(stage):
+                self.assertIn(expected_enum, text)
+                for suite in test_loop.SUITES:
+                    self.assertIn("`" + suite + "`", text)
+                self.assertIn("`focused` and `regression` suit", text)
+                self.assertIn("output ShipLoop can count", text)
+                self.assertRegex(text, r"is `check`, judged by exit code, no ids or min_tests")
+        for suite in test_loop.SUITES:
+            self.assertEqual(test_loop.normalise_commands([{"command": "true", "suite": suite}])[0]["suite"], suite)
+        with self.assertRaisesRegex(test_loop.TestLoopError, "suite must be focused, regression or check"):
+            test_loop.normalise_commands([{"command": "true", "suite": "smoke"}])
+
     def test_a_template_check_row_carries_no_ids_or_min_tests(self) -> None:
         for stage, field in (("step-plan", "test_commands"), ("system-test-author", "system_commands"),
                              ("release-plan", "consumer_checks")):

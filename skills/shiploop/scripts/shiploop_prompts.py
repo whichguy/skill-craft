@@ -2295,8 +2295,10 @@ preparatory commit); a mismatch there is a send-back.
    `migrate-after` cleanup), and which observations and cleanup each owns. Name each check's claimed observation,
    expected outcomes and independent positive and negative controls through an existing authorized isolated route,
    following GUIDES/testing-and-documentation.md#release-entry-and-release-check.
-6. Post-release consumer checks go in `consumer_checks`, shaped like test_commands (a `check` row is judged by exit
-   code, no ids or min_tests; prefer a committed test or check script over a fragile inline shell pipeline for
+6. Post-release consumer checks go in `consumer_checks`, shaped like test_commands, suite `focused`, `regression` or
+   `check`. `focused` and `regression` suit test runners whose output ShipLoop can count (with optional `ids` or
+   `min_tests`); a non-runner (for example an install/build step, shell pipeline or probe) is `check`, judged by exit
+   code, no ids or min_tests (prefer a committed test or check script over a fragile inline shell pipeline for
    multi-step consumer verification). Keep checkout-clean packaging/build/regression `consumer_checks` distinct from live
    target/post-migration checks (record live target/browser checks in the plan and `evidence_refs` when environment-specific).
    ShipLoop runs every `consumer_checks` entry when release-verify reports done and refuses unless each passes: in an
