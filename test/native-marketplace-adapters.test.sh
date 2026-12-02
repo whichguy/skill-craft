@@ -88,6 +88,7 @@ generated_digest | cmp -s - "$tmp/generated-before-cli" || fail "generator comma
 node - <<NODE || exit 1
 const fs = require("fs");
 const catalogSpec = JSON.parse(fs.readFileSync("catalog/plugins.json", "utf8"));
+const marketplace = catalogSpec.marketplace.name;
 const allLeaves = fs
   .readdirSync("skills", { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && fs.existsSync(\`skills/\${entry.name}/SKILL.md\`))
@@ -126,6 +127,11 @@ for (const pSpec of catalogSpec.plugins) {
   if (cursor.name !== plugin || cursor.version !== pSpec.version) {
     throw new Error(\`\${plugin} Cursor manifest identity drift\`);
   }
+  for (const [hostLabel, manifest] of [["Claude", claude], ["Codex", codex], ["Cursor", cursor]]) {
+    if (!Array.isArray(manifest.keywords) || new Set(manifest.keywords).size !== manifest.keywords.length) {
+      throw new Error(\`\${plugin} \${hostLabel} manifest keywords must not contain duplicates\`);
+    }
+  }
 
   for (const key of ["name", "version", "description", "author", "repository", "license"]) {
     if (JSON.stringify(codex[key]) !== JSON.stringify(claude[key])) {
@@ -162,6 +168,12 @@ for (const pSpec of catalogSpec.plugins) {
   const readme = fs.existsSync(\`\${base}/README.md\`) ? fs.readFileSync(\`\${base}/README.md\`, "utf8") : "";
   if (!readme.trim() || !readme.includes(\`\\\`$\${plugin}:<skill>\\\`\`) || !readme.includes(\`\\\`/\${plugin}:<skill>\\\`\`)) {
     throw new Error(\`\${plugin} package README missing or lacks host invocation pattern\`);
+  }
+  if (!readme.includes(\`claude plugin install \${plugin}@\${marketplace}\`) ||
+      !readme.includes(\`codex plugin add \${plugin}@\${marketplace}\`) ||
+      !readme.includes(\`agy plugin install https://github.com/whichguy/skill-craft/tree/main/plugins/\${plugin}\`) ||
+      !readme.includes(\`grok plugin install \${plugin} --trust\`)) {
+    throw new Error(\`\${plugin} package README missing real host install commands\`);
   }
   for (const leaf of leaves) {
     if (!readme.includes(\`\\\`/\${plugin}:\${leaf}\\\`\`)) {

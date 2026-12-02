@@ -97,6 +97,8 @@ without `--relink` the symlink is skipped. `--relink` is the only spelling (no `
 ./install.sh --codex-only
 ./install.sh --hermes-only
 ./install.sh --cursor-only
+./install.sh --opencode-only
+./install.sh --all                   # all six hosts (Claude, Grok, Codex, Hermes, Cursor, OpenCode)
 ./install.sh --grok-only --claude-only --cursor-only --codex-only  # these four hosts
 ./install.sh --relink                # fix wrong/dangling symlinks
 ./install.sh --copy                  # force copy mode (all hosts)
@@ -108,6 +110,7 @@ without `--relink` the symlink is skipped. `--relink` is the only spelling (no `
 
 | Host | Destination | Mode |
 |------|-------------|------|
+| OpenCode | `${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills/<dest>` | symlink (default host) |
 | Claude Code | `~/.claude/skills/<dest>` | symlink |
 | Grok | `~/.grok/skills/<dest>` | symlink |
 | Codex | `~/.codex/skills/<dest>` | symlink |
@@ -117,7 +120,7 @@ without `--relink` the symlink is skipped. `--relink` is the only spelling (no `
 `dest` is the source leaf.
 
 `install.sh` never writes host hook config. A marketplace install carries a skill's hooks:
-its `host-hooks.json` is generated into each host's plugin hook file, which Claude Code,
+its `host-hooks.json` is generated into each host's plugin hook file, which Antigravity, Claude Code,
 Grok, Codex and Cursor load with the plugin. For a skill-directory install, ShipLoop's
 own `scripts/shiploop-hook install --host HOST` registers its
 [keepalive](skills/shiploop/references/keepalive.md) hooks. Use one route per host.
@@ -145,6 +148,15 @@ codex plugin list --marketplace whichguy --available --json
 codex plugin add shiploop@whichguy
 codex plugin add skill-craft@whichguy
 
+# Antigravity
+agy plugin install https://github.com/whichguy/skill-craft/tree/main/plugins/shiploop
+agy plugin install https://github.com/whichguy/skill-craft/tree/main/plugins/skill-craft
+
+# Grok
+grok plugin marketplace add whichguy/skill-craft
+grok plugin install shiploop --trust
+grok plugin install skill-craft --trust
+
 # Gemini CLI (public skills only; repo-internal maintainer skills excluded)
 gemini extensions install https://github.com/whichguy/skill-craft
 ```
@@ -168,7 +180,7 @@ installing the plugin.
 | Mode | Action |
 |------|--------|
 | **Dev (skill-dir)** | `./install.sh --claude-only --skill <name> [--agents] [--relink]` (default host: OpenCode) |
-| **Claude, Codex, Grok or Cursor plugin** | install `shiploop@whichguy` and/or `skill-craft@whichguy` from this marketplace (above) |
+| **Antigravity, Claude, Codex, Grok or Cursor plugin** | install `shiploop@whichguy` and/or `skill-craft@whichguy` from this marketplace (above) |
 | **Gemini CLI extension** | `gemini extensions install https://github.com/whichguy/skill-craft` |
 | **Upgrade skill-dir** | `git pull` + re-run install; use `--relink` if links point elsewhere |
 | **Uninstall skill-dir** | `./install.sh --skill <name> --uninstall` (removes only owned installs, every host) |
