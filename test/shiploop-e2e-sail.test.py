@@ -1044,6 +1044,22 @@ class Cycle1RegressionTests(unittest.TestCase):
             self.assertTrue((v_plugin_2 / "skills" / "shiploop" / "SKILL.md").is_file())
             self.assertTrue((f_plugin_2 / "skills" / "shiploop" / "SKILL.md").is_file())
 
+    def test_improver_and_repair_prompts_use_list_instead_of_bare_run_all_while_withheld(self) -> None:
+        import iterate as iterate_mod  # noqa: PLC0415
+
+        prompts = [
+            fixer.trivial_fix_prompt(Path("/wt"), [], "deadbeef"),
+            fixer.nontrivial_fix_prompt(Path("/wt"), [], "deadbeef", Path("/stage/fix-plan.md")),
+            fixer.repair_prompt(Path("/wt"), "deadbeef", "quick_tier", "tail"),
+            iterate_mod.improver_prompt(Path("/wt"), [], "deadbeef"),
+        ]
+        for idx, text in enumerate(prompts):
+            with self.subTest(prompt_index=idx):
+                self.assertIn("--changed-from deadbeef --list", text)
+                self.assertIn("--list", text)
+                self.assertRegex(text.lower(), r"withheld|unlinked")
+                self.assertRegex(text.lower(), r"git ls-files|missing")
+
 
 if __name__ == "__main__":
     unittest.main()

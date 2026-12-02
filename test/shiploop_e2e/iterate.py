@@ -118,7 +118,13 @@ Rules:
 - Keep script-owned navigation: do not move successor choice, graph walking or prompt
   selection into model instructions. Skip a finding you cannot apply without breaking that.
 - Match the surrounding code and prose style; keep changes small and targeted.
-- Run `bash test/run-all.sh --group quick --changed-from {base}` and fix failures you caused.
+- Held-out acceptance files (including cataloged E2E calibration suites) are temporarily unlinked from this
+  worktree while you work, so do not run `bash test/run-all.sh` without `--list` (its catalog check fails
+  on withheld targets) and never pass missing/withheld E2E suite filenames to commands or `git ls-files`.
+  Instead, discover affected suites with `bash test/run-all.sh --group quick --changed-from {base} --list`,
+  run those ShipLoop/core suites individually (`python3 -B test/<suite>.test.py`), and fix failures you
+  caused; the harness runs full `bash test/run-all.sh --group quick --changed-from {base}` after restoring
+  withheld files.
 - Commit with `git -C {worktree} add <explicit paths>` and a message whose final paragraph
   is `Co-Authored-By: ShipLoop E2E improver <shiploop-e2e@example.invalid>`.
 - Do not push, release or touch other branches.

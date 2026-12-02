@@ -25,6 +25,20 @@ import review as reviewer  # noqa: E402
 from . import git_ops  # noqa: E402
 
 
+def _withheld_test_instruction(base_sha: str) -> str:
+    """Return withheld-safe suite discovery and verification rules for improver prompts."""
+    return (
+        f"Held-out acceptance files (including cataloged E2E calibration suites) are temporarily unlinked from this "
+        f"worktree while you work, so NEVER run `bash test/run-all.sh` without `--list` (its catalog completeness "
+        f"check fails on withheld targets) and NEVER pass withheld or missing E2E suite filenames to any tool, "
+        f"`git ls-files`, or search command (doing so halts and rolls back the run). Instead, discover affected "
+        f"suites with `bash test/run-all.sh --group quick --changed-from {base_sha} --list`, run the listed "
+        f"ShipLoop/core suites individually (`python3 -B test/<suite>.test.py` / `node test/skill-frontmatter.test.js`), "
+        f"and fix any failures you caused; `sail.py` runs full `bash test/run-all.sh --group quick --changed-from "
+        f"{base_sha}` plus `stage_suite` verify/render automatically after restoring withheld files."
+    )
+
+
 def trivial_fix_prompt(
     worktree: Path,
     findings: Sequence[Mapping[str, Any]],
@@ -49,7 +63,7 @@ Rules:
 - Keep changes minimal, clean, and strictly scoped to the minor fixes above under `skills/shiploop/` and ShipLoop's own tests (`test/shiploop-*.test.py`, `test/shiploop_*.py`, `test/fixtures/shiploop-*`).
 - Add one patch change note `changes/shiploop/<short-slug>.md` with front matter `bump: patch` and a concise user-facing line. Never edit `plugins/`, catalogs, `CHANGELOG.md`, or any `version:` field.
 - Never touch `test/shiploop_e2e/`, `test/shiploop-e2e*`, or withheld held-out checks.
-- Run `bash test/run-all.sh --group quick --changed-from {base_sha}` and fix any failures you caused.
+- {_withheld_test_instruction(base_sha)}
 - Commit with `git -C {worktree} add <explicit paths>` and a message whose final paragraph is `Co-Authored-By: ShipLoop E2E improver <shiploop-e2e@example.invalid>`.
 - Do not push, release, or touch other branches.
 
@@ -102,7 +116,7 @@ Rules:
 2. Edit only `skills/shiploop/` and ShipLoop's own tests (`test/shiploop-*.test.py`, `test/shiploop_*.py`, `test/fixtures/shiploop-*`, `test/experiments/shiploop_*`), and add one note `changes/shiploop/<short-slug>.md` (`bump: patch` or `bump: minor`). Never edit `plugins/`, catalogs, `CHANGELOG.md`, or any `version:` field.
 3. Never modify `test/shiploop_e2e/`, `test/shiploop-e2e*`, the test runner, or the suite catalog, and never inspect or name withheld held-out acceptance checks.
 4. Keep script-owned navigation intact.
-5. Run `bash test/run-all.sh --group quick --changed-from {base_sha}` and fix failures you caused.
+5. {_withheld_test_instruction(base_sha)}
 6. Commit with `git -C {worktree} add <explicit paths>` and a message whose final paragraph is `Co-Authored-By: ShipLoop E2E improver <shiploop-e2e@example.invalid>`.
 7. Do not push, release, or touch other branches.
 {prediction_block}
@@ -127,7 +141,8 @@ Verification failure output:
 
 Rules:
 - Fix only what `{failed_step}` failed on.
-- Run `bash test/run-all.sh --group quick --changed-from {base_sha}` and `python3 -B test/shiploop_e2e/stage_suite/stages.py verify` + `render`.
+- {_withheld_test_instruction(base_sha)}
+- Also verify `python3 -B test/shiploop_e2e/stage_suite/stages.py verify` + `render`.
 - Commit with `git -C {worktree} add <explicit paths>` and `Co-Authored-By: ShipLoop E2E improver <shiploop-e2e@example.invalid>`.
 - End with one ```json fenced block: `{{"repaired": true, "tests": "summary"}}`.
 """
