@@ -1,0 +1,60 @@
+{
+  "_doc": "Progressive ShipLoop E2E sea-trial voyages driven by sail.py. Serial by design so fixed-port cases (3000, 4180) never collide.",
+  "voyage": {
+    "description": "Default full complexity sea trial: hello (auto-Hub gate) -> csv-report -> battleship -> checkers -> ticket-import -> user-listing -> user-roles",
+    "gate": [
+      "hello"
+    ],
+    "cases": [
+      "csv-report",
+      "battleship",
+      "checkers",
+      "ticket-import",
+      "user-listing",
+      "user-roles"
+    ],
+    "verify_auto_hub_gate": true
+  },
+  "quick-voyage": {
+    "description": "Fast greenfield sea trial: hello (auto-Hub gate) -> battleship -> checkers",
+    "gate": [
+      "hello"
+    ],
+    "cases": [
+      "battleship",
+      "checkers"
+    ],
+    "verify_auto_hub_gate": true
+  },
+  "brownfield-voyage": {
+    "description": "Brownfield & follow-on sea trial: hello (auto-Hub gate) -> ticket-import -> user-listing -> user-roles",
+    "gate": [
+      "hello"
+    ],
+    "cases": [
+      "ticket-import",
+      "user-listing",
+      "user-roles"
+    ],
+    "verify_auto_hub_gate": true
+  },
+  "deep-voyage": {
+    "description": "Extended endurance sea trial across greenfield, follow-on, brownfield, and roundtable chains",
+    "gate": [
+      "hello"
+    ],
+    "cases": [
+      "csv-report",
+      "seat-reservations",
+      "battleship",
+      "battleship-scoring",
+      "checkers",
+      "ticket-import",
+      "user-listing",
+      "user-roles",
+      "roundtable",
+      "roundtable-rooms"
+    ],
+    "verify_auto_hub_gate": true
+  }
+}

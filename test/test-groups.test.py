@@ -134,8 +134,8 @@ class TestGroupTests(unittest.TestCase):
         # Roundtable adds one opt-in calibration suite (2026-11-07).
         # Nonblocking recovery adds one real-worktree suite (2026-11-12).
         # Retiring the Closed Loop adapter (3 suites) and all Salesforce/hosted suites (12 ShipLoop + 2 apparatus) brings SHIPLOOP_SUITES to 127.
-        # The defaults list's suite adds one (2026-11-21); the planning-loop suite adds one (2026-11-24); the fork-completeness verifier suite adds one (2026-11-24); the evidence-testing suite adds one (2026-11-24); the cloudybot E2E case suite adds one (2026-11-25); shiploop-model-routing adds one (2026-11-25).
-        self.assertEqual(len(suite_catalog.SHIPLOOP_SUITES), 133)
+        # The defaults list's suite adds one (2026-11-21); the planning-loop suite adds one (2026-11-24); the fork-completeness verifier suite adds one (2026-11-24); the evidence-testing suite adds one (2026-11-24); the cloudybot E2E case suite adds one (2026-11-25); shiploop-model-routing adds one (2026-11-25); shiploop-e2e-sail adds one (2026-12-01).
+        self.assertEqual(len(suite_catalog.SHIPLOOP_SUITES), 134)
         # The sport80 skill adds one core suite (2026-11-08): catalogue, CLI, drift and the in-page runtime under Node.
         # It lands beside the planning-score suite, which another session added at the same count (58 and 198), so both together make 59 and 199.
         # The pushpress skill adds one core suite (2026-11-08): card, links, lint and the in-page extractor under Node.
@@ -153,8 +153,8 @@ class TestGroupTests(unittest.TestCase):
         # Retiring closed-loop removes one core suite (2026-11-28): 60.
         self.assertEqual(len([suite for suite in suite_catalog.SUITES if suite.family == "core"]), 60)
         # Bundled Grok/GAS harness (2 suites), Closed Loop ShipLoop adapter (3 suites), and Salesforce/hosted cases (14 suites) retired (2026-11-19).
-        # The pushpress suite left with its skill (2026-11-22): 190; shiploop-planning-loop adds one (2026-11-24): 191; shiploop-e2e-fork-completeness adds one (2026-11-24): 192; shiploop-evidence-testing adds one (2026-11-24): 193; shiploop-e2e-cloudybot adds one (2026-11-25): 194; shiploop-model-routing adds one (2026-11-25): 195; release-refresh adds one (2026-11-25): 196; retiring review-coverage removes one (2026-11-28): 195; ci-strategy adds one (2026-11-28): 196; retiring closed-loop removes one (2026-11-28): 195.
-        self.assertEqual(len(suite_catalog.SUITES), 195)
+        # The pushpress suite left with its skill (2026-11-22): 190; shiploop-planning-loop adds one (2026-11-24): 191; shiploop-e2e-fork-completeness adds one (2026-11-24): 192; shiploop-evidence-testing adds one (2026-11-24): 193; shiploop-e2e-cloudybot adds one (2026-11-25): 194; shiploop-model-routing adds one (2026-11-25): 195; release-refresh adds one (2026-11-25): 196; retiring review-coverage removes one (2026-11-28): 195; ci-strategy adds one (2026-11-28): 196; retiring closed-loop removes one (2026-11-28): 195; shiploop-e2e-sail adds one (2026-12-01): 196.
+        self.assertEqual(len(suite_catalog.SUITES), 196)
         self.assertTrue(all(suite.hermetic for suite in suite_catalog.SUITES))
         self.assertTrue(all(suite.path in suite.argv for suite in suite_catalog.SUITES))
         self.assertTrue(all(suite.argv[0] in {"python3", "node", "bash"} for suite in suite_catalog.SUITES))
@@ -242,7 +242,7 @@ class TestGroupTests(unittest.TestCase):
             "skills/shiploop/scripts/shiploop_skill_calls.py": {"shiploop-skill-calls", "shiploop-domain-words", "shiploop-retired-terms"},
             # Every ShipLoop skill path also selects the domain-word lint and the retired-term scan (the skills/shiploop/ row).
             "scripts/release.py": {"release-push", "release-refresh", "release-flow", "release-boundary", "release-preflight"},
-            "scripts/release-refresh.py": {"release-refresh", "release-push"},
+            "scripts/release-refresh.py": {"release-refresh", "release-push", "shiploop-e2e-sail"},
             "skills/improve/SKILL.md": {"improve", "improve-plugin", "improve-agent", "improve-runtime", "improve-route"},
             "install.sh": {"install-targets", "install-arbitrary-skill", "install-status-uninstall"},
             "test/shiploop-lint.test.py": {"shiploop-lint"},
@@ -402,11 +402,12 @@ class TestGroupTests(unittest.TestCase):
         # Tier 1 smoke enforces <= 30s per suite (2026-11-28): shiploop-navigator-contract, shiploop-planning-loop,
         # shiploop-navigator-dry-run, and shiploop-status-display leave _QUICK_PATHS.
         # Retiring closed-loop removes one suite (2026-11-28): 195.
+        # Adding shiploop-e2e-sail adds one ShipLoop E2E suite (2026-12-01): 196.
         import hashlib
         records = [(s.id, s.family, s.path, list(s.argv), sorted(s.groups), s.timeout_seconds, s.hermetic)
                    for s in suite_catalog.SUITES]
         digest = hashlib.sha256(json.dumps(records, separators=(',', ':')).encode()).hexdigest()
-        self.assertEqual(digest, "2520f5b83931bfb97c4441f9b3938cb7cafc006b629ed084ff723a0956d82777")
+        self.assertEqual(digest, "1223afdd89bbad70f6353571c2826f722bd8d794f358d8b2cc3995f0c3240315")
 
     def test_smoke_stays_within_budget_and_hub_paths_identify_high_fanout_modules(self) -> None:
         self.assertEqual(suite_catalog.SMOKE_MAX_SECONDS, 30.0)
@@ -1130,7 +1131,7 @@ class E2EFamilySelectionTest(unittest.TestCase):
               "shiploop-e2e-run-trace", "shiploop-e2e-brownfield", "shiploop-e2e-brownfield-tickets", "shiploop-e2e-test-adequacy",
               "shiploop-e2e-delta", "shiploop-e2e-corpus", "shiploop-e2e-incremental-pilot", "shiploop-e2e-ticket-comments", "shiploop-e2e-ticket-sla", "shiploop-e2e-user-chain",
               "shiploop-e2e-user-directory",
-              "shiploop-e2e-recovery", "shiploop-e2e-lifecycle", "shiploop-e2e-discovery", "shiploop-e2e-qualification",
+              "shiploop-e2e-recovery", "shiploop-e2e-lifecycle", "shiploop-e2e-sail", "shiploop-e2e-discovery", "shiploop-e2e-qualification",
               "shiploop-e2e-roles", "shiploop-e2e-roundtable", "shiploop-e2e-epoch", "shiploop-e2e-learning-records", "shiploop-e2e-cycle",
               "shiploop-e2e-predecessor", "shiploop-e2e-predecessor-wiring", "shiploop-e2e-intent-continuity"}
 
@@ -1222,10 +1223,10 @@ class SelectionByReaderTest(unittest.TestCase):
 
     def test_the_e2e_journal_selects_its_named_suites(self) -> None:
         self.assertEqual(suite_catalog.targeted([self.LEARNINGS]),
-                         {*E2E_SPLIT, "release-preflight", "shiploop-actual-improve-cli"})
+                         {*E2E_SPLIT, "release-preflight", "shiploop-actual-improve-cli", "shiploop-e2e-sail"})
         baseline = {suite.id for suite in suite_catalog.quick()}
         self.assertEqual({suite.id for suite in suite_catalog.quick([self.LEARNINGS])} - baseline,
-                         {*E2E_SPLIT, "release-preflight", "shiploop-actual-improve-cli"})
+                         {*E2E_SPLIT, "release-preflight", "shiploop-actual-improve-cli", "shiploop-e2e-sail"})
 
     def test_the_baseline_data_selects_its_named_suites(self) -> None:
         self.assertEqual(suite_catalog.targeted([self.BASELINES]),

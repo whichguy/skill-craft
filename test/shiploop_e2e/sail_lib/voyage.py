@@ -1,0 +1,963 @@
+"""Main sea-trial voyage controller for Sail the ShipLoop (sail.py)."""
+from __future__ import annotations
+
+import argparse
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import secrets
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import threading
+from typing import Any, Mapping, Sequence
+
+HARNESS = Path(__file__).resolve().parents[1]
+ROOT = HARNESS.parents[1]
+if str(HARNESS) not in sys.path:
+    sys.path.insert(0, str(HARNESS))
+
+import hosts  # noqa: E402
+import iterate  # noqa: E402
+import judge  # noqa: E402
+import ladder  # noqa: E402
+import learning_records  # noqa: E402
+import review as reviewer  # noqa: E402
+import run as runner  # noqa: E402
+
+from . import delivery as delivery_mod  # noqa: E402
+from . import fixer  # noqa: E402
+from . import git_ops  # noqa: E402
+from . import hub as hub_mod  # noqa: E402
+from . import report  # noqa: E402
+from . import triage as triage_mod  # noqa: E402
+from . import voyages as voyages_mod  # noqa: E402
+
+MAX_ASSESSMENT_RETRIES = 3
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def _archive_incomplete_dir(live_root: Path, rung_dir: Path, label: str) -> Path:
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    dest = live_root / f"{label}.failed-{stamp}"
+    suffix = 2
+    while dest.exists():
+        dest = live_root / f"{label}.failed-{stamp}-{suffix}"
+        suffix += 1
+    shutil.move(str(rung_dir), str(dest))
+    return dest
+
+
+def _resolve_initial_source_mode(worktree: Path, requested: str) -> str:
+    if requested in ("checkout", "marketplace"):
+        return requested
+    # auto: use marketplace only if release-refresh --check-only succeeds on this checkout.
+    refresh_py = worktree / "scripts" / "release-refresh.py"
+    if not refresh_py.is_file():
+        return "checkout"
+    done = subprocess.run(
+        [sys.executable, "-B", str(refresh_py), "--repo", str(worktree), "--check-only"],
+        cwd=str(worktree),
+        env=git_ops.clean_git_env(),
+        capture_output=True,
+        text=True,
+        check=False,
+        stdin=subprocess.DEVNULL,
+    )
+    return "marketplace" if done.returncode == 0 else "checkout"
+
+
+def _run_preflight_hosted(worktree: Path, hosted_cases: Sequence[str], output_dir: Path, args) -> None:
+    for case in hosted_cases:
+        pre_dir = output_dir / "preflight" / case
+        if pre_dir.exists():
+            shutil.rmtree(pre_dir)
+        cmd = [
+            sys.executable, "-B", str(worktree / "test" / "shiploop_e2e" / "run.py"),
+            "--preflight-only", "--case", case, "--output", str(pre_dir),
+        ]
+        if args.host:
+            cmd += ["--host", args.host]
+        done = subprocess.run(
+            cmd,
+            cwd=str(worktree),
+            env=git_ops.clean_git_env(),
+            capture_output=True,
+            text=True,
+            check=False,
+            stdin=subprocess.DEVNULL,
+        )
+        if done.returncode != 0:
+            detail = (done.stdout + "\n" + done.stderr).strip()
+            raise SystemExit(f"hosted preflight failed for {case!r} before Rung 1:\n{detail}")
+
+
+def _run_streaming_subprocess(
+    cmd: Sequence[str],
+    *,
+    cwd: Path,
+    env: Mapping[str, str],
+    log_path: Path,
+    quiet: bool,
+    active_holder: dict[str, Any],
+) -> int:
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    with log_path.open("w", encoding="utf-8", errors="replace") as log_file:
+        proc = subprocess.Popen(
+            list(cmd),
+            cwd=str(cwd),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            env=dict(env),
+            stdin=subprocess.DEVNULL,
+        )
+        active_holder["proc"] = proc
+        try:
+            assert proc.stdout is not None
+            for line in proc.stdout:
+                if not quiet:
+                    sys.stdout.write(line)
+                    sys.stdout.flush()
+                log_file.write(line)
+                log_file.flush()
+            return proc.wait()
+        finally:
+            active_holder["proc"] = None
+
+
+def _build_worktree_plugin(worktree: Path, build_dir: Path) -> Path:
+    if build_dir.exists():
+        shutil.rmtree(build_dir)
+    build_dir.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        [sys.executable, "-B", str(worktree / "scripts" / "build-packages.py"), str(build_dir)],
+        cwd=str(worktree),
+        env=git_ops.clean_git_env(),
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    return build_dir / "plugins" / "shiploop"
+
+
+def _assess_run(
+    run_dir: Path,
+    *,
+    worktree: Path,
+    cycle_num: int,
+    ledger: Path,
+    args,
+    review_fn,
+    judge_fn,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Run independent read-only review + fresh judge, retrying invalid responses up to MAX_ASSESSMENT_RETRIES."""
+    prior_learnings = reviewer.last_commit_messages(worktree)
+    records_view = learning_records.reviewer_view(ledger)
+    rev_profile = iterate.role_profile(args, "reviewer")
+    jdg_profile = iterate.role_profile(args, "judge")
+
+    last_rev: dict[str, Any] = {}
+    last_verdict: dict[str, Any] = {}
+    for attempt_idx in range(1, MAX_ASSESSMENT_RETRIES + 1):
+        assess_id = f"c{cycle_num}-a{attempt_idx}"
+        rev = review_fn(
+            run_dir,
+            **rev_profile,
+            antigravity_bin=getattr(args, "antigravity_bin", "agy"),
+            grok_bin=getattr(args, "grok_bin", "grok"),
+            claude_bin=getattr(args, "claude_bin", "claude"),
+            codex_bin=getattr(args, "codex_bin", "codex"),
+            skill_root=worktree / "skills" / "shiploop",
+            prior_learnings=prior_learnings,
+            records=records_view,
+            assessment_id=assess_id,
+        )
+        rev_valid = (rev.get("validity") or {}).get("status") == "valid"
+        disc_ok = bool((rev.get("validity") or {}).get("discovery_qualified"))
+        if rev_valid and disc_ok:
+            verdict = judge_fn(
+                run_dir,
+                rev,
+                antigravity_bin=getattr(args, "antigravity_bin", "agy"),
+                codex_bin=getattr(args, "codex_bin", "codex"),
+                assessment_id=assess_id,
+                **jdg_profile,
+            )
+            last_rev, last_verdict = rev, verdict
+            if (verdict.get("validity") or {}).get("status") == "valid":
+                return rev, verdict
+        else:
+            last_rev = rev
+            last_verdict = {
+                "review_sha256": None,
+                "assessments": [],
+                "process": {"status": "not_started"},
+                "validity": {"status": "invalid", "reason": "review was invalid or not discovery-qualified"},
+                "admitted": judge.admitted(rev, {"assessments": [], "validity": {"status": "invalid"}}),
+            }
+    return last_rev, last_verdict
+
+
+def _learnings_message_for_sail(
+    *,
+    case: str,
+    cycle_num: int,
+    sha: str,
+    result: Mapping[str, Any],
+    rev: Mapping[str, Any],
+    verdict: Mapping[str, Any],
+    triage_res: Mapping[str, Any],
+    prior: Sequence[str],
+    note_lines: Sequence[str] = (),
+) -> str:
+    merged_verdict = dict(rev)
+    merged_verdict["judge"] = dict(verdict)
+    merged_verdict["actionable"] = list(triage_res.get("non_trivial") or []) + list(triage_res.get("trivial") or [])
+    msg = iterate.learnings_message(cycle_num, argparse.Namespace(case=case), sha, dict(result), merged_verdict, list(prior))
+    if note_lines:
+        base_body, sep, trailer = msg.rpartition("\nCo-Authored-By:")
+        extra = "\n".join(note_lines)
+        if sep:
+            return f"{base_body}\n\n{extra}\n\nCo-Authored-By:{trailer}"
+    return msg
+
+
+def _terminal_rollback_learnings(
+    worktree: Path,
+    *,
+    case: str,
+    cycle_num: int,
+    reason: str,
+    rejected_ref: str | None,
+    stage: Path,
+) -> str:
+    learnings_path = worktree / "test" / "shiploop_e2e" / "LEARNINGS.md"
+    heading = f"E2E sail {case}-c{cycle_num} halted (verification rollback)"
+    body_lines = [
+        f"- Case: `{case}` cycle {cycle_num}",
+        f"- Reason: {reason}",
+        f"- Rejected ref: `{rejected_ref or 'none'}`",
+    ]
+    with learnings_path.open("a", encoding="utf-8") as handle:
+        handle.write(f"\n## {heading}\n\n" + "\n".join(body_lines) + "\n")
+    msg = (
+        f"test(shiploop): record sail {case}-c{cycle_num} verification rollback\n\n"
+        + "\n".join(body_lines)
+        + "\n\nCo-Authored-By: ShipLoop E2E harness <shiploop-e2e@example.invalid>\n"
+    )
+    msg_file = stage / "rollback-learnings-commit.txt"
+    msg_file.write_text(msg, encoding="utf-8")
+    ledger = f"test/shiploop_e2e/{learning_records.LEDGER.name}"
+    add_paths = ["test/shiploop_e2e/LEARNINGS.md"]
+    if (worktree / ledger).is_file():
+        add_paths.append(ledger)
+    git_ops.git(worktree, "add", *add_paths)
+    git_ops.git(worktree, "commit", "-q", "-F", str(msg_file))
+    return git_ops.git(worktree, "rev-parse", "--short", "HEAD")
+
+
+def _execute_rung_run(
+    *,
+    worktree: Path,
+    case: str,
+    rung_dir: Path,
+    log_path: Path,
+    source_mode: str,
+    stage_build_dir: Path,
+    baseline_path: Path,
+    continue_from: Path | None,
+    hub_url: str | None,
+    verify_auto_hub: bool,
+    args,
+    active_holder: dict[str, Any],
+    run_subprocess_fn,
+) -> dict[str, Any]:
+    run_env = git_ops.clean_git_env()
+    if verify_auto_hub:
+        run_env.pop("SHIPLOOP_VIEWER_URL", None)
+    elif hub_url:
+        run_env["SHIPLOOP_VIEWER_URL"] = hub_url
+
+    cmd = [
+        sys.executable, "-B", str(worktree / "test" / "shiploop_e2e" / "run.py"),
+        "--case", case,
+        "--output", str(rung_dir),
+        "--baseline", str(baseline_path),
+    ]
+    if source_mode == "checkout":
+        plugin_dir = _build_worktree_plugin(worktree, stage_build_dir)
+        cmd += ["--source", "checkout", "--plugin-dir", str(plugin_dir)]
+    else:
+        cmd += ["--source", "marketplace"]
+
+    if continue_from is not None:
+        cmd += ["--continue-from", str(continue_from)]
+
+    for flag, val in (
+        ("--host", args.host),
+        ("--model", args.model),
+        ("--effort", args.effort),
+        ("--delegation", args.delegation),
+        ("--planning-review", args.planning_review),
+        ("--max-turns", args.run_max_turns),
+        ("--max-budget-usd", args.max_budget_usd),
+        ("--timeout", args.timeout),
+        ("--idle-timeout", args.idle_timeout),
+        ("--antigravity-bin", args.antigravity_bin),
+        ("--grok-bin", args.grok_bin),
+        ("--claude-bin", args.claude_bin),
+        ("--codex-bin", args.codex_bin),
+    ):
+        if val is not None:
+            cmd += [flag, str(val)]
+
+    if getattr(args, "permission_mode", None):
+        cmd += hosts.permission_args(args.permission_mode)
+    if args.quiet:
+        cmd.append("--quiet")
+
+    rc = run_subprocess_fn(
+        cmd,
+        cwd=worktree,
+        env=run_env,
+        log_path=log_path,
+        quiet=bool(args.quiet),
+        active_holder=active_holder,
+    )
+    res_path = rung_dir / "result.json"
+    result: dict[str, Any] = {}
+    if res_path.is_file():
+        try:
+            result = json.loads(res_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            result = {}
+    return {"returncode": rc, "result": result}
+
+
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--voyage", default=None, help="named sea-trial voyage from voyages.json (default: voyage)")
+    p.add_argument("--suite", default=None, help="named suite from suites.json")
+    p.add_argument("--cases", default=None, help="comma-separated local cases in order")
+    p.add_argument("--list-voyages", action="store_true", help="list available voyages and suites and exit")
+    p.add_argument("--include-hosted", action="append", default=[], help="opt-in hosted case (e.g. cloudybot)")
+    p.add_argument("--output", type=Path, default=None, help="campaign directory outside checkout")
+    p.add_argument("--resume", action="store_true", help="resume an interrupted campaign in --output")
+    p.add_argument("--source", choices=("auto", "checkout", "marketplace"), default="auto")
+
+    open_grp = p.add_mutually_exclusive_group()
+    open_grp.add_argument("--open", dest="open_browser", action="store_true", default=None)
+    open_grp.add_argument("--no-open", dest="open_browser", action="store_false", default=None)
+    p.add_argument("--keep-viewer", action="store_true", help="leave Campaign Hub running after sail exits")
+
+    hub_grp = p.add_mutually_exclusive_group()
+    hub_grp.add_argument("--verify-auto-hub-gate", dest="verify_auto_hub_gate", action="store_true", default=None)
+    hub_grp.add_argument("--no-verify-auto-hub-gate", dest="verify_auto_hub_gate", action="store_false", default=None)
+
+    p.add_argument("--max-cycles-per-rung", type=int, default=3)
+    p.add_argument("--max-total-fixes", type=int, default=12)
+
+    p.add_argument("--strict", action="store_true", help="gate non-trivial fixes via promotion/5")
+    p.add_argument("--calibration", type=Path, default=None)
+    p.add_argument("--attempts", type=int, default=None)
+    p.add_argument("--tolerance", type=float, default=None)
+    p.add_argument("--generality-case", default=None)
+
+    deliv_grp = p.add_mutually_exclusive_group()
+    deliv_grp.add_argument("--autopilot", dest="autopilot", action="store_true", default=True)
+    deliv_grp.add_argument("--worktree-only", dest="autopilot", action="store_false")
+
+    p.add_argument("--host", choices=sorted(hosts.HOSTS), default=None)
+    p.add_argument("--model", default=None)
+    p.add_argument("--effort", default=None)
+    for role in ("reviewer", "judge", "improver"):
+        p.add_argument(f"--{role}-host", choices=sorted(hosts.HOSTS), default=None)
+        p.add_argument(f"--{role}-model", default=None)
+        p.add_argument(f"--{role}-effort", default=None)
+
+    perm_grp = p.add_mutually_exclusive_group()
+    perm_grp.add_argument("--permission-mode", default="auto")
+    perm_grp.add_argument("--codex-auto-review", action="store_const", const=hosts.CODEX_AUTO_REVIEW,
+                          dest="permission_mode")
+
+    p.add_argument("--delegation", choices=("inline", "agents", "ask-agent"), default=None)
+    p.add_argument("--planning-review", choices=("stage", "none"), default=None)
+    p.add_argument("--run-max-turns", type=int, default=None)
+    p.add_argument("--improve-max-turns", type=int, default=None)
+    p.add_argument("--max-budget-usd", type=float, default=None)
+    p.add_argument("--timeout", type=int, default=None)
+    p.add_argument("--idle-timeout", type=int, default=None)
+    p.add_argument("--improve-timeout", type=int, default=2700)
+    p.add_argument("--quiet", action="store_true")
+    p.add_argument("--antigravity-bin", default="agy")
+    p.add_argument("--grok-bin", default="grok")
+    p.add_argument("--claude-bin", default="claude")
+    p.add_argument("--codex-bin", default="codex")
+    return p.parse_args(argv)
+
+
+def run_voyage(
+    args: argparse.Namespace,
+    *,
+    repo_root: Path = ROOT,
+    run_subprocess_fn=_run_streaming_subprocess,
+    review_fn=reviewer.review,
+    judge_fn=judge.judge,
+    fix_fn=fixer.apply_fix_cycle,
+    deliver_fn=delivery_mod.deliver_voyage,
+    hub_start_fn=hub_mod.start_hub,
+    hub_ensure_fn=hub_mod.ensure_hub,
+    hub_stop_fn=hub_mod.stop_hub,
+    open_url_fn=hub_mod.open_url,
+    hosted_preflight_fn=_run_preflight_hosted,
+) -> int:
+    repo_root = Path(repo_root).resolve()
+    emit = lambda phase, detail="": report.emit_banner(phase, detail) if not args.quiet else None
+
+    if args.max_cycles_per_rung < 1 or args.max_total_fixes < 0:
+        raise SystemExit("--max-cycles-per-rung must be >= 1 and --max-total-fixes >= 0")
+
+    if args.strict and not args.calibration and not (args.attempts and args.tolerance):
+        raise SystemExit("--strict requires --calibration FILE or both --attempts N and --tolerance T")
+
+    if args.permission_mode == hosts.CODEX_AUTO_REVIEW and args.host not in (None, "codex"):
+        raise SystemExit("--codex-auto-review requires a Codex subject")
+
+    try:
+        plan = voyages_mod.resolve_voyage_plan(
+            voyage_name=args.voyage,
+            suite_name=args.suite,
+            cases_arg=args.cases,
+            include_hosted=args.include_hosted,
+            verify_auto_hub_gate=args.verify_auto_hub_gate,
+        )
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from None
+
+    if args.output:
+        campaign = Path(args.output).expanduser().resolve()
+    elif args.resume:
+        raise SystemExit("--resume requires --output DIR")
+    else:
+        campaign_slug = f"sail-{secrets.token_hex(3)}"
+        campaign = (Path(tempfile.gettempdir()) / "shiploop-e2e" / campaign_slug).resolve()
+
+    if campaign == repo_root or repo_root in campaign.parents:
+        raise SystemExit(f"--output must be outside the repository checkout: {campaign}")
+
+    state_file = campaign / "voyage-state.json"
+    live_root = campaign / "live"
+    logs_root = campaign / "logs"
+    stages_root = campaign / "stages"
+    viewer_state = campaign / ".viewer-state"
+    baseline_path = campaign / "baselines.jsonl"
+
+    if args.resume:
+        if not state_file.is_file():
+            raise SystemExit(f"cannot --resume without existing state file: {state_file}")
+        state = json.loads(state_file.read_text(encoding="utf-8"))
+        worktree = Path(state["worktree"])
+        branch = state["branch"]
+        campaign_id = state["campaign_id"]
+        if not (worktree / ".git").exists():
+            raise SystemExit(f"worktree missing or removed: {worktree}")
+        recovered = git_ops.recover_withheld(worktree)
+        if recovered:
+            emit("RECOVERED", f"restored withheld paths: {', '.join(recovered)}")
+        plan = {"source_label": state["source_label"], "rungs": state["rungs"]}
+    else:
+        if campaign.exists() and any(campaign.iterdir()):
+            raise SystemExit(f"--output already exists and is non-empty: {campaign} (pass --resume)")
+        catalog_map = ladder.load_cases()
+        for r in plan["rungs"]:
+            runner.require_case_readiness(r["case"], catalog_map.get(r["case"], {}))
+        if args.source == "marketplace":
+            ladder.check_marketplace_freshness(repo_root)
+
+        campaign_id = campaign.name
+        campaign.mkdir(parents=True, exist_ok=True)
+        live_root.mkdir(parents=True, exist_ok=True)
+        logs_root.mkdir(parents=True, exist_ok=True)
+        stages_root.mkdir(parents=True, exist_ok=True)
+
+        base_sha = git_ops.git(repo_root, "rev-parse", "HEAD")
+        worktree, branch = git_ops.create_worktree(repo_root, campaign_id, base_ref=base_sha)
+
+        hosted_cases = [r["case"] for r in plan["rungs"] if r["role"] == "hosted"]
+        if hosted_cases:
+            emit("PREFLIGHT", f"hosted cases before Rung 1: {', '.join(hosted_cases)}")
+            hosted_preflight_fn(worktree, hosted_cases, campaign, args)
+
+        source_mode = _resolve_initial_source_mode(worktree, args.source)
+        state = {
+            "schema": "sail-shiploop/v1",
+            "campaign_id": campaign_id,
+            "status": "RUNNING",
+            "source_label": plan["source_label"],
+            "source_mode": source_mode,
+            "worktree": str(worktree),
+            "branch": branch,
+            "started_at": utc_now(),
+            "updated_at": utc_now(),
+            "hub_url": None,
+            "total_fixes": 0,
+            "dirty_fix_since_last_e2e": False,
+            "stop_reason": None,
+            "passed_run_dirs": {},
+            "confirmation_smoke": None,
+            "delivery": None,
+            "rungs": [
+                {
+                    "case": r["case"],
+                    "role": r["role"],
+                    "follows": r["follows"],
+                    "verify_auto_hub": r["verify_auto_hub"],
+                    "status": "pending",
+                    "attempts": [],
+                }
+                for r in plan["rungs"]
+            ],
+        }
+        report.write_voyage_artifacts(campaign, state)
+
+    needs_hub = any(not r.get("verify_auto_hub") for r in state["rungs"]) or True
+    hub_url: str | None = None
+    if needs_hub:
+        hub_url = (
+            hub_ensure_fn(live_root, viewer_state, repo_root=repo_root)
+            if args.resume
+            else hub_start_fn(live_root, viewer_state, repo_root=repo_root)
+        )
+        state["hub_url"] = hub_url
+        if hub_url:
+            emit("HUB", f"{hub_url}/ (monitoring {live_root})")
+            do_open, why_skip = hub_mod.should_auto_open(args.open_browser)
+            if do_open:
+                ok, err = open_url_fn(hub_url)
+                if not ok:
+                    emit("HUB_OPEN_SKIPPED", err)
+            else:
+                emit("HUB_OPEN_SKIPPED", why_skip)
+
+    active_holder: dict[str, Any] = {"proc": None}
+    stop_event = threading.Event()
+    prev_sigint = signal.getsignal(signal.SIGINT)
+    prev_sigterm = signal.getsignal(signal.SIGTERM)
+
+    def _on_signal(signum: int, _frame: Any) -> None:
+        stop_event.set()
+        proc = active_holder.get("proc")
+        if proc is not None and proc.poll() is None:
+            try:
+                proc.send_signal(signum)
+            except OSError:
+                pass
+
+    if threading.current_thread() is threading.main_thread():
+        signal.signal(signal.SIGINT, _on_signal)
+        signal.signal(signal.SIGTERM, _on_signal)
+
+    ledger = worktree / "test" / "shiploop_e2e" / learning_records.LEDGER.name
+    try:
+        for rung in state["rungs"]:
+            case = rung["case"]
+            if stop_event.is_set():
+                state["status"] = "HALT_INTERRUPTED"
+                state["stop_reason"] = "interrupted by signal"
+                break
+
+            if rung.get("status") == "PASS" and case in state["passed_run_dirs"]:
+                pred_dir = Path(state["passed_run_dirs"][case])
+                if (pred_dir / "result.json").is_file() and (pred_dir / "work" / ".git").exists():
+                    emit("RESUMED_PASS", f"{case} (reusing {pred_dir})")
+                    continue
+                emit("RESUME_RERUN", f"{case} passed directory incomplete ({pred_dir}); re-running")
+                rung["status"] = "pending"
+
+            continue_from: Path | None = None
+            if rung.get("follows"):
+                pred_case = rung["follows"]
+                pred_str = state["passed_run_dirs"].get(pred_case)
+                if not pred_str or not (Path(pred_str) / "work" / ".git").exists():
+                    state["status"] = "HALT_MISSING_PREDECESSOR"
+                    state["stop_reason"] = f"{case} follows {pred_case}, whose work/.git is missing"
+                    emit("HALT", state["stop_reason"])
+                    break
+                continue_from = Path(pred_str)
+
+            cycle_num = max(1, len(rung.get("attempts") or []))
+            if rung.get("attempts"):
+                last_att = rung["attempts"][-1]
+                if last_att.get("fix") and last_att["fix"].get("status") == "applied":
+                    cycle_num = int(last_att["cycle"]) + 1
+
+            while True:
+                if stop_event.is_set():
+                    state["status"] = "HALT_INTERRUPTED"
+                    state["stop_reason"] = "interrupted by signal"
+                    break
+
+                rung_dir = live_root / f"{case}-c{cycle_num}"
+                if rung_dir.exists():
+                    _archive_incomplete_dir(live_root, rung_dir, f"{case}-c{cycle_num}")
+
+                use_mode = "checkout" if (state["dirty_fix_since_last_e2e"] or state["total_fixes"] > 0) else state["source_mode"]
+                stage_dir = stages_root / f"{case}-c{cycle_num}"
+                stage_dir.mkdir(parents=True, exist_ok=True)
+                emit("LAUNCHING", f"{case} cycle {cycle_num} (source={use_mode}, dir={rung_dir})")
+
+                run_out = _execute_rung_run(
+                    worktree=worktree,
+                    case=case,
+                    rung_dir=rung_dir,
+                    log_path=logs_root / f"{case}-c{cycle_num}.log",
+                    source_mode=use_mode,
+                    stage_build_dir=stage_dir / "build",
+                    baseline_path=baseline_path,
+                    continue_from=continue_from,
+                    hub_url=hub_url,
+                    verify_auto_hub=bool(rung.get("verify_auto_hub")),
+                    args=args,
+                    active_holder=active_holder,
+                    run_subprocess_fn=run_subprocess_fn,
+                )
+                result = run_out["result"]
+                auto_hub_ok = True
+                if rung.get("verify_auto_hub"):
+                    ah = ladder.verify_rung_auto_hub(rung_dir, result or None)
+                    auto_hub_ok = bool(ah.get("pass"))
+                    if not auto_hub_ok and result.get("pass"):
+                        result["pass"] = False
+
+                emit("GRADED", f"{case}-c{cycle_num}: pass={bool(result.get('pass'))}, rc={run_out['returncode']}")
+
+                invoked_ok = bool((result.get("invoked") or {}).get("pass"))
+                plugin_ok = bool((result.get("plugin") or {}).get("pass"))
+                if not (invoked_ok and plugin_ok):
+                    state["status"] = "HALT_ENV_WIRING"
+                    state["stop_reason"] = (
+                        f"{case}-c{cycle_num} failed wiring check (invoked={invoked_ok}, plugin={plugin_ok}); "
+                        "never blaming ShipLoop"
+                    )
+                    rung["status"] = "FAIL"
+                    rung.setdefault("attempts", []).append({
+                        "cycle": cycle_num,
+                        "pass": False,
+                        "run_dir": str(rung_dir),
+                        "triage": {"action": "HALT_ENV_WIRING"},
+                    })
+                    emit("HALT_ENV_WIRING", state["stop_reason"])
+                    break
+
+                emit("REVIEWING_JUDGING", f"{case}-c{cycle_num}")
+                rev, verdict = _assess_run(
+                    rung_dir,
+                    worktree=worktree,
+                    cycle_num=cycle_num,
+                    ledger=ledger,
+                    args=args,
+                    review_fn=review_fn,
+                    judge_fn=judge_fn,
+                )
+                triage_res = triage_mod.triage_run(result, rev, verdict)
+                emit("TRIAGE", f"{case}-c{cycle_num} -> {triage_res['action']}")
+
+                if (rev.get("validity") or {}).get("discovery_qualified"):
+                    routes = judge.admitted(rev, verdict)
+                    ingested_ids = learning_records.ingest(
+                        rev,
+                        routes,
+                        {"run": str(rung_dir), "case": case, "review_sha256": verdict.get("review_sha256"), "exposure": "development"},
+                        ledger,
+                    )
+                    rev["learning_records"] = ingested_ids
+                else:
+                    ingested_ids = []
+
+                head_sha = git_ops.git(worktree, "rev-parse", "HEAD")
+                prior = git_ops.git(worktree, "log", "-3", "--format=%H").split()
+                l_msg = _learnings_message_for_sail(
+                    case=case,
+                    cycle_num=cycle_num,
+                    sha=head_sha,
+                    result=result,
+                    rev=rev,
+                    verdict=verdict,
+                    triage_res=triage_res,
+                    prior=prior,
+                    note_lines=[
+                        f"Sail triage: {triage_res['action']}",
+                        *(
+                            [f"Owner challenges: {len(triage_res['owner_challenges'])}"]
+                            if triage_res.get("owner_challenges") else []
+                        ),
+                        *(
+                            [f"Harness notes: {len(triage_res['harness'])}"]
+                            if triage_res.get("harness") else []
+                        ),
+                    ],
+                )
+                l_commit = git_ops.commit_learnings(
+                    worktree,
+                    l_msg,
+                    stage_dir,
+                    run_dir=rung_dir,
+                    cycle=cycle_num,
+                    short_sha=head_sha[:8],
+                )
+
+                attempt_rec: dict[str, Any] = {
+                    "cycle": cycle_num,
+                    "pass": bool(result.get("pass")),
+                    "run_dir": str(rung_dir),
+                    "learnings_commit": l_commit,
+                    "triage": triage_res,
+                    "fix": None,
+                }
+                rung.setdefault("attempts", []).append(attempt_rec)
+                state["updated_at"] = utc_now()
+                report.write_voyage_artifacts(campaign, state)
+
+                action = triage_res["action"]
+                if action == triage_mod.PASS_ADVANCE:
+                    rung["status"] = "PASS"
+                    state["passed_run_dirs"][case] = str(rung_dir)
+                    state["dirty_fix_since_last_e2e"] = False
+                    emit("ADVANCING", f"{case} passed cleanly")
+                    break
+
+                if action == triage_mod.TRIVIAL_DIRECT_FIX:
+                    rung["status"] = "PASS"
+                    state["passed_run_dirs"][case] = str(rung_dir)
+                    state["dirty_fix_since_last_e2e"] = False
+                    if state["total_fixes"] >= args.max_total_fixes:
+                        state["status"] = "HALT_MAX_TOTAL_FIXES"
+                        state["stop_reason"] = f"reached --max-total-fixes {args.max_total_fixes}"
+                        emit("HALT", state["stop_reason"])
+                        break
+                    emit("FIXING", f"{case}-c{cycle_num} trivial direct fix ({len(triage_res['trivial'])} finding(s))")
+                    fix_res = fix_fn(
+                        worktree,
+                        campaign_id=campaign_id,
+                        case=case,
+                        cycle_num=cycle_num,
+                        mode="trivial",
+                        findings=triage_res["trivial"],
+                        stage=stage_dir / "trivial-fix",
+                        args=args,
+                        record_ids=ingested_ids,
+                    )
+                    attempt_rec["fix"] = fix_res
+                    if fix_res["status"] == "rejected":
+                        _terminal_rollback_learnings(
+                            worktree,
+                            case=case,
+                            cycle_num=cycle_num,
+                            reason=fix_res["reason"],
+                            rejected_ref=fix_res.get("rejected_ref"),
+                            stage=stage_dir,
+                        )
+                        state["status"] = "HALT_VERIFICATION_RED"
+                        state["stop_reason"] = fix_res["reason"]
+                        emit("HALT_VERIFICATION_RED", fix_res["reason"])
+                        break
+                    if fix_res["status"] == "applied":
+                        state["total_fixes"] += 1
+                        state["dirty_fix_since_last_e2e"] = True
+                    emit("ADVANCING", f"{case} passed; trivial fix {fix_res['status']} -> advancing")
+                    break
+
+                if action == triage_mod.NON_TRIVIAL_REITERATE:
+                    if cycle_num >= args.max_cycles_per_rung:
+                        rung["status"] = "FAIL"
+                        state["status"] = "HALT_MAX_CYCLES"
+                        state["stop_reason"] = f"{case} exceeded --max-cycles-per-rung {args.max_cycles_per_rung}"
+                        emit("HALT", state["stop_reason"])
+                        break
+                    if state["total_fixes"] >= args.max_total_fixes:
+                        rung["status"] = "FAIL"
+                        state["status"] = "HALT_MAX_TOTAL_FIXES"
+                        state["stop_reason"] = f"reached --max-total-fixes {args.max_total_fixes}"
+                        emit("HALT", state["stop_reason"])
+                        break
+                    emit("PLANNING_FIXING", f"{case}-c{cycle_num} material fix ({len(triage_res['non_trivial'])} finding(s))")
+                    fix_res = fix_fn(
+                        worktree,
+                        campaign_id=campaign_id,
+                        case=case,
+                        cycle_num=cycle_num,
+                        mode="nontrivial",
+                        findings=triage_res["non_trivial"],
+                        stage=stage_dir / "nontrivial-fix",
+                        args=args,
+                        record_ids=ingested_ids,
+                    )
+                    attempt_rec["fix"] = fix_res
+                    if fix_res["status"] == "rejected":
+                        rung["status"] = "FAIL"
+                        _terminal_rollback_learnings(
+                            worktree,
+                            case=case,
+                            cycle_num=cycle_num,
+                            reason=fix_res["reason"],
+                            rejected_ref=fix_res.get("rejected_ref"),
+                            stage=stage_dir,
+                        )
+                        state["status"] = "HALT_VERIFICATION_RED"
+                        state["stop_reason"] = fix_res["reason"]
+                        emit("HALT_VERIFICATION_RED", fix_res["reason"])
+                        break
+                    if fix_res["status"] == "no_commit":
+                        rung["status"] = "FAIL"
+                        state["status"] = "HALT_NO_COMMIT"
+                        state["stop_reason"] = fix_res["reason"]
+                        emit("HALT", state["stop_reason"])
+                        break
+                    state["total_fixes"] += 1
+                    state["dirty_fix_since_last_e2e"] = True
+                    cycle_num += 1
+                    emit("RE_ITERATING", f"{case} -> cycle {cycle_num}")
+                    state["updated_at"] = utc_now()
+                    report.write_voyage_artifacts(campaign, state)
+                    continue
+
+                # HALT_FAILED
+                rung["status"] = "FAIL"
+                state["status"] = "HALT_FAILED"
+                state["stop_reason"] = f"{case}-c{cycle_num} failed with 0 admitted ShipLoop fixes"
+                emit("HALT_FAILED", state["stop_reason"])
+                break
+
+            if state["status"].startswith("HALT"):
+                break
+
+        # Final confirmation smoke if a trivial direct fix happened on the last rung.
+        if not state["status"].startswith("HALT") and state["dirty_fix_since_last_e2e"]:
+            emit("CONFIRMATION_SMOKE", "final rung applied a trivial fix; running fast hello confirmation smoke")
+            confirm_dir = live_root / "hello-confirm-c1"
+            if confirm_dir.exists():
+                _archive_incomplete_dir(live_root, confirm_dir, "hello-confirm-c1")
+            confirm_stage = stages_root / "hello-confirm-c1"
+            confirm_stage.mkdir(parents=True, exist_ok=True)
+            c_out = _execute_rung_run(
+                worktree=worktree,
+                case="hello",
+                rung_dir=confirm_dir,
+                log_path=logs_root / "hello-confirm-c1.log",
+                source_mode="checkout",
+                stage_build_dir=confirm_stage / "build",
+                baseline_path=baseline_path,
+                continue_from=None,
+                hub_url=hub_url,
+                verify_auto_hub=False,
+                args=args,
+                active_holder=active_holder,
+                run_subprocess_fn=run_subprocess_fn,
+            )
+            c_res = c_out["result"]
+            c_inv = bool((c_res.get("invoked") or {}).get("pass"))
+            c_plg = bool((c_res.get("plugin") or {}).get("pass"))
+            if not (c_inv and c_plg and c_res.get("pass")):
+                state["status"] = "HALT_CONFIRMATION_FAILED"
+                state["stop_reason"] = "final confirmation smoke (hello) failed after final-rung trivial fix"
+                state["confirmation_smoke"] = {"case": "hello", "pass": False, "run_dir": str(confirm_dir)}
+                emit("HALT", state["stop_reason"])
+            else:
+                rev, verdict = _assess_run(
+                    confirm_dir,
+                    worktree=worktree,
+                    cycle_num=1,
+                    ledger=ledger,
+                    args=args,
+                    review_fn=review_fn,
+                    judge_fn=judge_fn,
+                )
+                c_triage = triage_mod.triage_run(c_res, rev, verdict)
+                head_sha = git_ops.git(worktree, "rev-parse", "HEAD")
+                prior = git_ops.git(worktree, "log", "-3", "--format=%H").split()
+                c_msg = _learnings_message_for_sail(
+                    case="hello",
+                    cycle_num=1,
+                    sha=head_sha,
+                    result=c_res,
+                    rev=rev,
+                    verdict=verdict,
+                    triage_res=c_triage,
+                    prior=prior,
+                    note_lines=["Confirmation smoke after final-rung trivial fix."],
+                )
+                c_commit = git_ops.commit_learnings(
+                    worktree,
+                    c_msg,
+                    confirm_stage,
+                    run_dir=confirm_dir,
+                    cycle=1,
+                    short_sha=head_sha[:8],
+                )
+                state["dirty_fix_since_last_e2e"] = False
+                state["confirmation_smoke"] = {
+                    "case": "hello",
+                    "pass": True,
+                    "run_dir": str(confirm_dir),
+                    "learnings_commit": c_commit,
+                }
+
+        all_passed = (
+            not state["status"].startswith("HALT")
+            and all(r.get("status") == "PASS" for r in state["rungs"])
+            and not state["dirty_fix_since_last_e2e"]
+        )
+        if all_passed:
+            if args.autopilot:
+                emit("DELIVERY", f"all rungs passed; running autopilot delivery for {branch}")
+                dlv = deliver_fn(
+                    repo_root=repo_root,
+                    worktree=worktree,
+                    branch=branch,
+                    emit=emit,
+                )
+                state["delivery"] = dlv
+                if dlv.get("status") == "DELIVERED":
+                    state["status"] = "DELIVERED"
+                elif dlv.get("status") == "PUSHED_REFRESH_DEFERRED":
+                    state["status"] = "PUSHED_REFRESH_DEFERRED"
+                    emit("FOLLOWUP", f"Push & GitHub Release succeeded. Run manually: {dlv.get('followup_command')}")
+                else:
+                    state["status"] = "HALT_DELIVERY_BLOCKED"
+                    state["stop_reason"] = dlv.get("error")
+                    emit("HALT_DELIVERY_BLOCKED", str(dlv.get("error")))
+            else:
+                state["status"] = "PASS"
+                emit("PASS", f"all rungs passed (--worktree-only); verified branch {branch} in {worktree}")
+
+    finally:
+        if threading.current_thread() is threading.main_thread():
+            signal.signal(signal.SIGINT, prev_sigint)
+            signal.signal(signal.SIGTERM, prev_sigterm)
+        git_ops.recover_withheld(worktree)
+        if hub_url and not args.keep_viewer:
+            hub_stop_fn(viewer_state, repo_root=repo_root)
+            state["hub_url"] = None
+        state["updated_at"] = utc_now()
+        report.write_voyage_artifacts(campaign, state)
+
+    emit("DONE", f"status={state['status']} summary={campaign / 'voyage-summary.html'}")
+    return 0 if state["status"] in ("PASS", "DELIVERED", "PUSHED_REFRESH_DEFERRED") else 1
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = parse_args(argv)
+    if args.list_voyages:
+        print(voyages_mod.format_voyages_list())
+        return 0
+    return run_voyage(args)

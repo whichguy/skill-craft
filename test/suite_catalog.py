@@ -204,6 +204,7 @@ _SHIPLOOP_PATHS = (
     "test/shiploop-e2e-user-directory.test.py",
     "test/shiploop-e2e-recovery.test.py",
     "test/shiploop-e2e-lifecycle.test.py",
+    "test/shiploop-e2e-sail.test.py",
     "test/shiploop-packet-obligations.test.py",
     "test/shiploop-efficiency-journal.test.py",
     "test/shiploop-run-review.test.py",
@@ -502,7 +503,7 @@ _PATH_SUITE_IDS = {
     "test/shiploop_e2e/packet_obligations.json": ("shiploop-packet-obligations",),
     "test/shiploop_e2e/obligations.py": ("shiploop-packet-obligations",),
     # Conservative named readers, including fixtures (test-economy review 2026-10-17, row 1).
-    "test/shiploop_e2e/LEARNINGS.md": (*_E2E_SPLIT_IDS, "release-preflight", "shiploop-actual-improve-cli"),
+    "test/shiploop_e2e/LEARNINGS.md": (*_E2E_SPLIT_IDS, "release-preflight", "shiploop-actual-improve-cli", "shiploop-e2e-sail"),
     "test/shiploop_e2e/baselines.jsonl": ("shiploop-e2e-baseline", "shiploop-e2e-platform", *_E2E_SPLIT_IDS,
                                       "shiploop-e2e-epoch"),
     # The workspace module is driven through the CLI by the return-review, handoff and knowledge suites (row 3).

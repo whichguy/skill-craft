@@ -147,6 +147,7 @@
     "test/shiploop-e2e-roundtable.test.py": 0.66,
     "test/shiploop-e2e-run-trace.test.py": 118.585,
     "test/shiploop-e2e-runrecord.test.py": 0.162,
+    "test/shiploop-e2e-sail.test.py": 3.224,
     "test/shiploop-e2e-scope-discovery.test.py": 33.668,
     "test/shiploop-e2e-sdlc-probes.test.py": 2.401,
     "test/shiploop-e2e-slice.test.py": 804.022,

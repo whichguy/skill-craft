@@ -361,7 +361,7 @@ contracts; they do not reproduce the original model trials. Private raw study
 evidence is not part of the published fixture set.
 
 The [ShipLoop E2E harness](shiploop_e2e/README.md) is the single harness driven
-by `skills/shiploop-e2e-audit/`. Live host/browser/MCP tests remain explicit
+by `skills/sail-shiploop/`. Live host/browser/MCP tests remain explicit
 authorized experiments, not default CI dependencies.
 
 ### Host and environment targets

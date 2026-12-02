@@ -3278,7 +3278,7 @@ class PlanningReviewDocumentsTest(unittest.TestCase):
     """
 
     SKILL = ROOT / "skills" / "shiploop"
-    AUDIT = ROOT / "skills" / "shiploop-e2e-audit"
+    SAIL = ROOT / "skills" / "sail-shiploop"
     STAGES = r"(?:planning|\bspec(?:ification)?\b|test-strategy|\bplan\b|step-plan|test-spec|\bglobal plan)"
     REVIEW = (r"(?:Improve(?:'s)?(?: skill)? (?:review|stage|child|handoff|loop|checkpoint|packet|campaign|reviews)"
               r"|reviews? each planning result)")
@@ -3360,8 +3360,8 @@ class PlanningReviewDocumentsTest(unittest.TestCase):
         names = ["SKILL.md", "README.md", *sorted(str(p.relative_to(self.SKILL)) for p in (self.SKILL / "commands").glob("*.md")),
                  *sorted(str(p.relative_to(self.SKILL)) for p in (self.SKILL / "references").glob("*.md"))]
         found = {name: self.SKILL / name for name in names}
-        for name in ("SKILL.md", "IMPROVE.md"):
-            found["../shiploop-e2e-audit/" + name] = self.AUDIT / name
+        for name in ("SKILL.md", "VOYAGE.md"):
+            found["../sail-shiploop/" + name] = self.SAIL / name
         return found
 
     def unlisted(self, name: str, text: str) -> list[str]:

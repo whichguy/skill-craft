@@ -4,8 +4,8 @@ The simplest end-to-end check of ShipLoop, and a loop that uses it to improve
 the skill. A request goes into a brand-new empty directory, ShipLoop runs it
 headlessly, the result is graded, a reviewer asks what the skill should learn,
 and an improver applies what keeps the core premise. Then the edited skill is
-rebuilt and run again. The `skills/shiploop-e2e-audit` skill drives this
-repository harness directly.
+rebuilt and run again. The `skills/sail-shiploop` skill drives this
+repository harness directly via `sail.py`.
 
 Use Python 3.13 or newer on macOS (for `os.waitid` in `listeners.py`) or Python
 3.9 or newer on Linux (`python3` on PATH; ShipLoop itself requires Python 3.9+).

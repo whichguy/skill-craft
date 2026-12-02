@@ -1,0 +1,700 @@
+#!/usr/bin/env python3
+"""Hermetic unit and integration tests for Sail the ShipLoop (sail.py and sail_lib/)."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+sys.dont_write_bytecode = True
+
+ROOT = Path(__file__).resolve().parents[1]
+HARNESS = ROOT / "test" / "shiploop_e2e"
+if str(HARNESS) not in sys.path:
+    sys.path.insert(0, str(HARNESS))
+
+import boundary  # noqa: E402
+import judge  # noqa: E402
+import learning_records  # noqa: E402
+import review as review_module  # noqa: E402
+from sail_lib import delivery, fixer, git_ops, hub, report, triage, voyage, voyages  # noqa: E402
+
+
+def _git(repo: Path, *args: str) -> str:
+    return subprocess.run(
+        ["git", "-C", str(repo), *args],
+        check=True,
+        capture_output=True,
+        text=True,
+        env=git_ops.clean_git_env(),
+        stdin=subprocess.DEVNULL,
+    ).stdout.strip()
+
+
+def _init_temp_repo(base: Path, *, with_remote: bool = False) -> tuple[Path, Path | None]:
+    repo = base / "repo"
+    repo.mkdir(parents=True)
+    _git(repo, "init", "-b", "main")
+    _git(repo, "config", "user.name", "Sail Test")
+    _git(repo, "config", "user.email", "sail-test@example.invalid")
+
+    (repo / ".gitignore").write_text(".worktrees/\n__pycache__/\n*.pyc\n", encoding="utf-8")
+    (repo / "skills" / "shiploop").mkdir(parents=True)
+    (repo / "skills" / "shiploop" / "SKILL.md").write_text(
+        "---\nname: shiploop\nversion: 1.0.0\n---\n# ShipLoop\n", encoding="utf-8"
+    )
+    e2e = repo / "test" / "shiploop_e2e"
+    (e2e / "checks").mkdir(parents=True)
+    (e2e / "checks" / "held_out.py").write_text("SECRET_ORACLE = 1\n", encoding="utf-8")
+    (e2e / "LEARNINGS.md").write_text("# Learnings\n", encoding="utf-8")
+    (e2e / "learning-records.jsonl").write_text("", encoding="utf-8")
+    (e2e / "cases.json").write_text(
+        json.dumps({
+            "hello": {"style": "smoke", "prompt": "say hi", "checks": ["true"]},
+            "csv-report": {"style": "cli-files", "prompt": "csv", "checks": ["true"]},
+            "battleship": {
+                "style": "web-service",
+                "prompt": "ship",
+                "checks": ["true"],
+                "quality": {"acceptance": {"module": "held_out"}},
+            },
+        }, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    (repo / "test" / "run-all.sh").write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
+    (repo / "test" / "run-all.sh").chmod(0o755)
+    (repo / "scripts").mkdir()
+    (repo / "scripts" / "check-release-boundary.py").write_text("print('ok')\n", encoding="utf-8")
+    (repo / "scripts" / "sync-plugin-views.sh").write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
+    (repo / "scripts" / "sync-plugin-views.sh").chmod(0o755)
+    (repo / "scripts" / "release.py").write_text("print('released')\n", encoding="utf-8")
+    (repo / "scripts" / "release-push.py").write_text("print('{}')\n", encoding="utf-8")
+    (repo / "scripts" / "release-refresh.py").write_text("import sys; sys.exit(0)\n", encoding="utf-8")
+
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-q", "-m", "init repo")
+
+    remote_bare: Path | None = None
+    if with_remote:
+        remote_bare = base / "remote.git"
+        subprocess.run(["git", "init", "--bare", "-b", "main", str(remote_bare)], check=True, capture_output=True)
+        _git(repo, "remote", "add", "origin", str(remote_bare))
+        _git(repo, "push", "-u", "origin", "main", "-q")
+    return repo, remote_bare
+
+
+def _make_v2_review(discoveries: list[dict], *, outcome: str = "Delivered cleanly.") -> dict:
+    rev = {
+        "outcome": outcome,
+        "version": 2,
+        "learnings": [],
+        "missing_considerations": [],
+        "optimizations": [],
+        "discoveries": discoveries,
+        "harness": {
+            "learning_retention": {"answer": "ok", "proposals": []},
+            "further_learning": {"answer": "ok", "proposals": []},
+            "evaluation_criteria": {"answer": "ok", "proposals": []},
+        },
+    }
+    rev["validity"] = review_module.validity(rev, {"status": "exited", "returncode": 0})
+    return rev
+
+
+def _make_verdict(rev: dict, assessments: list[dict]) -> dict:
+    ident = judge.review_sha256(Path("."), rev)
+    proc = {"status": "exited", "returncode": 0, "elapsed_seconds": 1.0}
+    parsed = {"review_sha256": ident, "assessments": assessments}
+    val = judge.validity(parsed, proc, rev, ident)
+    return {
+        "review_sha256": ident,
+        "assessments": assessments,
+        "process": proc,
+        "validity": val,
+    }
+
+
+def _sample_args(**overrides) -> argparse.Namespace:
+    defaults = dict(
+        voyage=None,
+        suite=None,
+        cases=None,
+        list_voyages=False,
+        include_hosted=[],
+        output=None,
+        resume=False,
+        source="checkout",
+        open_browser=False,
+        keep_viewer=False,
+        verify_auto_hub_gate=False,
+        max_cycles_per_rung=3,
+        max_total_fixes=12,
+        strict=False,
+        calibration=None,
+        attempts=None,
+        tolerance=None,
+        generality_case=None,
+        autopilot=False,
+        host="antigravity",
+        model=None,
+        effort=None,
+        reviewer_host=None,
+        reviewer_model=None,
+        reviewer_effort=None,
+        judge_host=None,
+        judge_model=None,
+        judge_effort=None,
+        improver_host=None,
+        improver_model=None,
+        improver_effort=None,
+        permission_mode="auto",
+        delegation=None,
+        planning_review=None,
+        run_max_turns=None,
+        improve_max_turns=None,
+        max_budget_usd=None,
+        timeout=None,
+        idle_timeout=None,
+        improve_timeout=2700,
+        quiet=True,
+        antigravity_bin="agy",
+        grok_bin="grok",
+        claude_bin="claude",
+        codex_bin="codex",
+    )
+    defaults.update(overrides)
+    return argparse.Namespace(**defaults)
+
+
+class VoyagePlanTests(unittest.TestCase):
+    def test_voyage_plan_resolution_and_validation(self) -> None:
+        default_plan = voyages.resolve_voyage_plan()
+        self.assertEqual(default_plan["voyage"], "voyage")
+        self.assertEqual(
+            [r["case"] for r in default_plan["rungs"]],
+            ["hello", "csv-report", "battleship", "checkers", "ticket-import", "user-listing", "user-roles"],
+        )
+        self.assertTrue(default_plan["rungs"][0]["verify_auto_hub"])
+        self.assertEqual(default_plan["rungs"][0]["role"], "gate")
+
+        quick_plan = voyages.resolve_voyage_plan(voyage_name="quick-voyage")
+        self.assertEqual([r["case"] for r in quick_plan["rungs"]], ["hello", "battleship", "checkers"])
+
+        bf_plan = voyages.resolve_voyage_plan(voyage_name="brownfield-voyage")
+        self.assertEqual([r["case"] for r in bf_plan["rungs"]], ["hello", "ticket-import", "user-listing", "user-roles"])
+
+        deep_plan = voyages.resolve_voyage_plan(voyage_name="deep-voyage")
+        self.assertIn("roundtable-rooms", [r["case"] for r in deep_plan["rungs"]])
+
+        hosted_plan = voyages.resolve_voyage_plan(cases_arg="hello,battleship", include_hosted=["cloudybot"])
+        self.assertEqual([r["case"] for r in hosted_plan["rungs"]], ["hello", "battleship", "cloudybot"])
+        self.assertEqual(hosted_plan["rungs"][-1]["role"], "hosted")
+
+        with self.assertRaisesRegex(ValueError, "hosted-platform case 'cloudybot'"):
+            voyages.resolve_voyage_plan(cases_arg="hello,cloudybot")
+
+        with self.assertRaisesRegex(ValueError, "follows 'user-listing'"):
+            voyages.resolve_voyage_plan(cases_arg="user-roles,user-listing")
+
+        with self.assertRaisesRegex(ValueError, "at most one"):
+            voyages.resolve_voyage_plan(voyage_name="voyage", cases_arg="hello")
+
+        listed = voyages.format_voyages_list()
+        self.assertIn("quick-voyage", listed)
+        self.assertIn("release-ladder", listed)
+
+
+class HubTests(unittest.TestCase):
+    def test_should_auto_open_matrix(self) -> None:
+        self.assertEqual(hub.should_auto_open(False, env={}, isatty=True, platform="darwin")[0], False)
+        self.assertEqual(hub.should_auto_open(None, env={}, isatty=False, platform="darwin")[0], False)
+        self.assertEqual(hub.should_auto_open(True, env={}, isatty=False, platform="darwin")[0], True)
+        self.assertEqual(hub.should_auto_open(None, env={"CI": "1"}, isatty=True, platform="darwin")[0], False)
+        self.assertEqual(hub.should_auto_open(None, env={"SSH_CONNECTION": "1 2 3 4"}, isatty=True, platform="darwin")[0], False)
+        self.assertEqual(hub.should_auto_open(None, env={}, isatty=True, platform="linux")[0], False)
+        self.assertEqual(hub.should_auto_open(None, env={"DISPLAY": ":0"}, isatty=True, platform="linux")[0], True)
+
+    def test_start_hub_uses_repo_root_cwd_and_ensure_hub_probes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            repo = tmp_path / "repo"
+            cli = repo / "skills" / "shiploop" / "scripts" / "shiploop"
+            cli.parent.mkdir(parents=True)
+            cli.write_text("#!/usr/bin/env python3\n", encoding="utf-8")
+            live = tmp_path / "live"
+            state_home = tmp_path / ".viewer-state"
+
+            seen_cwd: list[str] = []
+
+            def fake_run(cmd, cwd=None, env=None, **_kwargs):
+                seen_cwd.append(cwd)
+                (state_home / "viewer.json").write_text(json.dumps({"url": "http://127.0.0.1:43210"}), encoding="utf-8")
+                return subprocess.CompletedProcess(cmd, 0, stdout="http://127.0.0.1:43210/\n", stderr="")
+
+            with mock.patch.object(subprocess, "run", side_effect=fake_run):
+                url = hub.start_hub(live, state_home, repo_root=repo)
+            self.assertEqual(url, "http://127.0.0.1:43210")
+            self.assertEqual(seen_cwd, [str(repo)])
+
+            # Reuse when probe says alive, restart when probe says dead
+            reused = hub.ensure_hub(live, state_home, repo_root=repo, probe_fn=lambda _u: True, start_fn=lambda *a, **k: "http://new:1")
+            self.assertEqual(reused, "http://127.0.0.1:43210")
+            restarted = hub.ensure_hub(live, state_home, repo_root=repo, probe_fn=lambda _u: False, start_fn=lambda *a, **k: "http://new:1")
+            self.assertEqual(restarted, "http://new:1")
+
+
+class TriageTests(unittest.TestCase):
+    def _discovery(self, did: str, *, materiality: str, disposition: str, target: str = "shiploop",
+                   eligible: bool = True, files: list[str] | None = None, clause: str | None = "S-1",
+                   rel: str = "supports") -> dict:
+        return {
+            "id": did,
+            "title": f"Finding {did}",
+            "evidence": [{"reference": "result.json", "observation": "obs", "interpretation": "interp"}],
+            "mission_anchor": {"clause_id": clause, "relationship": rel, "challenge": "" if clause else "novel"},
+            "materiality": materiality,
+            "confidence": "high",
+            "potential_impact": "impact",
+            "alternatives": ["alt"],
+            "next_experiment": "check",
+            "target": target,
+            "files": ["skills/shiploop/SKILL.md"] if files is None else files,
+            "proposal": "do fix",
+            "implementation_eligible": eligible,
+            "proposed_disposition": disposition,
+        }
+
+    def test_four_way_triage_and_minor_disposition_rule(self) -> None:
+        # 1. CLEAN -> PASS_ADVANCE
+        clean_rev = _make_v2_review([])
+        clean_verdict = _make_verdict(clean_rev, [])
+        t1 = triage.triage_run({"pass": True}, clean_rev, clean_verdict)
+        self.assertEqual(t1["action"], triage.PASS_ADVANCE)
+
+        # 2. TRIVIAL_DIRECT_FIX (minor + supported + defer + owner/harness preserved)
+        minor_d = self._discovery("D1", materiality="minor", disposition="implement")
+        harness_d = self._discovery("D2", materiality="material", disposition="investigate", target="harness", eligible=False, files=[])
+        owner_d = self._discovery("D3", materiality="material", disposition="owner_review", eligible=False, files=[], clause=None, rel="novel")
+        triv_rev = _make_v2_review([minor_d, harness_d, owner_d])
+        triv_verdict = _make_verdict(triv_rev, [
+            {"id": "D1", "status": "supported", "reason": "minor polish", "evidence": ["transcript.md"], "disposition": "defer"},
+            {"id": "D2", "status": "supported", "reason": "harness", "evidence": ["metrics.json"], "disposition": "investigate"},
+            {"id": "D3", "status": "disputed", "reason": "novel", "evidence": ["result.json"], "disposition": "owner_review"},
+        ])
+        self.assertEqual(triv_verdict["validity"]["status"], "valid")
+        t2 = triage.triage_run({"pass": True}, triv_rev, triv_verdict)
+        self.assertEqual(t2["action"], triage.TRIVIAL_DIRECT_FIX)
+        self.assertEqual([x["id"] for x in t2["trivial"]], ["D1"])
+        self.assertEqual([x["id"] for x in t2["harness"]], ["D2"])
+        self.assertEqual([x["id"] for x in t2["owner_challenges"]], ["D3"])
+        self.assertEqual([x["id"] for x in t2["disputed"]], ["D3"])
+
+        # 3. NON_TRIVIAL_REITERATE
+        mat_d = self._discovery("D4", materiality="material", disposition="implement")
+        mat_rev = _make_v2_review([mat_d, minor_d])
+        mat_verdict = _make_verdict(mat_rev, [
+            {"id": "D4", "status": "supported", "reason": "material", "evidence": ["result.json"], "disposition": "implement"},
+            {"id": "D1", "status": "supported", "reason": "minor", "evidence": ["result.json"], "disposition": "defer"},
+        ])
+        t3 = triage.triage_run({"pass": False}, mat_rev, mat_verdict)
+        self.assertEqual(t3["action"], triage.NON_TRIVIAL_REITERATE)
+        self.assertEqual([x["id"] for x in t3["non_trivial"]], ["D4"])
+
+        # 4. HALT_FAILED when failed with 0 admitted fixes (e.g. disputed minor/material)
+        disp_rev = _make_v2_review([minor_d])
+        disp_verdict = _make_verdict(disp_rev, [
+            {"id": "D1", "status": "disputed", "reason": "disputed", "evidence": ["result.json"], "disposition": "defer"},
+        ])
+        t4 = triage.triage_run({"pass": False}, disp_rev, disp_verdict)
+        self.assertEqual(t4["action"], triage.HALT_FAILED)
+
+        # Out-of-scope trivial path rejected
+        bad_path_d = self._discovery("D5", materiality="minor", disposition="implement", files=["test/shiploop_e2e/run.py"])
+        bad_rev = _make_v2_review([bad_path_d])
+        bad_verdict = _make_verdict(bad_rev, [
+            {"id": "D5", "status": "supported", "reason": "ok", "evidence": ["result.json"], "disposition": "defer"},
+        ])
+        self.assertEqual(triage.admitted_trivial(bad_rev, bad_verdict), [])
+
+
+class MockedVoyageFlowTests(unittest.TestCase):
+    def _fake_review_export(self, run_dir: Path, run_key: str) -> None:
+        exp_dir = run_dir / "review-export"
+        exp_dir.mkdir(parents=True, exist_ok=True)
+        (exp_dir / "review-export.json").write_text(json.dumps({"docs": {"runs": {run_key: {"ok": True}}}}), encoding="utf-8")
+
+    def _write_fake_run_result(self, rung_dir: Path, case: str, *, passed: bool, invoked: bool = True, plugin: bool = True) -> None:
+        rung_dir.mkdir(parents=True, exist_ok=True)
+        (rung_dir / "work" / ".git").mkdir(parents=True, exist_ok=True)
+        res = {
+            "case": case,
+            "pass": passed,
+            "host": "antigravity",
+            "model": "gemini-pro-orchestrator-neon",
+            "effort": None,
+            "invoked": {"pass": invoked},
+            "plugin": {"pass": plugin},
+            "process": {"status": "exited", "returncode": 0, "elapsed_seconds": 1.2},
+            "shiploop": {"status": "done", "stage": "handoff", "report_html": "report.html"},
+            "cli": {"num_turns": 3, "cost_usd": 0.01},
+            "checks": [{"command": "true", "pass": passed}],
+        }
+        (rung_dir / "result.json").write_text(json.dumps(res), encoding="utf-8")
+        self._fake_review_export(rung_dir, f"{case}-key")
+
+    def test_trivial_advance_and_final_rung_confirmation_smoke(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            repo, _ = _init_temp_repo(tmp_path)
+            out = tmp_path / "campaign"
+            ran_cases: list[str] = []
+
+            def fake_sub(cmd, *, cwd, env, log_path, quiet, active_holder):
+                case = cmd[cmd.index("--case") + 1]
+                rdir = Path(cmd[cmd.index("--output") + 1])
+                ran_cases.append(f"{case}:{rdir.name}")
+                self._write_fake_run_result(rdir, case, passed=True)
+                return 0
+
+            def fake_rev(run_dir, **_kwargs):
+                case = json.loads((run_dir / "result.json").read_text())["case"]
+                if case in ("csv-report", "battleship") and run_dir.name != "hello-confirm-c1":
+                    d = {
+                        "id": f"D-{case}",
+                        "title": f"Minor fix on {case}",
+                        "evidence": [{"reference": "result.json", "observation": "o", "interpretation": "i"}],
+                        "mission_anchor": {"clause_id": "S-1", "relationship": "supports", "challenge": ""},
+                        "materiality": "minor",
+                        "confidence": "high",
+                        "potential_impact": "small",
+                        "alternatives": ["none"],
+                        "next_experiment": "none",
+                        "target": "shiploop",
+                        "files": ["skills/shiploop/SKILL.md"],
+                        "proposal": "tweak wording",
+                        "implementation_eligible": True,
+                        "proposed_disposition": "implement",
+                    }
+                    return _make_v2_review([d])
+                return _make_v2_review([])
+
+            def fake_judge(_run_dir, rev, **_kwargs):
+                ass = [
+                    {"id": d["id"], "status": "supported", "reason": "ok", "evidence": ["result.json"], "disposition": "defer"}
+                    for d in rev.get("discoveries") or []
+                ]
+                return _make_verdict(rev, ass)
+
+            fix_calls: list[tuple[str, str]] = []
+
+            def fake_fix(worktree, *, case, mode, **_kwargs):
+                fix_calls.append((case, mode))
+                (worktree / "skills" / "shiploop" / "SKILL.md").write_text(f"# updated {case}\n", encoding="utf-8")
+                _git(worktree, "add", "skills/shiploop/SKILL.md")
+                _git(worktree, "commit", "-q", "-m", f"fix: {case}")
+                return {"status": "applied", "mode": mode, "commit": _git(worktree, "rev-parse", "--short", "HEAD")}
+
+            delivered = []
+            args = _sample_args(cases="hello,csv-report,battleship", output=out, autopilot=True)
+            with mock.patch.object(voyage, "_build_worktree_plugin", return_value=repo / "plugins" / "shiploop"):
+                rc = voyage.run_voyage(
+                    args,
+                    repo_root=repo,
+                    run_subprocess_fn=fake_sub,
+                    review_fn=fake_rev,
+                    judge_fn=fake_judge,
+                    fix_fn=fake_fix,
+                    deliver_fn=lambda **kw: (delivered.append(kw) or {"status": "DELIVERED", "push_succeeded": True, "refresh_succeeded": True}),
+                    hub_start_fn=lambda *a, **k: "http://127.0.0.1:44444",
+                    hub_stop_fn=lambda *a, **k: True,
+                    open_url_fn=lambda *a, **k: (True, ""),
+                )
+            self.assertEqual(rc, 0)
+            # csv-report trivial fix did NOT re-run csv-report; final rung battleship trivial fix triggered hello confirmation smoke
+            self.assertEqual(ran_cases, ["hello:hello-c1", "csv-report:csv-report-c1", "battleship:battleship-c1", "hello:hello-confirm-c1"])
+            self.assertEqual(fix_calls, [("csv-report", "trivial"), ("battleship", "trivial")])
+            self.assertEqual(len(delivered), 1)
+            state = json.loads((out / "voyage-state.json").read_text())
+            self.assertEqual(state["status"], "DELIVERED")
+            self.assertTrue(state["confirmation_smoke"]["pass"])
+            self.assertTrue((out / "voyage-summary.html").is_file())
+            self.assertTrue((out / "voyage-log.md").is_file())
+
+    def test_nontrivial_reiterate_flat_hub_and_unique_evidence(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            repo, _ = _init_temp_repo(tmp_path)
+            out = tmp_path / "campaign"
+
+            def fake_sub(cmd, *, cwd, env, log_path, quiet, active_holder):
+                case = cmd[cmd.index("--case") + 1]
+                rdir = Path(cmd[cmd.index("--output") + 1])
+                passed = rdir.name.endswith("-c2")
+                self._write_fake_run_result(rdir, case, passed=passed)
+                return 0 if passed else 1
+
+            def fake_rev(run_dir, **_kwargs):
+                if run_dir.name.endswith("-c1"):
+                    d = {
+                        "id": "D-mat",
+                        "title": "Material fix needed",
+                        "evidence": [{"reference": "result.json", "observation": "o", "interpretation": "i"}],
+                        "mission_anchor": {"clause_id": "S-1", "relationship": "supports", "challenge": ""},
+                        "materiality": "material",
+                        "confidence": "high",
+                        "potential_impact": "high",
+                        "alternatives": ["none"],
+                        "next_experiment": "re-run",
+                        "target": "shiploop",
+                        "files": ["skills/shiploop/SKILL.md"],
+                        "proposal": "fix it",
+                        "implementation_eligible": True,
+                        "proposed_disposition": "implement",
+                    }
+                    return _make_v2_review([d])
+                return _make_v2_review([])
+
+            def fake_judge(_run_dir, rev, **_kwargs):
+                ass = [
+                    {"id": d["id"], "status": "supported", "reason": "ok", "evidence": ["result.json"], "disposition": "implement"}
+                    for d in rev.get("discoveries") or []
+                ]
+                return _make_verdict(rev, ass)
+
+            def fake_fix(worktree, *, stage, mode, **_kwargs):
+                stage.mkdir(parents=True, exist_ok=True)
+                (stage / "fix-plan.md").write_text("# Plan\nHypothesis\n", encoding="utf-8")
+                (worktree / "skills" / "shiploop" / "SKILL.md").write_text("# fixed\n", encoding="utf-8")
+                _git(worktree, "add", "skills/shiploop/SKILL.md")
+                _git(worktree, "commit", "-q", "-m", "fix: material")
+                return {"status": "applied", "mode": mode, "commit": _git(worktree, "rev-parse", "--short", "HEAD")}
+
+            args = _sample_args(cases="hello", output=out)
+            with mock.patch.object(voyage, "_build_worktree_plugin", return_value=repo / "plugins" / "shiploop"):
+                rc = voyage.run_voyage(
+                    args,
+                    repo_root=repo,
+                    run_subprocess_fn=fake_sub,
+                    review_fn=fake_rev,
+                    judge_fn=fake_judge,
+                    fix_fn=fake_fix,
+                    hub_start_fn=lambda *a, **k: "http://127.0.0.1:44444",
+                    hub_stop_fn=lambda *a, **k: True,
+                    open_url_fn=lambda *a, **k: (True, ""),
+                )
+            self.assertEqual(rc, 0)
+            self.assertTrue((out / "live" / "hello-c1" / "result.json").is_file())
+            self.assertTrue((out / "live" / "hello-c2" / "result.json").is_file())
+            wt = Path(json.loads((out / "voyage-state.json").read_text())["worktree"])
+            ev_files = sorted(p.name for p in (wt / "test" / "shiploop_e2e" / "evidence").glob("*.json"))
+            self.assertEqual(len(ev_files), 2)
+            self.assertTrue(any("-c1-" in n for n in ev_files))
+            self.assertTrue(any("-c2-" in n for n in ev_files))
+
+    def test_red_verification_rollback_pins_ref_and_records_learning(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            repo, _ = _init_temp_repo(tmp_path)
+            wt, _branch = git_ops.create_worktree(repo, "redtest")
+            pre_sha = _git(wt, "rev-parse", "HEAD")
+
+            rec_id = learning_records.new_id()
+            ledger = wt / "test" / "shiploop_e2e" / "learning-records.jsonl"
+            learning_records.append("opened", rec_id, ledger, title="test rec", materiality="material")
+            learning_records.append("admitted", rec_id, ledger)
+            _git(wt, "add", "test/shiploop_e2e/learning-records.jsonl")
+            _git(wt, "commit", "-q", "-m", "add record")
+            pre_sha = _git(wt, "rev-parse", "HEAD")
+
+            stage = tmp_path / "stage"
+
+            def fake_improver(worktree, prompt_text, stage_dir, case, profile, **_kw):
+                stage_dir.mkdir(parents=True, exist_ok=True)
+                (stage_dir / "events.jsonl").write_text(json.dumps({"type": "result", "result": "{}"}) + "\n", encoding="utf-8")
+                if stage_dir.name == "improve":
+                    plan_file = stage / "fix-plan.md"
+                    plan_file.write_text("# Fix Plan\nHypothesis\n", encoding="utf-8")
+                    (worktree / "skills" / "shiploop" / "SKILL.md").write_text("# broken edit\n", encoding="utf-8")
+                    (worktree / "changes" / "shiploop").mkdir(parents=True, exist_ok=True)
+                    (worktree / "changes" / "shiploop" / "fix.md").write_text("---\nbump: patch\n---\nFix.\n", encoding="utf-8")
+                    _git(worktree, "add", "skills/shiploop/SKILL.md", "changes/shiploop/fix.md")
+                    _git(worktree, "commit", "-q", "-m", "bad fix")
+                else:
+                    (worktree / "skills" / "shiploop" / "SKILL.md").write_text("# still broken\n", encoding="utf-8")
+                    _git(worktree, "add", "skills/shiploop/SKILL.md")
+                    _git(worktree, "commit", "-q", "-m", "failed repair")
+                return {
+                    "process": {"status": "exited", "returncode": 0},
+                    "report": {},
+                    "base": pre_sha,
+                    "commits": [_git(worktree, "rev-parse", "HEAD")],
+                    "changed": ["skills/shiploop/SKILL.md", "changes/shiploop/fix.md"],
+                    "out_of_scope": [],
+                    "uncommitted": [],
+                    "withheld": [],
+                    "held_out_named": 0,
+                    "grading": {"changed": []},
+                }
+
+            res = fixer.apply_fix_cycle(
+                wt,
+                campaign_id="redtest",
+                case="battleship",
+                cycle_num=1,
+                mode="nontrivial",
+                findings=[{"id": "D1", "title": "Fix"}],
+                stage=stage,
+                args=_sample_args(),
+                record_ids=[rec_id],
+                verify_fn=lambda *_a, **_k: {"pass": False, "failed_step": "quick_tier", "tail": "FAIL quick"},
+                improver_fn=fake_improver,
+            )
+            self.assertEqual(res["status"], "rejected")
+            self.assertEqual(res["rejected_ref"], "refs/shiploop-sail/redtest/battleship-c1")
+            self.assertTrue(Path(res["rejected_patch"]).is_file())
+            self.assertEqual(_git(wt, "rev-parse", "HEAD"), pre_sha)
+            folded = learning_records.current(ledger)[rec_id]
+            self.assertEqual(folded["status"], "deferred")
+
+    def test_withheld_crash_recovery_wiring_halt_and_hosted_preflight(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            repo, _ = _init_temp_repo(tmp_path)
+
+            # 1. Withheld crash recovery via --resume
+            out = tmp_path / "camp-resume"
+            out.mkdir(parents=True)
+            (out / "live").mkdir()
+            (out / "logs").mkdir()
+            (out / "stages").mkdir()
+            wt, branch = git_ops.create_worktree(repo, "camp-resume")
+            held_rel = "test/shiploop_e2e/checks/held_out.py"
+            _git(wt, "update-index", "--skip-worktree", "--", held_rel)
+            (wt / held_rel).unlink()
+            self.assertFalse((wt / held_rel).exists())
+
+            (out / "voyage-state.json").write_text(json.dumps({
+                "schema": "sail-shiploop/v1",
+                "campaign_id": "camp-resume",
+                "status": "RUNNING",
+                "source_label": "cases",
+                "source_mode": "checkout",
+                "worktree": str(wt),
+                "branch": branch,
+                "started_at": "2026-12-01T00:00:00Z",
+                "updated_at": "2026-12-01T00:00:00Z",
+                "hub_url": None,
+                "total_fixes": 0,
+                "dirty_fix_since_last_e2e": False,
+                "stop_reason": None,
+                "passed_run_dirs": {},
+                "confirmation_smoke": None,
+                "delivery": None,
+                "rungs": [{"case": "hello", "role": "case", "follows": None, "verify_auto_hub": False, "status": "pending", "attempts": []}],
+            }), encoding="utf-8")
+
+            # 2. Wiring failure (invoked=False) halts immediately with HALT_ENV_WIRING
+            def fail_wiring(cmd, *, cwd, env, log_path, quiet, active_holder):
+                rdir = Path(cmd[cmd.index("--output") + 1])
+                self._write_fake_run_result(rdir, "hello", passed=False, invoked=False, plugin=True)
+                return 1
+
+            args = _sample_args(cases="hello", output=out, resume=True)
+            with mock.patch.object(voyage, "_build_worktree_plugin", return_value=repo / "plugins" / "shiploop"):
+                rc = voyage.run_voyage(
+                    args,
+                    repo_root=repo,
+                    run_subprocess_fn=fail_wiring,
+                    hub_ensure_fn=lambda *a, **k: None,
+                    hub_stop_fn=lambda *a, **k: True,
+                )
+            self.assertEqual(rc, 1)
+            self.assertTrue((wt / held_rel).is_file())
+            self.assertEqual(json.loads((out / "voyage-state.json").read_text())["status"], "HALT_ENV_WIRING")
+
+            # 3. Hosted preflight runs before Rung 1 and blocks early
+            out_host = tmp_path / "camp-hosted"
+            ran_rung1 = []
+            with self.assertRaises(SystemExit) as cm:
+                voyage.run_voyage(
+                    _sample_args(cases="hello", include_hosted=["cloudybot"], output=out_host),
+                    repo_root=repo,
+                    hosted_preflight_fn=lambda *_a: (_ for _ in ()).throw(SystemExit("missing sf creds")),
+                    run_subprocess_fn=lambda *a, **k: (ran_rung1.append(1) or 0),
+                )
+            self.assertIn("missing sf creds", str(cm.exception))
+            self.assertEqual(ran_rung1, [])
+
+
+class AutopilotDeliveryTests(unittest.TestCase):
+    def test_delivery_dirty_main_foreign_change_merge_and_host_refresh_split(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            repo, remote_bare = _init_temp_repo(tmp_path, with_remote=True)
+            assert remote_bare is not None
+
+            # Dirty main refuses without mutating
+            (repo / "stray.txt").write_text("dirty\n", encoding="utf-8")
+            wt, branch = git_ops.create_worktree(repo, "dlv1")
+            res_dirty = delivery.deliver_voyage(repo_root=repo, worktree=wt, branch=branch)
+            self.assertEqual(res_dirty["status"], "blocked")
+            self.assertIn("dirty", res_dirty["error"])
+            (repo / "stray.txt").unlink()
+
+            # Make a ShipLoop fix commit on wt
+            (wt / "skills" / "shiploop" / "SKILL.md").write_text("# improved\n", encoding="utf-8")
+            _git(wt, "add", "skills/shiploop/SKILL.md")
+            _git(wt, "commit", "-q", "-m", "fix(shiploop): improve")
+
+            # Simulate non-conflicting upstream commit in README.md on origin/main
+            other = tmp_path / "other"
+            _git(tmp_path, "clone", "-q", str(remote_bare), str(other))
+            _git(other, "config", "user.name", "Other")
+            _git(other, "config", "user.email", "other@example.invalid")
+            (other / "README.md").write_text("upstream docs\n", encoding="utf-8")
+            _git(other, "add", "README.md")
+            _git(other, "commit", "-q", "-m", "docs: upstream")
+            _git(other, "push", "-q", "origin", "main")
+
+            # Test non-conflicting merge + ff-only main + release-push host refresh deferred
+            def fake_run_cmd(argv, *, cwd, timeout=1800):
+                cmd_str = " ".join(argv)
+                if "scripts/release-push.py" in cmd_str:
+                    # Simulate pushing to origin/main succeeded, then host refresh failed
+                    _git(repo, "push", "-q", "origin", "main")
+                    return subprocess.CompletedProcess(
+                        argv, 1, stdout="", stderr="host refresh failed after push:\nCodex live lock"
+                    )
+                return subprocess.run(argv, cwd=str(cwd), capture_output=True, text=True, check=False)
+
+            with mock.patch.object(delivery, "_run_cmd", side_effect=fake_run_cmd):
+                res_ok = delivery.deliver_voyage(repo_root=repo, worktree=wt, branch=branch)
+            self.assertEqual(res_ok["status"], "PUSHED_REFRESH_DEFERRED", res_ok)
+            self.assertTrue(res_ok["push_succeeded"])
+            self.assertFalse(res_ok["refresh_succeeded"])
+            self.assertEqual(res_ok["followup_command"], "python3 scripts/release-refresh.py")
+
+            # Foreign change in skills/shiploop/ on origin/main halts without rebase
+            wt2, branch2 = git_ops.create_worktree(repo, "dlv2")
+            _git(other, "pull", "--ff-only", "-q", "origin", "main")
+            (other / "skills" / "shiploop").mkdir(parents=True, exist_ok=True)
+            (other / "skills" / "shiploop" / "SKILL.md").write_text("# foreign\n", encoding="utf-8")
+            _git(other, "add", "skills/shiploop/SKILL.md")
+            _git(other, "commit", "-q", "-m", "feat: foreign shiploop")
+            _git(other, "push", "-q", "origin", "main")
+            res_foreign = delivery.deliver_voyage(repo_root=repo, worktree=wt2, branch=branch2)
+            self.assertEqual(res_foreign["status"], "blocked")
+            self.assertIn("skills/shiploop/", res_foreign["error"])
+
+
+if __name__ == "__main__":
+    unittest.main()

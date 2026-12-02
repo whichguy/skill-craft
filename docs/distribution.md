@@ -79,7 +79,7 @@ All marketplace indexes and `gemini-extension.json` are generated at release
 are named `whichguy` after the publisher and point at `./plugins/shiploop` and
 `./plugins/skill-craft` (or `<plugin>-v<version>/<plugin>-<version>.zip` in
 `.antigravity-plugin/marketplace.json`). Install IDs are `shiploop@whichguy` and
-`skill-craft@whichguy`. Two repo-internal skills (`shiploop-e2e-audit`,
+`skill-craft@whichguy`. Two repo-internal skills (`sail-shiploop`,
 `shiploop-run-review`) stay outside `plugins/` and are
 symlinked locally inside this checkout via `.agents/skills/` and `.claude/skills/`.
 Lennox S40, Until Loop and Workflow are published from their own repositories and
