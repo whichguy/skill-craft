@@ -5,6 +5,7 @@ import argparse
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 from typing import Any, Mapping, Sequence
@@ -231,7 +232,9 @@ def _run_improver_session(
 
 
 def _build_plugin(worktree: Path, dest: Path) -> Path:
-    dest.mkdir(parents=True, exist_ok=True)
+    if dest.exists():
+        shutil.rmtree(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(
         [sys.executable, "-B", str(worktree / "scripts" / "build-packages.py"), str(dest)],
         cwd=str(worktree),

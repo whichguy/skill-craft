@@ -1022,6 +1022,28 @@ class Cycle1RegressionTests(unittest.TestCase):
             self.assertIn("RuntimeError: boom", state["stop_reason"])
             self.assertIn("[redacted]", state["stop_reason"])
 
+    def test_unmocked_package_build_helpers_handle_absent_and_existing_dest(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            v_build = tmp_path / "nested" / "v-build"
+            f_build = tmp_path / "nested" / "f-build"
+
+            # Neither directory exists initially; build-packages.py requires a non-existent destination.
+            v_plugin = voyage._build_worktree_plugin(ROOT, v_build)
+            self.assertTrue((v_plugin / "skills" / "shiploop" / "SKILL.md").is_file())
+            f_plugin = fixer._build_plugin(ROOT, f_build)
+            self.assertTrue((f_plugin / "skills" / "shiploop" / "SKILL.md").is_file())
+
+            # Rebuilding into pre-existing destinations should clear them first instead of colliding.
+            (v_build / "stale.txt").write_text("stale\n", encoding="utf-8")
+            (f_build / "stale.txt").write_text("stale\n", encoding="utf-8")
+            v_plugin_2 = voyage._build_worktree_plugin(ROOT, v_build)
+            f_plugin_2 = fixer._build_plugin(ROOT, f_build)
+            self.assertFalse((v_build / "stale.txt").exists())
+            self.assertFalse((f_build / "stale.txt").exists())
+            self.assertTrue((v_plugin_2 / "skills" / "shiploop" / "SKILL.md").is_file())
+            self.assertTrue((f_plugin_2 / "skills" / "shiploop" / "SKILL.md").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

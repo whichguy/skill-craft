@@ -149,7 +149,7 @@ def _run_streaming_subprocess(
 def _build_worktree_plugin(worktree: Path, build_dir: Path) -> Path:
     if build_dir.exists():
         shutil.rmtree(build_dir)
-    build_dir.mkdir(parents=True, exist_ok=True)
+    build_dir.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(
         [sys.executable, "-B", str(worktree / "scripts" / "build-packages.py"), str(build_dir)],
         cwd=str(worktree),
