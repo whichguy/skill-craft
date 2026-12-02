@@ -3034,8 +3034,8 @@ def _commit_stage(root: Path, before: Mapping[str, Any], after: Mapping[str, Any
             print("ShipLoop document: step " + item + "/" + step + " is not committed: its changes cannot be read ("
                   + why + ").", file=sys.stderr)
             return {}
-        chosen, left = item_scope.commit_scope(changed, item_scope.declared(after, item),
-                                               item_scope.withheld(root, after))
+        chosen, left = item_scope.commit_selection(repo, changed, item_scope.declared(after, item),
+                                                   item_scope.withheld(root, after))
         _left_notice(after, left)
         if chosen:
             document = next(entry["action"] for entry in rows
@@ -3174,6 +3174,80 @@ def _skill_commit(root: Path, before: Mapping[str, Any], after: Mapping[str, Any
         return
     if commit[0]:
         print("ShipLoop committed the " + folder.name + " skill as " + commit[0][:12] + ".")
+
+
+def _evidence_cites_gitignore(result: Mapping[str, Any], repo: Path) -> bool:
+    """Whether ``result['evidence_refs']`` names ``repo/.gitignore`` (including locator suffixes)."""
+    repo_real = repo.resolve()
+    expected = repo_real / ".gitignore"
+    for raw in result.get("evidence_refs") or ():
+        if not isinstance(raw, str):
+            continue
+        cleaned = _EVIDENCE_SUFFIX.sub("", raw.strip())
+        if not cleaned:
+            continue
+        if cleaned.startswith("WORKTREE/"):
+            cleaned = cleaned[len("WORKTREE/"):]
+        candidate = Path(cleaned)
+        target = candidate if candidate.is_absolute() else repo_real / candidate
+        norm = Path(os.path.normpath(str(target)))
+        try:
+            resolved = norm.parent.resolve() / norm.name
+        except OSError:
+            continue
+        if resolved == expected:
+            return True
+    return False
+
+
+def _prepare_gitignore_commit(root: Path, before: Mapping[str, Any], after: Mapping[str, Any]) -> None:
+    """Commit dirty or untracked ``.gitignore`` when ``prepare`` completes, before W1's lint base is captured.
+
+    In ``navigator-worktree`` mode the isolated checkout starts clean, so any dirty/untracked ``.gitignore`` at
+    ``prepare`` done belongs to the run; in in-place ``navigator`` mode it commits ``.gitignore`` only when
+    ``prepare`` cited it in ``evidence_refs`` so pre-existing user edits remain untouched.  Workspace exclusions are
+    always respected and notices go to ``sys.stderr`` so ``shiploop_status_hook`` sees clean packet stdout.
+    """
+    rows = after["history"][len(before["history"]):]
+    action_id = next((row.get("action") for row in reversed(rows)
+                      if row.get("stage") == "prepare" and row.get("outcome") == "done"), None)
+    if not action_id:
+        return
+    repo = Path(str(after.get("repo") or ""))
+    if not repo.is_dir():
+        return
+    gitignore = repo / ".gitignore"
+    if gitignore.is_symlink() or not gitignore.is_file():
+        return
+    top = shiploop_git.git(repo, "rev-parse", "--show-toplevel")
+    if top.returncode or not top.stdout.strip():
+        return
+    toplevel = Path(top.stdout.strip()).resolve()
+    try:
+        rel = (repo.resolve() / ".gitignore").relative_to(toplevel).as_posix()
+    except ValueError:
+        return
+    try:
+        never = item_scope.withheld(root, after)
+    except item_scope.ItemScopeError as exc:
+        print("ShipLoop prepare: .gitignore was not committed (" + str(exc) + ").", file=sys.stderr)
+        return
+    if never is not None and never(rel):
+        return
+    result = (after.get("accepted") or {}).get(action_id)
+    if after.get("execution_mode") != "navigator-worktree" and (
+            not isinstance(result, Mapping) or not _evidence_cites_gitignore(result, repo)):
+        return
+    status = shiploop_git.git(toplevel, "status", "--porcelain=v1", "--untracked-files=all", "--", rel)
+    if status.returncode != 0 or not status.stdout.strip():
+        return
+    try:
+        committed = shiploop_git.commit_paths(toplevel, [rel], "chore(shiploop): commit .gitignore from prepare")
+    except shiploop_git.CommitError as exc:
+        print("ShipLoop prepare: .gitignore was not committed (" + str(exc) + ").", file=sys.stderr)
+        return
+    if committed.commit:
+        print("ShipLoop committed .gitignore from prepare as " + committed.commit[:12] + ".", file=sys.stderr)
 
 
 def _item_title(state: Mapping[str, Any], work_item: str) -> str:
@@ -3833,6 +3907,7 @@ def _transition(core: Any, root: Path, before: Mapping[str, Any],
     the unchanged checkout; when all match their states the stage is recorded done by script and no packet is issued.
     Then the entry hooks run for whatever stage the run now stands at.
     """
+    _prepare_gitignore_commit(root, before, after)
     after, writes = _validate_existing_entry(root, before, after)
     after = _document_entry(root, after)
     after = _reflect_entry(after)
@@ -7146,7 +7221,8 @@ def _first_callback_lines(core: Any, root: Path, state: Mapping[str, Any]) -> li
     child = state.get("active_improve")
     if child is None:
         # The label names the absolute result path; `complete` reads that one path by default, so the command has no
-        # --result flag for the model to type.  The reason (no pipe, redirect, ";" or variable) is guidance.callback_label's.
+        # --result flag for the model to type.  The reason (standalone, no pipe, redirect, ";", "&&", "||", newline or
+        # variable) is guidance.callback_label's.
         return [guidance.callback_label(_result_input_path(root, action_id))
                 + _callback(core, root, "complete", action=action_id)]
     if child["skill"] is None:

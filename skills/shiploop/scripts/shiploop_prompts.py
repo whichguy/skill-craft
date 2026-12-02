@@ -209,8 +209,9 @@ def packet_pointer(path: object, head_end: str) -> str:
 # own `head`, and the status display, which reads the command, never fires.  The label names the absolute result path
 # because `complete` reads that one path by default and the command carries no --result flag.
 CALLBACK_LABEL_PREFIX = "Callback for this stage (run once after its work, with the result written to "
-CALLBACK_REASON = ("run it exactly as printed, with no pipe, redirect, \";\" or shell variable: its output is the next "
-                   "stage's instructions and the status display reads the command")
+CALLBACK_REASON = ("run it exactly as printed, with no pipe, redirect, \";\", \"&&\", \"||\", newline or shell "
+                   "variable, always standalone: its output is the next stage's instructions and the status display "
+                   "reads the command")
 # How an inner stage asks whether ShipLoop would accept its draft (phases B and C plan, decision D3): the callback's own
 # command with the verb `check`, which runs the same gates and changes nothing.  Not a second printed command: the
 # separate "Check (" line cost 329 characters in every inner head and pushed a step-plan head with test layers at their

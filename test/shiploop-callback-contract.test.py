@@ -39,8 +39,10 @@ import shiploop_item_scope as scope  # noqa: E402
 import shiploop_knowledge_home as knowledge  # noqa: E402
 import shiploop_loops as loops  # noqa: E402
 import shiploop_navigator as nav  # noqa: E402
+import shiploop_prompts as prompts  # noqa: E402
 import shiploop_reference as reference  # noqa: E402
 import shiploop_standalone_improve as standalone  # noqa: E402
+import shiploop_status_hook as status_hook  # noqa: E402
 import shiploop_store as store  # noqa: E402
 import shiploop_test_loop as test_loop  # noqa: E402
 
@@ -3405,6 +3407,50 @@ class PacketReviewRefusalRouteTests(RealCliCase):
 
     def accept_after_the_knowledge_files(self, command: str, run: Path) -> None:
         RefusalRouteTests.accept_after_the_knowledge_files(self, command, run)
+
+
+class CallbackChainingContractTests(PacketReviewRefusalRouteTests):
+    """D-CALLBACK-AND-UNTIL-LOOP-TRUNCATION (S-4, S-7): forbid '&&', '||' and newline chaining explicitly."""
+
+    def test_callback_reason_and_packets_forbid_and_or_and_newline_chaining(self) -> None:
+        self.assertIn("standalone", prompts.CALLBACK_REASON)
+        self.assertIn('"&&"', prompts.CALLBACK_REASON)
+        self.assertIn('"||"', prompts.CALLBACK_REASON)
+        self.assertIn("newline", prompts.CALLBACK_REASON)
+        for stage in ("prepare", "implement"):
+            with self.subTest(stage=stage):
+                _run, head = self.new_run(stage)
+                line = callback_line(head)
+                self.assertIn(prompts.CALLBACK_REASON, line)
+                self.assertIn('"&&"', line)
+                self.assertIn('"||"', line)
+                self.assertIn("newline", line)
+
+    def test_status_hook_accepts_standalone_callback_and_rejects_and_or_and_newline_chains(self) -> None:
+        run, head = self.new_run("prepare")
+        command, _path, _action = printed_callback(head)
+        self.assertEqual(status_hook._verb(command), ("complete", None))
+        self.assertEqual(status_hook._verb(command + "\n"), ("complete", None))
+        for variant in (
+            "and",
+            "or",
+            "newline-after",
+            "newline-before",
+            "crlf-after",
+            "semicolon",
+            "pipe",
+        ):
+            chained = {
+                "and": command + " && echo ok",
+                "or": command + " || echo ok",
+                "newline-after": command + "\necho ok",
+                "newline-before": "echo ok\n" + command,
+                "crlf-after": command + "\r\necho ok",
+                "semicolon": command + " ; echo ok",
+                "pipe": command + " | cat",
+            }[variant]
+            with self.subTest(variant=variant, run=run.name):
+                self.assertIsNone(status_hook._verb(chained))
 
 
 if __name__ == "__main__":

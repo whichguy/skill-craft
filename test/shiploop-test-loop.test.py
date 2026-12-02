@@ -801,6 +801,45 @@ class TestLoopTests(unittest.TestCase):
             with self.assertRaisesRegex(item_scope.ItemScopeError, item_scope.UNREADABLE):
                 item_scope.commit_item(self.run_dir, state, "W1", "feat: W1")
 
+    def test_commit_item_commits_untracked_declared_paths_captured_in_base_tree(self):
+        """D-PREPARE-GITIGNORE-UNCOMMITTED (SPEC S-5): an untracked declared path already in W1's base tree
+        snapshot is still committed by commit_item without dragging in undeclared untracked files."""
+        (self.repo / "tool.cfg").write_text("strict = true\n")
+        (self.repo / "scratch.tmp").write_text("temp\n")
+        self.start()
+        plan = {"test_commands": [dict(COMMANDS[0], criteria=["C1"]), *COMMANDS[1:]],
+                "paths": ["a.py", "tool.cfg", "fixed.txt", "retained.txt"],
+                "criteria": [{"id": "C1", "text": "The item's focused check passes."}]}
+
+        def change(state):
+            if nav.current_stage(state) == "implement":
+                (self.repo / "a.py").write_text("import os\n")
+
+        state = self.drive_to("document", step_plan=plan, each=change)
+        changed = item_scope.changed_paths(self.run_dir, "W1")
+        self.assertIn("a.py", changed)
+        self.assertNotIn("tool.cfg", changed)
+        commit, undeclared = item_scope.commit_item(self.run_dir, state, "W1", "feat: W1 with untracked config")
+        self.assertTrue(commit)
+        self.assertEqual(undeclared, [])
+        committed = set(git(self.repo, "show", "--name-only", "--format=", commit).split())
+        self.assertTrue({"a.py", "tool.cfg", "fixed.txt", "retained.txt"}.issubset(committed))
+        self.assertNotIn("scratch.tmp", committed)
+        self.assertIn("?? scratch.tmp", git(self.repo, "status", "--porcelain"))
+
+        # Even when changed_since is empty, an untracked declared file is committed.
+        (self.repo / "only.cfg").write_text("only = true\n")
+        state_only = dict(state, accepted={
+            **state["accepted"],
+            "sp-only": {"outcome": "done", "paths": ["only.cfg"]},
+        }, history=[{"stage": "step-plan", "workitem": "W1", "action": "sp-only", "outcome": "done"}])
+        base_tree = git(self.repo, "rev-parse", "HEAD^{tree}").strip()
+        with mock.patch.object(item_scope, "changed_paths_or_reason", return_value=([], "")):
+            commit_only, undeclared_only = item_scope.commit_item(self.run_dir, state_only, "W1", "feat: only cfg")
+        self.assertTrue(commit_only, base_tree)
+        self.assertEqual(undeclared_only, [])
+        self.assertEqual(git(self.repo, "show", "--name-only", "--format=", commit_only).strip(), "only.cfg")
+
     def test_no_stage_lists_an_item_commit_since_every_route_commits_step_by_step(self):
         """VR-7 (the reflect-and-revise reference 'W1 verify item commit' printed even when nothing was committed) came from the
         ask-agent route's single ``feat: <item> <title>`` commit.  Design T §9.1 2c-1 retired it: every route commits
@@ -4245,6 +4284,31 @@ class WorktreeItemCommitTests(unittest.TestCase):
         self.assertIn("a.py", committed)
         self.assertNotIn("notes.md", committed)
         self.assertIn("?? notes.md", git(self.repo, "status", "--porcelain"))
+
+    def test_the_commit_stage_commits_untracked_declared_paths_already_in_base_tree_and_leaves_no_leftovers(self):
+        """D-PREPARE-GITIGNORE-UNCOMMITTED (SPEC S-5): untracked declared paths captured in W1's base tree are
+        committed by _commit_stage (respecting workspace exclusions) so plan-return does not sweep them as leftovers."""
+        (self.repo / "tool.cfg").write_text("mode = strict\n")
+        (self.repo / "notes.md").write_text("excluded\n")
+        plan = {"test_commands": [dict(COMMANDS[0], criteria=["C1"]), *COMMANDS[1:]],
+                "paths": ["a.py", "tool.cfg", "notes.md", "fixed.txt", "retained.txt"],
+                "criteria": [{"id": "C1", "text": "The item's focused check passes."}]}
+
+        def change(state):
+            if nav.current_stage(state) == "implement":
+                (self.repo / "a.py").write_text("import os\n")
+
+        self.drive_to("document", step_plan=plan, each=change)
+        changed = item_scope.changed_paths(self.run_dir, "W1")
+        self.assertIn("a.py", changed)
+        self.assertNotIn("tool.cfg", changed)
+        self.committed_output()
+        committed = git(self.repo, "show", "--name-only", "--format=", "HEAD").split()
+        self.assertIn("a.py", committed)
+        self.assertIn("tool.cfg", committed)
+        self.assertNotIn("notes.md", committed)
+        self.assertIn("?? notes.md", git(self.repo, "status", "--porcelain"))
+        self.assertEqual(workspace.commit_leftovers(self.root).commit, "")
 
 
 class VerifyLimitTests(unittest.TestCase):

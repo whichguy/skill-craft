@@ -4603,5 +4603,256 @@ class InterfaceCriteriaDutyTests(unittest.TestCase):
         self.assertEqual(found, [])
 
 
+class PrepareGitignoreCommitTests(unittest.TestCase):
+    """D-PREPARE-GITIGNORE-UNCOMMITTED (S-5, S-11, S-12): commit ``.gitignore`` on accepted ``prepare`` completion."""
+
+    def setUp(self) -> None:
+        import shiploop_knowledge_support as knowledge_support  # noqa: PLC0415
+        import shiploop_lint as lint  # noqa: PLC0415
+        import shiploop_loop_support as loop_support  # noqa: PLC0415
+        self.knowledge_support = knowledge_support
+        self.lint = lint
+        self.loop_support = loop_support
+        temp = tempfile.TemporaryDirectory(prefix="shiploop-prepare-gitignore-")
+        self.addCleanup(self.remove_tree, temp)
+        self.base = Path(temp.name).resolve()
+        self.env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "SHIPLOOP_PROGRESS": "off",
+                    "SHIPLOOP_KEEPALIVE": "off", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+        self.repo = self.base / "repo"
+        self.repo.mkdir()
+        self.git(self.repo, "init", "-q")
+        self.git(self.repo, "config", "user.email", "prepare@example.invalid")
+        self.git(self.repo, "config", "user.name", "Prepare Test")
+        (self.repo / "README.md").write_text("# Demo\n", encoding="utf-8")
+        self.knowledge_support.write({"repo": str(self.repo)})
+        self.git(self.repo, "add", "-A")
+        self.git(self.repo, "commit", "-qm", "base")
+
+    @staticmethod
+    def remove_tree(temp: tempfile.TemporaryDirectory[str]) -> None:
+        try:
+            temp.cleanup()
+        except OSError:
+            shutil.rmtree(temp.name, ignore_errors=True)
+
+    def git(self, repo: Path, *args: str) -> str:
+        return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True,
+                              env=self.env, text=True).stdout
+
+    def cli(self, *args: str) -> subprocess.CompletedProcess:
+        return subprocess.run([sys.executable, "-B", str(SCRIPTS / "shiploop"), *args],
+                              env=self.env, cwd=self.base, text=True, capture_output=True, timeout=120)
+
+    def position_at_prepare(self, run_dir: Path, repo: Path) -> None:
+        """Advance pure state cleanly to ``prepare`` (after ``plan`` accepted W1), keeping git clean."""
+        state = store.read_record(run_dir / "state.md")
+        while navigator.current_stage(state) != "prepare":
+            stage = navigator.current_stage(state)
+            action = navigator.current_action(state)["id"]
+            payload: dict[str, Any] = {"outcome": "done", "summary": "Synthetic " + stage + "."}
+            if stage == "plan":
+                payload = {**payload, "work_items": [{"id": "W1", "title": "Add notes"}],
+                           "concerns": inner_fixture.no_concerns_map(["W1"]),
+                           "assumptions": []}
+                payload = inner_fixture.fixture_follows(state, payload)
+            elif stage == "spec":
+                payload = {**inner_fixture.fixture_primary(state), **payload}
+            elif stage == "test-strategy":
+                payload = {**inner_fixture.fixture_test_layers(), **payload}
+            elif stage in assumptions.OPEN_ITEM_STAGES:
+                payload["assumptions"] = []
+            state = navigator.apply(state, action, payload)
+            if state.get("active_improve") is not None:
+                state = navigator.finish_improve(state, action, receipt(stage))
+        self.assertEqual(Path(state["repo"]).resolve(), repo.resolve())
+        navigator.save(run_dir, state)
+
+    def submit_prepare(self, run_dir: Path, *evidence_refs: str) -> subprocess.CompletedProcess:
+        state = store.read_record(run_dir / "state.md")
+        action = navigator.current_action(state)["id"]
+        inbox = run_dir / "inbox" / (action + ".md")
+        inbox.parent.mkdir(parents=True, exist_ok=True)
+        inbox.write_text(store.dumps({"outcome": "done", "summary": "Prepared runtime tool state.",
+                                      "evidence_refs": list(evidence_refs)},
+                                     "ShipLoop navigator result"), encoding="utf-8")
+        return self.cli("complete", "--run-dir", str(run_dir), "--action", action, "--result", str(inbox))
+
+    def finish_stage(self, run_dir: Path, payload: dict[str, Any]) -> None:
+        state = store.read_record(run_dir / "state.md")
+        stage = navigator.current_stage(state)
+        action = navigator.current_action(state)["id"]
+        if stage in ("plan", *EXPECTED_INNER) and payload.get("outcome") != "blocked":
+            loop_receipt = self.loop_support.finish_loop(run_dir, outcome="done")
+            payload = self.loop_support.with_receipt(payload, loop_receipt)
+        inbox = run_dir / "inbox" / (action + ".md")
+        inbox.parent.mkdir(parents=True, exist_ok=True)
+        inbox.write_text(store.dumps(payload, "ShipLoop navigator result"), encoding="utf-8")
+        completed = self.cli("complete", "--run-dir", str(run_dir), "--action", action, "--result", str(inbox))
+        self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+        after = store.read_record(run_dir / "state.md")
+        if after.get("active_improve") is not None:
+            core = types.SimpleNamespace(PACKAGE_ROOT=SCRIPTS.parent, REF_DIR=SCRIPTS.parent / "references")
+            child = after["active_improve"]
+            imported = navigator.finish_improve(after, child["action_id"], receipt(child["stage"]))
+            imported, writes, lint_payload = navigator._transition(core, run_dir, after, imported)
+            navigator.save(run_dir, imported, writes)
+            navigator._lint_finish(run_dir, lint_payload)
+            navigator._iteration_entry(run_dir, after, imported)
+
+    def start_direct_at_prepare(self, name: str, repo: Path, prompt: str) -> Path:
+        run_dir = self.base / name
+        run_dir.mkdir(parents=True, exist_ok=True)
+        navigator.save(run_dir, navigator.new_state(
+            str(repo), prompt, lint_option="off", improve_skill=""))
+        self.assertEqual(store.read_record(run_dir / "state.md")["execution_mode"], "navigator")
+        self.position_at_prepare(run_dir, repo)
+        return run_dir
+
+    def test_prepare_commits_untracked_gitignore_before_w1_base_in_direct_mode(self) -> None:
+        run_dir = self.start_direct_at_prepare("run-direct-untracked", self.repo, "Add notes.")
+        gitignore = self.repo / ".gitignore"
+        gitignore.write_text("__pycache__/\n.pytest_cache/\n", encoding="utf-8")
+
+        completed = self.submit_prepare(run_dir, str(gitignore))
+        self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+        self.assertTrue(completed.stdout.startswith("ShipLoop navigator | "), completed.stdout)
+        self.assertIn("ShipLoop committed .gitignore from prepare", completed.stderr)
+        self.assertEqual(self.git(self.repo, "log", "-1", "--format=%s").strip(),
+                         "chore(shiploop): commit .gitignore from prepare")
+        self.assertEqual(self.git(self.repo, "show", "--name-only", "--format=", "HEAD").split(), [".gitignore"])
+        self.assertEqual(self.git(self.repo, "status", "--porcelain"), "")
+
+        w1_base = self.lint.read_base(run_dir, "W1")
+        self.assertIsNotNone(w1_base)
+        head = self.git(self.repo, "rev-parse", "HEAD").strip()
+        self.assertEqual(w1_base["head"], head)
+        self.assertEqual(self.git(self.repo, "ls-tree", "-r", "--name-only", w1_base["head"], "--", ".gitignore").split(),
+                         [".gitignore"])
+        self.assertEqual(self.git(self.repo, "rev-parse", w1_base["head"] + "^{tree}").strip(), w1_base["tree"])
+        look_back = "\n".join(navigator.look_back_lines(store.read_record(run_dir / "state.md"), "implement"))
+        self.assertIn("base", look_back)
+        self.assertNotIn("chore(shiploop): commit .gitignore from prepare", look_back)
+
+        # Complete W1 in --direct mode: .gitignore stays committed and the checkout finishes clean.
+        self.finish_stage(run_dir, {
+            "outcome": "done", "summary": "Plan notes.md.", "paths": ["notes.md"], "follows": [],
+            "test_commands": [], "test_commands_na": "Documentation-only step.",
+            "steps": [{"id": "S1", "task": "Write notes.md.", "deps": [], "criteria": [],
+                       "proof": "test -f notes.md", "paths": ["notes.md"], "skills": []}],
+            "expectations": [{"id": "E1", "state": "absent", "statement": "notes.md is absent",
+                              "steps": ["S1"], "paths": ["notes.md"], "check": "test ! -e notes.md"}],
+        })
+        self.finish_stage(run_dir, {"outcome": "done", "summary": "No extra cases.", "assumptions": []})
+        (self.repo / "notes.md").write_text("# Notes\n", encoding="utf-8")
+        self.finish_stage(run_dir, {
+            "outcome": "done", "summary": "Wrote notes.md.", "learned": ["none"], "decisions": ["none"],
+        })
+        self.finish_stage(run_dir, {
+            "outcome": "done", "summary": "W1 complete.", "skill": {"decision": "none", "reason": "One step."},
+            "assumptions": [],
+        })
+        self.assertEqual(self.git(self.repo, "status", "--porcelain"), "")
+        self.assertEqual(self.git(self.repo, "ls-files", ".gitignore").strip(), ".gitignore")
+
+    def test_prepare_commits_modified_gitignore_without_unrelated_staged_and_preserves_uncited_direct(self) -> None:
+        # Modified tracked .gitignore cited in evidence_refs commits only .gitignore, leaving unrelated staged file.
+        (self.repo / ".gitignore").write_text(".pytest_cache/\n", encoding="utf-8")
+        (self.repo / "other.txt").write_text("before\n", encoding="utf-8")
+        self.git(self.repo, "add", ".gitignore", "other.txt")
+        self.git(self.repo, "commit", "-qm", "track gitignore and other")
+
+        run_dir = self.start_direct_at_prepare("run-direct-modified", self.repo, "Modify gitignore.")
+        (self.repo / ".gitignore").write_text(".pytest_cache/\n.ruff_cache/\n", encoding="utf-8")
+        (self.repo / "other.txt").write_text("staged-only\n", encoding="utf-8")
+        self.git(self.repo, "add", "other.txt")
+
+        completed = self.submit_prepare(run_dir, "WORKTREE/.gitignore:1")
+        self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+        self.assertEqual(self.git(self.repo, "log", "-1", "--format=%s").strip(),
+                         "chore(shiploop): commit .gitignore from prepare")
+        self.assertEqual(self.git(self.repo, "show", "--name-only", "--format=", "HEAD").split(), [".gitignore"])
+        self.assertEqual(self.git(self.repo, "diff", "--cached", "--name-only").split(), ["other.txt"])
+        self.assertEqual(self.lint.read_base(run_dir, "W1")["head"], self.git(self.repo, "rev-parse", "HEAD").strip())
+
+        # Unchanged .gitignore creates no extra commit.
+        head_before = self.git(self.repo, "rev-parse", "HEAD").strip()
+        run_unchanged = self.start_direct_at_prepare("run-direct-unchanged", self.repo, "Keep gitignore.")
+        self.assertEqual(self.submit_prepare(run_unchanged, str(self.repo / ".gitignore")).returncode, 0)
+        self.assertEqual(self.git(self.repo, "rev-parse", "HEAD").strip(), head_before)
+
+        # In-place (--direct) pre-existing modified .gitignore NOT cited in evidence_refs stays untouched.
+        (self.repo / ".gitignore").write_text(".pytest_cache/\n.ruff_cache/\nuser-local.tmp\n", encoding="utf-8")
+        run_uncited = self.start_direct_at_prepare("run-direct-uncited", self.repo, "Uncited gitignore.")
+        uncited_done = self.submit_prepare(run_uncited, str(self.repo / "README.md"))
+        self.assertEqual(uncited_done.returncode, 0, uncited_done.stdout + uncited_done.stderr)
+        self.assertEqual(self.git(self.repo, "rev-parse", "HEAD").strip(), head_before)
+        self.assertIn(" M .gitignore", self.git(self.repo, "status", "--porcelain"))
+
+        # Symlink .gitignore is never committed.
+        sym_repo = self.base / "repo-symlink"
+        sym_repo.mkdir()
+        self.git(sym_repo, "init", "-q")
+        self.git(sym_repo, "config", "user.email", "prepare@example.invalid")
+        self.git(sym_repo, "config", "user.name", "Prepare Test")
+        (sym_repo / "README.md").write_text("# Symlink repo\n", encoding="utf-8")
+        self.knowledge_support.write({"repo": str(sym_repo)})
+        self.git(sym_repo, "add", "-A")
+        self.git(sym_repo, "commit", "-qm", "base")
+        sym_head = self.git(sym_repo, "rev-parse", "HEAD").strip()
+        (sym_repo / "ignore-target").write_text("x\n", encoding="utf-8")
+        (sym_repo / ".gitignore").symlink_to("ignore-target")
+        run_sym = self.start_direct_at_prepare("run-symlink", sym_repo, "Symlink gitignore.")
+        sym_done = self.submit_prepare(run_sym, str(sym_repo / ".gitignore"))
+        self.assertEqual(sym_done.returncode, 0, sym_done.stdout + sym_done.stderr)
+        self.assertEqual(self.git(sym_repo, "rev-parse", "HEAD").strip(), sym_head)
+
+        # Non-Git repo completes cleanly without failing.
+        plain_repo = self.base / "repo-nogit"
+        plain_repo.mkdir()
+        self.knowledge_support.write({"repo": str(plain_repo)})
+        (plain_repo / ".gitignore").write_text("__pycache__/\n", encoding="utf-8")
+        run_plain = self.start_direct_at_prepare("run-nogit", plain_repo, "Non-git prepare.")
+        plain_done = self.submit_prepare(run_plain, str(plain_repo / ".gitignore"))
+        self.assertEqual(plain_done.returncode, 0, plain_done.stdout + plain_done.stderr)
+
+    def test_prepare_commits_gitignore_in_worktree_mode_and_respects_exclusions(self) -> None:
+        # Non-excluded .gitignore in navigator-worktree is committed before W1's lint base snapshot.
+        ws_included = self.base / "ws-included"
+        started = self.cli("workspace", "start", "--repo", str(self.repo), "--workspace-root", str(ws_included),
+                           "--prompt", "Add notes in worktree.", "--improve-skill", "")
+        self.assertEqual(started.returncode, 0, started.stdout + started.stderr)
+        worktree = ws_included / "worktree"
+        run_dir = (ws_included / "run").resolve()
+        self.position_at_prepare(run_dir, worktree)
+        (worktree / ".gitignore").write_text("__pycache__/\n", encoding="utf-8")
+
+        completed = self.submit_prepare(run_dir, str(worktree / "README.md"))
+        self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+        self.assertTrue(completed.stdout.startswith("ShipLoop navigator | "), completed.stdout)
+        self.assertEqual(self.git(worktree, "log", "-1", "--format=%s").strip(),
+                         "chore(shiploop): commit .gitignore from prepare")
+        self.assertEqual(self.git(worktree, "status", "--porcelain"), "")
+        w1_base = self.lint.read_base(run_dir, "W1")
+        self.assertIsNotNone(w1_base)
+        self.assertEqual(w1_base["head"], self.git(worktree, "rev-parse", "HEAD").strip())
+        self.assertEqual(self.git(worktree, "ls-tree", "-r", "--name-only", w1_base["head"], "--", ".gitignore").split(),
+                         [".gitignore"])
+
+        # Excluded .gitignore (--exclude .gitignore) is withheld from commit on prepare done.
+        ws_excluded = self.base / "ws-excluded"
+        started_ex = self.cli("workspace", "start", "--repo", str(self.repo), "--workspace-root", str(ws_excluded),
+                              "--exclude", ".gitignore", "--prompt", "Withhold gitignore.", "--improve-skill", "")
+        self.assertEqual(started_ex.returncode, 0, started_ex.stdout + started_ex.stderr)
+        wt_ex = ws_excluded / "worktree"
+        run_ex = (ws_excluded / "run").resolve()
+        head_before = self.git(wt_ex, "rev-parse", "HEAD").strip()
+        self.position_at_prepare(run_ex, wt_ex)
+        (wt_ex / ".gitignore").write_text("__pycache__/\n", encoding="utf-8")
+        completed_ex = self.submit_prepare(run_ex, str(wt_ex / "README.md"))
+        self.assertEqual(completed_ex.returncode, 0, completed_ex.stdout + completed_ex.stderr)
+        self.assertEqual(self.git(wt_ex, "rev-parse", "HEAD").strip(), head_before)
+        self.assertEqual(self.git(wt_ex, "ls-files", ".gitignore").strip(), "")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
