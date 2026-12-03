@@ -629,16 +629,18 @@ RESUME_LINE = ("The loop already started: do not start it again (a second start 
 REPORT_FIELDS = ("Done-report fields: classification trivial|non-trivial|unresolved, exit_assessment "
                  "satisfied|unsatisfied|unknown, continuation_assessment allowed|blocked|cancelled, plus evidence and "
                  "handoff (nonblank text).")
-# Outcome done closes in one command (check, the satisfied report, the callback), each part only after the one before
-# succeeded: a refused check leaves the loop active, and the two turns that followed a yes are gone.
-_RESULT_HEAD = ("Result: write the result first, keeping the receipt in evidence_refs. For outcome done, close with one "
-                "shell command whose parts each run only if the one before succeeded: the callback with `check` in place "
-                "of `complete` (which writes `<Receipt dir>/<action>-done.json` for outcome done), then the loop's "
-                "done_argv with your satisfied done report on stdin (`< <Receipt dir>/<action>-done.json` or "
-                "`<<'EOF' ... EOF` — never bare done_argv without stdin, which blocks on a TTY), then the callback "
-                "above. A refused check stops it before the report: fix what it names and run the same command again. "
-                "For send-back or blocked, report the loop blocked (with JSON on stdin), then run the callback. If the "
-                "callback refuses for the loop, ")
+# Outcome done closes in two commands so the callback runs standalone (S-3, S-4, S-7): first `check && done_argv`
+# (each part only after the one before succeeded, so a refused check leaves the loop active), then the printed
+# `complete` callback on its own so its output is never concatenated with Until Loop's JSON.
+_RESULT_HEAD = ("Result: write the result first, keeping the receipt in evidence_refs. For outcome done, close in two "
+                "commands: (1) chain the callback with `check` in place of `complete` (which writes "
+                "`<Receipt dir>/<action>-done.json` on pass — never write or edit that file yourself) with `&&` "
+                "before the loop's done_argv with your satisfied done report on stdin "
+                "(`< <Receipt dir>/<action>-done.json` or `<<'EOF' ... EOF` — never bare done_argv without stdin, "
+                "which blocks on a TTY). A refused check stops it before the report: fix what it names and run "
+                "command 1 again. (2) Then run the callback above standalone (never chained after `check` or "
+                "`done_argv`). For send-back or blocked, report the loop blocked (with JSON on stdin), then run the "
+                "callback standalone. If the callback refuses for the loop, ")
 RESULT_LINE = (_RESULT_HEAD + "run the start command above again (an active receipt: its next_argv instead), then run "
                "the callback again. " + REPORT_FIELDS)
 # A packet read after the start prints no start command (a second start resets the loop), so its result line names the

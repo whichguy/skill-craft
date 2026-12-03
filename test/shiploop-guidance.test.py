@@ -4075,6 +4075,39 @@ class ProgressiveStateArrivalElaborationTests(unittest.TestCase):
         self.assertIn("in its R-<n>/NFR-<n> entry of KNOWLEDGE/spec.md ending (<item>/<step>).", normalized(prompts.DUTIES["implement"]))
         self.assertIn("KNOWLEDGE/spec.md: a line inside the R-<n>/NFR-<n> entry it concerns, ending with this step's mark (<item>/<step>):", normalized(prompts.DUTIES["document"]))
 
+    def test_repeatable_suites_and_node_card_forbid_fixed_port_probing(self) -> None:
+        suites_section = normalized(
+            (REFERENCES / "repeatable-test-suites.md").read_text(encoding="utf-8")
+            .split("## Share fixtures only with evidence", 1)[1]
+            .split("\n## ", 1)[0]
+        )
+        for clause in (
+            "OS-assigned ephemeral ports (port `0`)",
+            "never a service's fixed or default listening port",
+            "Never bind, connect to, or probe a fixed or default port even as a negative check",
+            "intercepting or spying on the runtime's listen hook",
+            "import-only subprocess and asserting it exits cleanly",
+        ):
+            with self.subTest(doc="repeatable-test-suites.md", clause=clause):
+                self.assertIn(clause, suites_section)
+        for stack_term in ("node", "net.server.prototype.listen", "3000"):
+            self.assertNotIn(stack_term, suites_section.lower())
+
+        node_section = normalized(
+            (REFERENCES / "platforms" / "node-express.md").read_text(encoding="utf-8")
+            .split("## Testing", 1)[1]
+            .split("\n## ", 1)[0]
+        )
+        for clause in (
+            "server.listen(0, '127.0.0.1')",
+            "server.address().port",
+            "never bind or probe the service's fixed or default port",
+            "net.Server.prototype.listen",
+            "import-only child process",
+        ):
+            with self.subTest(doc="platforms/node-express.md", clause=clause):
+                self.assertIn(clause, node_section)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

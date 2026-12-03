@@ -456,6 +456,40 @@ class ObservedHarmPacketTests(unittest.TestCase):
                 for row in rows:
                     self.assertFalse({"ids", "min_tests"} & set(row))
 
+    # D-INNER-LOOP-CLOSEOUT-CONTRADICTS-STANDALONE-CALLBACK (2026-12-03): inner-loop Result instructions must keep
+    # `shiploop complete` standalone (matching CALLBACK_REASON) and forbid manual writes to `<action>-done.json`.
+    def test_inner_loop_packets_keep_callback_standalone_and_forbid_editing_done_json(self) -> None:
+        checked = set()
+        for stage in loops.STAGES:
+            packet = self.found[(stage, "producer")]
+            with self.subTest(stage=stage):
+                callback = next(line for line in packet.splitlines() if line.startswith("Callback for this stage ("))
+                self.assertIn(prompts.CALLBACK_REASON, callback)
+                block = LoopBlock(packet)
+                if block.lines[1].startswith("Unavailable: "):
+                    self.assertEqual(stage, "implement")
+                    continue
+                checked.add(stage)
+                self.assertIsNotNone(block.result)
+                self.assertIn("close in two commands", block.result)
+                self.assertIn("run the callback above standalone", block.result)
+                self.assertIn("never write or edit that file yourself", block.result)
+                self.assertNotIn("close with one shell command", block.result)
+        self.assertEqual(checked, set(loops.STAGES) - {"implement"})
+        with tempfile.TemporaryDirectory(prefix="shiploop-implement-packet-") as temp:
+            repo = Path(temp)
+            run = repo / "run"
+            run.mkdir()
+            impl_packet = KnowledgeGroundingPacketTests().walk_to(repo, run, "implement")
+            callback = next(line for line in impl_packet.splitlines() if line.startswith("Callback for this stage ("))
+            self.assertIn(prompts.CALLBACK_REASON, callback)
+            impl_block = LoopBlock(impl_packet)
+            self.assertIsNotNone(impl_block.result)
+            self.assertIn("close in two commands", impl_block.result)
+            self.assertIn("run the callback above standalone", impl_block.result)
+            self.assertIn("never write or edit that file yourself", impl_block.result)
+            self.assertNotIn("close with one shell command", impl_block.result)
+
     # row 9: the producer packet restates how its result is reviewed (S-6), from the same text the child applies.
     def test_a_producer_restates_the_review_focus_its_improve_child_applies(self) -> None:
         bullets = [flat(line) for line in prompts.PLANNING_REVIEW_FOCUS.splitlines() if line.startswith("- ")]

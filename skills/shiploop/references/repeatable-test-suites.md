@@ -402,6 +402,18 @@ cost: reuse may save expensive startup, but not by hiding interference or test
 order. Keep the focused path practical without silently dropping the broader
 suite.
 
+Automated tests for network listeners or services must bind only OS-assigned
+ephemeral ports (port `0`) on loopback, never a service's fixed or default
+listening port. Never bind, connect to, or probe a fixed or default port even as
+a negative check (for example, verifying that importing or loading a module does
+not start listening as a side effect) or a port-conflict test (bind one
+ephemeral port first, read its assigned port, and test conflict against that
+ephemeral port): another local process or parallel test run may hold the default
+port, making the suite environment-dependent and non-parallel-safe. Verify
+non-binding on import or load by intercepting or spying on the runtime's listen
+hook, or by running a short import-only subprocess and asserting it exits
+cleanly with no active listener or open handles.
+
 [pytest fixtures](https://docs.pytest.org/en/stable/how-to/fixtures.html) and
 Playwright's [fixtures](https://playwright.dev/docs/test-fixtures) and
 [parallelism](https://playwright.dev/docs/test-parallel) guides illustrate

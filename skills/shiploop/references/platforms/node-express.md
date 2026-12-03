@@ -24,6 +24,8 @@ A local single-process `node app.js` run proves route logic and DB queries, but 
 
 Record a focused `node --test` command with a reporter ShipLoop reads: the default spec reporter or `--test-reporter=tap` prints each test's name with its outcome; `dot` and `junit` do not, so a focused command that uses them is refused as unread. Under Jest, add `--verbose`, which prints each test's name with its outcome. When you filter (`--test-name-pattern`), check that the filter selects the listed IDs: a command that runs no test is refused. ([nodejs.org/api/test](https://nodejs.org/api/test.html))
 
+In automated tests, start HTTP or TCP servers on an OS-assigned ephemeral port (`server.listen(0, '127.0.0.1')` and read `server.address().port`) and close them in teardown; never bind or probe the service's fixed or default port. To verify that importing a server module (`require('./server')` or `import`) does not bind a port as a side effect, spy on `net.Server.prototype.listen` (or `http.Server.prototype.listen`) or run an import-only child process (`node -e "require('./server')"`) and assert it exits `0` promptly without open handles — never open a probe socket on the default port.
+
 ## Current facts (as of 2026-09-26)
 
 - Node.js 24 is Active LTS, Node 26 is Current, entering LTS October 2026. ([nodejs.org releases](https://nodejs.org/en/about/previous-releases), [endoflife.date/nodejs](https://endoflife.date/nodejs))

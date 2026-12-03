@@ -532,15 +532,18 @@ class InvokeLinesTests(Synthetic):
         self.write(state)
         block = self.block(state)
         self.assertEqual(block.result, loops.RESULT_LINE)
-        # Outcome done closes in one command: check, then the satisfied report, then the callback, each only after the
-        # one before succeeded; send-back and blocked keep the stopped loop's route.
-        for needed in ("evidence_refs", "one shell command", "only if the one before succeeded",
-                       "the callback with `check` in place of `complete`", "the loop's done_argv",
+        # Outcome done closes in two commands so complete stays standalone: (1) check && done_argv, then (2) complete;
+        # send-back and blocked keep the stopped loop's route with standalone callback.
+        for needed in ("evidence_refs", "close in two commands", "never write or edit that file yourself",
+                       "with `&&` before the loop's done_argv",
+                       "the callback with `check` in place of `complete`",
                        "satisfied done report on stdin", "A refused check stops it before the report",
+                       "run the callback above standalone", "never chained after `check` or `done_argv`",
                        "For send-back or blocked, report the loop blocked",
-                       "the callback above", "run the start command above again",
+                       "then run the callback standalone", "run the start command above again",
                        "an active receipt: its next_argv instead", "then run the callback again"):
             self.assertIn(needed, block.result)
+        self.assertNotIn("close with one shell command", block.result)
         # The Receipt it points at is the argument's, with the path the command writes.
         self.assertEqual(block.field("Receipt: "), str(loops.receipt_path(self.root, "A-document")))
         # The closing rule is the exit-evidence sentence and nothing else; the receipt and contract rule is said once,
@@ -1591,6 +1594,10 @@ class DoneReportCloseoutTests(unittest.TestCase):
             self.assertIn("-done.json", line)
             self.assertIn("<<'EOF'", line)
             self.assertIn("never bare done_argv without stdin", line)
+            self.assertIn("never write or edit that file yourself", line)
+            self.assertIn("close in two commands", line)
+            self.assertIn("run the callback above standalone", line)
+            self.assertNotIn("close with one shell command", line)
 
     def test_write_done_report_closes_real_until_loop_via_stdin_redirection(self):
         with tempfile.TemporaryDirectory(prefix="shiploop-done-report-") as temp:
