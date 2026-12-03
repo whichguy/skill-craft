@@ -841,6 +841,183 @@ class HostDependentDriftTests(unittest.TestCase):
         self.assertEqual(drift_row["counts"]["failed"], 0)
 
 
+class InnerHostDependentDriftTests(unittest.TestCase):
+    """Inner stages inspect already-executed local regression runs for ``host_dependent`` IDs in place."""
+
+    FOCUSED = {"command": "HOST_E2E=1 node --test scripts/e2e.mjs", "suite": "focused",
+               "ids": ["TC-4", "TC-5"], "host_dependent": True}
+    REGRESSION = {"command": "node --test", "suite": "regression", "min_tests": 2}
+    FOCUSED_OUT = "✔ TC-4 host check A (10ms)\n✔ TC-5 host check B (10ms)\nℹ tests 2\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\n"
+    LEAK_PASS_OUT = ("✔ TC-4 host check A (10ms)\n✔ TC-1 unit A (1ms)\n✔ TC-2 unit B (1ms)\n"
+                     "ℹ tests 3\nℹ pass 3\nℹ fail 0\nℹ cancelled 0\n")
+    LEAK_FAIL_OUT = ("✖ TC-4 host check A (10ms)\n✔ TC-1 unit A (1ms)\n✔ TC-2 unit B (1ms)\n"
+                     "ℹ tests 3\nℹ pass 2\nℹ fail 1\nℹ cancelled 0\n")
+    CLEAN_OUT = ("﹣ TC-4 host check A (0.1ms) # skipped\n✔ TC-1 unit A (1ms)\n✔ TC-2 unit B (1ms)\n"
+                 "ℹ tests 3\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 1\n")
+    OMITTED_OUT = "✔ TC-1 unit A (1ms)\n✔ TC-2 unit B (1ms)\nℹ tests 2\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\n"
+
+    def state(self, repo: Path, commands: list | None = None, *, extra_steps: bool = False) -> dict:
+        plan_commands = [dict(self.FOCUSED), dict(self.REGRESSION)] if commands is None else commands
+        history = [{"action": "a-plan", "stage": "step-plan", "workitem": "W1", "outcome": "done"}]
+        accepted: dict = {"a-plan": {"outcome": "done", "test_commands": plan_commands}}
+        if extra_steps:
+            history.insert(0, {"action": "a-spec", "stage": "test-spec", "workitem": "W1", "outcome": "done"})
+            history.append({"action": "a-impl-1", "stage": "implement", "workitem": "W1", "outcome": "done"})
+            accepted["a-spec"] = {"outcome": "done", "test_cases": [
+                {"id": "TC-1", "criterion": "C1"}, {"id": "TC-4", "criterion": "C2"}]}
+            accepted["a-impl-1"] = {"outcome": "done"}
+            accepted["a-plan"]["steps"] = [{"id": "S1", "criteria": ["C1"]}, {"id": "S2", "criteria": ["C2"]}]
+        return {"repo": str(repo), "work_items": [{"id": "W1"}], "history": history, "accepted": accepted}
+
+    def run_stage(self, stage: str, outputs: dict, *, commands: list | None = None,
+                  make_state=None, count: bool = True, action: str = "a-test"):
+        import tempfile
+        calls = []
+
+        def runner(argv, cwd, timeout, input_bytes=b"", env=None):
+            command = argv[-1]
+            calls.append(command)
+            spec = outputs[command]
+            if isinstance(spec, tuple):
+                return spec[0], spec[1], spec[2].encode(), spec[3].encode() if len(spec) > 3 else b""
+            return "ok", 0, spec.encode(), b""
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "tests").mkdir()
+            st = self.state(root, commands) if make_state is None else make_state(root)
+            writes, refusal = test_loop.verify(root, st, "W1", action, stage, runner=runner, count=count)
+            for rel, text in writes.items():
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                (root / rel).write_text(text, encoding="utf-8")
+            counts_after = test_loop.action_counts(root, action)
+        return calls, writes, refusal, counts_after
+
+    def test_inner_test_and_document_refuse_leaked_host_dependent_id_in_place_without_extra_runs(self) -> None:
+        for stage, count in (("test", True), ("test", False), ("document", True)):
+            with self.subTest(stage=stage, count=count):
+                calls, writes, refusal, counts_after = self.run_stage(
+                    stage, {self.FOCUSED["command"]: self.FOCUSED_OUT, self.REGRESSION["command"]: self.LEAK_PASS_OUT},
+                    count=count)
+                self.assertEqual(calls, [self.FOCUSED["command"], self.REGRESSION["command"]])  # zero extra runs
+                self.assertIn("TC-4", refusal)
+                self.assertIn("the step plan marks as needing a host tool", refusal)
+                self.assertNotIn("the system tests mark", refusal)
+                self.assertIn("send-back", refusal)
+                self.assertNotIn(self.REGRESSION["command"], counts_after)  # drifted regression run did not poison floor
+                record_text = next(iter(writes.values()))
+                self.assertIn(test_loop.DRIFT_STATUS, record_text)
+                if not count:
+                    self.assertIn(test_loop.check_path("a-test"), writes)
+
+    def test_leaked_regression_failure_uncounted_and_truncated_output_still_trigger_drift(self) -> None:
+        uncounted_out = "ok - TC-4 host leaked\n"
+        long_pad = "\n".join(f"✔ ok line {i} (1ms)" for i in range(400))  # > 6000 chars pushed after TC-4
+        truncated_out = f"✔ TC-4 early host test (5ms)\n{long_pad}\n✔ TC-1 (1ms)\n✔ TC-2 (1ms)\nℹ tests 3\nℹ pass 3\nℹ fail 0\n"
+        cases = (
+            ("failed-exit", ("ok", 1, self.LEAK_FAIL_OUT)),
+            ("passed-uncounted", ("ok", 0, uncounted_out)),
+            ("beyond-tail-chars", ("ok", 0, truncated_out)),
+        )
+        for name, spec in cases:
+            with self.subTest(name=name):
+                cmds = [dict(self.FOCUSED), {"command": "node --test", "suite": "regression"}]
+                calls, _writes, refusal, counts_after = self.run_stage(
+                    "test", {self.FOCUSED["command"]: self.FOCUSED_OUT, "node --test": spec}, commands=cmds)
+                self.assertEqual(len(calls), 2)
+                self.assertIn("TC-4", refusal)
+                self.assertNotIn("node --test", counts_after)
+
+    def test_fix_after_drift_retry_does_not_suffer_floor_poisoning(self) -> None:
+        import tempfile
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "tests").mkdir()
+            st = self.state(root)
+            calls = []
+
+            def run_once(reg_output: str, count: bool = True):
+                def runner(argv, cwd, timeout, input_bytes=b"", env=None):
+                    cmd = argv[-1]
+                    calls.append(cmd)
+                    out = self.FOCUSED_OUT if cmd == self.FOCUSED["command"] else reg_output
+                    return "ok", 0, out.encode(), b""
+                writes, refusal = test_loop.verify(root, st, "W1", "a-test", "test", runner=runner, count=count)
+                for rel, text in writes.items():
+                    (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                    (root / rel).write_text(text, encoding="utf-8")
+                return refusal
+
+            first_refusal = run_once(self.LEAK_PASS_OUT, count=True)  # leaked 3 tests including TC-4
+            self.assertIn("TC-4", first_refusal)
+            self.assertNotIn(self.REGRESSION["command"], test_loop.action_counts(root, "a-test"))
+            # Model excludes TC-4 so regression now runs 2 tests instead of 3: check & complete must both pass.
+            self.assertEqual(run_once(self.OMITTED_OUT, count=False), "")
+            self.assertEqual(run_once(self.CLEAN_OUT, count=True), "")
+            self.assertEqual(test_loop.action_counts(root, "a-test")[self.REGRESSION["command"]], 2)
+            self.assertEqual(len(calls), 6)
+
+    def test_folded_focused_regression_is_checked_while_host_dependent_and_hosted_rows_are_skipped(self) -> None:
+        folded = {"command": "node --test test/unit.test.js", "suite": "focused",
+                  "ids": ["TC-1", "TC-2"], "min_tests": 2, "regression": True}
+        hosted_target = {"command": "hosted-runner --suite all", "suite": "regression",
+                         "min_tests": 1, "target": "hosted-runtime"}
+        platform_remote = {"command": "sf apex run test --target-org de --synchronous",
+                           "suite": "regression", "min_tests": 1}
+
+        def make_hosted_state(root: Path) -> dict:
+            st = self.state(root, commands=[dict(self.FOCUSED), hosted_target, platform_remote])
+            st["history"].insert(0, {"action": "a-ts", "stage": "test-strategy", "workitem": None, "outcome": "done"})
+            st["accepted"]["a-ts"] = {"outcome": "done", "targets": [
+                {"target": "hosted-runtime", "keeps_state": "yes", "base_state_route": "redeploy"}]}
+            return st
+
+        # Hosted/remote regression commands printing TC-4 are NOT refused as drift, even if they run.
+        calls, _writes, refusal, _ = self.run_stage(
+            "test",
+            {self.FOCUSED["command"]: self.FOCUSED_OUT,
+             hosted_target["command"]: self.LEAK_PASS_OUT,
+             platform_remote["command"]: self.LEAK_PASS_OUT},
+            make_state=make_hosted_state)
+        self.assertEqual(refusal, "")
+        self.assertEqual(len(calls), 3)
+
+        # Sibling local folded focused+regression printing TC-4 IS refused as drift.
+        calls, _writes, refusal, _ = self.run_stage(
+            "test",
+            {self.FOCUSED["command"]: self.FOCUSED_OUT,
+             folded["command"]: self.LEAK_PASS_OUT,
+             hosted_target["command"]: self.OMITTED_OUT},
+            commands=[dict(self.FOCUSED), folded, hosted_target])
+        self.assertIn("TC-4", refusal)
+        self.assertEqual(len(calls), 3)
+
+        # If a command is both regression and host_dependent, it is not flagged against itself.
+        self_marked = {"command": "HOST_E2E=1 node --test", "suite": "focused",
+                       "ids": ["TC-4"], "host_dependent": True, "regression": True}
+        _calls, _writes, refusal, _ = self.run_stage(
+            "test", {self_marked["command"]: self.FOCUSED_OUT}, commands=[self_marked])
+        self.assertEqual(refusal, "")
+
+    def test_timeout_not_overwritten_and_multistep_held_back_regression_not_executed(self) -> None:
+        calls, writes, refusal, _ = self.run_stage(
+            "test",
+            {self.FOCUSED["command"]: self.FOCUSED_OUT,
+             self.REGRESSION["command"]: ("timeout", None, "✔ TC-4 started before hang\n", "")})
+        self.assertEqual(len(calls), 2)
+        self.assertNotIn("host-dependent", refusal)
+        self.assertNotIn(test_loop.DRIFT_STATUS, next(iter(writes.values())))
+
+        unit_focused = {"command": "node --test test/unit.test.js", "suite": "focused", "ids": ["TC-1"]}
+        full_reg = {"command": "node --test", "suite": "regression", "min_tests": 2}
+        calls, _writes, refusal, _ = self.run_stage(
+            "test",
+            {unit_focused["command"]: self.OMITTED_OUT},
+            make_state=lambda root: self.state(root, commands=[unit_focused, dict(self.FOCUSED), full_reg], extra_steps=True))
+        self.assertEqual(refusal, "")
+        self.assertEqual(calls, [unit_focused["command"]])  # neither TC-4 nor held-back full_reg ran at S1
+
+
 class CommandSchemaTests(unittest.TestCase):
     def test_ids_and_min_tests_are_validated(self):
         rows = test_loop.normalise_commands([

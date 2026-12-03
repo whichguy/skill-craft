@@ -126,10 +126,12 @@ proxy, and gate release publication on green full qualification.
 Keep default fast unit/component test commands isolated from slow
 external-binary, browser, or live-environment E2E suites. Do not assume a
 filename suffix excludes an opt-in E2E file from a test runner's default
-directory discovery: gate opt-in heavy E2E tests behind an explicit runner
-marker or environment flag (or separate suite selector) and verify that the
-default fast command actually skips them while the explicit E2E command runs
-them.
+directory discovery, or that moving a file outside the default test directory
+avoids repo-wide test-filename pattern discovery: gate opt-in heavy E2E tests
+behind an explicit runner marker or environment flag (or a separate suite
+selector whose files sit outside both directory and filename-pattern discovery)
+and verify that the default fast command actually skips or excludes them while
+the explicit E2E command runs them.
 
 ### Calibrate evaluators before costly trials
 

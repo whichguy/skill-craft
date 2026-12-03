@@ -1720,6 +1720,9 @@ Change no product file in this stage.
      prompt-only or interactive-only checks—reserving `check` for lint, type, build or trivial text checks.
    - Every criterion is named in some command's `criteria`, and a command names only listed criteria.
    - A focused or regression command that runs on a Test targets row that keeps state names it in `target`.
+   - A focused row whose cases need a host tool (browser, device, account, service) gets `"host_dependent": true`:
+     ShipLoop refuses at `test` (and reruns) if any of that row's `ids` appears in a local regression command's
+     output, as the default suite must pass without the host tool.
 6. **`expectations`**: each fact the steps build on, `{"id", "state", "statement", "steps", "paths", "check"}`;
    ShipLoop runs every check on the unchanged item base at validate-existing.
    - Every existing path a step changes or relies on is `works` or `broken` (the request says it is broken); every

@@ -4119,9 +4119,9 @@ class ProgressiveStateArrivalElaborationTests(unittest.TestCase):
         )[1].strip()
         for clause in (
             "Keep default fast unit/component test commands isolated from slow external-binary, browser, or live-environment E2E suites",
-            "Do not assume a filename suffix excludes an opt-in E2E file from a test runner's default directory discovery",
+            "Do not assume a filename suffix excludes an opt-in E2E file from a test runner's default directory discovery, or that moving a file outside the default test directory avoids repo-wide test-filename pattern discovery",
             "gate opt-in heavy E2E tests behind an explicit runner marker or environment flag",
-            "verify that the default fast command actually skips them while the explicit E2E command runs them",
+            "verify that the default fast command actually skips or excludes them while the explicit E2E command runs them",
         ):
             with self.subTest(doc="repeatable-test-suites.md", clause=clause):
                 self.assertIn(clause, added_paragraph)
@@ -4135,12 +4135,30 @@ class ProgressiveStateArrivalElaborationTests(unittest.TestCase):
         )
         for clause in (
             "bare `node --test` auto-discovers every `.js`, `.cjs`, and `.mjs` file under `test/`",
+            "also auto-discovers files matching `**/*.test.{js,cjs,mjs}`, `**/*-test.{js,cjs,mjs}`, `**/*_test.{js,cjs,mjs}`, `**/test-*.{js,cjs,mjs}`, or `**/test.{js,cjs,mjs}` anywhere in the repository",
             "{ skip: !process.env.<FLAG> }",
+            "outside `test/` with a filename that does not match Node's default test patterns",
             "verify that a bare `node --test` run skips them",
             "while setting `<FLAG>=1` runs them",
         ):
             with self.subTest(doc="platforms/node-express.md", clause=clause):
                 self.assertIn(clause, node_section)
+
+    def test_step_plan_prompt_and_reference_document_host_dependent_inner_drift(self) -> None:
+        step_plan = normalized(prompts.DUTIES["step-plan"])
+        self.assertIn('"host_dependent": true', step_plan)
+        self.assertIn("refuses at `test`", step_plan)
+        self.assertIn("local regression command", step_plan)
+
+        testing_doc = normalized((REFERENCES / "testing-and-documentation.md").read_text(encoding="utf-8"))
+        for clause in (
+            'A focused `test_commands` row (at `step-plan`) or `system_commands` row (at `system-test-author`) marked `"host_dependent": true`',
+            "At `test` and inner reruns (`document`, step review, end-of-work review), ShipLoop inspects the already-executed local regression commands and refuses in place",
+            "does not raise the test-count floor",
+            "At `system-test`, ShipLoop also runs the accepted local regression commands",
+        ):
+            with self.subTest(doc="testing-and-documentation.md", clause=clause):
+                self.assertIn(clause, testing_doc)
 
 
 if __name__ == "__main__":
