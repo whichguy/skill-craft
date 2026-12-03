@@ -376,8 +376,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     hub_grp.add_argument("--verify-auto-hub-gate", dest="verify_auto_hub_gate", action="store_true", default=None)
     hub_grp.add_argument("--no-verify-auto-hub-gate", dest="verify_auto_hub_gate", action="store_false", default=None)
 
-    p.add_argument("--max-cycles-per-rung", type=int, default=3)
-    p.add_argument("--max-total-fixes", type=int, default=12)
+    p.add_argument("--max-cycles-per-rung", type=int, default=100, help="infinite-loop safety cap on cycles per rung (default: 100)")
+    p.add_argument("--max-total-fixes", type=int, default=500, help="infinite-loop safety cap on total fixes per voyage (default: 500)")
 
     p.add_argument("--strict", action="store_true", help="gate non-trivial fixes via promotion/5")
     p.add_argument("--calibration", type=Path, default=None)

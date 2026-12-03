@@ -131,8 +131,8 @@ def _sample_args(**overrides) -> argparse.Namespace:
         open_browser=False,
         keep_viewer=False,
         verify_auto_hub_gate=False,
-        max_cycles_per_rung=3,
-        max_total_fixes=12,
+        max_cycles_per_rung=100,
+        max_total_fixes=500,
         strict=False,
         calibration=None,
         attempts=None,
@@ -1061,6 +1061,14 @@ class Cycle1RegressionTests(unittest.TestCase):
                 self.assertRegex(text.lower(), r"git ls-files|missing")
                 self.assertRegex(text.lower(), r"sequentially|serially")
                 self.assertRegex(text.lower(), r"1-4|focused")
+
+    def test_default_cycle_and_fix_caps_are_infinite_loop_guards(self) -> None:
+        default_args = voyage.parse_args([])
+        self.assertEqual(default_args.max_cycles_per_rung, 100)
+        self.assertEqual(default_args.max_total_fixes, 500)
+        custom_args = voyage.parse_args(["--max-cycles-per-rung", "4", "--max-total-fixes", "9"])
+        self.assertEqual(custom_args.max_cycles_per_rung, 4)
+        self.assertEqual(custom_args.max_total_fixes, 9)
 
 
 if __name__ == "__main__":
