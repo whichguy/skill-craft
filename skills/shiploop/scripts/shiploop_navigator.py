@@ -7867,6 +7867,7 @@ def _evaluate(core: Any, root: Path, state: Mapping[str, Any], action_id: str, s
     marker).  An inner stage's allowed outcomes are asked here as well as in ``loops.check_terminal``, because the
     check runs before the loop's receipt exists (P9).
     """
+    _check_result_shape(submitted)
     if stage in loops.STAGES:
         try:
             loops.check_outcome(stage, submitted)
@@ -7988,6 +7989,7 @@ from shiploop_results import (  # noqa: E402, F401
     _answered_lines as _answered_lines,
     _awaiting_text as _awaiting_text,
     _result_shape_problem as _result_shape_problem,
+    _check_result_shape as _check_result_shape,
     _canonical_result as _canonical_result,
     _canonical_handoff as _canonical_handoff,
 )
@@ -8348,6 +8350,7 @@ def dispatch(core: Any, root: Path, state: Mapping[str, Any], args: Any,
             notes_read = _notes_gate(root, state, action_id, cursor_stage, cursor_item, submitted, checking=checking)
         if (state["status"] == "active" and action_id not in state["accepted"]
                 and cursor_stage in loops.STAGES and not checking):
+            _check_result_shape(submitted)
             # Every inner stage runs one Until Loop (owner decision 2026-10-10): its receipt is checked first.
             try:
                 submitted = loops.cite_receipt(submitted, loops.check_terminal(root, state, submitted))

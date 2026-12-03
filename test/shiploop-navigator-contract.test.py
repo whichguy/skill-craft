@@ -4182,9 +4182,43 @@ class EightStageInnerLoopCliTests(unittest.TestCase):
             with self.subTest(outcome=retired):
                 refused = self.submit(result(outcome=retired, summary="Run the step plan again."))
                 self.assertNotEqual(refused.returncode, 0, refused.stdout)
-                self.assertIn("step-plan accepts only done, blocked; the bound Until Loop repeats the work, not the graph",
-                              refused.stdout + refused.stderr)
+                self.assertIn(
+                    f"step-plan accepts only done, blocked; the bound Until Loop repeats the work, not the graph "
+                    f"(got outcome {retired!r})",
+                    refused.stdout + refused.stderr,
+                )
                 self.assertEqual((self.run_dir / "state.md").read_bytes(), before)
+
+    def test_wrapped_record_and_missing_outcome_surface_shape_diagnostics_before_loop_outcome_check(self) -> None:
+        self.start()
+        while navigator.current_stage(self.state()) != "plan":
+            self.accept(result())
+            if self.state().get("active_improve") is not None:
+                self.finish_improve()
+        for stage in ("plan", "test-spec"):
+            if stage == "test-spec":
+                self.drive_to_step_plan()
+                self.accept(self.step_plan([dict(self.ABSENT_NOTES)]))
+                self.settle()
+            self.assertEqual(navigator.current_stage(self.state()), stage)
+            action = navigator.current_action(self.state())["id"]
+            inbox = self.run_dir / "inbox" / (action + ".md")
+            inbox.parent.mkdir(parents=True, exist_ok=True)
+            before = (self.run_dir / "state.md").read_bytes()
+            for payload, expected in (
+                ({"action": action, "stage": stage, "result": {"outcome": "done", "summary": "Wrapped."}},
+                 "stored-record wrapper"),
+                ({"summary": "Missing outcome."}, "result requires outcome and summary"),
+            ):
+                inbox.write_text(store.dumps(payload, "result"), encoding="utf-8")
+                for verb in ("check", "complete"):
+                    refused = self.cli(verb, "--run-dir", str(self.run_dir), "--action", action,
+                                       "--result", str(inbox))
+                    output = refused.stdout + refused.stderr
+                    self.assertNotEqual(refused.returncode, 0, (stage, verb, output))
+                    self.assertIn(expected, output, (stage, verb, output))
+                    self.assertNotIn("the bound Until Loop repeats the work", output, (stage, verb, output))
+            self.assertEqual((self.run_dir / "state.md").read_bytes(), before)
 
     def test_a_version_4_state_is_refused_with_the_current_stage_count(self) -> None:
         # The refusal names the inner loop's stage count from the stage table: seven since verify retired (design T §9.1

@@ -5620,6 +5620,130 @@ class RefusedRunTallyTests(unittest.TestCase):
 
 
 
+class InlineStyleAndManifestMutationTests(unittest.TestCase):
+    """D-MUTATION-INLINE-STYLE-AND-MANIFESTS: markup <style> CSS blocks and declarative package manifests stay out of
+    mutation sampling while inline <script> logic and path-classes.json test gating remain active."""
+
+    def test_candidates_masks_markup_style_blocks_and_preserves_inline_scripts_and_positions(self) -> None:
+        html = (
+            "<!doctype html>\n"
+            "<html>\n"
+            "<head>\n"
+            "  <style type=\"text/css\">\n"
+            "    body { margin: 0 auto; font-weight: 700; opacity: 1; }\n"
+            "    .flag { z-index: 10; }\n"
+            "  </style>\n"
+            "</head>\n"
+            "<body>\n"
+            "  <!-- <style> body { margin: 0; } </style> -->\n"
+            "  <script>\n"
+            "    const tag = \"<style> margin: 0; </style>\";\n"
+            "    function add(a, b) { return a + b; }\n"
+            "    const ok = true;\n"
+            "  </script>\n"
+            "  <style>p{padding:0}</style><script>const total = 1 + 2;</script>\n"
+            "</body>\n"
+            "</html>\n"
+        )
+        all_lines = list(range(1, len(html.splitlines()) + 1))
+        for ext in (".html", ".htm", ".xhtml", ".svg", ".vue", ".svelte"):
+            with self.subTest(ext=ext):
+                found = mutation.candidates(html, all_lines, path="ui/view" + ext)
+                self.assertEqual([(row["line"], row["original"]) for row in found],
+                                 [(13, " + "), (14, "true"), (16, "1"), (16, " + "), (16, "2")])
+                for row in found:
+                    raw_line = html.splitlines()[row["line"] - 1]
+                    start = row["column"] - 1
+                    self.assertEqual(raw_line[start:start + len(row["original"])], row["original"])
+                    self.assertEqual(row["mutated"],
+                                     raw_line[:start] + row["replacement"] + raw_line[start + len(row["original"]):])
+        # Same-line <style> before <script> keeps <style> intact in the mutated line.
+        same_line = [row for row in mutation.candidates(html, [16], path="ui/view.html") if row["line"] == 16]
+        self.assertTrue(all(row["mutated"].startswith("  <style>p{padding:0}</style><script>") for row in same_line))
+        # Non-markup files keep backward-compatible scanning without path or with .js/.py path.
+        js = "const html = '<style>margin: 0;</style>';\nconst n = 1 + 2;\n"
+        self.assertEqual([(row["line"], row["original"]) for row in mutation.candidates(js, [1, 2], path="app.js")],
+                         [(2, "1"), (2, " + "), (2, "2")])
+        self.assertEqual([(row["line"], row["original"]) for row in mutation.candidates(js, [1, 2])],
+                         [(2, "1"), (2, " + "), (2, "2")])
+
+    def test_mutation_check_excludes_package_manifests_and_inline_styles_while_keeping_test_gating(self) -> None:
+        self.assertEqual(item_scope.classify("package.json"), "code")
+        self.assertEqual(item_scope.classify("pyproject.toml"), "code")
+        self.assertTrue(item_scope.behavioural(["package.json"]))
+        self.assertTrue(item_scope.behavioural(["pyproject.toml"]))
+
+        isolated = mock.patch.dict(os.environ, {"PYTHONDONTWRITEBYTECODE": "1",
+                                                "GIT_CONFIG_NOSYSTEM": "1",
+                                                "GIT_CONFIG_GLOBAL": os.devnull})
+        isolated.start()
+        self.addCleanup(isolated.stop)
+        base = fixture_directory(self, "shiploop-manifest-style-mutation-").resolve()
+        repo, run_dir = base / "repo", base / "run"
+        repo.mkdir()
+        run_dir.mkdir()
+        git(repo, "init", "-q")
+        git(repo, "config", "user.email", "mut@example.invalid")
+        git(repo, "config", "user.name", "Mutation Test")
+        (repo / "README.md").write_text("# Demo\n")
+        git(repo, "add", "-A")
+        git(repo, "commit", "-qm", "base")
+
+        # Capture item base at prepare/W1.
+        import shiploop_lint as lint
+        for relative, text in lint.capture_base(run_dir, repo, "W1").items():
+            store.atomic_write_text(run_dir / relative, text)
+
+        (repo / "package.json").write_text('{\n  "name": "demo",\n  "private": true,\n  "version": "1.0.0"\n}\n')
+        (repo / "pyproject.toml").write_text('[project]\nname = "demo"\nrequires-python = ">=3.11"\n')
+        (repo / "config.json").write_text('{\n  "enabled": true,\n  "retries": 2\n}\n')
+        (repo / "page.html").write_text(
+            "<html>\n<style>\n  body { margin: 0 auto; font-weight: 700; }\n</style>\n"
+            "<script>\n  function sum(a, b) { return a + b; }\n</script>\n</html>\n"
+        )
+        (repo / "test_app.py").write_text(
+            "import json, pathlib, unittest\n\n"
+            "class AppTests(unittest.TestCase):\n"
+            "    def test_behavior(self):\n"
+            "        cfg = json.loads(pathlib.Path('config.json').read_text())\n"
+            "        self.assertTrue(cfg['enabled'])\n"
+            "        self.assertEqual(cfg['retries'], 2)\n"
+            "        html = pathlib.Path('page.html').read_text()\n"
+            "        self.assertIn('a + b', html)\n"
+        )
+        state = {
+            "repo": str(repo),
+            "history": [{"stage": "step-plan", "workitem": "W1", "action": "P1", "outcome": "done"}],
+            "accepted": {"P1": dict(DONE, test_commands=[
+                {"command": "python3 -m unittest -v test_app", "suite": "focused", "ids": ["test_behavior"]},
+            ])},
+        }
+        lines = test_loop.mutation_check(run_dir, state, "W1", "T1")
+        self.assertTrue(lines and lines[0].startswith("mutation: "), lines)
+        record = store.read_record(run_dir / test_loop.mutation_path("T1", 1))
+        self.assertEqual(sorted(record["product_files"]), ["config.json", "page.html"])
+        self.assertNotIn("package.json", record["product_files"])
+        self.assertNotIn("pyproject.toml", record["product_files"])
+        self.assertTrue(record["passed"])
+        self.assertGreater(record["killed"], 0)
+        page_mutants = [m for m in record["mutants"] if m["file"] == "page.html"]
+        self.assertTrue(page_mutants)
+        self.assertTrue(all(m["line"] == 6 for m in page_mutants), page_mutants)
+
+        # Manifest + inline-<style>-only item skips mutation cleanly rather than sampling CSS/manifest declarations.
+        (repo / "config.json").unlink()
+        (repo / "page.html").write_text("<html>\n<style>\n  body { margin: 0 auto; font-weight: 700; }\n</style>\n</html>\n")
+        (repo / "test_app.py").write_text(
+            "import unittest\n\nclass AppTests(unittest.TestCase):\n"
+            "    def test_behavior(self):\n        self.assertTrue(True)\n"
+        )
+        skip_lines = test_loop.mutation_check(run_dir, state, "W1", "T2")
+        self.assertEqual(skip_lines, ["mutation: skipped (no mutants: no changed product line matched an operator)"])
+        skip_record = store.read_record(run_dir / test_loop.mutation_path("T2", 1))
+        self.assertEqual(skip_record["disposition"], "skipped")
+        self.assertTrue(skip_record["passed"])
+
+
 class FixtureCleanupTests(unittest.TestCase):
     """The fixture teardown that CI once failed on (``remove_tree``)."""
 

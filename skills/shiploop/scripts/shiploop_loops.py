@@ -839,7 +839,8 @@ def check_outcome(stage: str, result: Any) -> None:
     outcome = result.get("outcome") if isinstance(result, Mapping) else None
     allowed = stage_spec.stage(stage).outcomes
     _need(outcome in allowed,
-          stage + " accepts only " + ", ".join(allowed) + "; the bound Until Loop repeats the work, not the graph")
+          stage + " accepts only " + ", ".join(allowed)
+          + "; the bound Until Loop repeats the work, not the graph (got outcome " + repr(outcome) + ")")
 
 
 def check_terminal(root: Path, state: Mapping[str, Any], result: Mapping[str, Any]) -> Path | None:

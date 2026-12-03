@@ -700,7 +700,11 @@ class CheckTerminalTests(Synthetic):
                 loops.check_terminal(self.root, state, {"outcome": "done", **refs})
                 # repeat is retired: the bound Until Loop repeats the work, so no outcome repeats the graph.
                 self.refused(state, {"outcome": "repeat", **refs},
-                             f"{stage} accepts only done, blocked, send-back; the bound Until Loop repeats the work")
+                             f"{stage} accepts only done, blocked, send-back; the bound Until Loop repeats the work.*"
+                             r"\(got outcome 'repeat'\)")
+                self.refused(state, {**refs},
+                             f"{stage} accepts only done, blocked, send-back; .*"
+                             r"\(got outcome None\)")
                 self.refused(state, {"outcome": "send-back", **refs}, f"a complete {stage} loop reports outcome done")
                 # ShipLoop lists the receipt itself (U10, X-15): the check needs only the file, and returns it.
                 self.assertEqual(loops.check_terminal(self.root, state, {"outcome": "done", "evidence_refs": []}), receipt)
@@ -1681,6 +1685,65 @@ class DoneReportCloseoutTests(unittest.TestCase):
             self.assertEqual(passed.returncode, 0, passed.stdout + passed.stderr)
             self.assertTrue(done_path.is_file())
             self.assertIn("Loop done report written: " + str(done_path), passed.stdout)
+
+
+class InnerStageResultShapeTests(unittest.TestCase):
+    """D-INNER-STAGE-WRAPPER-SHADOWING: stored-record wrapper and Mapping shape diagnostics run before
+    ``loops.check_outcome`` on inner stages for both ``check`` and ``complete``."""
+
+    def test_inner_stage_check_and_complete_surface_wrapper_and_shape_diagnostics(self):
+        import shiploop_check
+
+        with tempfile.TemporaryDirectory(prefix="shiploop-inner-shape-") as temp:
+            repo = Path(temp).resolve() / "repo"
+            repo.mkdir()
+            subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+            run = Path(temp).resolve() / "run"
+            run.mkdir()
+            state = nav.new_state(str(repo), "Build a thing.", delegation="inline")
+            while nav.current_stage(state) != "test-spec":
+                here, action = nav.current_stage(state), nav.current_action(state)["id"]
+                extra = ({"work_items": [{"id": "W1", "title": "one", "context": "c"}]} if here == "plan" else
+                         {"steps": [{"id": "S1", "task": "Make it."}]} if here == "step-plan" else {})
+                state = nav.apply(state, action, {"outcome": "done", "summary": "Synthetic", **extra})
+                if state.get("active_improve") is not None:
+                    state = nav.finish_improve(state, action, {"summary": "Synthetic review"})
+            nav.save(run, state)
+            action = nav.current_action(state)["id"]
+            env = {**os.environ, "SHIPLOOP_PROGRESS": "off"}
+            printed = subprocess.run([sys.executable, "-B", str(ROOT / "skills/shiploop/scripts/shiploop"), "next",
+                                      "--run-dir", str(run)], capture_output=True, text=True, env=env, check=True)
+            complete_cmd = callback_argv(printed.stdout)
+            check_cmd = [*complete_cmd[:complete_cmd.index("complete")], "check",
+                         *complete_cmd[complete_cmd.index("complete") + 1:]]
+            result_path = callback_result_path(printed.stdout)
+            result_path.parent.mkdir(parents=True, exist_ok=True)
+            answer_file = run / shiploop_check.answer_path(action)
+
+            wrapped = {"action": action, "stage": "test-spec",
+                       "result": {"outcome": "done", "summary": "Wrapped stored record."}}
+            cases = [
+                ("wrapped", wrapped, "stored-record wrapper"),
+                ("missing-outcome", {"summary": "Missing outcome."}, "result requires outcome and summary"),
+                ("non-object", ["not", "an", "object"], "result must be an object"),
+                ("disallowed-outcome", {"outcome": "add-work", "summary": "Not allowed here."},
+                 "test-spec accepts only done, blocked, send-back; the bound Until Loop repeats the work, not the "
+                 "graph (got outcome 'add-work')"),
+            ]
+            for label, payload, expected in cases:
+                with self.subTest(case=label):
+                    result_path.write_text("```shiploop-state\n" + json.dumps(payload) + "\n```\n",
+                                           encoding="utf-8")
+                    for verb, argv in (("check", check_cmd), ("complete", complete_cmd)):
+                        res = subprocess.run(argv, capture_output=True, text=True, env=env)
+                        output = res.stdout + res.stderr
+                        self.assertEqual(res.returncode, 2, (label, verb, output))
+                        self.assertIn(expected, output, (label, verb, output))
+                        if label != "disallowed-outcome":
+                            self.assertNotIn("the bound Until Loop repeats the work", output)
+                    saved_answer = store.read_record(answer_file)
+                    self.assertEqual(saved_answer["answer"], "no")
+                    self.assertIn(expected, saved_answer["reason"])
 
 
 if __name__ == "__main__":
