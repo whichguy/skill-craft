@@ -26,6 +26,8 @@ Record a focused `node --test` command with a reporter ShipLoop reads: the defau
 
 In automated tests, start HTTP or TCP servers on an OS-assigned ephemeral port (`server.listen(0, '127.0.0.1')` and read `server.address().port`) and close them in teardown; never bind or probe the service's fixed or default port. To verify that importing a server module (`require('./server')` or `import`) does not bind a port as a side effect, spy on `net.Server.prototype.listen` (or `http.Server.prototype.listen`) or run an import-only child process (`node -e "require('./server')"`) and assert it exits `0` promptly without open handles — never open a probe socket on the default port.
 
+By default, bare `node --test` auto-discovers every `.js`, `.cjs`, and `.mjs` file under `test/` (not only `*.test.js` files; naming a file `test/browser.e2e.js` or similar does **not** exclude it). For opt-in browser or other heavy external-binary E2E tests kept under `test/`, gate test execution explicitly with `{ skip: !process.env.<FLAG> }` (or an explicit opt-in check) and verify that a bare `node --test` run skips them without launching a browser or external runtime, while setting `<FLAG>=1` runs them. ([nodejs.org/api/test](https://nodejs.org/api/test.html))
+
 ## Current facts (as of 2026-09-26)
 
 - Node.js 24 is Active LTS, Node 26 is Current, entering LTS October 2026. ([nodejs.org releases](https://nodejs.org/en/about/previous-releases), [endoflife.date/nodejs](https://endoflife.date/nodejs))

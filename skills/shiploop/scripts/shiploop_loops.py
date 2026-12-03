@@ -639,8 +639,10 @@ _RESULT_HEAD = ("Result: write the result first, keeping the receipt in evidence
                 "(`< <Receipt dir>/<action>-done.json` or `<<'EOF' ... EOF` — never bare done_argv without stdin, "
                 "which blocks on a TTY). A refused check stops it before the report: fix what it names and run "
                 "command 1 again. (2) Then run the callback above standalone (never chained after `check` or "
-                "`done_argv`). For send-back or blocked, report the loop blocked (with JSON on stdin), then run the "
-                "callback standalone. If the callback refuses for the loop, ")
+                "`done_argv`, or with `&&` after any command). The Until Loop runtime deletes its own temporary "
+                "state file (`innerloop-*.json`) on completion — never run `rm` on or edit loop state files. For "
+                "send-back or blocked, report the loop blocked (with JSON on stdin), then run the callback "
+                "standalone. If the callback refuses for the loop, ")
 RESULT_LINE = (_RESULT_HEAD + "run the start command above again (an active receipt: its next_argv instead), then run "
                "the callback again. " + REPORT_FIELDS)
 # A packet read after the start prints no start command (a second start resets the loop), so its result line names the

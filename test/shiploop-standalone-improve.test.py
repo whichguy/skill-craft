@@ -440,6 +440,100 @@ class StandaloneImproveBridgeTests(unittest.TestCase):
         with self.assertRaisesRegex(bridge.StandaloneImproveError, "distinct"):
             bridge.complete(self.ephemeral_binding, bad)
 
+    def test_improve_pass_and_parent_return_state_auto_delete_and_standalone_callback(self) -> None:
+        """D-UNTIL-LOOP-RM-STATE-FILE: both improve-pass stdout and parent-return.md explicitly state that the runtime
+        deletes innerloop-*.json on completion (never rm/edit loop state files) and require standalone complete."""
+        from contextlib import redirect_stdout
+        from io import StringIO
+        import shlex
+        import types
+        from unittest.mock import patch
+
+        core = types.SimpleNamespace(PACKAGE_ROOT=ROOT / "skills" / "shiploop",
+                                     REF_DIR=ROOT / "skills" / "shiploop" / "references")
+        for route in ("inline", "ask-agent"):
+            with self.subTest(delegation=route):
+                repo = Path(self.temp.name) / ("repo-" + route)
+                repo.mkdir()
+                for args in (("init", "-q"), ("config", "user.email", "s@example.invalid"),
+                             ("config", "user.name", "S")):
+                    subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)
+                (repo / "README.md").write_text("# Test\n", encoding="utf-8")
+                subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True, capture_output=True)
+                subprocess.run(["git", "-C", str(repo), "commit", "-qm", "init"], check=True, capture_output=True)
+
+                run = Path(self.temp.name) / ("run-" + route)
+                run.mkdir()
+                state = navigator.new_state(
+                    str(repo), "Create a feature.", delegation=route,
+                    improve_skill=str(IMPROVE.resolve()),
+                )
+                while navigator.current_stage(state) != "spec":
+                    action = navigator.current_action(state)
+                    state = navigator.apply(state, action["id"], {"outcome": "done", "summary": "Synthetic."})
+                    if state.get("active_improve") is not None:
+                        state = navigator.finish_improve(state, action["id"], self.receipt())
+
+                action = navigator.current_action(state)
+                waiting = navigator.apply(state, action["id"], {"outcome": "done", "summary": "Spec ready."})
+                waiting, writes, _payload = navigator._transition(core, run, state, waiting)
+                navigator.save(run, waiting, writes)
+                child = waiting["active_improve"]
+                receipt = bridge.receipt_path(child)
+                parent_return = receipt.with_name("parent-return.md").read_text(encoding="utf-8")
+                self.assertIn("Only after the runtime wrote a complete receipt to ", parent_return)
+                self.assertIn("Run that callback standalone (never chained with `&&` after any command).", parent_return)
+                self.assertIn(
+                    "The Until Loop runtime deletes its own temporary state file (`innerloop-*.json`) on completion",
+                    parent_return,
+                )
+                self.assertIn("never run `rm` on or edit loop state files", parent_return)
+
+                reviews = navigator.improve_reviews_dir(child)
+                focus = "\n".join(f"{fid}: none" for fid in navigator.focus_ids(waiting, child))
+                (reviews / "review-1.md").write_text(
+                    "---\nclassification: trivial\nexit: satisfied\ncontinuation: allowed\n---\n"
+                    "Read: the spec result.\n"
+                    "Found: nothing material.\n"
+                    "Changed: none.\n"
+                    "Checked: verified spec criteria.\n"
+                    "Class: no change.\n"
+                    f"{focus}\n"
+                    "## Handoff\nReview pass 1 complete.\n",
+                    encoding="utf-8",
+                )
+                buf = StringIO()
+                args = types.SimpleNamespace(action=navigator.improve_id(waiting), no_commit=None)
+                with patch.object(navigator, "_skill_call_record", return_value=(None, {"at": "2026-12-03T00:00:00Z"})), \
+                        redirect_stdout(buf):
+                    rc = navigator._improve_pass(core, run, waiting, args)
+                self.assertEqual(rc, 0)
+                stdout = buf.getvalue()
+                expected_prefix = (
+                    "When it returns status complete, run: "
+                    if route == "inline"
+                    else "When it returns status complete, return to the parent, which runs: "
+                )
+                self.assertIn(expected_prefix, stdout)
+                self.assertIn("Run that callback standalone (never chained with `&&` after any command).", stdout)
+                self.assertIn(
+                    "The Until Loop runtime deletes its own temporary state file (`innerloop-*.json`) on completion",
+                    stdout,
+                )
+                self.assertIn("never run `rm` on or edit loop state files", stdout)
+
+                done_line = next(line for line in stdout.splitlines() if " done --state " in line)
+                done_cmd, _, report_arg = done_line.partition(" < ")
+                report_path = Path(shlex.split(report_arg)[0])
+                closed = subprocess.run(
+                    shlex.split(done_cmd),
+                    input=report_path.read_text(encoding="utf-8"),
+                    text=True, capture_output=True, check=True, timeout=30,
+                )
+                terminal = json.loads(closed.stdout)
+                self.assertEqual(terminal["status"], "complete")
+                self.assertFalse(Path(terminal["state_file"]).exists())
+
 
 if __name__ == "__main__":
     unittest.main()

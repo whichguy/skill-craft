@@ -123,6 +123,14 @@ apply the `ci-strategy` skill (when available) to keep smoke subsets fast,
 escalate high-fanout shared modules to full regression rather than a partial
 proxy, and gate release publication on green full qualification.
 
+Keep default fast unit/component test commands isolated from slow
+external-binary, browser, or live-environment E2E suites. Do not assume a
+filename suffix excludes an opt-in E2E file from a test runner's default
+directory discovery: gate opt-in heavy E2E tests behind an explicit runner
+marker or environment flag (or separate suite selector) and verify that the
+default fast command actually skips them while the explicit E2E command runs
+them.
+
 ### Calibrate evaluators before costly trials
 
 When selecting or changing a grader, custom runner, output parser or execution

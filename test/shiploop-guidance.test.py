@@ -4108,6 +4108,40 @@ class ProgressiveStateArrivalElaborationTests(unittest.TestCase):
             with self.subTest(doc="platforms/node-express.md", clause=clause):
                 self.assertIn(clause, node_section)
 
+    def test_repeatable_suites_and_node_card_gate_opt_in_e2e_from_default_discovery(self) -> None:
+        suites_section = normalized(
+            (REFERENCES / "repeatable-test-suites.md").read_text(encoding="utf-8")
+            .split("## Select or revalidate the harness", 1)[1]
+            .split("### Calibrate evaluators before costly trials", 1)[0]
+        )
+        added_paragraph = suites_section.split(
+            "gate release publication on green full qualification.", 1
+        )[1].strip()
+        for clause in (
+            "Keep default fast unit/component test commands isolated from slow external-binary, browser, or live-environment E2E suites",
+            "Do not assume a filename suffix excludes an opt-in E2E file from a test runner's default directory discovery",
+            "gate opt-in heavy E2E tests behind an explicit runner marker or environment flag",
+            "verify that the default fast command actually skips them while the explicit E2E command runs them",
+        ):
+            with self.subTest(doc="repeatable-test-suites.md", clause=clause):
+                self.assertIn(clause, added_paragraph)
+        for stack_term in ("node --test", "process.env", "chrome", "jest", "pytest"):
+            self.assertNotIn(stack_term, added_paragraph.lower())
+
+        node_section = normalized(
+            (REFERENCES / "platforms" / "node-express.md").read_text(encoding="utf-8")
+            .split("## Testing", 1)[1]
+            .split("\n## ", 1)[0]
+        )
+        for clause in (
+            "bare `node --test` auto-discovers every `.js`, `.cjs`, and `.mjs` file under `test/`",
+            "{ skip: !process.env.<FLAG> }",
+            "verify that a bare `node --test` run skips them",
+            "while setting `<FLAG>=1` runs them",
+        ):
+            with self.subTest(doc="platforms/node-express.md", clause=clause):
+                self.assertIn(clause, node_section)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

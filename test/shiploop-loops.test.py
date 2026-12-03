@@ -1601,6 +1601,9 @@ class DoneReportCloseoutTests(unittest.TestCase):
             self.assertIn("never write or edit that file yourself", line)
             self.assertIn("close in two commands", line)
             self.assertIn("run the callback above standalone", line)
+            self.assertIn("or with `&&` after any command", line)
+            self.assertIn("The Until Loop runtime deletes its own temporary state file (`innerloop-*.json`) on completion", line)
+            self.assertIn("never run `rm` on or edit loop state files", line)
             self.assertNotIn("close with one shell command", line)
 
     def test_write_done_report_closes_real_until_loop_via_stdin_redirection(self):
