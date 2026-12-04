@@ -786,6 +786,136 @@ class MockedVoyageFlowTests(unittest.TestCase):
             self.assertEqual(res["status"], "rejected")
             self.assertEqual(_git(wt, "rev-parse", "HEAD"), pre_sha)
 
+    def test_resume_syncs_worktree_from_repo_head_and_halts_on_conflict(self) -> None:
+        # Case 1: clean non-rebasing merge from repo HEAD before resuming remaining rungs.
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            repo, _ = _init_temp_repo(tmp_path)
+            out = tmp_path / "camp-sync"
+            out.mkdir(parents=True)
+            (out / "live" / "hello-c1" / "work").mkdir(parents=True)
+            (out / "logs").mkdir()
+            (out / "stages").mkdir()
+            self._write_fake_run_result(out / "live" / "hello-c1", "hello", passed=True)
+            (out / "live" / "hello-c1" / "work" / ".git").rmdir()
+
+            wt, branch = git_ops.create_worktree(repo, "camp-sync")
+            (wt / "worktree-note.txt").write_text("from worktree\n", encoding="utf-8")
+            _git(wt, "add", "worktree-note.txt")
+            _git(wt, "commit", "-q", "-m", "worktree fix")
+
+            (repo / "skills" / "shiploop" / "sync-note.txt").write_text("from main\n", encoding="utf-8")
+            _git(repo, "add", "skills/shiploop/sync-note.txt")
+            _git(repo, "commit", "-q", "-m", "main shiploop update")
+            main_sha = _git(repo, "rev-parse", "HEAD")
+
+            (out / "voyage-state.json").write_text(json.dumps({
+                "schema": "sail-shiploop/v1",
+                "campaign_id": "camp-sync",
+                "status": "HALT_MAX_CYCLES",
+                "source_label": "cases",
+                "source_mode": "marketplace",
+                "worktree": str(wt),
+                "branch": branch,
+                "started_at": "2026-12-01T00:00:00Z",
+                "updated_at": "2026-12-01T00:00:00Z",
+                "hub_url": None,
+                "total_fixes": 0,
+                "dirty_fix_since_last_e2e": False,
+                "stop_reason": "checkers exceeded --max-cycles-per-rung 3",
+                "passed_run_dirs": {"hello": str(out / "live" / "hello-c1")},
+                "confirmation_smoke": None,
+                "delivery": None,
+                "rungs": [
+                    {"case": "hello", "role": "gate", "follows": None, "verify_auto_hub": False, "status": "PASS", "attempts": [{"cycle": 1, "pass": True}]},
+                    {"case": "csv-report", "role": "case", "follows": None, "verify_auto_hub": False, "status": "pending", "attempts": []},
+                ],
+            }), encoding="utf-8")
+
+            seen_sources = []
+
+            def fake_sub(cmd, *, cwd, env, log_path, quiet, active_holder):
+                case = cmd[cmd.index("--case") + 1]
+                seen_sources.append(cmd[cmd.index("--source") + 1])
+                rdir = Path(cmd[cmd.index("--output") + 1])
+                self._write_fake_run_result(rdir, case, passed=True)
+                return 0
+
+            with mock.patch.object(voyage, "_build_worktree_plugin", return_value=repo / "plugins" / "shiploop"):
+                rc = voyage.run_voyage(
+                    _sample_args(cases="hello,csv-report", source="marketplace", output=out, resume=True),
+                    repo_root=repo,
+                    run_subprocess_fn=fake_sub,
+                    review_fn=lambda *_a, **_k: _make_v2_review([]),
+                    judge_fn=lambda _d, rev, **_k: _make_verdict(rev, []),
+                    hub_ensure_fn=lambda *a, **k: None,
+                    hub_stop_fn=lambda *a, **k: True,
+                )
+            self.assertEqual(rc, 0)
+            self.assertEqual(seen_sources, ["checkout"])
+            self.assertEqual(git_ops.git_run(wt, "merge-base", "--is-ancestor", main_sha, "HEAD").returncode, 0)
+            self.assertTrue((wt / "worktree-note.txt").is_file())
+            self.assertTrue((wt / "skills" / "shiploop" / "sync-note.txt").is_file())
+            self.assertGreaterEqual(int(_git(wt, "rev-list", "--count", "--merges", "HEAD")), 1)
+            state_ok = json.loads((out / "voyage-state.json").read_text(encoding="utf-8"))
+            self.assertEqual(state_ok["status"], "PASS")
+            self.assertFalse(state_ok["dirty_fix_since_last_e2e"])
+
+        # Case 2: conflicting merge aborts cleanly and halts with HALT_SYNC_CONFLICT.
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            repo, _ = _init_temp_repo(tmp_path)
+            out = tmp_path / "camp-conflict"
+            out.mkdir(parents=True)
+            (out / "logs").mkdir()
+            (out / "stages").mkdir()
+
+            wt, branch = git_ops.create_worktree(repo, "camp-conflict")
+            (wt / "skills" / "shiploop" / "SKILL.md").write_text("# worktree change\n", encoding="utf-8")
+            _git(wt, "add", "skills/shiploop/SKILL.md")
+            _git(wt, "commit", "-q", "-m", "worktree edit")
+            pre_wt_sha = _git(wt, "rev-parse", "HEAD")
+
+            (repo / "skills" / "shiploop" / "SKILL.md").write_text("# main conflicting change\n", encoding="utf-8")
+            _git(repo, "add", "skills/shiploop/SKILL.md")
+            _git(repo, "commit", "-q", "-m", "main edit")
+
+            (out / "voyage-state.json").write_text(json.dumps({
+                "schema": "sail-shiploop/v1",
+                "campaign_id": "camp-conflict",
+                "status": "HALT_INTERRUPTED",
+                "source_label": "cases",
+                "source_mode": "marketplace",
+                "worktree": str(wt),
+                "branch": branch,
+                "started_at": "2026-12-01T00:00:00Z",
+                "updated_at": "2026-12-01T00:00:00Z",
+                "hub_url": None,
+                "total_fixes": 0,
+                "dirty_fix_since_last_e2e": False,
+                "stop_reason": "interrupted",
+                "passed_run_dirs": {},
+                "confirmation_smoke": None,
+                "delivery": None,
+                "rungs": [
+                    {"case": "hello", "role": "gate", "follows": None, "verify_auto_hub": False, "status": "pending", "attempts": []},
+                ],
+            }), encoding="utf-8")
+
+            rc = voyage.run_voyage(
+                _sample_args(cases="hello", output=out, resume=True),
+                repo_root=repo,
+                run_subprocess_fn=lambda *_a, **_k: self.fail("should not launch rung on sync conflict"),
+                hub_ensure_fn=lambda *a, **k: None,
+                hub_stop_fn=lambda *a, **k: True,
+            )
+            self.assertEqual(rc, 1)
+            self.assertNotEqual(git_ops.git_run(wt, "rev-parse", "-q", "--verify", "MERGE_HEAD").returncode, 0)
+            self.assertEqual(_git(wt, "rev-parse", "HEAD"), pre_wt_sha)
+            state_bad = json.loads((out / "voyage-state.json").read_text(encoding="utf-8"))
+            self.assertEqual(state_bad["status"], "HALT_SYNC_CONFLICT")
+            self.assertIn("failed", state_bad["stop_reason"])
+
 
 class AutopilotDeliveryTests(unittest.TestCase):
     def test_delivery_dirty_main_foreign_change_merge_and_host_refresh_split(self) -> None:

@@ -490,6 +490,22 @@ def run_voyage(
         recovered = git_ops.recover_withheld(worktree)
         if recovered:
             emit("RECOVERED", f"restored withheld paths: {', '.join(recovered)}")
+        root_sha = git_ops.git(repo_root, "rev-parse", "HEAD")
+        sync_res = git_ops.sync_worktree_from_ref(worktree, root_sha)
+        if sync_res["status"] == "conflict":
+            state["status"] = "HALT_SYNC_CONFLICT"
+            state["stop_reason"] = str(sync_res["error"])
+            state["updated_at"] = utc_now()
+            report.write_voyage_artifacts(campaign, state)
+            emit("HALT_SYNC_CONFLICT", state["stop_reason"])
+            emit("DONE", f"status={state['status']} summary={campaign / 'voyage-summary.html'}")
+            return 1
+        if sync_res["status"] == "merged":
+            emit("SYNCED", f"merged repo HEAD {root_sha[:8]} into {branch} -> {str(sync_res['head_sha'])[:8]}")
+            if sync_res["shiploop_changed"]:
+                state["dirty_fix_since_last_e2e"] = True
+        state["updated_at"] = utc_now()
+        report.write_voyage_artifacts(campaign, state)
         plan = {"source_label": state["source_label"], "rungs": state["rungs"]}
     else:
         if campaign.exists() and any(campaign.iterdir()):
