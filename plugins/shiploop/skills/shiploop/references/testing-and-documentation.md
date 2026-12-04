@@ -197,13 +197,15 @@ to; a command whose test count varies by design (generated cases, a last-failed 
 needs a fixed count to be held to a floor; and the base run sees only tracked files and the dependency directories it links in
 (those the platform cards list under Dependency directories), and a command that names the checkout by an absolute path runs
 there, not on the base.
-A system command row marked `"host_dependent": true` (its cases need a host tool: a browser, a device,
-an account, a service) is also checked for drift at `system-test`: ShipLoop runs the accepted
-regression commands that run on this machine and refuses when any of that row's `ids` is shown, run or
-failed, in their output, because the project's default suite must pass without the host tool. A regression
-command that tests a hosted runtime (a platform card lists it under Remote tests, or its `target` keeps
-state between runs) is neither run nor read for this: that runtime is the project's own default, so the
-mark on its cases stays and is not drift.
+A focused `test_commands` row (at `step-plan`) or `system_commands` row (at `system-test-author`) marked
+`"host_dependent": true` (its cases need a host tool: a browser, a device, an account, a service) is checked for
+default-suite drift because the project's default suite must pass without that host tool. At `test` and inner reruns
+(`document`, step review, end-of-work review), ShipLoop inspects the already-executed local regression commands and
+refuses in place when any marked `id` is shown, run or failed, in their output (no extra command runs, and a drifted
+run does not raise the test-count floor). At `system-test`, ShipLoop also runs the accepted local regression commands
+and refuses when any marked `id` appears in their output. A regression command that tests a hosted runtime (a platform
+card lists it under Remote tests, or its `target` keeps state between runs) is neither run nor read for this: that
+runtime is the project's own default, so the mark on its cases stays and is not drift.
 
 ### Stages not applicable to an item
 

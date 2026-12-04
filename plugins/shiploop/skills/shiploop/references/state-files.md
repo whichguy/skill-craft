@@ -143,10 +143,10 @@ reports a conflict with them rather than choosing silently.
 
 ## Delegation
 
-Every run records the run-level `delegation` key, `inline` or `ask-agent`. New
-runs created by `init` or `workspace start` record `inline` unless
-`--delegation ask-agent` is passed. Change it only with
-`delegation --run-dir RUN --set inline|ask-agent`, which applies from the next
+Every run records the run-level `delegation` key: `inline`, `agents`, or
+`ask-agent`. New runs created by `init` or `workspace start` record `inline`
+unless `--delegation agents` or `--delegation ask-agent` is passed. Change it
+only with `delegation --run-dir RUN --set inline|agents|ask-agent`, which applies from the next
 issued action: the action pending when you switch, including its Improve
 checkpoint, keeps the route it was issued with, and the command is refused on a
 halted or done run. A switch made while an action is pending records optional

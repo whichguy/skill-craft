@@ -7,7 +7,20 @@ Skill Craft: portable multi-host skills for planning, prompt evaluation, adversa
 Add the `whichguy` marketplace and install `skill-craft@whichguy`, then start a fresh host session so it loads the packaged skills:
 
 ```sh
-/plugin install skill-craft --marketplace whichguy/skill-craft
+# Claude Code
+claude plugin marketplace add whichguy/skill-craft
+claude plugin install skill-craft@whichguy
+
+# Codex
+codex plugin marketplace add whichguy/skill-craft
+codex plugin add skill-craft@whichguy
+
+# Antigravity
+agy plugin install https://github.com/whichguy/skill-craft/tree/main/plugins/skill-craft
+
+# Grok
+grok plugin marketplace add whichguy/skill-craft
+grok plugin install skill-craft --trust
 ```
 
 ## Use

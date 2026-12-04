@@ -22,6 +22,7 @@ import uuid
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
+import shiploop_git
 import shiploop_lint as lint
 import shiploop_test_loop as test_loop
 
@@ -417,10 +418,14 @@ def changed_patch_or_reason(run_dir: Path, work_item: str, *,
     return result.stdout.decode("utf-8", "replace"), ""
 
 
+def _declared_match(path: str, allowed: Sequence[str]) -> bool:
+    """Whether ``path`` matches any declared path or glob in ``allowed``."""
+    return any(path == rule or _matches(path, rule) or fnmatch.fnmatchcase(path, rule) for rule in allowed)
+
+
 def outside(paths: Sequence[str], allowed: Sequence[str]) -> List[str]:
     """Changed paths that match none of the declared paths or globs (ShipLoop's knowledge home aside)."""
-    return [path for path in paths if not path.startswith("docs/shiploop/") and not any(path == rule or _matches(path, rule)
-                                              or fnmatch.fnmatchcase(path, rule) for rule in allowed)]
+    return [path for path in paths if not path.startswith("docs/shiploop/") and not _declared_match(path, allowed)]
 
 
 def withheld(run_dir: Path, state: Mapping[str, Any]) -> Optional[Callable[[str], bool]]:
@@ -455,24 +460,49 @@ def commit_scope(changed: Sequence[str], allowed: Sequence[str],
     return [path for path in changed if path not in left], left
 
 
+def untracked_declared(repo: Path, allowed: Sequence[str],
+                       never: Optional[Callable[[str], bool]] = None) -> List[str]:
+    """Untracked, non-ignored files in ``repo`` that match ``allowed`` and are not held by ``never``."""
+    if not allowed:
+        return []
+    listed = shiploop_git.git(Path(repo), "ls-files", "--others", "--exclude-standard", "-z")
+    if listed.returncode != 0:
+        return []
+    candidates = [path for path in listed.stdout.split("\0") if path and not lint._runtime_path(path)]
+    return sorted(path for path in candidates
+                  if _declared_match(path, allowed) and (never is None or not never(path)))
+
+
+def commit_selection(repo: Path, changed: Sequence[str], allowed: Sequence[str],
+                     never: Optional[Callable[[str], bool]] = None) -> Tuple[List[str], List[str]]:
+    """Return ``(chosen, left)`` from ``commit_scope``, plus untracked declared files still absent from ``chosen``."""
+    chosen, left = commit_scope(changed, allowed, never)
+    extra = [path for path in untracked_declared(repo, allowed, never) if path not in chosen]
+    return [*chosen, *extra], left
+
+
 def commit_item(run_dir: Path, state: Mapping[str, Any], work_item: str,
                 message: str) -> Tuple[str, List[str]]:
-    """Commit the item's changed files per ``commit_scope``: declared paths, documentation and the knowledge home.
+    """Commit the item's changed files per ``commit_scope`` and untracked declared paths: declared paths, documentation
+    and the knowledge home.
 
     Returns (new commit ID or '', changed paths left alone (undeclared and not documentation, or withheld by the
     workspace)).  The model never writes this commit: committing is mechanical (SPEC S-5), and headless hosts
     refuse model-written ``git commit`` shell.  Raises ItemScopeError when the item's changes cannot be read: an unknown
     change is never reported as nothing to commit.
     """
-    import shiploop_git
     changed, why = changed_paths_or_reason(run_dir, work_item)
     if changed is None:
         raise ItemScopeError("the item's changes cannot be read (" + why + ")")
-    if not changed:
+    repo = Path(str(state["repo"]))
+    allowed = declared(state, work_item)
+    if not changed and not untracked_declared(repo, allowed):
         return "", []
-    chosen, undeclared = commit_scope(changed, declared(state, work_item), withheld(run_dir, state))
+    chosen, undeclared = commit_selection(repo, changed, allowed, withheld(run_dir, state))
+    if not chosen:
+        return "", undeclared
     try:
-        committed = shiploop_git.commit_paths(Path(str(state["repo"])), chosen, message)
+        committed = shiploop_git.commit_paths(repo, chosen, message)
     except shiploop_git.CommitError as exc:
         raise ItemScopeError(str(exc)) from exc
     return committed.commit, undeclared
@@ -504,6 +534,7 @@ def scope_refusal(run_dir: Path, state: Mapping[str, Any], work_item: str) -> st
 __all__ = ("DOCUMENT_STAGE", "LEFT_OUT_STAGES", "NOT_APPLICABLE", "TEST_STAGES", "ItemScopeError",
            "NO_BASE", "UNREADABLE",
            "behavioural", "behavioural_paths", "changed_paths", "changed_paths_or_reason", "changed_since", "classify",
-           "command_paths", "commit_item", "confirm_by_command", "generic_command", "proof_order_refusal",
+           "command_paths", "commit_item", "commit_selection", "confirm_by_command", "generic_command",
+           "proof_order_refusal",
            "commit_scope", "declared", "left_out", "no_document_item", "no_test_item", "normalise_paths", "outside",
-           "scope_refusal", "withheld")
+           "scope_refusal", "untracked_declared", "withheld")

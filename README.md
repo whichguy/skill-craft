@@ -42,7 +42,7 @@ Use **skill-craft** for portable skill packages and their plugin distribution. U
 | [improve-agent](skills/improve-agent/SKILL.md) | 0.1.3 | Use when Improve should run in a fresh native agent instead of this conversation: start one agent that runs /improve in its own context, keep useful parent work going, then… |
 | [in-parallel](skills/in-parallel/SKILL.md) | 0.1.1 | Use for "in parallel" or when one goal should be divided among independent native agents and returned as one verified aggregate. One coordinator owns decomposition, progress,… |
 | [plan-dispatcher](skills/plan-dispatcher/SKILL.md) | 0.6.7 | Use when executing or resuming an agreed dependency graph with one main dispatcher and parallel native workers: claim ready steps, preserve launch state, collect result evidence,… |
-| [shiploop](skills/shiploop/SKILL.md) | 2.27.3 | Markdown-authoritative delivery harness. Start or resume once, follow the script's current action packet, and submit its exact callback until the script reports completion with… |
+| [shiploop](skills/shiploop/SKILL.md) | 2.27.4 | Markdown-authoritative delivery harness. Start or resume once, follow the script's current action packet, and submit its exact callback until the script reports completion with… |
 | [test-harness](skills/test-harness/SKILL.md) | 0.1.3 | Run a repository's test suite and audit what the run did beyond its exit code: unintended writes to tracked files, leftover artifacts, live service calls, secret-shaped or… |
 
 ### `skill-craft` plugin (5 skills)
@@ -59,7 +59,7 @@ Use **skill-craft** for portable skill packages and their plugin distribution. U
 
 | Skill | Version | Purpose |
 |-------|---------|---------|
-| [shiploop-e2e-audit](skills/shiploop-e2e-audit/SKILL.md) | 2.2.2 | Run the continuous ShipLoop end-to-end improvement loop from a skill-craft source checkout: iterate ShipLoop on a real local case, evaluate behavior and workflow quality, decide… |
+| [sail-shiploop](skills/sail-shiploop/SKILL.md) | 1.0.0 | Sail the ShipLoop end to end from a skill-craft source checkout: run progressive E2E sea-trial voyages with live ShipLoop Hub browser streaming, independent review and fresh… |
 | [shiploop-run-review](skills/shiploop-run-review/SKILL.md) | 0.6.3 | Review a ShipLoop E2E run on the owner's Run Review page: export the run's measured numbers, write findings, advice and options for the owner to tick, check that review file, and… |
 
 <!-- skill-craft:inventory:end -->

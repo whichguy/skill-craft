@@ -57,7 +57,10 @@ PREFIXES = {
 
 def _verb(command: str) -> tuple[str, str | None] | None:
     """Return (verb, wrapper) for one direct ShipLoop CLI call, else None."""
-    lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
+    stripped = command.strip()
+    if "\n" in stripped or "\r" in stripped:
+        return None
+    lexer = shlex.shlex(stripped, posix=True, punctuation_chars=True)
     lexer.whitespace_split = True
     try:
         tokens = list(lexer)

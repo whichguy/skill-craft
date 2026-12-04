@@ -1,6 +1,6 @@
 {
   "name": "shiploop",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "description": "ShipLoop delivery suite: markdown-authoritative SDLC harness with bundled Improve, Ask-Agent, In-Parallel, Plan Dispatcher, CI Strategy, and Test Harness.",
   "author": {
     "name": "whichguy"
@@ -17,7 +17,6 @@
     "improve-agent",
     "in-parallel",
     "plan-dispatcher",
-    "shiploop",
     "test-harness"
   ],
   "skills": "skills",

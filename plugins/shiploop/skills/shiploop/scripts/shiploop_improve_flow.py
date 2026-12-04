@@ -15,6 +15,11 @@ from typing import Any
 
 
 _NAV = None
+_IMPROVE_CLOSEOUT_RULE = (
+    "Run that callback standalone (never chained with `&&` after any command). "
+    "The Until Loop runtime deletes its own temporary state file (`innerloop-*.json`) on completion "
+    "— never run `rm` on or edit loop state files."
+)
 
 
 def _nav():
@@ -1401,6 +1406,7 @@ def _improve_pass(core: Any, root: Path, state: Mapping[str, Any], args: Any) ->
         shlex.join([str(part) for part in packet["done_argv"]]) + " < " + shlex.quote(str(report_path)),
         ("When it returns status complete, run: " if inline else
          "When it returns status complete, return to the parent, which runs: ") + complete,
+        _IMPROVE_CLOSEOUT_RULE,
         "When it returns status active, do the next pass it names, write review-" + str(number + 1) + ".md beside "
         + review.name + ", then run: " + command_again,
     ]))
@@ -1606,6 +1612,7 @@ def _start_improve(core: Any, root: Path, state: Mapping[str, Any], *, restart: 
         "## The parent's return", "",
         "Only after the runtime wrote a complete receipt to " + str(receipt) + ", run:",
         _nav()._callback(core, root, "complete", action=_nav().improve_id(state)),
+        _IMPROVE_CLOSEOUT_RULE,
         "The child never runs the callback; a stopped or blocked child leaves the Improve stage pending.",
         ""]))
     start = receipt.with_name("start.json")

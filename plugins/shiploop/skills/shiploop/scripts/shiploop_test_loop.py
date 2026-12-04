@@ -1016,13 +1016,18 @@ def _explain(run: Mapping[str, Any], stage: str = "") -> str:
                 "ran. A run with no executed test is not evidence. Fix the filter, the test names or the setup "
                 + target + "; running the whole suite instead does not satisfy this.")
     if status == DRIFT_STATUS:
-        return ("is the project's default suite, and its output shows the host-dependent case"
-                + ("s " if len(run.get("host_dependent_ids_shown") or ()) > 1 else " ")
-                + ", ".join(run.get("host_dependent_ids_shown") or ())
-                + ", which the system tests mark as needing a host tool. A plain run of the default suite must pass on a "
-                "host without that tool: give each such case its own opt-in command or make it skip unless an opt-in "
-                "setting is present, in the test files (the recorded commands cannot change at this stage), then submit "
-                "done again.")
+        shown = run.get("host_dependent_ids_shown") or ()
+        cases = ("cases " if len(shown) > 1 else "case ") + ", ".join(shown)
+        if stage in OUTER_SOURCES:
+            return ("is the project's default suite, and its output shows the host-dependent " + cases
+                    + ", which the system tests mark as needing a host tool. A plain run of the default suite must "
+                    "pass on a host without that tool: give each such case its own opt-in command or make it skip "
+                    "unless an opt-in setting is present, in the test files (the recorded commands cannot change at "
+                    "this stage), then submit done again.")
+        return ("is the project's default suite, and its output shows the host-dependent " + cases
+                + ", which the step plan marks as needing a host tool. A plain run of the default suite must pass on a "
+                "host without that tool: make each such case skip unless an opt-in setting is present, or keep it "
+                "outside the default runner's discovery (report send-back if a recorded command must change).")
     if status == "too-few-tests":
         floor = int(run.get("accepted_ran") or 0)
         if floor > int(run.get("min_tests") or 0):
@@ -1528,6 +1533,33 @@ def default_suite_drift(state: Mapping[str, Any], rows: List[Dict[str, Any]], ru
     return drift
 
 
+def _check_inner_drift(state: Mapping[str, Any], commands: Sequence[Mapping[str, Any]],
+                       runs: List[Dict[str, Any]], outputs: Sequence[str]) -> None:
+    """Flag already-executed local regression runs that show a ``host_dependent`` case id, in place.
+
+    Runs no extra commands: inspects the full output of each local regression run (including a focused row folded
+    with ``regression: true``) already executed by ``verify``.  Skips rows marked ``host_dependent`` themselves and
+    hosted/remote commands (``_remote_base``), matching ``default_suite_drift``.  Mutates ``run`` in place only when
+    its status is in ``(*PASSING, "failed")`` so ``UNAVAILABLE`` (``timeout``/``error``) stays ``could-not-run`` and
+    a drifted run never enters ``action_counts`` to poison the test-count floor.
+    """
+    marked = [test_id for row in commands if row.get("host_dependent") for test_id in row.get("ids") or ()]
+    if not marked:
+        return
+    stateful = stateful_targets(state)
+    for run, output in zip(runs, outputs):
+        if not (run.get("suite") == "regression" or run.get("regression")):
+            continue
+        if run.get("host_dependent") or _remote_base(run, stateful) is not None:
+            continue
+        if run.get("status") not in (*PASSING, "failed"):
+            continue
+        shown = counts.named(output, marked)["shown"]
+        if shown:
+            run["host_dependent_ids_shown"] = shown
+            run["status"] = DRIFT_STATUS
+
+
 def _run_command(runner: Runner, command: str, cwd: Path, timeout: float, environment: Mapping[str, str],
                  clock: Callable[[], float]) -> Tuple[Dict[str, Any], str]:
     """Run one recorded command; return the run fields (status set only when unavailable or exitless) and its output."""
@@ -1721,11 +1753,13 @@ def verify(root: Path, state: Mapping[str, Any], work_item: str, action: str, st
         return {verify_path(action, number): store.dumps(record, "ShipLoop test-loop verification")}, ""
     trees = [_tree(root, repo)] if not count and observed is None else []
     runs: List[Dict[str, Any]] = []
+    outputs: List[str] = []
     for row in commands:
         if failure:
             # The place the commands were to run in cannot be made or read: no command started, which says nothing about
             # the product (could-not-run), and is never answered by running in the work area instead.
             runs.append({**row, "status": "error", "exit": None, "seconds": 0.0, "stdout": "", "stderr": failure})
+            outputs.append("")
             continue
         fields, output = _run_command(runner, row["command"], cwd, command_timeout, environment, clock)
         run: Dict[str, Any] = {**row, **fields}
@@ -1742,6 +1776,7 @@ def verify(root: Path, state: Mapping[str, Any], work_item: str, action: str, st
                 if subcases:
                     run["discovered_subcases"] = subcases
         runs.append(run)
+        outputs.append(output)
     if stage == "system-test":
         def run_one(command: str) -> Optional[Tuple[int, str]]:
             """Run one command under its hang guard; returns (exit code, combined output), or None when it cannot
@@ -1754,6 +1789,8 @@ def verify(root: Path, state: Mapping[str, Any], work_item: str, action: str, st
                 return None
             return (code if code is not None else -1), out.decode("utf-8", "replace") + "\n" + err.decode("utf-8", "replace")
         runs += default_suite_drift(state, commands, run_one, clock=clock)
+    elif stage not in OUTER_SOURCES:
+        _check_inner_drift(state, commands, runs, outputs)
     disposition = _disposition(runs, PASSING)
     record = {
         "schema": SCHEMA, "action": action, "stage": stage, "work_item": work_item,

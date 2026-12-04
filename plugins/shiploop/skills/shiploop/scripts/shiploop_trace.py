@@ -1356,12 +1356,28 @@ def action_digest(model: Mapping[str, Any], action: str) -> str:
 def page_texts(root: str | Path, model: Mapping[str, Any]) -> dict[str, str]:
     """Each packet's text as sent, keyed by its file, screened line by line for credentials, within the page bounds."""
     run = Path(root)
-    files = [event.get("file") for event in model["events"] if event["kind"] == "packet" and event.get("file")]
-    files += [event.get("head_file") for event in model["events"] if event["kind"] == "packet" and event.get("head_file")]
+    files: list[str] = []
+    now_block = model.get("now")
+    if isinstance(now_block, Mapping):
+        for key in ("head_file", "packet"):
+            rel = now_block.get(key)
+            if isinstance(rel, str) and rel:
+                files.append(rel)
+    packet_events = [event for event in model["events"] if event.get("kind") == "packet"]
+    # Keep compact stdout envelopes and newest packets under PAGE_TEXT_LIMIT first so long runs never starve them.
+    for event in reversed(packet_events):
+        head_rel = event.get("head_file")
+        if isinstance(head_rel, str) and head_rel:
+            files.append(head_rel)
+    for event in reversed(packet_events):
+        full_rel = event.get("file")
+        if isinstance(full_rel, str) and full_rel:
+            files.append(full_rel)
     # An action the trace never saw a packet for keeps its last copy in packets/<action>.md.
-    sent = {event.get("action") for event in model["events"] if event["kind"] == "packet"}
-    files += [f"packets/{row['action']}.md" for row in model.get("steps", [])
-              if row.get("action") and row.get("action") not in sent]
+    sent = {event.get("action") for event in packet_events}
+    for row in reversed(model.get("steps", [])):
+        if row.get("action") and row.get("action") not in sent:
+            files.append(f"packets/{row['action']}.md")
     texts: dict[str, str] = {}
     total = 0
     for relative in dict.fromkeys(files):
@@ -1373,7 +1389,7 @@ def page_texts(root: str | Path, model: Mapping[str, Any]) -> dict[str, str]:
         if text is None:
             continue
         if total + len(text) > PAGE_TEXT_LIMIT:
-            break
+            continue
         texts[relative] = text
         total += len(text)
     return texts

@@ -1,4 +1,4 @@
-# ShipLoop navigator 2.27.3
+# ShipLoop navigator 2.27.4
 
 > **Two readers, one file.** This first part is for developers who *use* ShipLoop: what it is, how to start a run, what you will
 > see, how to steer it, and what to do when something stops. The [maintainer reference](#maintainer-reference) after it is the
@@ -39,7 +39,7 @@ skips the tests, or it declares victory early. ShipLoop moves the thread out of 
 
 ```mermaid
 flowchart LR
-  You["You: one request"] --> Host["Host conversation<br/>(Claude Code, Codex, Grok, Cursor)"]
+  You["You: one request"] --> Host["Host conversation<br/>(Antigravity, Claude Code, Codex, Grok, Cursor)"]
   Host -- "result file, then callback" --> Script["shiploop script<br/>validates and advances"]
   Script -- "next packet" --> Host
   Script <--> State[("Run files<br/>state.md, packets, results")]
@@ -57,7 +57,7 @@ ShipLoop is a *skill*: it adds no daemon and launches no model. Your host conver
 ## Install and invoke
 
 ShipLoop and its companion delivery skills (`improve`, `ask-agent`, `in-parallel`, `plan-dispatcher`,
-`review-coverage`, `test-harness`, `improve-agent`) ship together in the `shiploop` plugin from the `whichguy` marketplace.
+`ci-strategy`, `test-harness`, `improve-agent`) ship together in the `shiploop` plugin from the `whichguy` marketplace.
 
 ```sh
 # Claude Code
@@ -67,16 +67,25 @@ claude plugin install shiploop@whichguy
 # Codex
 codex plugin marketplace add whichguy/skill-craft
 codex plugin add shiploop@whichguy
+
+# Antigravity
+agy plugin install https://github.com/whichguy/skill-craft/tree/main/plugins/shiploop
+
+# Grok
+grok plugin marketplace add whichguy/skill-craft
+grok plugin install shiploop --trust
 ```
 
 Start a new session after installing, then invoke it:
 
 | Host | Invocation | Notes |
 |---|---|---|
+| Antigravity | `/shiploop <request>` (or select the ShipLoop skill) | Keepalive hooks install with the plugin (`hooks.json`) |
 | Claude Code | `/shiploop:shiploop <request>` | Keepalive hooks install with the plugin |
 | Codex | `$shiploop:shiploop <request>` | Approve the hooks once when Codex asks |
-| Grok | select the ShipLoop skill | Writes its own keepalive hook file on first use |
+| Grok | select the ShipLoop skill | Plugin hooks load when the Grok leader starts; ShipLoop also writes `~/.grok/hooks/shiploop-keepalive.json` on first use for already-running leaders |
 | Cursor | select the ShipLoop skill | Hooks install with the plugin; headless runs need `shiploop-drive` |
+| Gemini CLI | `gemini extensions install https://github.com/whichguy/skill-craft` | Skill discovery via `gemini-extension.json`; no keepalive hooks |
 | OpenCode | `install.sh`, then `scripts/shiploop-hook install --host opencode` | Headless runs need `shiploop-drive` |
 
 Keep **one** installed copy of each skill. A development checkout is source, not a second install; do not add skill-directory links
@@ -370,7 +379,7 @@ python3 "$SKILL_ROOT/scripts/shiploop" resume --run-dir "$RUN" --observed "Creat
 
 ### 8. Run unattended
 
-On Claude Code, Codex and Grok, keepalive keeps the session going. For Cursor and OpenCode, or to survive host crashes:
+On Antigravity, Claude Code, Codex and Grok, keepalive keeps the session going. For Cursor and OpenCode, or to survive host crashes:
 
 ```sh
 "$SKILL_ROOT/scripts/shiploop-drive" --host claude --run-dir "$RUN" --max-minutes 240 -- --model sonnet
@@ -409,12 +418,10 @@ outside your repo. The script detects this before creating anything and exits 3 
 ### 12. Delegate steps to fresh workers
 
 ```text
-/shiploop:shiploop <request>. Use ask-agent delegation.
+/shiploop:shiploop <request>. Use agents delegation.
 ```
 
-Name the option in your request and the skill passes `--delegation ask-agent` to `workspace start`. The default `inline` route runs every step in the conversation you started. `ask-agent` runs each implementation step and each
-Improve review in a fresh native worker. Switch an existing run from its next action with
-`shiploop delegation --run-dir "$RUN" --set ask-agent`. See [run options](references/run-options.md#execution-delegation).
+Name the option in your request and the skill passes `--delegation agents` (or `--delegation ask-agent` for the legacy Ask Agent route) to `workspace start`. The default `inline` route runs every step in the conversation you started. `agents` keeps every producer stage inline while running Improve checkpoints in a direct coding-capable native worker; `ask-agent` runs each implementation step and each Improve review in a fresh native worker via `improve-agent`. Switch an existing run from its next action with `shiploop delegation --run-dir "$RUN" --set agents` (or `inline`, `ask-agent`). See [run options](references/run-options.md#execution-delegation).
 
 ## A real run, stage by stage
 
@@ -606,7 +613,7 @@ Options are recorded when the run starts and cannot be changed by a retry. You c
 
 | Option | Values (default first) | Choose another when | Change mid-run |
 |---|---|---|---|
-| `--delegation` | `inline`, `ask-agent` | You want each step in a fresh worker's context | `delegation --set` |
+| `--delegation` | `inline`, `agents`, `ask-agent` | `agents` keeps the core build loop inline while delegating reviews via direct native workers and allowing in-stage read-only fan-out; `ask-agent` opts in to the legacy Ask Agent route | `delegation --set` |
 | `--lint` | `fix`, `report`, `off` | `report` to see fixes without applying them; `off` for a repo whose linters you do not trust | `lint-mode --set` |
 | `--planning-review` | `stage`, `none` | `none` to skip the four planning reviews (needs `--improve-skill=<absolute path>`) | no: start a fresh run |
 | `--delivery-contract` | off | The change must reach a consumer (an app, an endpoint) and you want that stated up front | no |
@@ -708,14 +715,14 @@ packet stands alone (the tenet above). In the
 each packet-text variant produced a verified fresh entry in 0 of 2 cases, while
 external host `/clear` worked in 3 of 3 resets.
 
-`--delegation ask-agent` at `workspace start` or `init` opts a new run into the
-delegated route. For a new
+`--delegation agents` opts a new run into the direct native-agents hybrid route (core build stages inline with read-only fan-out and direct coding-capable native review workers; see [direct review workers](references/improve-context.md#direct-review-workers-delegation-agents)). `--delegation ask-agent` at `workspace start` or `init` opts a new run into the
+legacy delegated route. For a new
 ephemeral Improve invocation, the selected `improve-agent` skill starts one
 fresh native worker through Ask Agent's explicit consumer-owned workspace route,
 and that worker runs `/improve` inline. The
 worker executes the entire loop in the already-bound candidate; the parent
 collects and verifies it, then performs the guarded final return when required.
-`shiploop delegation --run-dir RUN --set inline|ask-agent` switches an existing
+`shiploop delegation --run-dir RUN --set inline|agents|ask-agent` switches an existing
 run from its next issued action; see the [command reference](#command-reference).
 Read [Improve context ownership](references/improve-context.md) for capability,
 exclusive writer, interruption and retention rules. A worktree alone does not
@@ -769,7 +776,8 @@ general Ask-Agent protocol compatibility. Binding a skill card freezes its
 bytes; it does not establish semantic protocol compatibility.
 
 `init` and `workspace start` create navigator protocol 4 runs with `delegation:
-inline`; `--delegation ask-agent` opts in to the delegated route.
+inline`; `--delegation agents` selects direct native review workers and
+read-only fan-out, while `--delegation ask-agent` opts in to the legacy Ask Agent route.
 A retry cannot change the setting; use `shiploop delegation` instead. Protocol
 4 is the only protocol: a saved navigator v1/v2/v3, managed or legacy run
 is refused with an error naming it (see
@@ -785,9 +793,10 @@ local return receipt, not just a host assertion that integration happened.
 A host ends its turn when the model decides to, even while the run has work it
 can do. Keepalive hooks ask `shiploop hook-status` at each turn end and, while the
 run is active and progressing, refuse the stop and name the run's next command.
-A marketplace install of the ShipLoop plugin brings the hooks with it for Claude
-Code, Codex (approve them once when Codex asks) and Cursor. Grok never runs
-plugin hooks, so ShipLoop writes `~/.grok/hooks/shiploop-keepalive.json` itself
+A marketplace install of the ShipLoop plugin brings the hooks with it for Antigravity
+(plugin root `hooks.json`), Claude
+Code, Codex (approve them once when Codex asks), Cursor, and Grok (loaded when its
+leader starts). For Grok sessions whose leader started before the plugin, ShipLoop also writes `~/.grok/hooks/shiploop-keepalive.json` itself
 the first time it runs under Grok; new Grok sessions load it. A skill-directory
 install adds them with
 `scripts/shiploop-hook install --host HOST` (the only route for OpenCode);
@@ -1735,11 +1744,11 @@ command surface is:
 
 ```sh
 # Start a navigator protocol 4 run
-shiploop workspace start --repo REPO --workspace-root ROOT [--improve-skill ABSOLUTE_SKILL_CARD] [--include-untracked=PATH]... [--exclude=PATH]... [--delivery-contract] [--delegation=inline|ask-agent] [--lint=fix|report|off] [--planning-review=stage|none] --prompt=TEXT
+shiploop workspace start --repo REPO --workspace-root ROOT [--improve-skill ABSOLUTE_SKILL_CARD] [--include-untracked=PATH]... [--exclude=PATH]... [--delivery-contract] [--delegation=inline|agents|ask-agent] [--lint=fix|report|off] [--planning-review=stage|none] --prompt=TEXT
 shiploop workspace plan-return --workspace-root ROOT
 shiploop workspace review-return --workspace-root ROOT [--keep PATH...] [--exclude PATH...]
 shiploop workspace return      --workspace-root ROOT
-shiploop init     --repo REPO [--run-dir RUN] [--in-place] [--improve-skill ABSOLUTE_SKILL_CARD] [--delivery-contract] [--delegation=inline|ask-agent] [--lint=fix|report|off] [--planning-review=stage|none] --prompt=TEXT
+shiploop init     --repo REPO [--run-dir RUN] [--in-place] [--improve-skill ABSOLUTE_SKILL_CARD] [--delivery-contract] [--delegation=inline|agents|ask-agent] [--lint=fix|report|off] [--planning-review=stage|none] --prompt=TEXT
 # Reread the current packet; never advances
 shiploop next     --run-dir RUN
 shiploop report   --run-dir RUN
@@ -1755,7 +1764,7 @@ shiploop improve-reconcile --run-dir RUN --action IMPROVE_ID --result RECONCILIA
 shiploop pause    --run-dir RUN --reason=TEXT
 shiploop resume   --run-dir RUN
 shiploop halt     --run-dir RUN --reason=TEXT
-shiploop delegation --run-dir RUN --set=inline|ask-agent   # from the next issued action
+shiploop delegation --run-dir RUN --set=inline|agents|ask-agent   # from the next issued action
 shiploop lint-mode --run-dir RUN --set=fix|report|off      # later lint passes
 shiploop lint     --run-dir RUN --action ACTION [--show --part N [--rerun N | --gate N]]   # report-only rerun
 shiploop backchain-check --candidate PLAN.json [--run-dir RUN]   # record-only Backchain graph check
@@ -1766,7 +1775,7 @@ scripts/shiploop-hook install|status|uninstall --host HOST [--dry-run]
 shiploop trace    --run-dir RUN [--action ID | --request | --json | --html [PATH]] [--last N]
 scripts/shiploop-drive --host HOST --run-dir RUN [--max-minutes N] [--session-timeout S] [-- HOST_ARGS]
 # Inspection without project work
-shiploop graph-dry-run [--list] [--scenario NAME | --script STEPS.json] [--delegation=inline|ask-agent] [--format=summary|json|markdown]
+shiploop graph-dry-run [--list] [--scenario NAME | --script STEPS.json] [--delegation=inline|agents|ask-agent] [--format=summary|json|markdown]
 ```
 
 `delegation` applies from the next issued action; the pending action and its

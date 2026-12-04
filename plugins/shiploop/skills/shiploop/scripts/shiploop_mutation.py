@@ -163,6 +163,55 @@ OPERATORS: Tuple[Tuple[str, str, Any], ...] = (
 _COMPILED = tuple((name, re.compile(pattern), replacement) for name, pattern, replacement in OPERATORS)
 _MASK = "\0"
 _HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
+# Inline <style> blocks in markup files carry CSS declarations with no executable logic, matching
+# NON_BEHAVIOURAL_STYLE_EXTENSIONS.  Preserve every line-break separator so 1-based lines and columns stay exact.
+MARKUP_STYLE_EXTENSIONS = frozenset({".html", ".htm", ".xhtml", ".svg", ".vue", ".svelte"})
+_NON_LINEBREAK = re.compile(r"[^\r\n\v\f\x1c-\x1e\x85\u2028\u2029]")
+_MARKUP_TOKEN = re.compile(
+    r"<!--.*?-->|<script(?=[\s/>])(?:\"[^\"]*\"|'[^']*'|[^<>\"'])*>|<style(?=[\s/>])(?:\"[^\"]*\"|'[^']*'|[^<>\"'])*>",
+    re.I | re.S,
+)
+_SCRIPT_END = re.compile(r"</script\s*>", re.I)
+_STYLE_END = re.compile(r"</style\s*>", re.I)
+
+
+def _mask_markup_styles(text: str) -> str:
+    """Return ``text`` with ``<style>...</style>`` blocks and HTML comments masked to NUL while preserving line
+    breaks and skipping ``<script>`` bodies."""
+    out: List[str] = []
+    pos, total = 0, len(text)
+    while pos < total:
+        match = _MARKUP_TOKEN.search(text, pos)
+        if match is None:
+            out.append(text[pos:])
+            break
+        start, end = match.span()
+        tag = match.group(0)
+        if tag.startswith("<!--"):
+            out.append(text[pos:start])
+            out.append(_NON_LINEBREAK.sub(_MASK, tag))
+            pos = end
+            continue
+        if tag[:7].lower() == "<script":
+            if tag.endswith("/>"):
+                out.append(text[pos:end])
+                pos = end
+            else:
+                close = _SCRIPT_END.search(text, end)
+                stop = close.end() if close is not None else total
+                out.append(text[pos:stop])
+                pos = stop
+            continue
+        out.append(text[pos:start])
+        if tag.endswith("/>"):
+            out.append(_NON_LINEBREAK.sub(_MASK, tag))
+            pos = end
+        else:
+            close = _STYLE_END.search(text, end)
+            stop = close.end() if close is not None else total
+            out.append(_NON_LINEBREAK.sub(_MASK, text[start:stop]))
+            pos = stop
+    return "".join(out)
 
 
 def mutation_path(action: str, number: int) -> str:
@@ -218,13 +267,19 @@ def _mask(line: str, open_block: str) -> Tuple[str, str]:
     return "".join(out), open_block
 
 
-def candidates(text: str, lines: Sequence[int]) -> List[Dict[str, Any]]:
+def candidates(text: str, lines: Sequence[int], *, path: str = "") -> List[Dict[str, Any]]:
     """Every operator match on the given 1-based ``lines`` of ``text``, in line and column order."""
     wanted = set(lines)
     found: List[Dict[str, Any]] = []
     open_block = ""
-    for number, line in enumerate(text.splitlines(), start=1):
-        masked, open_block = _mask(line, open_block)
+    raw_lines = text.splitlines()
+    scan_lines = (
+        _mask_markup_styles(text).splitlines()
+        if path and Path(path).suffix.lower() in MARKUP_STYLE_EXTENSIONS
+        else raw_lines
+    )
+    for number, (line, scan_line) in enumerate(zip(raw_lines, scan_lines), start=1):
+        masked, open_block = _mask(scan_line, open_block)
         if number not in wanted or not masked.strip(_MASK + " \t"):
             continue
         for name, pattern, replacement in _COMPILED:
@@ -310,9 +365,28 @@ def _run_focused(runner: Any, commands: Sequence[Mapping[str, Any]], cwd: Path, 
     return "survived", "", clock() - started
 
 
-# Stylesheets carry no logic that text-mutating operators test, and executed test_commands scripts belong to the test
-# harness rather than product code even when placed outside ``test/``.
+# Stylesheets and declarative package manifests carry no logic that text-mutating operators test (manifests stay
+# ``code`` in path-classes.json so manifest edits still run tests), and executed test_commands scripts belong to the
+# test harness rather than product code even when placed outside ``test/``.
 NON_BEHAVIOURAL_STYLE_EXTENSIONS = frozenset({".css", ".scss", ".sass", ".less", ".styl"})
+PACKAGE_MANIFEST_NAMES = frozenset({
+    "package.json",
+    "package-lock.json",
+    "npm-shrinkwrap.json",
+    "pnpm-lock.yaml",
+    "yarn.lock",
+    "pyproject.toml",
+    "cargo.toml",
+    "cargo.lock",
+    "go.mod",
+    "go.sum",
+    "composer.json",
+    "composer.lock",
+    "gemfile.lock",
+    "pom.xml",
+    "pubspec.yaml",
+    "pubspec.lock",
+})
 _TEST_SCRIPT_NAME = re.compile(r"(?:^|[._-])(?:test|tests|spec|check|checks|verify)(?:[._-]|$)", re.I)
 _TEST_RUNNER_BINS = frozenset({"pytest", "jest", "vitest", "mocha", "ava", "tap"})
 
@@ -392,6 +466,7 @@ def _check(root: Path, state: Mapping[str, Any], work_item: str, action: str, *,
         and item_scope.classify(rel := test_loop._relative(path, base)) == "code"
         and rel not in excluded_scripts
         and Path(rel).suffix.lower() not in NON_BEHAVIOURAL_STYLE_EXTENSIONS
+        and Path(rel).name.lower() not in PACKAGE_MANIFEST_NAMES
     ]
     if remote_exts:
         remote_product = [p for p in all_product if Path(test_loop._relative(p, base)).suffix.lower() in remote_exts]
@@ -412,7 +487,7 @@ def _check(root: Path, state: Mapping[str, Any], work_item: str, action: str, *,
             texts[path] = shown.stdout.decode("utf-8")
         except UnicodeDecodeError:
             continue
-        by_file[path] = candidates(texts[path], numbers)
+        by_file[path] = candidates(texts[path], numbers, path=path)
     record["candidates"] = sum(len(rows) for rows in by_file.values())
     chosen = sample(by_file)
     if not chosen:

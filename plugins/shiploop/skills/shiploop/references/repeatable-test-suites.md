@@ -123,6 +123,16 @@ apply the `ci-strategy` skill (when available) to keep smoke subsets fast,
 escalate high-fanout shared modules to full regression rather than a partial
 proxy, and gate release publication on green full qualification.
 
+Keep default fast unit/component test commands isolated from slow
+external-binary, browser, or live-environment E2E suites. Do not assume a
+filename suffix excludes an opt-in E2E file from a test runner's default
+directory discovery, or that moving a file outside the default test directory
+avoids repo-wide test-filename pattern discovery: gate opt-in heavy E2E tests
+behind an explicit runner marker or environment flag (or a separate suite
+selector whose files sit outside both directory and filename-pattern discovery)
+and verify that the default fast command actually skips or excludes them while
+the explicit E2E command runs them.
+
 ### Calibrate evaluators before costly trials
 
 When selecting or changing a grader, custom runner, output parser or execution
@@ -401,6 +411,18 @@ or external rate limits. Budget total runtime and per-worker setup/teardown
 cost: reuse may save expensive startup, but not by hiding interference or test
 order. Keep the focused path practical without silently dropping the broader
 suite.
+
+Automated tests for network listeners or services must bind only OS-assigned
+ephemeral ports (port `0`) on loopback, never a service's fixed or default
+listening port. Never bind, connect to, or probe a fixed or default port even as
+a negative check (for example, verifying that importing or loading a module does
+not start listening as a side effect) or a port-conflict test (bind one
+ephemeral port first, read its assigned port, and test conflict against that
+ephemeral port): another local process or parallel test run may hold the default
+port, making the suite environment-dependent and non-parallel-safe. Verify
+non-binding on import or load by intercepting or spying on the runtime's listen
+hook, or by running a short import-only subprocess and asserting it exits
+cleanly with no active listener or open handles.
 
 [pytest fixtures](https://docs.pytest.org/en/stable/how-to/fixtures.html) and
 Playwright's [fixtures](https://playwright.dev/docs/test-fixtures) and

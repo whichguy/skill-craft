@@ -2,6 +2,26 @@
 
 Written by scripts/release.py.
 
+## 2026-12-04
+
+### shiploop 1.2.4
+
+- Skills: shiploop 2.27.4
+
+### sail-shiploop 1.0.0
+
+- Rename repo-internal skill `shiploop-e2e-audit` to `sail-shiploop` with progressive sea-trial voyages (`test/shiploop_e2e/sail.py`), live ShipLoop Hub launch, 4-way trivial vs. non-trivial triage, and `--autopilot` merge/release/push/host-refresh delivery.
+
+### shiploop 2.27.4
+
+- Fix Hub `#top-stats` null text nodes, clear the Inspector Drawer across run/overview switches, preserve reviewed stage/item context for completed Improve spilled fields, and prioritize `now` plus compact `head_file` envelopes within `trace.page_texts()`.
+- Reconcile inner-loop close-out instructions with standalone `shiploop complete` callbacks (closing in two commands: `check && done_argv < <action>-done.json` without hand-editing `<action>-done.json`, then standalone `complete`), and add generic ephemeral-port test-isolation guidance (with Node illustration) forbidding fixed/default-port binding or probing in automated tests.
+- Validate submitted result Mapping shape and stored-record wrapper diagnostics before inner-stage `loops.check_outcome` on both `check` and `complete` (and include the observed outcome in `check_outcome` refusals), and exclude inline `<style>` CSS blocks in markup files and declarative package manifests from test-stage code mutation while keeping inline `<script>` mutation and `path-classes.json` test gating intact.
+- Clarify in inner-loop and Improve close-out prompts that the Until Loop runtime automatically deletes its temporary state file (`innerloop-*.json`) on completion (never `rm` or edit loop state files) and that `complete` callbacks must run standalone without `&&` chaining; document `node --test` default `test/` discovery with `{ skip: !process.env.<FLAG> }` gating in `references/platforms/node-express.md` and generic fast-vs-opt-in E2E suite isolation in `references/repeatable-test-suites.md`.
+- Document both halves of bare `node --test` default discovery (directory and repo-wide test-filename patterns) and both safe opt-in E2E isolation routes in `platforms/node-express.md` and `repeatable-test-suites.md`; document `"host_dependent": true` in `step-plan` and enforce in-place default-suite drift checking at inner `test` and rerun stages without extra command executions or floor poisoning.
+- Commit dirty or untracked `.gitignore` on accepted `prepare` completion before W1's lint base snapshot is captured (respecting workspace exclusions and uncited in-place edits), commit untracked declared paths during work-item step commits, and forbid `&&`, `||`, and newline command chaining in the stage callback prompt contract and status-hook command parser.
+- State the allowed `consumer_checks` suite values (`focused`, `regression`, or `check`) and the countable-runner vs. exit-code rule in the `release-plan` packet so cold post-compaction runs have the complete schema inline.
+
 ## 2026-11-30
 
 ### shiploop 1.2.3

@@ -209,8 +209,9 @@ def packet_pointer(path: object, head_end: str) -> str:
 # own `head`, and the status display, which reads the command, never fires.  The label names the absolute result path
 # because `complete` reads that one path by default and the command carries no --result flag.
 CALLBACK_LABEL_PREFIX = "Callback for this stage (run once after its work, with the result written to "
-CALLBACK_REASON = ("run it exactly as printed, with no pipe, redirect, \";\" or shell variable: its output is the next "
-                   "stage's instructions and the status display reads the command")
+CALLBACK_REASON = ("run it exactly as printed, with no pipe, redirect, \";\", \"&&\", \"||\", newline or shell "
+                   "variable, always standalone: its output is the next stage's instructions and the status display "
+                   "reads the command")
 # How an inner stage asks whether ShipLoop would accept its draft (phases B and C plan, decision D3): the callback's own
 # command with the verb `check`, which runs the same gates and changes nothing.  Not a second printed command: the
 # separate "Check (" line cost 329 characters in every inner head and pushed a step-plan head with test layers at their
@@ -1719,6 +1720,9 @@ Change no product file in this stage.
      prompt-only or interactive-only checks—reserving `check` for lint, type, build or trivial text checks.
    - Every criterion is named in some command's `criteria`, and a command names only listed criteria.
    - A focused or regression command that runs on a Test targets row that keeps state names it in `target`.
+   - A focused row whose cases need a host tool (browser, device, account, service) gets `"host_dependent": true`:
+     ShipLoop refuses at `test` (and reruns) if any of that row's `ids` appears in a local regression command's
+     output, as the default suite must pass without the host tool.
 6. **`expectations`**: each fact the steps build on, `{"id", "state", "statement", "steps", "paths", "check"}`;
    ShipLoop runs every check on the unchanged item base at validate-existing.
    - Every existing path a step changes or relies on is `works` or `broken` (the request says it is broken); every
@@ -2294,8 +2298,10 @@ preparatory commit); a mismatch there is a send-back.
    `migrate-after` cleanup), and which observations and cleanup each owns. Name each check's claimed observation,
    expected outcomes and independent positive and negative controls through an existing authorized isolated route,
    following GUIDES/testing-and-documentation.md#release-entry-and-release-check.
-6. Post-release consumer checks go in `consumer_checks`, shaped like test_commands (a `check` row is judged by exit
-   code, no ids or min_tests; prefer a committed test or check script over a fragile inline shell pipeline for
+6. Post-release consumer checks go in `consumer_checks`, shaped like test_commands, suite `focused`, `regression` or
+   `check`. `focused` and `regression` suit test runners whose output ShipLoop can count (with optional `ids` or
+   `min_tests`); a non-runner (for example an install/build step, shell pipeline or probe) is `check`, judged by exit
+   code, no ids or min_tests (prefer a committed test or check script over a fragile inline shell pipeline for
    multi-step consumer verification). Keep checkout-clean packaging/build/regression `consumer_checks` distinct from live
    target/post-migration checks (record live target/browser checks in the plan and `evidence_refs` when environment-specific).
    ShipLoop runs every `consumer_checks` entry when release-verify reports done and refuses unless each passes: in an

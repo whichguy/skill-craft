@@ -522,6 +522,13 @@ def _result_shape_problem(value: Mapping[str, Any]) -> str | None:
             + ", then run the same callback again")
 
 
+def _check_result_shape(value: Any) -> None:
+    """Require a submitted result to be a Mapping with top-level outcome and summary."""
+    _nav()._need(isinstance(value, Mapping), "result must be an object")
+    problem = _nav()._result_shape_problem(value)
+    _nav()._need(problem is None, problem or "")
+
+
 def _canonical_result(
     value: Any, *, stage: str, delivery_contract: bool = False, spec_hint: str = ""
 ) -> dict[str, Any]:
@@ -533,10 +540,8 @@ def _canonical_result(
     (``expectations.requirement_ids_text``) is the line a test-spec shape refusal about ``requirement`` ends with.
     Raises ``NavigatorError`` with a correction message on a violation.
     """
-    _nav()._need(isinstance(value, Mapping), "result must be an object")
+    _nav()._check_result_shape(value)
     keys = set(value)
-    problem = _nav()._result_shape_problem(value)
-    _nav()._need(problem is None, problem or "")
     _nav()._need("blocked_by" not in keys,
           "blocked_by is retired: " + _nav().BLOCKED_RULE + ". Replace blocked_by with awaiting and run the same callback again")
     unsupported = sorted(keys - _nav()._RESULT_KEYS)

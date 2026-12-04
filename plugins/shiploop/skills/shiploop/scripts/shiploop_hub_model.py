@@ -125,8 +125,8 @@ def detail_watch_signature(
         ))
     for folder_name in ("commits", "decisions", "lint"):
         parts.extend(_dir_entries_sig(run_dir / folder_name))
-    parts.extend(_dir_entries_sig(run_dir / "fields", limit=128))
-    parts.extend(_dir_entries_sig(run_dir / "packets", limit=128))
+    parts.extend(_dir_entries_sig(run_dir / "fields", limit=256))
+    parts.extend(_dir_entries_sig(run_dir / "packets", limit=256))
     parts.append(_stat_entry(run_dir / "packets" / "sent"))
     child = state.get("active_improve")
     if isinstance(child, Mapping) and child.get("skill"):
@@ -870,6 +870,27 @@ def _action_fields(
     return out
 
 
+def _actions_fields(
+    run_root: Path,
+    action_ids: Sequence[str],
+    field_names: Sequence[str],
+    limit: int = 24,
+) -> list[dict[str, Any]]:
+    seen_paths: set[str] = set()
+    out: list[dict[str, Any]] = []
+    for action_id in action_ids:
+        if not isinstance(action_id, str) or not action_id:
+            continue
+        for rec in _action_fields(run_root, action_id, field_names, limit=limit):
+            if rec["path"] in seen_paths:
+                continue
+            seen_paths.add(rec["path"])
+            out.append(rec)
+            if len(out) >= limit:
+                return out
+    return out
+
+
 def _collect_run_fields(
     run_root: Path,
     field_names: Sequence[str],
@@ -1062,6 +1083,9 @@ def build_run_detail(run_dir: Path, *, entry: Mapping[str, Any] | None = None) -
         fallback_model = (f"{step_model}/{step_effort}" if (step_model and step_effort) else step_model) if step_model else ""
 
         headline = _clean_text(res.get("headline") or "", 180) or _first_sentence(res.get("summary") or h_entry.get("summary"), 180)
+        imp_rec = improve_results.get(act_id) if act_id in improve_results else None
+        imp_act = imp_rec.get("improve_action") if isinstance(imp_rec, Mapping) else None
+        card_field_actions = [act_id] + ([imp_act] if isinstance(imp_act, str) and imp_act and imp_act != act_id else [])
         story_cards.append({
             "seq": idx + 1,
             "action": act_id,
@@ -1102,7 +1126,7 @@ def build_run_detail(run_dir: Path, *, entry: Mapping[str, Any] | None = None) -
             ],
             "decision_answer": dec_answer,
             "result_path": f"results/{act_id}.md" if (run_root / "results" / f"{act_id}.md").is_file() else None,
-            "fields": _action_fields(run_root, act_id, field_names),
+            "fields": _actions_fields(run_root, card_field_actions, field_names),
             "events": card_events,
         })
 
@@ -1119,12 +1143,7 @@ def build_run_detail(run_dir: Path, *, entry: Mapping[str, Any] | None = None) -
         cur_tokens = _normalize_trace_tokens(trace_now.get("tokens"))
         if cur_tokens is None:
             cur_tokens = _merge_token_usage(_extract_token_usage(e) for e in cur_events)
-        seen_field_paths: set[str] = set()
-        for cand_action in (str(cur_action_for_files), now_action_id):
-            for frow in _action_fields(run_root, cand_action, field_names):
-                if frow["path"] not in seen_field_paths:
-                    seen_field_paths.add(frow["path"])
-                    cur_fields.append(frow)
+        cur_fields = _actions_fields(run_root, [str(cur_action_for_files), now_action_id], field_names)
         story_cards.append({
             "seq": len(story_cards) + 1,
             "action": now_action_id,
@@ -1310,11 +1329,13 @@ def build_run_detail(run_dir: Path, *, entry: Mapping[str, Any] | None = None) -
         act_id = h_entry.get("action")
         if isinstance(act_id, str) and act_id:
             action_meta[act_id] = (str(h_entry.get("stage") or "") or None, h_entry.get("workitem"))
-    for imp_entry in improve_results.values():
+    for parent_act, imp_entry in improve_results.items():
         if isinstance(imp_entry, Mapping):
             imp_id = imp_entry.get("improve_action")
             if isinstance(imp_id, str) and imp_id:
-                action_meta.setdefault(imp_id, ("improve", None))
+                p_stage, p_item = action_meta.get(str(parent_act), (None, None))
+                imp_stage = f"improve ({p_stage})" if p_stage else "improve"
+                action_meta.setdefault(imp_id, (imp_stage, p_item))
     if isinstance(now_action_id, str) and now_action_id:
         action_meta.setdefault(
             now_action_id,
