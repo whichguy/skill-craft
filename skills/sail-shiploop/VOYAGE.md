@@ -56,12 +56,13 @@ Useful campaign flags:
   host builds and chooses appropriately).
 - `--open` / `--no-open` and `--keep-viewer` to control browser auto-opening and
   keeping the Campaign Hub server alive after completion.
-- `--max-cycles-per-rung N` (default `3`) and `--max-total-fixes N` (default
-  `12`) to bound re-iteration loops.
+- `--max-cycles-per-rung N` (default `100`) and `--max-total-fixes N` (default
+  `500`) as infinite-loop safety caps on re-iteration loops.
 - `--strict` with `--calibration FILE` (or `--attempts N --tolerance T` and
   optional `--generality-case CASE`) to gate non-trivial fixes through
   `promotion/5` comparative qualification before re-running the rung.
-- `--resume` with the same `--output "$CAMPAIGN"` to restore any withheld files,
+- `--resume` with the same `--output "$CAMPAIGN"` to sync the worktree branch
+  from repo `HEAD` (via non-rebasing merge) first, restore any withheld files,
   re-probe/restart the Hub, reuse passed rungs, and resume cleanly.
 - `--delegation inline|agents|ask-agent`, `--planning-review stage|none`,
   `--host`, `--model`, `--effort`, and per-role `--reviewer-*`, `--judge-*`,

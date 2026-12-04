@@ -164,3 +164,55 @@ def pin_rejected_commit(
     git(worktree, "reset", "--hard", "-q", base_sha)
     git(worktree, "clean", "-fdq")
     return {"ref": pinned_ref, "patch": patch_path}
+
+
+def sync_worktree_from_ref(worktree: Path, target_ref: str) -> dict[str, object]:
+    """Merge target_ref into the worktree branch (without rebasing) if not already an ancestor."""
+    target_sha = git(worktree, "rev-parse", target_ref)
+    wt_head = git(worktree, "rev-parse", "HEAD")
+    if git_run(worktree, "merge-base", "--is-ancestor", target_sha, wt_head).returncode == 0:
+        return {
+            "status": "up_to_date",
+            "target_sha": target_sha,
+            "head_sha": wt_head,
+            "shiploop_changed": False,
+            "changed_paths": [],
+        }
+
+    dirty = git(worktree, "status", "--porcelain=v1", "--untracked-files=no")
+    if dirty:
+        return {
+            "status": "conflict",
+            "target_sha": target_sha,
+            "head_sha": wt_head,
+            "shiploop_changed": False,
+            "changed_paths": [],
+            "error": f"worktree {worktree} has uncommitted tracked changes; refusing to sync {target_sha[:8]}",
+        }
+
+    merge_base = git(worktree, "merge-base", wt_head, target_sha)
+    changed_paths = [
+        p for p in git(worktree, "diff", "--name-only", merge_base, target_sha).splitlines() if p
+    ]
+    shiploop_changed = any(p.startswith(("skills/shiploop/", "changes/shiploop/")) for p in changed_paths)
+
+    merged = git_run(worktree, "merge", "--no-edit", target_sha)
+    if merged.returncode != 0:
+        if git_run(worktree, "rev-parse", "-q", "--verify", "MERGE_HEAD").returncode == 0:
+            git_run(worktree, "merge", "--abort")
+        return {
+            "status": "conflict",
+            "target_sha": target_sha,
+            "head_sha": wt_head,
+            "shiploop_changed": False,
+            "changed_paths": [],
+            "error": f"merge of {target_sha[:8]} into worktree failed: {(merged.stderr or merged.stdout).strip()}",
+        }
+
+    return {
+        "status": "merged",
+        "target_sha": target_sha,
+        "head_sha": git(worktree, "rev-parse", "HEAD"),
+        "shiploop_changed": shiploop_changed,
+        "changed_paths": changed_paths,
+    }
