@@ -7,7 +7,7 @@ description: >-
   independent review and fresh judgment, 4-way trivial vs. non-trivial triage,
   bounded in-worktree fix/verify/re-iterate cycles, and opt-out autopilot
   delivery.
-version: 1.0.0
+version: 1.1.0
 license: MIT
 platforms:
   - linux
