@@ -219,6 +219,8 @@ BASELINE_SUBJECT = "Empty baseline for the first ShipLoop run"
 # classifying it as ShipLoop's.
 RETIRE_SUBJECT = re.compile(r"^docs\(shiploop\): retire \S+ spec: checked its requirement IDs against the living spec$")
 LEFTOVERS_SUBJECT = "chore(shiploop): commit files written after the last work item, before the return"
+PREPARE_GITIGNORE_SUBJECT = "chore(shiploop): commit .gitignore from prepare"
+PREPARE_GITIGNORE_REPLY = re.compile(r"ShipLoop committed \.gitignore from prepare as (?P<sha>[0-9a-f]{7,40})")
 CHAIN_PREFIX = "ShipLoop chain prepared"
 # The environment variables that point Git at another repository; a read of the run's repository drops them.
 GIT_REDIRECTION = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
@@ -328,6 +330,7 @@ def history(out: Path, run_dir: Path | None, tools) -> tuple[dict | None, dict]:
         named["improve"].update(found.group("sha") for found in IMPROVE_COMMITTED.finditer(reply["text"]))
         named["item"].update(found.group("sha") for found in ITEM_COMMITTED.finditer(reply["text"]))
         named["item"].update(found.group("sha") for found in STEP_COMMITTED.finditer(reply["text"]))
+        named["item"].update(found.group("sha") for found in PREPARE_GITIGNORE_REPLY.finditer(reply["text"]))
     items = _item_prefixes(run_dir) + _step_prefixes(run_dir)
     rows = []
     for commit_id in ids:
@@ -338,7 +341,8 @@ def history(out: Path, run_dir: Path | None, tools) -> tuple[dict | None, dict]:
         if any(commit_id.startswith(sha) for sha in named["improve"]):
             kind = "improve"
         elif (any(commit_id.startswith(sha) for sha in named["item"]) or knowledge or RETIRE_SUBJECT.fullmatch(subject)
-              or subject in (BASELINE_SUBJECT, LEFTOVERS_SUBJECT) or subject.startswith((CHAIN_PREFIX, *items))):
+              or subject in (BASELINE_SUBJECT, LEFTOVERS_SUBJECT, PREPARE_GITIGNORE_SUBJECT)
+              or subject.startswith((CHAIN_PREFIX, *items))):
             kind = "script"
         else:
             kind = "other"

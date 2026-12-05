@@ -358,7 +358,7 @@ class MutationRunTest(QualityCase):
         self.assertTrue(block["observed"], block)
         self.assertEqual((block["sites"], block["killed"], block["survived"], block["invalid"], block["not_run"], block["timeout"]),
                          (12, 5, 7, 0, 0, 0))
-        self.assertEqual((block["ratio"], block["ceiling_hit"], block["operator_id"]), (0.4167, False, "js-1"))
+        self.assertEqual((block["ratio"], block["ceiling_hit"], block["operator_id"]), (0.4167, False, "js-2"))
         self.assertEqual(block["killed"] + block["survived"] + block["invalid"] + block["not_run"], block["sites"])
         self.assertEqual(block["baseline"]["tests"], 4)
         self.assertEqual(sorted(block["survivors"], key=lambda s: (s["file"], s["line"], s["op"], s["from"])),
@@ -1781,11 +1781,11 @@ class QualityThroughMainTest(e2e.CaseRunCase):
         block = result["quality"]
         self.assertTrue(block["observed"], block)
         self.assertEqual((block["declared"], block["hosts_used"], block["mixed_host"]), (["mutation"], ["claude"], False))
-        self.assertEqual((block["mutation"]["operator_id"], block["mutation"]["sites"], block["mutation"]["ratio"]), ("js-1", 12, 0.4167))
+        self.assertEqual((block["mutation"]["operator_id"], block["mutation"]["sites"], block["mutation"]["ratio"]), ("js-2", 12, 0.4167))
         self.assertEqual(block["memory_writes"], [])
         self.assertTrue(result["pass"], "the verdicts are the same whatever the quality block holds")
         line = next(ln for ln in printed.splitlines() if ln.startswith("  quality"))
-        self.assertIn("mutation 5 of 12 caught (ratio 0.4167, js-1, 3 files)", line)
+        self.assertIn("mutation 5 of 12 caught (ratio 0.4167, js-2, 3 files)", line)
         self.assertNotIn("quality", self.last_row(), "the row waited for nothing and carries nothing of the phase")
         status = subprocess.run(["git", "-C", str(out / "work"), "status", "--porcelain"], capture_output=True, text=True).stdout
         self.assertEqual(status, "", "the delivered checkout is exactly as it was committed")
@@ -2416,6 +2416,29 @@ class AcceptanceSocketCleanupTest(unittest.TestCase):
                 self.assertEqual(errors, [], "test-owned thread failed")
                 if worker_sockets:
                     self.assertEqual(worker_sockets[0].fileno(), -1)
+
+
+class Js2ExclusionsAndLoadedRatioTest(QualityCase):
+    def setUp(self):
+        super().setUp()
+        patch = no_syntax_check()
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_js2_excludes_e2e_dirs_and_smoke_stems_and_computes_loaded_ratio(self):
+        copy = self.tmp / "copy"
+        shutil.copytree(TINY, copy)
+        (copy / "e2e").mkdir()
+        (copy / "e2e" / "flow.js").write_text("function driver() { return 1 < 2 && true; }\n")
+        (copy / "scripts").mkdir()
+        (copy / "scripts" / "browser-e2e.js").write_text("function ui() { return 3 < 4 && true; }\n")
+        (copy / "scripts" / "smoke-runner.mjs").write_text("export const ok = 1 < 2;\n")
+        block, _ = self.mutate(name="copy")
+        self.assertEqual(block["operator_id"], "js-2")
+        self.assertEqual(sorted(block["per_file"]), ["lib.js", "other.js", "unused.js"])
+        # lib.js (4/8) + other.js (1/2) are loaded (5/10 = 0.5), whereas unused.js (0/2, unknown load) is excluded from loaded_ratio.
+        self.assertEqual(block["ratio"], 0.4167)
+        self.assertEqual(block["loaded_ratio"], 0.5)
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@
 
 The product lines are the JavaScript source lines the final tree adds or changes against the slice's seed commit
 (invocation.json ``seeded.start_head``): tracked changes by ``git diff -U0`` and every line of an untracked file, never a
-test file, a dependency or a ShipLoop record (quality.JS_TEST_FILE, quality.JS_NOT_SOURCE_FOLDERS). Every ``js-1`` site
+test file, a dependency or a ShipLoop record (quality.JS_TEST_FILE, quality.JS_NOT_SOURCE_FOLDERS). Every ``js-2`` site
 (quality.sites) on those lines is laid over a copy of the tree, one at a time, and the case's ``mutation`` command
 (else ``focused``) runs: ``killed`` when it fails or times out, ``survived`` when it passes. The tree's own run must pass
 first, or nothing is scored.
@@ -34,7 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
 sys.path.insert(0, str(common.E2E))
-import quality  # noqa: E402  (the js-1 catalog: sites, JS_TEST_FILE, JS_NOT_SOURCE_FOLDERS, OPERATOR_ID)
+import quality  # noqa: E402  (the js-2 catalog: sites, JS_TEST_FILE, JS_NOT_SOURCE_FOLDERS, OPERATOR_ID)
 
 TARGET = ("rel-bound", "logic-flip")
 MUTANT_SECONDS = 60
@@ -91,7 +91,7 @@ def run(command: str, cwd: Path) -> tuple[int | None, str]:
 
 
 def mutate(tree: Path, lines: dict[str, set[int]], command: str) -> dict:
-    """Every js-1 site on ``lines`` of ``tree`` (a copy is mutated, never ``tree``), killed or survived."""
+    """Every js-2 site on ``lines`` of ``tree`` (a copy is mutated, never ``tree``), killed or survived."""
     with tempfile.TemporaryDirectory() as tmp:
         copy = common.copy_tree(tree, Path(tmp) / "tree")
         own, output = run(command, copy)

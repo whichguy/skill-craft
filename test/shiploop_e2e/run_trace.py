@@ -56,7 +56,7 @@ USAGE_ERROR = re.compile(r"^(?:usage: shiploop\b|shiploop(?: [\w-]+)?: error: )"
 # Pre-trace sandbox grant refusals (`_grant_refusal` in shiploop_protocol.py exits 3 before `_TRACE["before"]` is set, so
 # `trace.jsonl` never records them even on traced verbs such as `check`, `complete`, `improve-pass`, or `next`).
 PRE_TRACE_GRANT_REFUSAL = re.compile(r"^SHIPLOOP-GRANT-NEEDED:", re.M)
-RUN_DIR_FLAG = re.compile(r"--run-dir\b")
+RUN_DIR_FLAG = re.compile(r"--run(?:-dir)?(?=\s|=)")
 # The verbs shiploop_protocol hands to their own modules before the navigator loads the run: not traced from 1.13.1, traced
 # with an exit and no text in 1.12.0. The harness reads their failures from the host stream on every release.
 ROUTED_VERBS = frozenset(("lint", "red-check", "backchain-check"))

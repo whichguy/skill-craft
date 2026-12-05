@@ -1446,5 +1446,27 @@ class ReaderChangeTest(unittest.TestCase):
             self.assertNotIn(needle, text)
 
 
+class PrepareGitignoreCommitCounterTest(unittest.TestCase):
+    def test_prepare_gitignore_commit_classifies_as_script(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            work = out / "work"
+            work.mkdir()
+            for cmd in (
+                ["git", "-C", str(work), "init", "-q"],
+                ["git", "-C", str(work), "config", "user.name", "Test"],
+                ["git", "-C", str(work), "config", "user.email", "test@example.invalid"],
+            ):
+                subprocess.run(cmd, check=True)
+            (work / ".gitignore").write_text(".shiploop-runs/\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(work), "add", ".gitignore"], check=True)
+            subprocess.run(["git", "-C", str(work), "commit", "-q", "-m", counters.PREPARE_GITIGNORE_SUBJECT], check=True)
+            (out / "invocation.json").write_text("{}", encoding="utf-8")
+            (out / "events.jsonl").write_text('{"type": "end", "stopReason": "end_turn", "num_turns": 1}\n', encoding="utf-8")
+            ran = counters.commits(out, None, metrics.ToolLog())[0]
+            self.assertEqual(ran["script"]["n"], 1)
+            self.assertEqual(ran["other"]["n"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()

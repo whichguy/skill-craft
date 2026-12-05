@@ -1739,7 +1739,7 @@ target reuse; a fresh product folder is not a deployed-system reset.
     86 four times and 80 of 86 once, with the two extra kills passing three of three when
     run alone: a single failing run is not a measurement on a loaded machine. Each caught
     mutant records the first failing line of its run.
-  - **Comparability.** A ratio belongs to one operator catalog (`operator_id`) and is
+  - **Comparability.** A ratio belongs to one operator catalog (`operator_id`, currently `js-2` as of 2026-12-04 after excluding `e2e/` folders and generic `e2e`/`smoke` test stems alongside `loaded_ratio`, superseding `js-1` per owner decision) and is
     compared only with a ratio of the same id. It is neither an upper nor a lower bound of
     anything: equivalent mutants that survive lower it, and hangs, a port collision or
     load-induced failures counted as caught raise it, which is why timeouts, port refusals

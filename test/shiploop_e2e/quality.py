@@ -62,7 +62,7 @@ NOTE_CHARS = 300  # display only: a held-out check's note is cut here
 EVIDENCE_CHARS = 200  # display only: the failing line kept for a caught mutant is cut here
 # The operator catalog a ratio belongs to. Any change to the operators or to the masking is a new id: ratios of two ids
 # are never compared.
-OPERATOR_ID = "js-1"
+OPERATOR_ID = "js-2"
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -79,8 +79,10 @@ JS_OPERATORS = (
     ("bound-literal", r"(?<=[<>]\s)(\d+)(?![\w.$])", None), ("bound-literal", r"(?<=[<>]=\s)(\d+)(?![\w.$])", None),
 )
 # Folders whose files are tests, dependencies or a ShipLoop record, not delivered source; a case adds its own (`exclude`).
-JS_NOT_SOURCE_FOLDERS = ("test", "tests", "__tests__", "node_modules", "docs")
-JS_TEST_FILE = re.compile(r"(?:\.(?:test|spec)|[-_]test)\.[cm]?js$|(?:^|/)test(?:-[^/]*)?\.[cm]?js$")  # node --test's own patterns
+JS_NOT_SOURCE_FOLDERS = ("test", "tests", "__tests__", "e2e", "node_modules", "docs")
+JS_TEST_FILE = re.compile(
+    r"(?:^|/)(?:[^/]*[._-])?(?:test|tests|spec|specs|e2e|smoke)(?:[._-][^/]*)?\.[cm]?js$"
+)  # node --test + generic E2E/smoke test patterns
 
 
 def mask(source: str) -> str:
@@ -528,11 +530,13 @@ def mutation(copy: Path, spec: dict, *, groups: set, stop: Callable[[], str | No
         # load or a port collision can cause either in a file that never ran.
         if name in signs and row["loaded_by_tests"] is not True:
             row["loaded_by_tests"] = True
+    loaded_killed = sum(row["killed"] for row in per_file.values() if row["loaded_by_tests"] is True)
+    loaded_survived = sum(row["survived"] for row in per_file.values() if row["loaded_by_tests"] is True)
     return {"observed": True, "operator_id": catalog.ident, "command": spec["command"], "source": spec.get("source"),
             "baseline": baseline, "refuse_ports": ports,
             "sites": total, "killed": killed, "timeout": timeouts, "port_refused": port_refused, "port_refusals": port_refusals,
             "survived": survived, "invalid": invalid, "unconfirmed": unconfirmed, "not_run": not_run, "not_run_reasons": not_run_reasons,
-            "ratio": ratio(killed, survived), "ceiling_hit": ceiling_hit,
+            "ratio": ratio(killed, survived), "loaded_ratio": ratio(loaded_killed, loaded_survived), "ceiling_hit": ceiling_hit,
             "ceilings": {"run_seconds": RUN_CEILING_SECONDS, "phase_seconds": PHASE_CEILING_SECONDS},
             "per_file": per_file, "uncovered": catalog.page_scripts(copy, exclude), "kills": kills, "survivors": survivors,
             "unconfirmed_mutants": unconfirmed_mutants, "seconds": round(clock() - began, 1)}

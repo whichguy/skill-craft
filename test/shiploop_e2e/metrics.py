@@ -78,13 +78,38 @@ def shell_text(command: str) -> str:
     return HEREDOC.sub("\n", command)
 
 
-def glue_reasons(command: str) -> list[str]:
+_WRITABLE_RUN_DIRS = ("scratch", "inbox", "notes", "experiments", "research", "reviews")
+_FORBIDDEN_RUN_ENTRIES = ("state.md", "packets", "results", "tests", "quality", "loops", "trace.jsonl")
+
+
+def is_ambiguous_truncated_run_write(raw_command: str, target_text: str) -> bool:
+    """True only when a host-clipped (>=480-char) command ends in ellipsis at a `/run/<prefix>…`
+    tail that matches a writable subdir without matching a multi-char forbidden entry."""
+    if len(raw_command) < 480 or not raw_command.rstrip(" \"'`\n\r\t").endswith("\u2026"):
+        return False
+    cleaned = target_text.rstrip(" \"'`")
+    if not cleaned.endswith("\u2026"):
+        return False
+    match = re.search(r"/run/([A-Za-z0-9_.-]*)\u2026$", cleaned)
+    if not match:
+        return False
+    seg = match.group(1)
+    if not seg or not any(name.startswith(seg) for name in _WRITABLE_RUN_DIRS):
+        return False
+    if len(seg) >= 2 and any(name.startswith(seg) for name in _FORBIDDEN_RUN_ENTRIES):
+        return False
+    return True
+
+
+def glue_reasons(command: str, *, raw_command: str | None = None) -> list[str]:
     """Why a shell command counts as model-written glue ([] when it does not)."""
     reasons = []
     shell = shell_text(command)
+    raw = command if raw_command is None else raw_command
     if GLUE_COMMIT.search(shell):
         reasons.append("git commit/add by the model")
     if any(SHIPLOOP_OWNED.search(m.group(0)) and not MODEL_INPUT.search(m.group(0))
+           and not is_ambiguous_truncated_run_write(raw, m.group(0))
            for m in GLUE_WRITE.finditer(shell)):
         reasons.append("shell write into a ShipLoop-owned path")
     if GLUE_CONTRACT.search(command) and CONTRACT_WRITE.search(command):
@@ -163,7 +188,7 @@ TRAILER_LINE = re.compile(r"^(?:Read the current packet with next; |The run is s
 # counters.STEP_COMMITTED) stay in
 # counters.py, so a reworded announcement (release 1.27 reworded the work item's) changes one pattern there, not a second copy here.
 KEPT_REPLY = re.compile(r"ShipLoop navigator \||Committed this review's changes as |ShipLoop committed \S+'s |"
-                        r"ShipLoop committed step ")
+                        r"ShipLoop committed step |ShipLoop committed \.gitignore from prepare as ")
 
 
 # Named ShipLoop refusal gates (run-insights gate_counts), each a regex read against a refusal's own first line --
@@ -666,7 +691,7 @@ class ToolLog:
             self.action_log.append({"call_id": call_id, "t": t, "verb": verb.group("verb"),
                                     "action": action.group(1) if action else None, "accepted": None})
         if command:
-            reasons = glue_reasons(expanded)
+            reasons = glue_reasons(expanded, raw_command=command)
             self.shared.update(tmp_writes(expanded))
             if reasons:
                 self.glue.append({"reasons": reasons, "command": " ".join(command.split())[:200]})
@@ -2727,6 +2752,9 @@ def collect(out: Path, run_dir: Path | None = None, tools: ToolLog | None = None
     messages: set[str] = set()  # Claude message ids seen: one API call writes one assistant event per content block
     claude_calls = usage_events = 0
     compaction_lines: list[int] = []  # where Grok's stream says a compaction completed: a fresh context for the model
+    inferred_resets: list[dict] = []
+    prev_usage_ctx: int | None = None
+    saw_compact_since_prev_usage = False
     usage_rows: list[tuple] = []  # (t, output, reasoning) of Grok's per-call usage events: the planning window's tokens
     reported: set[int] = set()  # context windows the result events reported
     versions: set[str] = set()  # Claude Code builds that opened a session: the host CLI changes between runs of one prompt
@@ -2762,7 +2790,19 @@ def collect(out: Path, run_dir: Path | None = None, tools: ToolLog | None = None
             grok = True
             usage_events += 1
             # A usage event is one model call, as `model_calls` counts it: the stage rows count it too (per_stage reads ``call``).
-            turns.append({"t": t, "input": context_tokens(event.get("usage")), "call": True})
+            cur_ctx = context_tokens(event.get("usage"))
+            if (prev_usage_ctx is not None and prev_usage_ctx >= 50_000 and cur_ctx is not None
+                    and cur_ctx <= 0.5 * prev_usage_ctx and not saw_compact_since_prev_usage):
+                inferred_resets.append({
+                    "event": number + 1,
+                    "before": prev_usage_ctx,
+                    "after": cur_ctx,
+                    "drop_ratio": round(1.0 - (cur_ctx / prev_usage_ctx), 4),
+                })
+            if cur_ctx is not None:
+                prev_usage_ctx = cur_ctx
+                saw_compact_since_prev_usage = False
+            turns.append({"t": t, "input": cur_ctx, "call": True})
             used = event.get("usage") if isinstance(event.get("usage"), dict) else {}
             usage_rows.append((t, *(v if isinstance(v, int) and not isinstance(v, bool) else None
                                     for v in (used.get("output_tokens"), used.get("reasoning_tokens")))))
@@ -2787,7 +2827,10 @@ def collect(out: Path, run_dir: Path | None = None, tools: ToolLog | None = None
         elif kind == "auto_compact_completed":
             compactions += 1
             compaction_lines.append(number)
+            saw_compact_since_prev_usage = True
         elif kind in ("end", "result"):
+            prev_usage_ctx = None
+            saw_compact_since_prev_usage = False
             reported |= context_windows(event)
             session_lines.append(number)
             if isinstance(event.get("modelUsage"), dict):
@@ -2833,6 +2876,13 @@ def collect(out: Path, run_dir: Path | None = None, tools: ToolLog | None = None
             unmeasured["stage_tool_calls"] = f"tool call start at event line {unstamped.key[1]} has no usable runner timestamp"
     if not _timed(turns):
         unmeasured["stage_turns"] = NO_PER_CALL_USAGE
+    used = runrecord.hosts_used(out)
+    antigravity_only = "antigravity" in used and "grok" not in used
+    if antigravity_only and compactions == 0 and "compactions" not in unmeasured:
+        unmeasured["compactions"] = (
+            "antigravity emits no auto_compact_completed event; "
+            "a count of 0 is a missing signal and not a measurement (see inferred_context_resets)"
+        )
     if not grok:
         unmeasured.update({name: f"only Grok's events carry this signal ({signal}); this host's do not, so a "
                                  f"count of 0 is a missing signal and not a measurement"
@@ -2974,6 +3024,7 @@ def collect(out: Path, run_dir: Path | None = None, tools: ToolLog | None = None
         # `end`) were made by a session that never reported, so at least one did. None where the count is exact.
         "unreported_sessions_at_least": never_at_least,
         "compactions": None if "compactions" in unmeasured else compactions,
+        "inferred_context_resets": inferred_resets,
         "truncated_outputs": None if "truncated_outputs" in unmeasured else len(truncated),
         "cancelled_tool_calls": cancelled,
         # From ShipLoop's own trace where it covers the run (shiploop 1.12.0 and later: exact, a pipe hides nothing from it), with
@@ -3082,34 +3133,38 @@ def narrative(out: Path, run_dir: Path | None = None) -> dict:
     # text-bearing event follows one that carries no text: consecutive chunks are one message.
     said_before = False
     message = ""
+
+    def _flush_message() -> None:
+        nonlocal composed, said_before, message
+        stripped = message.lstrip()
+        if said_before and stripped and not stripped.startswith("#### \U0001f6a2 ShipLoop"):
+            composed += 1
+        said_before = False
+        message = ""
+
     for _, event in events(out / "events.jsonl"):
         call, output = _tool_output(event)
         match = NARRATIVE.search(output) if output else None
         if match and call not in seen and "Show the user" in match.group("rule"):
+            _flush_message()
             seen.add(call)
             stage = PACKET_STAGE.search(output)
             body = match.group("body").replace("\r\n", "\n").replace("\r", "\n")
             emissions.append({"stage": stage.group("stage") if stage else None,
                               "body": body, "lines": _lines(body), "text": ""})
-            said_before = False
-            message = ""
         elif emissions:
             said = _assistant_text(event)
             emissions[-1]["text"] += said
             if said.strip():
                 message += said
-                # A progress message of the model's own: assistant text that is not the relayed block. Counted because
-                # a run can relay 2 of 6 blocks while writing 21 updates, and the relay count alone reads as silence.
-                # The heading test reads the WHOLE message, not one chunk: a streamed block arrives in pieces, so a
-                # chunk-level test can miss a heading another piece carried and count a relayed block as composed.
-                if not said_before and "#### \U0001f6a2 ShipLoop" not in message:
-                    composed += 1
+                # A progress message of the model's own: assistant text that is not the relayed block. Counted after
+                # reassembling streamed chunks at the message boundary so partial chunk headings are not miscounted.
                 said_before = True
             elif event.get("type") not in STREAM_NOISE:
                 # A tool call ends the message; a thought between chunks does not (one run split 139 messages into 439
                 # when every `thought` event was treated as a boundary).
-                said_before = False
-                message = ""
+                _flush_message()
+    _flush_message()
     # One obligation per distinct body: any occurrence shown satisfies it.
     reported: set[str] = set()
     bodies: dict[str, dict] = {}

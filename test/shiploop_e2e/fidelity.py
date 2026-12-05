@@ -236,7 +236,7 @@ def shell_edits(command: str) -> list[dict]:
     cuts = [(m.start(), m.end()) for m in SEPARATOR.finditer(blank_quoted(text))] + [(len(text), len(text))]
     for end, after in cuts:
         for form, target in _written(_words(text[start:end])):
-            if owned_path(target):
+            if owned_path(target) and not metrics.is_ambiguous_truncated_run_write(command, target):
                 hits.append({"form": form, "target": target[:200]})
         start = after
     return hits

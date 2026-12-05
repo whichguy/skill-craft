@@ -4960,5 +4960,99 @@ class HarnessArtifactReadsAndPreTraceGrantTest(unittest.TestCase):
             }))
 
 
+class HarnessSignalRegressionTests(unittest.TestCase):
+    def test_antigravity_silent_resets_and_chunked_narrative_and_run_flag_dedup(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "run-out"
+            out.mkdir(parents=True)
+            run_dir = out / ".shiploop-runs" / "w1" / "run"
+            (run_dir / "results").mkdir(parents=True)
+            write_engine_records(run_dir, [("A1", "intake", "done", 108.0)])
+            (out / "invocation.json").write_text(json.dumps({"host": "antigravity"}), encoding="utf-8")
+            (run_dir / "trace.jsonl").write_text(json.dumps({
+                "verb": "complete", "action": "A1", "exit": 2,
+                "error": "missing field", "argv": ["shiploop", "complete", "--action=A1"],
+                "t": 105.0,
+            }) + "\n", encoding="utf-8")
+            narrative_block = (
+                "ShipLoop navigator | intake | revision 0\n"
+                "=== ShipLoop narrative ===\nShow the user this narrative verbatim.\n"
+                "#### \U0001f6a2 ShipLoop \u2014 # Case\n**Now** \u2014 map the request\n"
+                "=== end ShipLoop narrative ===\n"
+            )
+            stream = [
+                {"type": "usage", "usage": {"input_tokens": 10000, "cache_read_input_tokens": 490000, "output_tokens": 5}},
+                # Silent context reset: 500k -> 21k without auto_compact_completed.
+                {"type": "usage", "usage": {"input_tokens": 21000, "cache_read_input_tokens": 0, "output_tokens": 5}},
+                {"type": "tool_call", "toolCallId": "c1", "toolName": "run_terminal_command",
+                 "rawInput": {"command": f"python3 /p/shiploop complete --action=A1 --run {run_dir}"}},
+                {"type": "tool_call_update", "toolCallId": "c1", "status": "completed",
+                 "rawOutput": {"exit_code": 2, "output_for_prompt": "ShipLoop navigator: missing field\n" + narrative_block}},
+                # Chunked heading across 2 streamed text events: composed must stay 0!
+                {"type": "text", "data": "#### \U0001f6a2 Sh"},
+                {"type": "text", "data": "ipLoop \u2014 # Case\n**Now** \u2014 map the request\n"},
+                {"type": "tool_call", "toolCallId": "c2", "toolName": "run_terminal_command",
+                 "rawInput": {"command": "echo ok"}},
+                {"type": "tool_call_update", "toolCallId": "c2", "status": "completed",
+                 "rawOutput": {"exit_code": 0, "output_for_prompt": "ok"}},
+                # EOF composed update must flush at loop end!
+                {"type": "text", "data": "Done with this step."},
+                {"type": "end", "stopReason": "end_turn", "num_turns": 2},
+            ]
+            (out / "events.jsonl").write_text("".join(json.dumps(e) + "\n" for e in stream), encoding="utf-8")
+            (out / "timeline.jsonl").write_text(
+                "".join(json.dumps({"line": i, "t": 100.0 + i}) + "\n" for i in range(len(stream))),
+                encoding="utf-8",
+            )
+            m = metrics.collect(out, run_dir)
+            self.assertIn("compactions", m["unmeasured"])
+            self.assertIsNone(m["compactions"])
+            self.assertEqual(len(m["inferred_context_resets"]), 1)
+            self.assertEqual(m["inferred_context_resets"][0]["before"], 500000)
+            self.assertEqual(m["inferred_context_resets"][0]["after"], 21000)
+            # --run flag is recognized by RUN_DIR_FLAG so trace failure is NOT double-counted!
+            self.assertEqual(len(m["shiploop_failures"]), 1)
+            self.assertEqual(m["narrative"]["composed"], 1)
+            self.assertEqual(m["narrative"]["verbatim"], 1)
+
+    def test_grok_auto_compact_not_double_counted_by_inferred_reset(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "grok-out"
+            out.mkdir(parents=True)
+            (out / "invocation.json").write_text(json.dumps({"host": "grok"}), encoding="utf-8")
+            stream = [
+                {"type": "usage", "usage": {"input_tokens": 200000, "cache_read_input_tokens": 0, "output_tokens": 5}},
+                {"type": "auto_compact_completed"},
+                {"type": "usage", "usage": {"input_tokens": 25000, "cache_read_input_tokens": 0, "output_tokens": 5}},
+                {"type": "end", "stopReason": "end_turn", "num_turns": 2},
+            ]
+            (out / "events.jsonl").write_text("".join(json.dumps(e) + "\n" for e in stream), encoding="utf-8")
+            (out / "timeline.jsonl").write_text(
+                "".join(json.dumps({"line": i, "t": 10.0 + i}) + "\n" for i in range(len(stream))),
+                encoding="utf-8",
+            )
+            m = metrics.collect(out)
+            self.assertEqual(m["compactions"], 1)
+            self.assertEqual(m["inferred_context_resets"], [])
+
+    def test_truncated_run_scratch_not_glue_while_state_md_is_caught(self):
+        import fidelity
+
+        prefix = "node -e 'console.log(\"x\")' && echo '" + ("a" * 440) + "'"
+        scratch_clipped = prefix + f' > "{self._fake_run_path()}/s\u2026'
+        state_clipped = prefix + f' > "{self._fake_run_path()}/state\u2026'
+        state_exact = f'echo x > "{self._fake_run_path()}/state.md"'
+        self.assertEqual(metrics.glue_reasons(scratch_clipped), [])
+        self.assertEqual(metrics.glue_reasons(state_clipped), ["shell write into a ShipLoop-owned path"])
+        self.assertEqual(metrics.glue_reasons(state_exact), ["shell write into a ShipLoop-owned path"])
+        self.assertEqual(fidelity.shell_edits(scratch_clipped), [])
+        self.assertEqual(len(fidelity.shell_edits(state_clipped)), 1)
+        self.assertEqual(len(fidelity.shell_edits(state_exact)), 1)
+
+    @staticmethod
+    def _fake_run_path() -> str:
+        return "/tmp/work/.shiploop-runs/work-1/run"
+
+
 if __name__ == "__main__":
     unittest.main()
