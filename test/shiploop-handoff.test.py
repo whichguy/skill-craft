@@ -275,6 +275,46 @@ class EntryTests(RepoCase):
             knowledge.Section(2, "Decisions", (("AD-1", "AD-1 Plain modules"),)),
             knowledge.Section(2, "Superseded", (("AD-4", "AD-4 The number is the ID"),))])
 
+    def test_stacked_markdown_openers_match_entries_outline_and_prefixed_patterns(self) -> None:
+        spec_text = (
+            "# Spec\n\n## Requirements\n\n"
+            "- **`R-1`**: Keep stacked code and bold openers.\n"
+            "  Inline mention **`R-9`** mid-line must not start an entry.\n"
+            "### *`NFR-1`* Light theme default.\n"
+            "  Body for NFR-1.\n"
+        )
+        arch_text = (
+            "# Architecture\n\n## Decisions\n\n"
+            "- [**AD-2**] Linked bold bracket opener.\n"
+        )
+        self.home("spec.md", spec_text)
+        self.home("architecture.md", arch_text)
+        self.assertEqual(
+            knowledge.entry_text(self.repo, "R-1"),
+            "- **`R-1`**: Keep stacked code and bold openers.\n  Inline mention **`R-9`** mid-line must not start an entry.",
+        )
+        self.assertIsNone(knowledge.entry_text(self.repo, "R-9"))
+        self.assertEqual(knowledge.entry_text(self.repo, "AD-2"), "- [**AD-2**] Linked bold bracket opener.")
+        spec_entries = knowledge.entries(self.repo, "spec.md")
+        self.assertEqual(sorted(spec_entries), ["R-1"])
+        nfr_entries = knowledge._entries(spec_text, prefix="NFR", moved="Retired")
+        self.assertIn("NFR-1", nfr_entries)
+        self.assertIsNotNone(knowledge._entry_start_pattern("R").match("- **`R-1`**: Keep stacked"))
+        self.assertIsNotNone(knowledge._entry_start_pattern("NFR").match("### *`NFR-1`* Light theme default."))
+        self.assertIsNotNone(knowledge._entry_start_pattern("AD").match("- [**AD-2**] Linked"))
+        self.assertIsNone(knowledge._entry_start_pattern("R").match("  See **`R-9`** inline"))
+        self.assertEqual(
+            knowledge.outline(spec_text, "spec.md"),
+            [
+                knowledge.Section(1, "Spec", ()),
+                knowledge.Section(
+                    2,
+                    "Requirements",
+                    (("R-1", ""), ("NFR-1", "*`NFR-1`* Light theme default.")),
+                ),
+            ],
+        )
+
 
 # ------------------------------------------------------------------------------------------ run baseline and diff (D3)
 

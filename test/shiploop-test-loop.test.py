@@ -1919,6 +1919,69 @@ class TestLoopTests(unittest.TestCase):
         self.assertTrue(record["passed"])
         self.assertGreater(record["killed"], 0)
 
+    def test_mutation_strips_wrappers_and_excludes_e2e_and_smoke_scripts_preserving_app_entry(self):
+        """Executed e2e/ and smoke scripts behind env/timeout/nohup stay out of product_files; app_entry stays in."""
+        self.assertEqual(mutation._command_test_scripts("node e2e/browser_e2e.mjs"), {"e2e/browser_e2e.mjs"})
+        self.assertEqual(mutation._command_test_scripts("timeout 120 node smoke.mjs"), {"smoke.mjs"})
+        self.assertEqual(
+            mutation._command_test_scripts("timeout -s KILL 60 pytest run_suite.py"),
+            {"run_suite.py"},
+        )
+        self.assertEqual(mutation._command_test_scripts("env FOO=1 node e2e/run.mjs"), {"e2e/run.mjs"})
+        self.assertEqual(
+            mutation._command_test_scripts("nohup node scripts/smoke_check.mjs"),
+            {"scripts/smoke_check.mjs"},
+        )
+        self.assertEqual(mutation._command_test_scripts("python3 app_entry.py"), set())
+        self.assertEqual(mutation._command_test_scripts("node src/server.mjs"), set())
+
+        isolated = mock.patch.dict(os.environ, {"PYTHONDONTWRITEBYTECODE": "1"})
+        isolated.start()
+        self.addCleanup(isolated.stop)
+        self.start()
+
+        def build(state):
+            if nav.current_stage(state) == "implement":
+                (self.repo / "e2e").mkdir(exist_ok=True)
+                (self.repo / "Foo.py").write_text(self.CALC)
+                (self.repo / "app_entry.py").write_text(
+                    "LIMIT = 10\ndef get_limit():\n    return LIMIT\n"
+                )
+                (self.repo / "e2e" / "helper.py").write_text(
+                    "BASE_OFFSET = 5\ndef off():\n    return BASE_OFFSET\n"
+                )
+                (self.repo / "e2e" / "browser_e2e.py").write_text(
+                    "import sys\nsys.path.insert(0, '.')\nimport Foo\nimport app_entry\nfrom e2e import helper\n"
+                    "sys.exit(0 if Foo.add(2, 3) == 5 and Foo.is_big(11) and not Foo.is_big(10) "
+                    "and app_entry.get_limit() == 10 and helper.off() == 5 else 1)\n"
+                )
+                (self.repo / "smoke.py").write_text(
+                    "import sys\nsys.path.insert(0, '.')\nimport app_entry\n"
+                    "sys.exit(0 if app_entry.get_limit() == 10 else 1)\n"
+                )
+
+        self.drive_to(
+            "test",
+            step_plan={
+                "test_commands": [
+                    {"command": "env FOO=1 python3 e2e/browser_e2e.py && timeout 30 python3 smoke.py && python3 app_entry.py",
+                     "suite": "focused", "ids": ["TC-1"]},
+                    {"command": "python3 -m unittest test_foo", "suite": "regression", "min_tests": 1},
+                ],
+                "paths": ["a.py", "Foo.py", "app_entry.py", "e2e/helper.py", "e2e/browser_e2e.py", "smoke.py", "test_foo.py"],
+            },
+            each=build,
+        )
+        lines = test_loop.mutation_check(self.run_dir, self.state(), self.item(), self.action())
+        self.assertTrue(lines and lines[0].startswith("mutation: "), lines)
+        record = store.read_record(self.run_dir / test_loop.mutation_path(self.action(), 1))
+        self.assertEqual(sorted(record["product_files"]), ["Foo.py", "app_entry.py"])
+        self.assertNotIn("e2e/browser_e2e.py", record["product_files"])
+        self.assertNotIn("e2e/helper.py", record["product_files"])
+        self.assertNotIn("smoke.py", record["product_files"])
+        self.assertTrue(record["passed"])
+        self.assertGreater(record["killed"], 0)
+
     def test_a_focused_command_that_tests_a_deployed_target_is_skipped_with_the_card_named(self):
         """A live run (2026-10-18) refused good tests: the focused commands ran Apex tests in the org, which the mutated
         copy never reached, so 0 of 8 mutants were killed. A command a platform card lists under Remote tests is

@@ -387,8 +387,10 @@ PACKAGE_MANIFEST_NAMES = frozenset({
     "pubspec.yaml",
     "pubspec.lock",
 })
-_TEST_SCRIPT_NAME = re.compile(r"(?:^|[._-])(?:test|tests|spec|check|checks|verify)(?:[._-]|$)", re.I)
+_TEST_SCRIPT_NAME = re.compile(r"(?:^|[._-])(?:test|tests|spec|check|checks|verify|e2e|smoke)(?:[._-]|$)", re.I)
 _TEST_RUNNER_BINS = frozenset({"pytest", "jest", "vitest", "mocha", "ava", "tap"})
+_TEST_DIR_NAMES = frozenset({"test", "tests", "__tests__", "spec", "e2e"})
+_WRAPPER_BINS = frozenset({"env", "nohup"})
 
 
 def _command_test_scripts(command: str) -> set[str]:
@@ -399,17 +401,36 @@ def _command_test_scripts(command: str) -> set[str]:
         words = shlex.split(command)
     except ValueError:
         words = command.split()
-    non_env = [w for w in words if "=" not in w or w.startswith("-")]
-    first_bin = Path(non_env[0]).name.lower() if non_env else ""
+    idx = 0
+    while idx < len(words):
+        tok = words[idx]
+        low = Path(tok).name.lower()
+        if ("=" in tok and not tok.startswith("-")) or low in _WRAPPER_BINS:
+            idx += 1
+            continue
+        if low == "timeout":
+            idx += 1
+            while idx < len(words) and words[idx].startswith("-"):
+                opt = words[idx]
+                idx += 1
+                if opt in ("-k", "-s", "--kill-after", "--signal") and idx < len(words):
+                    idx += 1
+            if idx < len(words):
+                idx += 1  # timeout duration argument
+            continue
+        break
+    rest = words[idx:]
+    first_bin = Path(rest[0]).name.lower() if rest else ""
     is_runner = (
         first_bin in _TEST_RUNNER_BINS
-        or "--test" in words
-        or any(words[i] == "-m" and words[i + 1] in ("unittest", "pytest") for i in range(len(words) - 1))
+        or "--test" in rest
+        or any(rest[i] == "-m" and rest[i + 1] in ("unittest", "pytest") for i in range(len(rest) - 1))
     )
     found: set[str] = set()
     for rel in item_scope.command_paths(command):
         norm = rel.lstrip("./")
-        if is_runner or _TEST_SCRIPT_NAME.search(Path(norm).stem) is not None:
+        parts = Path(norm).parts[:-1]
+        if is_runner or _TEST_SCRIPT_NAME.search(Path(norm).stem) is not None or any(p.lower() in _TEST_DIR_NAMES for p in parts):
             found.add(norm)
     return found
 
@@ -465,6 +486,7 @@ def _check(root: Path, state: Mapping[str, Any], work_item: str, action: str, *,
         if status in ("A", "M", "T")
         and item_scope.classify(rel := test_loop._relative(path, base)) == "code"
         and rel not in excluded_scripts
+        and not any(p.lower() in _TEST_DIR_NAMES for p in Path(rel).parts[:-1])
         and Path(rel).suffix.lower() not in NON_BEHAVIOURAL_STYLE_EXTENSIONS
         and Path(rel).name.lower() not in PACKAGE_MANIFEST_NAMES
     ]

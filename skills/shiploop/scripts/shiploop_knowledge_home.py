@@ -542,9 +542,10 @@ def command_notices(state: Mapping[str, Any], commands: Sequence[str]) -> List[s
 # --- entries: one requirement or decision, as the living file holds it (contract 2.3) ----------------------------------
 
 _ENTRY_ID = re.compile(r"^(?:R|NFR|AD)-\d+$")
-# An entry start: optional indentation, then a heading mark, a list marker, an ordered marker or a table pipe, then one
-# emphasis, code or bracket opener, then the ID not followed by a digit (R-1 is not R-10).  A mention inside a line is no start.
-_ENTRY_START = re.compile(r"^\s*(?:#{1,4}\s+|[-*+]\s+|\d+[.)]\s+|\|\s*)?(?:\*\*|__|\*|_|`|\[)?((?:R|NFR|AD)-\d+)(?!\d)")
+# An entry start: optional indentation, then a heading mark, a list marker, an ordered marker or a table pipe, then up to
+# three stacked emphasis, code or bracket openers, then the ID not followed by a digit (R-1 is not R-10).  A mention inside a line is no start.
+_OPENER = r"(?:\*\*|__|\*|_|`|\[){0,3}"
+_ENTRY_START = re.compile(r"^\s*(?:#{1,4}\s+|[-*+]\s+|\d+[.)]\s+|\|\s*)?" + _OPENER + r"((?:R|NFR|AD)-\d+)(?!\d)")
 # A heading or list-item start outranks a table row or a plain line that begins with the same ID (owner decision D8,
 # 2026-10-28): "AD-4 and AD-10 appear under Superseded." or a summary row "| R-1 | ... |" above "### R-1 ..." is no entry.
 _MARKED_START = re.compile(r"^\s*(?:#{1,4}\s+|[-*+]\s+|\d+[.)]\s+)")
@@ -587,7 +588,7 @@ def _fenced(lines: Sequence[str]) -> List[bool]:
 
 def _entry_start_pattern(prefix: str = "") -> re.Pattern:
     if prefix:
-        return re.compile(r"^\s*(?:#{1,4}\s+|[-*+]\s+|\d+[.)]\s+|\|\s*)?(?:\*\*|__|\*|_|`|\[)?("
+        return re.compile(r"^\s*(?:#{1,4}\s+|[-*+]\s+|\d+[.)]\s+|\|\s*)?" + _OPENER + r"("
                           + re.escape(prefix) + r"-\d+)(?!\d)")
     return _ENTRY_START
 
