@@ -1,0 +1,4 @@
+after crash: status HALT_ERROR fix None
+resume rc 0 status PASS launches ['hello-c1', 'hello-c1', 'hello-c2']
+partial improver commit reachable from sail branch HEAD after resume: True
+live dirs: ['hello-c1', 'hello-c1.failed-20261205-030948', 'hello-c2']

@@ -1,0 +1,358 @@
+[
+  {
+    "voyage": "sail-pass-20261202-073713",
+    "started_at": "2026-12-02T15:37:15Z",
+    "updated_at": "2026-12-02T17:00:53Z",
+    "status": "HALT_VERIFICATION_RED",
+    "stop_reason": "the improver's tool calls name a held-out file 1 time(s): the holdout may be exposed",
+    "source_mode": "checkout",
+    "total_fixes": 0,
+    "delivery": null,
+    "rungs": [
+      {
+        "case": "hello",
+        "status": "FAIL",
+        "attempts": [
+          {
+            "cycle": 1,
+            "pass": true,
+            "learnings_commit": "56a40ef68",
+            "action": "NON_TRIVIAL_REITERATE",
+            "assessment_valid": true,
+            "non_trivial": [
+              {
+                "id": "D-PREPARE-GITIGNORE-UNCOMMITTED",
+                "title": "prepare-stage .gitignore is baked into W1 base snapshot and omitted from step commits"
+              },
+              {
+                "id": "D-CALLBACK-AND-UNTIL-LOOP-TRUNCATION",
+                "title": "Callback &&-chaining and verbose until-loop JSON caused 31/31 terminal truncations"
+              }
+            ],
+            "trivial": [],
+            "owner_challenges": [],
+            "harness": [
+              "Shipped <=8 KB compact stdout envelopes diverge from frozen SPEC.md S-7",
+              "Harness misclassifies Antigravity as Grok, missing a ~488k-token compaction and miscounting composed narratives and scratch writes"
+            ],
+            "fix": {
+              "status": "rejected",
+              "mode": "nontrivial",
+              "commit": null,
+              "reason": "the improver's tool calls name a held-out file 1 time(s): the holdout may be exposed",
+              "improver": {
+                "status": "exited",
+                "returncode": 0,
+                "elapsed_seconds": 2434.7
+              }
+            }
+          }
+        ]
+      },
+      {
+        "case": "battleship",
+        "status": "pending",
+        "attempts": []
+      },
+      {
+        "case": "checkers",
+        "status": "pending",
+        "attempts": []
+      }
+    ]
+  },
+  {
+    "voyage": "sail-pass-20261202-115552",
+    "started_at": "2026-12-02T19:55:54Z",
+    "updated_at": "2026-12-02T21:24:51Z",
+    "status": "HALT_VERIFICATION_RED",
+    "stop_reason": "improver changed out-of-scope paths [] or left uncommitted files ['M skills/shiploop/scripts/shiploop_item_scope.py', ' M skills/shiploop/scripts/shiploop_navigator.py', ' M test/shiploop-knowledge.test.py', ' M test/shiploop-test-loop.test.py', '?? changes/shiploop/commit-prepare-gitignore-and-untracked-declared-paths.md']",
+    "source_mode": "checkout",
+    "total_fixes": 0,
+    "delivery": null,
+    "rungs": [
+      {
+        "case": "hello",
+        "status": "PASS",
+        "attempts": [
+          {
+            "cycle": 1,
+            "pass": true,
+            "learnings_commit": "a2a661a0a",
+            "action": "TRIVIAL_DIRECT_FIX",
+            "assessment_valid": true,
+            "non_trivial": [],
+            "trivial": [
+              {
+                "id": "D-PREPARE-GITIGNORE-UNCOMMITTED",
+                "title": "prepare-created .gitignore was omitted from W1's commit and misattributed to post-item leftovers"
+              }
+            ],
+            "owner_challenges": [
+              "All 30 succeeding Until Loop CLI calls were silently middle-cut on Antigravity",
+              "Shipped 8 KB compact stdout envelopes conflict with frozen SPEC S-7"
+            ],
+            "harness": [
+              "Harness misclassified Antigravity as Grok and falsely reported 0 compactions despite a 505k-to-22k drop"
+            ],
+            "fix": {
+              "status": "rejected",
+              "mode": "trivial",
+              "commit": null,
+              "reason": "improver changed out-of-scope paths [] or left uncommitted files ['M skills/shiploop/scripts/shiploop_item_scope.py', ' M skills/shiploop/scripts/shiploop_navigator.py', ' M test/shiploop-knowledge.test.py', ' M test/shiploop-test-loop.test.py', '?? changes/shiploop/commit-prepare-gitignore-and-untracked-declared-paths.md']",
+              "improver": {
+                "status": "timeout",
+                "returncode": -9,
+                "elapsed_seconds": 2700.0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "case": "battleship",
+        "status": "pending",
+        "attempts": []
+      },
+      {
+        "case": "checkers",
+        "status": "pending",
+        "attempts": []
+      }
+    ]
+  },
+  {
+    "voyage": "sail-pass-20261202-135838",
+    "started_at": "2026-12-02T21:58:40Z",
+    "updated_at": "2026-12-04T04:59:34Z",
+    "status": "PASS",
+    "stop_reason": null,
+    "source_mode": "checkout",
+    "total_fixes": 5,
+    "delivery": null,
+    "rungs": [
+      {
+        "case": "hello",
+        "status": "PASS",
+        "attempts": [
+          {
+            "cycle": 1,
+            "pass": true,
+            "learnings_commit": "7923e66a7",
+            "action": "NON_TRIVIAL_REITERATE",
+            "assessment_valid": true,
+            "non_trivial": [
+              {
+                "id": "D-RELEASE-PLAN-SUITE-ENUM",
+                "title": "release-plan packet omits allowed consumer_checks suite values, causing a refusal immediately after compaction"
+              }
+            ],
+            "trivial": [],
+            "owner_challenges": [],
+            "harness": [
+              "Shipped <= 8 KB compact stdout envelopes conflict with frozen SPEC.md S-7 full-body emission",
+              "Harness reports compactions=0 and fresh_starts_unmeasured=null despite a 95.8% Antigravity context reset"
+            ],
+            "fix": {
+              "status": "applied",
+              "mode": "nontrivial",
+              "commit": "658b5b237",
+              "reason": null,
+              "improver": null
+            }
+          },
+          {
+            "cycle": 2,
+            "pass": true,
+            "learnings_commit": "1a75bb9d9",
+            "action": "PASS_ADVANCE",
+            "assessment_valid": true,
+            "non_trivial": [],
+            "trivial": [],
+            "owner_challenges": [],
+            "harness": [],
+            "fix": null
+          }
+        ]
+      },
+      {
+        "case": "battleship",
+        "status": "PASS",
+        "attempts": [
+          {
+            "cycle": 1,
+            "pass": true,
+            "learnings_commit": "ddff1f77b",
+            "action": "NON_TRIVIAL_REITERATE",
+            "assessment_valid": true,
+            "non_trivial": [
+              {
+                "id": "D-INNER-LOOP-CLOSEOUT-CONTRADICTS-STANDALONE-CALLBACK",
+                "title": "Inner-loop close-out instruction contradicts standalone callback rule and amputated a ShipLoop packet header"
+              },
+              {
+                "id": "D-TEST-ISOLATION-FIXED-PORT-PROBING",
+                "title": "ShipLoop testing guidance omits fixed-port isolation, allowing a port-3000 probe test that broke mutation grading"
+              }
+            ],
+            "trivial": [],
+            "owner_challenges": [],
+            "harness": [],
+            "fix": {
+              "status": "applied",
+              "mode": "nontrivial",
+              "commit": "7e98329a7",
+              "reason": null,
+              "improver": null
+            }
+          },
+          {
+            "cycle": 2,
+            "pass": true,
+            "learnings_commit": "c566872cd",
+            "action": "NON_TRIVIAL_REITERATE",
+            "assessment_valid": true,
+            "non_trivial": [
+              {
+                "id": "D-INNER-STAGE-WRAPPER-SHADOWING",
+                "title": "Inner-stage loops.check_outcome shadows _result_shape_problem, hiding the stored-record unwrap diagnostic"
+              },
+              {
+                "id": "D-MUTATION-INLINE-STYLE-AND-MANIFESTS",
+                "title": "Test-stage mutation check samples CSS inside HTML <style> blocks and declarative package.json metadata"
+              }
+            ],
+            "trivial": [
+              {
+                "id": "D-POST-COMPACTION-DONE-JSON-OWNERSHIP",
+                "title": "Post-compaction write_file on script-owned <action>-done.json persists because Until Loop contract work text omits ownership"
+              }
+            ],
+            "owner_challenges": [],
+            "harness": [
+              "Harness mutation scorer treats e2e/ system-test scripts as product source, depressing battleship-c2 ratio by 19.2 points"
+            ],
+            "fix": {
+              "status": "applied",
+              "mode": "nontrivial",
+              "commit": "12da98278",
+              "reason": null,
+              "improver": null
+            }
+          },
+          {
+            "cycle": 3,
+            "pass": true,
+            "learnings_commit": "6e19eb8ed",
+            "action": "PASS_ADVANCE",
+            "assessment_valid": true,
+            "non_trivial": [],
+            "trivial": [],
+            "owner_challenges": [],
+            "harness": [],
+            "fix": null
+          }
+        ]
+      },
+      {
+        "case": "checkers",
+        "status": "PASS",
+        "attempts": [
+          {
+            "cycle": 1,
+            "pass": true,
+            "learnings_commit": "5e6ca6de5",
+            "action": "NON_TRIVIAL_REITERATE",
+            "assessment_valid": true,
+            "non_trivial": [
+              {
+                "id": "D-UNTIL-LOOP-RM-STATE-FILE",
+                "title": "Passive-voice Until Loop terminal instruction triggers 22 `rm -f` calls on script-owned loop state files"
+              },
+              {
+                "id": "D-NODE-TEST-E2E-DISCOVERY-TRAP",
+                "title": "Ungated test/browser.e2e.js runs headless Chrome on every default `node --test`, timing out mutation grading at 608.2s"
+              }
+            ],
+            "trivial": [],
+            "owner_challenges": [
+              "W2 test-stage mutation gate silently skipped all 448 lines of lib/page.js because client JS sits inside a JS template literal"
+            ],
+            "harness": [],
+            "fix": {
+              "status": "applied",
+              "mode": "nontrivial",
+              "commit": "bd12ebe02",
+              "reason": null,
+              "improver": null
+            }
+          },
+          {
+            "cycle": 2,
+            "pass": true,
+            "learnings_commit": "2cf6cf7b0",
+            "action": "NON_TRIVIAL_REITERATE",
+            "assessment_valid": true,
+            "non_trivial": [
+              {
+                "id": "D-NODE-TEST-REPO-WIDE-DISCOVERY",
+                "title": "platforms/node-express.md omits repo-wide node --test filename-pattern discovery, causing scripts/browser-e2e.test.js to leak into bare node --test"
+              },
+              {
+                "id": "D-INNER-HOST-DEPENDENT-DRIFT-AND-STALE-SPEC",
+                "title": "host_dependent is hidden from step-plan and unchecked at inner test, letting default-suite leaks reach document/spec.md before system-test refuses"
+              }
+            ],
+            "trivial": [],
+            "owner_challenges": [],
+            "harness": [
+              "Harness mutation scorer treats scripts/browser-e2e.js as product source, depressing ratio by 15.2 points"
+            ],
+            "fix": {
+              "status": "applied",
+              "mode": "nontrivial",
+              "commit": "ec2288f8f",
+              "reason": null,
+              "improver": null
+            }
+          },
+          {
+            "cycle": 3,
+            "pass": true,
+            "learnings_commit": "746161abf",
+            "action": "NON_TRIVIAL_REITERATE",
+            "assessment_valid": true,
+            "non_trivial": [
+              {
+                "id": "D-MUTATION-MUTATES-E2E-SCRIPT",
+                "title": "shiploop_mutation.py mutates the recommended scripts/browser-e2e.mjs E2E script as product code, refusing W2 test"
+              },
+              {
+                "id": "D-ENTRY-START-NESTED-MARKDOWN",
+                "title": "shiploop_knowledge_home._ENTRY_START rejects stacked Markdown inline openers like - **`AD-1`**:"
+              }
+            ],
+            "trivial": [],
+            "owner_challenges": [],
+            "harness": [],
+            "fix": null
+          },
+          {
+            "cycle": 3,
+            "pass": true,
+            "learnings_commit": "a85589692",
+            "action": "PASS_ADVANCE",
+            "assessment_valid": true,
+            "non_trivial": [],
+            "trivial": [],
+            "owner_challenges": [
+              "W1 test mutation gate silently skipped all 692 lines of src/page.js because client JS sits inside a JS template literal"
+            ],
+            "harness": [],
+            "fix": null
+          }
+        ]
+      }
+    ]
+  }
+]
