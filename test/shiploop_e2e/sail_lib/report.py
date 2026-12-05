@@ -81,6 +81,35 @@ def render_voyage_markdown(state: Mapping[str, Any]) -> str:
             for disp in triage.get("disputed") or []:
                 lines.append(f"  - Disputed/unknown ({disp.get('status')}): {disp.get('title')}")
         lines.append("")
+    if state.get("open_defects"):
+        lines += ["## Open Defect Ledger", ""]
+        for d in state["open_defects"]:
+            lines.append(
+                f"- `{d.get('id')}` ({d.get('case')} c{d.get('discovered_cycle')}): "
+                f"status=`{d.get('status')}`, fix=`{d.get('fix_commit') or '-'}`, verified=`{d.get('verified_cycle') or '-'}`"
+            )
+        lines.append("")
+    if state.get("holistic_audit"):
+        ha = state["holistic_audit"]
+        lines += [
+            "## Holistic Health Scorecard",
+            "",
+            f"- **Holistic gate:** {'PASS' if ha.get('gate_pass') else 'FAIL'}",
+            f"- **Unresolved open defects:** {len(ha.get('unresolved_open_defects') or [])}",
+            f"- **Unresolved hard invariants:** {len(ha.get('unresolved_hard_invariants') or [])}",
+            f"- **Escalated recurring items:** {len(ha.get('escalated_recurring') or [])}",
+            "",
+        ]
+        for row in ha.get("rung_health") or []:
+            mr = f"{row['mutation_ratio']:.4f}" if isinstance(row.get("mutation_ratio"), (int, float)) else "-"
+            lr = f"{row['loaded_mutation_ratio']:.4f}" if isinstance(row.get("loaded_mutation_ratio"), (int, float)) else "-"
+            lines.append(
+                f"- `{row.get('case')}`: status={row.get('status')}, cycles={row.get('cycles')}, "
+                f"turns={row.get('turns')}, cli_failures={row.get('cli_failures')}, truncs={row.get('truncations')}, "
+                f"script_edits={row.get('script_edits')}, resets={row.get('silent_resets')}, "
+                f"mut={mr}, loaded_mut={lr}, uncov_js={row.get('uncovered_client_js_lines')}"
+            )
+        lines.append("")
     if state.get("confirmation_smoke"):
         smoke = state["confirmation_smoke"]
         lines += [
@@ -182,6 +211,36 @@ def render_voyage_html(state: Mapping[str, Any]) -> str:
         if dlv.get("error"):
             parts.append(f"<li>Detail: {html.escape(str(dlv['error']))}</li>")
         delivery_html = f"<h2>Autopilot Delivery</h2><ul>{''.join(parts)}</ul>"
+    holistic_html = ""
+    if state.get("holistic_audit"):
+        ha = state["holistic_audit"]
+        h_rows = []
+        for row in ha.get("rung_health") or []:
+            mr = f"{row['mutation_ratio']:.4f}" if isinstance(row.get("mutation_ratio"), (int, float)) else "-"
+            lr = f"{row['loaded_mutation_ratio']:.4f}" if isinstance(row.get("loaded_mutation_ratio"), (int, float)) else "-"
+            h_rows.append(
+                f"<tr><td><code>{html.escape(str(row.get('case')))}</code></td>"
+                f"<td>{html.escape(str(row.get('status')))}</td>"
+                f"<td>{html.escape(str(row.get('cycles')))}</td>"
+                f"<td>{html.escape(str(row.get('turns') if row.get('turns') is not None else '-'))}</td>"
+                f"<td>{html.escape(str(row.get('cli_failures')))}</td>"
+                f"<td>{html.escape(str(row.get('truncations') if row.get('truncations') is not None else '-'))}</td>"
+                f"<td>{html.escape(str(row.get('script_edits')))}</td>"
+                f"<td>{html.escape(str(row.get('silent_resets')))}</td>"
+                f"<td>{html.escape(mr)} / {html.escape(lr)}</td>"
+                f"<td>{html.escape(str(row.get('uncovered_client_js_lines')))}</td></tr>"
+            )
+        gate_label = "PASS" if ha.get("gate_pass") else "FAIL"
+        holistic_html = (
+            "<h2>Holistic Health Scorecard</h2>"
+            f"<div class='meta'>Gate: <strong>{gate_label}</strong> · "
+            f"Unresolved defects: {len(ha.get('unresolved_open_defects') or [])} · "
+            f"Hard invariants: {len(ha.get('unresolved_hard_invariants') or [])} · "
+            f"Escalated recurring: {len(ha.get('escalated_recurring') or [])}</div>"
+            "<table><thead><tr><th>Case</th><th>Status</th><th>Cycles</th><th>Turns</th><th>CLI Fails</th>"
+            "<th>Truncs</th><th>Script Edits</th><th>Silent Resets</th><th>Mut / Loaded</th><th>Uncov JS Lines</th></tr></thead>"
+            f"<tbody>{''.join(h_rows)}</tbody></table>"
+        )
     return (
         "<!DOCTYPE html><html lang='en'><head><meta charset='UTF-8'/>"
         "<title>Sail the ShipLoop — Voyage Summary</title>"
@@ -208,7 +267,7 @@ def render_voyage_html(state: Mapping[str, Any]) -> str:
         "<table><thead><tr><th>Rung / Cycle</th><th>Run</th><th>Triage</th><th>Fix</th>"
         "<th>Learnings Commit</th><th>Preserved Notes</th></tr></thead>"
         f"<tbody>{''.join(rows)}</tbody></table>"
-        f"{confirmation_html}{delivery_html}"
+        f"{holistic_html}{confirmation_html}{delivery_html}"
         "</div></body></html>\n"
     )
 

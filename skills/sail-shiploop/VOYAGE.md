@@ -63,7 +63,13 @@ Useful campaign flags:
   `promotion/5` comparative qualification before re-running the rung.
 - `--resume` with the same `--output "$CAMPAIGN"` to sync the worktree branch
   from repo `HEAD` (via non-rebasing merge) first, restore any withheld files,
-  re-probe/restart the Hub, reuse passed rungs, and resume cleanly.
+  re-probe/restart the Hub, apply any unapplied judged pending fix (or resolve it
+  from synced `main`) before re-running, reuse passed rungs, and resume cleanly.
+- Forensic anomaly dossier & holistic scorecard: every run generates
+  `anomaly-dossier.{json,md}` (outside `work/` and `selected_run`) handed to the
+  reviewer/judge for explicit accounting, while voyage completion runs a
+  deterministic holistic scorecard + open-defect gate (`voyage-holistic-audit.*`)
+  before `--autopilot`.
 - `--delegation inline|agents|ask-agent`, `--planning-review stage|none`,
   `--host`, `--model`, `--effort`, and per-role `--reviewer-*`, `--judge-*`,
   `--improver-*` overrides.

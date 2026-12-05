@@ -21,7 +21,7 @@ if str(HARNESS) not in sys.path:
 import judge  # noqa: E402
 import learning_records  # noqa: E402
 import review as review_module  # noqa: E402
-from sail_lib import delivery, fixer, git_ops, hub, report, triage, voyage, voyages  # noqa: E402
+from sail_lib import delivery, dossier as dossier_mod, fixer, git_ops, holistic, hub, report, triage, voyage, voyages  # noqa: E402
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -1199,6 +1199,728 @@ class Cycle1RegressionTests(unittest.TestCase):
         custom_args = voyage.parse_args(["--max-cycles-per-rung", "4", "--max-total-fixes", "9"])
         self.assertEqual(custom_args.max_cycles_per_rung, 4)
         self.assertEqual(custom_args.max_total_fixes, 9)
+
+
+class ForensicAndHolisticTests(unittest.TestCase):
+    def _write_fake_run_result(self, rung_dir: Path, case: str, *, passed: bool, invoked: bool = True, plugin: bool = True) -> None:
+        rung_dir.mkdir(parents=True, exist_ok=True)
+        (rung_dir / "work" / ".git").mkdir(parents=True, exist_ok=True)
+        (rung_dir / "review-export").mkdir(parents=True, exist_ok=True)
+        (rung_dir / "review-export" / "review-export.json").write_text(
+            json.dumps({"docs": {"runs": {f"{case}-key": {"ok": True}}}}),
+            encoding="utf-8",
+        )
+        res = {
+            "case": case,
+            "pass": passed,
+            "host": "antigravity",
+            "model": "gemini-pro-orchestrator-neon",
+            "effort": None,
+            "invoked": {"pass": invoked},
+            "plugin": {"pass": plugin},
+            "process": {"status": "exited", "returncode": 0, "elapsed_seconds": 1.2},
+            "shiploop": {"status": "done", "stage": "handoff", "report_html": "report.html"},
+            "cli": {"num_turns": 3, "cost_usd": 0.01},
+            "checks": [{"command": "true", "pass": passed}],
+        }
+        (rung_dir / "result.json").write_text(json.dumps(res), encoding="utf-8")
+
+    def _discovery(
+        self,
+        fid: str,
+        *,
+        materiality: str = "material",
+        target: str = "shiploop",
+        disposition: str = "implement",
+        implementation_eligible: bool = True,
+        files: list[str] | None = None,
+        relationship: str = "supports",
+    ) -> dict:
+        return {
+            "id": fid,
+            "title": f"Finding {fid}",
+            "evidence": [{"reference": "metrics.json", "observation": "o", "interpretation": "i"}],
+            "mission_anchor": {
+                "clause_id": "S-1",
+                "relationship": relationship,
+                "challenge": "why" if relationship == "challenges" else "",
+            },
+            "materiality": materiality,
+            "confidence": "high",
+            "potential_impact": "high" if materiality == "material" else "low",
+            "alternatives": ["alt"],
+            "next_experiment": "check",
+            "target": target,
+            "files": files if files is not None else (["skills/shiploop/SKILL.md"] if target == "shiploop" else []),
+            "proposal": "patch",
+            "implementation_eligible": implementation_eligible,
+            "proposed_disposition": disposition,
+        }
+
+    def test_dossier_3_tier_signals_and_zero_false_positives(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+
+            # 1. Clean baseline run (hello-style: no JS, Antigravity unmeasured keys, mutation 'no run rows', stops == 1)
+            clean_dir = tmp_path / "clean-hello"
+            clean_engine = clean_dir / "work" / ".shiploop-runs" / "r1" / "run"
+            clean_engine.mkdir(parents=True)
+            (clean_engine / "state.md").write_text("# Run state\n\n```shiploop-state\n{\"status\": \"done\"}\n```\n", encoding="utf-8")
+            _git(clean_dir / "work", "init", "-b", "main")
+            _git(clean_dir / "work", "config", "user.name", "T")
+            _git(clean_dir / "work", "config", "user.email", "t@example.invalid")
+            (clean_dir / "work" / ".gitignore").write_text(".shiploop-runs/\n", encoding="utf-8")
+            (clean_dir / "work" / "hello.py").write_text("print('hi')\n", encoding="utf-8")
+            _git(clean_dir / "work", "add", ".gitignore", "hello.py")
+            _git(clean_dir / "work", "commit", "-q", "-m", "init")
+            clean_res = {
+                "case": "hello",
+                "pass": True,
+                "shiploop": {"status": "done"},
+                "quality": {"observed": False, "mutation": {"observed": False}},
+            }
+            clean_metrics = {
+                "turns": 5,
+                "run_trace": {"covers": True, "crashed": 0, "stops": 1},
+                "fidelity": {
+                    "end_state": {"status": "done", "unverified": {"entries": 0}},
+                    "edits": {"script_owned": []},
+                    "refusals": {"repeated": 0},
+                    "validation": {"by_suite": {"regression": {"zero_ran": 0, "counts_null": 0, "runs": 1}}},
+                },
+                "dodges": {"plans": 1, "dodges": 0, "undisposed_mutants": 0},
+                "delta": {"regression": {"issues": [{"locator": "quality.mutation", "reason": "no run rows"}]}},
+                "unmeasured": {"window_tokens": True, "compactions": True},
+                "shiploop_failures": [],
+            }
+            clean_dos = dossier_mod.build_dossier(clean_dir, clean_res, clean_metrics, case_spec={"checks": ["true"]})
+            self.assertEqual(Path(clean_dos["engine_run_dir"]).resolve(), clean_engine.resolve())
+            self.assertEqual(clean_dos["hard_invariant_ids"], [])
+            self.assertEqual(clean_dos["required_accounting_ids"], [])
+            self.assertTrue((clean_dir / "anomaly-dossier.json").is_file())
+            self.assertTrue((clean_dir / "anomaly-dossier.md").is_file())
+
+            # 2. Rich anomaly run (script edit + dirty/junk work/ + >=30 line <script> + silent reset + trace stops != 1)
+            bad_dir = tmp_path / "anomalous-js"
+            engine_run = bad_dir / "work" / ".shiploop-runs" / "r2" / "run"
+            engine_run.mkdir(parents=True)
+            _git(bad_dir / "work", "init", "-b", "main")
+            _git(bad_dir / "work", "config", "user.name", "T")
+            _git(bad_dir / "work", "config", "user.email", "t@example.invalid")
+            (bad_dir / "work" / "src").mkdir()
+            (bad_dir / "work" / "coverage").mkdir()
+            (bad_dir / "work" / "coverage" / "cov.json").write_text("{}\n", encoding="utf-8")
+            script_lines = "\n".join(f"const x{i} = {i};" for i in range(35))
+            (bad_dir / "work" / "src" / "page.js").write_text(f"export const html = `<script>\n{script_lines}\n</script>`;\n", encoding="utf-8")
+            _git(bad_dir / "work", "add", ".")
+            _git(bad_dir / "work", "commit", "-q", "-m", "init js")
+            (bad_dir / "work" / "untracked.tmp").write_text("dirty\n", encoding="utf-8")
+            bad_res = {
+                "case": "checkers",
+                "pass": True,
+                "quality": {"observed": True, "mutation": {"observed": True, "ratio": 0.42, "loaded_ratio": 0.42, "killed": 21, "sites": 50}},
+            }
+            bad_metrics = {
+                "turns": 20,
+                "run_trace": {"covers": True, "crashed": 0, "stops": 2},
+                "fidelity": {
+                    "end_state": {"status": "done", "unverified": {"entries": 0}},
+                    "edits": {"script_owned": [{"event": 3, "form": "write", "target": ".shiploop/state.md"}]},
+                    "refusals": {"repeated": 0},
+                    "validation": {"by_suite": {}},
+                },
+                "dodges": {"plans": 1, "dodges": 0, "undisposed_mutants": 0},
+                "inferred_context_resets": [{"event": 8, "before": 50000, "after": 8000}],
+                "stages": [{"stage": "implement", "turns": 12}],
+            }
+            bad_dos = dossier_mod.build_dossier(bad_dir, bad_res, bad_metrics, case_spec={"quality": {"mutation": True}})
+            by_id = {s["signal_id"]: s for s in bad_dos["signals"]}
+            self.assertIn("SIG-OWNERSHIP-SCRIPT-EDIT", bad_dos["hard_invariant_ids"])
+            self.assertIn("SIG-WORK-HYGIENE", bad_dos["required_accounting_ids"])
+            self.assertIn("SIG-QUALITY-LOW-MUTATION", bad_dos["required_accounting_ids"])
+            self.assertIn("SIG-TRACE-ABNORMAL-STOPS", bad_dos["required_accounting_ids"])
+            self.assertEqual(by_id["SIG-QUALITY-EMBEDDED-SCRIPT-UNMUTATED"]["tier"], "medium")
+            self.assertEqual(by_id["SIG-CONTEXT-SILENT-RESET"]["tier"], "medium")
+            self.assertEqual(by_id["SIG-EFFICIENCY-COSTLY-STAGES"]["tier"], "info")
+
+    def test_prejudge_retry_blocks_incomplete_accounting_and_halts_on_exhaustion(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            repo, _ = _init_temp_repo(tmp_path)
+
+            def write_anomalous_run(cmd, *, cwd, env, log_path, quiet, active_holder):
+                case = cmd[cmd.index("--case") + 1]
+                rdir = Path(cmd[cmd.index("--output") + 1])
+                self._write_fake_run_result(rdir, case, passed=True)
+                (rdir / "metrics.json").write_text(json.dumps({
+                    "turns": 4,
+                    "run_trace": {"covers": True, "crashed": 0, "stops": 1},
+                    "fidelity": {
+                        "end_state": {"status": "done", "unverified": {"entries": 0}},
+                        "edits": {"script_owned": [{"event": 1, "form": "write", "target": ".shiploop/state.md"}]},
+                        "refusals": {"repeated": 0},
+                        "validation": {"by_suite": {}},
+                    },
+                    "dodges": {"plans": 1, "dodges": 0, "undisposed_mutants": 0},
+                }), encoding="utf-8")
+                return 0
+
+            # 1. First review tries to dismiss hard_invariant as benign (retry must NOT invoke judge_fn); second accounts properly
+            out1 = tmp_path / "camp-retry"
+            rev_calls = 0
+            judge_calls = 0
+            seen_rev_ids: list[str | None] = []
+
+            def fake_rev_recover(run_dir, *, dossier=None, assessment_id=None, **_k):
+                nonlocal rev_calls
+                rev_calls += 1
+                self.assertIsNotNone(dossier)
+                self.assertIn("SIG-OWNERSHIP-SCRIPT-EDIT", dossier["hard_invariant_ids"])
+                if rev_calls == 1:
+                    r = _make_v2_review([])
+                    r["signal_accounting"] = [{
+                        "signal_id": "SIG-OWNERSHIP-SCRIPT-EDIT",
+                        "disposition": "benign",
+                        "discovery_id": None,
+                        "reason": "no big deal",
+                    }]
+                    seen_rev_ids.append(assessment_id)
+                    return r
+                minor_deferred = self._discovery(
+                    "D-min",
+                    materiality="minor",
+                    disposition="defer",
+                    implementation_eligible=False,
+                )
+                r = _make_v2_review([minor_deferred])
+                r["signal_accounting"] = [{
+                    "signal_id": "SIG-OWNERSHIP-SCRIPT-EDIT",
+                    "disposition": "expected_gate_catch",
+                    "discovery_id": None,
+                    "reason": "hook blocked write",
+                }]
+                seen_rev_ids.append(assessment_id)
+                return r
+
+            def fake_judge_recover(_d, rev, **_k):
+                nonlocal judge_calls
+                judge_calls += 1
+                return _make_verdict(rev, [{
+                    "id": "D-min",
+                    "status": "supported",
+                    "reason": "deferred minor note",
+                    "evidence": ["metrics.json"],
+                    "disposition": "defer",
+                }])
+
+            with mock.patch.object(voyage, "_build_worktree_plugin", return_value=repo / "plugins" / "shiploop"):
+                # Force fail on holistic because PASS rung still has unresolved hard_invariant?
+                # Wait: test expected_gate_catch first on holistic in its own test; here verify pre-judge retry + deferred_minor.
+                rc1 = voyage.run_voyage(
+                    _sample_args(cases="hello", output=out1),
+                    repo_root=repo,
+                    run_subprocess_fn=write_anomalous_run,
+                    review_fn=fake_rev_recover,
+                    judge_fn=fake_judge_recover,
+                    hub_start_fn=lambda *a, **k: None,
+                    hub_stop_fn=lambda *a, **k: True,
+                )
+            self.assertEqual(rev_calls, 2)
+            self.assertEqual(judge_calls, 1)
+            self.assertEqual(seen_rev_ids, ["c1-a1", "c1-a2"])
+            st1 = json.loads((out1 / "voyage-state.json").read_text())
+            self.assertEqual([d["id"] for d in st1["rungs"][0]["attempts"][0]["triage"]["deferred_minor"]], ["D-min"])
+            # Note: unresolved hard_invariant on PASS rung ALSO triggers holistic gate here!
+            self.assertEqual(st1["status"], "HALT_HOLISTIC_FINDINGS")
+            self.assertEqual(rc1, 1)
+
+            # 2. Exhausting retries fails closed to HALT_ASSESSMENT_INVALID without calling judge_fn or adding open_defects
+            out2 = tmp_path / "camp-exhaust"
+            judge_calls_2 = 0
+
+            def fake_rev_always_bad(_d, **_k):
+                # Also tests legacy_discovery_parity_valid: actionable legacy item with 0 material v2 discoveries
+                r = _make_v2_review([])
+                r["learnings"] = [{"title": "Missed gate", "detail": "broke", "target": "shiploop"}]
+                return r
+
+            def fake_judge_never(_d, rev, **_k):
+                nonlocal judge_calls_2
+                judge_calls_2 += 1
+                return _make_verdict(rev, [])
+
+            with mock.patch.object(voyage, "_build_worktree_plugin", return_value=repo / "plugins" / "shiploop"):
+                rc2 = voyage.run_voyage(
+                    _sample_args(cases="hello", output=out2),
+                    repo_root=repo,
+                    run_subprocess_fn=write_anomalous_run,
+                    review_fn=fake_rev_always_bad,
+                    judge_fn=fake_judge_never,
+                    hub_start_fn=lambda *a, **k: None,
+                    hub_stop_fn=lambda *a, **k: True,
+                )
+            self.assertEqual(rc2, 1)
+            self.assertEqual(judge_calls_2, 0)
+            st2 = json.loads((out2 / "voyage-state.json").read_text())
+            self.assertEqual(st2["status"], "HALT_ASSESSMENT_INVALID")
+            self.assertEqual(st2["open_defects"], [])
+
+    def test_resume_pending_fix_recovery_sync_resolution_and_dirty_halt(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            repo, _ = _init_temp_repo(tmp_path)
+
+            # Case A: NON_TRIVIAL_REITERATE crash after triage (fix=None) -> resume runs fix_fn with persisted records
+            out_a = tmp_path / "camp-pending-nt"
+            (out_a / "live").mkdir(parents=True)
+            (out_a / "logs").mkdir()
+            (out_a / "stages").mkdir()
+            wt_a, branch_a = git_ops.create_worktree(repo, "pending-nt")
+            pre_sha_a = _git(wt_a, "rev-parse", "HEAD")
+            mat_d = self._discovery("D-pend", materiality="material", disposition="implement")
+            mat_ch = self._discovery(
+                "D-chal",
+                materiality="material",
+                disposition="investigate",
+                relationship="challenges",
+                implementation_eligible=False,
+                files=[],
+            )
+            pend_triage = {
+                "action": triage.NON_TRIVIAL_REITERATE,
+                "pass": False,
+                "assessment_valid": True,
+                "non_trivial": [mat_d],
+                "trivial": [],
+                "deferred_minor": [],
+                "owner_challenges": [mat_ch],
+                "harness": [],
+                "disputed": [],
+            }
+            (out_a / "voyage-state.json").write_text(json.dumps({
+                "schema": "sail-shiploop/v1",
+                "campaign_id": "pending-nt",
+                "status": "HALT_INTERRUPTED",
+                "source_label": "cases",
+                "source_mode": "checkout",
+                "worktree": str(wt_a),
+                "branch": branch_a,
+                "started_at": "2026-12-01T00:00:00Z",
+                "updated_at": "2026-12-01T00:00:00Z",
+                "hub_url": None,
+                "total_fixes": 0,
+                "dirty_fix_since_last_e2e": False,
+                "stop_reason": "killed",
+                "passed_run_dirs": {},
+                "open_defects": [{
+                    "id": "D-pend",
+                    "case": "hello",
+                    "discovered_cycle": 1,
+                    "status": "open",
+                    "fix_commit": None,
+                    "verified_cycle": None,
+                }],
+                "holistic_audit": None,
+                "confirmation_smoke": None,
+                "delivery": None,
+                "rungs": [{
+                    "case": "hello",
+                    "role": "gate",
+                    "follows": None,
+                    "verify_auto_hub": False,
+                    "status": "pending",
+                    "attempts": [{
+                        "cycle": 1,
+                        "pass": False,
+                        "run_dir": str(out_a / "live" / "hello-c1"),
+                        "learning_records": ["rec-123"],
+                        "pre_fix_sha": pre_sha_a,
+                        "dossier": {"signals": [], "hard_invariant_ids": [], "required_accounting_ids": []},
+                        "triage": pend_triage,
+                        "fix": None,
+                    }],
+                }],
+            }), encoding="utf-8")
+
+            seen_record_ids = []
+            ran_dirs = []
+
+            def fake_sub_a(cmd, *, cwd, env, log_path, quiet, active_holder):
+                case = cmd[cmd.index("--case") + 1]
+                rdir = Path(cmd[cmd.index("--output") + 1])
+                ran_dirs.append(rdir.name)
+                self._write_fake_run_result(rdir, case, passed=True)
+                return 0
+
+            def fake_fix_a(*_a, mode, record_ids, **_k):
+                seen_record_ids.append((mode, list(record_ids)))
+                return {"status": "applied", "mode": mode, "commit": "abc1234"}
+
+            with mock.patch.object(voyage, "_build_worktree_plugin", return_value=repo / "plugins" / "shiploop"):
+                rc_a = voyage.run_voyage(
+                    _sample_args(cases="hello", output=out_a, resume=True),
+                    repo_root=repo,
+                    run_subprocess_fn=fake_sub_a,
+                    review_fn=lambda *_a, **_k: _make_v2_review([mat_ch]),
+                    judge_fn=lambda _d, rev, **_k: _make_verdict(rev, [{
+                        "id": "D-chal",
+                        "status": "supported",
+                        "reason": "owner challenge only",
+                        "evidence": ["metrics.json"],
+                        "disposition": "investigate",
+                    }]),
+                    fix_fn=fake_fix_a,
+                    hub_ensure_fn=lambda *a, **k: None,
+                    hub_stop_fn=lambda *a, **k: True,
+                )
+            self.assertEqual(rc_a, 0)
+            self.assertEqual(seen_record_ids, [("nontrivial", ["rec-123"])])
+            self.assertEqual(ran_dirs, ["hello-c2"])
+            st_a = json.loads((out_a / "voyage-state.json").read_text())
+            self.assertEqual(st_a["status"], "PASS")
+            # owner_challenges do not enter open_defects, and D-pend was verified at c2
+            self.assertEqual(len(st_a["open_defects"]), 1)
+            self.assertEqual(st_a["open_defects"][0]["status"], "verified")
+            self.assertEqual(st_a["open_defects"][0]["verified_cycle"], 2)
+            self.assertIn("Open Defect Ledger", (out_a / "voyage-log.md").read_text(encoding="utf-8"))
+
+            # Case B: sync_res['shiploop_changed'] + fix no_commit -> resolved_by_sync -> reiterates & passes!
+            out_b = tmp_path / "camp-sync-resolved"
+            (out_b / "live").mkdir(parents=True)
+            (out_b / "logs").mkdir()
+            (out_b / "stages").mkdir()
+            wt_b, branch_b = git_ops.create_worktree(repo, "sync-resolved")
+            pre_sha_b = _git(wt_b, "rev-parse", "HEAD")
+            (out_b / "voyage-state.json").write_text(json.dumps({
+                "schema": "sail-shiploop/v1",
+                "campaign_id": "sync-resolved",
+                "status": "HALT_INTERRUPTED",
+                "source_label": "cases",
+                "source_mode": "checkout",
+                "worktree": str(wt_b),
+                "branch": branch_b,
+                "started_at": "2026-12-01T00:00:00Z",
+                "updated_at": "2026-12-01T00:00:00Z",
+                "hub_url": None,
+                "total_fixes": 0,
+                "dirty_fix_since_last_e2e": False,
+                "stop_reason": "killed",
+                "passed_run_dirs": {},
+                "open_defects": [{
+                    "id": "D-pend",
+                    "case": "hello",
+                    "discovered_cycle": 1,
+                    "status": "open",
+                    "fix_commit": None,
+                    "verified_cycle": None,
+                }],
+                "holistic_audit": None,
+                "confirmation_smoke": None,
+                "delivery": None,
+                "rungs": [{
+                    "case": "hello",
+                    "role": "gate",
+                    "follows": None,
+                    "verify_auto_hub": False,
+                    "status": "pending",
+                    "attempts": [{
+                        "cycle": 1,
+                        "pass": False,
+                        "run_dir": str(out_b / "live" / "hello-c1"),
+                        "learning_records": ["rec-123"],
+                        "pre_fix_sha": pre_sha_b,
+                        "dossier": {"signals": [], "hard_invariant_ids": [], "required_accounting_ids": []},
+                        "triage": pend_triage,
+                        "fix": None,
+                    }],
+                }],
+            }), encoding="utf-8")
+            (repo / "skills" / "shiploop" / "fixed-on-main.txt").write_text("fixed\n", encoding="utf-8")
+            _git(repo, "add", "skills/shiploop/fixed-on-main.txt")
+            _git(repo, "commit", "-q", "-m", "fix shiploop on main")
+
+            with mock.patch.object(voyage, "_build_worktree_plugin", return_value=repo / "plugins" / "shiploop"):
+                rc_b = voyage.run_voyage(
+                    _sample_args(cases="hello", output=out_b, resume=True),
+                    repo_root=repo,
+                    run_subprocess_fn=fake_sub_a,
+                    review_fn=lambda *_a, **_k: _make_v2_review([]),
+                    judge_fn=lambda _d, rev, **_k: _make_verdict(rev, []),
+                    fix_fn=lambda *_a, **_k: {"status": "no_commit", "mode": "nontrivial", "reason": "already fixed"},
+                    hub_ensure_fn=lambda *a, **k: None,
+                    hub_stop_fn=lambda *a, **k: True,
+                )
+            self.assertEqual(rc_b, 0)
+            st_b = json.loads((out_b / "voyage-state.json").read_text())
+            self.assertEqual(st_b["rungs"][0]["attempts"][0]["fix"]["status"], "resolved_by_sync")
+            self.assertEqual(st_b["status"], "PASS")
+            self.assertEqual(st_b["open_defects"][0]["status"], "verified")
+
+            # Case C: unexpected worktree HEAD drift without sync -> HALT_DIRTY_WORKTREE_RESUME
+            out_c = tmp_path / "camp-dirty-head"
+            (out_c / "live").mkdir(parents=True)
+            (out_c / "logs").mkdir()
+            (out_c / "stages").mkdir()
+            wt_c, branch_c = git_ops.create_worktree(repo, "dirty-head")
+            (out_c / "voyage-state.json").write_text(json.dumps({
+                "schema": "sail-shiploop/v1",
+                "campaign_id": "dirty-head",
+                "status": "HALT_INTERRUPTED",
+                "source_label": "cases",
+                "source_mode": "checkout",
+                "worktree": str(wt_c),
+                "branch": branch_c,
+                "started_at": "2026-12-01T00:00:00Z",
+                "updated_at": "2026-12-01T00:00:00Z",
+                "hub_url": None,
+                "total_fixes": 0,
+                "dirty_fix_since_last_e2e": False,
+                "stop_reason": "killed",
+                "passed_run_dirs": {},
+                "open_defects": [],
+                "holistic_audit": None,
+                "confirmation_smoke": None,
+                "delivery": None,
+                "rungs": [{
+                    "case": "hello",
+                    "role": "gate",
+                    "follows": None,
+                    "verify_auto_hub": False,
+                    "status": "pending",
+                    "attempts": [{
+                        "cycle": 1,
+                        "pass": False,
+                        "run_dir": str(out_c / "live" / "hello-c1"),
+                        "learning_records": [],
+                        "pre_fix_sha": "0" * 40,
+                        "dossier": {"signals": [], "hard_invariant_ids": [], "required_accounting_ids": []},
+                        "triage": pend_triage,
+                        "fix": None,
+                    }],
+                }],
+            }), encoding="utf-8")
+            with mock.patch.object(voyage, "_build_worktree_plugin", return_value=repo / "plugins" / "shiploop"):
+                rc_c = voyage.run_voyage(
+                    _sample_args(cases="hello", output=out_c, resume=True),
+                    repo_root=repo,
+                    run_subprocess_fn=fake_sub_a,
+                    hub_ensure_fn=lambda *a, **k: None,
+                    hub_stop_fn=lambda *a, **k: True,
+                )
+            self.assertEqual(rc_c, 1)
+            self.assertEqual(json.loads((out_c / "voyage-state.json").read_text())["status"], "HALT_DIRTY_WORKTREE_RESUME")
+
+            # Case D: TRIVIAL_DIRECT_FIX crash recovery -> applies fix, marks open_defects verified, sets PASS
+            out_d = tmp_path / "camp-pending-triv"
+            (out_d / "live" / "hello-c1" / "work").mkdir(parents=True)
+            (out_d / "logs").mkdir()
+            (out_d / "stages").mkdir()
+            self._write_fake_run_result(out_d / "live" / "hello-c1", "hello", passed=True)
+            wt_d, branch_d = git_ops.create_worktree(repo, "pending-triv")
+            pre_sha_d = _git(wt_d, "rev-parse", "HEAD")
+            triv_d = self._discovery("D-triv", materiality="minor", disposition="implement")
+            triv_triage = {
+                "action": triage.TRIVIAL_DIRECT_FIX,
+                "pass": True,
+                "assessment_valid": True,
+                "non_trivial": [],
+                "trivial": [triv_d],
+                "deferred_minor": [],
+                "owner_challenges": [],
+                "harness": [],
+                "disputed": [],
+            }
+            (out_d / "voyage-state.json").write_text(json.dumps({
+                "schema": "sail-shiploop/v1",
+                "campaign_id": "pending-triv",
+                "status": "HALT_INTERRUPTED",
+                "source_label": "cases",
+                "source_mode": "checkout",
+                "worktree": str(wt_d),
+                "branch": branch_d,
+                "started_at": "2026-12-01T00:00:00Z",
+                "updated_at": "2026-12-01T00:00:00Z",
+                "hub_url": None,
+                "total_fixes": 0,
+                "dirty_fix_since_last_e2e": False,
+                "stop_reason": "killed",
+                "passed_run_dirs": {},
+                "open_defects": [{
+                    "id": "D-old",
+                    "case": "hello",
+                    "discovered_cycle": 1,
+                    "status": "fixed",
+                    "fix_commit": "111111",
+                    "verified_cycle": None,
+                }],
+                "holistic_audit": None,
+                "confirmation_smoke": None,
+                "delivery": None,
+                "rungs": [{
+                    "case": "hello",
+                    "role": "gate",
+                    "follows": None,
+                    "verify_auto_hub": False,
+                    "status": "pending",
+                    "attempts": [{
+                        "cycle": 2,
+                        "pass": True,
+                        "run_dir": str(out_d / "live" / "hello-c2"),
+                        "learning_records": [],
+                        "pre_fix_sha": pre_sha_d,
+                        "dossier": {"signals": [], "hard_invariant_ids": [], "required_accounting_ids": []},
+                        "triage": triv_triage,
+                        "fix": None,
+                    }],
+                }],
+            }), encoding="utf-8")
+            # Confirmation smoke must run after dirty_fix_since_last_e2e becomes True!
+            with mock.patch.object(voyage, "_build_worktree_plugin", return_value=repo / "plugins" / "shiploop"):
+                rc_d = voyage.run_voyage(
+                    _sample_args(cases="hello", output=out_d, resume=True),
+                    repo_root=repo,
+                    run_subprocess_fn=fake_sub_a,
+                    review_fn=lambda *_a, **_k: _make_v2_review([]),
+                    judge_fn=lambda _d, rev, **_k: _make_verdict(rev, []),
+                    fix_fn=fake_fix_a,
+                    hub_ensure_fn=lambda *a, **k: None,
+                    hub_stop_fn=lambda *a, **k: True,
+                )
+            self.assertEqual(rc_d, 0)
+            st_d = json.loads((out_d / "voyage-state.json").read_text())
+            self.assertEqual(st_d["status"], "PASS")
+            self.assertEqual(st_d["open_defects"][0]["status"], "verified")
+            self.assertTrue(st_d["confirmation_smoke"]["pass"])
+
+    def test_confirmation_smoke_triage_failure_and_holistic_scorecard_and_seal(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            repo, _ = _init_temp_repo(tmp_path)
+            out = tmp_path / "camp-confirm-fail"
+
+            triv_d = self._discovery("D-triv", materiality="minor", disposition="implement")
+
+            def fake_sub(cmd, *, cwd, env, log_path, quiet, active_holder):
+                case = cmd[cmd.index("--case") + 1]
+                rdir = Path(cmd[cmd.index("--output") + 1])
+                self._write_fake_run_result(rdir, case, passed=True)
+                return 0
+
+            seals_before: list[str] = []
+            returned_revs: list[dict] = []
+
+            def fake_rev(run_dir, **_k):
+                if run_dir.name == "hello-c1":
+                    r = _make_v2_review([triv_d])
+                elif run_dir.name == "hello-confirm-c1":
+                    r = _make_v2_review([self._discovery("D-conf-triv", materiality="minor", disposition="implement")])
+                else:
+                    r = _make_v2_review([])
+                seals_before.append(judge.review_sha256(run_dir, r))
+                returned_revs.append(r)
+                return r
+
+            def fake_judge(_d, rev, **_k):
+                did = (rev.get("discoveries") or [{}])[0].get("id")
+                if did:
+                    return _make_verdict(rev, [{
+                        "id": did,
+                        "status": "supported",
+                        "reason": "ok",
+                        "evidence": ["metrics.json"],
+                        "disposition": "defer",
+                    }])
+                return _make_verdict(rev, [])
+
+            with mock.patch.object(voyage, "_build_worktree_plugin", return_value=repo / "plugins" / "shiploop"):
+                rc = voyage.run_voyage(
+                    _sample_args(cases="hello", output=out),
+                    repo_root=repo,
+                    run_subprocess_fn=fake_sub,
+                    review_fn=fake_rev,
+                    judge_fn=fake_judge,
+                    fix_fn=lambda *_a, **_k: {"status": "applied", "mode": "trivial", "commit": "def5678"},
+                    hub_start_fn=lambda *a, **k: None,
+                    hub_stop_fn=lambda *a, **k: True,
+                )
+            self.assertEqual(rc, 1)
+            st = json.loads((out / "voyage-state.json").read_text())
+            self.assertEqual(st["status"], "HALT_CONFIRMATION_FAILED")
+            self.assertEqual(st["confirmation_smoke"]["action"], triage.TRIVIAL_DIRECT_FIX)
+            for rev_obj, expected_seal in zip(returned_revs, seals_before):
+                self.assertEqual(judge.review_sha256(Path("."), rev_obj), expected_seal)
+
+            # Holistic scorecard & Open Defect Ledger rendering on a PASS campaign + holistic JSON/MD artifacts
+            out2 = tmp_path / "camp-holistic-pass"
+
+            def rev_pass(_d, **_k):
+                return _make_v2_review([self._discovery("D-def", materiality="minor", disposition="defer", implementation_eligible=False)])
+
+            def jdg_pass(_d, rev, **_k):
+                return _make_verdict(rev, [{
+                    "id": "D-def",
+                    "status": "supported",
+                    "reason": "deferred",
+                    "evidence": ["metrics.json"],
+                    "disposition": "defer",
+                }])
+
+            with mock.patch.object(voyage, "_build_worktree_plugin", return_value=repo / "plugins" / "shiploop"):
+                rc2 = voyage.run_voyage(
+                    _sample_args(cases="hello", output=out2),
+                    repo_root=repo,
+                    run_subprocess_fn=fake_sub,
+                    review_fn=rev_pass,
+                    judge_fn=jdg_pass,
+                    hub_start_fn=lambda *a, **k: None,
+                    hub_stop_fn=lambda *a, **k: True,
+                )
+            self.assertEqual(rc2, 0)
+            self.assertTrue((out2 / "voyage-holistic-audit.json").is_file())
+            self.assertTrue((out2 / "voyage-holistic-audit.md").is_file())
+            log_md = (out2 / "voyage-log.md").read_text(encoding="utf-8")
+            summary_html = (out2 / "voyage-summary.html").read_text(encoding="utf-8")
+            self.assertIn("Holistic Health Scorecard", log_md)
+            self.assertIn("Holistic Health Scorecard", summary_html)
+
+            # Direct holistic aggregation check: >=2 rungs triggers escalated_recurring
+            synth_dir = tmp_path / "synth-holistic"
+            synth_dir.mkdir()
+            audit = holistic.build_holistic_audit(
+                synth_dir,
+                {
+                    "campaign_id": "synth",
+                    "open_defects": [],
+                    "rungs": [
+                        {
+                            "case": "hello",
+                            "status": "PASS",
+                            "attempts": [{
+                                "cycle": 1,
+                                "dossier": {
+                                    "signals": [{"signal_id": "SIG-CONTEXT-SILENT-RESET", "tier": "medium"}],
+                                    "hard_invariant_ids": [],
+                                },
+                                "triage": {"deferred_minor": [], "owner_challenges": [], "harness": []},
+                            }],
+                        },
+                        {
+                            "case": "battleship",
+                            "status": "PASS",
+                            "attempts": [{
+                                "cycle": 1,
+                                "dossier": {
+                                    "signals": [{"signal_id": "SIG-CONTEXT-SILENT-RESET", "tier": "medium"}],
+                                    "hard_invariant_ids": [],
+                                },
+                                "triage": {"deferred_minor": [], "owner_challenges": [], "harness": []},
+                            }],
+                        },
+                    ],
+                },
+            )
+            self.assertTrue(audit["gate_pass"])
+            self.assertEqual([e["key"] for e in audit["escalated_recurring"]], ["SIG-CONTEXT-SILENT-RESET"])
 
 
 if __name__ == "__main__":

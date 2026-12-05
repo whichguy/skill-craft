@@ -42,7 +42,12 @@ harness.
    interactive graphical session (skip with `--no-open`), and streams concise
    phase banners while atomically refreshing `voyage-state.json`,
    `voyage-log.md`, and `voyage-summary.html`.
-2. **4-way triage after review + fresh judgment:**
+2. **Forensic anomaly dossier & 4-way triage:** each completed run builds
+   `anomaly-dossier.{json,md}` (`hard_invariant`, `high`, and diagnostic signals)
+   before independent review + fresh judgment, enforces signal accounting and
+   schema parity before advancing, tracks `open_defects`, preserves pending judged
+   fixes across `--resume`, and runs a deterministic holistic scorecard gate
+   (`voyage-holistic-audit.{json,md}`) before `--autopilot`.
    - `NON_TRIVIAL_REITERATE`: material, supported, aligned ShipLoop fix ->
      plan (`fix-plan.md`), apply in `.worktrees/sail-<id>`, verify quick tier +
      offline `stage_suite` (+ optional `--strict` `promotion/5`), and re-run
@@ -53,7 +58,7 @@ harness.
      without re-running (or run 1 fast `hello` confirmation smoke if this
      happened on the final rung).
    - `PASS_ADVANCE`: rung passed with no admitted ShipLoop fix -> log any owner
-     challenges, harness notes, or disputed items and advance.
+     challenges, harness notes, deferred minor items, or disputed items and advance.
    - `HALT_FAILED`: rung failed with zero admitted ShipLoop fixes (or wiring/env
      failure) -> halt cleanly and surface exact findings.
 3. **Autopilot delivery (`--autopilot`, default; disable with `--worktree-only`):**

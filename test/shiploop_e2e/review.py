@@ -32,6 +32,7 @@ sys.path.insert(0, str(HERE))
 import boundary
 import hosts  # noqa: E402
 import learning_records  # noqa: E402
+import packets  # noqa: E402
 import runrecord  # noqa: E402
 
 SPEC = Path(__file__).resolve().parent / "SPEC.md"
@@ -190,7 +191,73 @@ def source_line(source: dict) -> str:
     return f"- {label}: {roots} (SKILL.md, references/, scripts/)"
 
 
-def reviewer_prompt(run_dir: Path, skill_root: Path | dict, prior_learnings: str = "", records: str = "") -> str:
+def _resolve_engine_run_dir(run_dir: Path, given: Path | None = None) -> Path | None:
+    if given is not None and given.is_dir():
+        return given
+    result_path = run_dir / "result.json"
+    if result_path.is_file():
+        try:
+            loaded = json.loads(result_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            loaded = None
+        if isinstance(loaded, dict):
+            raw_run = ((loaded.get("shiploop") or {}).get("run_dir")) if isinstance(loaded.get("shiploop"), dict) else None
+            if isinstance(raw_run, str) and raw_run.strip():
+                candidate = Path(raw_run)
+                if candidate.is_dir():
+                    return candidate
+    try:
+        found = packets.find_run_dir(run_dir)
+    except SystemExit:
+        return None
+    return found if found is not None and found.is_dir() else None
+
+
+def _dossier_prompt_block(dossier: dict | None, dossier_path: Path | None) -> str:
+    if not isinstance(dossier, dict):
+        return ""
+    req_ids = list(dossier.get("required_accounting_ids") or [])
+    if not req_ids:
+        return ""
+    rows = [
+        s for s in (dossier.get("signals") or [])
+        if isinstance(s, dict) and s.get("tier") in ("hard_invariant", "high", "medium")
+    ][:25]
+    if not rows:
+        return ""
+    table_lines = [
+        "| Signal ID | Tier | Count | Primary Locator | Summary |",
+        "| --- | --- | ---: | --- | --- |",
+    ]
+    for sig in rows:
+        table_lines.append(
+            f"| `{sig.get('signal_id')}` | `{sig.get('tier')}` | {sig.get('count', 1)} | "
+            f"`{sig.get('primary_locator') or '-'}` | {sig.get('title', '')} |"
+        )
+    path_line = f"Full dossier: {dossier_path}" if dossier_path is not None else "inline"
+    req_text = ", ".join(req_ids)
+    return (
+        f"\nDeterministic Anomaly Dossier ({path_line}):\n"
+        + "\n".join(table_lines)
+        + f"\n\nBecause this run has hard_invariant/high dossier signals ({req_text}), your JSON object MUST also include "
+        + '"signal_accounting": [{"signal_id": "SIG-...", "disposition": '
+        + '"shiploop_defect|expected_gate_catch|harness_defect|benign", "discovery_id": "matching discovery id or null", '
+        + '"reason": "concise evidence-backed explanation"}]. '
+        + "Every hard_invariant and high signal ID above must appear once; `hard_invariant` signals may NEVER be marked `benign`, "
+        + "and `shiploop_defect` / `harness_defect` dispositions must cite a matching discovery `id` from `discoveries`.\n"
+    )
+
+
+def reviewer_prompt(
+    run_dir: Path,
+    skill_root: Path | dict,
+    prior_learnings: str = "",
+    records: str = "",
+    *,
+    engine_run_dir: Path | None = None,
+    dossier: dict | None = None,
+    dossier_path: Path | None = None,
+) -> str:
     source = skill_root if isinstance(skill_root, dict) else {"roots": [skill_root], "basis": "given by the caller",
                                                               "reason": None}
     prior = (f"""
@@ -209,6 +276,14 @@ propose a settled record again unless this run shows new evidence.
 
 {records.strip()}
 """ if records.strip() else "")
+    resolved_engine = _resolve_engine_run_dir(run_dir, engine_run_dir)
+    engine_line = (
+        f"- Engine trace, packets, inbox, and test receipts: {resolved_engine / 'trace.jsonl'}, "
+        f"{resolved_engine / 'packets'}, {resolved_engine / 'inbox'}, {resolved_engine / 'tests'}\n"
+        if resolved_engine is not None
+        else ""
+    )
+    dossier_block = _dossier_prompt_block(dossier, dossier_path)
     return f"""You are reviewing one end-to-end run of the ShipLoop skill so the skill can be improved.
 Do not modify any file. Read only.
 
@@ -222,10 +297,11 @@ cases) and asked to run ShipLoop on the request in {run_dir / 'prompt.txt'}.
 - Raw event stream: {run_dir / 'events.jsonl'}; host stderr: {run_dir / 'stderr.txt'}
 - The product: {run_dir / 'work'}; the ShipLoop run directory is named by result.json
   shiploop.run_dir (it may sit beside work/, in an external workspace root)
-- Where ShipLoop spent turns and time per accepted stage (cost is whole-run only), its failed
+{engine_line}- Where ShipLoop spent turns and time per accepted stage (cost is whole-run only), its failed
   commands, truncations and compactions: {run_dir / 'metrics.json'}. Its `unmeasured` map names
   every counter this host's events cannot show (a null or an empty list there is not a zero)
 {source_line(source)}
+{dossier_block}
 
 If result.json has a follow_on block, this run added a feature in a copy of an earlier
 run's repository (follow_on.prior). Then also judge retention: did ShipLoop find and use
@@ -440,6 +516,22 @@ def validity(parsed: dict | None, process: dict) -> dict:
                         if ident in ids:
                             problems.append(f"discoveries[{index}].id is duplicated")
                         ids.add(ident)
+        if "signal_accounting" in parsed:
+            accounting = parsed.get("signal_accounting")
+            if not isinstance(accounting, list):
+                problems.append("signal_accounting is not a list")
+            else:
+                for idx, entry in enumerate(accounting):
+                    where = f"signal_accounting[{idx}]"
+                    if not isinstance(entry, dict):
+                        problems.append(f"{where} is not an object")
+                        continue
+                    if not _nonempty_text(entry.get("signal_id")):
+                        problems.append(f"{where}.signal_id is not non-empty text")
+                    if entry.get("disposition") not in ("shiploop_defect", "expected_gate_catch", "harness_defect", "benign"):
+                        problems.append(f"{where}.disposition is unsupported")
+                    if not _nonempty_text(entry.get("reason")):
+                        problems.append(f"{where}.reason is not non-empty text")
     if problems:
         result = {"status": "invalid", "reason": "the review JSON is invalid: " + ", ".join(problems)}
         if version == 2:
@@ -582,7 +674,8 @@ def review(run_dir: Path, *, host: str | None = None, model: str | None = None, 
            skill_root: Path | None = None, max_turns: int = 60, timeout: int = 1200,
            prior_learnings: str = "", antigravity_bin: str = "agy", grok_bin: str = "grok",
            claude_bin: str = "claude", codex_bin: str = "codex", assessment_id: str | None = None,
-           records: str = "") -> dict:
+           records: str = "", engine_run_dir: Path | None = None,
+           dossier: dict | None = None, dossier_path: Path | None = None) -> dict:
     run_dir = run_dir.resolve()
     role = hosts.resolve_role("reviewer", {"host": host, "model": model, "effort": effort})
     agent = hosts.host(role["host"], {"antigravity": antigravity_bin, "grok": grok_bin,
@@ -592,7 +685,16 @@ def review(run_dir: Path, *, host: str | None = None, model: str | None = None, 
     env = agent.env(stage / "home")
     source = ran_source(run_dir, skill_root)
     permission_mode = "read-only" if role["host"] == "antigravity" else "auto"
-    argv, stdin_payload = agent.prepare(prompt=reviewer_prompt(run_dir, source, prior_learnings, records),
+    prompt_text = reviewer_prompt(
+        run_dir,
+        source,
+        prior_learnings,
+        records,
+        engine_run_dir=engine_run_dir,
+        dossier=dossier,
+        dossier_path=dossier_path,
+    )
+    argv, stdin_payload = agent.prepare(prompt=prompt_text,
                       prompt_file=stage / "prompt.txt", cwd=run_dir, model=role["model"],
                       effort=role["effort"], permission_mode=permission_mode, max_turns=max_turns)
     hosts.enforce_readonly_sandbox(role["host"], argv, context="reviewer")

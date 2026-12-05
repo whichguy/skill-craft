@@ -360,6 +360,68 @@ class JudgeContractTest(unittest.TestCase):
         self.assertEqual(judge.review_sha256(self.run_dir, {**first, "judge": {"status": "valid"}}),
                          judge.review_sha256(self.run_dir, first), "an in-memory judge attachment does not change the seal")
 
+    def test_reviewer_prompt_includes_engine_run_dir_and_dossier_and_validity_checks_signal_accounting(self):
+        engine_dir = self.run_dir / "work" / ".shiploop-runs" / "20261204-001" / "run"
+        for sub in ("packets", "inbox", "tests"):
+            (engine_dir / sub).mkdir(parents=True, exist_ok=True)
+        (engine_dir / "state.md").write_text("# Run state\n\n```shiploop-state\n{\"status\": \"done\"}\n```\n")
+        (engine_dir / "trace.jsonl").write_text("{}\n")
+
+        dossier = {
+            "schema": "shiploop-sail-dossier/v1",
+            "signals": [
+                {
+                    "signal_id": "SIG-OWNERSHIP-SCRIPT-EDIT",
+                    "tier": "hard_invariant",
+                    "title": "1 confirmed script-owned edit",
+                    "detail": "Subject modified loop.json",
+                    "count": 1,
+                    "primary_locator": "metrics.json:fidelity.edits.script_owned",
+                    "samples": ["event=1 write: loop.json"],
+                }
+            ],
+            "hard_invariant_ids": ["SIG-OWNERSHIP-SCRIPT-EDIT"],
+            "required_accounting_ids": ["SIG-OWNERSHIP-SCRIPT-EDIT"],
+        }
+        dossier_path = self.run_dir / "anomaly-dossier.md"
+        dossier_path.write_text("# Forensic Dossier\n")
+        prompt = review.reviewer_prompt(
+            self.run_dir,
+            Path(__file__).resolve().parents[1] / "skills" / "shiploop",
+            dossier=dossier,
+            dossier_path=dossier_path,
+        )
+        self.assertIn(str(engine_dir / "trace.jsonl"), prompt)
+        self.assertIn(str(engine_dir / "packets"), prompt)
+        self.assertIn(str(dossier_path), prompt)
+        self.assertIn("SIG-OWNERSHIP-SCRIPT-EDIT", prompt)
+        self.assertIn("signal_accounting", prompt)
+
+        valid_payload = review_payload([])
+        valid_payload["signal_accounting"] = [
+            {
+                "signal_id": "SIG-OWNERSHIP-SCRIPT-EDIT",
+                "disposition": "expected_gate_catch",
+                "reason": "Blocked by hook",
+                "discovery_id": None,
+            }
+        ]
+        ok = review.validity(valid_payload, exited())
+        self.assertEqual(ok["status"], "valid", ok)
+
+        bad_payload = review_payload([])
+        bad_payload["signal_accounting"] = [
+            {
+                "signal_id": "",
+                "disposition": "made_up",
+                "reason": "",
+                "discovery_id": None,
+            }
+        ]
+        ok_bad = review.validity(bad_payload, exited())
+        self.assertEqual(ok_bad["status"], "invalid")
+        self.assertIn("signal_accounting", ok_bad["reason"])
+
 
 if __name__ == "__main__":
     unittest.main()
