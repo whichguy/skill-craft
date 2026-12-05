@@ -61,9 +61,12 @@ Useful campaign flags:
 - `--strict` with `--calibration FILE` (or `--attempts N --tolerance T` and
   optional `--generality-case CASE`) to gate non-trivial fixes through
   `promotion/5` comparative qualification before re-running the rung.
-- `--resume` with the same `--output "$CAMPAIGN"` to sync the worktree branch
-  from repo `HEAD` (via non-rebasing merge) first, restore any withheld files,
-  re-probe/restart the Hub, reuse passed rungs, and resume cleanly.
+- `--resume` with the same `--output "$CAMPAIGN"` restores withheld files,
+  rolls back a fix that never finished, merges repo `HEAD` into the worktree
+  branch (no rebase), re-probes or restarts the Hub, reuses passed rungs, and
+  continues the stopped rung. A cycle that was run and judged but whose
+  material fix never started goes straight to that fix from its recorded
+  findings; it is not run again. See [When a voyage halts](#when-a-voyage-halts).
 - `--delegation inline|agents|ask-agent`, `--planning-review stage|none`,
   `--host`, `--model`, `--effort`, and per-role `--reviewer-*`, `--judge-*`,
   `--improver-*` overrides.
@@ -154,6 +157,42 @@ After any run, `$RUN/review-export/` holds `review-export.json` and
    `release-refresh.py` is blocked by an active host session lock after a
    successful push and GitHub Release, `sail.py` reports the push as succeeded
    and prints the exact `python3 scripts/release-refresh.py` follow-up command.
+
+## When a voyage halts
+
+`voyage-state.json` holds the status and `stop_reason`; `voyage-log.md` and
+`voyage-summary.html` list every attempt. A cycle is one run of a rung
+(`live/<case>-c<n>`) with its review, judgment and fix. When `--resume` runs a
+cycle again, it first moves the old folder to `live/<case>-c<n>.failed-<time>`.
+
+Rejected and interrupted work is kept, never deleted:
+- A rejected fix: commit pinned at `refs/shiploop-sail/<campaign>/<case>-c<n>`,
+  diff in `stages/<case>-c<n>/<trivial|nontrivial>-fix/rejected.patch`, and a
+  rollback entry committed to `LEARNINGS.md`.
+- An interrupted fix: before each fix `sail.py` records it as in progress with
+  its pre-fix commit. If the process dies or raises during the fix, the next
+  `--resume` pins any improver commit at
+  `refs/shiploop-sail/<campaign>/<case>-interrupted-c<n>`, saves the diff and
+  the dead session's stage under `stages/<case>-c<n>/interrupted-fix/`, resets
+  the worktree to the pre-fix commit, and only then merges repo `HEAD`.
+
+| Status | What it means | What `--resume` does |
+| --- | --- | --- |
+| `HALT_INTERRUPTED` | A signal (Ctrl-C, SIGTERM) arrived; the voyage stopped at its next check, before a cycle or a fix. | Continues the stopped rung: a judged cycle whose material fix had not started goes straight to that fix; otherwise it runs the cycle it stopped before. A trivial fix that had not started is dropped (its rung is already `PASS`). |
+| `HALT_ERROR` | An unexpected exception; `stop_reason` names it. | Same as `HALT_INTERRUPTED`; a cycle the error cut short runs again. |
+| `HALT_MAX_CYCLES` | A cycle had material findings to fix, but the rung reached `--max-cycles-per-rung`. | Fixes those recorded findings without running the cycle again, if the cap is now higher; otherwise halts again. |
+| `HALT_MAX_TOTAL_FIXES` | The voyage reached `--max-total-fixes` before a fix. | Material findings: as `HALT_MAX_CYCLES`, against `--max-total-fixes`. Trivial fix: the rung is already `PASS`, so it advances without the fix. |
+| `HALT_VERIFICATION_RED` | A fix was rejected (scope, boundary, missing plan or change note, red verification, or a `--strict` drop) and the worktree reset. | Rejected trivial fix: the rung is already `PASS`, so it advances. Rejected material fix: runs the same cycle again. |
+| `HALT_NO_COMMIT` | The improver made no commit for a material fix. | Runs the same cycle again. |
+| `HALT_ASSESSMENT_INVALID` | Review or judgment stayed invalid after 3 tries. | Runs the same cycle again (run, review and judgment). |
+| `HALT_ENV_WIRING` | The run did not reach the skill or loaded the wrong plugin (`invoked` or `plugin` check failed); ShipLoop is not blamed. | Runs the same cycle again; fix the host or plugin wiring first. |
+| `HALT_FAILED` | The run failed and review admitted no ShipLoop fix. | Runs the same cycle again. |
+| `HALT_MISSING_PREDECESSOR` | A `follows` rung's predecessor run has no `work/.git` (for example after `lifecycle.py dispose`). | Runs the predecessor rung again first, then this rung. |
+| `HALT_SYNC_CONFLICT` | `--resume` could not merge repo `HEAD` into `sail/<id>`: a conflict (merge aborted) or uncommitted tracked changes in the worktree. | Tries the merge again and halts again until it succeeds; resolve it in the campaign worktree. |
+| `HALT_CONFIRMATION_FAILED` | The `hello` confirmation smoke after a trivial fix on the last rung failed. | Reuses the passed rungs and runs the smoke again. |
+| `HALT_DELIVERY_BLOCKED` | Autopilot delivery stopped; `stop_reason` says why. | Reuses the passed rungs and runs delivery again. |
+| `PUSHED_REFRESH_DEFERRED` | Pushed to `main`; the host refresh was blocked (for example by an active host session lock). | Not needed: run the printed `python3 scripts/release-refresh.py`. A resume would merge repo `HEAD` and run delivery again. |
+| `RUNNING` | The process was killed before it could write a halt (check that no `sail.py` still runs on this campaign). | Same as `HALT_ERROR`. |
 
 ## Retention hygiene
 

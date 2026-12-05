@@ -68,6 +68,12 @@ def render_voyage_markdown(state: Mapping[str, Any]) -> str:
                 f"dir=`{attempt.get('run_dir', '-')}`, "
                 f"learnings=`{attempt.get('learnings_commit', '-')}`"
             )
+            if attempt.get("interrupted_fix"):
+                rolled = attempt["interrupted_fix"]
+                lines.append(
+                    f"  - Interrupted fix rolled back to `{rolled.get('pre_fix_sha')}` "
+                    f"(ref=`{rolled.get('ref') or '-'}`, patch=`{rolled.get('patch') or '-'}`)"
+                )
             if attempt.get("fix"):
                 fix = attempt["fix"]
                 lines.append(
@@ -130,6 +136,12 @@ def render_voyage_html(state: Mapping[str, Any]) -> str:
             triage = attempt.get("triage") or {}
             fix = attempt.get("fix") or {}
             notes: list[str] = []
+            if attempt.get("interrupted_fix"):
+                rolled = attempt["interrupted_fix"]
+                notes.append(
+                    f"interrupted fix rolled back to {rolled.get('pre_fix_sha')}: "
+                    f"ref {rolled.get('ref') or '-'}, patch {rolled.get('patch') or '-'}"
+                )
             for ch in triage.get("owner_challenges") or []:
                 notes.append(f"owner({ch.get('routing')}): {ch.get('title')}")
             for hi in triage.get("harness") or []:

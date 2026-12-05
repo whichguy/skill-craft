@@ -30,7 +30,7 @@ harness.
 | --- | --- | --- |
 | `sail` | `python3 -B test/shiploop_e2e/sail.py [--voyage NAME] --output DIR` | Progressive sea-trial campaign with live ShipLoop Hub, review/judge, 4-way triage, bounded fixes, and `--autopilot` delivery (opt out with `--worktree-only`). |
 | `preflight` | `python3 -B test/shiploop_e2e/run.py --preflight-only --case CASE --output DIR` | Verify checkout cleanliness, host readiness, and installed marketplace packages without starting a model. |
-| `resume` | `python3 -B test/shiploop_e2e/sail.py --resume --output DIR` | Sync the worktree branch from repo `HEAD` (non-rebasing merge) first, recover withheld files, re-probe/restart the campaign Hub, reuse passed rungs, and continue from the interrupted rung or cycle. |
+| `resume` | `python3 -B test/shiploop_e2e/sail.py --resume --output DIR` | Recover withheld files and roll back an unfinished fix, then sync the worktree branch from repo `HEAD` (non-rebasing merge), re-probe/restart the campaign Hub, reuse passed rungs, and continue from the interrupted rung or cycle (a judged cycle whose material fix never started goes straight to that fix, without re-running). |
 | `qualify` | `python3 -B test/shiploop_e2e/iterate.py --qualify ...` | Standalone `promotion/5` comparative epoch when isolating a single learning record against a baseline calibration. |
 | `review` | `python3 -B test/shiploop_e2e/iterate.py --case CASE --review-run RUN_DIR --output DIR` | Independently review and judge an existing retained run directory (optionally publish to Run Review via `/shiploop-run-review`). |
 

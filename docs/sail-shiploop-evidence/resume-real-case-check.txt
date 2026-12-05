@@ -1,0 +1,18 @@
+recorded c3 attempt: action NON_TRIVIAL_REITERATE valid True fix None record_ids key present: False
+[sail] RESUMED_PASS: hello (reusing /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/tmpeiwijiyr/campaign/live/hello-c2)
+[sail] RESUMED_PASS: battleship (reusing /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/tmpeiwijiyr/campaign/live/battleship-c3)
+[sail] RESUMED_TRIAGE: checkers-c3: fixing 2 recorded finding(s) without re-running the cycle
+[sail] PLANNING_FIXING: checkers-c3 material fix (2 finding(s))
+[sail] RE_ITERATING: checkers -> cycle 4
+[sail] LAUNCHING: checkers cycle 4 (source=checkout, dir=/private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/tmpeiwijiyr/campaign/live/checkers-c4)
+[sail] GRADED: checkers-c4: pass=True, rc=0
+[sail] REVIEWING_JUDGING: checkers-c4
+[sail] TRIAGE: checkers-c4 -> PASS_ADVANCE
+[sail] ADVANCING: checkers passed cleanly
+[sail] PASS: all rungs passed (--worktree-only); verified branch sail/sail-pass-20261202-135838 in /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/tmpeiwijiyr/repo/.worktrees/sail-sail-pass-20261202-135838
+[sail] DONE: status=PASS summary=/private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/tmpeiwijiyr/campaign/voyage-summary.html
+rc 0 status PASS
+launches ['checkers-c4']
+fix_fn calls [{'case': 'checkers', 'cycle': 3, 'mode': 'nontrivial', 'ids': ['D-MUTATION-MUTATES-E2E-SCRIPT', 'D-ENTRY-START-NESTED-MARKDOWN'], 'record_ids': []}]
+checkers attempts [(1, 'NON_TRIVIAL_REITERATE', 'applied'), (2, 'NON_TRIVIAL_REITERATE', 'applied'), (3, 'NON_TRIVIAL_REITERATE', 'applied'), (4, 'PASS_ADVANCE', None)]
+live dirs ['battleship-c3', 'checkers-c3', 'checkers-c4', 'hello-c2']

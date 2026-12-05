@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import redirect_stdout
+import io
 import json
 from pathlib import Path
+import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from unittest import mock
 
@@ -916,6 +920,202 @@ class MockedVoyageFlowTests(unittest.TestCase):
             self.assertEqual(state_bad["status"], "HALT_SYNC_CONFLICT")
             self.assertIn("failed", state_bad["stop_reason"])
 
+    # The two findings checkers-c3 of sail-pass-20261202-135838 admitted; a resume re-ran that cycle and dropped them.
+    RECORDED_FINDING_IDS = ["D-MUTATION-MUTATES-E2E-SCRIPT", "D-ENTRY-START-NESTED-MARKDOWN"]
+
+    def _material_discovery(self, did: str) -> dict:
+        return {
+            "id": did,
+            "title": f"Material finding {did}",
+            "evidence": [{"reference": "result.json", "observation": "o", "interpretation": "i"}],
+            "mission_anchor": {"clause_id": "S-1", "relationship": "supports", "challenge": ""},
+            "materiality": "material",
+            "confidence": "high",
+            "potential_impact": "high",
+            "alternatives": ["none"],
+            "next_experiment": "re-run",
+            "target": "shiploop",
+            "files": ["skills/shiploop/SKILL.md"],
+            "proposal": "fix it",
+            "implementation_eligible": True,
+            "proposed_disposition": "implement",
+        }
+
+    def _findings_on_c1_review(self, run_dir, **_kwargs):
+        ids = self.RECORDED_FINDING_IDS if run_dir.name.endswith("-c1") else []
+        return _make_v2_review([self._material_discovery(d) for d in ids])
+
+    def _run_hello_voyage(self, repo: Path, out: Path, launches: list[str], *, fix_fn, review_fn=None,
+                          resume: bool = False, **arg_overrides) -> int:
+        """Run a passing one-rung `hello` voyage whose launches are counted by live directory name."""
+        def counting_sub(cmd, *, cwd, env, log_path, quiet, active_holder):
+            rdir = Path(cmd[cmd.index("--output") + 1])
+            launches.append(rdir.name)
+            self._write_fake_run_result(rdir, "hello", passed=True)
+            return 0
+
+        def supporting_judge(_run_dir, rev, **_kwargs):
+            return _make_verdict(rev, [
+                {"id": d["id"], "status": "supported", "reason": "ok", "evidence": ["result.json"], "disposition": "implement"}
+                for d in rev.get("discoveries") or []
+            ])
+
+        with mock.patch.object(voyage, "_build_worktree_plugin", return_value=repo / "plugins" / "shiploop"):
+            return voyage.run_voyage(
+                _sample_args(cases="hello", output=out, resume=resume, **arg_overrides),
+                repo_root=repo,
+                run_subprocess_fn=counting_sub,
+                review_fn=review_fn or self._findings_on_c1_review,
+                judge_fn=supporting_judge,
+                fix_fn=fix_fn,
+                hub_start_fn=lambda *a, **k: None,
+                hub_ensure_fn=lambda *a, **k: None,
+                hub_stop_fn=lambda *a, **k: True,
+            )
+
+    @staticmethod
+    def _recording_fix(calls: list[dict]):
+        def fake_fix(worktree, *, stage, mode, findings, record_ids, cycle_num, **_kwargs):
+            calls.append({
+                "cycle": cycle_num,
+                "mode": mode,
+                "ids": [f["id"] for f in findings],
+                "record_ids": list(record_ids),
+                "head": _git(worktree, "rev-parse", "HEAD"),
+                "stale_plan": (stage / "fix-plan.md").exists(),
+            })
+            (worktree / "skills" / "shiploop" / "SKILL.md").write_text(f"# fixed c{cycle_num}\n", encoding="utf-8")
+            _git(worktree, "add", "skills/shiploop/SKILL.md")
+            _git(worktree, "commit", "-q", "-m", f"fix: c{cycle_num}")
+            return {"status": "applied", "mode": mode, "commit": _git(worktree, "rev-parse", "--short", "HEAD")}
+        return fake_fix
+
+    def test_resume_applies_recorded_nontrivial_triage_without_rerunning_cycle(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp).resolve()
+            repo, _ = _init_temp_repo(tmp_path)
+            out = tmp_path / "campaign"
+            launches: list[str] = []
+            fix_calls: list[dict] = []
+
+            rc = self._run_hello_voyage(repo, out, launches, fix_fn=self._recording_fix(fix_calls), max_cycles_per_rung=1)
+            self.assertEqual(rc, 1)
+            halted = json.loads((out / "voyage-state.json").read_text(encoding="utf-8"))
+            self.assertEqual(halted["status"], "HALT_MAX_CYCLES")
+            self.assertEqual((launches, fix_calls), (["hello-c1"], []))
+            recorded = halted["rungs"][0]["attempts"][0]
+            self.assertEqual([f["id"] for f in recorded["triage"]["non_trivial"]], self.RECORDED_FINDING_IDS)
+
+            banners = io.StringIO()
+            with redirect_stdout(banners):
+                rc = self._run_hello_voyage(repo, out, launches, fix_fn=self._recording_fix(fix_calls),
+                                            resume=True, max_cycles_per_rung=3, quiet=False)
+            self.assertEqual(launches, ["hello-c1", "hello-c2"], "the resume re-ran the cycle it had already assessed")
+            self.assertEqual(rc, 0)
+            self.assertIn("[sail] RESUMED_TRIAGE: hello-c1", banners.getvalue())
+            self.assertEqual([(c["cycle"], c["mode"], c["ids"]) for c in fix_calls],
+                             [(1, "nontrivial", self.RECORDED_FINDING_IDS)])
+            self.assertEqual(len(recorded.get("record_ids") or []), 2)
+            self.assertTrue(all(learning_records.RECORD_ID.fullmatch(r) for r in recorded["record_ids"]))
+            self.assertEqual(fix_calls[0]["record_ids"], recorded["record_ids"])
+            self.assertEqual(sorted(p.name for p in (out / "live").iterdir()), ["hello-c1", "hello-c2"])
+            state = json.loads((out / "voyage-state.json").read_text(encoding="utf-8"))
+            attempts = state["rungs"][0]["attempts"]
+            self.assertEqual([a["cycle"] for a in attempts], [1, 2])
+            self.assertEqual(attempts[0]["learnings_commit"], recorded["learnings_commit"])
+            self.assertEqual(attempts[0]["fix"]["status"], "applied")
+            self.assertEqual(state["status"], "PASS")
+
+    def test_resume_rolls_back_interrupted_fix_before_sync_and_reapplies_it(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp).resolve()
+            repo, _ = _init_temp_repo(tmp_path)
+            out = tmp_path / "campaign"
+            launches: list[str] = []
+            partial: dict[str, str] = {}
+
+            def dying_fix(worktree, *, stage, **_kwargs):
+                partial["pre"] = _git(worktree, "rev-parse", "HEAD")
+                stage.mkdir(parents=True, exist_ok=True)
+                (stage / "fix-plan.md").write_text("# Plan of the session that died\n", encoding="utf-8")
+                skill = worktree / "skills" / "shiploop" / "SKILL.md"
+                skill.write_text("# partial improver commit\n", encoding="utf-8")
+                _git(worktree, "add", "skills/shiploop/SKILL.md")
+                _git(worktree, "commit", "-q", "-m", "improver: partial work")
+                partial["sha"] = _git(worktree, "rev-parse", "HEAD")
+                skill.write_text("# uncommitted improver edit\n", encoding="utf-8")
+                raise RuntimeError("improver session died")
+
+            with self.assertRaisesRegex(RuntimeError, "improver session died"):
+                self._run_hello_voyage(repo, out, launches, fix_fn=dying_fix)
+            crashed = json.loads((out / "voyage-state.json").read_text(encoding="utf-8"))
+            self.assertEqual(crashed["rungs"][0]["attempts"][0]["fix"],
+                             {"status": "in_progress", "mode": "nontrivial", "pre_fix_sha": partial["pre"]})
+            self.assertEqual(crashed["status"], "HALT_ERROR")
+            wt = Path(crashed["worktree"])
+            ref = f"refs/shiploop-sail/{crashed['campaign_id']}/hello-interrupted-c1"
+
+            # main moves on while the voyage is down, so the resume must also merge repo HEAD.
+            (repo / "README.md").write_text("main moved on\n", encoding="utf-8")
+            _git(repo, "add", "README.md")
+            _git(repo, "commit", "-q", "-m", "docs: main moved on")
+            root_sha = _git(repo, "rev-parse", "HEAD")
+
+            fix_calls: list[dict] = []
+            banners = io.StringIO()
+            with redirect_stdout(banners):
+                rc = self._run_hello_voyage(repo, out, launches, fix_fn=self._recording_fix(fix_calls),
+                                            resume=True, quiet=False)
+            self.assertEqual(rc, 0)
+            self.assertIn("[sail] ROLLED_BACK: hello-c1", banners.getvalue())
+            self.assertEqual(launches, ["hello-c1", "hello-c2"])
+            self.assertEqual([(c["cycle"], c["ids"]) for c in fix_calls], [(1, self.RECORDED_FINDING_IDS)])
+            self.assertFalse(fix_calls[0]["stale_plan"], "the re-applied fix saw the dead session's fix-plan.md")
+            # The sync merge sits on the rolled-back commit; the partial commit is reachable only from its ref.
+            head_at_fix = fix_calls[0]["head"]
+            self.assertEqual(_git(wt, "rev-parse", f"{head_at_fix}^1"), partial["pre"])
+            self.assertEqual(_git(wt, "rev-parse", f"{head_at_fix}^2"), root_sha)
+            for tip in (head_at_fix, "HEAD"):
+                self.assertNotEqual(git_ops.git_run(wt, "merge-base", "--is-ancestor", partial["sha"], tip).returncode, 0)
+            self.assertEqual(_git(wt, "rev-parse", ref), partial["sha"])
+            state = json.loads((out / "voyage-state.json").read_text(encoding="utf-8"))
+            attempt = state["rungs"][0]["attempts"][0]
+            kept = out / "stages" / "hello-c1" / "interrupted-fix"
+            self.assertEqual(attempt["interrupted_fix"],
+                             {"pre_fix_sha": partial["pre"], "ref": ref, "patch": str(kept / "rejected.patch")})
+            self.assertIn("# uncommitted improver edit", (kept / "rejected.patch").read_text(encoding="utf-8"))
+            self.assertTrue((kept / "nontrivial-fix" / "fix-plan.md").is_file())
+            self.assertEqual(attempt["fix"]["status"], "applied")
+            self.assertEqual([a["cycle"] for a in state["rungs"][0]["attempts"]], [1, 2])
+            self.assertEqual(state["status"], "PASS")
+
+    @unittest.skipUnless(threading.current_thread() is threading.main_thread(),
+                         "run_voyage installs its signal handlers only on the main thread")
+    def test_signal_during_assessment_halts_before_starting_fix(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp).resolve()
+            repo, _ = _init_temp_repo(tmp_path)
+            out = tmp_path / "campaign"
+            launches: list[str] = []
+            fix_calls: list[dict] = []
+
+            def interrupted_review(run_dir, **kwargs):
+                signal.raise_signal(signal.SIGINT)  # what Ctrl-C does while the reviewer runs
+                return self._findings_on_c1_review(run_dir, **kwargs)
+
+            rc = self._run_hello_voyage(repo, out, launches, fix_fn=self._recording_fix(fix_calls),
+                                        review_fn=interrupted_review)
+            self.assertEqual(fix_calls, [], "an improver session started after the signal")
+            self.assertEqual(rc, 1)
+            halted = json.loads((out / "voyage-state.json").read_text(encoding="utf-8"))
+            self.assertEqual((halted["status"], halted["stop_reason"]), ("HALT_INTERRUPTED", "interrupted by signal"))
+            self.assertIsNone(halted["rungs"][0]["attempts"][0]["fix"])
+
+            rc = self._run_hello_voyage(repo, out, launches, fix_fn=self._recording_fix(fix_calls), resume=True)
+            self.assertEqual(rc, 0)
+            self.assertEqual(launches, ["hello-c1", "hello-c2"])
+            self.assertEqual([(c["cycle"], c["ids"]) for c in fix_calls], [(1, self.RECORDED_FINDING_IDS)])
+
 
 class AutopilotDeliveryTests(unittest.TestCase):
     def test_delivery_dirty_main_foreign_change_merge_and_host_refresh_split(self) -> None:
@@ -1044,6 +1244,34 @@ class Cycle1RegressionTests(unittest.TestCase):
             self.assertIn("PUSHED_REFRESH_DEFERRED", html_text)
             self.assertIn("python3 scripts/release-refresh.py", html_text)
             self.assertIn("needs &lt;manual&gt; refresh", html_text)
+
+    def test_report_shows_interrupted_fix_rollback(self) -> None:
+        pre_sha = "0123456789abcdef0123456789abcdef01234567"
+        ref = "refs/shiploop-sail/rep-int/checkers-interrupted-c3"
+        patch = "/runs/stages/checkers-c3/interrupted-fix/rejected.patch"
+        state = {
+            "campaign_id": "rep-int",
+            "status": "RUNNING",
+            "rungs": [{
+                "case": "checkers",
+                "role": "case",
+                "status": "FAIL",
+                "attempts": [{
+                    "cycle": 3,
+                    "pass": True,
+                    "run_dir": "/runs/live/checkers-c3",
+                    "learnings_commit": "746161abf",
+                    "triage": {"action": "NON_TRIVIAL_REITERATE"},
+                    "fix": None,
+                    "interrupted_fix": {"pre_fix_sha": pre_sha, "ref": ref, "patch": patch},
+                }],
+            }],
+        }
+        self.assertIn(
+            f"  - Interrupted fix rolled back to `{pre_sha}` (ref=`{ref}`, patch=`{patch}`)",
+            report.render_voyage_markdown(state).splitlines(),
+        )
+        self.assertIn(f"interrupted fix rolled back to {pre_sha}: ref {ref}, patch {patch}", report.render_voyage_html(state))
 
     def test_git_ops_unique_evidence_collision_and_dirty_on_commit_rejected_patch(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

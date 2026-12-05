@@ -147,6 +147,44 @@ running was not tested.
 2026-11-25). The review and judgment are separate sessions, but they share the subject's blind spots, and the
 fixes of the third voyage were all prompted by one host's behaviour. Not tested here.
 
+## 2026-12-04: resume continues from the record (Findings 1 and 2, and the start-after-signal part of 6)
+
+The change, in the commit that adds this entry:
+
+- `run_voyage` keeps the ledger record ids in each attempt record (`record_ids`). On `--resume`, a cycle that
+  was run and judged but whose material fix never started goes straight to that fix from its recorded findings
+  (banner `RESUMED_TRIAGE`); it is not run again and no second attempt record is written.
+- A fix is marked in the state file before the improver starts (`fix.status` is `in_progress`, with the commit
+  it started from). On `--resume`, `_roll_back_interrupted_fix` pins whatever the improver left at
+  `refs/shiploop-sail/<campaign>/<case>-interrupted-c<n>`, keeps its patch and its stage folder under
+  `stages/<case>-c<n>/interrupted-fix/`, resets the worktree to the starting commit, and only then merges repo
+  `HEAD`. A material fix is then applied again; an unfinished trivial fix is dropped, its rung being at PASS.
+- A signal that arrives during review or judgment halts the voyage before a fix starts.
+- `VOYAGE.md` has a new section, "When a voyage halts": what each status means and what `--resume` does next.
+
+Checks, all on the changed tree:
+
+- Four new tests in `test/shiploop-e2e-sail.test.py`, each seen failing on the unchanged engine first
+  (`docs/sail-shiploop-evidence/resume-red-before-fix.txt`), then the suite at 25 of 25.
+- Moving the rollback after the merge makes the second test fail (`HALT_SYNC_CONFLICT`), so the test holds the
+  order.
+- The quick tier pinned to the base commit: 63 suites, pass.
+- The real case: a copy of the third voyage's state, cut back to its halt and resumed with mocked sessions, sent
+  the two recorded findings to the fix step and launched only `checkers-c4`
+  (`docs/sail-shiploop-evidence/resume-real-case-check.txt`).
+- Not run: a live voyage.
+
+Known and left as they are:
+
+- A state file written before this change has no `record_ids`, so a resumed fix on it gets none: a rejected fix
+  then does not mark the ledger records, and `--strict` opens a new record.
+- Running the same cycle again after `HALT_VERIFICATION_RED` or `HALT_NO_COMMIT` reuses the fix's stage folder,
+  so the earlier `fix-plan.md` is still there and would satisfy the plan check.
+- A second interruption of the same cycle's fix overwrites the `-interrupted-c<n>` ref and patch; a third would
+  fail on moving the stage folder.
+- After `HALT_ASSESSMENT_INVALID`, or a stop during review, resume still runs the whole cycle again although
+  only the review needs repeating. No real voyage has hit this.
+
 ## Open decisions (owner), as of 2026-12-04
 
 1. **What counts as progress for a fix on a passing rung.** Options: (a) keep as is; (b) keep fixing, but the

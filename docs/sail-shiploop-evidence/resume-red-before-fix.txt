@@ -1,0 +1,78 @@
+test_resume_applies_recorded_nontrivial_triage_without_rerunning_cycle (__main__.MockedVoyageFlowTests.test_resume_applies_recorded_nontrivial_triage_without_rerunning_cycle) ... FAIL
+test_resume_rolls_back_interrupted_fix_before_sync_and_reapplies_it (__main__.MockedVoyageFlowTests.test_resume_rolls_back_interrupted_fix_before_sync_and_reapplies_it) ... FAIL
+test_signal_during_assessment_halts_before_starting_fix (__main__.MockedVoyageFlowTests.test_signal_during_assessment_halts_before_starting_fix) ... FAIL
+test_report_shows_interrupted_fix_rollback (__main__.Cycle1RegressionTests.test_report_shows_interrupted_fix_rollback) ... FAIL
+
+======================================================================
+FAIL: test_resume_applies_recorded_nontrivial_triage_without_rerunning_cycle (__main__.MockedVoyageFlowTests.test_resume_applies_recorded_nontrivial_triage_without_rerunning_cycle)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-resume-075302/test/shiploop-e2e-sail.test.py", line 1013, in test_resume_applies_recorded_nontrivial_triage_without_rerunning_cycle
+    self.assertEqual(launches, ["hello-c1", "hello-c2"], "the resume re-ran the cycle it had already assessed")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['hello-c1', 'hello-c1', 'hello-c2'] != ['hello-c1', 'hello-c2']
+
+First differing element 1:
+'hello-c1'
+'hello-c2'
+
+First list contains 1 additional elements.
+First extra element 2:
+'hello-c2'
+
+- ['hello-c1', 'hello-c1', 'hello-c2']
+?              ------------
+
++ ['hello-c1', 'hello-c2'] : the resume re-ran the cycle it had already assessed
+
+======================================================================
+FAIL: test_resume_rolls_back_interrupted_fix_before_sync_and_reapplies_it (__main__.MockedVoyageFlowTests.test_resume_rolls_back_interrupted_fix_before_sync_and_reapplies_it)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-resume-075302/test/shiploop-e2e-sail.test.py", line 1052, in test_resume_rolls_back_interrupted_fix_before_sync_and_reapplies_it
+    self.assertEqual(crashed["rungs"][0]["attempts"][0]["fix"],
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                     {"status": "in_progress", "mode": "nontrivial", "pre_fix_sha": partial["pre"]})
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != {'status': 'in_progress', 'mode': 'nontri[60 chars]0b3'}
+
+======================================================================
+FAIL: test_signal_during_assessment_halts_before_starting_fix (__main__.MockedVoyageFlowTests.test_signal_during_assessment_halts_before_starting_fix)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-resume-075302/test/shiploop-e2e-sail.test.py", line 1108, in test_signal_during_assessment_halts_before_starting_fix
+    self.assertEqual(fix_calls, [], "an improver session started after the signal")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [{'cycle': 1, 'mode': 'nontrivial', 'ids':[197 chars]lse}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'cycle': 1, 'mode': 'nontrivial', 'ids': ['D-MUTATION-MUTATES-E2E-SCRIPT', 'D-ENTRY-START-NESTED-MARKDOWN'], 'record_ids': ['LR-20261205-876f2f', 'LR-20261205-4b5668'], 'head': '9de679f692b08d7088ff9f53d6e68676f5035916', 'stale_plan': False}
+
++ []
+- [{'cycle': 1,
+-   'head': '9de679f692b08d7088ff9f53d6e68676f5035916',
+-   'ids': ['D-MUTATION-MUTATES-E2E-SCRIPT', 'D-ENTRY-START-NESTED-MARKDOWN'],
+-   'mode': 'nontrivial',
+-   'record_ids': ['LR-20261205-876f2f', 'LR-20261205-4b5668'],
+-   'stale_plan': False}] : an improver session started after the signal
+
+======================================================================
+FAIL: test_report_shows_interrupted_fix_rollback (__main__.Cycle1RegressionTests.test_report_shows_interrupted_fix_rollback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-resume-075302/test/shiploop-e2e-sail.test.py", line 1270, in test_report_shows_interrupted_fix_rollback
+    self.assertIn(
+    ~~~~~~~~~~~~~^
+        f"  - Interrupted fix rolled back to `{pre_sha}` (ref=`{ref}`, patch=`{patch}`)",
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        report.render_voyage_markdown(state).splitlines(),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+AssertionError: '  - Interrupted fix rolled back to `0123456789abcdef0123456789abcdef01234567` (ref=`refs/shiploop-sail/rep-int/checkers-interrupted-c3`, patch=`/runs/stages/checkers-c3/interrupted-fix/rejected.patch`)' not found in ['# ShipLoop Sea-Trial Voyage (rep-int)', '', '- **Status:** RUNNING', '- **Plan:** -', '- **Source mode:** -', '- **Worktree:** `-` (`-`)', '- **Started:** -', '- **Updated:** -', '', '## Rungs', '', '### checkers (case) — FAIL', '- Cycle 3: run=PASS, triage=NON_TRIVIAL_REITERATE, dir=`/runs/live/checkers-c3`, learnings=`746161abf`']
+
+----------------------------------------------------------------------
+Ran 4 tests in 1.349s
+
+FAILED (failures=4)
