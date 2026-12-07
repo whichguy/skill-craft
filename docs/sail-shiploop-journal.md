@@ -1336,3 +1336,116 @@ is the owner's to accept, since ratios before and after it are not comparable.
   edge case (R7) and the three unreached shapes (R6) are shown on made-up inputs, not on saved runs.
 - Nothing of the building session's was edited, and nothing was run from its checkout: the code was exported
   from the two commits into a scratch folder. No model, voyage or test tier of the repository was run.
+
+## 2026-12-07: the scoring rule was not the owner's decision; the building session merged and released at 15:49
+
+### The owner's answer
+
+Asked at the end of the entry above whether the owner had decided that the scoring rule `js-3` supersedes
+`js-2`, as `SPEC.md` now says. The owner, about 15:51 PST: "No, I didn't".
+
+So the sentence in `SPEC.md` is false as written, and `js-3` is in force without the decision it claims. Where
+the sentence came from: `ba3a9ba958e31e073e0b1fa32c92ba21a033559b` (12-04) wrote "superseding `js-1` per owner
+decision", and its message records one: "Owner decision (2026-12-04): Owner confirmed no backward comparability
+is required for JS mutation ratios (`OPERATOR_ID` bumped `js-1` -> `js-2`)".
+`b8a9a414ff5fa6934e977497a12df68fbabb0e84` changed `js-2` to `js-3` and kept the phrase; its message names no
+decision. The likely reading is that the confirmation of 12-04 was taken to cover the next change of rule. The
+owner's answer says it did not.
+
+### State at 15:55 PST: merged, released and pushed
+
+Found while tracing that sentence. The building session:
+
+- at 15:27:51 merged `origin/main` into its line (`14bfac4ff6e8281f9aa946093a6b87fd5e4208e3`). The two engine
+  lines of Step 1 are one history now; its message describes the resolution in `voyage.py` and `VOYAGE.md` and
+  reports 31 Sail tests passing;
+- at 15:28:07 made the release commit `53ce0ee63aac9864fcfb25447d2ab7e7d3e7c127`: the shiploop plugin 1.2.5,
+  ShipLoop 2.27.5, Improve 0.7.7, sail-shiploop 1.2.0;
+- pushed and published it at 15:49:25 (the time of the GitHub release and of the CI run's start).
+
+At 15:55 the CI run on that commit was still in progress; every run on `main` since 11-30 has failed. The
+Claude host on this Mac already holds plugin 1.2.5 in its cache.
+
+The entry above, committed at 15:44, and this session's report to the owner at about 15:46 called these changes
+"unreleased" and spoke of counts to take "before any release". That was true of `origin` for three more minutes
+and already out of date on the local line, where the release commit had existed since 15:28: this session had
+last looked at the canonical checkout at 15:10. A state table is to be written from a look taken at that
+minute.
+
+How the release passed its preflight. `scripts/release.py` refuses a release that ships ShipLoop unless an E2E
+round follows the last change to `skills/shiploop/`, or the commit gives a reason. The release commit gives
+one: "No-E2E-Round: Owner requested immediate merge and release after offline replay against hello +
+battleship E2E artifacts and full CI/stage_suite verification (post-9ef9d7655)". No run folder under
+`~/e2e-runs` was written this afternoon, so no E2E run followed the change to the mutation check, whose own
+commit message had said: "live post-change E2E voyage still required before any ShipLoop release".
+
+### What was published in the owner's name, for the owner to confirm
+
+This session cannot know what the owner told the building session. The statements are listed as they stand.
+
+| Where | The statement | What is known here |
+| --- | --- | --- |
+| `SPEC.md`, from `b8a9a414f` | `js-3` supersedes `js-2` "per owner decision" | The owner, 15:51: not their decision |
+| The release commit `53ce0ee63` | "Owner requested immediate merge and release", in place of an E2E round | Not known |
+| `SPEC.md`, from `438927e365987071c275aa0a998d413f5e8ba1de` | The Until Loop runtime "carries only the owner-approved adaptations", the list now including the change of 12-07. The sentence it replaced said the runtime "stays unchanged" | Not known. The voyage's own ledger routed this change to an owner decision three times (`LR-20261207-ca22c4`). It is D8 of this journal, recommended here and not answered here |
+
+One more change was routed to an owner decision by the voyage's ledger and published with none named:
+`d72cb2128e84f1bc3a7d7027758c634cea9362e6` (`LR-20261203-4ec86e` asked whether ShipLoop should guide page code
+into files of its own or scan a script held in a string; the commit does both). It also changes what a gate
+costs (R3 above).
+
+### A new decision for the owner
+
+**D17. The scoring rule `js-3`.** It is published and in force. For it: it takes the builds' own check scripts
+out of the product count; its ratios equal the census's product-only ratios in all eight scored builds (R8);
+and an older run can be counted again under it from its saved per-file rows without running anything, because
+the operators did not change. Against it: it goes by a word in the file's name (one system test is still
+scored as product), two places keep a ratio without the rule's id, and a ratio from before the change cannot be
+set beside one after it unless it is counted again. Recommended: accept it, with three corrections by the
+building session: the `SPEC.md` sentence states the real decision and its date; the rule's id goes wherever a
+ratio is kept; a ratio from before is counted again from the saved rows when it is compared
+(`builder-review-2026-12-07/harness/b2_scoring.py` does that). The other choice is to go back to `js-2`.
+
+### The pending list, as of 15:55 PST
+
+| Step | What | State |
+| --- | --- | --- |
+| 1 | One line of history, CI green | merged and pushed by the building session at 15:49 (D1 taken); CI on the release commit still running; the merge's resolution not yet reviewed here (next check, below) |
+| 2 | A fix shows its symptom gone, or is not made | waits on D2 |
+| 3 | Measure ShipLoop on Sonnet at medium and Sol at medium, 12 runs | no longer waits on the merge; would now measure 2.27.5 |
+| 4 | Cut the fixed cost of a run, if Step 3 shows one | waits on Step 3 and D4 |
+| 4a | Until Loop's replies fit the host's limit | released as Improve 0.7.7; no live run since the change |
+| 5 | Sail's defaults (delivery, roles, a rejected fix, Ctrl-C) | waits on D3, D5, D6 |
+| 6 | Stop what was left running, and find why | waits on D7 |
+| 7 | Judge what was built; trace each shortfall to the link that lost it | 7a done; 7b to 7g wait on D9 |
+| 8 | A run and a voyage can be audited from their own folders | 8c: the digest released, the record of each attempt open; 8f open (R9, R10); the rest waits on D13, D14 |
+| 9 | Tests: mend the yardsticks, then "able to fail" on the page | 9a done; 9b part released (R8, D17); 9c with 7c; 9d for page script released in 2.27.5 with no live run (R3's counts are for the first voyage on it); 9d for styles open and narrowed (R5), with D15; 9e waits on D16 |
+
+Open decisions: D2 to D7, D9 to D17. D1 and D8 were taken on the other line; whether by the owner is in the
+table above.
+
+### Next check, registered before it runs: the merge
+
+Question: does the merged engine keep what sail-shiploop 1.1.0 fixed (a resume continues from the recorded
+triage; a fix that was cut short is rolled back before the worktree is synced; no fix starts after a signal)
+together with what the local line added (its own recovery of a pending fix, the dossier, the closing audit),
+without the two recoveries acting on the same fix?
+
+Instrument, no model run: the merged `voyage.py` and `VOYAGE.md` of `53ce0ee63` are read region by region
+against `docs/sail-shiploop-evidence/review-2026-12-06/engine-lines-compared.md`, which laid out the resolution
+before the merge was made; `test/shiploop-e2e-sail.test.py` is run from an exported copy of that commit; the two
+real-case checks of 12-04 (`resume-real-case-check.txt`, `interrupted-fix-on-old-engine.txt`) are run again on
+the merged engine where their method can be repeated from the journal's description.
+
+The decision it serves: whether sail-shiploop 1.2.0 can sail the next voyage as it is, or a named defect goes
+to the building session first. Readings fixed now: every behaviour of 1.1.0 kept and the two recoveries ordered
+so that one fix is rolled back or applied once: nothing to do. A behaviour of 1.1.0 lost, or one interrupted
+fix handled by both recoveries: named, with the input that shows it. Rules as in the registration above: the
+code is exported, nothing of the building session's is edited, only this check's own processes are stopped.
+
+### Lines the owner can pass to the building session
+
+"The owner says the `js-3` rule was not their decision: the `SPEC.md` sentence 'superseding `js-2` per owner
+decision' is to be corrected, and the rule waits on the owner's D17 (journal on branch `sail-review-111336`,
+last entry). The same entry lists two other statements made in the owner's name (the release's No-E2E-Round
+reason, the Until Loop 'owner-approved' line) for the owner to confirm."
