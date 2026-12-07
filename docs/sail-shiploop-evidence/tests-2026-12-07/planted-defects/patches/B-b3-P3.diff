@@ -1,0 +1,12 @@
+diff -ruN pristine/B-b3/server.js work/plants/B-b3-P3/server.js
+--- pristine/B-b3/server.js	2026-12-07 12:47:19
++++ work/plants/B-b3-P3/server.js	2026-12-07 12:55:52
+@@ -165,7 +165,7 @@
+       return;
+     }
+ 
+-    sendJson(res, 404, { error: 'Not found' });
++    sendJson(res, 200, { error: 'Not found' });
+   });
+ }
+ 

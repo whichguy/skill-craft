@@ -1,0 +1,21 @@
+diff -ruN pristine/B-k3/src/page.js work/plants/B-k3-P5/src/page.js
+--- pristine/B-k3/src/page.js	2026-12-07 12:47:19
++++ work/plants/B-k3-P5/src/page.js	2026-12-07 12:57:33
+@@ -564,8 +564,6 @@
+           state.message = "Red's turn. Select a red piece to move.";
+           state.tone = 'info';
+         } catch (err) {
+-          state.message = 'Failed to start game: ' + err.message;
+-          state.tone = 'error';
+         } finally {
+           state.inFlight = false;
+           render();
+@@ -610,8 +608,6 @@
+             state.tone = 'error';
+           }
+         } catch (err) {
+-          state.message = 'Move request failed: ' + err.message;
+-          state.tone = 'error';
+         } finally {
+           state.inFlight = false;
+           render();

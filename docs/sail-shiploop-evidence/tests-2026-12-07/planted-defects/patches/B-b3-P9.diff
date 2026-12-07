@@ -1,0 +1,21 @@
+diff -ruN pristine/B-b3/public/index.html work/plants/B-b3-P9/public/index.html
+--- pristine/B-b3/public/index.html	2026-12-07 12:47:19
++++ work/plants/B-b3-P9/public/index.html	2026-12-07 12:56:45
+@@ -13,7 +13,7 @@
+       --surface-hover: #dbeafe;
+       --border: #cbd5e1;
+       --border-strong: #94a3b8;
+-      --ink: #0f172a;
++      --ink: #e6ebf2;
+       --ink-muted: #475569;
+       --primary: #1d4ed8;
+       --primary-hover: #1e40af;
+@@ -46,7 +46,7 @@
+         --surface-hover: #1e3a8a;
+         --border: #334155;
+         --border-strong: #475569;
+-        --ink: #f1f5f9;
++        --ink: #1a2335;
+         --ink-muted: #cbd5e1;
+         --primary: #3b82f6;
+         --primary-hover: #2563eb;

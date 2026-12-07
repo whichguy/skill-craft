@@ -1,0 +1,12 @@
+diff -ruN pristine/B-b3/game.js work/plants/B-b3-P1/game.js
+--- pristine/B-b3/game.js	2026-12-07 12:47:19
++++ work/plants/B-b3-P1/game.js	2026-12-07 12:55:31
+@@ -275,7 +275,7 @@
+   ship.hits.add(key);
+   game.hits += 1;
+ 
+-  if (ship.hits.size === ship.size) {
++  if (ship.hits.size === ship.size - 1) {
+     ship.sunk = true;
+     const remainingShips = game.ships.filter((entry) => !entry.sunk).length;
+     game.gameOver = remainingShips === 0;

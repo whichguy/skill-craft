@@ -1,0 +1,15 @@
+diff -ruN pristine/A-b3/server.js work/plants/A-b3-P10/server.js
+--- pristine/A-b3/server.js	2026-12-07 12:47:19
++++ work/plants/A-b3-P10/server.js	2026-12-07 12:55:07
+@@ -561,11 +561,6 @@
+         clearError();
+ 
+         try {
+-          const response = await fetch('/api/fire', {
+-            method: 'POST',
+-            headers: { 'Content-Type': 'application/json' },
+-            body: JSON.stringify({ game: gameId, row: row, col: col })
+-          });
+           const data = await response.json();
+           if (myToken !== gameToken) return;
+           if (!response.ok) {

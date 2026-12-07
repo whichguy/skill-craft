@@ -726,3 +726,390 @@ C4 and C6 wait for 7f and 7g.
 - An untracked folder in the canonical checkout, `test/experiments/jev_calibration/` (files of 11-22), holds an
   experiment that calibrates a model as a judge of page images. It bears on 7d. It is not this session's and
   was not touched.
+
+## 2026-12-07: can a run be audited from its records, and do the builds' own tests notice a broken behaviour?
+
+The owner, 2026-12-07 afternoon, after the entry above: "Are we using the journal effectively enough with the
+JSONL, or is there something more we should do to make it more effective to audit what was going on?" and "I'd
+also like to deeply consider whether or not we add enough test cases that were actually created to validate in
+ShipLoop how the behavior should be tested and validated. Again, unit, mock, and system tests, all included. Look
+at the outcomes of the ShipLoop itself and determine if we need to expand any of the prompts to make more
+effective or better-organized test cases for validating some of these outcomes. Add these to the pending
+improvements list."
+
+**How the two questions were read.** "The journal with the JSONL" is every record that lets someone say
+afterwards what happened in a run and in a voyage: ShipLoop's run records (`RUN/trace.jsonl` and the files it
+joins), the harness's capture of the host's stream (`events.jsonl`), the voyage's state and its ledger
+(`test/shiploop_e2e/learning-records.jsonl`), and the learning journal the engine appends to in each cycle
+(`test/shiploop_e2e/LEARNINGS.md`). "The test cases actually created" are the tests ShipLoop's runs wrote for the
+products they built, judged from those products and from the run records, not from the prompts.
+
+**State at 13:00 PST (read).** While this entry was written, another session worked in the canonical checkout.
+None of it is this session's and none was touched.
+
+- It committed `438927e365987071c275aa0a998d413f5e8ba1de` at 12:50 on the local `main` (not on `origin`): Until
+  Loop's replies no longer repeat their own fields, and a reply over 8,500 bytes points to its receipt file. Its
+  message reports a replay over the last voyage's saved runs: 0 of 88 final replies over 10 KiB, from a largest
+  of 12,797 bytes, and names a live run on Antigravity as still to do. This is Step 4a (D8) of this plan, done
+  by that session.
+- Uncommitted there at 13:00: a change note `changes/shiploop/embedded-script-mutation-and-ui-module-seams.md`
+  with 392 added lines in `shiploop_mutation.py` (mutants inside a page script held in a string), one line in
+  `references/platforms/ui.md` (page logic in files a test can import, where the runtime serves files) and one
+  line in the test-spec duty (the shape of the `mock` field). This is candidate C4 of the entry above, and it
+  meets finding T4 below.
+- The local `main` is 11 ahead of and 3 behind `origin/main`. No voyage was running.
+
+**How it was done.** No ShipLoop run and no E2E session. Three read-only surveys by Opus agents, each report kept
+whole: the records of a run and a voyage, who reads each, and a drill of twelve audit questions on one run
+(`audit-trail-2026-12-07/audit-trail-survey.md`); what ShipLoop's packets and guides ask about tests, what its
+scripts enforce and what earlier studies measured (`tests-2026-12-07/what-shiploop-asks-about-tests.md`); and a
+census, case by case, of the tests in the nine builds (`tests-2026-12-07/test-census.md`, with its scripts).
+Then one check that runs code: ten defects planted one at a time in copies of four builds, registered and
+committed before the first was planted (`tests-2026-12-07/planted-defects-registration.md`,
+`197dc72a5004993f3d68d68f165d020a7b668e2f`). Marks as above; (survey) claims that the reviewing session read
+again are marked (read) or (recount) instead. Evidence: `docs/sail-shiploop-evidence/audit-trail-2026-12-07/`
+and `docs/sail-shiploop-evidence/tests-2026-12-07/`.
+
+### Part 1. The audit trail
+
+The drill asked twelve questions of one run, Battleship cycle 1 of `sail-first2-20261206-2110`, the way someone
+would after a surprise: which packet the model was given first at one stage and whether it read all of it;
+which commands it ran and which files it changed in one action; what each refusal said and cost; how many passes
+each loop took; minutes and turns per stage and per role; whether context was lost and what was read again
+after; one finding followed to its fix and to its symptom on the next run; what the improver session did; what
+happened at the failed first check of a fix; which commit and plugin each cycle ran; the product's test results;
+host, model and effort per role.
+
+**J1 (survey; the trace row and its reader read). ShipLoop's own side of a run is recorded well, and its records
+join by id.** `RUN/trace.jsonl` has one line for every packet handed over (size, the part printed, a hash, and a
+kept copy under `packets/sent/`), every command (exit code, milliseconds, the refusal text up to 4,000
+characters, the stage before and after), and every hook (host, session, model, effort). The action id on each
+line joins it to the result file, to the test receipts and to the loop files. `shiploop trace` reads it into a
+digest (16,388 characters for this run). The design is of 10-25 ("Markdown decides, JSONL remembers") and it
+holds: of the twelve questions, the three about ShipLoop's own side (minutes per stage, commit and plugin per
+cycle, the product's test results) are answered in full from the run folder, and a finding is followed to its
+fix by ids through six files.
+
+**J2 (recount). The model's side of a run is not in the run folder.** What the model did between two packets is
+in `events.jsonl`, the harness's capture of the host's stream. On Antigravity that file has no time and no
+action id on any of its 1,422 rows; a command longer than 512 characters is cut (53 of 132 in cycle 1, 67 of
+206 in cycle 3, survey); a file written or edited keeps its path and not its content; a file read keeps "238
+lines, 35194 bytes" and not what was shown; and there is no row for the host compacting the context. The full
+record exists, in one file per session that the host keeps for itself:
+`~/.gemini/antigravity-cli/brain/<session>/.system_generated/logs/transcript_full.jsonl` (598 lines, 2,628,854
+bytes for this run: a time on every step, whole arguments, and the summary the host wrote when it compacted).
+Nothing copies it and no code reads it; the run folder reaches it only because the run's `home/.gemini` is a
+link to the real folder. This corrects the entry of this morning, which said the transcript is "in pieces": it
+is one file, and only outputs over 10 KB sit in pieces beside it. Five of the twelve questions need that file.
+The sharpest (survey): the context was compacted at 06:32:15Z, the second ShipLoop logged a refused mutation
+check; afterwards the model wrote the loop's done file by hand instead of reading its packet again. That is the
+breach the voyage's first fix answered. From the run folder the compaction is only a drop in a token count
+(511,060 to 21,871), and its place next to the breach cannot be seen.
+
+**J3 (survey). The two streams share no key.** A host event has no time and no action id, so it joins to
+ShipLoop's records only through `timeline.jsonl` (a line number and a time) or by matching text. The cost of
+refusal 1 (14 turns, 24 tool calls) was found by clock and command text.
+
+**J4 (recount). A fix leaves less record than the run it fixes.** A fix record in `voyage-state.json` has eight
+keys (`changed`, `commit`, `fix_plan`, `mode`, `pre_fix_sha`, `status`, `strict`, `verification`): no host, no
+model, no minutes, and only the last verification. The third fix of the voyage failed its first check
+(`stages/battleship-c2/nontrivial-fix/verify-1/quick_tier.log`, two FAIL lines) and was mended by a repair
+session; the state file names `verify-2` and has the word "repair" nowhere, and the voyage log does not
+mention it (nor does the learning entry, survey). The repair session was given the last 40 lines of the failing log, and the line naming
+the failed test is 77 lines from its end (survey).
+
+**J5 (recount). Nothing closes a record.** The ledger has seven kinds of event (opened 64, admitted 17, owner
+16, deferred 9, decided 5, verdict 5, predicted 4) and none for "fixed" or "the symptom is gone". The Until Loop
+record `ca22c4` was opened four times in one night, each time under a new title, as its count grew from 25 to
+34, 44 and 48. This is the ledger side of the finding of 12-06 that "verified" counts nothing.
+
+**J6 (recount). The learning journal is written for no reader and joins to nothing by id.** `LEARNINGS.md` is
+1,532,052 bytes under 280 headings. The engine appends an entry each cycle. No code reads its text (the release
+script reads only when it was last committed). An entry reaches the next reviewer once, as a commit message,
+while it is among the last three (two in cycle 2's prompt, one in cycle 3's). The entry of cycle 1 (23,905
+bytes) names the build commit and the reviewer's finding ids; it does not name the voyage, the run folder or
+the ledger record that cycle opened (`c358f4`: 0 mentions; the older `ca22c4`: 8). Headings repeat from one
+voyage to the next ("E2E iteration 1 learnings (battleship, antigravity)"). A script can tie an entry to its
+records only through `git log`.
+
+**J7. Readers that are blind or wrong** (code of the other line; reported here, not touched).
+
+- (read) The dossier's count of stages done twice can never be more than zero. `_rework_loops` in
+  `test/shiploop_e2e/sail_lib/dossier.py` counts a line only when its `stage` is a string and reads the work
+  item from `workitem`; a trace line has `stage` as a pair (`["intake","discovery"]`) and the work item under
+  `item`. Every "rework_loops=0" in a dossier is this.
+- (recount) `flow.json` says no packet was ever read: `reads` is empty in 35 of 35 phases, because the host's
+  read events carry no content.
+- (survey) The dossier names "edit tool" for the breach at event 612, which was a file write.
+- (read; survey for today's size) The ledger view handed to the reviewer is capped at 6,000 characters and
+  already ends "4 more lines not shown", in a prompt of 220,573 bytes of which the standing spec is 167,314.
+- (recount) `shiploop trace` is handed to no role: 0 mentions in the reviewer prompts of cycles 2 and 3. The
+  reviewer gets the trace as a path.
+- (recount) How many passes a loop took is not kept. `RUN/until-loop/` is empty at the end of the run, and each
+  loop's last file says pass 1 (survey).
+
+**The answer to the first question.** ShipLoop's JSONL is used well for what it holds. Five things are missing
+for an audit: the model's side of the run is not kept with the run; the two streams have no shared key; a fix
+keeps less than a run; nothing records that a finding was closed; and the learning journal has no reader and no
+ids. Each is a change to the harness or the engine. A sixth, how many passes a loop took, is in Until Loop.
+
+### Part 2. The tests the builds wrote
+
+Terms. *Default run*: the product's own test command, a bare `node --test`. *Level* of a case: unit (one
+function, no input or output), component (the HTTP handler or the page's code inside the test process), system
+(the real server started as its own process), browser (a real headless Chrome), text (the test matches the
+source text and runs none of it). *Double*: anything a test puts in place of a real dependency (a fixed random
+source, a made-up page tree, a stubbed request).
+
+**T1 (survey; the checks read). ShipLoop already asks for every kind of test the owner names, and scripts check
+much of it.** The test-strategy stage records the levels a project will use (`test_layers`: unit, component,
+e2e) and the command of each. The test-spec stage plans numbered cases, each tied to a requirement and a
+criterion, with what to observe, and "a case whose code calls a dependency ... names the mock it runs against"
+(since `3c904e64c2212d6d809c53aacaf34ded9fbd7d5a`, 10-29). The system-test stages write and run a catalogue of
+system cases. By script: the tests ran and their count is above zero; every planned case id appears in a
+focused command; every criterion has an id; the new tests fail on the code before the change; eight sampled
+mutants of the changed lines are run and a survivor needs a recorded reason (`MUTANT_SAMPLE = 8`); a case that
+needs the host (a browser) may not sit in the default run (`host-dependent-in-default-suite`, owner-approved,
+`ba908889db845f7dbccf8091071f2e7f2561e205`, 10-08). Earlier measured studies say where more words did not help:
+more prose, more context and hints in the test packet did not raise the share of mutants killed (E7, 10-30);
+the one lever that did, sampling mutants at limits first, moved only checks the request never states, and the
+owner skipped it ("Yes, skip D6"); a count over 331 requirements found none left untested without a recorded
+reason (10-31); test writing was not moved before the code (SDLC round 4). The test duty has still grown from
+680 to 1,128 words since then, through 62 prompt commits, most without a measured outcome (survey).
+
+**T2 (census; five claims read again). What the nine builds wrote.**
+
+| | A-b1 | A-b2 | A-b3 | B-b1 | B-b2 | B-b3 | B-k1 | B-k2 | B-k3 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Cases, all / in the default run | 11 / 9 | 16 / 15 | 14 / 12 | 17 / 16 | 18 / 16 | 15 / 14 | 14 / 14 | 20 / 17 | 14 / 13 |
+| Unit / component / system / browser / text | 4/3/1/1/1 | 7/5/1/1/0 | 5/4/2/1/0 | 7/5/2/1/2 | 6/6/2/1/0 | 7/5/2/1/0 | 5/3/2/1/1 | 11/5/1/3/0 | 6/5/2/1/0 |
+| Cases that run the page's code on a made-up page tree | 1 | 2 | 2 | 0 | 3 | 1 | 2 | 0 | 0 |
+| Cases with a double | 6 | 7 | 7 | 7 | 12 | 7 | 2 | 1 | 1 |
+| Cases that assert an error or a limit | 55% | 56% | 50% | 59% | 56% | 53% | 57% | 55% | 50% |
+| Planned case ids found in the code | 9/9 | 15/15 | 8/8 | 14/14 | 14/14 | 13/13 | 13/13 | 20/20 | 13/13 |
+| Planned cases with a `mock` field | 0 | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
+| A system case in the default run | no | yes | yes | yes | yes | yes | yes | yes | yes |
+| Browser case in the default run | no | no | no | no | no | no | yes | no | no |
+| Spec clauses, of 15 read, with no test that runs them | 6 | 3 | 4 | 7 | 6 | 6 | 6 | 6 | 6 |
+
+- Rules and the API are covered in all nine at unit and component level: a repeated shot or an illegal move, a
+  move after the game is over, the 413 answer, an unknown route and malformed JSON each have a test that runs
+  the code. Every server test takes a free port and closes it.
+- Each build has a system case that starts the real server as its own process (in the default run in 8 of 9)
+  and a browser case (outside the default run in 8 of 9, as the rule of 10-08 asks). So all three kinds the
+  owner names exist in every build. Doubles are mostly a fixed random source and a made-up page tree; a dependency
+  made to fail (a request that fails, a store that throws) is rarer: "an error is shown when a request fails"
+  is run by a test in 2 of 9.
+- The page is the thin layer. In three builds (B-b1, B-k2, B-k3) the default run checks the page's behaviour
+  only as text. An example (read): B-b1 `test/server.test.js`, case TC-13 (a), "keeps unfired cells recoverable
+  when /api/fire fails", is one `assert.match` of the page's source against the text of its `catch` block.
+  Contrast is tested in 0 of 9; reduced motion as text in 7 and not at all in 2.
+- The table the build keeps of which test shows which requirement overstates in the same place. A-b1 claims
+  "1000-game capacity" for a test that uses a store of two; B-b1 lists its text matches as "component"
+  evidence for the interface requirement (survey).
+- Organisation. Every planned case is in the code under its id, one `test()` per planned case with about
+  twelve assertions each, so the first failed assertion hides the rest of the case. No test name carries a
+  requirement id. The plan states the level of a case in 1 of 9 runs.
+- One build breaks the rule of 10-08 and nothing noticed. B-k1's README says its browser case needs
+  `CHECKERS_BROWSER_E2E=1`; the test file never reads that name (read), so Chrome starts on every default run.
+  ShipLoop's check let it through, no reviewer reported it, and the harness's mutation run hit its 600 second
+  ceiling there with 45 mutants not run.
+
+**T3 (run by script; four cells run again by the reviewing session, with the same results). Planted defects:
+the rules and the API are guarded, and four of six kinds of page defect pass every check the build has.** Ten
+defects, each planted alone in a fresh copy of four builds (A-b3, B-b3, B-k3, B-k1), 133 runs, a failing run
+run once more; every control was confirmed over HTTP and every page defect by a browser probe written for this
+check (contrast 1.1 to 1 after P9, no focus outline after P8, the board 700 pixels wide on a 375 pixel screen
+after P7). No plant was redone; one cell does not apply (B-k1's spec has no line on unknown routes). "Default"
+is the default run; "other" is every other check the build has, run by hand. Results, the first failing test
+of each caught cell, the 40 patches and the driver: `tests-2026-12-07/planted-defects-results.md` and
+`tests-2026-12-07/planted-defects/`.
+
+| Defect | Default run | Other checks | Either |
+| --- | --- | --- | --- |
+| P1 a game rule broken | 4 of 4 | 2 of 4 | 4 of 4 |
+| P2 the API accepts a repeated shot or an illegal move | 4 of 4 | 1 of 4 | 4 of 4 |
+| P3 an unknown route answers 200 | 3 of 3 | 1 of 3 | 3 of 3 |
+| P4 the cap on request size removed | 4 of 4 | 0 of 4 | 4 of 4 |
+| P5 a failed request shows nothing | 1 of 4 | 0 of 4 | 1 of 4 |
+| P6 the dark theme gone | 3 of 4 | 1 of 4 | 3 of 4 |
+| P7 the board wider than a phone screen | 0 of 4 | 0 of 4 | 0 of 4 |
+| P8 the focus ring gone | 0 of 4 | 0 of 4 | 0 of 4 |
+| P9 text contrast near 1 to 1 | 0 of 4 | 0 of 4 | 0 of 4 |
+| P10 a click never reaches the API | 4 of 4 | 4 of 4 | 4 of 4 |
+
+- Controls: 15 of 15 cells caught by the default run. The suites are sound at their core, so reading (d) of
+  the registration is out.
+- Page defects: 8 of 24 cells caught by the default run, 5 of 24 by the other checks, 8 of 24 by either. The
+  other checks add nothing to the default run. This is reading (a): the gap is the page's non-functional lines
+  and its error state, and it is not a matter of which command runs what (reading (b)).
+- Of the 8 page cells the default run caught, 5 are text matches on the page's source (all three catches of
+  the dark palette, by the words `prefers-color-scheme`, and two of the missing request call, by the words
+  `/api/fire` and `/api/move`) and 3 run the page. A text match notices that words were deleted and nothing
+  else. One build's browser check of the theme reads only an attribute and passed with the dark palette gone
+  (B-k3).
+- (read) The narrow-width check cannot fail, in the same way in 4 of 4 builds. Each sets a phone-sized screen
+  with the browser's phone mode on and asserts `document.documentElement.scrollWidth <= window.innerWidth`. In
+  that mode the browser widens its own viewport to fit the content (the probe read an inner width of 723 to
+  770 with the board at 700), so both sides grow together; one build also clips the board instead of letting
+  the page scroll (B-k1). ShipLoop's stage text asks for "no horizontal overflow", the builder wrote a check
+  for it four times, all four runs passed acceptance, and the check passes on a board nearly twice the width
+  of the screen.
+- The focus ring and the contrast have no check that runs in any of the four. One build keeps what an error
+  shows under test (A-b3, on its made-up page tree).
+
+**T4 (census). ShipLoop's two instruments for "can this test fail" do not reach the page.**
+
+- New tests must fail on the code before the change. In the first work item of a run there is no code
+  before, so the failure is `MODULE_NOT_FOUND` in all 8 runs that record it (one keeps no record): it shows
+  the file is new.
+- The mutation check samples eight changed lines and reports 5 to 8 of 8 killed. It skips a page script held
+  in a string or in an HTML file: three runs record a later work item as "no mutants: no changed product line
+  matched an operator". It has no mutant for a style rule.
+- The other session's uncommitted change is the first half of an answer (mutants inside a page script held in
+  a string, and a guide line that puts page logic in files a test can import). P5 and P10 are defects of that
+  kind. P7, P8 and P9 are style rules, which it does not reach.
+
+**T5 (census). The harness's own yardsticks are blind in the same place, and skewed.**
+
+- Its mutation ratio runs only the default run, lists page scripts as "uncovered" and makes no mutant in a
+  page held in a string.
+- It also makes mutants in the build's own test and check scripts (17 to 54 sites in six builds; in the
+  three with the most, 142 of 157 survive), which halves the ratio of those three: 0.50 to 0.52 over all files against 0.61 to 0.83 on the
+  product's files. Known since 12-03 (LR-20261203-7e4d11) and in Step 5 since this morning.
+- It did not score B-b1 at all (a test binds port 3000) and left 45 mutants unrun in B-k1 (Chrome on every
+  run).
+- Battleship has no held-out acceptance, and acceptance is 4 of 4 in all nine builds, so it separates nothing.
+- ShipLoop's own check says 5 to 8 of 8 where the harness, on the same product files, says 0.61 to 0.90. The
+  survivors the harness finds sit at limits (a body of exactly the cap is tested in 4 of 9), which is the
+  pattern of 10-30, where the owner chose not to chase it.
+
+**The answer to the second question.** There are enough tests of the rules and the API, at all three levels the
+owner names, and they are organised: every planned case is in the code under its id. Expanding the test packets
+with more words on kinds of test is not supported: every kind is already asked for and present, and more words
+were measured on 10-30 not to move what tests catch. What the outcomes show instead is one specific hole. The
+interface lines of a build's own spec (width, focus, contrast, what an error shows) are asked for at five
+stages, written into the spec, "checked" by the builder and passed at acceptance, and a defect in any of them
+passes: 1 of 16 cells caught. Words did not close it: the test-spec packet already names "a contrast
+measurement, an overflow check, a focus-state capture". What closed the same hole for server code was a script
+that plants a defect and refuses when no test fails. So the candidate is to carry that instrument to the page,
+not to write more about tests.
+
+### What changes in the plan
+
+**Step 4a is done on the local line** by another session (`438927e365987071c275aa0a998d413f5e8ba1de`), with a
+replay as its check. Still owed there: a live run, and the count of cut outputs taken again on the next voyage
+(25 to 48 a run before; 0 is the target).
+
+**New Step 8. A run and a voyage can be audited from their own folders** (J1 to J7; decisions D13, D14). The
+check for the whole step is the drill: the twelve questions asked of one new run, each answered by a script from
+the run and voyage folders alone.
+
+- 8a. When a session ends, the harness copies the host's full transcript into that session's folder and
+  `result.json` names it: the subject run (in Step 5 since this morning) and also the reviewer, the judge, the
+  improver and a repair session. Check: the five questions that needed `~/.gemini` are answered with that
+  folder unreadable.
+- 8b. One file per run, in time order, that interleaves ShipLoop's trace lines with the host's steps, each host
+  step under the ShipLoop action it falls in. A script writes it after the run from the trace and the
+  transcript's own clock. The dossier and the flow page read it in place of `events.jsonl`, and the reviewer is
+  handed it with the `shiploop trace` digest in place of two paths. Check: it gives the drill's hand counts
+  (refusal 1: 14 turns, 24 tool calls; the compaction inside the test action), and the flow page shows each
+  packet read.
+- 8c. The voyage state keeps every attempt of a fix: each verification with its result and its log, each repair
+  session, and for the improver and a repair session the host, the model, the minutes and the tests they ran.
+  The voyage log and the learning entry say when a fix needed a repair. A repair session is handed the failed
+  test's name and output, not the last 40 lines of the log.
+- 8d. With Step 2c: ledger events for "fixed" and for "counted again", and a finding that returns appends "seen
+  again" with its count to its open record. Check: the four reviews that opened `ca22c4`, replayed, give one
+  `opened` and three `seen again`.
+- 8e. Each learning entry opens with a block of ids (voyage, case, cycle, run folder, build commit, the ledger
+  records it opened and touched, the fix commit), and the engine appends one line per entry to an index file
+  beside the journal. Check: a script goes from any entry to its run folder and its records and back, without
+  `git log`.
+- 8f. Three defects in readers, for the session that owns that code or with Step 1b: the dossier's count of
+  stages done twice, the flow page's empty `reads`, the dossier's tool name.
+- 8g. Until Loop keeps one line per pass in the run folder (D14).
+
+Not proposed: recording the model's own tool calls in ShipLoop's trace. That was left to the host on 10-25, and
+8a and 8b give the same without a change to ShipLoop.
+
+**New Step 9. Tests: mend the yardsticks, then carry "a test must be able to fail" to the page** (T1 to T5;
+decisions D15, D16).
+
+- 9a. Done in this entry: the census of nine builds and the planted defects on four.
+- 9b. The harness's yardsticks, with no change to ShipLoop: the mutation scorer leaves the build's own test and
+  check scripts out (Step 5); a build whose default run binds a fixed port or starts a browser is still scored;
+  Battleship gets held-out acceptance checks as Checkers has; mutants are made in a page script wherever a test
+  can load it.
+- 9c. Planted page defects become a number of the outcome look (7c): for each build, how many of the planted
+  defects its own checks catch, the default run and the other checks apart. The four that are style rules (P6
+  to P9) can be planted by a script in any page; P5 and P10 are fitted by hand today. Step 3's twelve runs on
+  Sonnet and Sol are read with it at no extra run (7f): the first reading of whether this hole is one model's
+  habit.
+- 9d. Candidate for ShipLoop, generic, decided after 9c (D15): the stage's mutation check also plants page
+  defects (a style rule removed: the focus rule, the dark palette, the narrow-width rule, a text colour) and
+  runs the project's system command against them; a survivor is handled as a surviving mutant is today.
+  Predicted: P7, P8 and P9 go from 0 of 4 to caught, and the check that cannot fail is found by the script
+  that planted the defect. The cost is a browser run per mutant (0.6 to 4 seconds a run in these four builds).
+- 9e. Candidate for ShipLoop, generic, no new packet text beyond one word a case (D16): each planned case
+  states its level, and the script writes the table "requirement, its cases, their level, their command" into
+  the delivered documents from the plan's rows and the test receipts, in place of the table the builder writes
+  by hand. Predicted: a requirement shown only by a text match reads "text" where it reads "component" today.
+  No refusal is added.
+- 9f. For the session that owns ShipLoop's `host-dependent-in-default-suite` check: B-k1 passed it with a
+  browser case in the default run.
+
+Not proposed, each for a recorded reason: more words in the test packets on kinds of test (T1); mutants sampled
+at limits first (the owner's skip of 10-30 stands, and the census adds nothing a requester would notice);
+browser cases moved into the default run (the rule of 10-08); a fact for the interface guide about the
+narrow-width check (it is one stack's fact, and 9d finds the same check by planting).
+
+### Decisions for the owner, added 2026-12-07 (second set)
+
+D1 to D12 as above. D8 has in effect been taken: its change is committed on the local line. Four more:
+
+- **D13. Make a run auditable from its own folder** (8a to 8e). Harness and engine only; no model run.
+  Recommended: yes, 8a first, as it is a copy of one file and five of the twelve questions turn on it.
+- **D14. Until Loop keeps its passes** (8g). It reaches into the loop the other session has just changed, so it
+  goes to that session with the owner's word. Recommended: yes.
+- **D15. ShipLoop's mutation check plants page defects** (9d). It changes what a gate costs and what its counts
+  mean, as D6 of 10-30 would have. Recommended: decide on 9c's numbers from Sonnet and Sol; the instrument is
+  ready to take them.
+- **D16. A level on each planned case, and the requirement table written by the script** (9e). A small change
+  to what ShipLoop delivers, of the same kind as D12. Recommended: yes, together with D12.
+
+One line for the session working in the canonical checkout, if the owner wants to pass it on: "Review of 12-07
+on branch `sail-review-111336`, `docs/sail-shiploop-journal.md`, last entry: findings J7, T3, T4 and steps 8f
+and 9f are about code you are changing (the dossier's rework count, the flow page's reads, mutants in page
+script, the host-dependent check), with planted defects to measure your change against."
+
+### The pending list in one place, as of 2026-12-07 13:10 PST
+
+| Step | What | State |
+| --- | --- | --- |
+| 1 | One line of history, CI green | waits on D1 (now eleven local commits) |
+| 2 | A fix shows its symptom gone, or is not made | waits on D2 |
+| 3 | Measure ShipLoop on Sonnet at medium and Sol at medium, 12 runs | after Step 1 |
+| 4 | Cut the fixed cost of a run, if Step 3 shows one | waits on Step 3 and D4 |
+| 4a | Until Loop's replies fit the host's limit | done on the local line by another session; live run owed |
+| 5 | Sail's defaults (delivery, roles, a rejected fix, Ctrl-C) | waits on D3, D5, D6 |
+| 6 | Stop what was left running, and find why | waits on D7 |
+| 7 | Judge what was built; trace each shortfall to the link that lost it | 7a done; 7b to 7g wait on D9 |
+| 8 | A run and a voyage can be audited from their own folders | waits on D13, D14 |
+| 9 | Tests: mend the yardsticks, then "able to fail" on the page | 9a done; 9b with Step 5; 9c with 7c; 9d, 9e wait on D15, D16 |
+
+Open decisions: D1 to D7, D9 to D16. Candidates for ShipLoop that wait for Step 3's runs: C1, C4 (in work on the
+other line), C5, C6, 9d.
+
+### Limits of this entry
+
+- One model built all nine builds; four were planted. Ten defects, chosen from this morning's outcome look, so
+  they lean towards what that look found. A caught defect shows one test fails, not that the suite is good.
+  The planted style defects are crude (text nearly the colour of its background, the focus ring removed
+  outright); a finer one would be caught no more often.
+- The audit drill was one run of one host. Other hosts keep their transcripts elsewhere and cut differently;
+  8a is per host.
+- The census's levels are one reader's classing of each case; five claims were read again, the per-case file is
+  kept.
+- Not run: any ShipLoop session, any voyage, any test tier of this repository. Nothing in ShipLoop, the harness
+  or the engine was changed, and nothing of the other session's was touched.

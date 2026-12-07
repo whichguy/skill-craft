@@ -1,0 +1,12 @@
+diff -ruN pristine/B-k1/lib/checkers.js work/plants/B-k1-P2/lib/checkers.js
+--- pristine/B-k1/lib/checkers.js	2026-12-07 12:47:19
++++ work/plants/B-k1-P2/lib/checkers.js	2026-12-07 12:58:31
+@@ -22,7 +22,7 @@
+ }
+ 
+ function getAllowedRowDirections(piece) {
+-  if (piece.king) return [1, -1];
++  if (piece) return [1, -1];
+   return piece.color === 'red' ? [1] : [-1];
+ }
+ 

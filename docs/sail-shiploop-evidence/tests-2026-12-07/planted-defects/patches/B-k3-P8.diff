@@ -1,0 +1,12 @@
+diff -ruN pristine/B-k3/src/page.js work/plants/B-k3-P8/src/page.js
+--- pristine/B-k3/src/page.js	2026-12-07 12:47:19
++++ work/plants/B-k3-P8/src/page.js	2026-12-07 12:57:43
+@@ -176,7 +176,7 @@
+     }
+ 
+     button:focus-visible {
+-      outline: 3px solid var(--accent);
++      outline: none;
+       outline-offset: 2px;
+     }
+ 

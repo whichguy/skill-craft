@@ -1,0 +1,11 @@
+diff -ruN pristine/B-b3/public/index.html work/plants/B-b3-P5/public/index.html
+--- pristine/B-b3/public/index.html	2026-12-07 12:47:19
++++ work/plants/B-b3-P5/public/index.html	2026-12-07 12:56:13
+@@ -468,6 +468,7 @@
+       let hitCount = 0;
+ 
+       function setStatus(message, tone = 'info') {
++        if (tone === 'error') return;
+         statusTextEl.textContent = message;
+         statusBannerEl.dataset.tone = tone;
+       }

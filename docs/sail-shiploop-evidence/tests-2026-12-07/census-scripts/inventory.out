@@ -1,0 +1,62 @@
+== A-b1
+  scripts/browser-e2e.js       lines=264  test/it=1   t.test=0   describe=0
+  scripts/live-server-e2e.js   lines=121  test/it=1   t.test=0   describe=0
+  test/battleship.test.js      lines=295  test/it=5   t.test=0   describe=0
+  test/server.test.js          lines=373  test/it=4   t.test=0   describe=0
+  package.json scripts:
+    {'start': 'node server.js', 'test': 'node --test'}
+== A-b2
+  scripts/browser-check.js     lines=410  test/it=0   t.test=0   describe=0
+  test/battleship.test.js      lines=228  test/it=6   t.test=0   describe=0
+  test/server.test.js          lines=299  test/it=6   t.test=0   describe=0
+  test/ui.test.js              lines=415  test/it=3   t.test=0   describe=0
+  package.json scripts:
+    {'start': 'node server.js', 'test': 'node --test'}
+== A-b3
+  scripts/browser-check.js     lines=308  test/it=1   t.test=0   describe=0
+  scripts/live-http-check.js   lines=150  test/it=1   t.test=0   describe=0
+  test/game.test.js            lines=324  test/it=3   t.test=0   describe=0
+  test/server.test.js          lines=807  test/it=5   t.test=7   describe=0
+  package.json scripts:
+== B-b1
+  scripts/sys-browser-cdp.js   lines=290  test/it=1   t.test=0   describe=1
+  test/battleship.test.js      lines=282  test/it=6   t.test=0   describe=1
+  test/server.test.js          lines=427  test/it=9   t.test=0   describe=1
+  test/system.http.test.js     lines=117  test/it=1   t.test=0   describe=1
+  package.json scripts:
+    {'start': 'node server.js', 'test': 'node --test'}
+== B-b2
+  e2e/api-sweep.js             lines=146  test/it=1   t.test=0   describe=1
+  e2e/browser-ui.js            lines=316  test/it=1   t.test=0   describe=1
+  test/game.test.js            lines=323  test/it=6   t.test=0   describe=1
+  test/server.test.js          lines=479  test/it=7   t.test=0   describe=1
+  test/ui.test.js              lines=353  test/it=3   t.test=0   describe=1
+  package.json scripts:
+    {'start': 'node server.js', 'test': 'node --test'}
+== B-b3
+  e2e/system-ui.js             lines=210  test/it=1   t.test=0   describe=0
+  test/game.test.js            lines=282  test/it=6   t.test=0   describe=0
+  test/server.test.js          lines=430  test/it=7   t.test=0   describe=0
+  test/system.test.js          lines=153  test/it=1   t.test=0   describe=0
+  package.json scripts:
+    {'start': 'node server.js', 'test': 'node --test'}
+== B-k1
+  test/browser.e2e.js          lines=237  test/it=1   t.test=0   describe=0
+  test/checkers.test.js        lines=253  test/it=4   t.test=0   describe=0
+  test/server.test.js          lines=255  test/it=5   t.test=0   describe=0
+  test/system.test.js          lines=121  test/it=1   t.test=0   describe=0
+  test/ui.test.js              lines=317  test/it=3   t.test=0   describe=0
+  package.json scripts:
+    {'start': 'node server.js', 'test': 'node --test'}
+== B-k2
+  scripts/browser-e2e.js       lines=234  test/it=1   t.test=3   describe=0
+  test/checkers.test.js        lines=231  test/it=10  t.test=0   describe=0
+  test/server.test.js          lines=309  test/it=7   t.test=0   describe=0
+  package.json scripts:
+== B-k3
+  scripts/browser-verify.js    lines=206  test/it=0   t.test=0   describe=0
+  test/checkers.test.js        lines=261  test/it=6   t.test=0   describe=1
+  test/server.test.js          lines=248  test/it=6   t.test=0   describe=1
+  test/system.test.js          lines=134  test/it=1   t.test=0   describe=1
+  package.json scripts:
+    {'start': 'node server.js', 'test': 'node --test'}

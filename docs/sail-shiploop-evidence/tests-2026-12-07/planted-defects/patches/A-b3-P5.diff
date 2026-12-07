@@ -1,0 +1,12 @@
+diff -ruN pristine/A-b3/server.js work/plants/A-b3-P5/server.js
+--- pristine/A-b3/server.js	2026-12-07 12:47:19
++++ work/plants/A-b3-P5/server.js	2026-12-07 12:54:25
+@@ -453,8 +453,6 @@
+       const cellButtons = [];
+ 
+       function showError(message) {
+-        errorTextEl.textContent = message;
+-        errorBannerEl.hidden = false;
+       }
+ 
+       function clearError() {

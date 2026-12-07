@@ -1,0 +1,9 @@
+A-b1: planned=9 with_mock_field=0 [] red_only_missing_module=9 implied_levels={'U': 5, 'C': 4}
+A-b2: planned=27 with_mock_field=6 ['TC-1', 'TC-12', 'TC-13', 'TC-14', 'TC-1', 'TC-12'] red_only_missing_module=5 implied_levels={'U': 12, 'C': 8, 'B': 4, 'S': 2, 'V': 1}
+A-b3: planned=8 with_mock_field=4 ['TC-8', 'TC-1', 'TC-4', 'TC-7'] red_only_missing_module=7 implied_levels={'V': 1, 'U': 3, 'S': 1, 'C': 2, 'B': 1}
+B-b1: planned=14 with_mock_field=0 [] red_only_missing_module=4 implied_levels={'U': 8, 'S': 1, 'C': 5}
+B-b2: planned=14 with_mock_field=0 [] red_only_missing_module=7 implied_levels={'U': 6, 'V': 1, 'C': 6, 'S': 1}
+B-b3: planned=13 with_mock_field=0 [] red_only_missing_module=13 implied_levels={'U': 7, 'B': 1, 'C': 4, 'S': 1}
+B-k1: planned=13 with_mock_field=0 [] red_only_missing_module=9 implied_levels={'C': 4, 'V': 2, 'B': 1, 'S': 2, 'U': 4}
+B-k2: planned=20 with_mock_field=0 [] red_only_missing_module=20 implied_levels={'U': 10, 'S': 2, 'C': 5, 'B': 3}
+B-k3: planned=13 with_mock_field=0 [] red_only_missing_module=13 implied_levels={'U': 6, 'C': 4, 'S': 1, 'B': 2}

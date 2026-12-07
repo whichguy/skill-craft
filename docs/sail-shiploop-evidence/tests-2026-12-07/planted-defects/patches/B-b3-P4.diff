@@ -1,0 +1,12 @@
+diff -ruN pristine/B-b3/server.js work/plants/B-b3-P4/server.js
+--- pristine/B-b3/server.js	2026-12-07 12:47:19
++++ work/plants/B-b3-P4/server.js	2026-12-07 12:56:02
+@@ -60,7 +60,7 @@
+     req.on('data', (chunk) => {
+       if (settled) return;
+       totalBytes += chunk.length;
+-      if (totalBytes > maxBytes) {
++      if (false && totalBytes > maxBytes) {
+         chunks.length = 0;
+         req.resume();
+         fail(413, `Request payload exceeds ${maxBytes} bytes limit`);

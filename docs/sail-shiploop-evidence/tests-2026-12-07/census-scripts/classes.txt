@@ -1,0 +1,140 @@
+# build|file:line|level(primary[+secondary])|polarity H/E/Bd/M|double (what is replaced) or -
+A-b1|scripts/browser-e2e.js:66|B|H|-
+A-b1|scripts/live-server-e2e.js:38|S|M|-
+A-b1|test/battleship.test.js:95|T|H|-
+A-b1|test/battleship.test.js:108|U|M|seeded rng
+A-b1|test/battleship.test.js:137|U|H|fixed fleet layout
+A-b1|test/battleship.test.js:198|U|E|fixed fleet layout
+A-b1|test/battleship.test.js:257|U|M|seeded rng
+A-b1|test/server.test.js:22|C|M|http.Server.prototype.listen spy
+A-b1|test/server.test.js:63|C|H|-
+A-b1|test/server.test.js:132|C|E|-
+A-b1|test/server.test.js:196|V+C+T|H|fake DOM + matchMedia stub (fetch forwarded to real in-process server)
+A-b2|scripts/browser-check.js:0|B|H|-
+A-b2|test/battleship.test.js:35|U|H|seeded rng
+A-b2|test/battleship.test.js:77|U|H|fixed fleet layout
+A-b2|test/battleship.test.js:119|U|Bd|fixed fleet layout
+A-b2|test/battleship.test.js:140|U|E|fixed fleet layout
+A-b2|test/battleship.test.js:182|U|H|seeded rng
+A-b2|test/battleship.test.js:207|U|Bd|-
+A-b2|test/server.test.js:34|C|E|-
+A-b2|test/server.test.js:64|C|H|-
+A-b2|test/server.test.js:85|C|M|-
+A-b2|test/server.test.js:140|C|E|-
+A-b2|test/server.test.js:225|C+T|H|-
+A-b2|test/server.test.js:244|S+T|H|-
+A-b2|test/ui.test.js:181|V|M|fake DOM + stub fetch
+A-b2|test/ui.test.js:316|V|E|fake DOM + stub fetch
+A-b2|test/ui.test.js:397|U*|E|- (tests the browser-check script's own option validation)
+A-b3|scripts/browser-check.js:101|B|H|-
+A-b3|scripts/live-http-check.js:26|S|M|-
+A-b3|test/game.test.js:93|U|M|stub rng functions + fixture layouts
+A-b3|test/game.test.js:168|U|H|fixture layout
+A-b3|test/game.test.js:288|U|E|fixture layout
+A-b3|test/server.test.js:248|U|H|http.Server.prototype.listen spy
+A-b3|test/server.test.js:269|U|M|-
+A-b3|test/server.test.js:283|S|H|-
+A-b3|test/server.test.js:338|C|M|store seeded with fixture layout
+A-b3|test/server.test.js:441|C|H|-
+A-b3|test/server.test.js:477|C|E|-
+A-b3|test/server.test.js:583|C+T|H|-
+A-b3|test/server.test.js:606|V|M|fake DOM + stub fetch + matchMedia
+A-b3|test/server.test.js:738|V|H|fake DOM + stub fetch + matchMedia
+B-b1|scripts/sys-browser-cdp.js:79|B|H|-
+B-b1|test/battleship.test.js:33|U|H|stub/seeded rng
+B-b1|test/battleship.test.js:78|U|H|fixed fleet layout
+B-b1|test/battleship.test.js:126|U|Bd|fixed fleet layout
+B-b1|test/battleship.test.js:180|U|Bd|fixed fleet layout
+B-b1|test/battleship.test.js:226|U|E|fixed fleet layout
+B-b1|test/battleship.test.js:255|U|M|seeded rng
+B-b1|test/server.test.js:71|U|M|- (probes fixed port 3000)
+B-b1|test/server.test.js:93|S|M|-
+B-b1|test/server.test.js:163|C|M|-
+B-b1|test/server.test.js:192|C|H|seeded rng store
+B-b1|test/server.test.js:276|C|E|-
+B-b1|test/server.test.js:328|C|Bd|-
+B-b1|test/server.test.js:352|C+T|H|-
+B-b1|test/server.test.js:398|T|E|-
+B-b1|test/server.test.js:403|T|H|-
+B-b1|test/system.http.test.js:12|S|H|-
+B-b2|e2e/api-sweep.js:25|S|H|-
+B-b2|e2e/browser-ui.js:89|B|H|-
+B-b2|test/game.test.js:60|U|H|stub rng sequence
+B-b2|test/game.test.js:100|U|M|fixed fleet layout
+B-b2|test/game.test.js:152|U|H|fixed fleet layout
+B-b2|test/game.test.js:207|U|E|fixed fleet layout
+B-b2|test/game.test.js:265|U|M|-
+B-b2|test/game.test.js:309|U|H|fixed fleet layout
+B-b2|test/server.test.js:74|C+T|M|-
+B-b2|test/server.test.js:112|C|E|bad htmlPath injected
+B-b2|test/server.test.js:127|C|E|injected throwing store
+B-b2|test/server.test.js:145|C|H|-
+B-b2|test/server.test.js:174|C|H|rng ()=>0 store
+B-b2|test/server.test.js:269|C|E|rng ()=>0 store
+B-b2|test/server.test.js:386|S+C|M|-
+B-b2|test/ui.test.js:161|V+T|H|fake DOM + stub fetch
+B-b2|test/ui.test.js:198|V|M|fake DOM + stub fetch
+B-b2|test/ui.test.js:290|V|Bd|fake DOM + deferred stub fetch
+B-b3|e2e/system-ui.js:31|B|H|-
+B-b3|test/game.test.js:27|U|H|stub rng
+B-b3|test/game.test.js:85|U|H|fixed fleet layout
+B-b3|test/game.test.js:145|U|Bd|fixed fleet layout
+B-b3|test/game.test.js:173|U|E|fixed fleet layout
+B-b3|test/game.test.js:219|U|E|fixed fleet layout
+B-b3|test/game.test.js:252|U|Bd|-
+B-b3|test/server.test.js:22|U|M|t.mock net.Server.prototype.listen
+B-b3|test/server.test.js:56|C+V+T|H|fake DOM + stub fetch
+B-b3|test/server.test.js:170|C|H|-
+B-b3|test/server.test.js:195|C|H|-
+B-b3|test/server.test.js:257|C|E|-
+B-b3|test/server.test.js:343|C|E|-
+B-b3|test/server.test.js:364|S+T|H|-
+B-b3|test/system.test.js:66|S|M|-
+B-k1|test/browser.e2e.js:103|B|H|-
+B-k1|test/checkers.test.js:35|U|H|-
+B-k1|test/checkers.test.js:71|U|M|-
+B-k1|test/checkers.test.js:121|U|M|-
+B-k1|test/checkers.test.js:184|U|M|-
+B-k1|test/server.test.js:21|U+T|M|-
+B-k1|test/server.test.js:46|C+T|H|-
+B-k1|test/server.test.js:77|C|M|-
+B-k1|test/server.test.js:132|C|E|-
+B-k1|test/server.test.js:199|S|H|-
+B-k1|test/system.test.js:45|S|M|-
+B-k1|test/ui.test.js:153|T|H|-
+B-k1|test/ui.test.js:182|V|H|fake DOM + stub fetch
+B-k1|test/ui.test.js:253|V|E|fake DOM + deferred stub fetch
+B-k2|scripts/browser-e2e.js:152|B|H|-
+B-k2|scripts/browser-e2e.js:175|B|M|-
+B-k2|scripts/browser-e2e.js:208|B|H|-
+B-k2|test/checkers.test.js:10|U|H|-
+B-k2|test/checkers.test.js:40|U|H|-
+B-k2|test/checkers.test.js:53|U|E|-
+B-k2|test/checkers.test.js:75|U|E|-
+B-k2|test/checkers.test.js:92|U|E|-
+B-k2|test/checkers.test.js:114|U|M|-
+B-k2|test/checkers.test.js:132|U|E|-
+B-k2|test/checkers.test.js:146|U|H|-
+B-k2|test/checkers.test.js:171|U|H|-
+B-k2|test/checkers.test.js:205|U|M|-
+B-k2|test/server.test.js:42|U|M|-
+B-k2|test/server.test.js:60|S+T|H|-
+B-k2|test/server.test.js:114|C|H|-
+B-k2|test/server.test.js:139|C|M|-
+B-k2|test/server.test.js:185|C|E|-
+B-k2|test/server.test.js:244|C|M|injected games store with hand-built boards
+B-k2|test/server.test.js:292|C+T|H|-
+B-k3|scripts/browser-verify.js:0|B|H|-
+B-k3|test/checkers.test.js:32|U|H|-
+B-k3|test/checkers.test.js:73|U|H|-
+B-k3|test/checkers.test.js:92|U|E|-
+B-k3|test/checkers.test.js:125|U|M|-
+B-k3|test/checkers.test.js:177|U|H|-
+B-k3|test/checkers.test.js:231|U|M|-
+B-k3|test/server.test.js:19|C+T|H|-
+B-k3|test/server.test.js:36|C|H|-
+B-k3|test/server.test.js:62|C|M|injected games store with hand-built boards
+B-k3|test/server.test.js:145|C|E|-
+B-k3|test/server.test.js:189|C|E|-
+B-k3|test/server.test.js:200|S+U|M|-
+B-k3|test/system.test.js:59|S|H|-

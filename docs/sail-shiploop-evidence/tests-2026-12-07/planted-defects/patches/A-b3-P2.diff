@@ -1,0 +1,12 @@
+diff -ruN pristine/A-b3/lib/game.js work/plants/A-b3-P2/lib/game.js
+--- pristine/A-b3/lib/game.js	2026-12-07 12:47:19
++++ work/plants/A-b3-P2/lib/game.js	2026-12-07 12:53:59
+@@ -223,7 +223,7 @@
+ 
+     const key = cellKey(row, col);
+     const existing = game.shots.get(key);
+-    if (existing) {
++    if (false && existing) {
+       return {
+         result: existing.result,
+         gameOver: game.sunkCount === game.ships.length,
