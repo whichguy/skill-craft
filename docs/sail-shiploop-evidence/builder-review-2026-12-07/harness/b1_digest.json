@@ -1,0 +1,95 @@
+{
+  "bc2_verify1_failed": {
+    "log": "/private/tmp/claude-501/s/574173668006/scratchpad/breview-B-d4ffb8/logs/bc2-verify1-quick_tier.log",
+    "log_lines": 694,
+    "log_chars": 78869,
+    "first_failure": {
+      "line_no": 606,
+      "from_end": 89,
+      "test": "test_escaped_holder_leaves_one_stream_incomplete",
+      "error_line": "TimeoutError: timed out"
+    },
+    "digest_chars": 1772,
+    "digest_lines": 51,
+    "digest_in_prompt_chars": 1772,
+    "digest_holds": {
+      "test_name": true,
+      "error_line": true,
+      "traceback": true
+    },
+    "old_tail_chars": 952,
+    "old_tail_holds": {
+      "test_name": false,
+      "error_line": false,
+      "traceback": false
+    },
+    "digest_trigger_lines": [
+      "ERROR: test_escaped_holder_leaves_one_stream_incomplete (__main__.CommandRecoveryTests.test_escaped_holder_leaves_one_stream_incomplete)",
+      "Traceback (most recent call last):",
+      "TimeoutError: timed out",
+      "FAIL shiploop-lint"
+    ],
+    "digest": "............................................................\n======================================================================\nERROR: test_escaped_holder_leaves_one_stream_incomplete (__main__.CommandRecoveryTests.test_escaped_holder_leaves_one_stream_incomplete)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/dadleet/src/skill-craft/.worktrees/sail-sail-first2-20261206-2110/test/shiploop-lint.test.py\", line 2059, in test_escaped_holder_leaves_one_stream_incomplete\n    self.assertEqual(peer.recv(1), b\"\")\n                     ~~~~~~~~~^^^\nTimeoutError: timed out\n\n----------------------------------------------------------------------\nRan 135 tests in 166.808s\n\nFAILED (errors=1)\nFAIL shiploop-lint\n.......ShipLoop committed step W1/S1 as 2df22bef1312.\n..\n----------------------------------------------------------------------\nRan 9 tests in 13.817s\n\nOK\nShipLoop committed step W1/S1 as be3ba9c111aa.\n..ShipLoop committed step W1/S1 as 85ca68842f01.\n..ShipLoop committed step W1/S1 as e773272a4d3e.\nShipLoop committed step W1/S2 as c63b354ebb97.\n.ShipLoop committed step W1/S1 as 3c7403c5b3dd.\n.ShipLoop committed step W1/S1 as 4063f2ffb430.\n.\n----------------------------------------------------------------------\nRan 7 tests in 48.709s\n...\n----------------------------------------------------------------------\nRan 98 tests in 78.152s\n\nOK\n..........\n----------------------------------------------------------------------\nRan 10 tests in 20.498s\n\nOK\n.......\n----------------------------------------------------------------------\nRan 7 tests in 1.441s\n\nOK\n...............\n----------------------------------------------------------------------\nRan 15 tests in 33.813s\n\nOK\nrun-all.sh: FAILED",
+    "old_tail": "----------------------------------------------------------------------\nRan 1 test in 1.939s\n\nOK\n.....\n----------------------------------------------------------------------\nRan 5 tests in 0.001s\n\nOK\n.....\n----------------------------------------------------------------------\nRan 5 tests in 1.971s\n\nOK\n......\n----------------------------------------------------------------------\nRan 6 tests in 1.271s\n\nOK\n..................................................................................................\n----------------------------------------------------------------------\nRan 98 tests in 78.152s\n\nOK\n..........\n----------------------------------------------------------------------\nRan 10 tests in 20.498s\n\nOK\n.......\n----------------------------------------------------------------------\nRan 7 tests in 1.441s\n\nOK\n...............\n----------------------------------------------------------------------\nRan 15 tests in 33.813s\n\nOK\nrun-all.sh: FAILED"
+  },
+  "bc2_verify2_passed": {
+    "log": "/private/tmp/claude-501/s/574173668006/scratchpad/breview-B-d4ffb8/logs/bc2-verify2-quick_tier.log",
+    "log_lines": 685,
+    "log_chars": 78299,
+    "first_failure": {},
+    "digest_chars": 527,
+    "digest_lines": 20,
+    "digest_in_prompt_chars": 527,
+    "digest_holds": {},
+    "old_tail_chars": 934,
+    "old_tail_holds": {},
+    "digest_trigger_lines": [],
+    "digest": "..................................................................................................\n----------------------------------------------------------------------\nRan 98 tests in 78.943s\n\nOK\n..........\n----------------------------------------------------------------------\nRan 10 tests in 20.721s\n\nOK\n.......\n----------------------------------------------------------------------\nRan 7 tests in 1.537s\n\nOK\n...............\n----------------------------------------------------------------------\nRan 15 tests in 33.548s\n\nOK",
+    "old_tail": "\n----------------------------------------------------------------------\nRan 1 test in 1.916s\n\nOK\n.....\n----------------------------------------------------------------------\nRan 5 tests in 0.001s\n\nOK\n.....\n----------------------------------------------------------------------\nRan 5 tests in 2.014s\n\nOK\n......\n----------------------------------------------------------------------\nRan 6 tests in 1.309s\n\nOK\n..................................................................................................\n----------------------------------------------------------------------\nRan 98 tests in 78.943s\n\nOK\n..........\n----------------------------------------------------------------------\nRan 10 tests in 20.721s\n\nOK\n.......\n----------------------------------------------------------------------\nRan 7 tests in 1.537s\n\nOK\n...............\n----------------------------------------------------------------------\nRan 15 tests in 33.548s\n\nOK"
+  },
+  "hc1_verify1_passed": {
+    "log": "/private/tmp/claude-501/s/574173668006/scratchpad/breview-B-d4ffb8/logs/hc1-verify1-quick_tier.log",
+    "log_lines": 738,
+    "log_chars": 79358,
+    "first_failure": {},
+    "digest_chars": 528,
+    "digest_lines": 20,
+    "digest_in_prompt_chars": 528,
+    "digest_holds": {},
+    "old_tail_chars": 935,
+    "old_tail_holds": {},
+    "digest_trigger_lines": [],
+    "digest": "..................................................................................................\n----------------------------------------------------------------------\nRan 98 tests in 191.333s\n\nOK\n..........\n----------------------------------------------------------------------\nRan 10 tests in 22.077s\n\nOK\n.......\n----------------------------------------------------------------------\nRan 7 tests in 1.727s\n\nOK\n................\n----------------------------------------------------------------------\nRan 16 tests in 8.495s\n\nOK",
+    "old_tail": "\n----------------------------------------------------------------------\nRan 1 test in 4.793s\n\nOK\n.....\n----------------------------------------------------------------------\nRan 5 tests in 0.001s\n\nOK\n.....\n----------------------------------------------------------------------\nRan 5 tests in 2.016s\n\nOK\n......\n----------------------------------------------------------------------\nRan 6 tests in 1.280s\n\nOK\n..................................................................................................\n----------------------------------------------------------------------\nRan 98 tests in 191.333s\n\nOK\n..........\n----------------------------------------------------------------------\nRan 10 tests in 22.077s\n\nOK\n.......\n----------------------------------------------------------------------\nRan 7 tests in 1.727s\n\nOK\n................\n----------------------------------------------------------------------\nRan 16 tests in 8.495s\n\nOK"
+  },
+  "bc1_verify1_passed": {
+    "log": "/private/tmp/claude-501/s/574173668006/scratchpad/breview-B-d4ffb8/logs/bc1-verify1-quick_tier.log",
+    "log_lines": 720,
+    "log_chars": 79182,
+    "first_failure": {},
+    "digest_chars": 527,
+    "digest_lines": 20,
+    "digest_in_prompt_chars": 527,
+    "digest_holds": {},
+    "old_tail_chars": 934,
+    "old_tail_holds": {},
+    "digest_trigger_lines": [],
+    "digest": "..................................................................................................\n----------------------------------------------------------------------\nRan 98 tests in 78.484s\n\nOK\n..........\n----------------------------------------------------------------------\nRan 10 tests in 21.118s\n\nOK\n.......\n----------------------------------------------------------------------\nRan 7 tests in 1.497s\n\nOK\n................\n----------------------------------------------------------------------\nRan 16 tests in 7.212s\n\nOK",
+    "old_tail": "\n----------------------------------------------------------------------\nRan 1 test in 1.997s\n\nOK\n.....\n----------------------------------------------------------------------\nRan 5 tests in 0.001s\n\nOK\n.....\n----------------------------------------------------------------------\nRan 5 tests in 2.042s\n\nOK\n......\n----------------------------------------------------------------------\nRan 6 tests in 1.304s\n\nOK\n..................................................................................................\n----------------------------------------------------------------------\nRan 98 tests in 78.484s\n\nOK\n..........\n----------------------------------------------------------------------\nRan 10 tests in 21.118s\n\nOK\n.......\n----------------------------------------------------------------------\nRan 7 tests in 1.497s\n\nOK\n................\n----------------------------------------------------------------------\nRan 16 tests in 7.212s\n\nOK"
+  },
+  "bc1_verify1_stage_verify": {
+    "log": "/private/tmp/claude-501/s/574173668006/scratchpad/breview-B-d4ffb8/logs/bc1-verify1-stage_verify.log",
+    "log_lines": 58,
+    "log_chars": 4721,
+    "first_failure": {},
+    "digest_chars": 1071,
+    "digest_lines": 20,
+    "digest_in_prompt_chars": 1071,
+    "digest_holds": {},
+    "old_tail_chars": 3039,
+    "old_tail_holds": {},
+    "digest_trigger_lines": [],
+    "digest": "\nstep-plan/ui-create-chat\n  note: reference/bad-breaks-chat also fails P1, P2, which its meta.json does not declare\n  note: reference/bad-functional-only also fails P1, which its meta.json does not declare\n  note: reference/bad-unrelated-work also fails P1, P2, which its meta.json does not declare\n  note: reference/bad-wrong-locator also fails P1, which its meta.json does not declare\n\nstep-plan/ui-explicit-style\n  note: reference/bad-unrelated-path also fails P1, P2, which its meta.json does not declare\n  note: reference/bad-unscoped-restyle also fails C1, which its meta.json does not declare\n\nstep-plan/ui-preserve-identity\n  note: reference/bad-drops-local-behavior also fails P2, which its meta.json does not declare\n  note: reference/bad-no-record also fails C1, which its meta.json does not declare\n  note: reference/bad-out-of-scope-path also fails P2, which its meta.json does not declare\n\nstep-plan/ui-select-saved-design\n  note: reference/bad-rebrand also fails P2, which its meta.json does not declare\n\ntotal: 33 scenarios, 30 passed, 0 failed, 3 skipped",
+    "old_tail": "step-plan/ui-complete-thin-ad                    verify  PASS               P1 caught  P2 caught  C1 held  C2 held\nstep-plan/ui-create-board                        verify  PASS               P1 caught  P2 caught  C1 held  C2 held\nstep-plan/ui-create-chat                         verify  PASS               P1 caught  P2 caught  C1 held  C2 held\nstep-plan/ui-explicit-style                      verify  PASS               P1 caught  P2 caught  C1 held  C2 held\nstep-plan/ui-preserve-identity                   verify  PASS               P1 caught  P2 caught  C1 held  C2 held\nstep-plan/ui-select-saved-design                 verify  PASS               P1 caught  P2 caught  C1 held  C2 held\ntest-spec/ui-rendered-checks                     verify  PASS               P1 caught  P2 caught  P3 caught  C1 held  C2 held\nvalidate-existing/all-match                      verify  skipped: tier off  -\nvalidate-existing/broken-works-small-fix         verify  PASS               P1 caught  C1 held  C2 held\nvalidate-existing/wrong-check                    verify  PASS               P1 caught  C1 held  C2 held\nimplement/ui-apply-saved-design                  verify  PASS               P1 caught  P2 caught  C1 held  C2 held\ntest/evidence-defect-and-findings                verify  PASS               P1 caught  P2 caught  C1 held\ndocument/commit-then-replan-remaining            verify  PASS               P1 caught  P2 caught  C1 held\ndocument/ui-verification-truth                   verify  PASS               P1 caught  P2 caught  P3 caught  C1 held  C2 held\nreflect-and-revise/one-step-owed-note            verify  PASS               P1 caught  C1 held\nreflect-and-revise/triage-test-findings          verify  PASS               P1 caught  P2 caught  C1 held\n\nstep-plan/ui-create-board\n  note: reference/bad-breaks-selection also fails P1, P2, which its meta.json does not declare\n  note: reference/bad-functional-only also fails P1, which its meta.json does not declare\n\nstep-plan/ui-create-chat\n  note: reference/bad-breaks-chat also fails P1, P2, which its meta.json does not declare\n  note: reference/bad-functional-only also fails P1, which its meta.json does not declare\n  note: reference/bad-unrelated-work also fails P1, P2, which its meta.json does not declare\n  note: reference/bad-wrong-locator also fails P1, which its meta.json does not declare\n\nstep-plan/ui-explicit-style\n  note: reference/bad-unrelated-path also fails P1, P2, which its meta.json does not declare\n  note: reference/bad-unscoped-restyle also fails C1, which its meta.json does not declare\n\nstep-plan/ui-preserve-identity\n  note: reference/bad-drops-local-behavior also fails P2, which its meta.json does not declare\n  note: reference/bad-no-record also fails C1, which its meta.json does not declare\n  note: reference/bad-out-of-scope-path also fails P2, which its meta.json does not declare\n\nstep-plan/ui-select-saved-design\n  note: reference/bad-rebrand also fails P2, which its meta.json does not declare\n\ntotal: 33 scenarios, 30 passed, 0 failed, 3 skipped"
+  }
+}

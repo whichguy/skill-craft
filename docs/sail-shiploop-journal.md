@@ -1150,3 +1150,189 @@ looks whether the instrument reaches the lines where this afternoon's page defec
 new harness code on the saved records that exposed each finding: the digest on the failed verification of the
 third fix, the scoring rule on the nine builds' files, the dossier on Battleship cycle 1. The readings and what
 each changes on the pending list are fixed in that file. Results follow below.
+
+### Results (both checks ran 15:15 to 15:38 PST)
+
+Two Opus workers ran the checks; their reports, scripts and raw rows are in
+`docs/sail-shiploop-evidence/builder-review-2026-12-07/` (`results-mutants.md` with `mutants/`,
+`results-harness.md` with `harness/`). Read again or recounted by the reviewing session: the hunks of the
+dossier and of the planning-boundary proof in the diff, the line of `SPEC.md`, the gate's refusal rule in
+`shiploop_mutation.mutation_check`, the rows of `mutants.jsonl` (160 mutants: 62 killed, 98 survived), the
+messages of the two earlier commits that left styles out, and the digest and dossier numbers in the raw files.
+
+**R1. The new scan works, and reaches the whole page script (finding T4, candidate C4).** Counting every product
+line as changed, the check made no mutant in the page script of the three builds whose page is a string in a
+server file; it now makes 51 (A-b3), 43 (B-k1) and 87 (B-k3). Scanning each rendered page's script as a file of
+its own gives the same three numbers, so nothing of the script is missed. The fourth build (B-b3) keeps its
+script in an `.html` file, where it was mutated already (80, unchanged). Counts in server code are the same
+before and after. Two real gate calls of the saved runs that had said "no mutants" now make 6 (A-b3, second
+work item) and 24 (B-k1, second work item). None of the 160 mutants run broke the file or the page script. No
+claim of the commit's message was found false.
+
+**R2. The builds' own tests kill 62 of 160 page mutants; 98 survive.** Forty page mutants per build, drawn with
+the registered seed, each run alone against `node --test`:
+
+| Build | Killed | Survived | Share surviving |
+| --- | --- | --- | --- |
+| A-b3 | 25 | 15 | 38% |
+| B-b3 | 9 | 31 | 78% |
+| B-k1 | 28 | 12 | 30% |
+| B-k3 | 0 | 40 | 100% |
+| All | 62 | 98 | 61% |
+
+Every kill came from a test that runs the page script (inside `node:vm`, or in Chrome for B-k1); none from a
+match on the page's source text. B-k3 has a browser script that its gate runs: against it 14 of the 40 are
+killed and 26 survive. Registered reading: (a) for A-b3 and B-k1, (b) for B-b3 and B-k3 and overall; no build
+reads (c). B-b3's result owes nothing to the new commit, since its script was mutated before.
+
+**R3. What the changed gate will do on the next voyage.** The gate does not only refuse when no mutant is
+killed. Since the rule of 10-25 it also fails the test stage while any surviving mutant has no entry in the
+result's `mutant_dispositions` (the model must add a test that kills it, or state why it cannot be killed:
+"equivalent", "out-of-scope" or "not-exercisable", with evidence). A call samples eight mutants. With three in
+ten page mutants surviving, the best case measured here, a sample of eight holds at least one survivor in about
+94 of 100 calls. Replayed with their own focused commands and the gate's own sampling: A-b3's second work item
+has 6 of 6 killed and passes; B-k1's has 6 of 8 killed, 2 survive, and the stage is refused where it used to be
+accepted with no mutant. So a work item that touches a page will, on the next voyage, mostly meet a refusal it
+did not meet before. Whether the model answers with a page test or with a written reason is seen only on a live
+run. To count there, per work item that touches a page: mutants made, killed, survivors answered by a test and
+by a reason (and which reason), passes of the test loop, minutes of the test stage. This is a change in what a
+run costs; the commit says a voyage comes before any release, and these counts are what that voyage should
+show the owner.
+
+**R4. The new mutants and this afternoon's planted defects find two different holes.** Of the 24 planted page
+cells, one (A-b3, the emptied error handler) has a mutant on its lines after the change; before it, none. The
+mutants swap an operator, a number, a boolean or a string join. A request that is never made, an error that is
+never shown, a board too wide, a focus ring removed and text without contrast are none of those. Page logic:
+61% of mutants survive. Interface lines: the three style defects passed every check in 4 of 4 builds. Step 9c
+(planted page defects as a number of the outcome look) is therefore still needed, and is now the only
+instrument for those lines.
+
+**R5. Styles are left out of the mutation check on purpose: a correction to T4 and to how 9d and D15 were put.**
+T4 said the check makes no mutant for a style rule. That is right, and it left out that this was chosen:
+`7f7dcbfc7a5b1d365bbd4e45aa4200ea70bfb621` (11-25) took stylesheet files out, and
+`12da98278d44f24f54a6985c5d1fdf09b0180d77` (12-02) masked `<style>` blocks in markup, because 3 of 16 sampled
+mutants of a Battleship run sat in CSS or in `package.json` and each needed a written reason
+(`LR-20261203-7ddde4`). The class named `InlineStyleAndManifestMutationTests` tests that exclusion. The mutants
+removed then were number bumps (`margin: 0` to `1`) that no test of behaviour can kill. So 9d, read as "the
+mutation check also mutates style rules", would undo a fix that was right. What is still open is narrower: a
+defect against a line the build's own spec states (contrast, the focus ring, the narrow layout), judged by a
+measurement in a browser. That is not an operator on CSS text, and it changes what a gate costs; it stays with
+D15 and waits for 9c's numbers. (The exclusion covers `.html` and the like; CSS numbers in `.ejs` or `.php`
+templates are still mutated.) The search for those two commits should have been made before T4 was written.
+
+**R6. Defects and gaps in the new scan, for the building session.**
+- In a Python page built with `str.format`, the scan mutates the placeholder index (`{0}` becomes `{1}`): a
+  change to the server's argument, not to page logic. Reproduction: `mutants/shape_probe.py`.
+- Shapes still not reached: a page script built one string per line (joined, or with `+=`), a client script
+  served from a string with no `<script>` tag, inline event handlers.
+- The module's opening text still says string contents are skipped and that the check refuses only when no
+  mutant is killed; both are out of date.
+- Seen while reading, not reproduced: a reused record keeps an old `undisposed` list (`_reusable`); A-b3's
+  first work item shows `passed: true` beside a non-empty `undisposed`.
+
+**R7. The repair digest does what J4 asked (step 8c, first half): done.** On the saved output of the third
+fix's failed verification (694 lines) the digest is 1,772 characters and holds the failing test's name
+(`test_escaped_holder_leaves_one_stream_incomplete`), its traceback, the assertion and the suite's FAIL line.
+The old rule's 40 lines (952 characters) held none of them. The repair prompt takes the digest whole. On the
+three verifications that passed it finds no failure line. One edge, on a made-up log: with six or more failing
+suites it names the first three and gives no sign that others were cut. The other half of 8c (the voyage state
+keeps every attempt of a fix, with host, model and minutes) is not touched.
+
+**R8. The harness's mutation scoring is mended in part (step 9b).** Counted again from the saved per-file rows,
+without running anything (the operators did not change between the three rule versions):
+
+| Build | As saved | Under `js-3` |
+| --- | --- | --- |
+| A-b1 | 53 of 63 = .841 | .841 |
+| A-b2 | 87 of 172 = .506 | 72 of 119 = .605 |
+| A-b3 | 69 of 137 = .504 | 69 of 83 = .831 |
+| B-b2 | 96 of 185 = .519 | 96 of 135 = .711 |
+| B-b3 | 88 of 139 = .633 | 88 of 112 = .786 |
+| B-k1 | 87 of 116 = .750 (45 not run) | .750 |
+| B-k2 | 97 of 130 = .746 | 97 of 108 = .898 |
+| B-k3 | 125 of 176 = .710 | 125 of 159 = .786 |
+
+The six B builds had been scored under `js-1`, the three A builds under `js-2`. The commit's two numbers are
+confirmed, and the new column equals the census's "ratio on product files" in every build. What is left:
+- The rule goes by a word in the file's name, not by what the file does. B-b1's `scripts/sys-browser-cdp.js`
+  (a system test by its own first line, 19 assertions) is still scored as product; names such as
+  `scripts/ui-probe.js` would be kept, and a product helper named `scripts/check-env.js` would be dropped.
+- B-b1 is still not scored (its test binds a fixed port), and B-k1 still leaves 45 mutants unrun (a test starts
+  Chrome on every run). The rule cannot reach either.
+- Each run's result keeps the rule's id, but the voyage's closing audit and the ladder row keep a ratio without
+  it, so a `js-2` ratio and a `js-3` ratio there cannot be told apart.
+- `SPEC.md` now says `js-3` supersedes `js-2` "per owner decision". The commit names no such decision. A change
+  that breaks comparability with earlier numbers is the owner's to make (AGENTS.md, Decisions), so this is asked
+  of the owner below.
+
+**R9. The dossier's count of stages done twice is still blind (finding J7, step 8f): open.** `_rework_loops` is
+unchanged. Counted from the trace's own rows, stages accepted twice: cycle 1, three (implement, test and
+document of the first work item); cycle 2, four; cycle 3, four. The function returns none in all three. What
+the commit changed in the dossier is another thing, the class given to a cut command. On the record it moves 4,
+7 and 6 calls (cycles 1, 2, 3) into the Until Loop class, after which all 34, 44 and 48 cut outputs are Until
+Loop replies, which agrees with the hand count of this morning's entry. The message's "4 in battleship-c2" and
+"180-char clipping" do not match the record (7 in cycle 2, cut at 513 characters). The new rule classes by
+marks in the output, so any cut output that carries them counts as Until Loop, whatever the command was.
+
+**R10. The four other readers of J7 are not touched, and each still shows:** the flow page's `reads` (empty in
+35 of 35 phases), the label "edit tool" on every write call, the ledger view cut at 6,000 characters (38 lines
+shown, "4 more lines not shown"), and `shiploop trace` handed to no role.
+
+**R11. Changes that answer no finding, read once.**
+- The planning-boundary proof (`_child_proof`): for a shortened Until Loop reply it checks the full reply on
+  disk against the recorded digest, then that the printed text is what the runtime would print for it. That last
+  check is skipped without a word when the runtime file is absent at grading time, and when it runs it loads
+  the runtime from the run's own home, so the code under test vouches for itself.
+- The ladder option: only the form `--cases … --verify-auto-hub-gate` changes; the first local case then runs
+  without the shared Hub address and its pass can be turned into a fail without halting the voyage. No named
+  suite or voyage uses that form.
+- The commit's title names a "repair stage dir"; the diff holds the digest only.
+
+### What this changes on the pending list (as of 15:50 PST)
+
+| Step | What | State |
+| --- | --- | --- |
+| 1 | One line of history, CI green | waits on D1 (now thirteen local commits) |
+| 2 | A fix shows its symptom gone, or is not made | waits on D2 |
+| 3 | Measure ShipLoop on Sonnet at medium and Sol at medium, 12 runs | after Step 1 |
+| 4 | Cut the fixed cost of a run, if Step 3 shows one | waits on Step 3 and D4 |
+| 4a | Until Loop's replies fit the host's limit | built on the local line; live run owed |
+| 5 | Sail's defaults (delivery, roles, a rejected fix, Ctrl-C) | waits on D3, D5, D6 |
+| 6 | Stop what was left running, and find why | waits on D7 |
+| 7 | Judge what was built; trace each shortfall to the link that lost it | 7a done; 7b to 7g wait on D9 |
+| 8 | A run and a voyage can be audited from their own folders | 8c: the digest built (R7), the record of each attempt open; 8f open (R9, R10); the rest waits on D13, D14 |
+| 9 | Tests: mend the yardsticks, then "able to fail" on the page | 9a done; 9b part built (R8); 9c with 7c, now the only instrument for interface lines (R4); 9d for page script built, unreleased, to be counted on the next voyage (R3); 9d for styles open and narrowed (R5), with D15; 9e waits on D16 |
+
+Open decisions: D1 to D7, D9 to D16, unchanged. The building session builds; this session reviews. Candidate C4
+is built on the local line and unreleased. Its two wording changes are unmeasured, and each has a count for the
+next voyage: builds whose page logic sits in a file a test imports (the page was a string in a JS file in 4 of
+the 9 builds), and test specs that fill the `mock` field (2 of 9 runs).
+
+### Lines the owner can pass to the building session
+
+"Review of your commits d72cb2128 and b8a9a414f is on branch `sail-review-111336`, file
+`docs/sail-shiploop-journal.md`, last entry, R1 to R11, with scripts in
+`docs/sail-shiploop-evidence/builder-review-2026-12-07/`. Confirmed on saved records: the page-script scan (0 to
+51, 43 and 87 mutants), the repair digest, the two `js-3` ratios. Open: `_rework_loops` still returns none where
+the trace shows stages accepted twice (R9); the flow page's `reads`, the 'edit tool' label, the ledger cut and
+`shiploop trace` (R10); `js-3` goes by file name and still scores `scripts/sys-browser-cdp.js` as product, and
+two places keep a ratio without the rule's id (R8); the scan mutates a `str.format` index and misses three page
+shapes (R6); `_child_proof` skips its stdout check when the runtime file is absent (R11). For the next voyage:
+count, per work item that touches a page, mutants made, killed, survivors answered by a test or by a reason,
+test-loop passes and test-stage minutes (R3)."
+
+### One question for the owner
+
+`SPEC.md` on the local line now reads that the scoring rule `js-3` supersedes `js-2` "per owner decision". Did
+the owner decide that? If not, the sentence is to be corrected by the building session, and the change of rule
+is the owner's to accept, since ratios before and after it are not comparable.
+
+### Limits of this entry
+
+- The same four builds by one Antigravity model. One draw of 40 mutants per build. The mutants ran against the
+  whole `node --test`, which is more than the gate's focused commands for A-b3 and B-b3, so their kill counts
+  are an upper bound. Counting every line as changed is more than one gate call sees.
+- Classing a file as a test or check script (R8) is one reader's judgement from the file's own text. The digest's
+  edge case (R7) and the three unreached shapes (R6) are shown on made-up inputs, not on saved runs.
+- Nothing of the building session's was edited, and nothing was run from its checkout: the code was exported
+  from the two commits into a scratch folder. No model, voyage or test tier of the repository was run.

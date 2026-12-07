@@ -1,0 +1,4 @@
+{'failing_suites': 1, 'log_chars': 2442, 'digest_chars': 2442, 'suites_named_in_digest': 1, 'last_named': 0, 'marker_for_dropped': False}
+{'failing_suites': 3, 'log_chars': 4494, 'digest_chars': 3895, 'suites_named_in_digest': 3, 'last_named': 2, 'marker_for_dropped': False}
+{'failing_suites': 6, 'log_chars': 7572, 'digest_chars': 3956, 'suites_named_in_digest': 3, 'last_named': 2, 'marker_for_dropped': False}
+{'failing_suites': 12, 'log_chars': 13752, 'digest_chars': 3956, 'suites_named_in_digest': 3, 'last_named': 2, 'marker_for_dropped': False}
