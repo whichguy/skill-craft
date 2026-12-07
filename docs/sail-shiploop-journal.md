@@ -265,11 +265,11 @@ runs ShipLoop in a test.
   and 150 turns in the earlier half, 14.2 minutes and 214 turns in the later half (ShipLoop 0.58.0 to 1.29.0,
   10-09 to 11-01). `hello` on Codex Terra: 30 runs, 9.9 to 11.8 minutes. `battleship` on Sonnet: 6 runs, 13.2 to
   32.7 minutes. On Antigravity the five `hello` runs of the voyages take 20.7 to 28.2 minutes and 164 to 201
-  turns, and every graded check passes in all 13 voyage runs (2 of 2 on `hello`, 4 of 4 on the games).
+  turns, and every graded check passes in all 12 voyage runs (2 of 2 on `hello`, 4 of 4 on the games).
 - The checks are full on these cases, so a pass cannot tell one version from the next. What does move (minutes,
   turns, packet size) moved up or stayed flat.
 - The record stops. `test/shiploop_e2e/baselines.jsonl` has four rows for any 2.x version, all Antigravity on
-  11-30, and none on Sonnet or Sol. The 13 voyage rows are only in the voyage folders outside the repository.
+  11-30, and none on Sonnet or Sol. The 12 voyage rows are only in the voyage folders outside the repository.
 - Limits: hosts, models and efforts changed between groups; the Sonnet and Terra groups end on 11-01 and 11-04;
   nothing here measures the quality of what was built.
 
@@ -414,3 +414,100 @@ is stopped when every run is done.
 
 Not looked at in this review: the quality of what ShipLoop builds (the Ratchet comparison of 11-22 is the last
 reading of that), the hosted `cloudybot` rung, and the brownfield voyages, none of which a voyage has run.
+
+## 2026-12-07: the voyage finished; what it adds to the review
+
+The owner, 2026-12-07 about 11:50 PST: the run should be done; fold in anything it adds. Again nothing was run:
+one more read-only census (Opus) went over the finished voyage, kept whole as
+`docs/sail-shiploop-evidence/review-2026-12-06/voyage-fix-effect-2026-12-07.md`; the per-run numbers and the
+final state were taken again by `recount.py` (`recount-after-voyage.txt`). Marks as in the entry above.
+
+**What happened.** `sail-first2-20261206-2110` ended `PASS` at 02:22 PST after 312.5 minutes: four graded runs,
+three fixes, no delivery (`--worktree-only`). At 07:59 its branch was fast-forwarded into the canonical checkout's
+local `main` (reflog), which is now 10 commits ahead of `origin/main` and 3 behind, with five change notes not
+released (four for ShipLoop, one for sail-shiploop). A trial merge still conflicts in the same two files.
+
+| Run | Minutes | Turns | Terminal outputs cut | CLI refusals | Then |
+| --- | --- | --- | --- | --- | --- |
+| hello c1 | 20.7 | 178 | 25 | 1 | trivial fix F1 `00b38934879b1311f95ecd444e15d8f859ec76a9` |
+| battleship c1 | 32.7 | 240 | 34 | 5 | fix F2 `68fbf0680ec7ce419123d55a2cec009cfa87542d` |
+| battleship c2 | 38.4 | 269 | 44 | 5 | fix F3 `59d22b19cc7f71528945aa39ed860e672a3ae276` |
+| battleship c3 | 43.5 | 314 | 48 | 6 | no admitted finding; advance; `PASS` |
+
+**A1 (survey, counted by hand): on the symptom each one cited, the fixes that were reached held.**
+
+| Fix | Symptom counted | Run that drew it | Later runs | Result |
+| --- | --- | --- | --- | --- |
+| F1, a check changed, no text | `check` refuses assumption evidence that ends in `#anchor` | 1 refusal | no later draft used such a suffix | not reached |
+| F2, text only | the model writes a file under the run's `loops/` folder | 1 (after a lost context) | 0 and 0 | gone |
+| F3, text only | `check` refuses a step-plan concern row | 2 | 0 | gone |
+
+With the ten symptoms of the 12-04 table that makes thirteen: 7 gone, 2 came back, 4 not reached, each on one
+run before and one or two after. F2's symptom is the one that came back in voyage 3 after an earlier text fix,
+and in cycle 3 the model opened no loop file at all after its lost context, so the new sentence may not be the
+reason. So the part of R3 that says nothing is known about the fixes is too strong: counted by hand, most hold on
+the next run. What stands is that the engine does not count.
+
+**A2 (read): the engine's "verified" is not that count.** `_mark_case_defects` sets every recorded defect of a
+case to `verified` when a cycle's triage is `PASS_ADVANCE`, and `_apply_pending_fix` does the same right after a
+trivial fix, before any run. No number from the later run enters. The closing audit's health row reads the last
+cycle only (`holistic.py`, `attempts[-1]`), so it shows no script edit for `battleship` although cycle 1 had the
+one hard-invariant signal of the voyage.
+
+**A3 (recount): no measure of the run as a whole got better across the three `battleship` cycles.** Minutes,
+turns and cut outputs rose each cycle (table above). These are single runs, and voyage 3's `battleship` runs
+ranged over 33.9 to 40.3 minutes and 186 to 277 turns, so this does not show the fixes did harm; it shows that a
+voyage can end `PASS` and "verified" while every number it records moves the other way.
+
+**A4 (survey): every cut output is an Until Loop reply, and the loop may not change that code.** All 25, 34, 44
+and 48 are replies of `until_loop_ephemeral.py` (`start`, `next`, `done`), 10.3 to 21.8 KB each, cut by the host
+at about 10,240 characters. Each run then lost its context at 503K to 511K tokens (five times in four runs), and
+F2's symptom followed one such loss. The reviewer raised it in all four cycles and the judge sent it to the
+owner four times: the script is in `skills/improve/runtime/until-loop/`, and the improver may change only
+`skills/shiploop/`. The 8 KB envelope of 11-30 covers ShipLoop's packets, not these replies. The dossier books 3
+to 7 of them per run to `shiploop check` because it reads commands from `events.jsonl`, which cuts them at 513
+characters.
+
+**A5 (survey, from file times): where the 312.5 minutes went.** Case runs 135.6; review and judgment 70.4, of
+which 10.3 on a review that returned no JSON; the three improver sessions 38.2; verification 22.0; and 37.4 on a
+repair session that changed nothing, started because the quick tier failed once on a timeout in `shiploop-lint`
+and passed untouched on the second try. The state file records neither that failure nor the repair session.
+
+**A6 (recount): the state file ended right.** Three fixes, with statuses and commits that match the branch. The
+gap of R5 is a window (about an hour on the first rung) and not a lasting loss; what a hard kill inside it does
+is unchanged.
+
+**A7 (survey; the symlink read):**
+
+- Each run's `home/.gemini` is a symlink to the owner's real `~/.gemini`, where the host keeps the full
+  transcript in pieces; the run folder holds only `events.jsonl`. The helper scripts of 12-04 find nothing in
+  these runs.
+- The harness's mutation scorer still counts check scripts (`scripts/browser-check.js`,
+  `scripts/live-http-check.js`) as product source, which by the reviewer's figures lowered `battleship`'s ratio
+  by 9.9 points in cycle 2 and 32.8 in cycle 3. `ba3a9ba958e31e073e0b1fa32c92ba21a033559b` covered only names
+  with `e2e` or `smoke`. The record is LR-20261203-7e4d11, raised again twice.
+- One more Hub server, started 00:46 from a `shiploop-consumer-cli` temp folder while the third fix was being
+  verified, was still running at noon: a suite of the quick tier leaves it behind.
+
+### What changes in the plan
+
+- **Step 0 is over.** Step 1b now merges ten local commits, and D1 covers all ten.
+- **Step 2 stands, with better grounds.** The count it asks for existed for all three fixes (a dossier signal
+  for F2, a line in ShipLoop's own trace for F1 and F3), so 2b costs the reviewer one field. Added: `verified`
+  is set from that count, the closing audit reads every cycle, and after a red verification the failed suite is
+  run once more before a repair session starts (A5).
+- **New Step 4a, which does not wait for Step 3: Until Loop replies fit the host's limit**, the way packets do
+  since 11-30 (a short reply, the rest in a file the reply names). It is the model case for Step 2: the count is
+  25 to 48 per run today, and the check is that it reaches 0 on `hello` and `battleship` with turns no higher.
+  With it, the dossier sorts cut outputs from a source that is not cut. Decision D8.
+- **Step 5 adds:** a run on this host keeps a copy of its full transcript in its own folder, and the mutation
+  scorer leaves check scripts out.
+- **Step 6 adds** the Hub of A7; the `shiploop-consumer-cli` suite is the first place to read.
+
+### Decisions for the owner, as of 2026-12-07
+
+D1 to D7 as above, with D1 now covering ten commits. One more:
+
+- **D8. Shorten Until Loop's replies** (Step 4a). It changes a loop ShipLoop depends on and reaches outside
+  `skills/shiploop/`, so it is the owner's. Recommended: yes; it is the one signal present in all 15 voyage runs
+  on record (25 to 48 a run), and the only one with a count that a single change should take to zero.
