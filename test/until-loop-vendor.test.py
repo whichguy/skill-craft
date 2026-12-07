@@ -166,5 +166,111 @@ class TtyAndInputTests(unittest.TestCase):
             self.assertNotIn("terminal packet", joined.lower(), str(py))
 
 
+class StdoutSpilloverTests(unittest.TestCase):
+    def _cli(self, *args, payload=None):
+        raw_in = None if payload is None else json.dumps(payload)
+        res = subprocess.run(
+            [sys.executable, "-B", str(SCRIPT), *args],
+            input=raw_in, text=True, capture_output=True, timeout=10,
+        )
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        return res.stdout, json.loads(res.stdout)
+
+    def test_small_packets_stay_byte_identical_to_receipt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ws = root / "ws"
+            state_dir = root / "state"
+            receipt = root / "receipt.json"
+            ws.mkdir()
+            state_dir.mkdir()
+            contract = {
+                "workspace": str(ws), "work": "w", "exit_condition": "e", "repeat_condition": "r",
+                "context": {"request": "q", "scope": "s", "authority": "a", "environment": "e", "resources": []},
+            }
+            out, pkt = self._cli("start", "--directory", str(state_dir), "--receipt", str(receipt), payload=contract)
+            self.assertLessEqual(len(out.strip()), runtime.INLINE_STDOUT_BYTES)
+            self.assertEqual(json.loads(receipt.read_text()), pkt)
+            next_out, next_pkt = self._cli("next", "--state", pkt["state_file"])
+            self.assertEqual(next_out, out)
+            report = {"classification": "non-trivial", "exit_assessment": "satisfied",
+                      "continuation_assessment": "allowed", "evidence": "e", "handoff": "h"}
+            done_out, done_pkt = self._cli("done", "--state", pkt["state_file"],
+                                           pkt["done_argv"][-1], payload=report)
+            self.assertEqual(done_pkt["status"], "complete")
+            self.assertEqual(json.loads(receipt.read_text()), done_pkt)
+            self.assertEqual(done_out.strip(), receipt.read_text().strip())
+
+    def test_large_receipt_backed_packets_spill_cold_fields_but_keep_active_conditions_and_receipt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ws = root / "ws"
+            state_dir = root / "state"
+            receipt = root / "receipt.json"
+            ws.mkdir()
+            state_dir.mkdir()
+            huge_request = "Immutable user request.\n" + ("R" * 12000)
+            contract = {
+                "workspace": str(ws),
+                "work": "Active work obligation.",
+                "exit_condition": "Active exit condition.",
+                "repeat_condition": "Active repeat condition.",
+                "context": {
+                    "request": huge_request,
+                    "scope": "S" * 1200,
+                    "authority": "A" * 600,
+                    "environment": "E" * 600,
+                    "resources": [{"purpose": "doc", "locator": str(root / "doc.md")}],
+                },
+            }
+            out, active = self._cli("start", "--directory", str(state_dir), "--receipt", str(receipt), payload=contract)
+            self.assertLessEqual(len(out.strip()), runtime.INLINE_STDOUT_BYTES)
+            self.assertEqual(set(active), set(loops._PACKET_KEYS))
+            self.assertEqual(active["context"]["spilled_to"], str(receipt))
+            self.assertIn(str(receipt), active["instruction"])
+            self.assertEqual(active["work"], contract["work"])
+            self.assertEqual(active["conditions"]["exit"], contract["exit_condition"])
+            self.assertEqual(active["conditions"]["repeat"], contract["repeat_condition"])
+            full_active = json.loads(receipt.read_text())
+            self.assertEqual(full_active["context"]["request"], huge_request)
+
+            report = {"classification": "trivial", "exit_assessment": "satisfied",
+                      "continuation_assessment": "allowed", "evidence": "ev " * 1200,
+                      "handoff": "handoff summary " + ("h" * 1200)}
+            done_out, final = self._cli("done", "--state", active["state_file"],
+                                        active["done_argv"][-1], payload=report)
+            self.assertEqual(final["status"], "complete")
+            self.assertLessEqual(len(done_out.strip()), runtime.INLINE_STDOUT_BYTES)
+            self.assertEqual(set(final), set(loops._PACKET_KEYS))
+            self.assertEqual(final["context"]["spilled_to"], str(receipt))
+            full_final = json.loads(receipt.read_text())
+            self.assertEqual(full_final["context"]["request"], huge_request)
+            self.assertEqual(full_final["last_report"]["evidence"], report["evidence"])
+
+    def test_large_isolated_run_without_receipt_stays_within_budget_and_leaves_dir_empty(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ws = root / "ws"
+            state_dir = root / "state"
+            ws.mkdir()
+            state_dir.mkdir()
+            contract = {
+                "workspace": str(ws), "work": "W", "exit_condition": "E", "repeat_condition": "R",
+                "context": {"request": "Q" * 12000, "scope": "S" * 1000, "authority": "A",
+                            "environment": "E", "resources": []},
+            }
+            start_out, active = self._cli("start", "--isolated", "--directory", str(state_dir), payload=contract)
+            self.assertLessEqual(len(start_out.strip()), runtime.INLINE_STDOUT_BYTES)
+            self.assertEqual(active["context"]["spilled_to"], active["state_file"])
+            self.assertEqual(active["context"]["spilled_schema"], "state_file")
+            done_out, final = self._cli("done", "--state", active["state_file"], active["done_argv"][-1],
+                                        payload={"classification": "trivial", "exit_assessment": "satisfied",
+                                                 "continuation_assessment": "allowed", "evidence": "e", "handoff": "h"})
+            self.assertEqual(final["status"], "complete")
+            self.assertLessEqual(len(done_out.strip()), runtime.INLINE_STDOUT_BYTES)
+            self.assertTrue(final["context"].get("omitted_on_final_stdout"))
+            self.assertEqual(list(state_dir.iterdir()), [])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -344,8 +344,12 @@ in docs/shiploop-review-after-tests-design-2026-10-27.md, section 2b-2, landed i
 Each Improve child ends on the first pass that finds only trivial changes or
 none. A material or unresolved pass continues; no iteration cap is added.
 This is the owner's 2026-10-20 decision (`5e377ff7`), superseding the earlier
-two-trivial-pass setting. The selected upstream Until Loop runtime stays
-unchanged. Backchain and inner-stage loops keep their own contracts.
+two-trivial-pass setting. The vendored Until Loop runtime carries only the
+owner-approved adaptations recorded in `skills/improve/runtime/until-loop/PROVENANCE.json`
+(`19c718213` TTY/`--input` guards, retired-phrase cleanup, and 2026-12-07 CLI
+stdout instruction de-duplication plus `<= 8,500` B cold-field spillover while
+leaving `--receipt` and transition semantics unchanged). Backchain and inner-stage
+loops keep their own contracts.
 
 Under `none`, planning results receive the producer's confirmation rather than
 an Improve second look. Structural gates, requirement/decision ID retention,

@@ -142,15 +142,18 @@ class ContractTests(Synthetic):
                 receipt = self.root / "loops" / f"content-{case_count}.json"
                 packet = self.runtime(["start", "--receipt", str(receipt)], text)
                 self.assertEqual(packet["status"], "active", packet)
-                self.assertEqual(packet["work"], contract["work"])
-                self.assertEqual(packet["context"], contract["context"])
+                stored = json.loads(receipt.read_text())
+                self.assertEqual(_runtime_module()._stdout_packet(stored), packet)
+                self.assertEqual(stored["work"], contract["work"])
+                self.assertEqual(stored["context"], contract["context"])
                 report = dict(TRIVIAL,
                               evidence="\n".join(f"Case {n}: synthetic evidence — café." for n in range(case_count)),
                               handoff="\n".join(f"Case {n}: retain this finding — 日本語." for n in range(case_count)))
                 terminal = self.report(receipt, report)
                 self.assertEqual(terminal["status"], "complete", terminal)
-                self.assertEqual(terminal["last_report"], report)
-                self.assertEqual(json.loads(receipt.read_text()), terminal)
+                stored_terminal = json.loads(receipt.read_text())
+                self.assertEqual(stored_terminal["last_report"], report)
+                self.assertEqual(_runtime_module()._stdout_packet(stored_terminal), terminal)
 
     def test_every_inner_stage_contract_is_in_the_runtime_schema_and_the_runtime_starts_from_it(self):
         validate = _runtime_module()._validate_contract
@@ -180,13 +183,15 @@ class ContractTests(Synthetic):
                 receipt = loops.receipt_path(self.root, action)
                 packet = self.runtime(["start", "--receipt", str(receipt)], writes[loops.contract_path(action)])
                 self.assertEqual(packet["status"], "active", packet)
-                self.assertEqual((packet["work"], packet["conditions"]["exit"], packet["conditions"]["repeat"],
-                                  packet["context"]),
+                stored = json.loads(receipt.read_text())
+                self.assertEqual(_runtime_module()._stdout_packet(stored), packet)
+                self.assertEqual((stored["work"], stored["conditions"]["exit"], stored["conditions"]["repeat"],
+                                  stored["context"]),
                                  (value["work"], value["exit_condition"], value["repeat_condition"],
                                   value["context"]))
                 self.assertIn(loops.LOOP_OWNERSHIP, value["context"]["authority"])
-                self.assertIn(loops.LOOP_OWNERSHIP, packet["context"]["authority"])
-                self.assertEqual(json.loads(receipt.read_text())["status"], "active")
+                self.assertIn(loops.LOOP_OWNERSHIP, stored["context"]["authority"])
+                self.assertEqual(stored["status"], "active")
 
     def test_the_ask_agent_implement_contract_names_one_step_as_the_inline_one_does_and_the_runtime_starts_from_it(self):
         """Design T §9.1 2c-1: the ask-agent route issues one implement action per step, so its contract is the inline
@@ -521,7 +526,7 @@ class InvokeLinesTests(Synthetic):
                 self.assertEqual(Path(started["state_file"]).parent, receipt.parent)
                 self.assertEqual(started["status"], "active", started)
                 self.assertEqual(started["receipt"], str(receipt))
-                self.assertEqual(json.loads(receipt.read_text()), started)
+                self.assertEqual(_runtime_module()._stdout_packet(json.loads(receipt.read_text())), started)
                 self.assertEqual(started["work"], json.loads(contract_file.read_text())["work"])
                 self.assertEqual([started["done_argv"][2], started["next_argv"][2]], ["done", "next"])
                 terminal = self.report(receipt, BLOCKED)
@@ -913,8 +918,8 @@ class NavigatorLoopTests(fx.RunDriver):
             self.assertEqual(packet["status"], "active")
             packet = json.loads(subprocess.run(packet["done_argv"], input=json.dumps(report), text=True,
                                                capture_output=True, check=True, timeout=30).stdout)
-        self.assertEqual(json.loads(self.receipt().read_text()), packet)
-        return packet
+        self.assertEqual(_runtime_module()._stdout_packet(json.loads(self.receipt().read_text())), packet)
+        return json.loads(self.receipt().read_text())
 
     def submit(self, result: dict) -> str:
         return self.complete(result, prepare_inner=False)
@@ -1002,7 +1007,7 @@ class NavigatorLoopTests(fx.RunDriver):
             refused = subprocess.run(packet["done_argv"], input="{}", text=True, capture_output=True)
             self.assertNotEqual(refused.returncode, 0)
             self.assertEqual(keepalive._decide("codex", "owner", binding)["decision"], "continue")
-            self.assertEqual(json.loads(self.receipt().read_text()), packet)
+            self.assertEqual(_runtime_module()._stdout_packet(json.loads(self.receipt().read_text())), packet)
             for _ in range(2):
                 with self.assertRaises(nav.NavigatorError):
                     self.submit(DOC_DONE)  # callback cannot skip the active loop
@@ -1063,7 +1068,9 @@ class NavigatorLoopTests(fx.RunDriver):
         self.assertEqual([path.read_bytes() for path in (receipt, record, report)], before)
         terminal = subprocess.run(packet["done_argv"], input=report.read_text(), text=True,
                                   capture_output=True, check=True)
-        completed = json.loads(terminal.stdout)
+        self.assertEqual(json.loads(terminal.stdout)["status"], "complete")
+        full_receipt_text = receipt.read_text()
+        completed = json.loads(full_receipt_text)
         self.assertEqual(completed["status"], "complete")
         for fields in ({"last_report": dict(TRIVIAL, continuation_assessment="cancelled")},
                        {"last_report": dict(TRIVIAL, evidence=[])},
@@ -1072,7 +1079,7 @@ class NavigatorLoopTests(fx.RunDriver):
                 receipt.write_text(json.dumps(dict(completed, **fields)))
                 self.assert_completion_recovery([self.run_dir / "state.md", receipt, record, report,
                                                  Path(packet["state_file"])])
-        receipt.write_text(terminal.stdout)
+        receipt.write_text(full_receipt_text)
         self.assertIn(nav._first_callback_lines(fx.CORE, self.run_dir, self.state())[0],
                       self.hook_status()["completion"])
 
@@ -1146,8 +1153,8 @@ class NavigatorLoopTests(fx.RunDriver):
         self.start()
         self.drive_to("implement")
         packet = " ".join(self.packet().split())
-        instruction = " ".join(self.run_loop([])["instruction"].split())
-        for name, text in (("packet", packet), ("loop instruction", instruction)):
+        repeat_text = " ".join(self.run_loop([])["conditions"]["repeat"].split())
+        for name, text in (("packet", packet), ("loop repeat condition", repeat_text)):
             with self.subTest(text=name):
                 self.assertIn(stage_spec.STUCK_FIX, text)
                 self.assertNotIn("genuine fix attempts", text)

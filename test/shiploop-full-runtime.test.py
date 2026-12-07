@@ -12,6 +12,7 @@ model reviewed code or that a product was delivered.
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -291,6 +292,20 @@ class FullRuntimeCompositionTests(unittest.TestCase):
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             self.fail(f"Until Loop did not return JSON: {detail}\n{exc}")
         self.assertIsInstance(packet, dict)
+        if (isinstance(packet.get("context"), dict)
+                and isinstance(packet["context"].get("spilled_to"), str)
+                and packet.get("receipt") == packet["context"]["spilled_to"]
+                and Path(packet["receipt"]).is_file()):
+            rt_arg = next(str(item) for item in argv[1:] if str(item).endswith(".py"))
+            rt_path = Path(rt_arg).resolve()
+            spec = importlib.util.spec_from_file_location("until_loop_runtime_full_test", rt_path)
+            rt = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(rt)
+            self.assertLessEqual(len(result.stdout.rstrip(b"\n")), rt.INLINE_STDOUT_BYTES)
+            receipt_bytes = Path(packet["receipt"]).read_bytes()
+            full_packet = json.loads(receipt_bytes.decode("utf-8"))
+            self.assertEqual(packet, rt._stdout_packet(full_packet))
+            return receipt_bytes, full_packet
         return result.stdout, packet
 
     def _git(self, repo: Path, *args: str) -> subprocess.CompletedProcess[str]:

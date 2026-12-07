@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import hashlib
+import importlib.util
 import json
 import re
 import os
@@ -75,6 +76,9 @@ def _with_packet_file(stdout: str) -> str:
 
 CARD = ROOT / "skills/improve/SKILL.md"
 EPHEMERAL = ROOT / "skills/improve/runtime/until-loop/scripts/until_loop_ephemeral.py"
+_EPHEMERAL_SPEC = importlib.util.spec_from_file_location("until_loop_ephemeral_cli_test", EPHEMERAL)
+_EPHEMERAL_MOD = importlib.util.module_from_spec(_EPHEMERAL_SPEC)
+_EPHEMERAL_SPEC.loader.exec_module(_EPHEMERAL_MOD)
 DEFAULT_COMMIT_AUTHORITY = (
     "After the meaningful checks required by the current scope, commit authorized "
     "scoped changed files, including tests, documentation, configuration and skills when in scope. Never commit runtime evidence or inherited "
@@ -164,6 +168,19 @@ class ImproveCliFixture(unittest.TestCase):
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             self.fail(f"runtime did not return JSON: {detail}\n{exc}")
         self.assertIsInstance(packet, dict)
+        # When stdout dynamically spills cold fields to --receipt, verify stdout matches
+        # _stdout_packet(receipt) and <= INLINE_STDOUT_BYTES, then return full receipt bytes
+        # so downstream byte-equality checks with archived terminal receipts continue to hold.
+        if (isinstance(packet.get("context"), dict)
+                and isinstance(packet["context"].get("spilled_to"), str)
+                and packet.get("receipt") == packet["context"]["spilled_to"]
+                and Path(packet["receipt"]).is_file()):
+            self.assertLessEqual(len(result.stdout.rstrip(b"\n")), _EPHEMERAL_MOD.INLINE_STDOUT_BYTES)
+            receipt_bytes = Path(packet["receipt"]).read_bytes()
+            full_packet = json.loads(receipt_bytes.decode("utf-8"))
+            self.assertEqual(packet, _EPHEMERAL_MOD._stdout_packet(full_packet))
+            result = subprocess.CompletedProcess(result.args, result.returncode, receipt_bytes, result.stderr)
+            return result, full_packet
         return result, packet
 
     def _prepare_parent_evidence(self):
