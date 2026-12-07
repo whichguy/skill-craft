@@ -60,6 +60,10 @@ def _need(condition: bool, message: str) -> None:
 
 _NEVER_CANCEL = "Never stop cancelled: a user's stop is the ShipLoop packet's pause command."
 _NO_LIMIT = "there is no iteration limit."
+LOOP_OWNERSHIP = (
+    "Never create, edit, or delete files in the run's loops/ directory "
+    "(script-owned; shiploop check writes <action>-done.json on pass)."
+)
 
 # ``{items}`` is the duty items the loop does, counted from the duty text the route prints (``_duty_items``), so a duty
 # edit moves the range the Work cites and the Work never cites an item the packet does not print.  The check clause
@@ -494,6 +498,7 @@ def _build(root: Path, stage: str, action_id: str, *, repo: str, item: Optional[
         else:
             environment = (f"Run in {repo}. Use the recorded commands from the accepted step plan and "
                            f"{home / 'environment.md'} ## Commands; recheck them before relying on them.")
+    authority += " " + LOOP_OWNERSHIP
     resources = [
         {"purpose": "this stage's full ShipLoop packet: rules, commands and result fields",
          "locator": str(root / "packets" / (action_id + ".md"))},
@@ -636,12 +641,12 @@ _RESULT_HEAD = ("Result: write the result first, keeping the receipt in evidence
                 "commands: (1) chain the callback with `check` in place of `complete` (which writes "
                 "`<Receipt dir>/<action>-done.json` on pass — never write or edit that file yourself) with `&&` "
                 "before the loop's done_argv with your satisfied done report on stdin "
-                "(`< <Receipt dir>/<action>-done.json` or `<<'EOF' ... EOF` — never bare done_argv without stdin, "
+                "(`< <Receipt dir>/<action>-done.json` — never bare done_argv without stdin, "
                 "which blocks on a TTY). A refused check stops it before the report: fix what it names and run "
                 "command 1 again. (2) Then run the callback above standalone (never chained after `check` or "
                 "`done_argv`, or with `&&` after any command). The Until Loop runtime deletes its own temporary "
                 "state file (`innerloop-*.json`) on completion — never run `rm` on or edit loop state files. For "
-                "send-back or blocked, report the loop blocked (with JSON on stdin), then run the callback "
+                "send-back or blocked, report the loop blocked (passing JSON on stdin via `<<'EOF' ... EOF`), then run the callback "
                 "standalone. If the callback refuses for the loop, ")
 RESULT_LINE = (_RESULT_HEAD + "run the start command above again (an active receipt: its next_argv instead), then run "
                "the callback again. " + REPORT_FIELDS)
@@ -907,6 +912,7 @@ __all__ = (
     "FOLLOW_LINE",
     "INVOKE_LINE",
     "LOOP_DIR",
+    "LOOP_OWNERSHIP",
     "LoopError",
     "PRELUDE_STAGES",
     "RECEIPT_LINE",

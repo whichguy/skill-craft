@@ -184,6 +184,8 @@ class ContractTests(Synthetic):
                                   packet["context"]),
                                  (value["work"], value["exit_condition"], value["repeat_condition"],
                                   value["context"]))
+                self.assertIn(loops.LOOP_OWNERSHIP, value["context"]["authority"])
+                self.assertIn(loops.LOOP_OWNERSHIP, packet["context"]["authority"])
                 self.assertEqual(json.loads(receipt.read_text())["status"], "active")
 
     def test_the_ask_agent_implement_contract_names_one_step_as_the_inline_one_does_and_the_runtime_starts_from_it(self):
@@ -1596,7 +1598,10 @@ class DoneReportCloseoutTests(unittest.TestCase):
     def test_result_lines_name_done_json_and_warn_against_bare_done_argv(self):
         for line in (loops.RESULT_LINE, loops.RESUME_RESULT_LINE):
             self.assertIn("-done.json", line)
-            self.assertIn("<<'EOF'", line)
+            self.assertIn("`< <Receipt dir>/<action>-done.json` — never bare done_argv without stdin", line)
+            self.assertNotIn("`< <Receipt dir>/<action>-done.json` or `<<'EOF'", line)
+            self.assertIn("For send-back or blocked, report the loop blocked (passing JSON on stdin via `<<'EOF' ... EOF`)",
+                          line)
             self.assertIn("never bare done_argv without stdin", line)
             self.assertIn("never write or edit that file yourself", line)
             self.assertIn("close in two commands", line)
@@ -1678,6 +1683,9 @@ class DoneReportCloseoutTests(unittest.TestCase):
             refused = subprocess.run(check_cmd, capture_output=True, text=True, env=env)
             self.assertEqual(refused.returncode, 2)
             self.assertFalse(done_path.exists())
+            self.assertIn(loops.LOOP_OWNERSHIP, refused.stderr)
+            self.assertIn("Lost context? Run ", refused.stderr)
+            self.assertIn(" next --run-dir ", refused.stderr)
             # Passing check writes <action>-done.json and prints its redirection hint.
             result.write_text("```shiploop-state\n" + json.dumps({
                 "outcome": "done", "summary": "Docs updated.", "headline": "Docs updated.",

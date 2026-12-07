@@ -4888,5 +4888,73 @@ class PrepareGitignoreCommitTests(unittest.TestCase):
         self.assertEqual(self.git(wt_ex, "ls-files", ".gitignore").strip(), "")
 
 
+class LoopedCheckRefusalFooterTests(inner_fixture.RunDriver):
+    """D-LOOP-CONTRACT-OMITS-DONE-JSON-OWNERSHIP (S-1, S-6): active looped-stage check refusals state run loops/
+    ownership and give a copy-ready next recovery command, while non-looped, paused, and Improve states omit it."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "SHIPLOOP_PROGRESS": "off",
+                    "SHIPLOOP_KEEPALIVE": "off"}
+
+    def cli(self, *args: str) -> subprocess.CompletedProcess:
+        return subprocess.run([sys.executable, "-B", str(SCRIPTS / "shiploop"), *args],
+                              env=self.env, cwd=self.base, text=True, capture_output=True, timeout=120)
+
+    def _refused_check(self, action: str, payload: dict[str, Any]) -> subprocess.CompletedProcess:
+        inbox = self.run_dir / "inbox" / (action + ".md")
+        inbox.parent.mkdir(parents=True, exist_ok=True)
+        inbox.write_text(store.dumps(payload, "ShipLoop navigator result"), encoding="utf-8")
+        return self.cli("check", "--run-dir", str(self.run_dir), "--action", action, "--result", str(inbox))
+
+    def test_active_looped_stage_check_refusal_prints_ownership_and_recovery_after_two_standard_lines(self) -> None:
+        for stage in ("plan", "document"):
+            with self.subTest(stage=stage):
+                self.setUp()
+                self.start()
+                self.drive_to(stage)
+                action = self.action()
+                refused = self._refused_check(action, {"outcome": "done"})
+                self.assertEqual(refused.returncode, 2, refused.stdout + refused.stderr)
+                lines = refused.stderr.splitlines()
+                self.assertGreaterEqual(len(lines), 3, lines)
+                self.assertTrue(lines[0].startswith("ShipLoop check: the check says no. "), lines)
+                self.assertEqual(lines[1], "Nothing was accepted or counted. Fix the cause and run the check again in this turn.")
+                self.assertIn(navigator.loops.LOOP_OWNERSHIP, lines[2])
+                self.assertIn("Lost context? Run ", lines[2])
+                recovery_cmd = lines[2].split("Lost context? Run ", 1)[1]
+                recovered = subprocess.run(shlex.split(recovery_cmd), env=self.env, cwd=self.base,
+                                           text=True, capture_output=True, timeout=120)
+                self.assertEqual(recovered.returncode, 0, recovered.stdout + recovered.stderr)
+
+    def test_non_looped_paused_and_improve_check_refusals_omit_loop_ownership_footer(self) -> None:
+        # Non-looped active stage (intake)
+        self.start()
+        refused_intake = self._refused_check(self.action(), {"outcome": "done"})
+        self.assertEqual(refused_intake.returncode, 2)
+        self.assertNotIn(navigator.loops.LOOP_OWNERSHIP, refused_intake.stderr)
+        self.assertNotIn("loops/", refused_intake.stderr)
+
+        # Paused run at a looped stage (plan)
+        self.setUp()
+        self.start()
+        self.drive_to("plan")
+        plan_action = self.action()
+        paused = self.cli("pause", "--run-dir", str(self.run_dir), "--reason", "Testing paused check refusal.")
+        self.assertEqual(paused.returncode, 0, paused.stdout + paused.stderr)
+        refused_paused = self._refused_check(plan_action, {"outcome": "done"})
+        self.assertEqual(refused_paused.returncode, 2)
+        self.assertNotIn(navigator.loops.LOOP_OWNERSHIP, refused_paused.stderr)
+
+        # Active Improve stage parked on a looped stage (plan)
+        self.setUp()
+        self.start()
+        self.drive_to("plan", improve_stage="plan")
+        improve_action = self.state()["active_improve"]["improve_action"]
+        refused_improve = self._refused_check(improve_action, {"outcome": "done"})
+        self.assertEqual(refused_improve.returncode, 2)
+        self.assertNotIn(navigator.loops.LOOP_OWNERSHIP, refused_improve.stderr)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
