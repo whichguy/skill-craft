@@ -1113,3 +1113,40 @@ other line), C5, C6, 9d.
   kept.
 - Not run: any ShipLoop session, any voyage, any test tier of this repository. Nothing in ShipLoop, the harness
   or the engine was changed, and nothing of the other session's was touched.
+
+## 2026-12-07: the owner decides who builds, and a first review of what the building session committed
+
+### The decision
+
+The entry above ended with one question to the owner: "Should the Antigravity session build these items while
+this session stays on review?" The owner, about 15:05 PST: "Yes, review only".
+
+How it is read here. This session changes nothing in ShipLoop, in the harness or in the voyage engine. It
+reviews what the building session commits, against the findings and steps of this journal, on saved material,
+and writes what it finds here. The answer takes none of the open decisions (D1 to D7, D9 to D16): those stay
+with the owner. This session cannot message the building session (it runs in another app), so what is meant for
+it is written as lines the owner can pass on.
+
+### State at 15:10 PST
+
+The canonical checkout's local `main` is 13 ahead of `origin/main` and 3 behind; its tree is clean except two
+untracked folders (`platform/`, `test/experiments/jev_calibration/`); no voyage is running. The building session
+committed twice after the entry above was written:
+
+| Commit, time | What it says it does | Finding or step of this journal it touches |
+| --- | --- | --- |
+| `d72cb2128e84f1bc3a7d7027758c634cea9362e6`, 13:40 | ShipLoop's mutation check makes mutants inside a page script held in a string of a server file. One line in the interface guide: page logic goes in files a test can import, where the target serves such files. The `mock` field's shape is shown in the test-spec duty. | T4 and candidate C4 (the check made no mutant in a page script); step 9d in part; the outcome look's "the page is a string in a JS file" (4 of 9 builds); T2 (`mock` used in 2 of 9 runs) |
+| `b8a9a414ff5fa6934e977497a12df68fbabb0e84`, 13:46 | Harness. The repair session is handed a digest of the failures, not the last 40 lines. The mutation scoring (`js-3`) stops treating `scripts/…check…` files as product code. The dossier reads Antigravity's cut commands. An option of the voyage ladder. Two adaptations to the shortened Until Loop replies. | J4 and step 8c (the repair got 40 lines, the failure was 77 from the end); T5 and step 9b (test scripts scored as product); J7 names the dossier, but for a different defect (its count of stages done twice), which this commit's message does not mention |
+
+Each message names the same remaining unknown: no run after the change. Neither commit is on `origin`, and
+neither is released.
+
+### What is checked, registered before it runs
+
+`docs/sail-shiploop-evidence/builder-review-2026-12-07/registration.md`. No model is run. Check A exports
+ShipLoop's scripts from the new commit, counts the mutants the changed check makes in the four builds planted
+this afternoon (before and after, by where they sit), runs the page mutants against each build's own tests, and
+looks whether the instrument reaches the lines where this afternoon's page defects were planted. Check B runs the
+new harness code on the saved records that exposed each finding: the digest on the failed verification of the
+third fix, the scoring rule on the nine builds' files, the dossier on Battleship cycle 1. The readings and what
+each changes on the pending list are fixed in that file. Results follow below.
