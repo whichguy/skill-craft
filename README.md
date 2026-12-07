@@ -59,7 +59,7 @@ Use **skill-craft** for portable skill packages and their plugin distribution. U
 
 | Skill | Version | Purpose |
 |-------|---------|---------|
-| [sail-shiploop](skills/sail-shiploop/SKILL.md) | 1.0.0 | Sail the ShipLoop end to end from a skill-craft source checkout: run progressive E2E sea-trial voyages with live ShipLoop Hub browser streaming, independent review and fresh… |
+| [sail-shiploop](skills/sail-shiploop/SKILL.md) | 1.1.0 | Sail the ShipLoop end to end from a skill-craft source checkout: run progressive E2E sea-trial voyages with live ShipLoop Hub browser streaming, independent review and fresh… |
 | [shiploop-run-review](skills/shiploop-run-review/SKILL.md) | 0.6.3 | Review a ShipLoop E2E run on the owner's Run Review page: export the run's measured numbers, write findings, advice and options for the owner to tick, check that review file, and… |
 
 <!-- skill-craft:inventory:end -->

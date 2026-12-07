@@ -244,6 +244,30 @@ def _mark_case_defects(
             entry["verified_cycle"] = verified_cycle
 
 
+def _begin_fix(
+    *,
+    state: dict[str, Any],
+    campaign: Path,
+    worktree: Path,
+    stop_event,
+    attempt_rec: dict[str, Any],
+    mode: str,
+) -> bool:
+    """Put an in-progress fix marker on disk before an improver starts; False if a signal came first."""
+    if stop_event.is_set():
+        state["status"] = "HALT_INTERRUPTED"
+        state["stop_reason"] = "interrupted by signal"
+        return False
+    attempt_rec["fix"] = {
+        "status": "in_progress",
+        "mode": mode,
+        "pre_fix_sha": git_ops.git(worktree, "rev-parse", "HEAD"),
+    }
+    state["updated_at"] = utc_now()
+    report.write_voyage_artifacts(campaign, state)
+    return True
+
+
 def _apply_pending_fix(
     *,
     state: dict[str, Any],
@@ -258,6 +282,7 @@ def _apply_pending_fix(
     campaign_id: str,
     stage_dir: Path,
     campaign: Path,
+    stop_event,
     args,
     fix_fn,
     emit,
@@ -273,6 +298,15 @@ def _apply_pending_fix(
             state["status"] = "HALT_MAX_TOTAL_FIXES"
             state["stop_reason"] = f"reached --max-total-fixes {args.max_total_fixes}"
             emit("HALT", state["stop_reason"])
+            return "halt", cycle_num
+        if not _begin_fix(
+            state=state,
+            campaign=campaign,
+            worktree=worktree,
+            stop_event=stop_event,
+            attempt_rec=attempt_rec,
+            mode="trivial",
+        ):
             return "halt", cycle_num
         emit("FIXING", f"{case}-c{cycle_num} trivial direct fix ({len(triage_res.get('trivial') or [])} finding(s))")
         fix_res = fix_fn(
@@ -329,6 +363,15 @@ def _apply_pending_fix(
         state["status"] = "HALT_MAX_TOTAL_FIXES"
         state["stop_reason"] = f"reached --max-total-fixes {args.max_total_fixes}"
         emit("HALT", state["stop_reason"])
+        return "halt", cycle_num
+    if not _begin_fix(
+        state=state,
+        campaign=campaign,
+        worktree=worktree,
+        stop_event=stop_event,
+        attempt_rec=attempt_rec,
+        mode="nontrivial",
+    ):
         return "halt", cycle_num
     emit("PLANNING_FIXING", f"{case}-c{cycle_num} material fix ({len(triage_res.get('non_trivial') or [])} finding(s))")
     fix_res = fix_fn(
@@ -468,8 +511,11 @@ def _learnings_message_for_sail(
     triage_res: Mapping[str, Any],
     prior: Sequence[str],
     note_lines: Sequence[str] = (),
+    learning_records_ids: Sequence[str] = (),
 ) -> str:
     merged_verdict = dict(rev)
+    if learning_records_ids:
+        merged_verdict["learning_records"] = list(learning_records_ids)
     merged_verdict["judge"] = dict(verdict)
     merged_verdict["actionable"] = list(triage_res.get("non_trivial") or []) + list(triage_res.get("trivial") or [])
     msg = iterate.learnings_message(cycle_num, argparse.Namespace(case=case), sha, dict(result), merged_verdict, list(prior))
@@ -513,6 +559,49 @@ def _terminal_rollback_learnings(
     git_ops.git(worktree, "add", *add_paths)
     git_ops.git(worktree, "commit", "-q", "-F", str(msg_file))
     return git_ops.git(worktree, "rev-parse", "--short", "HEAD")
+
+
+def _roll_back_interrupted_fix(
+    rung: dict[str, Any],
+    *,
+    worktree: Path,
+    campaign_id: str,
+    stages_root: Path,
+    emit,
+) -> None:
+    """Undo a fix whose improver never returned: pin its work, reset to the pre-fix commit, and clear the fix."""
+    attempts = rung.get("attempts") or []
+    if not attempts:
+        return
+    attempt = attempts[-1]
+    fix = attempt.get("fix") or {}
+    if fix.get("status") != "in_progress":
+        return
+    case, cycle = rung["case"], int(attempt.get("cycle") or 1)
+    pre_fix_sha = fix["pre_fix_sha"]
+    head_sha = git_ops.git(worktree, "rev-parse", "HEAD")
+    kept = stages_root / f"{case}-c{cycle}" / "interrupted-fix"
+    pinned = git_ops.pin_rejected_commit(
+        worktree,
+        campaign_id=campaign_id,
+        case=f"{case}-interrupted",
+        cycle=cycle,
+        commit_sha=head_sha if head_sha != pre_fix_sha else None,
+        stage=kept,
+        base_sha=pre_fix_sha,
+    )
+    # Keep the dead session's stage beside its patch, so a re-applied fix never finds its fix-plan.md.
+    old_stage = kept.parent / f"{fix.get('mode')}-fix"
+    if old_stage.exists():
+        shutil.move(str(old_stage), str(kept / old_stage.name))
+    attempt["interrupted_fix"] = {"pre_fix_sha": pre_fix_sha, **pinned}
+    attempt["pre_fix_sha"] = pre_fix_sha
+    attempt["fix"] = None
+    emit(
+        "ROLLED_BACK",
+        f"{case}-c{cycle} unfinished {fix.get('mode')} fix: worktree reset to {pre_fix_sha[:8]} "
+        f"(work kept at {pinned['ref'] or 'no commit'}, patch {pinned['patch'] or 'none'})",
+    )
 
 
 def _execute_rung_run(
@@ -731,6 +820,9 @@ def run_voyage(
         recovered = git_ops.recover_withheld(worktree)
         if recovered:
             emit("RECOVERED", f"restored withheld paths: {', '.join(recovered)}")
+        # Before the sync, so its merge commit never lands on an improver's unverified work.
+        for rung in state["rungs"]:
+            _roll_back_interrupted_fix(rung, worktree=worktree, campaign_id=campaign_id, stages_root=stages_root, emit=emit)
         root_sha = git_ops.git(repo_root, "rev-parse", "HEAD")
         sync_res = git_ops.sync_worktree_from_ref(worktree, root_sha)
         resumed_sync_res = sync_res
@@ -846,6 +938,162 @@ def run_voyage(
     needed_predecessors = {
         r["follows"] for r in state["rungs"] if r.get("follows") and r.get("status") != "PASS"
     }
+
+    def _run_and_assess_cycle(
+        rung: dict[str, Any],
+        case: str,
+        cycle_num: int,
+        rung_dir: Path,
+        stage_dir: Path,
+        continue_from: Path | None,
+    ) -> dict[str, Any] | None:
+        """Launch one cycle, review and judge it, commit its learnings, and record the attempt; None if it halted."""
+        if rung_dir.exists():
+            _archive_incomplete_dir(live_root, rung_dir, f"{case}-c{cycle_num}")
+
+        use_mode = "checkout" if (state["dirty_fix_since_last_e2e"] or state["total_fixes"] > 0) else state["source_mode"]
+        stage_dir.mkdir(parents=True, exist_ok=True)
+        emit("LAUNCHING", f"{case} cycle {cycle_num} (source={use_mode}, dir={rung_dir})")
+
+        run_out = _execute_rung_run(
+            worktree=worktree,
+            case=case,
+            rung_dir=rung_dir,
+            log_path=logs_root / f"{case}-c{cycle_num}.log",
+            source_mode=use_mode,
+            stage_build_dir=stage_dir / "build",
+            baseline_path=baseline_path,
+            continue_from=continue_from,
+            hub_url=hub_url,
+            verify_auto_hub=bool(rung.get("verify_auto_hub")),
+            args=args,
+            active_holder=active_holder,
+            run_subprocess_fn=run_subprocess_fn,
+        )
+        result = run_out["result"]
+        auto_hub_info: dict[str, Any] | None = None
+        if rung.get("verify_auto_hub"):
+            auto_hub_info = ladder.verify_rung_auto_hub(rung_dir, result or None)
+            if not auto_hub_info.get("pass") and result.get("pass"):
+                result["pass"] = False
+
+        emit("GRADED", f"{case}-c{cycle_num}: pass={bool(result.get('pass'))}, rc={run_out['returncode']}")
+
+        invoked_ok = bool((result.get("invoked") or {}).get("pass"))
+        plugin_ok = bool((result.get("plugin") or {}).get("pass"))
+        if not (invoked_ok and plugin_ok):
+            state["status"] = "HALT_ENV_WIRING"
+            state["stop_reason"] = (
+                f"{case}-c{cycle_num} failed wiring check (invoked={invoked_ok}, plugin={plugin_ok}); "
+                "never blaming ShipLoop"
+            )
+            rung["status"] = "FAIL"
+            rung.setdefault("attempts", []).append({
+                "cycle": cycle_num,
+                "pass": False,
+                "run_dir": str(rung_dir),
+                **({"auto_hub": auto_hub_info} if auto_hub_info is not None else {}),
+                "triage": {"action": "HALT_ENV_WIRING"},
+            })
+            emit("HALT_ENV_WIRING", state["stop_reason"])
+            return None
+
+        emit("REVIEWING_JUDGING", f"{case}-c{cycle_num}")
+        dossier = _build_attempt_dossier(
+            rung_dir,
+            result,
+            case_spec=catalog_map.get(case),
+            worktree=worktree,
+        )
+        rev, verdict = _assess_run(
+            rung_dir,
+            worktree=worktree,
+            cycle_num=cycle_num,
+            ledger=ledger,
+            args=args,
+            review_fn=review_fn,
+            judge_fn=judge_fn,
+            dossier=dossier,
+        )
+        triage_res = triage_mod.triage_run(result, rev, verdict, dossier=dossier)
+        emit("TRIAGE", f"{case}-c{cycle_num} -> {triage_res['action']}")
+
+        if triage_res.get("assessment_valid", True) and (rev.get("validity") or {}).get("discovery_qualified"):
+            routes = judge.admitted(rev, verdict)
+            ingested_ids = learning_records.ingest(
+                rev,
+                routes,
+                {"run": str(rung_dir), "case": case, "review_sha256": verdict.get("review_sha256"), "exposure": "development"},
+                ledger,
+            )
+        else:
+            ingested_ids = []
+
+        head_sha = git_ops.git(worktree, "rev-parse", "HEAD")
+        prior = git_ops.git(worktree, "log", "-3", "--format=%H").split()
+        l_msg = _learnings_message_for_sail(
+            case=case,
+            cycle_num=cycle_num,
+            sha=head_sha,
+            result=result,
+            rev=rev,
+            verdict=verdict,
+            triage_res=triage_res,
+            prior=prior,
+            learning_records_ids=ingested_ids,
+            note_lines=[
+                f"Sail triage: {triage_res['action']}",
+                *(
+                    [f"Owner challenges: {len(triage_res['owner_challenges'])}"]
+                    if triage_res.get("owner_challenges") else []
+                ),
+                *(
+                    [f"Harness notes: {len(triage_res['harness'])}"]
+                    if triage_res.get("harness") else []
+                ),
+            ],
+        )
+        l_commit = git_ops.commit_learnings(
+            worktree,
+            l_msg,
+            stage_dir,
+            run_dir=rung_dir,
+            cycle=cycle_num,
+            short_sha=head_sha[:8],
+        )
+
+        pre_fix_sha = git_ops.git(worktree, "rev-parse", "HEAD")
+        attempt_rec: dict[str, Any] = {
+            "cycle": cycle_num,
+            "pass": bool(result.get("pass")),
+            "run_dir": str(rung_dir),
+            **({"auto_hub": auto_hub_info} if auto_hub_info is not None else {}),
+            "learnings_commit": l_commit,
+            "learning_records": ingested_ids,
+            "record_ids": ingested_ids,
+            "pre_fix_sha": pre_fix_sha,
+            "dossier": dossier,
+            "triage": triage_res,
+            "fix": None,
+        }
+        rung.setdefault("attempts", []).append(attempt_rec)
+        if triage_res.get("assessment_valid", True) and triage_res["action"] == triage_mod.NON_TRIVIAL_REITERATE:
+            _record_open_defects(state, case, cycle_num, triage_res.get("non_trivial") or [])
+        state["updated_at"] = utc_now()
+        report.write_voyage_artifacts(campaign, state)
+
+        if not triage_res.get("assessment_valid", True):
+            rung["status"] = "HALT_ASSESSMENT_INVALID"
+            state["status"] = "HALT_ASSESSMENT_INVALID"
+            state["stop_reason"] = (
+                f"{case}-c{cycle_num} assessment invalid "
+                f"(review={(rev.get('validity') or {}).get('status')}, "
+                f"judge={(verdict.get('validity') or {}).get('status')})"
+            )
+            emit("HALT_ASSESSMENT_INVALID", state["stop_reason"])
+            return None
+        return attempt_rec
+
     try:
         for rung in state["rungs"]:
             case = rung["case"]
@@ -900,6 +1148,12 @@ def run_voyage(
                         emit("HALT_DIRTY_WORKTREE_RESUME", state["stop_reason"])
                         break
                     last_att["pre_fix_sha"] = actual_head
+                    pending_key = "non_trivial" if last_action == triage_mod.NON_TRIVIAL_REITERATE else "trivial"
+                    emit(
+                        "RESUMED_TRIAGE",
+                        f"{case}-c{last_cycle}: fixing {len(last_triage.get(pending_key) or [])} recorded "
+                        "finding(s) without re-running the cycle",
+                    )
                     outcome, cycle_num = _apply_pending_fix(
                         state=state,
                         rung=rung,
@@ -908,11 +1162,12 @@ def run_voyage(
                         cycle_num=last_cycle,
                         action=last_action,
                         triage_res=last_triage,
-                        ingested_ids=list(last_att.get("learning_records") or []),
+                        ingested_ids=list(last_att.get("record_ids") or last_att.get("learning_records") or []),
                         worktree=worktree,
                         campaign_id=campaign_id,
                         stage_dir=stages_root / f"{case}-c{last_cycle}",
                         campaign=campaign,
+                        stop_event=stop_event,
                         args=args,
                         fix_fn=fix_fn,
                         emit=emit,
@@ -938,150 +1193,14 @@ def run_voyage(
                     break
 
                 rung_dir = live_root / f"{case}-c{cycle_num}"
-                if rung_dir.exists():
-                    _archive_incomplete_dir(live_root, rung_dir, f"{case}-c{cycle_num}")
-
-                use_mode = "checkout" if (state["dirty_fix_since_last_e2e"] or state["total_fixes"] > 0) else state["source_mode"]
                 stage_dir = stages_root / f"{case}-c{cycle_num}"
-                stage_dir.mkdir(parents=True, exist_ok=True)
-                emit("LAUNCHING", f"{case} cycle {cycle_num} (source={use_mode}, dir={rung_dir})")
-
-                run_out = _execute_rung_run(
-                    worktree=worktree,
-                    case=case,
-                    rung_dir=rung_dir,
-                    log_path=logs_root / f"{case}-c{cycle_num}.log",
-                    source_mode=use_mode,
-                    stage_build_dir=stage_dir / "build",
-                    baseline_path=baseline_path,
-                    continue_from=continue_from,
-                    hub_url=hub_url,
-                    verify_auto_hub=bool(rung.get("verify_auto_hub")),
-                    args=args,
-                    active_holder=active_holder,
-                    run_subprocess_fn=run_subprocess_fn,
-                )
-                result = run_out["result"]
-                auto_hub_info: dict[str, Any] | None = None
-                if rung.get("verify_auto_hub"):
-                    auto_hub_info = ladder.verify_rung_auto_hub(rung_dir, result or None)
-                    if not auto_hub_info.get("pass") and result.get("pass"):
-                        result["pass"] = False
-
-                emit("GRADED", f"{case}-c{cycle_num}: pass={bool(result.get('pass'))}, rc={run_out['returncode']}")
-
-                invoked_ok = bool((result.get("invoked") or {}).get("pass"))
-                plugin_ok = bool((result.get("plugin") or {}).get("pass"))
-                if not (invoked_ok and plugin_ok):
-                    state["status"] = "HALT_ENV_WIRING"
-                    state["stop_reason"] = (
-                        f"{case}-c{cycle_num} failed wiring check (invoked={invoked_ok}, plugin={plugin_ok}); "
-                        "never blaming ShipLoop"
-                    )
-                    rung["status"] = "FAIL"
-                    rung.setdefault("attempts", []).append({
-                        "cycle": cycle_num,
-                        "pass": False,
-                        "run_dir": str(rung_dir),
-                        **({"auto_hub": auto_hub_info} if auto_hub_info is not None else {}),
-                        "triage": {"action": "HALT_ENV_WIRING"},
-                    })
-                    emit("HALT_ENV_WIRING", state["stop_reason"])
+                attempt_rec = _run_and_assess_cycle(rung, case, cycle_num, rung_dir, stage_dir, continue_from)
+                if attempt_rec is None:
                     break
-
-                emit("REVIEWING_JUDGING", f"{case}-c{cycle_num}")
-                dossier = _build_attempt_dossier(
-                    rung_dir,
-                    result,
-                    case_spec=catalog_map.get(case),
-                    worktree=worktree,
-                )
-                rev, verdict = _assess_run(
-                    rung_dir,
-                    worktree=worktree,
-                    cycle_num=cycle_num,
-                    ledger=ledger,
-                    args=args,
-                    review_fn=review_fn,
-                    judge_fn=judge_fn,
-                    dossier=dossier,
-                )
-                triage_res = triage_mod.triage_run(result, rev, verdict, dossier=dossier)
-                emit("TRIAGE", f"{case}-c{cycle_num} -> {triage_res['action']}")
-
-                if triage_res.get("assessment_valid", True) and (rev.get("validity") or {}).get("discovery_qualified"):
-                    routes = judge.admitted(rev, verdict)
-                    ingested_ids = learning_records.ingest(
-                        rev,
-                        routes,
-                        {"run": str(rung_dir), "case": case, "review_sha256": verdict.get("review_sha256"), "exposure": "development"},
-                        ledger,
-                    )
-                else:
-                    ingested_ids = []
-
-                head_sha = git_ops.git(worktree, "rev-parse", "HEAD")
-                prior = git_ops.git(worktree, "log", "-3", "--format=%H").split()
-                l_msg = _learnings_message_for_sail(
-                    case=case,
-                    cycle_num=cycle_num,
-                    sha=head_sha,
-                    result=result,
-                    rev=rev,
-                    verdict=verdict,
-                    triage_res=triage_res,
-                    prior=prior,
-                    note_lines=[
-                        f"Sail triage: {triage_res['action']}",
-                        *(
-                            [f"Owner challenges: {len(triage_res['owner_challenges'])}"]
-                            if triage_res.get("owner_challenges") else []
-                        ),
-                        *(
-                            [f"Harness notes: {len(triage_res['harness'])}"]
-                            if triage_res.get("harness") else []
-                        ),
-                    ],
-                )
-                l_commit = git_ops.commit_learnings(
-                    worktree,
-                    l_msg,
-                    stage_dir,
-                    run_dir=rung_dir,
-                    cycle=cycle_num,
-                    short_sha=head_sha[:8],
-                )
-
-                pre_fix_sha = git_ops.git(worktree, "rev-parse", "HEAD")
-                attempt_rec: dict[str, Any] = {
-                    "cycle": cycle_num,
-                    "pass": bool(result.get("pass")),
-                    "run_dir": str(rung_dir),
-                    **({"auto_hub": auto_hub_info} if auto_hub_info is not None else {}),
-                    "learnings_commit": l_commit,
-                    "learning_records": ingested_ids,
-                    "pre_fix_sha": pre_fix_sha,
-                    "dossier": dossier,
-                    "triage": triage_res,
-                    "fix": None,
-                }
-                rung.setdefault("attempts", []).append(attempt_rec)
-                if triage_res.get("assessment_valid", True) and triage_res["action"] == triage_mod.NON_TRIVIAL_REITERATE:
-                    _record_open_defects(state, case, cycle_num, triage_res.get("non_trivial") or [])
-                state["updated_at"] = utc_now()
-                report.write_voyage_artifacts(campaign, state)
+                triage_res = attempt_rec["triage"]
+                ingested_ids = list(attempt_rec.get("record_ids") or attempt_rec.get("learning_records") or [])
 
                 action = triage_res["action"]
-                if not triage_res.get("assessment_valid", True):
-                    rung["status"] = "HALT_ASSESSMENT_INVALID"
-                    state["status"] = "HALT_ASSESSMENT_INVALID"
-                    state["stop_reason"] = (
-                        f"{case}-c{cycle_num} assessment invalid "
-                        f"(review={(rev.get('validity') or {}).get('status')}, "
-                        f"judge={(verdict.get('validity') or {}).get('status')})"
-                    )
-                    emit("HALT_ASSESSMENT_INVALID", state["stop_reason"])
-                    break
                 if action == triage_mod.PASS_ADVANCE:
                     _mark_case_defects(
                         state,
@@ -1110,6 +1229,7 @@ def run_voyage(
                         campaign_id=campaign_id,
                         stage_dir=stage_dir,
                         campaign=campaign,
+                        stop_event=stop_event,
                         args=args,
                         fix_fn=fix_fn,
                         emit=emit,
@@ -1117,7 +1237,6 @@ def run_voyage(
                     if outcome == "reiterate":
                         continue
                     break
-
                 # HALT_FAILED
                 rung["status"] = "FAIL"
                 state["status"] = "HALT_FAILED"
