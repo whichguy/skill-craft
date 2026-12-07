@@ -2047,6 +2047,7 @@ class CommandRecoveryTests(unittest.TestCase):
         script = (f"os.write(1, {self.OUT!r})\nos.close(1)\nos.write(2, {self.ERR!r})\n"
                   "if os.fork() == 0:\n"
                   " os.setsid()\n peer.sendall(b'R')\n while peer.recv(1): peer.sendall(b'p')\n os._exit(0)\n"
+                  "peer.close()\n"
                   "while True: signal.pause()")
         with self.socket_fixture(script) as (peer, process):
             self.assertEqual(peer.recv(1), b"R")

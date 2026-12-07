@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import contextlib
 import errno
+import importlib.util
 import io
 import json
 import os
@@ -364,8 +365,12 @@ class TestLoopTests(unittest.TestCase):
             self.assertEqual(packet["status"], "active")
             packet = json.loads(subprocess.run(packet["done_argv"], input=json.dumps(report), text=True,
                                                capture_output=True, check=True, timeout=30).stdout)
-        self.assertEqual(json.loads(self.terminal().read_text()), packet)
-        return packet
+        stored = json.loads(self.terminal().read_text())
+        rt_spec = importlib.util.spec_from_file_location("until_loop_test_loop_rt", words[1])
+        rt_mod = importlib.util.module_from_spec(rt_spec)
+        rt_spec.loader.exec_module(rt_mod)
+        self.assertEqual(rt_mod._stdout_packet(stored), packet)
+        return stored
 
     def pass_loop(self) -> None:
         """Make both commands pass, run one satisfied iteration and submit done."""
@@ -5729,6 +5734,47 @@ class InlineStyleAndManifestMutationTests(unittest.TestCase):
                          [(2, "1"), (2, " + "), (2, "2")])
         self.assertEqual([(row["line"], row["original"]) for row in mutation.candidates(js, [1, 2])],
                          [(2, "1"), (2, " + "), (2, "2")])
+
+    def test_embedded_executable_scripts_inside_code_strings_are_mutated_safely(self) -> None:
+        server_js = (
+            "const re = /<script\\b[^>]*>/i;\n"
+            "function page(title, limit) {\n"
+            "  return `<title>${title || `Game ${limit}`}</title>\n"
+            "  <script type=\"application/json\">{\"count\": 1, \"ok\": true}</script>\n"
+            "  <script src=\"/app.js\">const skip = 1 + 2;</script>\n"
+            "  <script type=\"text/template\">x == 1</script>\n"
+            "  <script>\n"
+            "    board.innerHTML = \\`<div>\\${limit}</div>\\`;\n"
+            "    const ok = a === b;\n"
+            "    if (score > 0 && true) { return score + 1; }\n"
+            "  </script>`;\n"
+            "}\n"
+        )
+        all_lines = list(range(1, len(server_js.splitlines()) + 1))
+        found = mutation.candidates(server_js, all_lines, path="server.js")
+        self.assertEqual(
+            mutation._embedded_script_candidates(server_js, server_js.splitlines(), {1, 4, 5, 6}),
+            [],
+        )
+        self.assertEqual(
+            [(r["line"], r["original"]) for r in found],
+            [(9, "==="), (10, ">"), (10, "0"), (10, "true"), (10, " + "), (10, "1")],
+        )
+        # Escaped inner string literals, non-JS script blocks, regexes, and nested template interpolations stay untouched.
+        for r in found:
+            raw_line = server_js.splitlines()[r["line"] - 1]
+            start = r["column"] - 1
+            self.assertEqual(r["mutated"], raw_line[:start] + r["replacement"] + raw_line[start + len(r["original"]):])
+
+        py_src = (
+            "def render(limit):\n"
+            "    return f\"\"\"<script>\n"
+            "const cap = {limit};\n"
+            "function ok(x) {{ return x <= cap; }}\n"
+            "</script>\"\"\"\n"
+        )
+        py_found = mutation.candidates(py_src, [1, 2, 3, 4, 5], path="app.py")
+        self.assertEqual([(r["line"], r["original"]) for r in py_found], [(4, "<=")])
 
     def test_mutation_check_excludes_package_manifests_and_inline_styles_while_keeping_test_gating(self) -> None:
         self.assertEqual(item_scope.classify("package.json"), "code")

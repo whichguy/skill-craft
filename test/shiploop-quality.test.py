@@ -222,6 +222,8 @@ class PromptTests(unittest.TestCase):
         self.assertIn("focus restoration", ui_card)
         self.assertIn("screen-reader row/count semantics", ui_card)
         self.assertIn("rollback or conflict-merge UX on `409` or network failure", ui_card)
+        self.assertIn("dedicated importable `.js`/`.ts` modules", ui_card)
+        self.assertIn("Apps Script `HtmlService`", ui_card)
 
 
 if __name__ == "__main__":

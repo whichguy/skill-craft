@@ -41,7 +41,7 @@ observers, and async subscriptions deterministically on unmount
 (`disconnectedCallback`, cleanup return, or `AbortController`). Keep feature
 ownership explicit; start with browser/UI state where it fits and introduce a
 shared store, memoization, or virtualization when state, scale, or host quotas
-warrant it.
+warrant it. When the target runtime serves static or module assets (rather than requiring a single self-contained HTML artifact or a host-restricted template service such as Apps Script `HtmlService`), place non-trivial browser state, API-client, and DOM-controller logic in dedicated importable `.js`/`.ts` modules loaded via `<script src="...">` or `<script type="module">` instead of large inline HTML `<script>` blocks or server string-literal templates so unit tests and mutation checks can exercise client behavior directly alongside rendered browser checks.
 When delivery matters, verify production assets, routing, and host restrictions:
 a development server is not deployment evidence.
 
