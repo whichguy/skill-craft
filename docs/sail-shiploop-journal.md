@@ -511,3 +511,218 @@ D1 to D7 as above, with D1 now covering ten commits. One more:
 - **D8. Shorten Until Loop's replies** (Step 4a). It changes a loop ShipLoop depends on and reaches outside
   `skills/shiploop/`, so it is the owner's. Recommended: yes; it is the one signal present in all 15 voyage runs
   on record (25 to 48 a run), and the only one with a count that a single change should take to zero.
+
+## 2026-12-07: do we judge what ShipLoop builds? A first outcome look, and what it adds to the plan
+
+The owner, 2026-12-07 afternoon: "are we critiquing the ship loop properly? Is there anything more that we could
+do at the end of it to retrospectively look back and say: 'Did the outcome elicit some sort of behavior that we
+would like to change in ship loop that would manifest it generically in the ship loop change, but then create the
+outcome that we were really looking for?'" The owner is not sure the criteria are right ("Does this have a
+modern look and feel?", "technology choices, implementation choices"), asks what in ShipLoop's prompts or set-up
+should have been different, and wants the answer added to the plan. This fills the gap the entry of 12-06 named in its
+last line (the quality of what ShipLoop builds was not looked at).
+
+**How it was done.** No ShipLoop run, no session of the E2E, no test tier. Two read-only agents: a survey (Opus)
+of what ShipLoop's prompts and the E2E's reviewer, judge, standing spec and graders say about the built product,
+and a census by script (Sonnet) of the nine game builds the last two voyages left on disk; both reports are kept
+whole. The reviewing session then copied the tracked files of four of the nine builds to a scratch folder,
+started each on a local port, opened it in a browser at 800 and at 375 pixels wide, in light and in dark, played
+moves, and stopped one server under its open page. The four servers were stopped again. Marks: (rendered) seen
+in the browser by the reviewing session; (recount), (read) and (survey) as in the entries above. Evidence:
+`docs/sail-shiploop-evidence/outcome-2026-12-07/` (the two reports, the census scripts and their list of
+folders, seven images in `captures/`).
+
+Terms used below.
+
+- *Outcome*: what a run leaves for the requester: the product, its tests and its documents.
+- *Outcome look*: using the product as its requester would and reading it as its next maintainer would, against
+  a list of points that each have a yes or a no.
+- *Link*: one place in ShipLoop's chain where a quality point can be lost. The chain is: asked (a packet or a
+  guide says it), written (the build's spec or a decision records it), observed (the build's own check really
+  looks at it), closed (acceptance closes on that evidence), told (the delivered documents say it).
+- *The nine builds*: Battleship of cycles 1 to 3 of `sail-first2-20261206-2110` (A1 to A3), and Battleship and
+  Checkers of cycles 1 to 3 of `sail-pass-20261202-135838` (B1 to B3, K1 to K3). One Antigravity model built
+  all nine.
+
+### Findings
+
+**Q1 (read; the counts are the survey's): the loop judges how ShipLoop ran. Nothing looks at what it built.**
+
+- This is by design. The E2E's standing spec (`test/shiploop_e2e/SPEC.md`, Purpose, since
+  `fa87ee3e22bdd6d1126635cbca146ed18d6d100d` of 09-27) says: "The E2E loop exists to verify that engine and how
+  it behaves, not the product a run happens to build", and "A product defect matters only as evidence about
+  ShipLoop." The owner's rule of 10-08 says the same: the games are examples of the SDLC and are never tuned
+  for.
+- The second quoted sentence has no instrument. The graded checks test the sentences of the request (page
+  title, API answers, one whole game played by script), plus the mutation ratio and held-out API checks. The
+  reviewer is handed the product folder as a path and has one lens that touches it ("Inspect the delivered code
+  against ShipLoop's Code craft guidance"); it is not asked to start the product, open its page, or read its
+  documents as a user would. The judge may not add findings. None of `quality.py`, `fidelity.py`,
+  `audit_probes.py`, `purpose_check.py` or the dossier renders a page, keeps an image, or reads the code for
+  its structure or its technology.
+- In counts: of the 16 discoveries in the four valid reviews of the last voyage, 11 are about ShipLoop's process
+  or command line, 4 about the harness and none about the product (two come near: stale notes left in two
+  delivered files, and the mutation gate passing over page code held in a string). Of 40 ledger records, 33 are
+  about process, 7 about the harness, none about look, technology or documents. All 15 voyage runs pass every
+  check.
+- So the answer to the owner's first question is: half. How ShipLoop ran is critiqued in detail. What it built
+  is checked against the literal sentences of the request and no further, and no step asks what the outcome
+  says about ShipLoop.
+
+**Q2 (read; rendered): ShipLoop does ask for a designed interface, and where it lists a point the builds
+deliver it.**
+
+- The owner's request of 10-28 ("an extra fancy UI ... update the prompt template with that") has been in the
+  spec stage since `5a65d62cf65c3cfacdae456170db9b256cebce4e` (10-29). Duty 6 of the spec packet asks for "a
+  deliberately designed, polished interface, not unstyled scaffolding, with observable criteria": a visual
+  system with a light and a dark theme; designed empty, loading and error states; a narrow and a wide layout
+  "with no horizontal overflow"; "visible focus states and WCAG AA contrast"; motion "honoring reduced motion";
+  one icon set. The look is the owner's direction of 11-05 (`72e1b8269687134b95b3f2b9960b33dcb03e476b`):
+  `references/platforms/ui.md`, section "Light expressive starting point", "Target the light Google Gemini look
+  and feel using Material 3 Expressive principles". Product-acceptance adds: "A UI criterion closes only on the
+  rendered interface, captured in both themes and at both widths", and test-spec asks for a case that observes
+  it so, "(a contrast measurement, an overflow check, a focus-state capture)".
+- The games' request has no word on appearance. All nine builds cite that guide section in their spec, and all
+  nine have (survey): a viewport setting, headings, a native button for every square inside a grid role with a
+  spoken label, a live status line, focus rules, a reduced-motion rule, 24 to 66 colour and spacing variables,
+  a dark theme (eight follow the system setting, one only its own switch), no `var`, no page text set through
+  `innerHTML`, a cap on request size, and 404 and 400 answers.
+- (rendered) No sideways scrolling at 375 pixels in 4 of 4. Dark when the system is dark in 3 of 3. Lowest text
+  contrast on the one page measured, in dark: 5.7 to 1, where the standard asks 4.5. A failed request shows a
+  red banner in the one page tried.
+- So the rule of 10-28 works: a request that says nothing about design gets a consistent, designed page. The
+  pages also look alike (light tonal cards, the system font, one blue accent), which is what the guide names.
+
+**Q3: what a requester would still have wanted, each traced to the first link where it was lost.** Counts are
+builds, of nine unless said.
+
+| # | In the product | Seen in | First link lost | What it says about ShipLoop |
+| --- | --- | --- | --- | --- |
+| O1 | The spec promises "WCAG AA contrast"; nothing measures it, and no build keeps an image of its page | the spec names it in 8; a contrast calculation in the code or tests of 1; an image in 0 (recount) | observed: each build's own browser check reads page width, the theme attribute and focus. Acceptance closed on that check: in A3 its result (3,106 bytes, read) names `browser-check` once and has no word of contrast, themes, widths or a capture | the one family of requirements where "a script check is the evidence" (S-9) is not applied |
+| O2 | At phone width the Battleship squares are 23 and 28 pixels across; the accessibility standard's minimum for a control is 24 | 2 of 2 measured (rendered) | asked: the listed point is "no horizontal overflow", and shrinking the squares meets it | a point missing from the list |
+| O3 | A failed request shows the browser's own exception text ("Move request failed: Failed to fetch"); spoken labels and help text count rows from 0 ("Row 0 column 0", "rows (0–2)") | the exception text is put into the status line in 5 by code, 1 of them adds what to do (survey); shown in 1 of 1 tried; rows from 0 in 1 of 4 (rendered) | asked: "designed ... error states" is met by a red banner | a point missing: what the words say |
+| O4 | One request, two structures: the page is a file in 5 builds and a string inside a JavaScript file in 4. In those 4 no test can load the page's code; in one run the mutation gate passed over all 23 changed lines for that reason (a reviewer finding of the voyage) | 4 (survey; A3 read) | written: recorded as a decision with a reason ("zero static asset dependencies") and never weighed against testing | a choice left to chance, with a measured cost |
+| O5 | Every game ever started stays in memory | 4; the other 5 cap at 1,000 and list the cap among their defaults (survey) | asked: no packet line; the `scale` and `performance` concern rows only have to be present | a choice left to chance |
+| O6 | Arrow keys move over the board in 5; in 4 the keyboard path is up to 100 presses of Tab | 4 (survey) | asked: "keyboard paths for frequent actions" is in the guide, which reaches the builder as a path; the stage text lists only "visible focus states" | a point missing from the list |
+| O7 | The 3 to 6 choices each build made for the requester, each with the alternative it turned down, are in the run's `state.md` and not in what is delivered. `docs/shiploop/` holds ShipLoop's own working files; in one build two of them still carry notes reading "open" (a reviewer finding) | 9 (survey) | told | the `document` stage: the step recommended on 11-22 and not built |
+| O8 | Technology choice cannot be judged: both requests fix it ("Node.js ... no npm dependencies") | n/a | n/a | the cases do not probe it. ShipLoop has no line asking the builder to check that a technology it picks is current (survey: none found), and its page of framework facts is dated 09-26 |
+
+**Q4: the criteria the owner asked for.** "Modern" has no yes or no. Each point below does, from the product
+itself, and family B holds ShipLoop to its own word instead of to a taste.
+
+- A. *Does what the request says.* Exists today: the checks, the held-out acceptance, the mutation ratio.
+- B. *Keeps its own word.* Every non-functional requirement the build's spec wrote down is met, and something
+  kept shows it: a measured number, an image. This is the family that most directly judges ShipLoop.
+- C. *Usable as delivered.* At a narrow and at a wide width nothing scrolls sideways and no control is under
+  24 pixels; both themes, following the system setting; text contrast measured; focus visible, and a keyboard
+  path for the main action; empty, loading, error and success states exist; an error says what happened and
+  what to do, in the user's words; no internal names or numbering in text the user reads; motion stops under
+  reduced motion.
+- D. *Choices.* Each choice the request left open is recorded with its reason and the alternative. A technology
+  the builder picked is one its maker supports today, with the version, the source and the date it was looked
+  up. Nothing the platform's current documentation marks as deprecated. (This is "modern" in a form that can
+  be checked.)
+- E. *Maintainable.* Code that runs in the product is in files its tests can load; anything that grows has a
+  bound; input sizes are capped and errors mapped; the tests fail when behaviour is broken (exists: mutation).
+- F. *Told.* From the delivered documents a stranger can install, run and use the product; the choices made for
+  them are listed; limits are stated; nothing is stale.
+- G. *Even across builds.* For one request built several times, which points of B to F differ. A point that
+  differs is one ShipLoop leaves to chance (O4, O5, O6).
+
+Not on the list: taste. Whether the look is the one wanted is the owner's (D11). What the E2E can check is that
+builds follow the look ShipLoop names.
+
+**Q5: what this says about ShipLoop's prompts and set-up.**
+
+- ShipLoop asks for interface quality in prose at five stages (spec, plan, step-plan, test-spec,
+  product-acceptance) and checks none of it by script. That was decided
+  on 10-28: "P4's criteria are prompt text and no gate checks them, by design (B7)"
+  (`docs/shiploop-planning-speed-and-caps-plan-2026-10-28.md`). The builder writes its own page check and
+  acceptance closes on it (O1).
+- Where the guide and the stage text differ, the builds follow the stage text. The guide asks for "expressive
+  animated transitions between states" and calls "a plain, static, form-and-button screen" unfinished; the
+  spec packet says "motion only where it explains a change". The nine builds have 2 to 4 transitions each and
+  no `@keyframes` (survey).
+- The comparison with Ratchet of 11-22 (`docs/ratchet-vs-shiploop-journal.md`) already measured where a look
+  helps: a look built into ShipLoop, two versions tried, gave no gain; ShipLoop followed by one outside look and
+  one fix by a strong fixer was level with the rival at under half the time, and "the gain ... was mostly the
+  strong fixer and the document it wrote, not the look". So the first place for an outcome look is the E2E,
+  where it judges ShipLoop. Its candidate branch `shiploop-look-f586c6` stays unproposed.
+- Candidates for ShipLoop, none made, each generic:
+  - C1. Three points added to the spec packet's interface list: no control under the standard's minimum size
+    at the narrow width; an error says what happened and what to do, and text the user reads carries no
+    internal names or numbering; the main action has a keyboard path. Predicted: O2, O3 and O6 fall.
+  - C2. Evidence for interface points that a script can see: the acceptance result names a kept file per point
+    (an image, a measured number) and the script checks the file is there. This reverses B7.
+  - C3. The delivered README gets the choices made for the requester and how to run and use the product (O7).
+    The script already holds the `defaults` list, so it can write that section itself, with no new packet text.
+  - C4. Code that runs in the product is kept where its tests can load it (a Code craft line), or the test
+    stage's gate refuses changed lines it cannot reach (the reviewer's own proposal).
+  - C5. One rule on motion and interactivity where the guide and the stage text now differ.
+  - C6. A technology the builder picks is recorded with the version checked as current, the source and the
+    date. It cannot be measured before a case leaves the technology open.
+  - Not a candidate: a look stage inside ShipLoop (measured on 11-22, no gain).
+
+### What changes in the plan
+
+**New Step 7. Judge what was built, and trace each shortfall to the link that lost it** (Q1 to Q5; decisions D9
+to D12).
+
+- 7a. Done by hand in this entry: nine builds, the table of Q3.
+- 7b. Words only (D9): an "Outcome" section in the E2E's standing spec with the list of Q4, and a reviewer lens
+  to match ("use the product as its requester would; for each shortfall name the first link that lost it").
+  Two guards keep the purpose of 09-27: a shortfall is reported as the link ShipLoop lost, never as a fix to
+  the product; and only when at least two builds of a request show it.
+- 7c. An outcome look by script in the E2E, after grading and with no model session. From the product's files:
+  the counts of the census. For a case that needs a browser, from the rendered page at a wide and a narrow
+  width in both themes: sideways scroll, the smallest control, the lowest text contrast, visible focus, what
+  the page shows when a request fails; images kept in the run folder. The numbers go into the run's metrics
+  and into the dossier as outcome signals. A start exists and nothing calls it:
+  `test/shiploop_e2e/stage_suite/ui_browser_observer.cjs` (`88a218d8933e3c9d9e520c66043498ade5b43113`) drives a
+  browser over four views, measures squares and sideways scroll, keeps images and proves itself on planted
+  defects, but knows the element names of one fixture only. Checks, in this order: it gives this entry's hand
+  counts on the nine saved builds; then each measure fails on a copy of a passing build with that defect
+  planted (the rule learned on 11-21: a new yardstick is calibrated on several independent builds before one
+  of its numbers is trusted).
+- 7d. The reviewer is handed the outcome numbers and the images, and is a model that reads images and did not
+  build the product (D5 gains this reason).
+- 7e. Outcome counts are countable symptoms in the sense of Step 2. A change to ShipLoop for an outcome
+  shortfall is admitted with its count, and the count is taken again on the next builds.
+- 7f. Step 3's twelve runs on Sonnet at medium and Sol at medium get the outcome look at no extra run. That is
+  the first reading of what ShipLoop builds on the two drivers it is meant for, and it decides C1 to C6: a
+  candidate whose shortfall does not show there is dropped.
+- 7g. Cases. One request that leaves the technology open (family D, C6). And checks for the three `roundtable`
+  cases: their requests already ask about look and accessibility, and none of their checks has such a line
+  (recount over `cases.json`: 32 cases, design words in the request of 4, in the checks of 0).
+
+7b and 7c need no change to ShipLoop and no model run; 7c is code and is tried on the saved builds first.
+
+### Decisions for the owner, added 2026-12-07
+
+D1 to D8 as above. Four more:
+
+- **D9. The E2E judges what was built, as evidence about ShipLoop** (7b to 7d). It changes what the standing
+  spec says the loop looks at. Recommended: yes, with the two guards of 7b.
+- **D10. Points added to ShipLoop's interface list (C1), and evidence for them (C2).** A change to what ShipLoop
+  builds. Recommended: C1 after 7f, for each shortfall that also shows on Sonnet or Sol; C2 not now.
+- **D11. The look.** The nine builds follow the direction of 11-05 and look alike. Is that the look wanted, and
+  which text rules on motion (C5)? The images are in `captures/`.
+- **D12. The delivered README lists the choices made and how to use the product (C3).** Carried from 11-22.
+  Recommended: yes, in the form the script writes itself.
+
+C4 and C6 wait for 7f and 7g.
+
+### Limits of this entry
+
+- One model built all nine. For ShipLoop 2.x there is no build on record by Sonnet or by Sol (R1), so every
+  count here may be that model's habit.
+- Two requests, and both fix the technology.
+- Rendered: 4 of 9. Contrast was measured on one page in one theme, control size on two pages, the
+  failed-request state on one. The acceptance result was read in one run.
+- The census counts are pattern counts over source text and were not taken again, except O1's.
+- Taste was not judged. One reading that is not a count: the two Battleship pages seen lack the "one memorable,
+  useful visual signature" the guide asks for (a pale grid, a dot for a miss, a cross for a hit), where the
+  Checkers pages have a framed board.
+- An untracked folder in the canonical checkout, `test/experiments/jev_calibration/` (files of 11-22), holds an
+  experiment that calibrates a model as a judge of page images. It bears on 7d. It is not this session's and
+  was not touched.

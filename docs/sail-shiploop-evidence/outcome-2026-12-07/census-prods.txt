@@ -1,0 +1,9 @@
+/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1
+/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c2
+/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3
+/Users/dadleet/e2e-runs/sail-pass-20261202-135838/live/battleship-c1
+/Users/dadleet/e2e-runs/sail-pass-20261202-135838/live/battleship-c2
+/Users/dadleet/e2e-runs/sail-pass-20261202-135838/live/battleship-c3
+/Users/dadleet/e2e-runs/sail-pass-20261202-135838/live/checkers-c1
+/Users/dadleet/e2e-runs/sail-pass-20261202-135838/live/checkers-c2
+/Users/dadleet/e2e-runs/sail-pass-20261202-135838/live/checkers-c3
