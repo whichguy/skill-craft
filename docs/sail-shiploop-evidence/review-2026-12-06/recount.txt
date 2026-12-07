@@ -1,0 +1,61 @@
+recount run 2026-12-06T22:27:10-08:00, checkout /Users/dadleet/src/skill-craft/.claude/worktrees/sail-review-111336
+== 1. repo baselines: same case, same model, earlier half against later half (medians) ==
+rows 241, with start and end 218, newest 2026-11-30
+hello / claude / sonnet: 20 runs, 20 pass, minutes 9.2 -> 14.2, turns 150 -> 214, ShipLoop 0.58.0 -> 1.29.0, 2026-10-09 to 2026-11-01
+hello / codex / terra: 30 runs, 29 pass, minutes 9.9 -> 11.8, turns 147 -> 139, ShipLoop 1.23.3 -> 1.30.8, 2026-10-30 to 2026-11-04
+battleship / claude / sonnet: 6 runs, 5 pass, minutes 13.2 -> 32.7, turns 195 -> 339, ShipLoop 0.58.0 -> 1.17.0, 2026-10-10 to 2026-10-27
+rows whose ShipLoop version starts with 2.:
+  2026-11-30 hello antigravity gemini-pro-orchestrator-neon 2.27.1 pass True 23.5 min, 152 turns, cut outputs 29
+  2026-11-30 csv-report antigravity gemini-pro-orchestrator-neon 2.27.1 pass True 28.0 min, 189 turns, cut outputs 31
+  2026-11-30 hello antigravity gemini-pro-orchestrator-neon 2.27.1 pass True 23.8 min, 183 turns, cut outputs 32
+  2026-11-30 csv-report antigravity gemini-pro-orchestrator-neon 2.27.1 pass True 25.1 min, 170 turns, cut outputs 30
+
+== 2. voyage runs (Antigravity Orchestrator Neon), from each voyage folder's baselines.jsonl ==
+sail-first2-20261206-2110 hello ShipLoop 2.27.4 pass True 2/2 checks, 20.7 min, 178 turns, cut outputs 25
+sail-pass-20261202-073713 hello ShipLoop 2.27.3 pass True 2/2 checks, 28.2 min, 189 turns, cut outputs 31
+sail-pass-20261202-115552 hello ShipLoop 2.27.3 pass True 2/2 checks, 26.3 min, 201 turns, cut outputs 30
+sail-pass-20261202-135838 hello ShipLoop 2.27.3 pass True 2/2 checks, 23.2 min, 164 turns, cut outputs 25
+sail-pass-20261202-135838 hello ShipLoop 2.27.3 pass True 2/2 checks, 22.7 min, 172 turns, cut outputs 25
+sail-pass-20261202-135838 battleship ShipLoop 2.27.3 pass True 4/4 checks, 39.5 min, 269 turns, cut outputs 41
+sail-pass-20261202-135838 battleship ShipLoop 2.27.3 pass True 4/4 checks, 40.3 min, 277 turns, cut outputs 38
+sail-pass-20261202-135838 battleship ShipLoop 2.27.3 pass True 4/4 checks, 33.9 min, 186 turns, cut outputs 28
+sail-pass-20261202-135838 checkers ShipLoop 2.27.3 pass True 4/4 checks, 44.3 min, 246 turns, cut outputs 40
+sail-pass-20261202-135838 checkers ShipLoop 2.27.3 pass True 4/4 checks, 36.7 min, 228 turns, cut outputs 33
+sail-pass-20261202-135838 checkers ShipLoop 2.27.3 pass True 4/4 checks, 45.0 min, 255 turns, cut outputs 38
+sail-pass-20261202-135838 checkers ShipLoop 2.27.3 pass True 4/4 checks, 29.0 min, 193 turns, cut outputs 30
+
+== 3. the live voyage's hello run (cycle 1) ==
+23 stages, 20.5 min in stages, 178 turns
+  intake                   2.1 min   10%  turns 10
+  discovery                0.5 min    3%  turns 7
+  research                 0.2 min    1%  turns 3
+  spec                     1.2 min    6%  turns 12
+  test-strategy            1.6 min    8%  turns 12
+  plan                     1.5 min    7%  turns 12
+  prepare                  0.3 min    2%  turns 5
+  step-plan                1.4 min    7%  turns 11
+  test-spec                0.6 min    3%  turns 5
+  validate-existing        0.0 min    0%  turns 0
+  implement                0.7 min    3%  turns 9
+  test                     1.1 min    5%  turns 10
+  document                 1.5 min    7%  turns 13
+  reflect-and-revise       1.3 min    6%  turns 10
+  system-test-author       1.0 min    5%  turns 10
+  system-test              0.8 min    4%  turns 7
+  product-acceptance       0.3 min    1%  turns 3
+  release-plan             1.3 min    6%  turns 7
+  release-check            0.8 min    4%  turns 9
+  release                  0.7 min    3%  turns 7
+  release-verify           0.9 min    4%  turns 5
+  operations               0.4 min    2%  turns 5
+  handoff                  0.6 min    3%  turns 4
+packets 31, characters in packet files 579531, characters printed to the model 86179
+
+== 4. the live voyage, hello cycle 1: the judge's verdict against what triage did ==
+judge: D-UNTIL-LOOP-CONTRACT-BLOAT-AND-CHAINING: status disputed, disposition owner_review
+judge: D-ASSUMPTIONS-EVIDENCE-FRAGMENT-STRIP: status supported, disposition defer
+judge: D-NARRATIVE-SKIPPED-ON-COMPACT-ENVELOPE: status supported, disposition investigate
+triage action TRIVIAL_DIRECT_FIX; trivial (fixed now): ['D-ASSUMPTIONS-EVIDENCE-FRAGMENT-STRIP']; deferred_minor: ['D-NARRATIVE-SKIPPED-ON-COMPACT-ENVELOPE']; owner_challenges: ['D-UNTIL-LOOP-CONTRACT-BLOAT-AND-CHAINING']
+state file: updated_at 2026-12-07T05:59:16Z, attempt fix None, total_fixes 0, rung statuses ['pending', 'pending']
+commits on the voyage branch after the cycle's journal commit:
+  00b38934879b1311f95ecd444e15d8f859ec76a9 2026-12-06T22:06:44-08:00 fix(shiploop): share local evidence locator suffix parsing across assumptions and evidence_refs

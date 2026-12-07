@@ -100,7 +100,10 @@ What this does and does not show:
   `scripts/browser-e2e.mjs`; the next run used that exact name, and that produced one of the two cycle-3 findings.
 - The cycle-3 re-run was clean because neither situation arose again (it happened to name its script
   `browser-verify.js`, which an existing pattern excludes), not because anything was fixed. Both defects are
-  still in ShipLoop.
+  still in ShipLoop. (Superseded 2026-12-06 for the canonical checkout's local `main` only:
+  `a788ff7fe0d56066e793529cc34ef15fac027024`, a commit of another host's session that is not pushed, changes
+  the mutation scope and the entry opener for both situations and cites the `checkers-c3` run. On `origin/main`
+  the sentence still holds, and both ledger records still read `admitted`.)
 - Status: interim. The code fixes that were reached worked (1 of 1); the text fixes are 4 gone, 2 back, on single
   runs. Nothing here says the loop does harm; it says the loop cannot tell which of its fixes worked.
 
@@ -187,6 +190,9 @@ Known and left as they are:
 
 ## Open decisions (owner), as of 2026-12-04
 
+Carried forward on 2026-12-06: none of the four was answered, and they are decisions D2, D3 and D6 of the entry
+below, which also says what the review of that date recommends for each.
+
 1. **What counts as progress for a fix on a passing rung.** Options: (a) keep as is; (b) keep fixing, but the
    next cycle must show the symptom the finding cited is gone, and the ledger record is closed with that
    result; (c) on a passing rung only record the finding, and fix only when a rung fails.
@@ -195,3 +201,216 @@ Known and left as they are:
 3. **A rejected fix on a passing rung.** Halt (today), or roll back, record and sail on, halting only when a
    held-out file may have been exposed or the grading changed.
 4. **Stopping a running session on Ctrl-C** (`hosts.run_agent`).
+
+## 2026-12-06: review of ShipLoop and of Sail, and an improvement plan
+
+**Asked (owner, 2026-12-06).** A review of ShipLoop and of its end-to-end testing (Sail), and a plan for the key
+improvements.
+
+**Method.** No model session, test tier or E2E case was run, and nothing but this journal and its evidence folder
+was changed. Three read-only research agents surveyed (a) the two unmerged lines of the engine (Opus), (b) where
+ShipLoop grew since 2.3.0 and what the run record shows (Opus), (c) the records of the four voyages, one of them
+running during the review (Sonnet). Their reports are kept whole in `docs/sail-shiploop-evidence/review-2026-12-06/`
+(`engine-lines-compared.md`, `shiploop-growth-and-trends.md`, `voyage-census.md`). Below, **recount** marks a
+number the reviewing session took again itself (`recount.py`, output `recount.txt`, same folder), **read** marks
+code it read itself, and **survey** marks a number that is a report's own.
+
+**Terms added here.** **Line O** is `origin/main` at `87cf3e399439f4b5e2d689e7bc52c59979c9f9f0` (sail-shiploop
+1.1.0, the entry above). **Line L** is the canonical checkout's local `main` at
+`a788ff7fe0d56066e793529cc34ef15fac027024`: three commits of an Antigravity session, not pushed
+(`ba3a9ba958e31e073e0b1fa32c92ba21a033559b` harness telemetry, `37dba083aa9a5ec9f04da32ce5cce78a309083f8` the
+dossier, a second resume recovery and a closing audit, and `a788ff7fe…` a ShipLoop fix). Both start from
+`822032a1b7720c6e9130275097f49109710c226e`. A **signal** is a count the dossier (`sail_lib/dossier.py`, line L
+only) takes from a run's records by script, for example the number of terminal outputs the host cut short. A
+**packet** is the text ShipLoop's script hands the model for one stage. A **driver** is the host and model that
+runs ShipLoop in a test.
+
+### State at 22:30 PST
+
+1. **Two lines of the engine, unmerged for two days.** The canonical checkout is 3 commits ahead of and 3 behind
+   `origin/main`. A trial merge (`git merge-tree`, nothing written) conflicts in `sail_lib/voyage.py` (four
+   regions) and `VOYAGE.md` (one), and merges cleanly but wrongly in several more places (survey, Q2).
+2. **A voyage is running on line L.** `sail-first2-20261206-2110`, started 21:10 by the Antigravity app with
+   `--cases hello,battleship --source checkout --worktree-only`. It is another session's run and was only read.
+3. **CI on `main` has failed since 2026-11-30.** All seven runs after the last green one
+   (`2e0807eeb`, 11-30 02:48 UTC) failed. The newest fails on one test, `shiploop-head-order`
+   (`test_packet_one_places_progress_view_inside_head_window_without_duplicating_chrome`), added by
+   `4bc48df9414a151741b48087b752b9f91a521bdb`: it sets `SHIPLOOP_VIEWER_URL` to `http://bigdog:41730`, and
+   `shiploop_registry.external_viewer_url` accepts a host name only if it is this machine's (read). Four release
+   commits were pushed while it was red (`fd3341eff3a95d867ae64fff9ef85d06e8c5fb00`,
+   `2ac5c8b5c2e0e1a6cb27046c5431f68b989eaf23`, `822032a1b…`, `87cf3e399…`); the last of the four was this
+   journal's own session. The earlier six failed runs were not read.
+4. **Servers left running with no parent process** (`ps`, 22:25): 60 `node src/server.js` processes started
+   11-30 in `brownfield-tickets-*` temp folders (the ticket fixtures), and 17 `shiploop_progress --serve` Hub
+   servers started 11-24, 11-30 and 12-02, three of them the Hubs of the three finished voyages. Two more Hubs
+   started today belong to the running voyage. Nothing was stopped.
+
+### Findings
+
+**R1 (firm, recount and survey): ShipLoop has grown fast, and the record does not show it getting better.**
+
+- Size. `skills/shiploop` went from 42,547 to 57,328 Python lines between 2.3.0
+  (`fcd933c2f4ba349bc857195e10c9f4c046e03703`, 11-19) and `origin/main` (12-04), through 24 minor versions and
+  about 60 release commits. By the survey's grouping the largest share is the Hub, progress and trace viewer (net
+  +7,313 lines in 13 files); checks, packet text, the knowledge home and the test loop add about 7,500 more, some
+  4,100 of them moved out of the navigator by `6ad7c9dd4fa1af65209eb8ff5383bd05c3d45dcf`. Of 131 commits that
+  are not releases, 60 are new features and 26 are fixes prompted by an E2E or live run (survey).
+- What the model is handed. On `hello`, the packet files of one run hold 479,703 characters on 10-25, 539,961 on
+  11-18 and 579,531 tonight (survey for the first two, recount for the third: 31 packets). Since 11-18 the first
+  packet of `spec` grew 45%, of `plan` 38%, of `test` 35% (survey). Since the 8 KB envelope
+  (`f99d80939fb34c58cc15d3ddff69e607e8dbe498`, 11-30) only 86,179 of those characters are printed to the model
+  and the rest sits in files it is told to open; how much it opens is not measured. The committed size tables
+  (`head_table.json`, `packet_head_table.json`) were last measured on 11-12 (survey).
+- Time, same case and same model (recount). `hello` on Claude Sonnet: 20 runs, all passing, median 9.2 minutes
+  and 150 turns in the earlier half, 14.2 minutes and 214 turns in the later half (ShipLoop 0.58.0 to 1.29.0,
+  10-09 to 11-01). `hello` on Codex Terra: 30 runs, 9.9 to 11.8 minutes. `battleship` on Sonnet: 6 runs, 13.2 to
+  32.7 minutes. On Antigravity the five `hello` runs of the voyages take 20.7 to 28.2 minutes and 164 to 201
+  turns, and every graded check passes in all 13 voyage runs (2 of 2 on `hello`, 4 of 4 on the games).
+- The checks are full on these cases, so a pass cannot tell one version from the next. What does move (minutes,
+  turns, packet size) moved up or stayed flat.
+- The record stops. `test/shiploop_e2e/baselines.jsonl` has four rows for any 2.x version, all Antigravity on
+  11-30, and none on Sonnet or Sol. The 13 voyage rows are only in the voyage folders outside the repository.
+- Limits: hosts, models and efforts changed between groups; the Sonnet and Terra groups end on 11-01 and 11-04;
+  nothing here measures the quality of what was built.
+
+**R2 (firm, recount): the smallest case pays for the whole process.** Tonight's `hello` run (a request for a
+one-file script) went through 23 stages in 20.5 minutes and 178 turns. `implement` took 0.7 minutes, 3% of the
+time. No stage takes more than 10%: the cost is the number of stages, each about a minute and about ten turns.
+
+**R3 (firm): the loop still changes ShipLoop without a check that the change worked. Tonight adds a case.**
+Finding 3 above stands on both lines: nothing links a finding to a count that is taken again after its fix
+(survey, Q4). In voyage 3 the five fixes left minutes, turns and cut terminal outputs where they were
+(recount: `hello` 23.2 then 22.7 minutes; cut outputs 25 to 41 per run before and after). Tonight, on `hello`
+cycle 1 (recount):
+
+- The dossier raised one signal it required an account of: 25 terminal outputs cut short by the host. The
+  reviewer made it a material finding; the judge disputed it and sent it to the owner, saying the fix belongs in
+  the Until Loop skill, outside `skills/shiploop/`. Nothing was changed for it.
+- The judge marked a second finding supported, minor, disposition `defer` (one `check` refusal in the run, which
+  the run recovered from). Triage made it `TRIVIAL_DIRECT_FIX`, and the improver changed five files, 112 lines
+  added, among them `shiploop_navigator.py` and `shiploop_handoff_gates.py`
+  (`00b38934879b1311f95ecd444e15d8f859ec76a9` on the voyage branch). It was checked by the quick tier (35
+  suites) and the offline stage suite, and the voyage went on to `battleship`. No run of any case has exercised
+  the change, and its own commit message says its effect will be seen only in a later round.
+
+**R4 (firm, read): in triage a judge's `defer` is a go-ahead.** `triage.admitted_trivial` admits a minor finding
+whose assessment is `supported` with disposition `defer` or `implement`; its comment says `judge.validity`
+refuses `implement` for a minor finding, so `defer` is the only word a judge can use. The judge's instruction
+(`judge.py`) lists `defer` beside `implement`, `owner_review` and `investigate` as four outcomes and does not say
+what `defer` means; read plainly it means not now. So the trivial-fix path runs when the judge's word says to
+put the finding off. Both times that path has run it cost more than it showed: in
+voyage 2 the improver hit its 45-minute limit and the voyage halted on rung 1; tonight it is the change in R3.
+
+**R5 (firm, read and seen live): state is not saved where finished work exists.** On line L,
+`_apply_pending_fix` runs the improver and the verification, records the fix in memory, marks the rung passed and
+returns; the next rung is launched; the state file is written again only after that rung's assessment. Tonight
+the file still said `fix: null`, `total_fixes: 0`, both rungs `pending`, `updated_at 05:59:16Z`, for more than
+twenty minutes after the fix commit of 06:06:44Z, with `battleship` running since 06:14 (recount); the summary
+page and the log said the same. The engine handles SIGINT and SIGTERM only (read), so a hard kill, a reboot or a
+closed window (SIGHUP) in that span leaves a state that `--resume` refuses for good with
+`HALT_DIRTY_WORKTREE_RESUME`. If `main` has moved by then, the check is skipped instead
+(`synced_merged` in `run_voyage`, read) and resume starts a second improver on top of the unrecorded fix. On both
+lines a passing cycle that advanced is not saved before the next launch either, so resume runs it again.
+
+**R6 (firm, survey with two points read): the two lines rebuilt resume in ways that cannot both stay.** Line O
+writes a marker before the improver starts, and on resume pins and rolls back whatever an interrupted improver
+left before it merges repo `HEAD`. Line L writes no marker, merges first, and then either halts or, when the
+merge brought anything in, runs the fix again on top of what is there, which brings Finding 2 back. Line L has
+no stop check before a fix (Finding 6). Line O has no dossier. Line L sets a rung to PASS only after its trivial
+fix succeeds, so a rejected trivial fix makes resume run the passing cycle again. Line L adds two halts with
+weak exits: the closing audit halts on a hard signal in a passing rung and resume reaches the same halt again,
+and the confirmation run must draw no admitted finding at all. The table of every behaviour and a resolution
+for each conflict region is in `engine-lines-compared.md`. Each line's four new tests fail on the other line's
+engine; the merged file has 29 distinct tests.
+
+**R7 (firm, survey from file times): a cycle spends more time assessing than running, and the assessor is the
+model that was assessed.** Tonight's `hello` cycle took 63.9 minutes: the run 20.8, a first review that returned
+no JSON 10.3, the second review 10.3, the judge 7.3, the improver 7.6, verification 7.4. The improver's prompt
+was 210,942 bytes. Subject, reviewer, judge and improver are all Antigravity Orchestrator Neon
+(`hosts.ROLE_DEFAULTS`, set by `fc8dd4d26879aa5f70973bc5e61b1731746550aa` and
+`e49e04bc1f2b2fcacd82fd9e596c84c294572243` on 11-25). The findings are that host's behaviours: the signal that
+leads every run is its cut of terminal output at about 10,240 characters, 25 to 41 times a run. Whether any of
+it holds on Sonnet or Sol is not measured, and those are the two drivers the owner said to optimise for
+(2026-11-22).
+
+**R8 (survey): the records the loop writes are not read back.** The ledger has no event for "fix shipped" or
+"gone in a later run": the six records the December fixes name are still `admitted`, 13 records are `admitted`
+in all, and `reviewer_view` is over its 6,000-character limit and has begun to leave lines out.
+`test/shiploop_e2e/LEARNINGS.md` is 11,167 lines and 1.4 MB; four writers append to it, the release preflight
+reads only its last commit date, and no code hands it to a model. Eight of the 19 fixes that followed a failing
+test restored the exact wording of a prompt sentence that a test pins.
+
+### Plan
+
+Each step names the finding it answers and the check that shows it done. Steps 0 and 1 need only a go-ahead;
+the others wait on the decisions listed after the plan.
+
+**Step 0. While the voyage runs, leave local `main` and the voyage's worktree alone** (R5). No commit, merge or
+fast-forward on the canonical checkout until it ends. If its process dies, do not `--resume` before reading R5.
+
+**Step 1. One line of history, and CI green** (state 1 and 3, R5, R6).
+
+- 1a. `shiploop-head-order`: give the test an address every machine accepts (`localhost`). Check: CI on `main`
+  is green.
+- 1b. Merge line L into a worktree cut from `origin/main`, resolved as the table in `engine-lines-compared.md`
+  says: one fix path (line L's `_apply_pending_fix`) with line O's `_begin_fix` marker and stop check inside it;
+  line O's `_roll_back_interrupted_fix` before the merge of repo `HEAD`; line L's branch that skips the
+  `pre_fix_sha` check after a merge removed; one name for the ledger ids in an attempt; line L's dossier and
+  telemetry fixes whole. Check: the tests of both lines pass, each rewritten test named in the commit with the
+  behaviour it gave up; the quick tier.
+- 1c. Write the state file after each finished unit: a verified fix, an advance, a rung's launch. Check: a new
+  test that stops the engine between a fix and the next launch, then resumes: the passed cycle is not run again
+  and the fix is neither repeated nor lost.
+- 1d. The closing audit's halt gets a way forward, and "When a voyage halts" lists every halt of the merged
+  engine.
+
+**Step 2. A fix shows that its symptom is gone, or it is not made** (R3, R4, R8; decision D2).
+
+- 2a. `defer` means record. A minor finding on a passing rung goes to the ledger and the voyage report, and no
+  improver starts. The `TRIVIAL_DIRECT_FIX` path goes away.
+- 2b. A material finding is admitted to a fix only if it names its symptom as a count a script can take from the
+  run's records: a dossier signal, or a few lines of script kept with the finding.
+- 2c. After the fix, the next run of the same case takes the count again, and the engine appends a ledger event
+  with the fix commit and the result (`gone`, `came back`, `not reached`). `reviewer_view` lists only records
+  that are not `gone`. The voyage report shows before and after for every fix.
+- Check: hermetic tests with mocked sessions; then one live voyage on `hello` and `battleship` whose report has
+  a before and an after count for each fix it made.
+
+**Step 3. Measure the current ShipLoop on the two drivers it is meant for** (R1, R2, R7; routine once Step 1 is
+in). `hello` and `battleship`, three runs each, on Sonnet at medium and Sol at medium: 12 runs. Record minutes,
+turns and packet characters per stage (`packets.py` reads a finished run; no model). The decision it serves is
+Step 4: if minutes and turns are at or under the October and November rows of the same case and model family
+and the held-out acceptance holds, the growth cost nothing there and Step 4 is dropped; if they are over, Step 4
+goes ahead with these runs as its baseline. With it: the engine appends each voyage run to the repository's
+`baselines.jsonl`, and the two stale size tables are measured again or removed.
+
+**Step 4. Cut the fixed cost of a run, if Step 3 shows one** (R1, R2; decision D4, a product trade-off). First
+candidates: fewer stages for small work, and the text added to the `spec`, `plan` and `test` packets since
+11-18. One cut at a time, kept only if the games' held-out acceptance and mutation results hold on both drivers.
+
+**Step 5. Sail's defaults** (Findings 4 to 6 above, R7; decisions D3, D5, D6). Delivery off unless asked for,
+with the release cut in the voyage's own worktree. The subject is the driver under test; the judge and the
+improver come from a different model family. A rejected fix on a passing rung is rolled back and recorded, and
+the voyage sails on. Ctrl-C stops the session that is running.
+
+**Step 6. Stop what was left running, and find why** (state 4; decision D7). The 60 fixture servers and 17 Hubs
+are stopped at the owner's word. Then read why a Hub outlives its runs: ShipLoop's card says the Hub it starts
+is stopped when every run is done.
+
+### Decisions for the owner, as of 2026-12-06
+
+- **D1. Merge the two lines** (Step 1b). It publishes another session's three commits, so it needs the owner's
+  yes. Recommended: yes, after the running voyage ends, done in one session with the other told to pull.
+- **D2. The rule for a fix on a passing rung** (decision 1 of 12-04). Recommended: Step 2 as written, which is
+  option (c) for minor findings and option (b) for material ones.
+- **D3. Delivery off by default** (decision 2 of 12-04). Recommended: yes.
+- **D4. Whether to cut ShipLoop's fixed cost**, if Step 3 shows it. Decide on Step 3's numbers.
+- **D5. Roles.** Recommended: voyages run on Sonnet at medium and Sol at medium as subject; judge and improver
+  on Opus (the owner's words of 2026-11-22 for fixes and judgment). The Antigravity default of 11-25 becomes one
+  more driver, not the only one.
+- **D6. A rejected fix sails on; Ctrl-C stops the running session** (decisions 3 and 4 of 12-04). Recommended:
+  yes to both.
+- **D7. Stop the leftover servers** (Step 6).
+
+Not looked at in this review: the quality of what ShipLoop builds (the Ratchet comparison of 11-22 is the last
+reading of that), the hosted `cloudybot` rung, and the brownfield voyages, none of which a voyage has run.
