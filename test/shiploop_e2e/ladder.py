@@ -186,10 +186,16 @@ def resolve_suite_plan(
             "verify_auto_hub": bool(role == "gate" and use_auto_hub_gate),
         })
 
+    if use_auto_hub_gate and not any(r["role"] == "gate" for r in rungs):
+        for rung in rungs:
+            if not bool(catalog_map[rung["case"]].get("platform")):
+                rung["verify_auto_hub"] = True
+                break
+
     return {
         "suite": suite_name,
         "description": (suite_spec or {}).get("description") if suite_spec else None,
-        "verify_auto_hub_gate": use_auto_hub_gate,
+        "verify_auto_hub_gate": bool(use_auto_hub_gate and any(r["verify_auto_hub"] for r in rungs)),
         "rungs": rungs,
     }
 

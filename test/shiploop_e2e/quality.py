@@ -62,7 +62,7 @@ NOTE_CHARS = 300  # display only: a held-out check's note is cut here
 EVIDENCE_CHARS = 200  # display only: the failing line kept for a caught mutant is cut here
 # The operator catalog a ratio belongs to. Any change to the operators or to the masking is a new id: ratios of two ids
 # are never compared.
-OPERATOR_ID = "js-2"
+OPERATOR_ID = "js-3"
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -81,8 +81,9 @@ JS_OPERATORS = (
 # Folders whose files are tests, dependencies or a ShipLoop record, not delivered source; a case adds its own (`exclude`).
 JS_NOT_SOURCE_FOLDERS = ("test", "tests", "__tests__", "e2e", "node_modules", "docs")
 JS_TEST_FILE = re.compile(
-    r"(?:^|/)(?:[^/]*[._-])?(?:test|tests|spec|specs|e2e|smoke)(?:[._-][^/]*)?\.[cm]?js$"
-)  # node --test + generic E2E/smoke test patterns
+    r"(?:^|/)(?:(?:scripts|tools|bin)/(?:[^/]*[._-])?(?:check|checks|verify)"
+    r"|(?:[^/]*[._-])?(?:test|tests|spec|specs|e2e|smoke))(?:[._-][^/]*)?\.[cm]?js$"
+)  # node --test + generic E2E/smoke + scripts/ check/verify runners
 
 
 def mask(source: str) -> str:

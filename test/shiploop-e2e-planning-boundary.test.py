@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from hashlib import sha256
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -10,7 +11,8 @@ import sys
 import tempfile
 import unittest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / "shiploop_e2e"))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "test" / "shiploop_e2e"))
 import metrics  # noqa: E402
 import planning_boundary as boundary  # noqa: E402
 
@@ -536,6 +538,60 @@ class StrictTraceTest(unittest.TestCase):
             fifo = path.with_name("fifo")
             os.mkfifo(fifo)
             self.assertEqual(boundary.planning_trace.read_trace(fifo)["status"], "invalid")
+
+    def test_spilled_terminal_stdout_corroborates_full_receipt_on_disk(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder).resolve()
+            fx = PlanningFixture(out)
+            fx.runtime.parent.mkdir(parents=True, exist_ok=True)
+            fx.runtime.write_text(
+                (ROOT / "skills/improve/runtime/until-loop/scripts/until_loop_ephemeral.py").read_text(encoding="utf-8"),
+                encoding="utf-8",
+            )
+            rt_spec = importlib.util.spec_from_file_location("ul_pb_test", fx.runtime)
+            rt = importlib.util.module_from_spec(rt_spec)
+            rt_spec.loader.exec_module(rt)
+
+            full_pkt = {
+                "status": "complete",
+                "state_file": str(fx.child_state),
+                "workspace": str(fx.workspace),
+                "work": "Review the plan.",
+                "conditions": {"exit": "E", "repeat": "R"},
+                "progress": {"action_number": 2, "trivial_streak": 1, "required_trivial_reviews": 1},
+                "context": {
+                    "request": f"ShipLoop standalone Improve binding: {RUN}/{PLAN}\n" + ("X" * 12000),
+                    "scope": "S" * 1000,
+                    "authority": "A",
+                    "environment": "E",
+                    "resources": [],
+                },
+                "status_semantics": {"complete": "Done"},
+                "last_report": fx.report_data,
+                "instruction": "Report done.",
+                "next_argv": None,
+                "done_argv": None,
+                "report_schema": None,
+                "receipt": str(fx.child_dir / "packet.json"),
+                "exit_checks": [],
+                "last_check_results": None,
+                "check_repairs": [],
+                "verify_script": None,
+            }
+            full_text = json.dumps(full_pkt, separators=(",", ":"), ensure_ascii=True) + "\n"
+            receipt_file = fx.child_dir / "packet.json"
+            receipt_file.write_text(full_text, encoding="utf-8")
+            fx.receipt["identities"]["terminal_packet_sha256"] = digest(full_text.encode("utf-8"))
+
+            spilled_pkt = rt._stdout_packet(full_pkt)
+            self.assertEqual(spilled_pkt["context"]["spilled_to"], str(receipt_file))
+            spilled_out = json.dumps(spilled_pkt, separators=(",", ":"), ensure_ascii=True) + "\n"
+            upd = fx.event("child", "tool_call_update")
+            upd["rawOutput"]["output_for_prompt"] = spilled_out
+
+            got = fx.read(run_id=RUN)
+            self.assertEqual(got["status"], "established", got)
+            self.assertEqual({row["kind"] for row in got["corrections"]}, {"parent-complete", "bound-child-done"})
 
 
 if __name__ == "__main__":

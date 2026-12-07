@@ -126,12 +126,18 @@ def resolve_voyage_plan(
             "verify_auto_hub": bool(role == "gate" and use_auto_hub_gate),
         })
 
+    if use_auto_hub_gate and not any(r["role"] == "gate" for r in rungs):
+        for rung in rungs:
+            if not rung["platform"]:
+                rung["verify_auto_hub"] = True
+                break
+
     return {
         "voyage": voyage_name,
         "suite": suite_name,
         "source_label": source_label,
         "description": (spec or {}).get("description") if spec else None,
-        "verify_auto_hub_gate": use_auto_hub_gate,
+        "verify_auto_hub_gate": bool(use_auto_hub_gate and any(r["verify_auto_hub"] for r in rungs)),
         "rungs": rungs,
     }
 

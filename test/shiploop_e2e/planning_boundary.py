@@ -278,18 +278,45 @@ def _child_proof(commands: list[tuple], trace: list[dict], stamps: dict[int, flo
         try:
             packet_bytes = output.encode("utf-8")
             terminal_sha = _digest(packet_bytes)
-            if terminal_sha != identities.get("terminal_packet_sha256"):
-                continue
             packet = planning_trace._parse_object(output)
-            progress = _mapping(packet.get("progress")).get("action_number")
-            request = _mapping(packet.get("context")).get("request")
+            full_packet = packet
+            receipt_file = child_dir / "packet.json"
+            if terminal_sha != identities.get("terminal_packet_sha256"):
+                spilled_to = _mapping(packet.get("context")).get("spilled_to")
+                if not isinstance(spilled_to, str) or spilled_to != str(receipt_file):
+                    continue
+                if any(path.is_symlink() for path in (workspace, child_dir.parent, child_dir)):
+                    continue
+                archived_terminal = root / "improve" / plan / "terminal.json"
+                source_file = receipt_file if receipt_file.is_file() else (
+                    archived_terminal if archived_terminal.is_file() and not archived_terminal.is_symlink() else None
+                )
+                if source_file is None:
+                    continue
+                full_bytes = _file(source_file, _RECEIPT_LIMIT)
+                terminal_sha = _digest(full_bytes)
+                if terminal_sha != identities.get("terminal_packet_sha256"):
+                    continue
+                full_packet = planning_trace._parse_object(full_bytes.decode("utf-8"))
+                if any(packet.get(k) != full_packet.get(k) for k in ("status", "state_file", "workspace", "receipt", "progress")):
+                    continue
+                if Path(runtime).is_file():
+                    rt_spec = importlib.util.spec_from_file_location("until_loop_boundary_proof", runtime)
+                    rt_mod = importlib.util.module_from_spec(rt_spec) if rt_spec is not None else None
+                    if rt_mod is None or rt_spec is None or rt_spec.loader is None:
+                        continue
+                    rt_spec.loader.exec_module(rt_mod)
+                    if rt_mod._stdout_packet(full_packet) != packet:
+                        continue
+            progress = _mapping(full_packet.get("progress")).get("action_number")
+            request = _mapping(full_packet.get("context")).get("request")
             state_path = Path(argv[4])
             action = re.fullmatch(r"--action=[a-zA-Z0-9_-]+:([1-9][0-9]*)", argv[5])
             if (packet.get("status") != "complete" or packet.get("state_file") != str(state_path)
                     or state_path.parent != root / "until-loop"
                     or not re.fullmatch(r"innerloop-[a-zA-Z0-9_-]+\.json", state_path.name)
                     or packet.get("workspace") != str(workspace)
-                    or packet.get("receipt") != str(child_dir / "packet.json")
+                    or packet.get("receipt") != str(receipt_file)
                     or not isinstance(request, str)
                     or request.split("\n", 1)[0] != f"ShipLoop standalone Improve binding: {receipt['binding_id']}"
                     or type(progress) is not int or not action or action[1] != str(progress)
@@ -309,7 +336,7 @@ def _child_proof(commands: list[tuple], trace: list[dict], stamps: dict[int, flo
             report_bytes = _file(report_path, _RECEIPT_LIMIT)
             report = planning_trace._parse_object(report_bytes.decode("utf-8"))
             canonical = json.dumps(report, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
-            if report != packet.get("last_report") or _digest(canonical.encode("utf-8")) != identities.get("last_report_sha256"):
+            if report != full_packet.get("last_report") or _digest(canonical.encode("utf-8")) != identities.get("last_report_sha256"):
                 continue
         except (OSError, ValueError, RecursionError):
             continue

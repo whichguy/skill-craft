@@ -150,6 +150,43 @@ Rules:
 """
 
 
+_FAILURE_TRIGGER_RE = re.compile(
+    r"(?:^(?:FAIL|ERROR): |^Traceback |AssertionError|^FAIL \S+|\.sh: FAIL\b|"
+    r"^(?:not ok \d+|✖ )|timed out|^run-suites:|check-release-boundary: FAIL)"
+)
+
+
+def _extract_failure_digest(combined: str, max_chars: int = 4000) -> str:
+    """Extract failing shard diagnostics and final summary lines within ``max_chars``."""
+    lines = combined.splitlines()
+    if len(combined) <= max_chars or not lines:
+        return combined[-max_chars:]
+    n = len(lines)
+    keep: set[int] = set()
+    for idx, line in enumerate(lines):
+        if _FAILURE_TRIGGER_RE.search(line):
+            for pos in range(max(0, idx - 2), min(n, idx + 16)):
+                keep.add(pos)
+    tail_start = max(0, n - 20)
+    summary = [lines[idx] for idx in range(tail_start, n)]
+    diag = [lines[idx] for idx in sorted(keep) if idx < tail_start]
+    if not diag:
+        return "\n".join(summary)[-max_chars:]
+    footer = "\n...\n" + "\n".join(summary)
+    budget = max_chars - len(footer)
+    if budget <= 0:
+        return "\n".join(summary)[-max_chars:]
+    kept_diag: list[str] = []
+    used = 0
+    for line in diag:
+        cost = len(line) + (1 if kept_diag else 0)
+        if used + cost > budget:
+            break
+        kept_diag.append(line)
+        used += cost
+    return "\n".join(kept_diag) + footer
+
+
 def run_worktree_verification(worktree: Path, base_sha: str, stage: Path) -> dict[str, Any]:
     """Run quick tier + offline stage_suite verify & render strictly from <worktree>."""
     stage.mkdir(parents=True, exist_ok=True)
@@ -180,7 +217,7 @@ def run_worktree_verification(worktree: Path, base_sha: str, stage: Path) -> dic
                 "failed_step": name,
                 "returncode": done.returncode,
                 "logs": logs,
-                "tail": "\n".join(combined.splitlines()[-40:]),
+                "tail": _extract_failure_digest(combined),
             }
     return {"pass": True, "failed_step": None, "returncode": 0, "logs": logs, "tail": ""}
 

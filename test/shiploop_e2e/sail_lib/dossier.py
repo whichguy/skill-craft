@@ -60,7 +60,8 @@ def _classify_truncations(out_dir: Path) -> tuple[int, dict[str, int], list[str]
         kind = ev.get("type")
         if kind == "tool_call":
             cid = ev.get("toolCallId")
-            cmd = str((ev.get("rawInput") or {}).get("command") or ev.get("title") or "")
+            raw_in = ev.get("rawInput") if isinstance(ev.get("rawInput"), dict) else {}
+            cmd = str(raw_in.get("command") or raw_in.get("CommandLine") or ev.get("title") or "")
             if isinstance(cid, str):
                 calls[cid] = cmd
         elif kind == "tool_call_update" and isinstance(ev.get("rawOutput"), dict):
@@ -71,8 +72,14 @@ def _classify_truncations(out_dir: Path) -> tuple[int, dict[str, int], list[str]
                 if cid in seen_ids:
                     continue
                 seen_ids.add(cid)
-                cmd = calls.get(cid, "")
-                if "until_loop" in cmd or "until-loop" in cmd:
+                cmd = calls.get(cid) or str(ro.get("command") or ro.get("CommandLine") or "")
+                is_until_loop = (
+                    "until_loop" in cmd
+                    or "until-loop" in cmd
+                    or ('"done_argv":' in out_txt and '"report_schema":' in out_txt)
+                    or ('"state_file":' in out_txt and ('"conditions":' in out_txt or '"status_semantics":' in out_txt))
+                )
+                if is_until_loop:
                     family = "until_loop"
                 elif "shiploop" in cmd and " complete" in cmd:
                     family = "shiploop_complete"

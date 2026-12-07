@@ -19,6 +19,7 @@ if str(HARNESS) not in sys.path:
     sys.path.insert(0, str(HARNESS))
 
 import judge  # noqa: E402
+import ladder  # noqa: E402
 import learning_records  # noqa: E402
 import review as review_module  # noqa: E402
 from sail_lib import delivery, dossier as dossier_mod, fixer, git_ops, holistic, hub, report, triage, voyage, voyages  # noqa: E402
@@ -1921,6 +1922,82 @@ class ForensicAndHolisticTests(unittest.TestCase):
             )
             self.assertTrue(audit["gate_pass"])
             self.assertEqual([e["key"] for e in audit["escalated_recurring"]], ["SIG-CONTEXT-SILENT-RESET"])
+
+    def test_verify_auto_hub_gate_with_cases_and_hosted_only_metadata(self):
+        catalog = {
+            "hello": {"style": "smoke"},
+            "battleship": {"style": "web-service"},
+            "cloudybot": {"style": "hosted", "platform": "cloud"},
+        }
+        v_plan = voyages.resolve_voyage_plan(
+            cases_arg="hello,battleship", catalog=catalog, verify_auto_hub_gate=True,
+        )
+        self.assertTrue(v_plan["verify_auto_hub_gate"])
+        self.assertEqual([(r["case"], r["verify_auto_hub"]) for r in v_plan["rungs"]],
+                         [("hello", True), ("battleship", False)])
+
+        l_plan = ladder.resolve_suite_plan(
+            cases_arg="hello,battleship", catalog=catalog, verify_auto_hub_gate=True,
+        )
+        self.assertTrue(l_plan["verify_auto_hub_gate"])
+        self.assertEqual([(r["case"], r["verify_auto_hub"]) for r in l_plan["rungs"]],
+                         [("hello", True), ("battleship", False)])
+
+        hosted_only = voyages.resolve_voyage_plan(
+            include_hosted=["cloudybot"], catalog=catalog, verify_auto_hub_gate=True,
+        )
+        self.assertFalse(hosted_only["verify_auto_hub_gate"])
+        self.assertFalse(hosted_only["rungs"][0]["verify_auto_hub"])
+
+    def test_dossier_classifies_clipped_until_loop_and_fixer_extracts_early_failures(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            events_path = Path(tmp) / "events.jsonl"
+            lines = [
+                json.dumps({
+                    "type": "tool_call",
+                    "toolCallId": "c1",
+                    "rawInput": {"CommandLine": "python3 /tmp/shiploop check --run-dir /tmp/r && python3"},
+                }),
+                json.dumps({
+                    "type": "tool_call_update",
+                    "toolCallId": "c1",
+                    "rawOutput": {
+                        "truncated": True,
+                        "output_for_prompt": '{"status":"active","state_file":"/tmp/s.json","conditions":{"exit":"e"}} ... [truncated]',
+                    },
+                }),
+                json.dumps({
+                    "type": "tool_call",
+                    "toolCallId": "c2",
+                    "rawInput": {"command": "python3 /tmp/shiploop check --run-dir /tmp/r"},
+                }),
+                json.dumps({
+                    "type": "tool_call_update",
+                    "toolCallId": "c2",
+                    "rawOutput": {
+                        "truncated": True,
+                        "output_for_prompt": '{"done_argv":["py","until_loop_ephemeral.py","done"],"report_schema":{"type":"object"}}',
+                    },
+                }),
+            ]
+            events_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            total, counts, _samples = dossier_mod._classify_truncations(Path(tmp))
+            self.assertEqual(total, 2)
+            self.assertEqual(counts, {"until_loop": 2})
+
+        big_log = (
+            "==> [shiploop] lint\n"
+            + "\n".join(f"noise line {i}" for i in range(60))
+            + "\nERROR: test_socket_timeout (__main__.T)\n"
+            + "Traceback (most recent call last):\n"
+            + "AssertionError: boom\n"
+            + "\n".join(f"OK   passing-suite-{i} ({i}.0s)" for i in range(90))
+            + "\nFAIL shiploop.lint\n"
+        )
+        digest = fixer._extract_failure_digest(big_log, max_chars=4000)
+        self.assertLessEqual(len(digest), 4000)
+        self.assertIn("ERROR: test_socket_timeout", digest)
+        self.assertIn("FAIL shiploop.lint", digest)
 
 
 if __name__ == "__main__":

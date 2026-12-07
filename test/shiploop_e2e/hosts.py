@@ -864,6 +864,7 @@ class AntigravityHost(Host):
             git_config.write_text("[user]\n\tname = ShipLoop E2E\n\temail = shiploop-e2e@example.invalid\n")
         python_folder = pin_python(home)
         self._stage_root = home / ".antigravity-e2e"
+        self._stage_root.mkdir(parents=True, exist_ok=True)
         drop_Exact = {"ANTIGRAVITY_AGENT", "ANTIGRAVITY_CONVERSATION_ID", "ANTIGRAVITY_TRAJECTORY_ID"}
         env = {k: v for k, v in os.environ.items()
                if not k.startswith(("CLAUDE", "CODEX", "GROK")) and k not in drop_Exact}
