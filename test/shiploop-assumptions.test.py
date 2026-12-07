@@ -97,6 +97,75 @@ class ShapeTests(unittest.TestCase):
             assumptions.check_files([probed("A1", str(output)),
                                      evidenced("A2", "https://x.test/doc")])
 
+    def test_local_evidence_suffix_stripping_and_shared_parser(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp).resolve()
+            spec = base / "spec.md"
+            spec.write_text("# Spec\n")
+            code = base / "file.py"
+            code.write_text("x = 1\n")
+            test_file = base / "test_x.py"
+            test_file.write_text("def test_y(): pass\n")
+            empty = base / "empty.txt"
+            empty.touch()
+            sub_dir = base / "sub"
+            sub_dir.mkdir()
+            hash_dir = base / "c#"
+            hash_dir.mkdir()
+            literal_hash = hash_dir / "probe.txt"
+            literal_hash.write_text("ok\n")
+
+            # 1. evidenced accepts existing local files with #anchor, :line, :line:col, and ::symbol.
+            assumptions.check_files([
+                evidenced("A1", f"{spec}#r-1-greeting"),
+                evidenced("A2", f"{code}:12"),
+                evidenced("A3", f"{code}:12:4"),
+                evidenced("A4", f"{test_file}::Class::test_y"),
+            ])
+
+            # 2. probed accepts non-empty regular files with #anchor or :line, and refuses empty files or directories.
+            assumptions.check_files([
+                probed("P1", f"{spec}#probe-out"),
+                probed("P2", f"{code}:1"),
+            ])
+            for bad_probe in (f"{empty}#sec", f"{empty}:1", f"{sub_dir}#sec", f"{sub_dir}:1"):
+                with self.assertRaisesRegex(assumptions.AssumptionError, "cites no captured output"):
+                    assumptions.check_files([probed("P_BAD", bad_probe)])
+
+            # 3. Missing files with suffixes are refused.
+            missing = base / "missing.md"
+            for suffix in ("#r-1", ":12", ":12:4", "::Class::test_y"):
+                with self.assertRaisesRegex(assumptions.AssumptionError, "does not exist"):
+                    assumptions.check_files([evidenced("M1", f"{missing}{suffix}")])
+
+            # 4. Root-only suffixed locators never resolve to '/'.
+            for root_ref in ("/#section", "/::test", "/:12"):
+                with self.assertRaisesRegex(assumptions.AssumptionError, "does not exist"):
+                    assumptions.check_files([evidenced("R1", root_ref)])
+
+            # 5. Relative suffixed locators and bare suffixes fail absolute-path check.
+            for rel_ref in ("notes/spec.md#r-1", "#section", "::test", ":12"):
+                with self.assertRaisesRegex(assumptions.AssumptionError, "absolute path or a URL"):
+                    assumptions.check_files([evidenced("REL1", rel_ref)])
+
+            # 6. Literal existing paths containing '#' resolve directly.
+            assumptions.check_files([
+                evidenced("H1", str(literal_hash)),
+                probed("H2", str(literal_hash)),
+            ])
+
+            # 7. Shared pattern identity and evidence_refs parity via _check_submitted_evidence.
+            self.assertIs(nav._EVIDENCE_SUFFIX, assumptions.EVIDENCE_SUFFIX)
+            nav._check_submitted_evidence({
+                "outcome": "done",
+                "evidence_refs": [f"{spec}#r-1-greeting", str(literal_hash)],
+            })
+            with self.assertRaisesRegex(nav.NavigatorError, "evidence_refs cite files that do not exist"):
+                nav._check_submitted_evidence({
+                    "outcome": "done",
+                    "evidence_refs": ["/#section"],
+                })
+
     def test_navigator_allows_the_field_only_on_a_done_plan(self):
         # A done result at another stage keeps the stage sentence; a blocked result at plan is refused for carrying a
         # done-only field (the refusal names the field and says to delete it).
@@ -186,6 +255,21 @@ class GateTests(unittest.TestCase):
         self.complete(dict(DONE, outcome="blocked", awaiting=AWAITING))
         self.assertEqual(nav.current_stage(self.state()), "plan")
         self.assertEqual(self.state()["status"], "blocked")
+
+    def test_plan_gate_accepts_suffixed_local_evidence_locators(self):
+        spec_file = self.repo / "docs" / "shiploop" / "spec.md"
+        spec_file.parent.mkdir(parents=True, exist_ok=True)
+        spec_file.write_text("# Spec\n\n## R-1 Greeting\n")
+        items = [{"id": "W1", "title": "First item", "context": "..."}]
+        rows = [
+            evidenced("A1", f"{spec_file}#r-1-greeting"),
+            probed("A2", f"{self.output}:1"),
+        ]
+        self.complete(dict(DONE, work_items=items, assumptions=rows,
+                           evidence_refs=[f"{spec_file}#r-1-greeting"]))
+        child = self.state()["active_improve"]
+        self.assertEqual(child["stage"], "plan")
+        self.assertEqual([row["id"] for row in child["seed_result"]["assumptions"]], ["A1", "A2"])
 
 
 if __name__ == "__main__":

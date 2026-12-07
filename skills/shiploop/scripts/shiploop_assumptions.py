@@ -40,6 +40,26 @@ DISPOSITIONS = ("evidenced", "probed", "open")
 _ID = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,63}$")
 _QUESTION_ID = re.compile(r"^Q\d+$")
 _URL = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*://\S+$")
+# A locator may add an anchor, a line (and column) or a test ID after the file path:
+# file.md#section, file.py:12:4, test_x.py::Class::test_y.
+EVIDENCE_SUFFIX = re.compile(r"(#.*|::.*|:\d+(?::\d+)?)$")
+
+
+def local_evidence_path(ref: str) -> Path:
+    """Resolve a local evidence locator to its path, dropping any trailing
+    ``#anchor``, ``::symbol`` or ``:line[:col]`` suffix unless the exact path exists.
+    """
+    raw = Path(ref)
+    if raw.is_absolute():
+        try:
+            if raw.exists():
+                return raw
+        except OSError:
+            pass
+    stripped = EVIDENCE_SUFFIX.sub("", ref)
+    if stripped and stripped != "/":
+        return Path(stripped)
+    return raw if stripped == "/" else Path("")
 # The fields each disposition must carry, beyond id, assumption and disposition.
 _FIELDS = {
     "evidenced": frozenset(("evidence",)),
@@ -209,7 +229,7 @@ def check_files(rows: list[Mapping[str, Any]]) -> None:
         for ref in row.get("evidence", ()):
             if _URL.fullmatch(ref):
                 continue
-            path = Path(ref)
+            path = local_evidence_path(ref)
             _need(path.is_absolute(),
                   f"{label} evidence {ref!r} must be an absolute path or a URL")
             try:
