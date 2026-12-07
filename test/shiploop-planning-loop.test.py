@@ -417,9 +417,24 @@ class VerticalSlicingAndRollingWaveTests(unittest.TestCase):
         concerns.check_plan(plan_map, ["W1", "W2"])
         self.assertEqual(concerns.owned_rows(plan_map, "W2"), [])
         self.assertEqual(concerns.handoff_rows(plan_map, "W2", "test"), [])
+        valid_ids = ", ".join(concerns.CONCERN_IDS)
+        expected_shape = '[{"id": "<concern>", "steps": ["S1"]}]'
         lines = concerns.packet_lines(plan_map, "W2")
         self.assertEqual(len(lines), 1)
         self.assertIn("deferred at plan (rolling-wave enrichment)", lines[0])
+        self.assertIn(expected_shape, lines[0])
+        self.assertIn(valid_ids, lines[0])
+        self.assertIn("(or pass []/omit", lines[0])
+        post_lines = concerns.packet_lines(plan_map, "W3")
+        self.assertEqual(len(post_lines), 1)
+        self.assertIn("post-plan item W3", post_lines[0])
+        self.assertIn(expected_shape, post_lines[0])
+        self.assertIn(valid_ids, post_lines[0])
+        with self.assertRaisesRegex(
+            concerns.ConcernError,
+            rf"unknown concern 'bogus' \(key must be \"id\"\); the concerns are {valid_ids}",
+        ):
+            concerns.canonical_step_plan([{"id": "bogus", "steps": ["S1"]}])
         # Step-plan for deferred W2 succeeds with no mapped concerns OR optional step-mapped concerns,
         # while still refusing unknown step IDs.
         concerns.check_step_plan([], concerns.owned_rows(plan_map, "W2"), ["S1"], "W2", deferred=True)
@@ -481,6 +496,8 @@ class VerticalSlicingAndRollingWaveTests(unittest.TestCase):
             sp_w2 = nav.render(None, run_dir, state)
             self.assertIn("Work item slice: enrich", sp_w2)
             self.assertIn("deferred at plan (rolling-wave enrichment)", sp_w2)
+            self.assertIn('[{"id": "<concern>", "steps": ["S1"]}]', sp_w2)
+            self.assertIn(", ".join(concerns.CONCERN_IDS), sp_w2)
             self.assertIn("Carry W1 E2E smoke as regression baseline.", sp_w2)
             w2_sp_action = nav.current_action(state)["id"]
             state = nav.apply(state, w2_sp_action, {
@@ -527,6 +544,14 @@ class VerticalSlicingAndRollingWaveTests(unittest.TestCase):
             }
             sp_w3_pkt = nav.render(None, run_dir, state_post_plan)
             self.assertIn("post-plan item W3", sp_w3_pkt)
+            self.assertIn('[{"id": "<concern>", "steps": ["S1"]}]', sp_w3_pkt)
+            self.assertIn(", ".join(concerns.CONCERN_IDS), sp_w3_pkt)
+            with self.assertRaisesRegex(nav.NavigatorError, f"the concerns are {', '.join(concerns.CONCERN_IDS)}"):
+                nav._check_submitted_concerns(
+                    state_post_plan,
+                    "step-plan",
+                    {"outcome": "done", "steps": [{"id": "S1"}], "concerns": [{"id": "bogus", "steps": ["S1"]}]},
+                )
             nav._check_submitted_concerns(
                 state_post_plan,
                 "step-plan",

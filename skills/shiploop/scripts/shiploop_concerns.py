@@ -45,6 +45,12 @@ CONCERNS = (
     ("accessibility", "names, keyboard use, contrast and screen readers"),
 )
 CONCERN_IDS = tuple(name for name, _ in CONCERNS)
+_CONCERN_LIST = ", ".join(CONCERN_IDS)
+_STEP_PLAN_ROW_SHAPE = '[{"id": "<concern>", "steps": ["S1"]}]'
+_OPTIONAL_STEP_PLAN_CONCERNS = (
+    f"optionally record applicable step-mapped rows in `concerns`: {_STEP_PLAN_ROW_SHAPE} "
+    f"(or pass []/omit; valid ids: {_CONCERN_LIST})."
+)
 # The stages that can own an applicable concern: step-plan maps it to steps; a later stage delivers it there.
 OWNER_STAGES = ("step-plan", "test", "document", "system-test-author", "release-plan", "operations")
 # CD stages after release-plan that inspect or execute release-plan's decisions (migration, switchover, config, state).
@@ -86,7 +92,7 @@ def canonical_plan(value: Any) -> Dict[str, Any]:
         for raw in rows:
             _need(isinstance(raw, Mapping), f"each concern row for {item} is an object")
             name = raw.get("id")
-            _need(name in CONCERN_IDS, f'{item}: unknown concern {name!r} (key must be "id"); the concerns are ' + ", ".join(CONCERN_IDS))
+            _need(name in CONCERN_IDS, f'{item}: unknown concern {name!r} (key must be "id"); the concerns are {_CONCERN_LIST}')
             _need(name not in seen, f"{item}: concern {name} is listed twice")
             applies = raw.get("applies")
             if applies == "yes":
@@ -155,7 +161,7 @@ def canonical_step_plan(value: Any) -> List[Dict[str, Any]]:
         _need(isinstance(raw, Mapping) and set(raw) == {"id", "steps"},
               'each step-plan concern row is {"id": "<concern>", "steps": ["<step id>", ...]}')
         name = raw.get("id")
-        _need(name in CONCERN_IDS, f'unknown concern {name!r} (key must be "id")')
+        _need(name in CONCERN_IDS, f'unknown concern {name!r} (key must be "id"); the concerns are {_CONCERN_LIST}')
         _need(name not in seen, f"concern {name} is mapped twice")
         steps = raw.get("steps")
         _need(isinstance(steps, list) and steps and all(isinstance(step, str) and step for step in steps),
@@ -177,7 +183,7 @@ def check_step_plan(mapped: Sequence[Mapping[str, Any]], owned: Sequence[Mapping
         want = [row["id"] for row in owned]
         unmapped = [name for name in want if name not in got]
         _need(not unmapped, f"{item}'s plan gives this step plan concerns no step delivers: " + ", ".join(unmapped)
-              + '. Map each to the steps that deliver it in concerns: [{"id": "<concern>", "steps": ["S1"]}]')
+              + f". Map each to the steps that deliver it in concerns: {_STEP_PLAN_ROW_SHAPE}")
         stray = [name for name in got if name not in want]
         _need(not stray, "concerns maps concerns the plan does not give this step plan: " + ", ".join(stray))
     for name, steps in got.items():
@@ -196,13 +202,13 @@ def packet_lines(plan_concerns: Mapping[str, Any], item: str) -> List[str]:
     if raw == "deferred":
         return [
             "Concerns for " + item + " were deferred at plan (rolling-wave enrichment): assess applicable concerns now "
-            "from KNOWLEDGE/ and completed slices; optionally record applicable step-mapped rows in `concerns` (or "
-            "pass []/omit). Deferred items are surfaced as a non-blocking checklist at product-acceptance and release-verify."
+            "from KNOWLEDGE/ and completed slices; " + _OPTIONAL_STEP_PLAN_CONCERNS
+            + " Deferred items are surfaced as a non-blocking checklist at product-acceptance and release-verify."
         ]
     if plan_concerns and item not in plan_concerns:
         return [
             "Concerns for post-plan item " + item + " have no upfront plan map: assess applicable concerns now from "
-            "KNOWLEDGE/ and completed slices; optionally record applicable step-mapped rows in `concerns` (or pass []/omit)."
+            "KNOWLEDGE/ and completed slices; " + _OPTIONAL_STEP_PLAN_CONCERNS
         ]
     rows = [row for row in _item_rows(plan_concerns, item) if row.get("applies") == "yes"]
     if not rows:

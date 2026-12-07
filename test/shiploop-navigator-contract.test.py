@@ -4515,6 +4515,64 @@ class ConcernMapTests(unittest.TestCase):
         )
         self.assertEqual(concerns.handoff_rows(plan_for_test, "W1", "document"), [])
 
+    def test_step_plan_unknown_concern_lists_valid_ids_and_deferred_packet_names_schema_and_ids(self):
+        import shiploop_concerns as concerns
+
+        valid_ids = ", ".join(concerns.CONCERN_IDS)
+        expected_shape = '[{"id": "<concern>", "steps": ["S1"]}]'
+        with self.assertRaisesRegex(
+            concerns.ConcernError,
+            r"unknown concern 'not-a-concern' \(key must be \"id\"\); the concerns are ",
+        ) as exc_ctx:
+            concerns.canonical_step_plan([{"id": "not-a-concern", "steps": ["S1"]}])
+        self.assertIn(valid_ids, str(exc_ctx.exception))
+
+        # Walk a pure-navigator two-item plan (W1 mapped, W2 deferred) to W2's step-plan.
+        state = navigator.new_state("/simulation-only/repo", "Rolling-wave concern fixture.", improve_skill="",
+                                    planning_review="none")
+        done = {"outcome": "done", "summary": "Synthetic."}
+        while not (navigator.current_stage(state) == "step-plan" and navigator._current_work_item(state) == "W2"):
+            stage = navigator.current_stage(state)
+            action = navigator.current_action(state)["id"]
+            extra = {}
+            if stage == "plan":
+                extra = {
+                    "work_items": [{"id": "W1", "title": "One"}, {"id": "W2", "title": "Two"}],
+                    "concerns": {"W1": self.rows(), "W2": "deferred"},
+                }
+            elif stage == "step-plan":
+                extra = {"steps": [{"id": "S1", "task": "t", "proof": "true"}]}
+            state = navigator.apply(state, action, {**done, **extra})
+            if state["active_improve"] is not None:
+                state = navigator.finish_improve(state, action, {"summary": "Synthetic review."})
+
+        packet = navigator.render(None, Path("/simulation-only/run"), state)
+        self.assertIn(expected_shape, packet)
+        self.assertIn(valid_ids, packet)
+
+        post_lines = concerns.packet_lines({"W1": self.rows(), "W2": "deferred"}, "W3")
+        self.assertEqual(len(post_lines), 1)
+        self.assertIn("post-plan item W3", post_lines[0])
+        self.assertIn(expected_shape, post_lines[0])
+        self.assertIn(valid_ids, post_lines[0])
+
+        with self.assertRaisesRegex(navigator.NavigatorError, f"the concerns are {valid_ids}"):
+            navigator._check_submitted_concerns(
+                state,
+                "step-plan",
+                {
+                    "outcome": "done",
+                    "summary": "s",
+                    "steps": [{"id": "S1"}],
+                    "concerns": [{"id": "custom-ui", "steps": ["S1"]}],
+                },
+            )
+
+        # Mapped W1 item with no applicable concerns keeps the deferred/post-plan notice absent.
+        w1_packet = navigator.render(None, Path("/simulation-only/run"), self.state_at_step_plan({"W1": self.rows()}))
+        self.assertNotIn("deferred at plan (rolling-wave enrichment)", w1_packet)
+        self.assertNotIn("have no upfront plan map", w1_packet)
+
 
 class PlatformTestingGuideTests(unittest.TestCase):
     """Build plan S2.3 (run-insights G1, C6): the stages that decide tests point to the target platform's ## Testing
