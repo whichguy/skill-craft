@@ -1288,7 +1288,7 @@ shown, "4 more lines not shown"), and `shiploop trace` handed to no role.
   suite or voyage uses that form.
 - The commit's title names a "repair stage dir"; the diff holds the digest only.
 
-### What this changes on the pending list (as of 15:50 PST)
+### What this changes on the pending list (as of 15:40 PST)
 
 | Step | What | State |
 | --- | --- | --- |
