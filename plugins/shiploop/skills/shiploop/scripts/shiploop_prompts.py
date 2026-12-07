@@ -1824,7 +1824,7 @@ Write no test code in this stage.
    it uses (Reusable test facilities); for a missing one, the smallest facility the test stage must build. A case
    whose code calls a dependency (the network, the clock, randomness, storage, a child process, a browser API) names
    the mock it runs against in `mock`: `simulates`, what it stands in for, and `plays`, the slow, failing or
-   out-of-order behaviour it plays.
+   out-of-order behaviour it plays. Shape: `{"simulates": "<dependency>", "plays": "<behaviour>"}` (or `null` when none).
 7. Due at a later stage (system test, release): an `assumptions` open item (case ID, criterion, R-<n> and oracle in
    `assumption`; `settle`; `due_stage` = that outer stage; owner). A criterion confirmed `searched` or `inspected`: no
    case; list it with its command or Test layers row in the summary. Untestable as written: report send-back naming it.

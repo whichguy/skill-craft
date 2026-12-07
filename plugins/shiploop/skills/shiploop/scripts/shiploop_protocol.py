@@ -20,6 +20,7 @@ import time
 from pathlib import Path
 from typing import Any, Mapping, Optional, Sequence, TextIO
 
+import shiploop_loops as loops
 import shiploop_navigator as navigator
 import shiploop_navigator_dry_run as navigator_dry_run
 import shiploop_store as store
@@ -34,6 +35,14 @@ def need(ok: object, message: str) -> None:
     """Raise ProtocolError with ``message`` unless ``ok``."""
     if not ok:
         raise ProtocolError(message)
+
+
+def _next_recovery_command(core: Any, root: Path) -> str:
+    """Copy-ready ``shiploop next`` recovery command for ``root``."""
+    return shlex.join([
+        "python3", str(core.PACKAGE_ROOT / "scripts" / "shiploop"),
+        "next", "--run-dir", str(root),
+    ])
 
 
 def _require_retry_delegation(existing: dict, requested: "str | None", run_dir: Path) -> None:
@@ -1076,6 +1085,7 @@ def _main(core: Any, argv: Optional[Sequence[str]] = None) -> int:
         return _watch_status(core, root, args.interval)
     progress_ready = False
     needs_init_emit = False
+    loaded_state: Optional[Mapping[str, Any]] = None
     try:
         with core.run_lock(root):
             if (root / "state.md").exists():
@@ -1095,6 +1105,7 @@ def _main(core: Any, argv: Optional[Sequence[str]] = None) -> int:
                           file=sys.stderr)
                     return 2
                 _TRACE["before"] = existing
+                loaded_state = existing
                 import shiploop_trace
                 shiploop_trace.ACTIVE = True  # this command's packets go in the trace
                 if args.command == "init":
@@ -1218,6 +1229,11 @@ def _main(core: Any, argv: Optional[Sequence[str]] = None) -> int:
                   f"ShipLoop check: the check says no. {exc}", file=sys.stderr)
             print("Nothing was accepted or counted. Fix the cause and run the check again in this turn.",
                   file=sys.stderr)
+            if (isinstance(loaded_state, Mapping) and loaded_state.get("status") == "active"
+                    and loaded_state.get("active_improve") is None
+                    and loops.cursor(loaded_state) is not None):
+                print(f"{loops.LOOP_OWNERSHIP} Lost context? Run {_next_recovery_command(core, root)}",
+                      file=sys.stderr)
             return 2
         print(f"ShipLoop navigator: {exc}", file=sys.stderr)
         print("Read the current packet with next; the rejected request did not advance the graph.",
@@ -1230,10 +1246,7 @@ def _main(core: Any, argv: Optional[Sequence[str]] = None) -> int:
         print(f"ShipLoop blocked: {exc}", file=sys.stderr)
         # A rejected result may have changed only the in-memory candidate.
         # Rehydrate the durable cursor; never suggest an inferred next stage.
-        recovery = shlex.join([
-            "python3", str(core.PACKAGE_ROOT / "scripts" / "shiploop"),
-            "next", "--run-dir", str(root),
-        ])
+        recovery = _next_recovery_command(core, root)
         print(
             "Request failure: no in-memory result, candidate, or rejected artifact is trusted.",
             file=sys.stderr,

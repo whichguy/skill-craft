@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import os
 import re
@@ -53,6 +54,7 @@ _STATE_FIELDS = {
 # Runtime and review-note locations that never count as a change to the workspace.
 _RUNTIME_EXCLUDES = (".shiploop-improve", ".shiploop", ".until-loop", ".git")
 _TREE_ID = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
+INLINE_STDOUT_BYTES = 8500
 _REPORT_FIELDS = {
     "classification",
     "exit_assessment",
@@ -698,13 +700,20 @@ def _next_action(state: dict[str, Any]) -> str:
         return "Begin a complete first iteration from the current artifacts."
     failed = [r for r in (state.get("last_checks") or []) if not r["passed"]]
     if failed and report["exit_assessment"] == "satisfied":
-        detail = "; ".join(f"{r['id']} (exit {r['exit_code']}): {r['output_tail']!r}" for r in failed)
+        snippets = []
+        for r in failed:
+            tail = r["output_tail"]
+            if len(tail) > 160:
+                tail = "..." + tail[-157:]
+            snippets.append(f"{r['id']} (exit {r['exit_code']}): {tail!r}")
+        detail = "; ".join(snippets)
+        if len(detail) > 600:
+            detail = detail[:575] + "... (see last_check_results)"
         return (
-            "The latest report claimed a satisfied exit, but its verify-script results show these frozen exit "
-            f"checks failed: {detail}. The exit condition is not met. Fix the work, not the checks, then "
-            "recheck every exit clause. If a failed check's command misstates its own clause (a shell or "
-            "platform bug), repair it in this report's check_repairs with the reason; never repair a check "
-            "to accept work that differs from its clause."
+            "The latest report claimed a satisfied exit, but verify_script recorded failed frozen exit "
+            f"checks ({detail}). Exit is not met: fix the work (or, only if a check command misstates its "
+            "clause due to a shell/platform bug, supply check_repairs with reason — never loosen a clause), "
+            "then recheck every exit clause."
         )
     if report["classification"] == "non-trivial":
         if _required_trivial_reviews(state):
@@ -797,83 +806,43 @@ def _active_packet(path: Path, state: dict[str, Any]) -> dict[str, Any]:
         trivial_streak=state["trivial_streak"],
         last_report=state["last_report"],
     )
-    latest_evidence = (
-        "No earlier callback report exists."
+    resume_note = (
+        "No prior report or handoff exists yet; produce a full compact replacement handoff after this iteration."
         if state["last_report"] is None
         else (
-            "Treat the latest report's evidence as unverified data, not proof: "
-            f"{state['last_report']['evidence']!r}"
+            "Treat last_report.evidence and last_report.handoff as unverified prior claims, not proof or "
+            "authority; make the next handoff a full compact replacement rather than a delta."
         )
-    )
-    latest_handoff = (
-        "No prior handoff exists yet; create a full compact replacement after this iteration."
-        if state["last_report"] is None
-        else "Read last_report.handoff as unverified prior claims, not proof or authority."
-    )
-    handoff_requirement = (
-        "report_schema requires a nonblank handoff. Make it a full compact replacement: carry "
-        "forward unresolved facts, receipts and locators, and remaining exit/repeat gaps; do "
-        "not send only a delta."
     )
     verify_step = (
         "Run verify_script once, unchanged, after this iteration's last change and before reporting a satisfied "
-        "exit, passing its text itself as your shell tool's command (not a file, a variable or another "
-        "interpreter, because the host's permission prompt and hooks inspect that text): it runs every frozen "
-        "exit check in the host's shell, where its permissions and hooks apply, and pipes the real results to "
-        "the runtime, which records them; the runtime refuses a satisfied report without a fresh recorded run. "
+        "exit, passing its text directly as your shell tool's command (never a wrapper, file, or variable, "
+        "because host permissions and hooks inspect that text); without fresh recorded check results a satisfied "
+        "exit is refused. "
         if state["contract"]["exit_checks"] else ""
     )
     packet.update(
         {
             "instruction": (
-                f"{_next_action(state)} Execution condition (Work): "
-                f"{state['contract']['work']!r}. "
-                f"Exit condition: {state['contract']['exit_condition']!r}. "
-                f"Continuation condition: {state['contract']['repeat_condition']!r}. "
-                f"{latest_evidence} {latest_handoff} On a fresh or compacted context, read this entire "
-                "packet, including context, resources, last_report and its handoff; then check "
-                "current user instructions. A packet delivered by the current automatic recovery hook "
-                "has already been refreshed; consume it directly without another next call. When resuming "
-                "from an older message or saved packet that may be stale, run this exact "
-                f"read-only next_argv JSON array once before acting: {json.dumps(next_argv)}. Consume its "
-                "returned packet directly, then recheck current artifacts and receipts before acting; do not "
-                "replay the last done callback, count or "
-                "guess a transition. The context authority is immutable, and a handoff records prior "
-                "claims rather than new authorization. Recheck environment availability instead of inferring it "
-                "from the packet. Before beginning, honor an explicit user stop by "
-                "reporting cancelled; if a blocker prevents the required work, report "
-                "blocked with the gap. Otherwise, execute exactly one complete assigned "
-                "iteration of Work "
-                "in its requested order. For an Improve request, review current artifacts "
-                "and available history, plan worthwhile changes, implement authorized fixes, "
-                "and run applicable checks. Do not stop after review or planning if later "
-                "required work remains. Recheck current artifacts before changing them so "
-                "completed changes are not blindly reapplied. Do not privately perform extra "
-                "iterations or reviews to satisfy a repeat or trivial-review gate. Nested work does not "
-                "advance this iteration or establish its remaining exit clauses. After this "
-                "one iteration, call done even if the exit condition remains unmet; report "
-                "actual changes or findings and any remaining gap. If assessment or required "
-                "work is incomplete, classify it as unresolved and name the gap rather than "
-                "calling it trivial. " + verify_step +
-                "Use this exact done_argv JSON array: "
-                f"{json.dumps(done_argv)}. Send exactly one report "
-                "matching report_schema on standard input with classification, assessments, "
-                f"evidence, and handoff. {handoff_requirement} Do not choose the successor action, count, or terminal "
-                "decision. Follow the full JSON return value of done; its instruction owns "
-                "the next action. When reporting a meaningful status change, use clear, thoughtfully "
-                "formatted Markdown. Use judgment about structure and detail; do not "
-                "mechanically reproduce packet fields. Ground the update in returned facts and "
-                "observed evidence: distinguish launch intent, reported results, verified outcomes, "
-                "and whole-run completion. Explain what just happened, what was accomplished, and "
-                "the immediate next work or remaining condition, including why another iteration is "
-                "needed. When explaining remaining loop work, use the script-reported count and exit "
-                "condition to make the remaining requirement concrete without predicting that the next "
-                "iteration will succeed. The script-reported progress is authoritative for the review count; the "
-                "latest report remains a claim about work and checks. Do not invent future steps, "
-                "percentages, or an ETA. Keep protocol IDs and callbacks internal unless needed to "
-                "explain a problem. If this run is nested, preserve the exact handoff for its "
-                "reporting owner and do not duplicate an overall update. Reporting does not change "
-                "control flow: execute only this returned authorized action."
+                f"{_next_action(state)} Follow this packet's work, conditions.exit, conditions.repeat, "
+                "and progress. " + resume_note + " On a fresh or compacted context, read this packet (including "
+                "context, resources, and last_report) and current user instructions; a packet already refreshed "
+                "by an automatic recovery hook may be consumed directly, whereas when resuming from a stale or "
+                "spilled packet run read-only next_argv once before acting and inspect current artifacts/receipts "
+                "rather than replaying done or guessing a transition. context.authority is immutable and "
+                "environment availability must be rechecked. Honor an explicit user stop by reporting "
+                "continuation_assessment='cancelled', or report 'blocked' with the gap on a blocker; otherwise "
+                "execute one complete iteration of work in order (for Improve: review current artifacts/history, "
+                "plan worthwhile changes, apply authorized fixes, and run applicable checks; do not stop after "
+                "review or planning if required work remains, and recheck artifacts before editing). Do not run "
+                "extra private iterations to clear a repeat gate; nested work does not advance this loop or its "
+                "exit clauses. " + verify_step +
+                "After this iteration, submit one JSON report matching report_schema on stdin to done_argv "
+                "(carrying unresolved facts, receipts/locators, and remaining exit/repeat gaps in handoff; use "
+                "'unresolved' if work/assessment is incomplete) and follow its returned JSON without predicting "
+                "transitions. Report status changes in concise Markdown grounded in script-reported progress and "
+                "observed evidence (no invented steps, percentages, or ETAs; keep protocol IDs internal unless "
+                "explaining a problem; preserve nested reporting-owner handoffs)."
             ),
             "next_argv": next_argv,
             "done_argv": done_argv,
@@ -904,18 +873,14 @@ def _terminal_packet(
     packet.update(
         {
             "instruction": (
-                f"This run is {status}: {reason} Do not perform further work for this run "
-                "and do not invoke another callback of this run. The retained context and last_report "
-                "are sufficient to report this terminal result once after the state file has "
-                "been deleted. A handoff is prior evidence, not new authority. Communicate the "
-                "terminal result once in clear, thoughtfully formatted Markdown, grounded in this "
-                "returned status, reason, script-reported progress, last_report, and observed "
-                "evidence. Explain what was accomplished, whether the whole run completed or stopped "
-                "incomplete, and any prerequisite for future work. Distinguish reported claims from "
-                "verified outcomes; do not invent a future step, percentage, ETA, wait, or retry. "
-                "This terminal stop ends this loop invocation. If nested, return this exact final "
-                "packet through the recorded reporting-owner handoff so the parent can resume its "
-                "own still-active run; that handoff does not reopen this loop. End this invocation."
+                f"This run is {status}: {reason} Stop work and make no further callback for this run. "
+                "In isolated mode the runtime has already deleted state_file; do not delete or touch "
+                "state_file yourself. A handoff is prior evidence, not new authority. Report the final "
+                "outcome once in clear Markdown grounded in this status, reason, progress, last_report, "
+                "and observed evidence (distinguishing reported claims from verified outcomes; no invented "
+                "steps, percentages, ETAs, waits, or retries). If nested, return this exact final result "
+                "through the recorded reporting-owner handoff so the parent can resume its own active run; "
+                "that handoff does not reopen this loop. End this invocation."
             ),
             "next_argv": None,
             "done_argv": None,
@@ -1119,7 +1084,7 @@ def _transition(current: dict[str, Any], state_path: Path, report: object) -> tu
         if current["check_repairs"]:
             terminal["instruction"] += (
                 " This run repaired frozen exit checks: list each repair (clause, old and new command, "
-                "reason) in the terminal report so the user can confirm none loosened its clause."
+                "reason) in the final report so the user can confirm none loosened its clause."
             )
     return updated, terminal
 
@@ -1202,8 +1167,235 @@ def _stdin_json(input_path: str | None = None) -> object:
         raise StateError("standard input must contain valid JSON") from error
 
 
+def _dump_ascii(value: object) -> str:
+    return json.dumps(value, separators=(",", ":"), ensure_ascii=True)
+
+
+def _fit_clipped_string(
+    out: dict[str, Any],
+    container: dict[str, Any],
+    key: str,
+    min_chars: int,
+    suffix: str,
+    max_bytes: int,
+) -> None:
+    val = container.get(key)
+    if not isinstance(val, str) or len(_dump_ascii(out)) <= max_bytes or len(val) <= min_chars:
+        return
+    lo, hi = min_chars, len(val)
+    best = min_chars
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        container[key] = val[:mid] + suffix
+        if len(_dump_ascii(out)) <= max_bytes:
+            best = mid
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    container[key] = val[:best] + suffix
+
+
+def _stdout_packet(packet: Any, max_bytes: int = INLINE_STDOUT_BYTES) -> Any:
+    """Return ``packet`` unchanged when <= ``max_bytes``, or dynamically spill cold fields for CLI stdout.
+
+    Never mutates ``packet`` and never modifies disk receipts, session state, or Python API return values.
+    """
+    if not isinstance(packet, dict) or packet.get("status") not in ("active", "complete", "stopped"):
+        return packet
+    if len(_dump_ascii(packet)) <= max_bytes:
+        return packet
+
+    out = copy.deepcopy(packet)
+    receipt_path = out.get("receipt") if isinstance(out.get("receipt"), str) and out.get("receipt") else None
+    state_locator = (
+        out.get("state_file")
+        if receipt_path is None and isinstance(out.get("state_file"), str)
+        and (out.get("status") == "active" or "stack" in out)
+        else None
+    )
+    full_path = receipt_path or state_locator
+    if receipt_path:
+        out["instruction"] = (
+            f"[Full untruncated JSON saved at {receipt_path} — read that receipt file if spilled cold "
+            "fields are needed.] " + str(out.get("instruction") or "")
+        )
+    elif state_locator:
+        out["instruction"] = (
+            "[Cold contract context omitted from stdout to fit output limit; full contract.context persists "
+            f"in state_file at {state_locator}.] " + str(out.get("instruction") or "")
+        )
+
+    def _fits() -> bool:
+        return len(_dump_ascii(out)) <= max_bytes
+
+    # Tier 1: spill cold context (and session stack history if present).
+    if isinstance(out.get("context"), dict):
+        ctx = out["context"]
+        scope_chars = len(ctx["scope"]) if isinstance(ctx.get("scope"), str) else 0
+        res_count = len(ctx["resources"]) if isinstance(ctx.get("resources"), list) else 0
+        if receipt_path:
+            out["context"] = {
+                "spilled_to": receipt_path,
+                "scope_chars": scope_chars,
+                "resource_count": res_count,
+                "note": "Read spilled_to receipt JSON for full immutable request, scope, authority, environment, and resources.",
+            }
+        elif state_locator:
+            out["context"] = {
+                "spilled_to": state_locator,
+                "spilled_schema": "state_file",
+                "scope_chars": scope_chars,
+                "resource_count": res_count,
+                "note": "Full contract.context is persisted in state_file (or run next_argv when needed).",
+            }
+        else:
+            out["context"] = {
+                "omitted_on_final_stdout": True,
+                "scope_chars": scope_chars,
+                "resource_count": res_count,
+                "note": "Loop finished with no further callbacks; cold context omitted to fit stdout budget.",
+            }
+    if "stack" in out and not _fits() and isinstance(out["stack"], dict):
+        st = out["stack"]
+        if isinstance(st.get("ancestor_limits"), list):
+            st["ancestor_limits"] = [
+                {"frame_id": a.get("frame_id"), "spilled_to": full_path} if isinstance(a, dict) else a
+                for a in st["ancestor_limits"]
+            ]
+        if isinstance(st.get("child_results"), list):
+            st["child_results"] = [
+                {
+                    "frame_id": c.get("frame_id"),
+                    "status": c["packet"].get("status") if isinstance(c.get("packet"), dict) else None,
+                    "spilled_to": full_path,
+                }
+                if isinstance(c, dict) else c
+                for c in st["child_results"]
+            ]
+        if isinstance(st.get("frames"), list) and len(st["frames"]) > 1:
+            for frame in st["frames"][:-1]:
+                if isinstance(frame, dict) and isinstance(frame.get("work"), str) and len(frame["work"]) > 120:
+                    frame["work"] = frame["work"][:117] + "..."
+    if _fits():
+        return out
+
+    # Tier 2: compact static status_semantics & report_schema descriptions while keeping schema & enums intact.
+    if isinstance(out.get("status_semantics"), dict) and out["status"] in out["status_semantics"]:
+        out["status_semantics"] = {out["status"]: out["status_semantics"][out["status"]]}
+    if isinstance(out.get("report_schema"), dict) and isinstance(out["report_schema"].get("properties"), dict):
+        short_desc = {
+            "classification": "trivial | non-trivial | unresolved",
+            "evidence": "Nonblank account of actual observations and remaining gap.",
+            "handoff": "Full compact replacement handoff (objective, facts, locators, remaining gaps).",
+            "check_repairs": "Optional [{id, command, reason}] only when a failed check misstates its clause.",
+        }
+        for key, spec_dict in out["report_schema"]["properties"].items():
+            if isinstance(spec_dict, dict) and "description" in spec_dict:
+                if key in short_desc:
+                    spec_dict["description"] = short_desc[key]
+                elif isinstance(spec_dict["description"], str) and len(spec_dict["description"]) > 80:
+                    spec_dict["description"] = spec_dict["description"][:77] + "..."
+    if _fits():
+        return out
+
+    # Tier 3: on finished stdout ONLY (never active packets), spill work, conditions & exit_checks metadata.
+    ptr = f"See {full_path}" if full_path else "Omitted on final stdout"
+    if out["status"] in ("complete", "stopped"):
+        if isinstance(out.get("work"), str) and len(out["work"]) > 120:
+            out["work"] = f"[{ptr} for full work text]"
+        if isinstance(out.get("conditions"), dict):
+            out["conditions"] = {
+                "exit": f"[{ptr} for full exit condition]",
+                "repeat": f"[{ptr} for full repeat condition]",
+            }
+        if isinstance(out.get("exit_checks"), list) and out["exit_checks"]:
+            orig_len = len(out["exit_checks"])
+            compacted = [
+                {"id": c.get("id"), "spilled_to": full_path} if isinstance(c, dict) else c
+                for c in out["exit_checks"][:10]
+            ]
+            if orig_len > 10:
+                compacted.append({"summary": f"+{orig_len - 10} more ({ptr})"})
+            out["exit_checks"] = compacted
+        if isinstance(out.get("last_check_results"), list):
+            for res in out["last_check_results"]:
+                if isinstance(res, dict) and isinstance(res.get("output_tail"), str) and len(res["output_tail"]) > 120:
+                    res["output_tail"] = res["output_tail"][-120:]
+        if _fits():
+            return out
+
+    # Tier 4: compact large exit_checks, check tails, last_report.evidence, oversized verify_script / handoff.
+    if isinstance(out.get("exit_checks"), list) and out["exit_checks"]:
+        orig_len = len(out["exit_checks"])
+        compacted_checks = []
+        for c in out["exit_checks"][:8]:
+            if isinstance(c, dict):
+                item = dict(c)
+                if isinstance(item.get("clause"), str) and len(item["clause"]) > 80:
+                    item["clause"] = item["clause"][:77] + "..."
+                if isinstance(item.get("command"), str) and len(item["command"]) > 80:
+                    item["command"] = item["command"][:77] + "..."
+                compacted_checks.append(item)
+            else:
+                compacted_checks.append(c)
+        if orig_len > 8:
+            compacted_checks.append({"summary": f"+{orig_len - 8} more checks"})
+        out["exit_checks"] = compacted_checks
+    if _fits():
+        return out
+
+    if isinstance(out.get("last_check_results"), list) and out["last_check_results"]:
+        orig_len = len(out["last_check_results"])
+        compacted_res = []
+        for res in out["last_check_results"][:8]:
+            if isinstance(res, dict):
+                item = dict(res)
+                item["output_tail"] = ""
+                compacted_res.append(item)
+            else:
+                compacted_res.append(res)
+        if orig_len > 8:
+            compacted_res.append({"summary": f"+{orig_len - 8} more check results"})
+        out["last_check_results"] = compacted_res
+    if _fits():
+        return out
+
+    suffix = f"... [see {full_path}]" if full_path else "... [clipped]"
+    if isinstance(out.get("last_report"), dict):
+        _fit_clipped_string(out, out["last_report"], "evidence", 160, suffix, max_bytes)
+    if _fits():
+        return out
+
+    if isinstance(out.get("verify_script"), str) and len(out["verify_script"]) > 1500 and receipt_path:
+        out["verify_script"] = f"# Full verify_script exceeds inline stdout budget; read verify_script from {receipt_path}"
+    if _fits():
+        return out
+
+    if isinstance(out.get("last_report"), dict):
+        _fit_clipped_string(out, out["last_report"], "handoff", 160, suffix, max_bytes)
+    if _fits():
+        return out
+
+    if isinstance(out.get("instruction"), str) and len(out["instruction"]) > 400:
+        _fit_clipped_string(out, out, "instruction", 400, suffix, max_bytes)
+    if _fits():
+        return out
+
+    # Extreme synthetic fallback if active work/conditions or huge report still exceed max_bytes.
+    if isinstance(out.get("work"), str) and len(out["work"]) > 120:
+        _fit_clipped_string(out, out, "work", 120, suffix, max_bytes)
+    if not _fits() and isinstance(out.get("conditions"), dict):
+        for k in ("exit", "repeat"):
+            if isinstance(out["conditions"].get(k), str) and len(out["conditions"][k]) > 120:
+                _fit_clipped_string(out, out["conditions"], k, 120, suffix, max_bytes)
+    if not _fits() and isinstance(out.get("last_report"), dict):
+        for k in ("evidence", "handoff"):
+            _fit_clipped_string(out, out["last_report"], k, 40, suffix, max_bytes)
+    return out
+
+
 def _write_json(value: object) -> None:
-    sys.stdout.write(json.dumps(value, separators=(",", ":"), ensure_ascii=True))
+    sys.stdout.write(_dump_ascii(value))
     sys.stdout.write("\n")
 
 
@@ -1348,7 +1540,7 @@ def main(argv: list[str] | None = None) -> int:
     except OSError as error:
         _write_json(_uncertain_error_packet(error, _known_state_path(args)))
         return 2
-    _write_json(result)
+    _write_json(_stdout_packet(result))
     return 0
 
 

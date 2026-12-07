@@ -21,9 +21,9 @@
     {
       "bundled_path": "scripts/until_loop_ephemeral.py",
       "upstream_path": "scripts/until_loop_ephemeral.py",
-      "sha256": "9756c5e16565a709a13e06b96b133048acd26c052e476721cde7297f7fe60674",
+      "sha256": "62adaa6459ca4e390f62d843bbf11449953bfe9e9ae39d3e0ec030ca128fdb9c",
       "upstream_sha256": "fad65999c57893b43f2e308cc967746f90fcf3c14261d6d649ba0c002185ceb4",
-      "adaptation_reason": "Add fail-fast sys.stdin.isatty() guards and regular-file --input support to prevent interactive TTY stdin deadlocks, and replace retired 'terminal packet' phrasing with 'final packet'."
+      "adaptation_reason": "Add fail-fast sys.stdin.isatty() guards and regular-file --input support to prevent interactive TTY stdin deadlocks; replace retired 'terminal packet' phrasing with 'final packet'; de-duplicate active/final instruction text; and compact CLI stdout above INLINE_STDOUT_BYTES (8500) by spilling cold context/schema fields with a pointer to the untruncated --receipt (or state_file) while leaving --receipt, session state, and Python API return dicts untouched."
     },
     {
       "bundled_path": "scripts/until_loop_session.py",

@@ -35,6 +35,7 @@ survives, and only a check with no kill at all refuses.
 
 from __future__ import annotations
 
+import bisect
 import os
 import re
 import shlex
@@ -173,6 +174,21 @@ _MARKUP_TOKEN = re.compile(
 )
 _SCRIPT_END = re.compile(r"</script\s*>", re.I)
 _STYLE_END = re.compile(r"</style\s*>", re.I)
+_SCRIPT_SRC_ATTR = re.compile(r"(?<![\w-])src\s*=", re.I)
+_SCRIPT_TYPE_ATTR = re.compile(r"""(?<![\w-])type\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"']+))""", re.I)
+_EXECUTABLE_SCRIPT_TYPES = frozenset({
+    "",
+    "module",
+    "text/javascript",
+    "application/javascript",
+    "text/ecmascript",
+    "application/ecmascript",
+})
+_REGEX_PREV_KEYWORDS = frozenset({
+    "return", "case", "throw", "else", "typeof", "void", "delete", "in", "of", "await", "yield", "new",
+})
+_PRINTF_NAMED_SPEC = re.compile(r"%\([A-Za-z_]\w*\)[#0\- +]*[\d.]*[sdifrx]")
+_CHAR_ESCAPES = {"n": "\n", "r": "\r", "t": "\t", "b": "\b", "f": "\f", "v": "\v"}
 
 
 def _mask_markup_styles(text: str) -> str:
@@ -219,6 +235,359 @@ def mutation_path(action: str, number: int) -> str:
     return test_loop.mutation_path(action, number)
 
 
+def _is_unescaped(text: str, pos: int) -> bool:
+    """True when ``pos`` is preceded by an even number of backslashes."""
+    backslashes = 0
+    k = pos - 1
+    while k >= 0 and text[k] == "\\":
+        backslashes += 1
+        k -= 1
+    return backslashes % 2 == 0
+
+
+def _skip_regex_literal(text: str, start: int) -> int:
+    """Scan a JS regex literal starting at ``text[start] == '/'``; returns end index after optional flags."""
+    n = len(text)
+    i = start + 1
+    in_class = False
+    while i < n:
+        ch = text[i]
+        if ch in "\r\n":
+            return start + 1
+        if ch == "\\":
+            i += 2
+            continue
+        if ch == "[" and not in_class:
+            in_class = True
+        elif ch == "]" and in_class:
+            in_class = False
+        elif ch == "/" and not in_class:
+            i += 1
+            while i < n and text[i].isalpha():
+                i += 1
+            return i
+        i += 1
+    return start + 1
+
+
+def _scan_quoted_end(text: str, start: int, delim: str) -> int:
+    """Return end index just after closing ``delim`` starting at ``start`` (after opening ``delim``)."""
+    n = len(text)
+    i = start
+    single_line = len(delim) == 1
+    while i < n:
+        ch = text[i]
+        if single_line and ch in "\r\n":
+            return i
+        if ch == "\\":
+            i += 2
+            continue
+        if text.startswith(delim, i) and _is_unescaped(text, i):
+            return i + len(delim)
+        i += 1
+    return n
+
+
+def _skip_brace_expr(text: str, start: int, limit: Optional[int] = None) -> int:
+    """Return index just after matching '}' for an open '{' starting at ``start``."""
+    n = len(text) if limit is None else min(limit, len(text))
+    i = start
+    depth = 1
+    while i < n:
+        ch = text[i]
+        if ch == "{":
+            depth += 1
+            i += 1
+        elif ch == "}":
+            depth -= 1
+            i += 1
+            if depth == 0:
+                return i
+        elif text.startswith("//", i):
+            nl = text.find("\n", i, n)
+            i = n if nl < 0 else nl + 1
+        elif text.startswith("/*", i):
+            end = text.find("*/", i + 2, n)
+            i = n if end < 0 else end + 2
+        elif ch in ("'", '"'):
+            i = _scan_quoted_end(text, i + 1, ch)
+        elif ch == "`":
+            i = _scan_template_end(text, i + 1, limit=n)
+        else:
+            i += 1
+    return n
+
+
+def _scan_template_end(text: str, start: int, limit: Optional[int] = None) -> int:
+    """Return end index just after closing backtick for a JS template literal starting at ``start``."""
+    n = len(text) if limit is None else min(limit, len(text))
+    i = start
+    while i < n:
+        ch = text[i]
+        if ch == "\\":
+            i += 2
+            continue
+        if ch == "`":
+            return i + 1
+        if text.startswith("${", i):
+            i = _skip_brace_expr(text, i + 2, limit=n)
+            continue
+        i += 1
+    return n
+
+
+def _iter_string_literals(text: str) -> List[Tuple[int, int, str, bool, bool]]:
+    """Yield ``(content_start, content_end, delim, is_raw, is_fstring)`` spans outside code comments."""
+    spans: List[Tuple[int, int, str, bool, bool]] = []
+    n = len(text)
+    i = 0
+    prev_sig = ""
+    prev_word = ""
+    while i < n:
+        ch = text[i]
+        if ch.isspace():
+            i += 1
+            continue
+        if text.startswith("//", i) or (ch == "#" and (i == 0 or text[i - 1].isspace())):
+            nl = text.find("\n", i)
+            i = n if nl < 0 else nl + 1
+            continue
+        if text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            i = n if end < 0 else end + 2
+            continue
+        # Optional 1-2 char Python string prefix (e.g., f"...", r"""...""", rf'...').
+        prefix = ""
+        quote_at = i
+        if ch in "rRfFuUbB" and (i == 0 or not (text[i - 1].isalnum() or text[i - 1] == "_")):
+            if i + 1 < n and text[i + 1] in ("'", '"'):
+                prefix, quote_at = text[i], i + 1
+            elif i + 2 < n and text[i + 1] in "rRfFuUbB" and text[i + 2] in ("'", '"'):
+                prefix, quote_at = text[i:i + 2], i + 2
+        if prefix or ch in ("'", '"', "`"):
+            q = text[quote_at]
+            delim = text[quote_at:quote_at + 3] if text[quote_at:quote_at + 3] in ("'''", '"""') else q
+            c_start = quote_at + len(delim)
+            end = _scan_template_end(text, c_start) if delim == "`" else _scan_quoted_end(text, c_start, delim)
+            c_end = end - len(delim) if text.startswith(delim, end - len(delim)) and end - len(delim) >= c_start else end
+            plow = prefix.lower()
+            spans.append((c_start, c_end, delim, "r" in plow, "f" in plow))
+            prev_sig = delim
+            prev_word = ""
+            i = end
+            continue
+        if ch == "/":
+            regex_follows = (
+                prev_sig == ""
+                or prev_sig in "=([,:;!&|?{}~+-*%^<>"
+                or prev_word in _REGEX_PREV_KEYWORDS
+            )
+            if regex_follows:
+                end = _skip_regex_literal(text, i)
+                if end > i + 1:
+                    prev_sig = "/"
+                    prev_word = ""
+                    i = end
+                    continue
+        if ch.isalnum() or ch == "_":
+            j = i + 1
+            while j < n and (text[j].isalnum() or text[j] == "_"):
+                j += 1
+            prev_word = text[i:j]
+            prev_sig = prev_word[-1]
+            i = j
+            continue
+        prev_word = ""
+        prev_sig = ch
+        i += 1
+    return spans
+
+
+def _decode_string_span(
+    text: str,
+    content_start: int,
+    content_end: int,
+    delim: str,
+    is_raw: bool,
+    is_fstring: bool,
+) -> Tuple[str, List[int], List[bool]]:
+    """Decode string span into ``(decoded_text, raw_pos, is_escaped)`` preserving raw character offsets."""
+    chars: List[str] = []
+    raw_pos: List[int] = []
+    escaped: List[bool] = []
+
+    def emit(ch: str, pos: int, esc: bool) -> None:
+        chars.append(ch)
+        raw_pos.append(pos)
+        escaped.append(esc)
+
+    k = content_start
+    while k < content_end:
+        ch = text[k]
+        if delim == "`" and text.startswith("${", k) and not is_raw:
+            end = _skip_brace_expr(text, k + 2, limit=content_end)
+            emit(" ", k, True)
+            for idx in range(k, end):
+                if text[idx] == "\n":
+                    emit("\n", idx, True)
+            k = end
+            continue
+        if is_fstring and text.startswith("{{", k):
+            emit("{", k, True)
+            k += 2
+            continue
+        if is_fstring and text.startswith("}}", k):
+            emit("}", k, True)
+            k += 2
+            continue
+        if is_fstring and ch == "{":
+            end = _skip_brace_expr(text, k + 1, limit=content_end)
+            emit(" ", k, True)
+            for idx in range(k, end):
+                if text[idx] == "\n":
+                    emit("\n", idx, True)
+            k = end
+            continue
+        if not is_raw and ch == "\\":
+            if k + 1 < content_end:
+                nxt = text[k + 1]
+                if nxt == "\n":
+                    k += 2
+                    continue
+                if nxt == "\r" and k + 2 < content_end and text[k + 2] == "\n":
+                    k += 3
+                    continue
+                if nxt in _CHAR_ESCAPES:
+                    emit(_CHAR_ESCAPES[nxt], k, True)
+                    k += 2
+                    continue
+                if nxt in ("x", "u") and delim in ("'", '"', "`", "'''", '"""'):
+                    emit(" ", k, True)
+                    k += 2
+                    continue
+                emit(nxt, k, True)
+                k += 2
+                continue
+        if ch == "%":
+            m = _PRINTF_NAMED_SPEC.match(text, k, content_end)
+            if m is not None:
+                emit(" ", k, True)
+                k = m.end()
+                continue
+        emit(ch, k, False)
+        k += 1
+    return "".join(chars), raw_pos, escaped
+
+
+def _is_executable_script_tag(tag: str) -> bool:
+    """True when an HTML ``<script ...>`` opening tag executes inline JS (no src= and JS/empty/module type=)."""
+    if tag.rstrip().endswith("/>"):
+        return False
+    attrs = tag[7:-1]
+    if _SCRIPT_SRC_ATTR.search(attrs):
+        return False
+    type_match = _SCRIPT_TYPE_ATTR.search(attrs)
+    if type_match is None:
+        return True
+    raw_type = next((g for g in type_match.groups() if g is not None), "")
+    essence = raw_type.split(";", 1)[0].strip().lower()
+    return essence in _EXECUTABLE_SCRIPT_TYPES
+
+
+def _line_starts(text: str) -> List[int]:
+    starts = [0]
+    for idx, ch in enumerate(text):
+        if ch == "\n":
+            starts.append(idx + 1)
+    return starts
+
+
+def _embedded_script_candidates(
+    text: str,
+    raw_lines: Sequence[str],
+    wanted: set[int],
+) -> List[Dict[str, Any]]:
+    """Extract mutation candidates inside executable ``<script>...</script>`` HTML blocks embedded in string literals."""
+    if "<script" not in text.lower():
+        return []
+    line_starts = _line_starts(text)
+    found: List[Dict[str, Any]] = []
+    for c_start, c_end, delim, is_raw, is_fstring in _iter_string_literals(text):
+        if "<script" not in text[c_start:c_end].lower():
+            continue
+        decoded, raw_pos, escaped = _decode_string_span(text, c_start, c_end, delim, is_raw, is_fstring)
+        pos, total = 0, len(decoded)
+        while pos < total:
+            match = _MARKUP_TOKEN.search(decoded, pos)
+            if match is None:
+                break
+            tag_start, tag_end = match.span()
+            tag = match.group(0)
+            if tag.startswith("<!--"):
+                pos = tag_end
+                continue
+            if tag[:6].lower() == "<style":
+                if tag.endswith("/>"):
+                    pos = tag_end
+                else:
+                    close = _STYLE_END.search(decoded, tag_end)
+                    pos = close.end() if close is not None else total
+                continue
+            if tag[:7].lower() == "<script":
+                if tag.rstrip().endswith("/>"):
+                    pos = tag_end
+                    continue
+                close = _SCRIPT_END.search(decoded, tag_end)
+                if close is None:
+                    pos = tag_end
+                    continue
+                body_start, body_end = tag_end, close.start()
+                if _is_executable_script_tag(tag) and body_end > body_start:
+                    open_block = ""
+                    u_off = body_start
+                    for u_line in decoded[body_start:body_end].splitlines(keepends=True):
+                        line_body = u_line.rstrip("\r\n")
+                        masked, open_block = _mask(line_body, open_block)
+                        if masked.strip(_MASK + " \t"):
+                            for name, pattern, replacement in _COMPILED:
+                                for op_match in pattern.finditer(masked):
+                                    u_m0 = u_off + op_match.start()
+                                    u_m1 = u_off + op_match.end()
+                                    if any(escaped[idx] for idx in range(u_m0, u_m1)):
+                                        continue
+                                    raw_start = raw_pos[u_m0]
+                                    raw_end = raw_pos[u_m1 - 1] + 1
+                                    line_no = bisect.bisect_right(line_starts, raw_start)
+                                    if line_no not in wanted:
+                                        continue
+                                    l_start = line_starts[line_no - 1]
+                                    raw_line = raw_lines[line_no - 1]
+                                    l_end = l_start + len(raw_line)
+                                    if raw_end > l_end or raw_end - raw_start != u_m1 - u_m0:
+                                        continue
+                                    col0 = raw_start - l_start
+                                    col1 = raw_end - l_start
+                                    original = decoded[u_m0:u_m1]
+                                    if raw_line[col0:col1] != original:
+                                        continue
+                                    if col0 > 0 and raw_line[col0 - 1] == "\\":
+                                        continue
+                                    new = replacement(original) if callable(replacement) else replacement
+                                    found.append({
+                                        "line": line_no,
+                                        "column": col0 + 1,
+                                        "operator": name,
+                                        "original": original,
+                                        "replacement": new,
+                                        "mutated": raw_line[:col0] + new + raw_line[col1:],
+                                    })
+                        u_off += len(u_line)
+                pos = close.end()
+                continue
+            pos = tag_end
+    return found
+
+
 def _mask(line: str, open_block: str) -> Tuple[str, str]:
     """The line with comments and string contents replaced by NUL, and the block still open at its end.
 
@@ -230,7 +599,14 @@ def _mask(line: str, open_block: str) -> Tuple[str, str]:
     i, n = 0, len(line)
     while i < n:
         if open_block:
-            end = line.find(open_block, i)
+            if open_block == "*/":
+                end = line.find(open_block, i)
+            else:
+                search_from = i
+                end = line.find(open_block, search_from)
+                while end >= 0 and not _is_unescaped(line, end):
+                    search_from = end + 1
+                    end = line.find(open_block, search_from)
             if end < 0:
                 out.append(_MASK * (n - i))
                 return "".join(out), open_block
@@ -273,11 +649,8 @@ def candidates(text: str, lines: Sequence[int], *, path: str = "") -> List[Dict[
     found: List[Dict[str, Any]] = []
     open_block = ""
     raw_lines = text.splitlines()
-    scan_lines = (
-        _mask_markup_styles(text).splitlines()
-        if path and Path(path).suffix.lower() in MARKUP_STYLE_EXTENSIONS
-        else raw_lines
-    )
+    is_markup = bool(path and Path(path).suffix.lower() in MARKUP_STYLE_EXTENSIONS)
+    scan_lines = _mask_markup_styles(text).splitlines() if is_markup else raw_lines
     for number, (line, scan_line) in enumerate(zip(raw_lines, scan_lines), start=1):
         masked, open_block = _mask(scan_line, open_block)
         if number not in wanted or not masked.strip(_MASK + " \t"):
@@ -289,6 +662,13 @@ def candidates(text: str, lines: Sequence[int], *, path: str = "") -> List[Dict[
                 found.append({"line": number, "column": match.start() + 1, "operator": name,
                               "original": original, "replacement": new,
                               "mutated": line[:match.start()] + new + line[match.end():]})
+    if not is_markup:
+        seen = {(row["line"], row["column"], row["operator"]) for row in found}
+        for row in _embedded_script_candidates(text, raw_lines, wanted):
+            key = (row["line"], row["column"], row["operator"])
+            if key not in seen:
+                seen.add(key)
+                found.append(row)
     found.sort(key=lambda row: (row["line"], row["column"]))
     return found
 
@@ -387,8 +767,10 @@ PACKAGE_MANIFEST_NAMES = frozenset({
     "pubspec.yaml",
     "pubspec.lock",
 })
-_TEST_SCRIPT_NAME = re.compile(r"(?:^|[._-])(?:test|tests|spec|check|checks|verify)(?:[._-]|$)", re.I)
+_TEST_SCRIPT_NAME = re.compile(r"(?:^|[._-])(?:test|tests|spec|check|checks|verify|e2e|smoke)(?:[._-]|$)", re.I)
 _TEST_RUNNER_BINS = frozenset({"pytest", "jest", "vitest", "mocha", "ava", "tap"})
+_TEST_DIR_NAMES = frozenset({"test", "tests", "__tests__", "spec", "e2e"})
+_WRAPPER_BINS = frozenset({"env", "nohup"})
 
 
 def _command_test_scripts(command: str) -> set[str]:
@@ -399,17 +781,36 @@ def _command_test_scripts(command: str) -> set[str]:
         words = shlex.split(command)
     except ValueError:
         words = command.split()
-    non_env = [w for w in words if "=" not in w or w.startswith("-")]
-    first_bin = Path(non_env[0]).name.lower() if non_env else ""
+    idx = 0
+    while idx < len(words):
+        tok = words[idx]
+        low = Path(tok).name.lower()
+        if ("=" in tok and not tok.startswith("-")) or low in _WRAPPER_BINS:
+            idx += 1
+            continue
+        if low == "timeout":
+            idx += 1
+            while idx < len(words) and words[idx].startswith("-"):
+                opt = words[idx]
+                idx += 1
+                if opt in ("-k", "-s", "--kill-after", "--signal") and idx < len(words):
+                    idx += 1
+            if idx < len(words):
+                idx += 1  # timeout duration argument
+            continue
+        break
+    rest = words[idx:]
+    first_bin = Path(rest[0]).name.lower() if rest else ""
     is_runner = (
         first_bin in _TEST_RUNNER_BINS
-        or "--test" in words
-        or any(words[i] == "-m" and words[i + 1] in ("unittest", "pytest") for i in range(len(words) - 1))
+        or "--test" in rest
+        or any(rest[i] == "-m" and rest[i + 1] in ("unittest", "pytest") for i in range(len(rest) - 1))
     )
     found: set[str] = set()
     for rel in item_scope.command_paths(command):
         norm = rel.lstrip("./")
-        if is_runner or _TEST_SCRIPT_NAME.search(Path(norm).stem) is not None:
+        parts = Path(norm).parts[:-1]
+        if is_runner or _TEST_SCRIPT_NAME.search(Path(norm).stem) is not None or any(p.lower() in _TEST_DIR_NAMES for p in parts):
             found.add(norm)
     return found
 
@@ -465,6 +866,7 @@ def _check(root: Path, state: Mapping[str, Any], work_item: str, action: str, *,
         if status in ("A", "M", "T")
         and item_scope.classify(rel := test_loop._relative(path, base)) == "code"
         and rel not in excluded_scripts
+        and not any(p.lower() in _TEST_DIR_NAMES for p in Path(rel).parts[:-1])
         and Path(rel).suffix.lower() not in NON_BEHAVIOURAL_STYLE_EXTENSIONS
         and Path(rel).name.lower() not in PACKAGE_MANIFEST_NAMES
     ]

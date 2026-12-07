@@ -55,7 +55,7 @@ def _check_submitted_evidence(result: Any, own_receipt: Path | None = None, *, c
     for ref in refs:
         if not isinstance(ref, str) or not ref.startswith("/"):
             continue
-        path = Path(_nav()._EVIDENCE_SUFFIX.sub("", ref))
+        path = _nav().assumptions.local_evidence_path(ref)
         # The prefilled receipt is the runtime's to write, never the model's: before the loop ends (any outcome but
         # done, or a check from inside the loop) it may not exist yet.
         if (own_receipt is not None and (result.get("outcome") != "done" or not count)

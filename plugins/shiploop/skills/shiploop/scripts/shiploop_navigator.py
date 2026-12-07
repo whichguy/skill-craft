@@ -3370,9 +3370,8 @@ def _knowledge_close(before: Mapping[str, Any], after: Mapping[str, Any], root: 
 
 
 
-# A locator may add an anchor, a line (and column) or a test ID after the file path:
-# file.md#section, file.py:12:4, test_x.py::Class::test_y.
-_EVIDENCE_SUFFIX = re.compile(r"(#.*|::.*|:\d+(?::\d+)?)$")
+# Shared local evidence locator suffix pattern (re-exported for callers/tests; single source in shiploop_assumptions).
+_EVIDENCE_SUFFIX = assumptions.EVIDENCE_SUFFIX
 
 
 

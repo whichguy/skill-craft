@@ -2,6 +2,33 @@
 
 Written by scripts/release.py.
 
+## 2026-12-07
+
+### shiploop 1.2.5
+
+- Skills: improve 0.7.7, shiploop 2.27.5
+
+### improve 0.7.7
+
+- Compact Until Loop CLI `instruction` boilerplate and dynamically spill cold packet fields when serialized `stdout` exceeds `8,500` ASCII bytes, while keeping `--receipt`, Python APIs, and small contracts byte-for-byte unchanged.
+
+### sail-shiploop 1.2.0
+
+- Add per-run forensic anomaly dossier generation, fail-closed reviewer signal
+  accounting and legacy-to-discovery parity checks, pending-fix `--resume`
+  preservation, open-defect tracking, and deterministic holistic scorecard gating.
+
+### shiploop 2.27.5
+
+- Allow `#anchor`, `::symbol`, and `:line[:col]` suffixes on local `assumptions[].evidence` paths via the shared locator parser used by `evidence_refs`.
+- Include the step-plan `concerns` row schema (`[{"id": "<concern>", "steps": ["S1"]}]`) and valid `CONCERN_IDS` vocabulary in rolling-wave deferred and post-plan `step-plan` packets, and list valid `CONCERN_IDS` in `canonical_step_plan`'s unknown-concern refusal to match `canonical_plan`.
+- Guide static/module-serving web UIs toward dedicated importable client `.js`/`.ts` modules, extend mutation scanning to executable `<script>` blocks inside code string/template literals (with escape-safe decoding and MIME-type filtering), clarify the explicit `test-spec` `mock` object shape, and fix a parent socket FD race in `test/shiploop-lint.test.py`.
+- Record run `loops/` script ownership (noting `shiploop check` writes `<action>-done.json` on pass) in every looped stage's Until Loop contract `context.authority` and in looped-stage `shiploop check` refusal footers (with a copy-ready `shiploop next` recovery command), and tighten `_RESULT_HEAD` so outcome `done` names only `< <Receipt dir>/<action>-done.json` while reserving `<<'EOF' ... EOF` for `send-back` or `blocked`.
+- Exclude executed `e2e`/`smoke` scripts (including wrapper-prefixed commands like
+  `env`/`timeout`/`nohup`) from `shiploop_mutation` product files while keeping
+  app entrypoints in scope, and share stacked Markdown entry-start openers across
+  both `_ENTRY_START` and `_entry_start_pattern`.
+
 ## 2026-12-04
 
 ### internal skills
