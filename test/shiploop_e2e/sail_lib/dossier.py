@@ -194,6 +194,18 @@ def _has_delivered_js(work_dir: Path) -> bool:
     return False
 
 
+# Every signal the dossier can raise. A finding may name one as its symptom (triage.symptom_count): an id in this set
+# that a run did not raise counts zero there; any other id is unknown, and the finding starts no fix.
+SIGNAL_IDS = frozenset({
+    "SIG-BOUNDARY-HARNESS-READ", "SIG-CLI-CAUGHT-FAILURES", "SIG-CLI-REPEATED-FAILURE", "SIG-CLI-UNEXPECTED-EXIT",
+    "SIG-CONTEXT-SILENT-RESET", "SIG-DELTA-REGRESSION-ISSUE", "SIG-DODGE-DETECTED", "SIG-EFFICIENCY-COSTLY-STAGES",
+    "SIG-IMPROVE-TESTING-SUMMARY", "SIG-OWNERSHIP-SCRIPT-EDIT", "SIG-PACKET-UNMEASURED",
+    "SIG-QUALITY-EMBEDDED-SCRIPT-UNMUTATED", "SIG-QUALITY-LOW-MUTATION", "SIG-QUALITY-NOT-OBSERVED",
+    "SIG-STATE-UNVERIFIED-END", "SIG-STREAM-CORRUPTION", "SIG-TEST-UNMEASURED-COUNTS", "SIG-TRACE-ABNORMAL-STOPS",
+    "SIG-TRACE-CRASH", "SIG-TRUNC-SEVERE", "SIG-WORK-HYGIENE",
+})
+
+
 def _signal(
     signal_id: str,
     tier: str,
@@ -204,6 +216,8 @@ def _signal(
     primary_locator: str = "",
     samples: list[str] | None = None,
 ) -> dict[str, Any]:
+    if signal_id not in SIGNAL_IDS:
+        raise ValueError(f"{signal_id} is not in SIGNAL_IDS: a finding could not name it as its symptom")
     return {
         "signal_id": signal_id,
         "tier": tier,
@@ -374,11 +388,13 @@ def build_dossier(
             primary_locator="result.json:quality",
         ))
 
-    mut_ratio = mut.get("loaded_ratio") if mut.get("loaded_ratio") is not None else mut.get("ratio")
+    loaded = mut.get("loaded_ratio") is not None
+    mut_ratio = mut.get("loaded_ratio") if loaded else mut.get("ratio")
     if mut.get("observed") is True and isinstance(mut_ratio, (int, float)) and mut_ratio < 0.50:
+        which = "on the files its tests load" if loaded else "on all files"
         signals.append(_signal(
             "SIG-QUALITY-LOW-MUTATION", "high",
-            f"Mutation kill ratio below 0.50 ({mut_ratio:.4f})",
+            f"Mutation kill ratio below 0.50 ({mut_ratio:.4f} {which}, rule {mut.get('operator_id') or 'not recorded'})",
             f"operator={mut.get('operator_id')}, killed={mut.get('killed')}/{mut.get('sites')}",
             count=1,
             primary_locator="result.json:quality.mutation",

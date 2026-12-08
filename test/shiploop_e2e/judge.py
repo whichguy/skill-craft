@@ -99,7 +99,9 @@ Return one JSON object in a single ```json fenced block, with exactly this top-l
 Emit one assessment for every discovery, including an empty assessments array when there are no discoveries. Mark unknown
 when available evidence cannot resolve a claim. Keep materiality separate from confidence. Only return disposition
 implement for a supported, material, implementation-eligible ShipLoop finding anchored to an existing aligned clause.
-Harness findings and non-eligible findings cannot be implemented as ShipLoop changes. A novel or design-challenging
+Harness findings and non-eligible findings cannot be implemented as ShipLoop changes. A material discovery names a
+`symptom`, the dossier signal or the text in the lines of the run's trace.jsonl that is counted on this run and again on
+the next run after a fix; check it against the run as you check the evidence. A novel or design-challenging
 material finding must route to owner_review or investigate, even when disputed; do not reject a challenge automatically.
 """
 

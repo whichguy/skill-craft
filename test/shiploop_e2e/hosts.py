@@ -627,7 +627,7 @@ class GrokHost(Host):
         return probe_version(self.binary, env)
 
 
-CLAUDE_OPUS_MODEL = "claude-opus-5-5"  # the Claude host's Opus, for a role that names it (Sail's reviewer, judge, improver)
+CLAUDE_OPUS_MODEL = "claude-opus-5-5"  # the Claude host's Opus, for a role that names it (Sail's improver)
 
 
 class ClaudeHost(Host):

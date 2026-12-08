@@ -4,8 +4,9 @@ argument-hint: "[sail [VOYAGE] | preflight | resume DIR | qualify CASE | review 
 description: >-
   Sail the ShipLoop end to end from a skill-craft source checkout: run
   progressive E2E sea-trial voyages with live ShipLoop Hub browser streaming,
-  independent review and fresh judgment, 4-way trivial vs. non-trivial triage,
-  bounded in-worktree fix/verify/re-iterate cycles, and opt-in autopilot
+  independent review and fresh judgment, 3-way triage that fixes only a
+  material finding whose symptom counts, bounded in-worktree
+  fix/verify/re-iterate cycles that count the symptom again, and opt-in autopilot
   delivery (`--autopilot`).
 version: 1.2.0
 license: MIT
@@ -28,9 +29,9 @@ harness.
 
 | Mode | Entrypoint | Purpose |
 | --- | --- | --- |
-| `sail` | `python3 -B test/shiploop_e2e/sail.py [--voyage NAME] --output DIR` | Progressive sea-trial campaign with live ShipLoop Hub, review/judge, 4-way triage, bounded fixes. Delivery is off by default: a passing voyage stops at its verified `sail/<id>` branch in the worktree; `--autopilot` delivers it. |
+| `sail` | `python3 -B test/shiploop_e2e/sail.py [--voyage NAME] --output DIR` | Progressive sea-trial campaign with live ShipLoop Hub, review/judge, 3-way triage, bounded fixes of counted findings. Delivery is off by default: a passing voyage stops at its verified `sail/<id>` branch in the worktree; `--autopilot` delivers it. |
 | `preflight` | `python3 -B test/shiploop_e2e/run.py --preflight-only --case CASE --output DIR` | Verify checkout cleanliness, host readiness, and installed marketplace packages without starting a model. |
-| `resume` | `python3 -B test/shiploop_e2e/sail.py --resume --output DIR` | Recover withheld files and roll back an unfinished fix, then sync the worktree branch from repo `HEAD` (non-rebasing merge), re-probe/restart the campaign Hub, reuse passed rungs, and continue from the interrupted rung or cycle (a judged cycle whose fix, material or trivial, never started or was cut short goes straight to that fix, without re-running; a rejected trivial fix is not tried again and its rung counts as passed; a rejected material fix runs its cycle again; a run that finished but was not yet assessed is assessed, not launched again). Keeps the roles the voyage recorded in `voyage-state.json` (role flags given at resume still win); a voyage that recorded none, begun before Sail recorded roles, resumes on Sail's defaults plus the flags given, prints a `ROLES` line saying so, and records them from then on (so such a voyage that ran on Antigravity continues on a Claude Sonnet subject unless the all-Antigravity flags in the host matrix are given). |
+| `resume` | `python3 -B test/shiploop_e2e/sail.py --resume --output DIR` | Recover withheld files and roll back an unfinished fix, then sync the worktree branch from repo `HEAD` (non-rebasing merge), re-probe/restart the campaign Hub, reuse passed rungs, and continue from the interrupted rung or cycle (a judged cycle whose fix never started or was cut short goes straight to that fix, without re-running; a fix rejected on a rung whose run did not pass runs its cycle again, while one rejected on a passing rung was already recorded and its rung counts as passed; a run that finished but was not yet assessed is assessed, not launched again). Keeps the roles the voyage recorded in `voyage-state.json` (role flags given at resume still win); a voyage that recorded none, begun before Sail recorded roles, resumes on Sail's defaults plus the flags given, prints a `ROLES` line saying so, and records them from then on (so such a voyage that ran on Antigravity continues on a Claude Sonnet subject unless the all-Antigravity flags in the host matrix are given). |
 | `qualify` | `python3 -B test/shiploop_e2e/iterate.py --qualify ...` | Standalone `promotion/5` comparative epoch when isolating a single learning record against a baseline calibration. |
 | `review` | `python3 -B test/shiploop_e2e/iterate.py --case CASE --review-run RUN_DIR --output DIR` | Independently review and judge an existing retained run directory (optionally publish to Run Review via `/shiploop-run-review`). |
 
@@ -42,25 +43,32 @@ harness.
    interactive graphical session (skip with `--no-open`), and streams concise
    phase banners while atomically refreshing `voyage-state.json`,
    `voyage-log.md`, and `voyage-summary.html`.
-2. **Forensic anomaly dossier & 4-way triage:** each completed run builds
+2. **Forensic anomaly dossier & 3-way triage:** each completed run builds
    `anomaly-dossier.{json,md}` (`hard_invariant`, `high`, and diagnostic signals)
    before independent review + fresh judgment, enforces signal accounting and
    schema parity before advancing, tracks `open_defects`, preserves pending judged
    fixes across `--resume`, and runs a deterministic holistic scorecard gate
    (`voyage-holistic-audit.{json,md}`) before the voyage counts as passed (and
    so before any `--autopilot` delivery).
-   - `NON_TRIVIAL_REITERATE`: material, supported, aligned ShipLoop fix ->
-     plan (`fix-plan.md`), apply in `.worktrees/sail-<id>`, verify quick tier +
-     offline `stage_suite` (+ optional `--strict` `promotion/5`), and re-run
-     the same rung (`<case>-c<cycle+1>`).
-   - `TRIVIAL_DIRECT_FIX`: rung passed, zero non-trivial findings, and >= 1
-     supported minor aligned ShipLoop fix -> apply directly in the worktree,
-     verify quick tier + offline `stage_suite`, and advance to the next rung
-     without re-running (or run 1 fast `hello` confirmation smoke if this
-     happened on the final rung).
-   - `PASS_ADVANCE`: rung passed with no admitted ShipLoop fix -> log any owner
-     challenges, harness notes, deferred minor items, or disputed items and advance.
-   - `HALT_FAILED`: rung failed with zero admitted ShipLoop fixes (or wiring/env
+   - The fix rule: only a material, supported, aligned ShipLoop finding whose
+     `symptom` (a dossier signal id, or a text counted in the lines of
+     ShipLoop's own `trace.jsonl`) counts above zero on the run that raised it
+     starts a fix. A minor finding, or a material one with no count, is
+     recorded in the ledger and the voyage report with the reason and starts no
+     fix.
+   - `NON_TRIVIAL_REITERATE`: a counted material finding -> plan
+     (`fix-plan.md`), apply in `.worktrees/sail-<id>`, verify quick tier +
+     offline `stage_suite` (a failed step runs once more before a repair; +
+     optional `--strict` `promotion/5`), and re-run the same rung
+     (`<case>-c<cycle+1>`), which counts the symptom again: only `gone` (the run
+     finished, count 0) verifies the fix; `came back` and `not reached` keep its
+     defect open for the closing audit. A fix rejected on a rung whose run passed
+     is rolled back and recorded, and the voyage sails on; on a rung that did not
+     pass it halts.
+   - `PASS_ADVANCE`: rung passed with no counted material finding -> log any
+     owner challenges, harness notes, minor and uncounted findings, or disputed
+     items and advance.
+   - `HALT_FAILED`: rung failed with no counted material finding (or wiring/env
      failure) -> halt cleanly and surface exact findings.
 3. **Autopilot delivery (`--autopilot`; off by default):** without the flag a
    passing voyage stops at its verified `sail/<id>` branch in the worktree and
