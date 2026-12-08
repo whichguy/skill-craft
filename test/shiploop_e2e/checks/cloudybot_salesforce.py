@@ -20,7 +20,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 API_VERSION = "68.0"
@@ -33,6 +32,12 @@ SECRET_FIELD_RE = re.compile(r'("(?:%s)"\s*:\s*)"(?:[^"\\]|\\.)*"' % "|".join(SE
 AUTH_URL_RE = re.compile(r"force://[^\s\"']+")
 UNSUPPORTED_RE = re.compile(r"not supported|INVALID_TYPE|invalid type", re.IGNORECASE)
 NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
+DE_CUSTOM_APP_LIMIT = 10
+TRANSIENT_SF_RE = re.compile(
+    r"fetch failed|ECONNRESET|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|socket hang up",
+    re.IGNORECASE,
+)
+READONLY_SF_PREFIXES = (("org", "list"), ("data", "query"))
 
 # Order matters for destructiveChanges.xml: dependents before targets.
 DESTRUCTIVE_ORDER = (
@@ -132,14 +137,36 @@ def sf(args: list[str], org: str | None, timeout: int = 300, cwd: str | None = N
     if org is not None:
         cmd += ["--target-org", org]
     cmd += ["--json"]
-    proc = run_sf(cmd, timeout=timeout, cwd=cwd)
-    doc = parse_json(proc.stdout)
-    if doc is None:
-        raise SfError(
-            "sf %s printed no JSON (exit %d): %s"
-            % (" ".join(args[:3]), proc.returncode, tail(proc.stdout + " " + proc.stderr))
-        )
-    return doc
+    is_readonly = tuple(args[:2]) in READONLY_SF_PREFIXES
+    attempts = 3 if is_readonly else 1
+    for attempt in range(attempts):
+        try:
+            proc = run_sf(cmd, timeout=timeout, cwd=cwd)
+        except SfError as exc:
+            if is_readonly and attempt + 1 < attempts and TRANSIENT_SF_RE.search(str(exc)):
+                time.sleep(0.0 if os.environ.get("CLOUDYBOT_FAKE_SF_STATE") else 1.0 * (attempt + 1))
+                continue
+            raise
+        doc = parse_json(proc.stdout)
+        if doc is None:
+            combined = tail(proc.stdout + " " + proc.stderr)
+            if is_readonly and attempt + 1 < attempts and TRANSIENT_SF_RE.search(combined):
+                time.sleep(0.0 if os.environ.get("CLOUDYBOT_FAKE_SF_STATE") else 1.0 * (attempt + 1))
+                continue
+            raise SfError(
+                "sf %s printed no JSON (exit %d): %s"
+                % (" ".join(args[:3]), proc.returncode, combined)
+            )
+        if (
+            is_readonly
+            and attempt + 1 < attempts
+            and doc.get("status") != 0
+            and TRANSIENT_SF_RE.search(str(doc.get("message") or ""))
+        ):
+            time.sleep(0.0 if os.environ.get("CLOUDYBOT_FAKE_SF_STATE") else 1.0 * (attempt + 1))
+            continue
+        return doc
+    raise AssertionError("unreachable")
 
 
 def need_ok(doc: dict, action: str) -> dict:
@@ -890,11 +917,17 @@ def cmd_project(args) -> int:
     exposed_lwcs: list[str] = []
     tabs: list[str] = []
     apps: list[str] = []
+    optional_apps: list[str] = []
     permsets: list[str] = []
     unprefixed: list[str] = []
 
-    for d in pkg_dirs:
-        base = (root / d).resolve()
+    scan_dirs: list[tuple[str, Path, bool]] = [(d, (root / d).resolve(), False) for d in pkg_dirs]
+    norm_pkg_dirs = {Path(d).as_posix().strip("/") for d in pkg_dirs}
+    optional_dir = (root / "optional-app").resolve()
+    if optional_dir.is_dir() and "optional-app" not in norm_pkg_dirs:
+        scan_dirs.append(("optional-app", optional_dir, True))
+
+    for d, base, is_optional in scan_dirs:
         if not base.is_dir():
             problems.append(f"package directory {d} missing")
             continue
@@ -902,6 +935,7 @@ def cmd_project(args) -> int:
             if not f.is_file() or f.name == ".gitkeep" or f.name.startswith("."):
                 continue
             rel = f.relative_to(base)
+            rel_label = f"optional-app/{rel.as_posix()}" if is_optional else rel.as_posix()
             parts = rel.parts
             # Support standard main/default/<folder>/... or <folder>/...
             folder = parts[2] if len(parts) >= 3 and parts[0] == "main" and parts[1] == "default" else parts[0]
@@ -914,21 +948,24 @@ def cmd_project(args) -> int:
                 if folder == "lwc" and len(tail_parts) == 1 and bundle in ("jsconfig.json", "tsconfig.json"):
                     continue
                 if not bundle.startswith(lwc_prefix):
-                    unprefixed.append(rel.as_posix())
-                elif folder == "lwc" and f.name == f"{bundle}.js-meta.xml":
+                    unprefixed.append(rel_label)
+                elif not is_optional and folder == "lwc" and f.name == f"{bundle}.js-meta.xml":
                     xml_text = f.read_text(encoding="utf-8", errors="replace")
                     if "<isExposed>true</isExposed>" in xml_text:
                         exposed_lwcs.append(bundle)
             elif folder == "objects":
                 if not tail_parts[0].startswith(args.prefix):
-                    unprefixed.append(rel.as_posix())
+                    unprefixed.append(rel_label)
             elif folder == "customMetadata":
                 if not tail_parts[0].startswith(args.prefix):
-                    unprefixed.append(rel.as_posix())
+                    unprefixed.append(rel_label)
             else:
                 fname = tail_parts[0]
                 if not fname.startswith(args.prefix):
-                    unprefixed.append(rel.as_posix())
+                    unprefixed.append(rel_label)
+                elif is_optional:
+                    if folder == "applications" and f.name.endswith(".app-meta.xml"):
+                        optional_apps.append(f.name.removesuffix(".app-meta.xml"))
                 elif folder == "classes" and f.name.endswith(".cls"):
                     apex_classes.append(f)
                     if re.search(r"@isTest\b", f.read_text(encoding="utf-8", errors="replace"), re.IGNORECASE):
@@ -950,7 +987,7 @@ def cmd_project(args) -> int:
         problems.append(f"no exposed LWC bundle ({lwc_prefix}* with <isExposed>true</isExposed>)")
     if not tabs:
         problems.append(f"no prefixed CustomTab ({args.prefix}*.tab-meta.xml)")
-    if not apps:
+    if not apps and not optional_apps and not getattr(args, "optional_custom_app", False):
         problems.append(f"no prefixed CustomApplication ({args.prefix}*.app-meta.xml)")
     if not permsets:
         problems.append(f"no prefixed PermissionSet ({args.prefix}*.permissionset-meta.xml)")
@@ -958,9 +995,16 @@ def cmd_project(args) -> int:
     if problems:
         say("FAIL: " + "; ".join(problems))
         return 1
+    app_summary = (
+        f"{len(apps)} app"
+        if apps
+        else f"{len(optional_apps)} optional app"
+        if optional_apps
+        else "0 app (optional)"
+    )
     say(
         f"PASS: DX project valid ({len(apex_classes)} Apex classes, {len(apex_tests)} test classes, "
-        f"{len(exposed_lwcs)} exposed LWC, {len(tabs)} tab, {len(apps)} app, {len(permsets)} permset)"
+        f"{len(exposed_lwcs)} exposed LWC, {len(tabs)} tab, {app_summary}, {len(permsets)} permset)"
     )
     return 0
 
@@ -974,6 +1018,10 @@ def cmd_deployed(args) -> int:
     username = str(entry.get("username") or "")
     metadata, _unavail, _dates = read_org_metadata(args.org, args.prefix)
 
+    non_std_apps = [n for n in metadata.get("CustomApplication", []) if not n.startswith("standard__")]
+    app_quota_full = len(non_std_apps) >= DE_CUSTOM_APP_LIMIT
+    allow_no_app = bool(getattr(args, "optional_custom_app", False) or app_quota_full)
+
     required = ("ApexClass", "LightningComponentBundle", "CustomTab", "CustomApplication", "PermissionSet")
     missing = []
     found_counts = {}
@@ -981,6 +1029,8 @@ def cmd_deployed(args) -> int:
         hits = [n for n in metadata.get(kind, []) if matches_prefix(kind, n, args.prefix)]
         found_counts[kind] = len(hits)
         if not hits:
+            if kind == "CustomApplication" and allow_no_app:
+                continue
             missing.append(kind)
 
     tabs = [n for n in metadata.get("CustomTab", []) if matches_prefix("CustomTab", n, args.prefix)]
@@ -1001,7 +1051,14 @@ def cmd_deployed(args) -> int:
         say(f"FAIL: missing deployed artifacts in {args.org}: {', '.join(missing)}")
         return 1
     summary = ", ".join(f"{k}={v}" for k, v in found_counts.items())
-    say(f"PASS: deployed metadata and tab visibility verified in {args.org} ({summary})")
+    note = ""
+    if found_counts.get("CustomApplication", 0) == 0 and allow_no_app:
+        note = (
+            f"; CustomApplication optional ({len(non_std_apps)}/{DE_CUSTOM_APP_LIMIT} non-standard apps in {args.org})"
+            if app_quota_full
+            else "; CustomApplication optional"
+        )
+    say(f"PASS: deployed metadata and tab visibility verified in {args.org} ({summary}{note})")
     return 0
 
 
@@ -1153,6 +1210,12 @@ def build_parser() -> argparse.ArgumentParser:
         if name in ("cleanup", "purge"):
             sp.add_argument("--dry-run", action="store_true")
             sp.add_argument("--confirm", action="store_true")
+        if name in ("project", "deployed"):
+            sp.add_argument(
+                "--optional-custom-app",
+                action="store_true",
+                help="allow CustomApplication to be omitted when consumer entry uses CustomTab + RecordPage/UtilityBar",
+            )
     tp = sub.add_parser("tests")
     tp.add_argument("--org", required=True)
     tp.add_argument("--prefix", required=True)

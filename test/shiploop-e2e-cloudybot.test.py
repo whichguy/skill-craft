@@ -57,6 +57,12 @@ FAKE_SF_CODE = textwrap.dedent(r"""
         raise SystemExit(0)
 
     if argv[:3] == ["org", "list", "metadata"]:
+        remaining_fail = int(state.get("transient_failures") or 0)
+        if remaining_fail > 0:
+            state["transient_failures"] = remaining_fail - 1
+            save_state()
+            print(json.dumps({"status": 1, "message": "fetch failed"}))
+            raise SystemExit(1)
         mtype = argv[argv.index("--metadata-type") + 1]
         if mtype in state.get("unsupported_types", []):
             print(json.dumps({"status": 1, "message": f"INVALID_TYPE: {mtype} not supported"}))
@@ -89,6 +95,9 @@ FAKE_SF_CODE = textwrap.dedent(r"""
         if "FROM LightningComponentBundle" in soql:
             recs = [{"DeveloperName": n, "LastModifiedDate": d} for n, d in state.get("dates", {}).get("LightningComponentBundle", {}).items()]
             print(json.dumps({"status": 0, "result": {"records": recs}}))
+            raise SystemExit(0)
+        if "FROM PermissionSetTabSetting" in soql:
+            print(json.dumps({"status": 0, "result": {"records": state.get("tab_visibility", [])}}))
             raise SystemExit(0)
         if "FROM PermissionSetAssignment" in soql:
             recs = []
@@ -138,9 +147,6 @@ FAKE_SF_CODE = textwrap.dedent(r"""
             recs = [r for r in state.get("content_documents", [])
                     if not prefs or any(r["Title"].lower().startswith(p) for p in prefs)]
             print(json.dumps({"status": 0, "result": {"records": recs}}))
-            raise SystemExit(0)
-        if "FROM PermissionSetTabSetting" in soql:
-            print(json.dumps({"status": 0, "result": {"records": state.get("tab_visibility", [])}}))
             raise SystemExit(0)
         if "FROM Flow " in soql or soql.endswith("FROM Flow"):
             import re
@@ -401,13 +407,15 @@ class CloudyBotCatalogTests(unittest.TestCase):
         cases = run.catalog()
         self.assertIn("breezybot", cases)
         self.assertEqual(cases["breezybot"]["style"], "hosted-platform")
-        self.assertEqual(cases["breezybot"]["timeout"], 10800)
+        self.assertEqual(cases["breezybot"]["timeout"], 14400)
 
         name, prompt, checks, follows = run.load_case(type("Args", (), {"prompt": None, "case": "breezybot", "check": None})())
         self.assertEqual(name, "breezybot")
         self.assertIsNone(follows)
         self.assertEqual(len(checks), 3)
         self.assertIn("--prefix BreezyBot", checks[0])
+        self.assertIn("--optional-custom-app", checks[0])
+        self.assertIn("--optional-custom-app", checks[1])
         self.assertIn("--min-tests 10 --min-coverage 75", checks[2])
         self.assertIn("BreezyBot", prompt)
         self.assertIn("breezyBot", prompt)
@@ -1002,6 +1010,111 @@ class CloudyBotGuardAndCheckerTests(unittest.TestCase):
         self.assertIn("cloudyBotConsole", after["metadata"]["LightningComponentBundle"])
         self.assertNotIn("BreezyBotChatController", after["metadata"]["ApexClass"])
         self.assertNotIn("breezyBotApp", after["metadata"]["LightningComponentBundle"])
+
+    def test_breezybot_optional_custom_app_quota_ceiling_and_transient_retry(self):
+        shutil.rmtree(self.proj / "force-app", ignore_errors=True)
+        shutil.rmtree(self.proj / "optional-app", ignore_errors=True)
+        (self.proj / "sfdx-project.json").write_text(
+            json.dumps({"packageDirectories": [{"path": "force-app", "default": True}], "sourceApiVersion": "68.0"}),
+            encoding="utf-8",
+        )
+        (self.proj / ".gitignore").write_text(".sf/\n.sfdx/\n", encoding="utf-8")
+        base = self.proj / "force-app" / "main" / "default"
+        for rel, body in {
+            "classes/BreezyBotChatController.cls": "public with sharing class BreezyBotChatController {}\n",
+            "classes/BreezyBotChatController.cls-meta.xml": "<ApexClass/>",
+            "classes/BreezyBotChatTest.cls": "@isTest\nprivate class BreezyBotChatTest { @isTest static void t1() {} }\n",
+            "classes/BreezyBotChatTest.cls-meta.xml": "<ApexClass/>",
+            "lwc/breezyBotApp/breezyBotApp.js": "export default class BreezyBotApp {}",
+            "lwc/breezyBotApp/breezyBotApp.js-meta.xml": "<LightningComponentBundle><isExposed>true</isExposed></LightningComponentBundle>",
+            "tabs/BreezyBot.tab-meta.xml": "<CustomTab><lwcComponent>breezyBotApp</lwcComponent></CustomTab>",
+            "permissionsets/BreezyBot_User.permissionset-meta.xml": "<PermissionSet/>",
+        }.items():
+            target = base / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(body, encoding="utf-8")
+
+        state = json.loads(self.state_file.read_text())
+        state["metadata"]["ApexClass"].extend(["BreezyBotChatController", "BreezyBotChatTest"])
+        state["metadata"]["LightningComponentBundle"].append("breezyBotApp")
+        state["metadata"]["CustomTab"].append("BreezyBot")
+        state["metadata"]["PermissionSet"].append("BreezyBot_User")
+        state["metadata"]["CustomApplication"] = ["standard__LightningSales", "CloudyBot"]
+        state["assignments"].append({"Id": "0Pa000000000009AAA", "PermissionSetName": "BreezyBot_User"})
+        state["tab_visibility"].append({"Name": "BreezyBot", "Visibility": "DefaultOn", "Parent": {"Name": "BreezyBot_User"}})
+        self.state_file.write_text(json.dumps(state))
+
+        # 1. With no optional-app/, < 10 custom apps, and no --optional-custom-app, both checks fail on CustomApplication
+        fail_proj = self.run_checker("project", "--org", "de", "--prefix", "BreezyBot")
+        self.assertEqual(fail_proj.returncode, 1, fail_proj.stdout)
+        self.assertIn("CustomApplication", fail_proj.stdout)
+        fail_dep = self.run_checker("deployed", "--org", "de", "--prefix", "BreezyBot")
+        self.assertEqual(fail_dep.returncode, 1, fail_dep.stdout)
+        self.assertIn("CustomApplication", fail_dep.stdout)
+
+        # 2. Packaging BreezyBot*.app-meta.xml under optional-app/ passes project without --optional-custom-app,
+        # while an unprefixed file inside optional-app/ still fails prefix hygiene
+        opt_apps = self.proj / "optional-app" / "main" / "default" / "applications"
+        opt_apps.mkdir(parents=True, exist_ok=True)
+        (opt_apps / "BreezyBot.app-meta.xml").write_text("<CustomApplication/>", encoding="utf-8")
+        ok_opt_proj = self.run_checker("project", "--org", "de", "--prefix", "BreezyBot")
+        self.assertEqual(ok_opt_proj.returncode, 0, ok_opt_proj.stdout)
+        self.assertIn("1 optional app", ok_opt_proj.stdout)
+
+        rogue_opt = opt_apps / "RogueApp.app-meta.xml"
+        rogue_opt.write_text("<CustomApplication/>", encoding="utf-8")
+        bad_opt_proj = self.run_checker("project", "--org", "de", "--prefix", "BreezyBot")
+        self.assertEqual(bad_opt_proj.returncode, 1, bad_opt_proj.stdout)
+        self.assertIn("optional-app/", bad_opt_proj.stdout)
+        rogue_opt.unlink()
+
+        # 3. With 10 non-standard CustomApplications in org (DE ceiling) and tab visibility intact, deployed passes;
+        # clearing tab visibility still fails
+        state["metadata"]["CustomApplication"] = [
+            "standard__LightningSales",
+            "CloudyBot",
+            "Chess",
+            "Checkers",
+            "TicTacToe",
+            "BgRace",
+            "Fleet_command",
+            "SLBattle",
+            "SLBtl589079",
+            "SLGrokA1119",
+            "devedapp__Developer_Edition",
+        ]
+        self.state_file.write_text(json.dumps(state))
+        ok_quota_dep = self.run_checker("deployed", "--org", "de", "--prefix", "BreezyBot")
+        self.assertEqual(ok_quota_dep.returncode, 0, ok_quota_dep.stdout)
+        self.assertIn("10/10 non-standard apps", ok_quota_dep.stdout)
+
+        saved_vis = list(state["tab_visibility"])
+        state["tab_visibility"] = []
+        self.state_file.write_text(json.dumps(state))
+        no_vis_dep = self.run_checker("deployed", "--org", "de", "--prefix", "BreezyBot")
+        self.assertEqual(no_vis_dep.returncode, 1, no_vis_dep.stdout)
+        self.assertIn("PermissionSetTabSetting", no_vis_dep.stdout)
+
+        # 4. Under < 10 custom apps and no optional-app/, explicit --optional-custom-app allows both project & deployed
+        shutil.rmtree(self.proj / "optional-app")
+        state["metadata"]["CustomApplication"] = ["standard__LightningSales", "CloudyBot"]
+        state["tab_visibility"] = saved_vis
+        self.state_file.write_text(json.dumps(state))
+        self.assertEqual(
+            self.run_checker("project", "--org", "de", "--prefix", "BreezyBot", "--optional-custom-app").returncode,
+            0,
+        )
+        self.assertEqual(
+            self.run_checker("deployed", "--org", "de", "--prefix", "BreezyBot", "--optional-custom-app").returncode,
+            0,
+        )
+
+        # 5. Transient `fetch failed` on read-only metadata queries is retried cleanly
+        state["transient_failures"] = 2
+        self.state_file.write_text(json.dumps(state))
+        retry_dep = self.run_checker("deployed", "--org", "de", "--prefix", "BreezyBot", "--optional-custom-app")
+        self.assertEqual(retry_dep.returncode, 0, retry_dep.stdout)
+        self.assertEqual(json.loads(self.state_file.read_text())["transient_failures"], 0)
 
 
 if __name__ == "__main__":
