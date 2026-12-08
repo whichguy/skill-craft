@@ -13,7 +13,9 @@ A measure is one of three kinds, each compared the way the rest of the harness c
   as a relative change;
 - a floor (``promotion.FLOORS``): the share of attempts whose floor passed, as a change in that share;
 - a diagnostic: a number on the ``scorecard/6`` card named by its dotted path (``efficiency.refusals``), as its mean
-  over the attempts, relative to the control's (a control of 0 counts as 1, so 0 to 3 is +3.0).
+  over the attempts, relative to the control's (a control of 0 counts as 1, so 0 to 3 is +3.0). A mutation measure
+  (``accuracy.mutation.ratio``) is averaged and compared only within one scoring rule id (``operator_id``, SPEC
+  mutation testing: Comparability); attempts of two ids, or with no id, make it unknown.
 
 "No worse" alone is not a prediction: every effect has a direction, ``up`` or ``down``, and an ``at_least``. An
 efficiency effect smaller than the registration's ``tolerance`` is refused, because the epoch could not resolve it.
@@ -43,6 +45,8 @@ GUARD_DIRECTIONS = ("not_up", "not_down")
 VERDICTS = ("confirmed", "refuted", "no_effect", "unknown")
 KEYS = ("contract", "record", "anchor", "because", "effects", "guards")
 DIAGNOSTIC = re.compile(r"[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)+")
+MUTATION = "accuracy.mutation."
+MUTATION_RULE = "accuracy.mutation.operator_id"
 
 
 def kind(measure: str) -> str:
@@ -119,6 +123,26 @@ def _path(card: dict, dotted: str):
     return value
 
 
+def rule_id(cards: list[dict], measure: str) -> tuple[str | None, str | None]:
+    """The one mutation scoring rule id (``operator_id``) an arm's attempts belong to, or None with the reason.
+
+    The same tests score differently under two rules, so a mutation ratio is averaged and compared only within one id.
+    A ratio of an earlier id can be counted again under the current rule from its run's saved quality record
+    (``quality.recount``) before the cards are built; it is not counted again here, because a card keeps no per-file
+    rows."""
+    if not cards:
+        return None, "no attempts"
+    ids = [_path(card, MUTATION_RULE) for card in cards]
+    missing = sum(1 for one in ids if not isinstance(one, str) or not one)
+    if missing:
+        return None, f"no rule id: {missing} attempt(s) record {measure} without its scoring rule's id ({MUTATION_RULE})"
+    found = sorted(set(ids))
+    if len(found) > 1:
+        return None, (f"rule ids differ: the attempts' {measure} values belong to {', '.join(found)}; a mutation ratio "
+                      "is averaged only within one rule id")
+    return found[0], None
+
+
 def observe(cards: list[dict], measure: str, floors: list[str]) -> tuple[float | None, str | None]:
     """One arm's value of a measure over its attempts at one case, or None with the reason."""
     if not cards:
@@ -141,6 +165,10 @@ def observe(cards: list[dict], measure: str, floors: list[str]) -> tuple[float |
     numbers = [value for value in values if _finite(value)]
     if len(numbers) < len(values):
         return None, f"{len(values) - len(numbers)} attempt(s) do not record {measure}"
+    if measure.startswith(MUTATION):
+        _, why = rule_id(cards, measure)
+        if why:
+            return None, why
     return sum(numbers) / len(numbers), None
 
 
@@ -160,11 +188,20 @@ def verdict(prediction: dict, registration: dict, control: list[dict], candidate
         return registration.get("quality_tolerance", 0.0) if kind(measure) == "floor" else registration.get("tolerance", 0.0)
 
     def compare(case: str, measure: str) -> dict:
-        ctrl, why_ctrl = observe([c for c in control if c.get("case") == case], measure, floors)
-        cand, why_cand = observe([c for c in candidate if c.get("case") == case], measure, floors)
+        arms = ([c for c in control if c.get("case") == case], [c for c in candidate if c.get("case") == case])
+        ctrl, why_ctrl = observe(arms[0], measure, floors)
+        cand, why_cand = observe(arms[1], measure, floors)
         row = {"case": case, "measure": measure, "control": ctrl, "candidate": cand}
+        ids = (None, None)
+        if measure.startswith(MUTATION):
+            # The rule id is kept beside the ratios; None when the arms do not share one.
+            ids = (rule_id(arms[0], measure)[0], rule_id(arms[1], measure)[0])
+            row["operator_id"] = ids[0] if ids[0] == ids[1] else None
         if ctrl is None or cand is None:
             row["unknown"] = why_ctrl or why_cand
+        elif ids[0] != ids[1]:
+            row["unknown"] = (f"rule ids differ: control {ids[0]}, candidate {ids[1]}; a mutation ratio is compared only "
+                              "within one rule id")
         else:
             row["change"] = round(change(measure, ctrl, cand), 4)
         return row

@@ -1743,9 +1743,10 @@ target reuse; a fresh product folder is not a deployed-system reset.
     86 four times and 80 of 86 once, with the two extra kills passing three of three when
     run alone: a single failing run is not a measurement on a loaded machine. Each caught
     mutant records the first failing line of its run.
-  - **Comparability.** A ratio belongs to one operator catalog (`operator_id`, currently `js-3` as of 2026-12-07 after scoping `check|checks|verify` test-runner scripts under `scripts/`, `tools/`, or `bin/` out alongside `js-2`'s 2026-12-04 `e2e/` and generic `e2e`/`smoke` exclusions; `js-3` was published on 2026-12-07 and the owner accepted it that day, after it was published, on the three conditions that follow) and is
-    compared only with a ratio of the same id. This sentence records that decision and its
-    date. The id is stored beside every ratio the harness keeps. A ratio of an earlier id is
+  - **Comparability.** A ratio belongs to one operator catalog (`operator_id`, currently `js-3` as of 2026-12-07 after scoping `check|checks|verify` test-runner scripts under `scripts/`, `tools/`, or `bin/` out alongside `js-2`'s 2026-12-04 `e2e/` and generic `e2e`/`smoke` exclusions; `js-3` was published on 2026-12-07 and the owner accepted it that day, after it was published, on the conditions that follow) and is
+    compared only with a ratio of the same id. The id is stored beside every ratio the harness
+    keeps. A prediction's verdict on a mutation ratio is unknown when the attempts of one arm,
+    or the two arms, do not share one id. A ratio of an earlier id is
     counted again under the current rule from its run's saved per-file rows
     (`quality.recount`) before it is set beside a ratio of the current id; a ratio whose
     operators or masking differ from the current ones cannot be, and is not set beside them.
