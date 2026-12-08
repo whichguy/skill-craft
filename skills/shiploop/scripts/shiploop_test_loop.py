@@ -2294,7 +2294,8 @@ def _explain_base(run: Mapping[str, Any]) -> str:
     if status == "unread":
         return ("named " + ", ".join(run["ids_unread"]) + " on the base, but no output line says whether it passed or "
                 "failed. Use a reporter that marks each test's outcome on the line that names it; the stack's platform "
-                "card under references/platforms/ names a readable one.")
+                "card under references/platforms/ names a readable one. A hand-written check prints, on every exit, "
+                + guidance.HAND_CHECK_TAP)
     if status == "not-run":
         # The exit code and whether anything printed are facts the record holds; the output's last lines follow this
         # explanation.  Neither says why: a command that never started and one that asserted ahead of its first print

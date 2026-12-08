@@ -825,6 +825,12 @@ def _duty_focus(number: int, where: str, product: str) -> str:
 # restated by every duty and packet line that says a listed ID must be shown, so the rule is worded once.
 ID_WORD_RULE = ("A listed ID counts only as its own word in a test's printed name (for example, a test titled `TC-4a` "
                 "does not show `TC-4`: title it `TC-4 (a)`).")
+# The one output shape a hand-written check (no test runner) can print that ShipLoop both counts and reads per ID
+# (``shiploop_test_counts``: the plain-TAP reader and the TAP point marks).  Step-plan duty 5 and the base run's
+# unread refusal print it (hello-c1, 2026-12-08, LR-20261208-536277: `<ID> FAIL` read as unread and sent the item
+# back; `<ID> ... ok` passed the ID read but left all 4 focused runs uncounted).
+HAND_CHECK_TAP = ("plain TAP: `1..N`, then `ok <n> - <ID>` or `not ok <n> - <ID>` for each of its N cases, "
+                  "numbered 1..N in order (another shape, such as `<ID> FAIL` or `<ID> ok`, is not counted).")
 
 # A run of one work item with one step and no pending item (``shiploop_loops.one_step_run``) repeated no procedure and has no
 # future queue to map, so reflect-and-revise prints these for duties 2 and 3 (plan row VR-2, measured 4,356 -> 802 characters).
@@ -1678,7 +1684,7 @@ Change no product file in this stage.
      `N >= 2` collection/variant coverage, and local rendered/DOM UI cases where applicable), and a runner flag that
      prints test names
      (Jest `--verbose`, pytest `-v`, others: GUIDES/platforms/; never dot or junit); a hand-written check prints its ID
-     and outcome on every exit. """ + ID_WORD_RULE + """ `min_tests`
+     and outcome on every exit as """ + HAND_CHECK_TAP + " " + ID_WORD_RULE + """ `min_tests`
      where a command must run at least that many. A run that executed no test is refused, so check the filter.
    - regression: the retained suites the changed paths affect plus inherited passing regression suites from earlier items
      (unless superseded with explanation in `summary`); only the fast one marked `"minimum": true` runs before the

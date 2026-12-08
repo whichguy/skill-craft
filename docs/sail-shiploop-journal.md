@@ -2601,3 +2601,145 @@ loops in the dossier 5 then 0; scored checks 2 of 2 both times. The second run h
 
 **Left behind.** No process of the voyage is running and its Hub port is closed (looked at 23:01). The run folder
 is `~/e2e-runs/prodlook-20261207/voyage-hello-4b84b5`.
+
+### Delivering the voyage's ShipLoop fix: merged on the work branch; the one check registered (2026-12-08, 07:14 PST)
+
+**The owner's decision.** The 23:02 entry left the fix on the voyage's branch and asked. The question put to the
+owner was "Deliver the voyage's ShipLoop fix to main and release it?"; the answer, 2026-12-08 at about 07:09 PST:
+"Yes, deliver it".
+
+**What is delivered.** Branch `sail/voyage-hello-4b84b5` at 3c6d9668fd2b01958a50c08ac5152185a7923b53, four commits
+the Sail engine made during the voyage on top of 28c0b5c7a4ebde05f92de877d65fc522224ab1a2 (ShipLoop 2.27.5): the fix
+5a35ea204a90a42e00cb2a445b149e8385b8312a, the engine's test repair 7a1b31c8f1949513cfefee5dfddcb84c0e44bcd6, and the
+two learnings commits 3d1740ad7a0835e11edc1df1b9d37ef27cb71779 and 3c6d9668fd2b01958a50c08ac5152185a7923b53. The fix
+changes text only:
+
+- the Until Loop result line says the done report passed to the loop is the one `check` wrote, says to write none of
+  your own, and states that the run's `loops/` folder belongs to the scripts;
+- the list of done-report fields is scoped to a report the model passes itself, inline, never saved as a file;
+- step-plan duty 5 and the refusal for a base run whose result could not be read name the one shape a hand-written
+  check prints that ShipLoop both counts and reads per ID: plain TAP.
+
+It carries its own change note (`changes/shiploop/loop-dir-ownership-and-hand-check-tap.md`, patch).
+
+**How it merged onto the published main (896dfa3bdd83083d757e8e79c201f0c9c4dab2e9).** Looked at first with `git
+merge-tree --write-tree`, which changes nothing. Status: firm, read from the merge preview.
+
+- The three scripts differ from main by exactly the fix's own hunks (`shiploop_loops.py` 22 lines,
+  `shiploop_prompts.py` 8, `shiploop_test_loop.py` 3). `shiploop_loops.py` had changed on the voyage's side only;
+  the other two had changed on both sides (ShipLoop 2.27.6 and the page-test wording of 2.28.0 on main) in different
+  places, and git merged them without a conflict.
+- `test/shiploop-loops.test.py`: the engine's repair and main's 1cbc8b7d447b0801da02efff60f9e0850bd9bbee are the
+  same one-line change; the merged file is the voyage's file byte for byte.
+- `test/shiploop_e2e/LEARNINGS.md`: the one conflict. Both sides only appended after line 11,515. Resolved by
+  keeping main's 82 lines and then the voyage's 193 lines (11,790 lines, nothing dropped or changed); the voyage's
+  two entries are the later ones.
+
+**What is known about the fix, and what is not.**
+
+- Known (the 23:02 entry): in the voyage's second run the uncounted focused runs of hand-written checks went from 4
+  to 0 with the situation reached; the write into `run/loops/` went from 1 to 0 with the situation not reached, so
+  that half is not shown.
+- Not known: anything on the text as it will ship. The fix was built and run on ShipLoop 2.27.5; ShipLoop 2.28.0
+  plus this fix has had no build and no E2E round. One case, one subject (Claude Sonnet medium); Sol and Antigravity
+  were not run.
+- The fix's packet-size figures (result line +325 B per looped packet, step-plan duty +180 B, the refusal +222 B)
+  were measured on 2.27.5. 2.28.0 made some duties longer, so whether the sum still fits is for the size tests in
+  the quick tier to say.
+
+**The check, registered before it runs.** One run: `bash test/run-all.sh --group quick --changed-from origin/main`
+on the tip that holds this entry. The decision it can change is whether the release is cut.
+
+- Passed: cut the patch release with `scripts/release.py` (ShipLoop 2.28.0 to 2.28.1), push with the guarded script,
+  refresh the hosts.
+- A suite fails: read it, then run that suite alone on main's tree (896dfa3bdd83083d757e8e79c201f0c9c4dab2e9) before
+  writing any cause (the lesson of the 23:02 entry). If main passes and the merged tip fails, the merge caused it:
+  the fix goes to a code worker and the tier runs once more. If main fails too, it is recorded on its own and does
+  not hold this delivery, unless it is in a file this merge changed.
+
+No live build is planned. The owner decided the delivery knowing the evidence is one run, so a build on the merged
+text would change no decision today; it is named above as not known.
+
+**Not part of this delivery.** The two defects the voyage's second run found (`"mock": null` in the test-spec
+packet; a refused check telling the model to start a loop that is still active) stay listed for the owner.
+
+### The quick tier on the merged tip passed; the release is cut (2026-12-08, 07:39 PST). Status: firm for the hermetic tier
+
+**The registered check.** `bash test/run-all.sh --group quick --changed-from origin/main` at
+6f88e68dfdbe6866385d7997369b92353984537c, from 07:15:21 to 07:38:34 PST: 87 suites selected, 87 passed, none failed, 1,386.6 s
+wall with 8 jobs. Slowest: `shiploop-test-loop` 1,370.5 s, `shiploop-e2e-stages` 553.5 s, `shiploop-e2e-slice`
+537.0 s. Receipt: `docs/sail-shiploop-evidence/delivery-2026-12-08/tier/quick-370ffb/receipt.json`.
+
+- The suites the fix touches all ran and passed: `shiploop-loops` (161.7 s), `shiploop-test-loop`,
+  `shiploop-packet-completeness`, `shiploop-guidance`, `shiploop-domain-words`, `shiploop-retired-terms`.
+- The size question left open at registration: `shiploop-packet-bounds` passed on ShipLoop 2.28.0 plus the fix, so
+  the longer result line and duty still fit the bounds that suite holds.
+- Of the three tests that can turn a good commit red (the 22:04 entry of 2026-12-07), only `shiploop-e2e-stages`
+  was in this selection, and it passed. `shiploop-navigator-contract` and `shiploop-trace` were not selected for
+  these 13 changed files, so this run says nothing about them; CI runs them on the pushed commit.
+- The selection was 87 suites for 13 changed files; last night's tier before the 2.28.0 release selected 47 for 92
+  changed files. Recorded as a number only; why the selector picks more here was not looked into.
+
+**The release preflight, read before the cut.** `scripts/release.py --dry-run` at the same tip: ShipLoop 2.28.0 to
+2.28.1 (one note), plugin shiploop 1.3.0 to 1.3.1, gemini-extension 6.3.0 to 6.3.1, exit 0. The rule that a
+ShipLoop change must come before an E2E round's journal entry is met this way: the one commit since the last
+release (298a2c332a3216f66fff86447024c68d93bb4278) that changes `skills/shiploop/` or `changes/shiploop/` is the fix
+5a35ea204a90a42e00cb2a445b149e8385b8312a, and it comes before the voyage's second-run entry
+(3c6d9668fd2b01958a50c08ac5152185a7923b53) and the merge that carries both sides' entries
+(7f99b1aa96dcedc7c220e307773a7011326091a3). What that round was, said plainly: one `hello` run on the fix over ShipLoop
+2.27.5. No round has run on 2.28.0 plus the fix.
+
+**Decision.** The release is cut and pushed now. This is the routine case in AGENTS.md (a release once the
+preflight and the tier pass on a commit that fast-forwards `main`), and the owner asked for this delivery in so
+many words.
+
+**Still not known, unchanged by this tier.** How the fix behaves in a build on the text as shipped; whether a
+model that has lost its earlier context now leaves `loops/` alone (not reached in the voyage's second run); Sol
+and Antigravity.
+
+### The voyage's fix is published as ShipLoop 2.28.1 and is on every host (2026-12-08, 08:09 PST). Status: firm for what was published; the fix's effect stays as measured in the voyage
+
+- **What shipped.** `release: shiploop 1.3.1, shiploop 2.28.1`, commit b5208b57bf9c80abf22dce9395cf376f650bb788
+  (`Skill-Craft-Release: plugin:shiploop@1.3.1, gemini@6.3.1, shiploop@2.28.1`), cut by `scripts/release.py` from
+  the one pending note. Read before the push: 21 files; the packaged plugin's three scripts carry exactly the fix's
+  hunks (22, 8 and 3 lines); the changelog has the note; no pending note is left.
+- **The push** (07:40 to 07:42 PST, the guarded script). `main` went from 896dfa3bdd83083d757e8e79c201f0c9c4dab2e9
+  to b5208b57bf9c80abf22dce9395cf376f650bb788 as a fast-forward; the remote had not moved since the evening before.
+  Seven checks passed on the release commit: the release boundary, the plugin views, the marketplace packages,
+  `release-preflight` (27 tests), `shiploop-packet-bounds` (27), `shiploop-packet-completeness` (70) and
+  `test-groups` (78). GitHub Releases created: `shiploop-v1.3.1` (`shiploop-1.3.1.zip`, 219 files) and
+  `gemini-v6.3.1` (`skill-craft-gemini-6.3.1.tar.gz`, 261 files, marked latest). Records:
+  `docs/sail-shiploop-evidence/delivery-2026-12-08/push-receipt.json` and `push-checks.log.txt`.
+- **The hosts** (07:42 to 07:44 PST, `scripts/release-refresh.py`, exit 0, status `refreshed`; record
+  `delivery-2026-12-08/host-refresh.json`). Claude Code, Codex, Antigravity, Grok and Cursor each show plugin
+  shiploop 1.3.1; four of the five reports name ShipLoop 2.28.1, and Codex's report carries no ShipLoop version, so
+  it was read from Codex's own 1.3.1 folder: `version: 2.28.1`, and the fix's constant is in its prompts file.
+  skill-craft stays at 6.0.0. No process was running from a plugin folder before the refresh.
+- **Codex's older folder.** The refresh left only `1.3.1` in Codex's cache, as it does. `1.3.0` was put back from
+  its release commit 298a2c332a3216f66fff86447024c68d93bb4278: 225 files, the commit's count, no file different, and
+  `--help` answers from it. One thing seen on the way: the `1.2.6` folder put back the evening before was gone this
+  morning (the cache held only `1.3.0` before this refresh). What removed it was not looked into. So a folder put
+  back does not stay for good; putting one back protects a run across the refresh, not for days.
+- **CI on the pushed commit.** Run 48096751134 on the release commit: success on the first attempt, 07:42:00 to
+  08:08:41 PST (26 min 41 s). All five jobs passed (plan, core, shiploop-1, shiploop-2, shiploop-3). It is the full
+  group, the one where `shiploop-trace` failed once the evening before; nothing was run again.
+- **Who did what.** The main session wrote the journal, the commit messages and four guarded scripts (merge, release
+  cut, push, refresh) and checked each result against git and the hosts; Sonnet workers ran the scripts, one run
+  each, none repeated (the owner's rule for git chores). No code was written in this delivery: the fix is the
+  engine's own commit, merged unchanged.
+- **Cleanup.** The voyage's branch `sail/voyage-hello-4b84b5` is fully in `main` and is deleted with this entry's
+  commit. The work branch's worktree is kept: it is the one local checkout that holds the published history (the
+  canonical checkout's local `main` is another session's line and has not merged this yet; this session does not
+  touch it).
+
+**What the delivery does not change.** The fix's evidence is still the voyage's: one `hello` run on ShipLoop 2.27.5,
+where uncounted hand-written checks went from 4 to 0 and the `loops/` write was not reached again. The text as
+shipped (2.28.0 plus the fix) has passed the hermetic tier and has had no build. The first E2E round on 2.28.1,
+whoever runs it, is the first reading of both; the two predictions the fix's commit registered
+(5a35ea204a90a42e00cb2a445b149e8385b8312a) are what to count in it: model writes into `run/loops/` stay at 0, and
+focused runs of hand-written checks with no count stay at 0.
+
+**Still open with the owner** (unchanged by this delivery): the two defects the voyage's second run found (`"mock":
+null` in the test-spec packet; a refused check telling the model to start a loop that is still active); the two Sail
+points (say "gone" only when the situation was reached; run a failed step on the commit before the fix before a
+repair starts); and the list in the 23:02 entry and the entries before it.
