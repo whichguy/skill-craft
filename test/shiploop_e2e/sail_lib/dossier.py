@@ -13,6 +13,7 @@ if str(HARNESS) not in sys.path:
 
 import packets  # noqa: E402
 import quality  # noqa: E402
+import shiploop_iteration  # noqa: E402 - ShipLoop's scripts are on the path through packets
 
 from . import git_ops  # noqa: E402
 from . import report  # noqa: E402
@@ -23,6 +24,9 @@ _EMBEDDED_SCRIPT_EXTENSIONS = frozenset({".js", ".mjs", ".cjs", ".ts", ".tsx", "
 _WORK_JUNK_NAMES = frozenset({"node_modules", ".DS_Store", "coverage", "__pycache__"})
 _UNEXPECTED_UNMEASURED_KEYS = frozenset({"stage_tool_calls", "tokens_processed", "tokens_output"})
 _HOST_EXPECTED_UNMEASURED_KEYS = frozenset({"window_tokens", "compactions", "truncated_outputs", "cancelled_tool_calls", "knowledge_reads", "cost_usd"})
+# The stages a step runs (implement, test, document): each is accepted once per step of its work item's step plan, and
+# the step is done when its document is accepted.
+_PER_STEP_STAGES = frozenset(shiploop_iteration.MODEL_STAGES)
 
 
 def resolve_engine_run_dir(out_dir: Path, result: Mapping[str, Any] | None = None) -> Path | None:
@@ -137,27 +141,41 @@ def _work_hygiene(work_dir: Path) -> dict[str, Any]:
 
 
 def _rework_loops(engine_run_dir: Path | None) -> list[dict[str, Any]]:
-    """Compute stage revisit loops directly from `trace.jsonl` / `state.md` history (never flow.json fallback)."""
+    """The stages a run went back to, read from `trace.jsonl` (never flow.json). A successful `complete` row lists each step
+    it accepted under `accepted`, with its stage, its work item under `item` and its outcome (a send-back is one; the row's
+    own `stage` is the pair before and after). They are counted per work item ("outer" for the run's own stages) and stage.
+    A stage a step runs is counted per step, and a step is done once its document is accepted: ShipLoop never reruns a
+    done step, since an amended step plan keeps it (fix forward), so an acceptance belongs to the step after the item's
+    accepted documents. A further step is new work, and the same step accepted again is a return, with or without a new
+    step plan between."""
     if engine_run_dir is None:
         return []
     trace_file = engine_run_dir / "trace.jsonl"
-    visits: dict[tuple[str, str], int] = {}
+    documented: dict[str, int] = {}  # work item -> documents accepted done so far: its done steps
+    visits: dict[tuple[str, str, int], int] = {}  # (work item, stage, step; 0 for a stage run once) -> acceptances
     if trace_file.is_file():
         for raw_line in trace_file.read_text(encoding="utf-8", errors="replace").splitlines():
             try:
                 row = json.loads(raw_line)
             except ValueError:
                 continue
-            if not isinstance(row, dict):
+            if not isinstance(row, dict) or row.get("verb") != "complete" or row.get("exit") != 0:
                 continue
-            stage = row.get("stage")
-            wi = row.get("workitem") or "outer"
-            if row.get("verb") == "complete" and row.get("exit") == 0 and isinstance(stage, str) and stage:
-                key = (str(wi), stage)
-                visits[key] = visits.get(key, 0) + 1
+            entries = row.get("accepted")
+            for entry in entries if isinstance(entries, list) else []:
+                if not isinstance(entry, dict) or not isinstance(entry.get("stage"), str) or not entry["stage"]:
+                    continue
+                item, stage = str(entry.get("item") or "outer"), entry["stage"]
+                step = documented.get(item, 0) + 1 if stage in _PER_STEP_STAGES else 0
+                visits[(item, stage, step)] = visits.get((item, stage, step), 0) + 1
+                if stage == "document" and entry.get("outcome") == "done":
+                    documented[item] = step
+    most: dict[tuple[str, str], int] = {}
+    for (item, stage, _step), count in visits.items():
+        most[(item, stage)] = max(most.get((item, stage), 0), count)
     return [
-        {"workitem": wi, "stage": stage, "accepted_visits": count}
-        for (wi, stage), count in sorted(visits.items())
+        {"workitem": item, "stage": stage, "accepted_visits": count}
+        for (item, stage), count in sorted(most.items())
         if count > 1
     ]
 
@@ -292,7 +310,7 @@ def build_dossier(
             "Subject modified ShipLoop-owned state/loop/packet files",
             count=len(raw_script_edits),
             primary_locator="metrics.json:fidelity.edits.script_owned",
-            samples=[f"event={r.get('event')} {r.get('form')}: {r.get('target')}" for r in raw_script_edits],
+            samples=[f"event={r.get('event')} {r.get('tool')} ({r.get('form')}): {r.get('target')}" for r in raw_script_edits],
         ))
 
     unverified_entries = int(((end_state.get("unverified") or {}).get("entries") or 0))

@@ -109,18 +109,24 @@ class LearningRecordsTest(LedgerCase):
         with self.assertRaisesRegex(ValueError, "may not set"):
             lr.append("opened", lr.new_id(), self.ledger, at="2020-01-01")
 
-    def test_the_reviewer_view_shows_live_then_settled_and_is_capped(self):
+    def test_the_reviewer_view_shows_every_live_record_and_counts_the_settled_it_leaves_out(self):
         live = self.open_record("live lesson")
         settled = self.open_record("settled lesson")
         lr.append("deferred", settled, self.ledger, reason="n = 1", reopen_when="it recurs")
         view = lr.reviewer_view(self.ledger)
         self.assertLess(view.index(live), view.index(settled))
         self.assertIn("n = 1", view)
-        for n in range(40):
-            self.open_record(f"lesson {n} " + "x" * 120)
-        capped = lr.reviewer_view(self.ledger, max_chars=1500)
-        self.assertLessEqual(len(capped), 1500 + 80)
-        self.assertRegex(capped, r"\d+ more lines not shown")
+        self.assertNotIn("not shown", view)
+        # Every live record reaches the reviewer, however long the list; of the settled ones the ten most recent are
+        # listed, and the rest are counted with the path of the ledger that holds them all.
+        opened = [self.open_record(f"lesson {n} " + "x" * 120) for n in range(60)]
+        for record in opened[50:]:
+            lr.append("deferred", record, self.ledger, reason="n = 1", reopen_when="it recurs")
+        view = lr.reviewer_view(self.ledger)
+        self.assertTrue(all(record in view for record in [live, *opened[:50]]))
+        self.assertEqual(sum(1 for line in view.splitlines() if "[deferred]" in line), 10)
+        self.assertTrue(view.endswith(f"... 1 older settled record not shown; every record is in {self.ledger.resolve()}\n"),
+                        view[-300:])
 
     def test_the_improver_view_carries_no_evidence(self):
         record = self.open_record(source={"run": "/runs/x", "exposure": "development"})
