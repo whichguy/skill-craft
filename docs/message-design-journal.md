@@ -1572,3 +1572,22 @@ an ancestor. The second is asked of the owner.
 - Whether the two-row concerns list on Sol is drawn by the two lines. One occurrence, no reason in the record.
 - What `csv-sonnet`'s seven delegated sessions read: they left no tool calls in the run folder.
 - Antigravity, Grok and Cursor: not run.
+
+## 14. Preparing the release (2026-12-08)
+
+Status: preparation; nothing pushed, nothing released. Subsections are added as steps are done.
+
+### 14.1 What a release from the branch would cut, and the quick tier (written at about 08:17)
+
+- `python3 scripts/release.py --dry-run` on the branch at `2289566ff8b345f00b3f8ddf0db807fffe44f15f` (about 07:58)
+  printed a plan and no refusal: rubric-eval 0.2.0 to 0.2.1 (1 note), shiploop 2.28.0 to 2.29.0 (4 notes), plugin
+  shiploop 1.3.0 to 1.4.0, plugin skill-craft 6.0.0 to 6.0.1, gemini-extension 6.3.0 to 6.4.0. The E2E check
+  (`e2e_round_missing`) is satisfied by the entry of that commit. One of the four shiploop notes is the note of
+  12.5 that release 2.27.6 already consumed; it has to be removed first, so a release would carry three.
+- The quick tier as CI runs it, `bash test/run-all.sh --group quick --changed-from` the merge base with
+  `origin/main` (`896dfa3bdd83083d757e8e79c201f0c9c4dab2e9`): 102 suites in 1,009.2 s, the runner's verdict PASS.
+  Receipt: `docs/experiments/message-design-20261207/release/quick-tier-2289566f.txt`. Whether the
+  navigator-contract suite, with the test of section 10 that fails intermittently, was among the 102 is not in the
+  kept output (85 suite lines); if it was, it passed.
+- The owner was asked at about 08:00 whether to release now, since the branch contains local main's unpublished
+  commits (12.5). Nothing further is done toward a push until he answers.
