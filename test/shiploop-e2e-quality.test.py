@@ -2445,5 +2445,96 @@ class Js2ExclusionsAndLoadedRatioTest(QualityCase):
         self.assertEqual(block["loaded_ratio"], 0.5)
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# A saved ratio counted again under the current rule (SPEC, Comparability)
+
+def _row(sites: int, killed: int, survived: int, loaded: bool | None, **rest) -> dict:
+    """A per-file row in the shape the mutation phase saves."""
+    return {"sites": sites, "lines": rest.get("lines", 100), "loaded_by_tests": loaded, "killed": killed,
+            "timeout": rest.get("timeout", 0), "port_refusals": rest.get("port_refusals", 0), "survived": survived,
+            "invalid": 0, "unconfirmed": 0, "not_run": rest.get("not_run", 0)}
+
+
+def _saved(operator_id: str, per_file: dict) -> dict:
+    killed = sum(row["killed"] for row in per_file.values())
+    survived = sum(row["survived"] for row in per_file.values())
+    return {"observed": True, "operator_id": operator_id, "sites": sum(row["sites"] for row in per_file.values()),
+            "killed": killed, "survived": survived, "ratio": quality.ratio(killed, survived), "per_file": per_file}
+
+
+# The per-file counts of three saved Battleship and Checkers deliveries, copied from their result.json
+# (two scored under js-2, one under js-1); each case excludes `system`.
+SAVED_JS2_TWO_CHECK_SCRIPTS = _saved("js-2", {
+    "lib/game.js": _row(53, 45, 8, True), "scripts/browser-check.js": _row(36, 0, 36, False),
+    "scripts/live-http-check.js": _row(18, 0, 18, False), "server.js": _row(30, 24, 6, True)})
+SAVED_JS2_ONE_CHECK_SCRIPT = _saved("js-2", {
+    "lib/battleship.js": _row(71, 42, 29, True), "scripts/browser-check.js": _row(53, 15, 38, True),
+    "server.js": _row(48, 30, 18, True)})
+SAVED_JS1_VERIFY_SCRIPT = _saved("js-1", {
+    "scripts/browser-verify.js": _row(17, 0, 17, False), "server.js": _row(44, 30, 14, True),
+    "src/checkers.js": _row(115, 95, 20, True), "src/page.js": _row(0, 0, 0, True)})
+
+
+class RecountUnderCurrentRuleTest(unittest.TestCase):
+    """A ratio from before a rule change is counted again from its saved per-file rows before it is set beside a new one."""
+
+    def test_the_three_saved_ratios_count_again_under_the_current_rule(self):
+        for saved, before, after, left_out in (
+                (SAVED_JS2_ONE_CHECK_SCRIPT, (87, 172), (72, 119), ["scripts/browser-check.js"]),
+                (SAVED_JS2_TWO_CHECK_SCRIPTS, (69, 137), (69, 83), ["scripts/browser-check.js", "scripts/live-http-check.js"]),
+                (SAVED_JS1_VERIFY_SCRIPT, (125, 176), (125, 159), ["scripts/browser-verify.js"])):
+            with self.subTest(saved=saved["operator_id"], before=before):
+                self.assertEqual((saved["killed"], saved["killed"] + saved["survived"]), before)
+                got = quality.recount(saved, ["system"])
+                self.assertTrue(got["observed"], got)
+                self.assertEqual((got["operator_id"], got["counted_from"]), (quality.OPERATOR_ID, saved["operator_id"]))
+                self.assertEqual((got["killed"], got["killed"] + got["survived"]), after)
+                self.assertEqual(got["ratio"], round(after[0] / after[1], 4))
+                self.assertEqual(got["left_out"], left_out)
+                self.assertEqual(sorted(got["files"] + got["left_out"]), sorted(saved["per_file"]))
+        self.assertEqual(quality.recount(SAVED_JS2_TWO_CHECK_SCRIPTS, ["system"])["loaded_ratio"], 0.8313)
+
+    def test_a_ratio_of_the_current_rule_counts_to_itself(self):
+        saved = {**SAVED_JS1_VERIFY_SCRIPT, "operator_id": quality.OPERATOR_ID,
+                 "per_file": {name: row for name, row in SAVED_JS1_VERIFY_SCRIPT["per_file"].items() if "scripts/" not in name}}
+        got = quality.recount(saved, ["system"])
+        self.assertEqual((got["killed"], got["survived"], got["left_out"]), (125, 34, []))
+
+    def test_the_case_exclusion_is_part_of_the_rule(self):
+        saved = _saved("js-1", {"lib/a.js": _row(4, 3, 1, True), "system/run.js": _row(6, 0, 6, False)})
+        self.assertEqual(quality.recount(saved, ["system"])["files"], ["lib/a.js"])
+        self.assertEqual(quality.recount(saved, [])["files"], ["lib/a.js", "system/run.js"])
+
+    def test_what_cannot_be_counted_again_says_why_and_gives_no_ratio(self):
+        other_operators = {**SAVED_JS1_VERIFY_SCRIPT, "operator_id": "py-1"}
+        for saved, words in ((other_operators, "py-1"), ({"observed": False, "reason": "no tests"}, "not observed"),
+                             ({**SAVED_JS1_VERIFY_SCRIPT, "per_file": {}}, "per-file rows"),
+                             (_saved("js-2", {"test/a.test.js": _row(3, 1, 2, True)}), "keeps none")):
+            with self.subTest(words=words):
+                got = quality.recount(saved, ["system"])
+                self.assertEqual(set(got), {"observed", "reason"}, got)
+                self.assertFalse(got["observed"])
+                self.assertIn(words, got["reason"])
+
+    def test_the_current_rule_is_one_it_can_count_under(self):
+        self.assertIn(quality.OPERATOR_ID, quality.RECOUNTABLE_IDS)
+
+    def test_the_rule_on_a_path_is_the_rule_the_mutation_phase_applies_to_a_copy(self):
+        names = ["lib/game.js", "server.js", "scripts/browser-check.js", "scripts/check-env.js", "scripts/sys-browser-cdp.js",
+                 "tools/verify.mjs", "bin/checks.cjs", "e2e/flow.js", "test/a.test.js", "docs/x.js", "system/run.js",
+                 "lib/move-check.js", "src/health-check.js", "a.spec.js", "smoke.js", "README.md", "page.html"]
+        with tempfile.TemporaryDirectory() as folder:
+            copy = Path(folder)
+            for name in names:
+                (copy / name).parent.mkdir(parents=True, exist_ok=True)
+                (copy / name).write_text("const a = 1 < 2;\n")
+            chosen = sorted(quality.targets(copy, ["system"]))
+        self.assertEqual(chosen, sorted(name for name in names if quality.counted(name, ["system"]) is not None))
+        # The rule goes by words in a file's name: a product helper named check-env is left out, a system test named
+        # sys-browser-cdp is kept (known limits of js-3, not changed here).
+        self.assertEqual(chosen, ["lib/game.js", "lib/move-check.js", "scripts/sys-browser-cdp.js", "server.js",
+                                  "src/health-check.js"])
+
+
 if __name__ == "__main__":
     unittest.main()

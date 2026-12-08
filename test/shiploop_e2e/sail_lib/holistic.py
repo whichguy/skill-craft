@@ -50,10 +50,14 @@ def _signal_map(dossier: Mapping[str, Any]) -> dict[str, Mapping[str, Any]]:
     }
 
 
-def _mutation_fields(res: Mapping[str, Any], dossier: Mapping[str, Any]) -> tuple[float | None, float | None, int]:
+def _mutation_fields(
+    res: Mapping[str, Any], dossier: Mapping[str, Any]
+) -> tuple[float | None, float | None, str | None, int]:
+    """The ratio, the loaded ratio, the scoring rule both belong to (``operator_id``) and the uncovered page-script lines."""
     mut = ((res.get("quality") or {}).get("mutation")) or {}
     ratio = mut.get("ratio") if mut.get("observed") else None
     loaded_ratio = mut.get("loaded_ratio") if mut.get("observed") else None
+    operator_id = mut.get("operator_id") if mut.get("observed") else None
     uncovered = sum(int(u.get("inline_script_lines") or 0) for u in (mut.get("uncovered") or []) if isinstance(u, Mapping))
     emb = _signal_map(dossier).get("SIG-QUALITY-EMBEDDED-SCRIPT-UNMUTATED")
     if emb:
@@ -64,7 +68,7 @@ def _mutation_fields(res: Mapping[str, Any], dossier: Mapping[str, Any]) -> tupl
                 num = "".join(ch for ch in parts[-1].split()[0] if ch.isdigit())
                 if num:
                     uncovered += int(num)
-    return ratio, loaded_ratio, uncovered
+    return ratio, loaded_ratio, operator_id, uncovered
 
 
 def build_holistic_audit(campaign_dir: Path, state: Mapping[str, Any]) -> dict[str, Any]:
@@ -99,7 +103,7 @@ def build_holistic_audit(campaign_dir: Path, state: Mapping[str, Any]) -> dict[s
                     "title": (sig_by_id.get(sid) or {}).get("title", sid),
                 })
 
-        ratio, loaded_ratio, uncovered_lines = _mutation_fields(final_res, final_dossier)
+        ratio, loaded_ratio, operator_id, uncovered_lines = _mutation_fields(final_res, final_dossier)
         fid = final_met.get("fidelity") if isinstance(final_met.get("fidelity"), Mapping) else {}
         script_edits = [
             e for e in ((fid.get("edits") or {}).get("script_owned") or [])
@@ -116,6 +120,7 @@ def build_holistic_audit(campaign_dir: Path, state: Mapping[str, Any]) -> dict[s
             "silent_resets": len(final_met.get("inferred_context_resets") or []),
             "mutation_ratio": ratio,
             "loaded_mutation_ratio": loaded_ratio,
+            "mutation_operator_id": operator_id,
             "uncovered_client_js_lines": uncovered_lines,
         })
 
@@ -196,8 +201,8 @@ def build_holistic_audit(campaign_dir: Path, state: Mapping[str, Any]) -> dict[s
         "",
         "## Per-Rung Health",
         "",
-        "| Case | Status | Cycles | Turns | CLI Fails | Truncs | Script Edits | Silent Resets | Mut Ratio | Loaded Ratio | Uncov JS Lines |",
-        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+        "| Case | Status | Cycles | Turns | CLI Fails | Truncs | Script Edits | Silent Resets | Mut Ratio | Loaded Ratio | Mut Rule | Uncov JS Lines |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: |",
     ]
     for row in rung_rows:
         mr = f"{row['mutation_ratio']:.4f}" if isinstance(row["mutation_ratio"], (int, float)) else "-"
@@ -205,7 +210,8 @@ def build_holistic_audit(campaign_dir: Path, state: Mapping[str, Any]) -> dict[s
         md_lines.append(
             f"| `{row['case']}` | {row['status']} | {row['cycles']} | {row['turns'] if row['turns'] is not None else '-'} | "
             f"{row['cli_failures']} | {row['truncations'] if row['truncations'] is not None else '-'} | "
-            f"{row['script_edits']} | {row['silent_resets']} | {mr} | {lr} | {row['uncovered_client_js_lines']} |"
+            f"{row['script_edits']} | {row['silent_resets']} | {mr} | {lr} | {row['mutation_operator_id'] or '-'} | "
+            f"{row['uncovered_client_js_lines']} |"
         )
     if escalated_recurring:
         md_lines += ["", "## Escalated Recurring Signals & Findings", ""]

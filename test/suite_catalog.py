@@ -172,6 +172,7 @@ _SHIPLOOP_PATHS = (
     "test/shiploop-e2e-environment.test.py",
     "test/shiploop-e2e-baseline.test.py",
     "test/shiploop-e2e-quality.test.py",
+    "test/shiploop-e2e-scoring-id.test.py",
     "test/shiploop-e2e-packet-anatomy.test.py",
     "test/shiploop-e2e-render-diff.test.py",
     "test/shiploop-e2e-commit-counters.test.py",
