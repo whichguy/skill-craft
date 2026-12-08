@@ -106,6 +106,14 @@ class HiveCaseTests(unittest.TestCase):
             "[0,pubkey,created_at,kind,tags,content]",
         ):
             self.assertIn(needle, prompt[:6000])
+        for clause in (
+            "preserving any existing records already persisted in `DATA_FILE` across server restarts",
+            "Explicit Non-Goals",
+            "Tier 1",
+            "Tier 2",
+            "Tier 3",
+        ):
+            self.assertIn(clause, prompt)
 
     def test_boundary_and_probe_term_isolation(self):
         oracles = {str(p.relative_to(ROOT)) for p in boundary.oracle_files(E2E)}

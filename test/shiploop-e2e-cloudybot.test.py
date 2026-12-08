@@ -436,6 +436,16 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "sf_delete_record",
             "Worked for Xs · N steps",
             "zero active scheduled or queued",
+            "Explicit Non-Goals",
+            "Active Context & Tools",
+            "Worked End-to-End Functional Trace",
+            "Tier 1",
+            "Tier 2",
+            "Tier 3",
+            "Superseded",
+            "https://api.anthropic.com",
+            "https://api.x.ai",
+            "https://api.openai.com",
         ):
             self.assertIn(clause, prompt)
 
@@ -458,6 +468,10 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "Constellation",
             "Warm Handoff",
             "Always allow",
+            "System.runAs",
+            "CronTrigger",
+            "AsyncApexJob",
+            "SystemModstamp",
         ):
             self.assertNotIn(forbidden, prompt)
             self.assertNotIn(forbidden, source_text)
