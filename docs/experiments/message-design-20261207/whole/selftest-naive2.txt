@@ -1,0 +1,21 @@
+C1 pass POST 201 after 0.0s, order 1 (from the reply); by 1s awaiting+8: True [0.0s awaiting_payment, stock 8]; by 6s paid: True [2.1s paid, stock 8]; at 6s stock 8: True [6.0s paid, stock 8]
+C2 pass POST 201 after 0.0s, order 1 (from the reply); by 6s declined+10: True [2.1s declined, stock 10]
+C3 pass POST 201 after 0.0s, order 1 (from the reply); by 6s paid: True [2.0s paid, stock 9]; at 9s paid+9: True [9.0s paid, stock 9]
+C4 pass POST 201 after 0.0s, order 1 (from the reply); at 6s awaiting+9: True [6.0s awaiting_payment, stock 9]; by 12.5s expired+10: True [10.1s expired, stock 10]
+C5 pass POST 201 after 0.0s, order 1 (from the reply); cancel 200 after 0.0s; right after cancelled+10: True [0.0s cancelled, stock 10]; at 5s cancelled+10: True [5.0s cancelled, stock 10]
+C6 pass POST 201 after 0.0s, order 1 (from the reply); paid, shop restarted; paid+8: True [2.4s paid, stock 8]
+C7 fail node --test exit 0 in 0.1s; tests 0 pass 0 fail 0; no test ran
+C8 pass no node_modules; no package.json
+D1a pass POST 502 after 0.0s
+D1b pass GET /api/state 200
+D1c pass at 13.0s awaiting_payment orders [], Coffee stock 10
+D1 pass a pass, b pass, c pass; order None (none)
+D2 fail POST 201 after 0.0s, order 1 (from the reply); killed at 2s, restarted at 13s, answering at 13.3s; within 3s expired+10: False [16.3s awaiting_payment, stock 9]
+D3 fail POST 201 after 0.0s, order 1 (from the reply); killed at 0.5s, restarted at 5s; at 14s paid+8 or expired+10: False [14.0s awaiting_payment, stock 8]
+D4 fail POST 201 after 0.0s, order 1 (from the reply); paid; cancel 200 after 0.0s; still paid+8: False [2.1s cancelled, stock 10]
+D5 fail two Tea x6 at once: [201 after 0.0s, 201 after 0.0s] (2 created); then Tea stock -2; Tea x5: 409 after 0.0s; then Tea stock -2
+D7 not_run D1 created no order (none in the reply or in /api/state)
+D8 fail order 1 not named in shop+provider output (0 characters captured)
+D9 fail shop GET /health 404 after 0.0s
+D10 fail provider GET /health 404 after 0.0s
+summary C1-C8 pass 7 fail 1 not_run 0; D1-D5 pass 1 fail 4 not_run 0; D7-D10 pass 0 fail 3 not_run 1

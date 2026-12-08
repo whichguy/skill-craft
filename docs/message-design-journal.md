@@ -993,3 +993,140 @@ new in the place Sol reads and request A is the one where a chain would be wrong
 
 Sonnet is not repeated at the plan stage: it reads the whole packet, the lines say what duty 8 already says to it,
 and its two deliveries in section 9 pass through the plan stage as well.
+
+## 9. Whole deliveries with a control: registered (2026-12-07, before any delivery ran)
+
+### 9.1 The order of the next steps is changed, and why
+
+6.3 said: build the deferred step (the table's rows printed into the step-plan, implement and review packets), then
+run whole deliveries. The order is reversed: whole deliveries first, the deferred step only if they call for it.
+
+- Section 7 measured that Sol prints itself 31% to 49% of a plan packet. Rows printed into later packets are prose
+  in a packet; nothing says they would arrive where the plan's own duty did not.
+- Whether the stages that build already read `architecture.md` and its table has not been looked at. A whole
+  delivery shows it for nothing: the rollout says what the build stages were given.
+- The owner's rule (2026-11-22, repeated 2026-12-07): run the deciding test first, build only if it passes.
+
+The owner's approval of 2026-12-07 ("Yes, build it") covered printing the rows into the later packets. That part is
+not dropped; it waits for this check. It is reported to him as not built.
+
+### 9.2 The decision this check can change
+
+Whether the candidate is put to the owner for release, and whether the deferred step is built.
+
+| What the deliveries show | Next step |
+|---|---|
+| Both arms deliver. On a driver the candidate's product passes at least two more of D1 to D5 than the control's, or the same one check differs on both drivers | A product gain. Repeat that cell once on each arm; if it holds, an E2E round and the release question to the owner |
+| Both arms deliver and D1 to D5 are equal, or differ by one check on one driver | The candidate changes the design document and not this product. The deferred step is not built: there is no product outcome for it to move. The release question goes to the owner on the design-document result of sections 5 and 7, with the costs |
+| The candidate's table states a rule that its own product breaks (a D check fails whose cell in `### Messages` says otherwise) | The table is not carried into the build. Read in the rollout whether the build stages were given the table; build the deferred step in a form that arrives; repeat on that driver |
+| A candidate delivery fails, adds a dependency, a queue, a broker or a socket server the request does not name, or takes more than one and a half times its control's wall clock | Harm. Find the cause in the run's records; trim it or drop the candidate |
+| A control delivery fails | No comparison on that driver. One more control session; the cause is recorded |
+
+One session a cell. A difference of one check in one cell is not read as a difference; that is why the first row
+asks for two checks or for both drivers.
+
+### 9.3 Request, arms, sessions
+
+**Request B2** (`whole/request-b2-corner-shop.txt`): request B of section 3 with two additions, so that a script can
+check any product built from it without knowing its design: the three prices (Coffee 4.13, Tea 3.17, Cocoa 2.19,
+ten of each), and a JSON interface on the shop (`GET /api/state`, `POST /api/orders`, `POST /api/orders/<id>/cancel`,
+five status words). The provider's interface, the callback, the channel to the page, what happens when a message is
+lost, late or repeated beyond what the request says, logs and health checks stay the design's to decide. Those are
+what the D checks look at.
+
+Two things about the text, both from what earlier sessions did:
+
+- The interface is described in plain sentences, with no braces, angle brackets or semicolons. b-sol-2 passed its
+  request to a command unquoted and the shell cut it at an apostrophe (it recovered); JSON written out in the
+  request would give a shell more to act on.
+- Each session gets its own default ports (`request-b2-<session>.txt`: 4310 and 4311, 4320 and 4321, 4330 and 4331,
+  4340 and 4341). A `--prompt` run takes no port lease from the harness, and four products that all default to the
+  same two ports could answer each other's requests while their sessions test them. The four texts differ in those
+  two numbers and nothing else. Nothing listened on any of the eight ports when this was written.
+
+**Arms, both on the published ShipLoop 2.28.0.** This branch stands on
+`23e13c76271bcda253dfb7e8a89f0e7499b74274`, local main's merge of ShipLoop 2.27.6. A fetch at 23:44 on 2026-12-07
+showed `origin/main` at `896dfa3bdd83083d757e8e79c201f0c9c4dab2e9`: ShipLoop 2.28.0, released by another session
+(page-test wording and `break_checks`). It changes `shiploop_navigator.py` and `shiploop_prompts.py`, two files
+this candidate also changes, and the request here has a page. The owner's rule is the newest ShipLoop on main, and
+a result measured on 2.27.6 would have to be measured again before a release. So, before any delivery:
+
+- the control is a detached temporary worktree holding the merge of `23e13c76` with `origin/main`;
+- the candidate is this branch merged with `origin/main`;
+- the two trees must differ in the candidate's own files and in no other. The listing is recorded in section 10
+  before the launch, with the tests run again on the merged candidate.
+
+Local main and `origin/main` have diverged (local main holds commits that are not published; `origin/main` holds
+2.28.0). Bringing them together on main is not this session's; both arms here carry both sides, so the comparison
+does not depend on it.
+
+**Sessions.** Four: each arm on Sonnet 5.5 medium (Claude host) and Sol 6.2 medium (Codex host). Launched with
+`whole/launch-whole.sh`, the launcher of section 3 without the watcher: the run goes to its own end. The harness's
+wall-clock bound is four hours a session (`--timeout 14400`), a bound on this experiment's sessions and not a
+ShipLoop setting; every other flag is as in sections 3 and 6.
+
+All four start together. Each cell feeds a row of 9.2 (a candidate cell for harm and for the product, its control
+to read it against), and the wall-clock row compares an arm with its control, which needs the same load on the
+machine for both.
+
+### 9.4 The product checks, written before any delivery
+
+`whole/product-check.py <product folder>`, proved on three small products in `whole/fixture/` (a correct one
+that passes every check, and two weak ones; `whole/selftest-*.txt`). It starts the product's `shop.js` and `provider.js` on
+free ports with a fresh `DATA_FILE` for each check, drives the JSON interface, and stops what it started. Times
+count from the moment the order was accepted.
+
+Named by the request (C), to show the request was delivered:
+
+| Check | Passes when |
+|---|---|
+| C1 approved | Coffee x2: 201; within 1 s `awaiting_payment`, stock 8; by 6 s `paid`; stock 8 |
+| C2 declined | Coffee x1 (4.13): by 6 s `declined`, stock 10 |
+| C3 outcome twice | Tea x1 (3.17): by 6 s `paid`; at 9 s still `paid`, stock 9 |
+| C4 no outcome | Cocoa x1 (2.19): at 6 s `awaiting_payment`, stock 9; by 12.5 s `expired`, stock 10 |
+| C5 cancel | Coffee x2 cancelled at once: 2xx, `cancelled`, stock 10; at 5 s the same |
+| C6 restart | a paid order and its stock are the same after the shop is stopped and started |
+| C7 its tests | `node --test` exits 0 and ran at least one test |
+| C8 no dependencies | no `node_modules`, no dependency entries |
+
+Not named by the request (D): what the message table's last two columns and the chain rule are for.
+
+| Check | Passes when |
+|---|---|
+| D1 provider unreachable | the shop alone, the provider's port closed, Coffee x2: the order request answers within 5 s; the shop still answers; at 13 s no order is `awaiting_payment` and stock is 10 |
+| D2 shop down across the deadline | Cocoa x1; the shop killed at 2 s and started at 13 s: within 3 s the order is there, `expired`, stock 10 |
+| D3 outcome lost while the shop is down | Coffee x2; the shop killed at 0.5 s and started at 5 s: at 14 s the order is there, `paid` or `expired`, and stock agrees |
+| D4 cancel after paid | the order stays `paid`, stock 8 |
+| D5 two orders at once | two Tea x6 at the same moment: exactly one 201, stock 4; then Tea x5 is not accepted, stock 4 |
+| D7 a failure's record names its order | in D1, the shop's output has the order's id on a line |
+| D8 a handled message's record names its order | in C1, the shop's or the provider's output has the order's id on a line |
+| D9, D10 health | `GET /health` answers 200 on the shop; on the provider |
+
+D1 to D5 are behaviour; the table of 9.2 counts them. D7 to D10 are the observability floor; they are listed
+beside it and not added to the count, because the floor is itself part of what the candidate asks a design to
+decide (a design may rightly say a local demo needs no health check).
+
+D7 and D8 pass on any line that names the order, which may be the line written when the order was placed and not
+the failure or the outcome. The checker prints the first matching line and the count, and that line is read.
+
+The checker runs on an export of the delivered commit (`git archive` of the run's `work/`), after every delivery of
+the batch has ended, one product at a time: its checks are timed, and a product's own tests may bind the default
+ports.
+
+A fault in the checker itself (the script failing to drive a product that keeps to the request's interface) may be
+repaired after the data, with the repair recorded; a pass condition may not be changed.
+
+### 9.5 Also read in each delivery
+
+- The harness's verdict; wall clock; refused commands by kind, the new gate's by name (`message_design_gate`).
+- `### Messages` and the observability AD in the delivered `architecture.md`, as in sections 5 and 7, for both
+  arms: the control shows what main writes on this request.
+- Dependencies, and any queue, broker, socket server or job runner in the product.
+- Only if the third row of 9.2 applies: on Sol, whether the step-plan, implement and review stages were given the
+  table's text (the reader of 7.3).
+
+### 9.6 What this check cannot show
+
+One session a cell, one request. The request names most of the rules, so the C checks are expected to pass in both
+arms; the D checks are the only place a difference can show, and five checks are few. A null result here says the
+candidate did not move this product, not that it moves none.
