@@ -1,0 +1,48 @@
+{
+ "label": "b-sonnet-2",
+ "host": "claude",
+ "model": "claude-sonnet-5-5",
+ "effort": "medium",
+ "local_head": "38777a722f3597a48e0ec5c326127e238e1965fe",
+ "plugin_sha256": "126877957e08",
+ "history": [
+  {
+   "stage": "intake",
+   "outcome": "done",
+   "action": "nav-262f5c694380447a9096d1d7dada334f"
+  },
+  {
+   "stage": "discovery",
+   "outcome": "done",
+   "action": "nav-039fe784a4844aabb4fb43e1927b2490"
+  },
+  {
+   "stage": "research",
+   "outcome": "done",
+   "action": "nav-3b0e9075294947e0a90da0014e1f672e"
+  },
+  {
+   "stage": "spec",
+   "outcome": "done",
+   "action": "nav-84b9189d50504c99a5e2f9fd6fa883b0"
+  },
+  {
+   "stage": "test-strategy",
+   "outcome": "done",
+   "action": "nav-6abc756e70674b1da84071ae39b71485"
+  },
+  {
+   "stage": "plan",
+   "outcome": "done",
+   "action": "nav-8aef956f8ac1485ca68d0d6cfc808516"
+  }
+ ],
+ "stage_when_stopped": "prepare",
+ "harness_lines": [
+  "STOPPED  shiploop e2e case=custom host=claude  output=/Users/dadleet/e2e-runs/d20261207-msgdesign/b-sonnet-2",
+  "  process   n/a   stopped rc=-9 369.3s cost=not reported sessions=1",
+  "  stopped   host stopped rc=-9; session stops unknown; no further resume: stopped by /Users/dadleet/e2e-runs/d20261207-msgdesign/b-sonnet-2/stop; engine active with prepare never accepted"
+ ],
+ "run_folder": "/Users/dadleet/e2e-runs/d20261207-msgdesign/b-sonnet-2",
+ "wall_seconds": 369.3
+}

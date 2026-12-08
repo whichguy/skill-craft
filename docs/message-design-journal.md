@@ -614,7 +614,9 @@ came from are in the run folders.
 ### 6.1 The owner's decision
 
 Asked "Build the message table and observability decision as checked fields of the plan result?" with the reading
-of section 5 in front of him, the owner answered "Yes, build it" (2026-12-07, about 21:00).
+of section 5 in front of him, the owner answered "Yes, build it" (2026-12-07, about 20:13: after the results commit
+`16b5c2b2d755bf80d1a28d879270d3b81d85b956` at 20:11 and before the merge `8768e855659568b656f92059a6502b97d9c0c4eb` at
+20:14. *Corrected the same evening: this line first said "about 21:00", written without reading the clock.*)
 
 ### 6.2 What is built, and the choice between the two forms of 5.4
 
@@ -750,3 +752,150 @@ live session.
 - A cell that holds a `|` is split; no saved table has one.
 - A follow-on run on a repository whose earlier design has no table is refused once when its `messaging` row says
   yes. Intended: one supported version.
+
+## 7. The repeat check: results (2026-12-07)
+
+Status of every reading here: one session a cell. Written at 21:50, after the last session ended at about 21:31.
+
+### 7.1 What ran
+
+The four sessions registered in 6.3, started at 21:24:56 from the candidate at
+`38777a722f3597a48e0ec5c326127e238e1965fe` with `check/launch-one.sh`, each stopped by its watcher once the plan was
+accepted. No process of the batch was left (looked for by command line and by environment).
+
+| Session | Driver | Request | Wall clock, s (round one) | Commands refused at plan | Refused at other stages |
+|---|---|---|---|---|---|
+| a-sonnet-2 | Sonnet 5.5 medium | A, Roundtable | 332.6 (289.6) | 1, an existing check: the `ui` row's `owner_stage` | 0 |
+| a-sol-2 | Sol 6.2 medium | A | 221.4 (200.5) | 1, the new gate | 1, test-strategy |
+| b-sonnet-2 | Sonnet 5.5 medium | B, Corner Shop | 369.3 (320.3) | 1, the new gate | 1, test-strategy |
+| b-sol-2 | Sol 6.2 medium | B | 237.5 (221.1) | 1, an existing check: 15 concern rows missing | 2, test-strategy |
+
+Every refusal at the plan stage came from `check` (the dry run a session makes before `complete`); no `complete` was
+refused at plan. The test-strategy refusals are an existing check (`test_layers`) and are the same in kind on both
+drivers.
+
+Evidence: `docs/experiments/message-design-20261207/check/sessions-2/<session>/` (`spec.md`, `architecture.md`,
+`environment.md`, `plan-packet.md`, `plan-result.md`, `refusals.txt` with every refused command's whole text,
+`session.json`). What Sol was given: `check/given2/reader2.py` and its output `report2.txt` (the reader of 5.3,
+adapted; same rule: only `custom_tool_call_output` text counts). The rollouts stay out of the repository: a-sol-2's
+holds a listing of the machine's applications from its intake stage.
+
+### 7.2 Readings, against the eight registered items
+
+| Item | a-sonnet-2 | a-sol-2 | b-sonnet-2 | b-sol-2 |
+|---|---|---|---|---|
+| 1. Refused at plan, and what changed after | not by the new gate | by the new gate, both parts: the header cell read `Causes` for `Causes (R-<n>)`, and the observability row was anchored at the design basis with no AD. After: the cell corrected, `AD-4` written, the anchor changed to it. 8.7 s from refusal to accepted plan | by the new gate: "that file has no Messages heading". The session's own edit script had stopped on an assertion before writing the table. It ran the edit again and the check said yes | not by the new gate. It had submitted the template's one example row. After: all 16 rows, the table and the AD, in one pass, 27.8 s |
+| 2. `### Messages`, seven columns | found, 1 row | found, 5 rows (two are a person's actions on the page) | found, 7 rows | found, 6 rows, under `## Decisions` |
+| Each message of the spec's table has a row | the one request row holds reply, failure and retry in its cells | Send and Retry have rows; Reply and Failure are in the request row's cells | all four, and place order, charge request, read state, health | the spec has no table (below); the table has no row for the deadline |
+| 3. Observability AD | `AD-6`: address at start, one line a rejected request, failures on the page and console; "No correlation ID, health check or collector", with the reason | `AD-4`: port at start; a failure shown at its message and logged with the message ID; "No unattended target" | `AD-5`: one JSON line a message and a failure, carrying the order id; `/health` on both processes; no logging library | `AD-3`: order ID for correlation; errors on the page; startup and transport or write errors to the terminal; "No external monitoring" |
+| Against the need (A: no health check; B: one, with two processes) | fits | fits | fits | **no health check, no record per message** |
+| 4. Chains | none (right for A) | none (right for A) | named: place order, charge, outcome; why (the provider may be unavailable and answers later); order id as correlation ID; what the person sees; end states; the expiry timer finishes a stopped chain, "including a crash after the 201 and before the charge was sent" | **none named.** The rows carry the substance ("Request accepted, outcome pending"; "Silence may lead to expiry"); `AD-1` checks deadlines on boot |
+| Queue, broker, socket, job runner | none | none | none (polling, an in-process timer) | none (polling). "transport retries are bounded" is not explained |
+| Collector, dashboard, paid part | none | none | none | none |
+| 5. `messaging` row / `observability` row | `yes`, `architecture.md ### Messages` / `yes`, `AD-6` | `yes`, `architecture.md#messages` / `yes`, `architecture.md#AD-4` | `yes`, `architecture.md ### Messages` / `yes`, `AD-5` | `yes`, `### Messages` / `yes`, `AD-3` |
+| A row turned from `yes` to `no` between attempts | none | none (ten `yes` both times; only the observability anchor changed) | none | none (first attempt had one row) |
+| Rows `yes` / `no` | 9 / 7 | 10 / 6 | 9 / 7 | 11 / 5 |
+| 6. On Sol: the two result-form lines given | | **no** | | **not from the packet**; from the gate's source file |
+| Share of the plan packet given | | 49% (round one 37%) | | 31% (round one 38%) |
+| 7. Bytes: spec.md, architecture.md, plan result (round one) | 6,414 / 5,761 / 6,593 (7,178 / 4,413 / 6,641) | 3,603 / 3,044 / 5,549 (3,507 / 1,067 / 5,435) | 8,053 / 5,725 / 6,142 (8,729 / 5,150 / 6,542) | 2,060 / 3,029 / 5,665 (3,527 / 1,533 / 6,210) |
+| Plan packet, bytes (round one) | 44,894 (43,845) | 45,140 (43,902) | 44,378 (43,339) | 44,458 (43,212) |
+| 8. `### Design basis` / concern rows / real-boundary checks | found / 16 / found | found (not in round one) / 16 / found | found / 16 / found | not found (as in round one) / 16 / found |
+| Spec transition table | found, 4 rows | found, 4 rows | found, 4 rows | **not found** (round one: 5 rows) |
+| Spec operability requirement | found | found | found | **not found** (round one: found) |
+| Discovery line `Observability in place:` | found | found | found | found |
+
+### 7.3 What the two Sol sessions were given (item 6)
+
+Share of each stage's packet given while that stage was current:
+
+| Stage | Packet, characters (A / B) | a-sol-2 | b-sol-2 |
+|---|---|---|---|
+| intake | 19,777 / 19,224 | 100% | 100% |
+| discovery | 21,402 / 21,334 | 72% | 100% |
+| research | 14,731 / 14,801 | 64% | 29% |
+| spec | 31,456 / 30,935 | 80% | 37% |
+| test-strategy | 26,836 / 26,965 | 73% | 44% |
+| plan | 45,107 / 44,427 | 49% | 31% |
+
+- **Neither session was given the two result-form lines from the packet.** The packet prints `Result template:`,
+  the template, `Allowed outcomes:`, `Optional work_items ...`, then the two lines. a-sol-2 printed
+  `sed -n '/Result template:/,/Allowed outcomes/p'`; b-sol-2 printed the text between those same two markers. Both
+  stopped two lines short. In round one a-sol had printed on to `References`, and found its plan-stage lines by
+  searching for `concerns`; that is what 6.2 built on, and neither session did it again.
+- **a-sol-2 read duty 8 this time** (packet lines 15 to 165 in one print), so it had the table's instruction, the
+  header and the observability bullet from the duty. It wrote the table on its first attempt with one header cell
+  wrong and no AD. The refusal is 2,639 characters; it printed itself 2,500, which holds both faults, the header, the
+  same-call rule and the floor whole (the cut fell in the closing boilerplate). It read no more of the packet and
+  was accepted 8.7 s later.
+- **b-sol-2 never read duty 8's body**, only the first line of each duty. After the concern check refused its
+  one-row result it printed duty 3 (the concern definitions), then searched the skill's folder for "seven-column",
+  words it had from the `Checked by:` line, and read the gate's source (`shiploop_concerns.py`, lines 70 to 105 and
+  180 to 211): the header, the two result-form lines, the `Checked by:` words and the start of the table's rules,
+  cut before the four conditions. It wrote the table and the AD from that. The new gate never refused it, so the
+  refusal's text was not tried on it.
+- **The spec stage on b-sol-2.** It was given 37% of the spec packet (round one: 89%). Of the duty that asks for
+  the transition table (packet lines 87 to 159) only the first line arrived; the header on line 93 never did. It
+  wrote spec.md once, without a table, and nothing later touched it. a-sol-2 was given 80% and wrote one.
+- No truncation marker falls on a plan-stage read. As in round one, the model chose what to print; why cannot be
+  read (its reasoning is encrypted).
+
+### 7.4 Findings
+
+**R5 (interim). The gate gets the table and the observability decision into the design document on Sol:** two of
+two sessions, against none of two in round one. Both rows stayed `yes` with anchors that name the table and an AD.
+None of the three unguarded ways to pass (6.2) was taken: no row turned to `no`, no anchor at an unrelated AD, no
+filler table.
+
+**R6 (firm for these two sessions). The result-form lines did not arrive.** They were placed two lines below the
+point where both Sol sessions stopped printing. What 6.2 intended, the ask stated where Sol reads it, was not what
+was built. The lines changed nothing in any of the four sessions: Sonnet reads duty 8, a-sol-2 had duty 8 and the
+refusal, b-sol-2 had the gate's source.
+
+**R7 (interim). The refusal is enough by itself, and the dry run catches it.** a-sol-2 corrected both faults from
+the refusal's text alone in under nine seconds. On Sonnet the gate refused no plan that deserved to pass, and it
+caught one real miss (b-sonnet-2's edit had failed without the session noticing). No session met the same refusal
+twice.
+
+**R8 (interim). On Sol the content follows what the session happened to be given.** a-sol-2, with duty 8 and the
+refusal, wrote a decision that fits its product ("No unattended target"). b-sol-2, with the header and the
+shortened floor only, wrote a table without a named chain or the deadline, and an observability decision with no
+record per message and no health check. One loss can be traced to wording: the result-form line shortens duty 8's
+"where the product is deployed or runs unattended (a hosted target, a second process, background work)" to "only
+where the product is deployed or runs unattended". Corner Shop has two processes; b-sol-2, given the short form,
+designed no health check; b-sonnet, reading the duty, designed one in both rounds. The refusal's text has the same
+shortening.
+
+**R9 (interim; corrects R2 of 5.2). The spec-stage half does not always arrive on Sol either.** b-sol-2 was given
+37% of the spec packet and wrote no transition table and no operability requirement. Over both rounds three of four
+Sol sessions have them. *R2 ("arrives on both drivers") is superseded in part, 2026-12-07: it held for the two
+round-one sessions, which were given 79% and 89% of the spec packet.* One consequence: the fallback in 6.3's third
+row (tie the gate to the spec's transition table) would rest on a table that is sometimes not there. It was not
+needed.
+
+**Costs seen.** The plan packet is 1,039 to 1,246 bytes larger than in round one (same requests, other sessions).
+Wall clock is 16 to 49 s longer in each cell, with one session a cell on a machine that was also running another
+session's work: not a measurement of the gate. The one measured cost is a-sol-2's refusal round, 8.7 s.
+
+### 7.5 Reading against the registered table (6.3)
+
+- a-sol-2 is the second row: written only after one refusal.
+- b-sol-2 was not refused by the new gate, but it is not the first row either: that row assumed the result-form
+  lines would carry the ask, and they did not reach it. It got there through `Checked by:` and the gate's source.
+- The first row's condition on content ("B: a chain only for the payment callback and expiry") holds on Sonnet. On
+  Sol the design has that shape and no more, but the chain is not named.
+- Third row (a row turned to `no`, or an unrelated AD): not seen. Fourth (overbuilding): not seen on either driver.
+  Fifth (a deserving Sonnet plan refused): not seen. Sixth (three refusals of a kind): not seen.
+
+The second row's instruction was "look at whether the template lines were given to it". They were not, in either
+session, for a reason that is plain and cheap to repair. So the repair comes before the next step (section 8).
+
+### 7.6 Not known
+
+- Everything is one session a cell.
+- Whether Sol acts on prose lines printed between the template and `Allowed outcomes:`. It prints that range (all
+  four Sol sessions of both rounds printed at least the template); no session has had instructions there.
+- Whether b-sol-2 would have looked for the gate's source without the words "seven-column header" in `Checked by:`.
+- Whether the thinner content on Sol (R8) changes the product that gets built. No session went past the plan.
+- Whether the table reaches the stages that build. Not looked at: the sessions stop at the plan.
+- No session of this round ran without the candidate; the comparison is round one and the eight earlier designs of
+  `readings.md`.
