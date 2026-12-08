@@ -84,6 +84,9 @@ its exact shape, puts the behaviour at the spec stage, and is checked on product
 Queued means written here with exact wording and an order. None of it is built. The wording goes into the duties,
 which print; `INTERACTION_DESIGN` is not edited (H1).
 
+*2026-12-07, later the same day: built as a candidate on a branch (section 2). Section 2.2 lists where the build
+differs from the wording below.*
+
 **M1. Glossary: two terms** (`references/glossary.md`). The two definitions under "Terms used here" above.
 
 **M2. Spec duty 9: give the passes an output.** After "the runtime quotas it meets.":
@@ -126,9 +129,15 @@ The rest of the bullet (read state back after a push, cache only derived data, q
 > For each spec transition row the step builds: a case for the change and one per `Otherwise` outcome. For each
 > `### Messages` row it builds: a case that sends it twice.
 
+*Superseded 2026-12-07 (section 2.2): asked at step-plan duty 9 instead, in other words, because test-spec may only
+write rows for test IDs the step plan already listed.*
+
 **M7. The `messaging` concern row's question** (`shiploop_concerns.CONCERNS`): from "events, queues and
 notifications" to "messages between parties, what carries each and the state change it causes". This changes what
 `messaging: no` means against earlier runs, so it waits for the owner (D3).
+
+*2026-12-07 (section 2.2): no packet prints these descriptions, so the reworded description reaches no model; a
+sentence in plan duty 3 was added to do what this item meant.*
 
 **O1. Discovery duty 11: record what is in place, in an exact line**, in place of "observability: event owners and
 sinks to reuse;":
@@ -161,6 +170,8 @@ sinks to reuse;":
 
 > Read back one handled message's record by its correlation ID, and one health check result.
 
+*Amended 2026-12-07 (section 2.2): "where the plan designed them" added.*
+
 **H1. The unprinted constant.** Retire `INTERACTION_DESIGN` and point its three tests and the `rubric-eval` example
 at the duties, as a change of its own (D4). Until then nothing in this queue is mirrored into it.
 
@@ -168,6 +179,9 @@ Size: about 3,800 characters across six packets, about 2,000 of them in the plan
 says added text displaces its neighbours, so the check reads the safeguards as well as the tables.
 
 ### 1.4 Order and the check before release
+
+*2026-12-07: step 1 is done (section 2). Step 2's first bullet is amended in section 3, before any session ran:
+two requests and four sessions in place of six sessions on the `hive` case.*
 
 1. Build M1 to M6 and O1 to O4 as one candidate on a branch (text and tests), by an Opus worker. Run the fast suite.
 2. Check on products before hardening. The decision it can change: release, move the tables into a result field
@@ -193,6 +207,10 @@ says added text displaces its neighbours, so the check reads the safeguards as w
 - D3. M7: whether the `messaging` row changes meaning.
 - D4. H1: whether the unprinted constant is retired.
 
+*2026-12-07: asked "Build the queue as a candidate branch, using my recommended defaults?", the owner answered "Yes,
+build candidate". The defaults: D1 accepted; D2 the two levels as queued; D3 the row asks about messages; D4 the
+constant is retired, as a commit of its own. A candidate is not a release: the check in section 3 comes first.*
+
 ### 1.6 Not known
 
 - Whether any of this changes a built product. No wording change to these definitions has been measured on
@@ -202,3 +220,108 @@ says added text displaces its neighbours, so the check reads the safeguards as w
   one). The wording names no stack.
 - Another session holds uncommitted edits to discovery duty 14 and spec duty 4 in the same file (worktree of branch
   `codex/shiploop-outcome-prompts`). They do not overlap this queue's lines, and that work is that session's.
+
+## 2. The candidate build (2026-12-07)
+
+Status of this section: firm for what the files and tests show; nothing here says the change improves a product.
+
+After section 1 the owner was asked "Build the queue as a candidate branch, using my recommended defaults?" and
+answered "Yes, build candidate". The defaults were: D1 the stance is accepted; D2 the observability floor has two
+levels; D3 the `messaging` row asks about messages; D4 the unprinted constant is retired (H1, a commit of its own).
+
+The candidate is on branch `message-design-3fc967`, cut from `7d76221fc76ca74907bc12e8670affce57445305`. It is not
+on `main` and not released. An Opus worker made the edits from the wording in 1.3; this session reviewed the diff
+and rendered every stage's packet.
+
+### 2.1 What was built
+
+| Item | Where it is now | Prints in |
+|---|---|---|
+| M1 | `references/glossary.md`: rows `message` and `channel`, after `target` | (a guide) |
+| M2 | `DUTIES["spec"]` item 9 | spec |
+| M3 | `DUTIES["plan"]` item 8, the bullet now named "messages and channels" | plan |
+| M4 | `CODE_CRAFT` rule 8 | implement |
+| M5 | `IMPLEMENT_STEP_REVIEW_FOCUS_HEAD` | the step review |
+| M6 | `DUTIES["step-plan"]` item 9 (moved, see 2.2) | step-plan |
+| M7 | `shiploop_concerns.CONCERNS`, and one sentence in `DUTIES["plan"]` item 3 (added, see 2.2) | plan |
+| O1 | `DUTIES["discovery"]` item 11 | discovery |
+| O2 | `DUTIES["spec"]` item 6 | spec |
+| O3 | `DUTIES["plan"]` item 8, a new bullet "observability" | plan |
+| O4 | `DUTIES["operations"]` item 2 | operations |
+
+Checked by rendering `shiploop_prompts.prompt(stage)` for thirteen stages from the candidate: each text is found in
+the stage named above and in no other, and the text of `INTERACTION_DESIGN` is found in none. The constant was not
+edited.
+
+### 2.2 What differs from the queue in 1.3, and why
+
+- **M6 moved from the test-spec duty to step-plan duty 9.** Test-spec may write rows only for the test IDs the step
+  plan's focused commands list ("A criterion that needs an unlisted ID: report send-back"), so a case asked for at
+  test-spec that the step plan did not foresee is a send-back. The cases are asked where criteria and IDs are made.
+  As built: "For each spec transition row and each `### Messages` row this item builds, give a criterion per
+  `Otherwise` outcome and one that sends the message twice." The M6 text in 1.3 is superseded by this (2026-12-07).
+- **O4 gained a clause:** "Read back one handled message's record by its correlation ID, and one health check
+  result, where the plan designed them." A product whose plan designed no health check (one that is not deployed
+  and does not run unattended) has none to read back.
+- **M7 alone reaches no model** (found by the worker, checked here): no packet prints the descriptions in
+  `CONCERNS`. Plan duty 3 lists the sixteen ids only, and the descriptions are in no `prompt()` output. The
+  description change stays as the source's own label. To make the row read, one sentence was added to plan duty 3,
+  after "capture promotion, migration and settings choices in switchover, migrate-before/after and config.":
+  "`messaging` applies wherever the item sends or handles a message in `### Messages`, whatever carries it (a call
+  or a request counts): anchor that table." Why it matters: seven of the eight designs in the census marked
+  `messaging: no`, and an applicable row is what the script prints into the item's later packets, which is the
+  delivery that arrives on Sol. This is D3's intent by another mechanism; decided by this session as a choice
+  between equivalent fixes.
+- **M5 needed a test bound raised.** The step review's "Commit nothing" line must end inside a window
+  (`STEP_FOCUS_LIMIT` in `test/improve-route.test.py`). With M5's bullet it ends at 6,127 and 6,154 (inline and
+  ask-agent routes; 5,939 and 5,966 before). The bound was raised from 6,050 to 6,250 and the measurement written
+  into its comment, under the owner rule that comment cites (raise a bound rather than drop obligations) and as
+  done twice before (`d754cdc63448aefef94a25c9069cc8513df36e53`, `1f646d0aca14a867bcdc98bdb153e9e0772dfc19`). The
+  step-review handoff stays inside its byte target on the walk the test measures: 21,598 and 22,620 bytes against
+  22,000 and 23,000 (21,116 and 22,138 before). At install path lengths, which no test measures, it is 22,021 and
+  23,013 bytes: over that target by 21 and 13 (21,552 and 22,544 before). The target is the efficiency plan's "pilot A
+  about 22 KB" (`docs/shiploop-efficiency-plan-2026-10-16.md`), not a length at which a host cuts text, so the
+  wording was not trimmed to fit; recorded here so the next addition to the step review starts from the number.
+
+### 2.3 Sizes
+
+Characters of each printed packet, before and after (default options):
+
+| Packet | Before | After |
+|---|---|---|
+| discovery | 9,486 | 9,855 |
+| spec | 17,750 | 18,575 |
+| plan | 21,257 | 23,680 |
+| step-plan | 18,036 | 18,196 |
+| implement | 8,931 | 9,147 |
+| test-spec | 7,137 | 7,137 |
+| operations | 3,111 | 3,235 |
+| `CODE_CRAFT` (test ceiling 4,016) | 3,236 | 3,452 |
+
+The plan packet grows most, and it is the one whose duty prose reached the model in 6 of 12 Sol sessions
+(`docs/platform-knowledge-journal.md`, section 53). The navigator's head limit is 30,000.
+
+### 2.4 Tests and lint
+
+- Added: class `MessageDesignTests` in `test/shiploop-guidance.test.py`, 7 tests, each through the rendered
+  packet (`normalized(prompts.prompt(stage))`), the step review focus through `for_steps`. On an export of the base
+  commit with only the new test file copied in, every one of them fails.
+- No existing assertion pinned the replaced wording (M3's first sentence, O1's bullet, M7's description), so no
+  existing test was changed apart from the bound above.
+- Run one file at a time, the way `run_suites` runs a file, with a private state folder (other sessions had live
+  runs on the machine, so no tier was run): `shiploop-quality` 9, `shiploop-guidance` 119, `shiploop-discovery` 9, `shiploop-delegation` 73,
+  `improve-route` 21, `shiploop-packet-bounds` 27, `shiploop-packet-completeness` 70, `shiploop-packet-obligations` 16,
+  `shiploop-packet-recut` 30, `shiploop-step-packets` 10, `shiploop-retired-terms` 6, `shiploop-domain-words` 5,
+  `shiploop-stage-spec` 15, `shiploop-planning-loop` 15, `shiploop-progress-data` 47,
+  `shiploop-consumer-delivery-cli` 6, `shiploop-navigator-contract` 136: 17 files, 614 tests, all pass on the final
+  tree. Before M5's bound was raised, `improve-route` failed 2 of 21 (the window test, both routes).
+- `ruff check` with defaults on the changed Python: 62 findings, all present at the base, none on an added line.
+- Not run: the quick tier, the full tier, any E2E run.
+
+### 2.5 Noted, not changed
+
+- `references/research-loop.md` still says "reuse event owners and sinks before adding coverage". It agrees with O1
+  and O3 (reuse first) and is a guide named by path; left as it is.
+- The step-review handoff has no room left against its byte target (2.2). The next bullet added to the step review
+  focus needs that target looked at first.
+- H1 (retire `INTERACTION_DESIGN`) is the next commit on this branch. It changes no printed packet.

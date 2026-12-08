@@ -29,7 +29,7 @@ from typing import Any, Dict, List, Mapping, Sequence
 CONCERNS = (
     ("ui", "screens, controls and layout the user sees"),
     ("api", "interfaces other code or systems call"),
-    ("messaging", "events, queues and notifications"),
+    ("messaging", "messages between parties, what carries each and the state change it causes"),
     ("state", "stored or shared state and who owns it"),
     ("migrate-before", "data or schema changes that must land before release"),
     ("migrate-after", "cleanup that follows the release"),
