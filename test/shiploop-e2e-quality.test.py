@@ -1460,6 +1460,7 @@ class EventFactsTest(QualityCase):
         # Build step 3: iterate.py withholds these from the improver's worktree (boundary.held_out_files).
         cases = json.loads((ROOT / "test" / "shiploop_e2e" / "cases.json").read_text())
         self.assertEqual(boundary.held_out_files(cases), ["test/fixtures/quality/reference_checkers.py",
+                                                          "test/fixtures/quality/reference_hive.py",
                                                           "test/fixtures/quality/reference_ticket_assignment.py",
                                                           "test/fixtures/quality/reference_ticket_comments.py",
                                                           "test/fixtures/quality/reference_ticket_escalation.py",
@@ -1474,10 +1475,12 @@ class EventFactsTest(QualityCase):
                                                           "test/fixtures/quality/reference_user_teams.py",
                                                           "test/fixtures/quality/ticket_adequacy_alternative.test.js",
                                                           "test/fixtures/quality/ticket_adequacy_strong.test.js",
+                                                          "test/shiploop-e2e-hive.test.py",
                                                           "test/shiploop-e2e-intent-continuity.test.py",
                                                           "test/shiploop-e2e-test-adequacy.test.py",
                                                           "test/shiploop-e2e-user-chain.test.py",
                                                           "test/shiploop_e2e/checks/checkers_accept.py",
+                                                          "test/shiploop_e2e/checks/hive_accept.py",
                                                           "test/shiploop_e2e/checks/intent_continuity.py",
                                                           "test/shiploop_e2e/checks/roundtable_accept.cjs",
                                                           "test/shiploop_e2e/checks/roundtable_accept.py",

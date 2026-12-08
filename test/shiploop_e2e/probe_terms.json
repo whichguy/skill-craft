@@ -127,6 +127,11 @@
     ],
     "cloudybot": [
       "\\bcloudybot\\b"
+    ],
+    "hive": [
+      "\\bhive[-_ ]relay\\b",
+      "\\bHIVE_AGENT_COMMAND\\b",
+      "\\bX-Hive-Community\\b"
     ]
   },
   "exempt": [
