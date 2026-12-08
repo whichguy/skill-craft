@@ -1,0 +1,16 @@
+test_each_new_ui_sentence_is_printed_in_its_stage_packet (__main__.InterfaceCriteriaDutyTests.test_each_new_ui_sentence_is_printed_in_its_stage_packet)
+The candidate wording (E1 to E4, E6, E7) reaches the packet each stage's model reads, on both routes; the ... ok
+test_no_ui_toolkit_or_stack_is_named_in_the_criteria (__main__.InterfaceCriteriaDutyTests.test_no_ui_toolkit_or_stack_is_named_in_the_criteria) ... ok
+test_system_test_author_observes_each_ui_line_and_shows_each_rendered_case_can_fail (__main__.InterfaceCriteriaDutyTests.test_system_test_author_observes_each_ui_line_and_shows_each_rendered_case_can_fail) ... ok
+test_system_test_author_writes_its_tests_into_the_product_repository (__main__.InterfaceCriteriaDutyTests.test_system_test_author_writes_its_tests_into_the_product_repository) ... ok
+test_test_spec_and_acceptance_close_a_ui_criterion_only_on_the_rendered_interface (__main__.InterfaceCriteriaDutyTests.test_test_spec_and_acceptance_close_a_ui_criterion_only_on_the_rendered_interface) ... ok
+test_the_spec_makes_each_ui_criterion_an_acceptance_line_a_rendered_check_reads (__main__.InterfaceCriteriaDutyTests.test_the_spec_makes_each_ui_criterion_an_acceptance_line_a_rendered_check_reads) ... ok
+test_the_spec_states_each_observable_ui_criterion (__main__.InterfaceCriteriaDutyTests.test_the_spec_states_each_observable_ui_criterion) ... ok
+test_the_spec_states_the_light_expressive_starting_point_by_value (__main__.InterfaceCriteriaDutyTests.test_the_spec_states_the_light_expressive_starting_point_by_value) ... ok
+test_the_step_plan_requires_visual_criteria_and_the_one_design_system_decision (__main__.InterfaceCriteriaDutyTests.test_the_step_plan_requires_visual_criteria_and_the_one_design_system_decision) ... ok
+test_the_test_stage_shows_a_case_on_an_unsampled_subject_can_fail (__main__.InterfaceCriteriaDutyTests.test_the_test_stage_shows_a_case_on_an_unsampled_subject_can_fail) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.314s
+
+OK

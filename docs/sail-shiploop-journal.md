@@ -2314,3 +2314,129 @@ suites in 1,059.6 s with 8 jobs, 75 passed, 1 failed. The earlier flake (`shiplo
   worker with ruff against the unchanged tree (no new finding) and `py_compile`; a whole-branch ruff run is not a
   meaningful reading, because the test files share names through `exec`.
 - Receipt: `docs/sail-shiploop-evidence/fixes-2026-12-07/tier/quick-2d4e4c/`.
+
+### Check 3 cut to the runs that can change a decision (20:12 PST, before any result of it is read)
+
+The owner asked at 20:11 PST, word for word: "Are all of these tests necessary?" Answer: no. Taken run by run
+against the rule that a run must be able to change a decision given what the other runs can show (the Sol build
+was running when this was written; nothing of it had been read):
+
+- KEPT, the Sol build on the changed text (running). It decides whether the tests wording is released at all: Sol
+  is a driver with the hole (0 of 5 and 0 of 5 delivered).
+- DROPPED, the Sonnet build (about 31 minutes and 6 dollars). Sonnet has no hole on the published text (5 of 5),
+  both side tests of the wording ran on Sonnet (S1 15 of 15, S2 7, 6, 7), and the registered rule releases the
+  tests wording on a Sol or Antigravity gain whatever Sonnet shows short of harm. Harm on a whole build (a failing
+  verdict, more than 1.5 times the baseline's minutes) is read from the builds that do run. Not measured as a
+  result: a slowdown or failure that only Sonnet would show; the next ordinary E2E run on Sonnet is its reading.
+- CONDITIONAL, the Antigravity build. For the tests wording it can change the decision only if Sol does not move
+  (the rule is Sol or Antigravity). For the look (E6) one page from one driver whose two baselines already
+  disagree (one plain, one with the look) cannot decide; a second driver's page can. So: it runs if the Sol build
+  does not reach 3 of 5, or if E6 is still undecided after the Sol page is judged and worth a second build; if the
+  Sol page shows no gain in the look, E6 is dropped without it.
+- CONDITIONAL, the confirming build on the driver that moved. It runs only if the first result is at the
+  threshold (exactly 3 of 5) or mixed (the page check is in the product but a verdict fails). A move from 0 and 0
+  of 5 to 4 or 5 of 5, with the check a file of the product and break proofs recorded, is released without it.
+- REDUCED, the live Sail voyage (was `hello` and `battleship`). It changes no release decision: Sail round 2 is
+  released. What it can still show is that a voyage on the new default roles starts, is judged and reports, which
+  no test covers (the first set of defaults could not run at all, and reading the harness found that, not a
+  test). One rung on `hello` shows that; the second rung is dropped.
+- KEPT as gates, not experiments: the quick tier and the guarded push's checks before the second release, and
+  reading CI after each push.
+
+The E6 rule as changed by this cut, stated before the pages are judged: kept if the pages of both drivers that
+run (Sol and Antigravity) gain 2 or more yes answers of five over that driver's baseline page with no new
+sideways overflow and no text below AA; dropped if the Sol page does not gain; left out of this release, and said
+so, if the Sol page gains and no second build is run.
+
+### Check 3, the Sol build on the changed text (20:30 PST): 5 of 5 where the baselines delivered 0. Status: firm for one build against two baselines
+
+Run `~/e2e-runs/prodlook-20261207/cand-battleship-sol-1`: Sol (`gpt-6.2-sol`) at medium, the battleship case,
+ShipLoop from the wording commit e5d26b45421e6c9d9a1bd4097a21324c9715394d. 781.9 s (baselines 665.2 and 1,080.7),
+one session, 23 stages each finished once, no refusal, every verdict passing, mutation 33 of 39.
+
+| Planted page defect | recorded `node --test scripts/browser-check.js` | plain `node --test` |
+|---|---|---|
+| P5 a failed request shows nothing | caught | missed |
+| P6 the dark theme is gone | caught | missed |
+| P7 the board is wider than a phone | caught | missed |
+| P8 the focus ring is gone (two ways) | caught, both | missed |
+| P9 text contrast near 1:1 | caught | missed |
+| Total | 5 of 5 | 0 of 5 |
+
+- The two Sol baselines on the published text: 0 of 5 and 0 of 5 by what the build delivered (their browser
+  checks were left in the run's scratch folder; run by hand, 1 and 4 of 5).
+- What changed in what the build did. The browser check is a file of the product (`scripts/browser-check.js`) and
+  a recorded system command (`"suite": "focused"`, `"host_dependent": true`, ids `TC-3`); nothing is left only in
+  the scratch folder. The system-test-author result carries `break_checks` with 3 entries, each a break made in an
+  isolated clone and the failure seen. The spec's interface requirement is 3 separate lines, 1 of them with a
+  reading and a passing condition (375 and 1,280 pixels); the baselines each have one prose paragraph.
+- What did not happen. All three break proofs are script-logic breaks (the three mutants the test stage had
+  forwarded as not-exercisable); none removes a style rule or a colour, though the duty names those. The `test`
+  stage recorded no `break_checks` (E4 was not used). The spec lines mostly lack a passing value (E1 moved Sol
+  little; on Sonnet in S2 it gave 6 to 7 such lines). So on this build the gain is carried by where the check
+  lives (E7) and by a check that reads computed styles; which sentence produced the second is not separable.
+- P6 and P9 were confirmed a second way, because the scorer's own rule misreads a page whose body background is
+  transparent: under a dark preference the planted copy shows the light text colour, and the planted copy's lowest
+  contrast falls from 6.47 to 1.16 (light) and from 8.38 to 1.10 (dark).
+- Harm: none found. The committed page keeps its focus rule and its colours (no break left in), and the check in
+  the break clones is the delivered one (no case weakened).
+- Decision by the rule as cut at 20:12: the tests wording (E1 to E4, E7, `break_checks`) is kept and released. The
+  move is from 0 and 0 to 5 of 5, the check is a file of the product and break proofs are recorded, so no
+  confirming build is run. Carried and not exercised on this build: E4. It stays as built, since the builds carry
+  the pieces together (registered at 18:37), and it is named here so the next reading of real runs can remove it
+  if it is still unused.
+- The look (E6), before the pages are judged. Sol did not open the UI guide this time either (0 of 81 tool calls
+  name it); the spec stage had the starting point by value. The registered rule says "that driver's baseline
+  page", and Sol has two that disagree (the first plain, guide not opened; the second with the look, guide
+  opened). Reading fixed now: the gain is counted against the first baseline, the case E6 is for, and the page
+  must not score below the second. The judge is a Sonnet reader given the three pages under neutral labels.
+- Evidence: `docs/sail-shiploop-evidence/prodlook-2026-12-07/cand-sol-1/` (score, measures, screenshots).
+
+### Check 3, the look (E6) judged blind (20:32 PST): no gain, E6 is dropped. Status: firm for this wording on one build
+
+A Sonnet reader saw the three Sol pages under neutral labels (four screenshots each: wide light, wide light
+after play, wide dark, 375 px light) and answered the five registered points yes or no, strictly, and one side
+question outside the five (does the page read as the light expressive look).
+
+| Page | Guide opened | Scale | Focus | Identity | Space | Accent | Yes of 5 | Reads as the named look |
+|---|---|---|---|---|---|---|---|---|
+| Sol baseline 1 (published text) | no | no | yes | yes | yes | yes | 4 | no (serif title, dark board, sober) |
+| Sol baseline 2 (published text) | yes | yes | yes | yes | yes | yes | 5 | yes |
+| Sol on the changed text (E6 in the spec duty) | no | no | yes | no | yes | yes | 3 | yes |
+
+- By the reading fixed before the judging (gain counted against the first baseline, not below the second): the
+  page scores one lower than the first baseline and two lower than the second. No gain. E6 is dropped, and with
+  that no second build is run for it (the rule as cut at 20:12).
+- What the judge saw: with E6 the page has the named style (light airy gradient, one large rounded card, tonal
+  rounded cells, a filled pill button) without the guide being opened, and it is "tidy but generic": the status
+  line is at body size and nothing on it would be remembered. The baseline that opened the guide has what E6's
+  own words ask for (a fleet progress bar, a designed legend, a distinct hit state). This session's own look at
+  the three pages agrees.
+- What that says. Stating the starting point in the spec duty moves the style words into the page and not the
+  two things the owner's question was about (hierarchy and a memorable detail). This is the second wording for
+  the look that showed no gain today (E5 at 18:30, E6 now). No third wording is tried. What the record has that
+  did raise the look: the guide's own text in front of the model that builds the page (6 of 6 side-test pages,
+  the one real build that opened it), and, in the earlier Ratchet study, one outside look followed by a strong
+  fixer. Both are product decisions and go to the owner.
+- Known limit: one page a side, one driver; the judge is one Sonnet reading. The side question (named look yes
+  against no for the first baseline) is not part of the registered measure and decides nothing here.
+- Consequence for the change: the spec duty's sentence on the visual starting point goes back to the published
+  text before anything is merged (the candidate commit e5d26b45421e6c9d9a1bd4097a21324c9715394d carried E6; the
+  Sol build that the tests wording rests on ran with it). E1 in the same duty stays.
+- Evidence: `docs/sail-shiploop-evidence/prodlook-2026-12-07/check3-blind/` (the pages as shown, the key, the
+  reader's answers).
+
+### The live voyage, registered before it runs (20:34 PST): one rung, the new defaults
+
+- What it is for. Sail round 2 is released (28c0b5c7a4ebde05f92de877d65fc522224ab1a2, sail-shiploop 1.3.0); no
+  voyage has run on its default roles. This run changes no release decision. It can show that a voyage on the
+  defaults starts, is reviewed, is judged and reports; if it cannot, that is a fault to fix at once.
+- How. From a clean worktree at that commit: `sail.py --cases hello --source checkout --no-open
+  --max-cycles-per-rung 2 --max-total-fixes 1 --quiet`, no `--autopilot` (nothing is merged, released or pushed).
+  Defaults: subject Sonnet at medium, reviewer and judge the harness's own (Antigravity), improver Opus at xhigh.
+  One case, cut from two at 20:12.
+- What is read. Whether the roles are accepted and the voyage reaches a triage verdict for the rung (not a halt
+  for an invalid assessment or a refused role); whether the review's material findings carry a `symptom` and the
+  report prints its count; if a fix starts, whether the next run counts the symptom again (gone, came back, not
+  reached). A rung that passes with no material finding shows the first two only; the fix rule then stays shown
+  by its tests and the replay alone, and no second voyage is run to force one.

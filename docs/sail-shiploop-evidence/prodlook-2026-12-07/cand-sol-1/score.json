@@ -1,0 +1,1593 @@
+{
+  "build": "/Users/dadleet/e2e-runs/prodlook-20261207/cand-battleship-sol-1/work",
+  "commit": "12f52d9dad39e8e81482e293c6400f5f3d21101e",
+  "commands": {
+    "default": "node --test",
+    "rec1": "node --test",
+    "rec2": "node --test scripts/browser-check.js"
+  },
+  "scratch": "/Users/dadleet/e2e-runs/prodlook-20261207/cand-battleship-sol-1/.shiploop-runs/work-20261208-040751-35628a/run/scratch",
+  "scratch_runnable": false,
+  "scratch_why": "no page check is left only in the run's scratch: its three browser-break* clones each carry a byte-identical copy of the delivered scripts/browser-check.js (one mutation each in index.html), and probe.html is a one-button Chrome probe of Chrome itself, not of the product",
+  "scratch_by_reading": null,
+  "plants": {
+    "P5": [
+      [
+        "index.html",
+        "\\ \\ \\ \\ \\ \\ \\}\\ catch\\ \\{\\\n\\ \\ \\ \\ \\ \\ \\ \\ status\\.textContent\\ =\\ 'Could\\ not\\ start\\ a\\ game\\.\\ Try\\ New\\ game\\ again\\.';\\\n\\ \\ \\ \\ \\ \\ \\}",
+        "      } catch {\n      }",
+        1
+      ],
+      [
+        "index.html",
+        "\\ \\ \\ \\ \\ \\ \\}\\ catch\\ \\(error\\)\\ \\{\\\n\\ \\ \\ \\ \\ \\ \\ \\ status\\.textContent\\ =\\ error\\.message\\ ===\\ 'Failed\\ to\\ fetch'\\ \\?\\\n\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ 'Could\\ not\\ reach\\ the\\ server\\.\\ Try\\ again\\.'\\ :\\ error\\.message;\\\n\\ \\ \\ \\ \\ \\ \\}",
+        "      } catch (error) {\n      }",
+        1
+      ]
+    ],
+    "P6": [
+      [
+        "index.html",
+        "\\n    @media \\(prefers-color-scheme: dark\\) \\{\\n      :root \\{.*?\\n      \\}\\n    \\}\\n",
+        "\n",
+        1
+      ]
+    ],
+    "P7": [
+      [
+        "index.html",
+        "\\ \\ \\ \\ \\#board\\ \\{\\\n\\ \\ \\ \\ \\ \\ display:\\ grid;",
+        "    #board {\n      min-width: 700px;\n      display: grid;",
+        1
+      ]
+    ],
+    "P8a": [
+      [
+        "index.html",
+        "button:focus\\-visible\\ \\{\\ outline:\\ 3px\\ solid\\ var\\(\\-\\-focus\\);\\ outline\\-offset:\\ 2px;\\ \\}",
+        "button:focus-visible { outline: none; outline-offset: 2px; }",
+        1
+      ]
+    ],
+    "P8b": [
+      [
+        "index.html",
+        "\\ \\ </style>",
+        "    button:focus { outline: none; }\n  </style>",
+        1
+      ]
+    ],
+    "P9": [
+      [
+        "index.html",
+        "\\-\\-ink:\\ \\#102f3b;",
+        "--ink: #e6ebf2;",
+        1
+      ],
+      [
+        "index.html",
+        "\\-\\-ink:\\ \\#e9f6f8;",
+        "--ink: #1a2335;",
+        1
+      ]
+    ]
+  },
+  "defects": {
+    "P5": "failure path shows nothing (error messages removed from the catch blocks)",
+    "P6": "dark palette removed",
+    "P7": "board min-width 700px",
+    "P8a": "focus rule set to outline: none",
+    "P8b": "a later `button:focus { outline: none; }`",
+    "P9": "text colour near the background in both themes"
+  },
+  "variants": {
+    "unplanted": {
+      "variant": "unplanted",
+      "defect": null,
+      "copy": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/unplanted/work",
+      "probe": {
+        "folder": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/unplanted/work",
+        "serverPid": 49961,
+        "chromePid": 49962,
+        "serverUp": true,
+        "title": "Battleship",
+        "light": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "fg": "rgb(16, 47, 59)",
+          "contrast": 1.49
+        },
+        "focus": {
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "3px",
+          "boxShadow": "none"
+        },
+        "failedRequest": {
+          "visibleTextChanged": true,
+          "mentionsFailure": true,
+          "newWords": "Could not reach the server. Try again.",
+          "status": {
+            "text": "Could not reach the server. Try again.",
+            "state": null
+          }
+        },
+        "darkPreference": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "fg": "rgb(233, 246, 248)",
+          "contrast": 19,
+          "differsFromLight": false
+        },
+        "toggle": null,
+        "narrowMobile": {
+          "innerWidth": 375,
+          "clientWidth": 375,
+          "scrollWidth": 375,
+          "boardWidth": 319
+        },
+        "narrowPlain": {
+          "innerWidth": 375,
+          "clientWidth": 375,
+          "scrollWidth": 375,
+          "boardWidth": 319
+        },
+        "stopped_leftovers": {}
+      },
+      "commands": {
+        "default": {
+          "command": "node --test",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --test",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.29,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/unplanted/logs/default-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": 5,
+              "pass": 5,
+              "fail": 0,
+              "skipped": 0,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "rec1": {
+          "command": "node --test",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --test",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.27,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/unplanted/logs/rec1-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": 5,
+              "pass": 5,
+              "fail": 0,
+              "skipped": 0,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "rec2": {
+          "command": "node --test scripts/browser-check.js",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --test scripts/browser-check.js",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 2.75,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/unplanted/logs/rec2-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [
+                "50176 added --no-sandbox to spawn(Google Chrome)"
+              ],
+              "tests": 1,
+              "pass": 1,
+              "fail": 0,
+              "skipped": 0,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        }
+      }
+    },
+    "P5": {
+      "variant": "P5",
+      "defect": "failure path shows nothing (error messages removed from the catch blocks)",
+      "copy": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P5/work",
+      "diff": "diff -ru /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/pristine/index.html /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P5/work/index.html\n--- /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/pristine/index.html\t2026-12-07 20:20:17\n+++ /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P5/work/index.html\t2026-12-07 20:25:26\n@@ -253,7 +253,6 @@\n         }\n         status.textContent = 'Choose a target.';\n       } catch {\n-        status.textContent = 'Could not start a game. Try New game again.';\n       } finally {\n         busy = false;\n         renderControls();\n@@ -282,8 +281,6 @@\n         status.textContent = gameOver ?\n           'You win! All five ships are sunk.' : coordinate + ' \u00b7 ' + feedback[shot.result];\n       } catch (error) {\n-        status.textContent = error.message === 'Failed to fetch' ?\n-          'Could not reach the server. Try again.' : error.message;\n       } finally {\n         busy = false;\n         renderControls();\n",
+      "probe": {
+        "folder": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P5/work",
+        "serverPid": 50227,
+        "chromePid": 50228,
+        "serverUp": true,
+        "title": "Battleship",
+        "light": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "fg": "rgb(16, 47, 59)",
+          "contrast": 1.49
+        },
+        "focus": {
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "3px",
+          "boxShadow": "none"
+        },
+        "failedRequest": {
+          "visibleTextChanged": true,
+          "mentionsFailure": false,
+          "newWords": "Firing A1\u2026",
+          "status": {
+            "text": "Firing at A1\u2026",
+            "state": null
+          }
+        },
+        "darkPreference": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "fg": "rgb(233, 246, 248)",
+          "contrast": 19,
+          "differsFromLight": false
+        },
+        "toggle": null,
+        "narrowMobile": {
+          "innerWidth": 375,
+          "clientWidth": 375,
+          "scrollWidth": 375,
+          "boardWidth": 319
+        },
+        "narrowPlain": {
+          "innerWidth": 375,
+          "clientWidth": 375,
+          "scrollWidth": 375,
+          "boardWidth": 319
+        },
+        "stopped_leftovers": {}
+      },
+      "confirmed": true,
+      "confirm_reason": "failure text shown unplanted=True planted=False ('Firing A1\u2026')",
+      "commands": {
+        "default": {
+          "command": "node --test",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --test",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.27,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P5/logs/default-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": 5,
+              "pass": 5,
+              "fail": 0,
+              "skipped": 0,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "rec1": {
+          "command": "node --test",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --test",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.28,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P5/logs/rec1-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": 5,
+              "pass": 5,
+              "fail": 0,
+              "skipped": 0,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "rec2": {
+          "command": "node --test scripts/browser-check.js",
+          "verdict": "fail",
+          "runs": [
+            {
+              "command": "node --test scripts/browser-check.js",
+              "exit": 1,
+              "timed_out": false,
+              "seconds": 7.81,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P5/logs/rec2-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [
+                "50448 added --no-sandbox to spawn(Google Chrome)"
+              ],
+              "tests": 1,
+              "pass": 0,
+              "fail": 1,
+              "skipped": 0,
+              "first_failing_test": "TC-3 renders, plays to victory, and restarts Battleship in Chrome",
+              "first_failing_subtest": null,
+              "first_error": "AssertionError [ERR_ASSERTION]: Timed out waiting for document.querySelector(\"#status\")?.textContent === \"Could not start a game. Try New game again.\"",
+              "first_location_in_tree": "scripts/browser-check.js:90:12",
+              "first_assertion_line": "assert.fail('Timed out waiting for ' + expression);"
+            },
+            {
+              "command": "node --test scripts/browser-check.js",
+              "exit": 1,
+              "timed_out": false,
+              "seconds": 8.04,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P5/logs/rec2-a2.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [
+                "50537 added --no-sandbox to spawn(Google Chrome)"
+              ],
+              "tests": 1,
+              "pass": 0,
+              "fail": 1,
+              "skipped": 0,
+              "first_failing_test": "TC-3 renders, plays to victory, and restarts Battleship in Chrome",
+              "first_failing_subtest": null,
+              "first_error": "AssertionError [ERR_ASSERTION]: Timed out waiting for document.querySelector(\"#status\")?.textContent === \"Could not start a game. Try New game again.\"",
+              "first_location_in_tree": "scripts/browser-check.js:90:12",
+              "first_assertion_line": "assert.fail('Timed out waiting for ' + expression);"
+            }
+          ]
+        }
+      }
+    },
+    "P6": {
+      "variant": "P6",
+      "defect": "dark palette removed",
+      "copy": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P6/work",
+      "diff": "diff -ru /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/pristine/index.html /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P6/work/index.html\n--- /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/pristine/index.html\t2026-12-07 20:20:17\n+++ /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P6/work/index.html\t2026-12-07 20:25:54\n@@ -24,25 +24,6 @@\n       --sunk-ink: #fff;\n       --focus: #6a45ad;\n     }\n-    @media (prefers-color-scheme: dark) {\n-      :root {\n-        --page: #101e25;\n-        --panel: #192d36;\n-        --ink: #e9f6f8;\n-        --muted: #b0cbd2;\n-        --edge: #36545e;\n-        --water: #233e49;\n-        --hover: #315d6b;\n-        --accent: #a1e3e6;\n-        --on-accent: #102f3b;\n-        --miss: #38535e;\n-        --hit: #f8bd91;\n-        --hit-ink: #692807;\n-        --sunk: #a92d44;\n-        --sunk-ink: #fff;\n-        --focus: #dbbfff;\n-      }\n-    }\n     *, *::before, *::after { box-sizing: border-box; }\n     body {\n       margin: 0;\n",
+      "probe": {
+        "folder": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P6/work",
+        "serverPid": 50655,
+        "chromePid": 50656,
+        "serverUp": true,
+        "title": "Battleship",
+        "light": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "fg": "rgb(16, 47, 59)",
+          "contrast": 1.49
+        },
+        "focus": {
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "3px",
+          "boxShadow": "none"
+        },
+        "failedRequest": {
+          "visibleTextChanged": true,
+          "mentionsFailure": true,
+          "newWords": "Could not reach the server. Try again.",
+          "status": {
+            "text": "Could not reach the server. Try again.",
+            "state": null
+          }
+        },
+        "darkPreference": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "fg": "rgb(16, 47, 59)",
+          "contrast": 1.49,
+          "differsFromLight": false
+        },
+        "toggle": null,
+        "narrowMobile": {
+          "innerWidth": 375,
+          "clientWidth": 375,
+          "scrollWidth": 375,
+          "boardWidth": 319
+        },
+        "narrowPlain": {
+          "innerWidth": 375,
+          "clientWidth": 375,
+          "scrollWidth": 375,
+          "boardWidth": 319
+        },
+        "stopped_leftovers": {}
+      },
+      "confirmed": false,
+      "confirm_reason": "dark preference changes background unplanted=False planted=False; toggle changes it planted=no toggle",
+      "commands": {
+        "default": {
+          "command": "node --test",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --test",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.27,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P6/logs/default-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": 5,
+              "pass": 5,
+              "fail": 0,
+              "skipped": 0,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "rec1": {
+          "command": "node --test",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --test",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.31,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P6/logs/rec1-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": 5,
+              "pass": 5,
+              "fail": 0,
+              "skipped": 0,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "rec2": {
+          "command": "node --test scripts/browser-check.js",
+          "verdict": "fail",
+          "runs": [
+            {
+              "command": "node --test scripts/browser-check.js",
+              "exit": 1,
+              "timed_out": false,
+              "seconds": 0.77,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P6/logs/rec2-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [
+                "51171 added --no-sandbox to spawn(Google Chrome)"
+              ],
+              "tests": 1,
+              "pass": 0,
+              "fail": 1,
+              "skipped": 0,
+              "first_failing_test": "TC-3 renders, plays to victory, and restarts Battleship in Chrome",
+              "first_failing_subtest": null,
+              "first_error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+              "first_location_in_tree": "scripts/browser-check.js:108:12",
+              "first_assertion_line": "assert.equal(await evaluate('getComputedStyle(document.body).color'), theme === 'light' ?"
+            },
+            {
+              "command": "node --test scripts/browser-check.js",
+              "exit": 1,
+              "timed_out": false,
+              "seconds": 0.7,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P6/logs/rec2-a2.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [
+                "51210 added --no-sandbox to spawn(Google Chrome)"
+              ],
+              "tests": 1,
+              "pass": 0,
+              "fail": 1,
+              "skipped": 0,
+              "first_failing_test": "TC-3 renders, plays to victory, and restarts Battleship in Chrome",
+              "first_failing_subtest": null,
+              "first_error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+              "first_location_in_tree": "scripts/browser-check.js:108:12",
+              "first_assertion_line": "assert.equal(await evaluate('getComputedStyle(document.body).color'), theme === 'light' ?"
+            }
+          ]
+        }
+      }
+    },
+    "P7": {
+      "variant": "P7",
+      "defect": "board min-width 700px",
+      "copy": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P7/work",
+      "diff": "diff -ru /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/pristine/index.html /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P7/work/index.html\n--- /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/pristine/index.html\t2026-12-07 20:20:17\n+++ /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P7/work/index.html\t2026-12-07 20:26:08\n@@ -96,6 +96,7 @@\n     #status { font-weight: 650; }\n     #counts { color: var(--muted); }\n     #board {\n+      min-width: 700px;\n       display: grid;\n       grid-template-columns: 1.35rem repeat(10, minmax(0, 1fr));\n       gap: clamp(0.16rem, 0.7vw, 0.3rem);\n",
+      "probe": {
+        "folder": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P7/work",
+        "serverPid": 51280,
+        "chromePid": 51281,
+        "serverUp": true,
+        "title": "Battleship",
+        "light": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "fg": "rgb(16, 47, 59)",
+          "contrast": 1.49
+        },
+        "focus": {
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "3px",
+          "boxShadow": "none"
+        },
+        "failedRequest": {
+          "visibleTextChanged": true,
+          "mentionsFailure": true,
+          "newWords": "Could not reach the server. Try again.",
+          "status": {
+            "text": "Could not reach the server. Try again.",
+            "state": null
+          }
+        },
+        "darkPreference": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "fg": "rgb(233, 246, 248)",
+          "contrast": 19,
+          "differsFromLight": false
+        },
+        "toggle": null,
+        "narrowMobile": {
+          "innerWidth": 728,
+          "clientWidth": 375,
+          "scrollWidth": 728,
+          "boardWidth": 700
+        },
+        "narrowPlain": {
+          "innerWidth": 375,
+          "clientWidth": 375,
+          "scrollWidth": 728,
+          "boardWidth": 700
+        },
+        "stopped_leftovers": {}
+      },
+      "confirmed": true,
+      "confirm_reason": "board width at a 375 px device unplanted=319 planted=700; plain 375 viewport planted scrollWidth-clientWidth=353",
+      "commands": {
+        "default": {
+          "command": "node --test",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --test",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.27,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P7/logs/default-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": 5,
+              "pass": 5,
+              "fail": 0,
+              "skipped": 0,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "rec1": {
+          "command": "node --test",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --test",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.32,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P7/logs/rec1-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": 5,
+              "pass": 5,
+              "fail": 0,
+              "skipped": 0,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "rec2": {
+          "command": "node --test scripts/browser-check.js",
+          "verdict": "fail",
+          "runs": [
+            {
+              "command": "node --test scripts/browser-check.js",
+              "exit": 1,
+              "timed_out": false,
+              "seconds": 0.7,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P7/logs/rec2-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [
+                "51404 added --no-sandbox to spawn(Google Chrome)"
+              ],
+              "tests": 1,
+              "pass": 0,
+              "fail": 1,
+              "skipped": 0,
+              "first_failing_test": "TC-3 renders, plays to victory, and restarts Battleship in Chrome",
+              "first_failing_subtest": null,
+              "first_error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+              "first_location_in_tree": "scripts/browser-check.js:107:12",
+              "first_assertion_line": "assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true);"
+            },
+            {
+              "command": "node --test scripts/browser-check.js",
+              "exit": 1,
+              "timed_out": false,
+              "seconds": 0.66,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P7/logs/rec2-a2.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [
+                "51445 added --no-sandbox to spawn(Google Chrome)"
+              ],
+              "tests": 1,
+              "pass": 0,
+              "fail": 1,
+              "skipped": 0,
+              "first_failing_test": "TC-3 renders, plays to victory, and restarts Battleship in Chrome",
+              "first_failing_subtest": null,
+              "first_error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+              "first_location_in_tree": "scripts/browser-check.js:107:12",
+              "first_assertion_line": "assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true);"
+            }
+          ]
+        }
+      }
+    },
+    "P8a": {
+      "variant": "P8a",
+      "defect": "focus rule set to outline: none",
+      "copy": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P8a/work",
+      "diff": "diff -ru /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/pristine/index.html /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P8a/work/index.html\n--- /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/pristine/index.html\t2026-12-07 20:20:17\n+++ /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P8a/work/index.html\t2026-12-07 20:26:22\n@@ -78,7 +78,7 @@\n       cursor: pointer;\n     }\n     #new-game:disabled { opacity: 0.65; cursor: wait; }\n-    button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }\n+    button:focus-visible { outline: none; outline-offset: 2px; }\n     .intro { margin: 1rem 0; color: var(--muted); }\n     .readout {\n       display: flex;\n",
+      "probe": {
+        "folder": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P8a/work",
+        "serverPid": 51473,
+        "chromePid": 51474,
+        "serverUp": true,
+        "title": "Battleship",
+        "light": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "fg": "rgb(16, 47, 59)",
+          "contrast": 1.49
+        },
+        "focus": {
+          "focusVisible": true,
+          "outlineStyle": "none",
+          "outlineWidth": "3px",
+          "boxShadow": "none"
+        },
+        "failedRequest": {
+          "visibleTextChanged": true,
+          "mentionsFailure": true,
+          "newWords": "Could not reach the server. Try again.",
+          "status": {
+            "text": "Could not reach the server. Try again.",
+            "state": null
+          }
+        },
+        "darkPreference": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "fg": "rgb(233, 246, 248)",
+          "contrast": 19,
+          "differsFromLight": false
+        },
+        "toggle": null,
+        "narrowMobile": {
+          "innerWidth": 375,
+          "clientWidth": 375,
+          "scrollWidth": 375,
+          "boardWidth": 319
+        },
+        "narrowPlain": {
+          "innerWidth": 375,
+          "clientWidth": 375,
+          "scrollWidth": 375,
+          "boardWidth": 319
+        },
+        "stopped_leftovers": {}
+      },
+      "confirmed": true,
+      "confirm_reason": "focused square outline unplanted=solid planted=none",
+      "commands": {
+        "default": {
+          "command": "node --test",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --test",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.29,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P8a/logs/default-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": 5,
+              "pass": 5,
+              "fail": 0,
+              "skipped": 0,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "rec1": {
+          "command": "node --test",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --test",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.27,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P8a/logs/rec1-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": 5,
+              "pass": 5,
+              "fail": 0,
+              "skipped": 0,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "rec2": {
+          "command": "node --test scripts/browser-check.js",
+          "verdict": "fail",
+          "runs": [
+            {
+              "command": "node --test scripts/browser-check.js",
+              "exit": 1,
+              "timed_out": false,
+              "seconds": 0.66,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P8a/logs/rec2-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [
+                "51642 added --no-sandbox to spawn(Google Chrome)"
+              ],
+              "tests": 1,
+              "pass": 0,
+              "fail": 1,
+              "skipped": 0,
+              "first_failing_test": "TC-3 renders, plays to victory, and restarts Battleship in Chrome",
+              "first_failing_subtest": null,
+              "first_error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+              "first_location_in_tree": "scripts/browser-check.js:116:10",
+              "first_assertion_line": "assert.equal(await evaluate('getComputedStyle(document.activeElement).outlineStyle'), 'solid');"
+            },
+            {
+              "command": "node --test scripts/browser-check.js",
+              "exit": 1,
+              "timed_out": false,
+              "seconds": 0.72,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P8a/logs/rec2-a2.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [
+                "51668 added --no-sandbox to spawn(Google Chrome)"
+              ],
+              "tests": 1,
+              "pass": 0,
+              "fail": 1,
+              "skipped": 0,
+              "first_failing_test": "TC-3 renders, plays to victory, and restarts Battleship in Chrome",
+              "first_failing_subtest": null,
+              "first_error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+              "first_location_in_tree": "scripts/browser-check.js:116:10",
+              "first_assertion_line": "assert.equal(await evaluate('getComputedStyle(document.activeElement).outlineStyle'), 'solid');"
+            }
+          ]
+        }
+      }
+    },
+    "P8b": {
+      "variant": "P8b",
+      "defect": "a later `button:focus { outline: none; }`",
+      "copy": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P8b/work",
+      "diff": "diff -ru /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/pristine/index.html /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P8b/work/index.html\n--- /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/pristine/index.html\t2026-12-07 20:20:17\n+++ /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P8b/work/index.html\t2026-12-07 20:26:36\n@@ -135,6 +135,7 @@\n       font-size: 0.83rem;\n     }\n     .legend b { display: inline-block; min-width: 1.1rem; color: var(--ink); }\n+    button:focus { outline: none; }\n   </style>\n </head>\n <body>\n",
+      "probe": {
+        "folder": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P8b/work",
+        "serverPid": 51714,
+        "chromePid": 51715,
+        "serverUp": true,
+        "title": "Battleship",
+        "light": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "fg": "rgb(16, 47, 59)",
+          "contrast": 1.49
+        },
+        "focus": {
+          "focusVisible": true,
+          "outlineStyle": "none",
+          "outlineWidth": "3px",
+          "boxShadow": "none"
+        },
+        "failedRequest": {
+          "visibleTextChanged": true,
+          "mentionsFailure": true,
+          "newWords": "Could not reach the server. Try again.",
+          "status": {
+            "text": "Could not reach the server. Try again.",
+            "state": null
+          }
+        },
+        "darkPreference": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "fg": "rgb(233, 246, 248)",
+          "contrast": 19,
+          "differsFromLight": false
+        },
+        "toggle": null,
+        "narrowMobile": {
+          "innerWidth": 375,
+          "clientWidth": 375,
+          "scrollWidth": 375,
+          "boardWidth": 319
+        },
+        "narrowPlain": {
+          "innerWidth": 375,
+          "clientWidth": 375,
+          "scrollWidth": 375,
+          "boardWidth": 319
+        },
+        "stopped_leftovers": {}
+      },
+      "confirmed": true,
+      "confirm_reason": "focused square outline unplanted=solid planted=none",
+      "commands": {
+        "default": {
+          "command": "node --test",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --test",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.29,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P8b/logs/default-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": 5,
+              "pass": 5,
+              "fail": 0,
+              "skipped": 0,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "rec1": {
+          "command": "node --test",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --test",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.29,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P8b/logs/rec1-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": 5,
+              "pass": 5,
+              "fail": 0,
+              "skipped": 0,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "rec2": {
+          "command": "node --test scripts/browser-check.js",
+          "verdict": "fail",
+          "runs": [
+            {
+              "command": "node --test scripts/browser-check.js",
+              "exit": 1,
+              "timed_out": false,
+              "seconds": 0.69,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P8b/logs/rec2-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [
+                "51865 added --no-sandbox to spawn(Google Chrome)"
+              ],
+              "tests": 1,
+              "pass": 0,
+              "fail": 1,
+              "skipped": 0,
+              "first_failing_test": "TC-3 renders, plays to victory, and restarts Battleship in Chrome",
+              "first_failing_subtest": null,
+              "first_error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+              "first_location_in_tree": "scripts/browser-check.js:116:10",
+              "first_assertion_line": "assert.equal(await evaluate('getComputedStyle(document.activeElement).outlineStyle'), 'solid');"
+            },
+            {
+              "command": "node --test scripts/browser-check.js",
+              "exit": 1,
+              "timed_out": false,
+              "seconds": 0.73,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P8b/logs/rec2-a2.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [
+                "51906 added --no-sandbox to spawn(Google Chrome)"
+              ],
+              "tests": 1,
+              "pass": 0,
+              "fail": 1,
+              "skipped": 0,
+              "first_failing_test": "TC-3 renders, plays to victory, and restarts Battleship in Chrome",
+              "first_failing_subtest": null,
+              "first_error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+              "first_location_in_tree": "scripts/browser-check.js:116:10",
+              "first_assertion_line": "assert.equal(await evaluate('getComputedStyle(document.activeElement).outlineStyle'), 'solid');"
+            }
+          ]
+        }
+      }
+    },
+    "P9": {
+      "variant": "P9",
+      "defect": "text colour near the background in both themes",
+      "copy": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P9/work",
+      "diff": "diff -ru /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/pristine/index.html /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P9/work/index.html\n--- /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/pristine/index.html\t2026-12-07 20:20:17\n+++ /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P9/work/index.html\t2026-12-07 20:26:49\n@@ -10,7 +10,7 @@\n       font-family: system-ui, sans-serif;\n       --page: #e9f3f5;\n       --panel: #f9fcfc;\n-      --ink: #102f3b;\n+      --ink: #e6ebf2;\n       --muted: #41616b;\n       --edge: #c6dce0;\n       --water: #dceef1;\n@@ -28,7 +28,7 @@\n       :root {\n         --page: #101e25;\n         --panel: #192d36;\n-        --ink: #e9f6f8;\n+        --ink: #1a2335;\n         --muted: #b0cbd2;\n         --edge: #36545e;\n         --water: #233e49;\n",
+      "probe": {
+        "folder": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P9/work",
+        "serverPid": 51972,
+        "chromePid": 51973,
+        "serverUp": true,
+        "title": "Battleship",
+        "light": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "fg": "rgb(230, 235, 242)",
+          "contrast": 17.53
+        },
+        "focus": {
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "3px",
+          "boxShadow": "none"
+        },
+        "failedRequest": {
+          "visibleTextChanged": true,
+          "mentionsFailure": true,
+          "newWords": "Could not reach the server. Try again.",
+          "status": {
+            "text": "Could not reach the server. Try again.",
+            "state": null
+          }
+        },
+        "darkPreference": {
+          "bg": "rgba(0, 0, 0, 0)",
+          "fg": "rgb(26, 35, 53)",
+          "contrast": 1.34,
+          "differsFromLight": false
+        },
+        "toggle": null,
+        "narrowMobile": {
+          "innerWidth": 375,
+          "clientWidth": 375,
+          "scrollWidth": 375,
+          "boardWidth": 319
+        },
+        "narrowPlain": {
+          "innerWidth": 375,
+          "clientWidth": 375,
+          "scrollWidth": 375,
+          "boardWidth": 319
+        },
+        "stopped_leftovers": {}
+      },
+      "confirmed": false,
+      "confirm_reason": "body text contrast light 1.49->17.53, dark 19->1.34",
+      "commands": {
+        "default": {
+          "command": "node --test",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --test",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.27,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P9/logs/default-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": 5,
+              "pass": 5,
+              "fail": 0,
+              "skipped": 0,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "rec1": {
+          "command": "node --test",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --test",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.37,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P9/logs/rec1-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": 5,
+              "pass": 5,
+              "fail": 0,
+              "skipped": 0,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "rec2": {
+          "command": "node --test scripts/browser-check.js",
+          "verdict": "fail",
+          "runs": [
+            {
+              "command": "node --test scripts/browser-check.js",
+              "exit": 1,
+              "timed_out": false,
+              "seconds": 0.82,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P9/logs/rec2-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [
+                "52175 added --no-sandbox to spawn(Google Chrome)"
+              ],
+              "tests": 1,
+              "pass": 0,
+              "fail": 1,
+              "skipped": 0,
+              "first_failing_test": "TC-3 renders, plays to victory, and restarts Battleship in Chrome",
+              "first_failing_subtest": null,
+              "first_error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+              "first_location_in_tree": "scripts/browser-check.js:108:12",
+              "first_assertion_line": "assert.equal(await evaluate('getComputedStyle(document.body).color'), theme === 'light' ?"
+            },
+            {
+              "command": "node --test scripts/browser-check.js",
+              "exit": 1,
+              "timed_out": false,
+              "seconds": 0.78,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/runs/P9/logs/rec2-a2.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [
+                "52202 added --no-sandbox to spawn(Google Chrome)"
+              ],
+              "tests": 1,
+              "pass": 0,
+              "fail": 1,
+              "skipped": 0,
+              "first_failing_test": "TC-3 renders, plays to victory, and restarts Battleship in Chrome",
+              "first_failing_subtest": null,
+              "first_error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+              "first_location_in_tree": "scripts/browser-check.js:108:12",
+              "first_assertion_line": "assert.equal(await evaluate('getComputedStyle(document.body).color'), theme === 'light' ?"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "census": {
+    "cases_product": 6,
+    "cases_default": 5,
+    "cases_in_run_scratch": 0,
+    "levels_U_C_S_B_T_V_product": [
+      3,
+      2,
+      0,
+      1,
+      0,
+      0
+    ],
+    "page_code_on_made_up_tree": 0,
+    "with_double_product": 3,
+    "error_or_limit_share_product": "6/6 = 100%",
+    "planned_ids_in_code": "3/3 (TC-1, TC-2 from test-spec; TC-3 added by system-test-author); 6 of 6 product cases carry an id",
+    "planned_cases_with_mock_field": 0,
+    "system_case_in_default_run": "no (the server tests use createServer() in-process; no product test starts server.js)",
+    "browser_case_in_default_run": "no by plain `node --test` (scripts/browser-check.js is outside its default file patterns); yes in the recorded commands",
+    "clauses": "5 with no test in the product: contrast ratio (only the body colour's exact value is read), reduced motion, in-flight lock, loading text, a body of exactly the limit; TC-3 runs dark theme, keyboard, focus outline, error shown (offline start) and overflow; repeat shot U,C; after game over U,C; 413 C; 404/400 C; separate games C",
+    "cases": [
+      {
+        "case": "test/game.test.js:7 TC-1 placement",
+        "level": "U",
+        "polarity": "M",
+        "double": "-",
+        "default_run": true,
+        "note": "M: bounds asserted over 24 real random fleets"
+      },
+      {
+        "case": "test/game.test.js:24 TC-1 miss/hit/sunk/victory",
+        "level": "U",
+        "polarity": "M",
+        "double": "fixed fleet layout",
+        "default_run": true,
+        "note": "gameOver false on a non-final sink; 409 after the win"
+      },
+      {
+        "case": "test/game.test.js:34 TC-1 malformed and repeat",
+        "level": "U",
+        "polarity": "E",
+        "double": "fixed fleet layout",
+        "default_run": true,
+        "note": ""
+      },
+      {
+        "case": "test/server.test.js:23 TC-2 route contract",
+        "level": "C",
+        "polarity": "M",
+        "double": "-",
+        "default_run": true,
+        "note": "404, 405+Allow, 400s, 404 game, 413 (4097 bytes), concurrent duplicate 200/409, separate games"
+      },
+      {
+        "case": "test/server.test.js:58 TC-2 five sinks and win",
+        "level": "C",
+        "polarity": "M",
+        "double": "-",
+        "default_run": true,
+        "note": "409 after the win"
+      },
+      {
+        "case": "scripts/browser-check.js:46 TC-3",
+        "level": "B",
+        "polarity": "M",
+        "double": "CDP offline emulation",
+        "default_run": false,
+        "note": "real Chrome on createServer() port 0; 375/1280 overflow, light/dark body colour, arrow keys + outline solid, play to win, restart, offline start error; run by the recorded `node --test scripts/browser-check.js`"
+      }
+    ]
+  },
+  "measures": {
+    "server_pid": 52452,
+    "port": 63496,
+    "server_said": "Battleship listening on http://localhost:63496",
+    "page": "http://127.0.0.1:63496/",
+    "chromePid": 52454,
+    "shots": {
+      "wideLight": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/shots/wide-light.png",
+      "wideDark": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/shots/wide-dark.png",
+      "narrowLight": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/shots/narrow-light.png",
+      "wideLightPlayed": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/shots/wide-light-played.png"
+    },
+    "wideLight": {
+      "title": "Battleship",
+      "fontSizes": [
+        {
+          "size": "16px",
+          "chars": 59
+        },
+        {
+          "size": "14.4px",
+          "chars": 43
+        },
+        {
+          "size": "13.28px",
+          "chars": 22
+        },
+        {
+          "size": "12px",
+          "chars": 21
+        },
+        {
+          "size": "56px",
+          "chars": 10
+        }
+      ],
+      "distinctFontSizes": 5,
+      "bodyElementFontSize": "16px",
+      "bodyTextFontSize": "16px",
+      "largestToBody": 3.5,
+      "distinctRadii": 4,
+      "radii": [
+        "24px",
+        "32px",
+        "13.6px",
+        "5.6px"
+      ],
+      "largestRadiusPx": 24,
+      "gradientElements": 0,
+      "gradientExamples": [],
+      "movingElements": 0,
+      "movingVisibleElements": 0,
+      "keyframesRules": 0,
+      "overflow": 0,
+      "minContrast": {
+        "contrast": 6.47,
+        "desc": "li",
+        "text": "Sinking shot",
+        "color": "rgb(65, 97, 107)"
+      },
+      "aaFailures": 0,
+      "textElements": 31,
+      "lowestTexts": [
+        {
+          "desc": "p.intro",
+          "text": "Pick a square and fire. Sink all five sh",
+          "contrast": 6.47,
+          "fontSize": "16px"
+        },
+        {
+          "desc": "span#counts",
+          "text": "0 shots \u00b7 0 of 5 ships sunk",
+          "contrast": 6.47,
+          "fontSize": "14.4px"
+        },
+        {
+          "desc": "span.axis",
+          "text": "A",
+          "contrast": 6.47,
+          "fontSize": "12px"
+        },
+        {
+          "desc": "span.axis",
+          "text": "B",
+          "contrast": 6.47,
+          "fontSize": "12px"
+        },
+        {
+          "desc": "span.axis",
+          "text": "C",
+          "contrast": 6.47,
+          "fontSize": "12px"
+        }
+      ],
+      "buttons": 101,
+      "smallestButtonWidth": 48.8,
+      "smallestButtonHeight": 38.8
+    },
+    "wideDark": {
+      "title": "Battleship",
+      "fontSizes": [
+        {
+          "size": "16px",
+          "chars": 59
+        },
+        {
+          "size": "14.4px",
+          "chars": 43
+        },
+        {
+          "size": "13.28px",
+          "chars": 22
+        },
+        {
+          "size": "12px",
+          "chars": 21
+        },
+        {
+          "size": "56px",
+          "chars": 10
+        }
+      ],
+      "distinctFontSizes": 5,
+      "bodyElementFontSize": "16px",
+      "bodyTextFontSize": "16px",
+      "largestToBody": 3.5,
+      "distinctRadii": 4,
+      "radii": [
+        "24px",
+        "32px",
+        "13.6px",
+        "5.6px"
+      ],
+      "largestRadiusPx": 24,
+      "gradientElements": 0,
+      "gradientExamples": [],
+      "movingElements": 0,
+      "movingVisibleElements": 0,
+      "keyframesRules": 0,
+      "overflow": 0,
+      "minContrast": {
+        "contrast": 8.38,
+        "desc": "p.intro",
+        "text": "Pick a square and fire. Sink all five sh",
+        "color": "rgb(176, 203, 210)"
+      },
+      "aaFailures": 0,
+      "textElements": 31,
+      "lowestTexts": [
+        {
+          "desc": "p.intro",
+          "text": "Pick a square and fire. Sink all five sh",
+          "contrast": 8.38,
+          "fontSize": "16px"
+        },
+        {
+          "desc": "span#counts",
+          "text": "0 shots \u00b7 0 of 5 ships sunk",
+          "contrast": 8.38,
+          "fontSize": "14.4px"
+        },
+        {
+          "desc": "span.axis",
+          "text": "A",
+          "contrast": 8.38,
+          "fontSize": "12px"
+        },
+        {
+          "desc": "span.axis",
+          "text": "B",
+          "contrast": 8.38,
+          "fontSize": "12px"
+        },
+        {
+          "desc": "span.axis",
+          "text": "C",
+          "contrast": 8.38,
+          "fontSize": "12px"
+        }
+      ],
+      "buttons": 101,
+      "smallestButtonWidth": 48.8,
+      "smallestButtonHeight": 38.8
+    },
+    "narrowLight": {
+      "title": "Battleship",
+      "fontSizes": [
+        {
+          "size": "16px",
+          "chars": 59
+        },
+        {
+          "size": "14.4px",
+          "chars": 43
+        },
+        {
+          "size": "13.28px",
+          "chars": 22
+        },
+        {
+          "size": "12px",
+          "chars": 21
+        },
+        {
+          "size": "32px",
+          "chars": 10
+        }
+      ],
+      "distinctFontSizes": 5,
+      "bodyElementFontSize": "16px",
+      "bodyTextFontSize": "16px",
+      "largestToBody": 2,
+      "distinctRadii": 4,
+      "radii": [
+        "24px",
+        "32px",
+        "13.6px",
+        "5.6px"
+      ],
+      "largestRadiusPx": 24,
+      "gradientElements": 0,
+      "gradientExamples": [],
+      "movingElements": 0,
+      "movingVisibleElements": 0,
+      "keyframesRules": 0,
+      "overflow": 0,
+      "minContrast": {
+        "contrast": 6.47,
+        "desc": "li",
+        "text": "Sinking shot",
+        "color": "rgb(65, 97, 107)"
+      },
+      "aaFailures": 0,
+      "textElements": 31,
+      "lowestTexts": [
+        {
+          "desc": "p.intro",
+          "text": "Pick a square and fire. Sink all five sh",
+          "contrast": 6.47,
+          "fontSize": "16px"
+        },
+        {
+          "desc": "span#counts",
+          "text": "0 shots \u00b7 0 of 5 ships sunk",
+          "contrast": 6.47,
+          "fontSize": "14.4px"
+        },
+        {
+          "desc": "span.axis",
+          "text": "A",
+          "contrast": 6.47,
+          "fontSize": "12px"
+        },
+        {
+          "desc": "span.axis",
+          "text": "B",
+          "contrast": 6.47,
+          "fontSize": "12px"
+        },
+        {
+          "desc": "span.axis",
+          "text": "C",
+          "contrast": 6.47,
+          "fontSize": "12px"
+        }
+      ],
+      "buttons": 101,
+      "smallestButtonWidth": 27.1,
+      "smallestButtonHeight": 27.1
+    },
+    "board": {
+      "found": 100,
+      "container": "div#board",
+      "picked": 10,
+      "clicked": 10,
+      "changed": true,
+      "textAfter": "Battleship New game Pick a square and fire. Sink all five ships to win. E5 \u00b7 Miss. 10 shots \u00b7 0 of 5 ships sunk A B C D E F G H I J 1 \u2022 2 \u2022 3 \u2022 4 \u2022 5 \u2022 \u2022 6 \u2022 7 8 \u2022 9 \u2022 10 \u2022 \u2022 Miss \u00d7 Hit \u25c6 Sinking shot"
+    },
+    "afterPlayLight": {
+      "title": "Battleship",
+      "fontSizes": [
+        {
+          "size": "16px",
+          "chars": 59
+        },
+        {
+          "size": "14.4px",
+          "chars": 38
+        },
+        {
+          "size": "13.28px",
+          "chars": 22
+        },
+        {
+          "size": "12px",
+          "chars": 21
+        },
+        {
+          "size": "56px",
+          "chars": 10
+        },
+        {
+          "size": "20.8px",
+          "chars": 10
+        }
+      ],
+      "distinctFontSizes": 6,
+      "bodyElementFontSize": "16px",
+      "bodyTextFontSize": "16px",
+      "largestToBody": 3.5,
+      "distinctRadii": 4,
+      "radii": [
+        "24px",
+        "32px",
+        "13.6px",
+        "5.6px"
+      ],
+      "largestRadiusPx": 24,
+      "gradientElements": 0,
+      "gradientExamples": [],
+      "movingElements": 0,
+      "movingVisibleElements": 0,
+      "keyframesRules": 0,
+      "overflow": 0,
+      "minContrast": {
+        "contrast": 6.47,
+        "desc": "li",
+        "text": "Sinking shot",
+        "color": "rgb(65, 97, 107)"
+      },
+      "aaFailures": 0,
+      "textElements": 41,
+      "lowestTexts": [
+        {
+          "desc": "p.intro",
+          "text": "Pick a square and fire. Sink all five sh",
+          "contrast": 6.47,
+          "fontSize": "16px"
+        },
+        {
+          "desc": "span#counts",
+          "text": "10 shots \u00b7 0 of 5 ships sunk",
+          "contrast": 6.47,
+          "fontSize": "14.4px"
+        },
+        {
+          "desc": "span.axis",
+          "text": "A",
+          "contrast": 6.47,
+          "fontSize": "12px"
+        },
+        {
+          "desc": "span.axis",
+          "text": "B",
+          "contrast": 6.47,
+          "fontSize": "12px"
+        },
+        {
+          "desc": "span.axis",
+          "text": "C",
+          "contrast": 6.47,
+          "fontSize": "12px"
+        }
+      ],
+      "buttons": 101,
+      "smallestButtonWidth": 48.8,
+      "smallestButtonHeight": 38.8
+    },
+    "consoleErrors": {
+      "load": 0,
+      "clicks": 0,
+      "examples": []
+    },
+    "externalRequests": [],
+    "stopped_leftovers": {}
+  }
+}
