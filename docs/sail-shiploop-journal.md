@@ -2522,3 +2522,82 @@ second part of the registered reading (is the symptom counted again after a fix)
 - What is ahead, all bounded by the flags (`--max-total-fixes 1`, `--max-cycles-per-rung 2`): a repair session, a
   second verification, then either the fix is rolled back and recorded (D6) or the case is run again and the two
   findings are counted again.
+
+### The live voyage: result (23:02 PST)
+
+One case (`hello`), run from 20:34:47 to 22:54:34 PST on the engine as released in sail-shiploop 1.3.0
+(28c0b5c7a4ebde05f92de877d65fc522224ab1a2, ShipLoop 2.27.5; not 1.3.1, not the 2.28.0 wording), flags
+`--cases hello --source checkout --no-open --max-cycles-per-rung 2 --max-total-fixes 1`, delivery off. It ended
+`HALT_MAX_CYCLES` with exit 1: that is this session's cap of two runs and one fix, reached with new findings open,
+and not a failure of a run. Both runs passed. Evidence: `docs/sail-shiploop-evidence/voyage-2026-12-07/`.
+
+**The registered reading (20:34) and what came out.**
+
+1. Are the released default roles accepted, and does the voyage reach a triage verdict? Yes (firm). Subject Claude
+   Sonnet medium, reviewer and judge on Antigravity, fixer Claude Opus at extra-high effort. Cycle 1: run passed,
+   verdict `NON_TRIVIAL_REITERATE`.
+2. If a fix starts, is the symptom counted again in the next run? Yes (firm). Each of the two material findings
+   carried a countable symptom, the fix record holds the count before and after, and the ledger moved both to
+   `verified` with the fix commit and the cycle:
+   - `D-HANDWRITTEN-FOCUSED-CHECK-FORMAT-UNSPECIFIED`, signal `SIG-IMPROVE-TESTING-SUMMARY`: 4 to 0, "gone".
+   - `D-LOOP-DIR-OWNERSHIP-SPILLED-FROM-PACKET`, signal `SIG-OWNERSHIP-SCRIPT-EDIT`: 1 to 0, "gone".
+3. The rule taken in D2, seen live: the smaller findings were recorded and not fixed (three in cycle 1, one in
+   cycle 2); nothing was fixed without a count.
+
+**The two counts, read again by hand from the run records.**
+
+- The first is a measured zero with the situation reached. Focused check runs: cycle 1 had 5, of which 4 gave no
+  count; cycle 2 had 3 and all 3 were counted (`metrics.json`, `fidelity.validation.by_suite.focused`).
+- The second is a zero of the signal, and the situation that produced the finding did not arise again. In cycle 1
+  the host compacted its context at event 498 of 796 and the subject wrote a file into `RUN/loops/` in the first
+  looped stage after it (event 534). In cycle 2 the host compacted at event 568 of 604, just before `handoff`, the
+  last stage, which has no loop. So no looped stage ran after a compaction. By the hand count used earlier in this
+  journal that is "not reached"; the engine wrote "gone" and `verified`.
+- Limit, for the list: the engine counts a signal in the next run. It cannot tell whether the situation behind the
+  finding arose. A "gone" is safe to read as "the signal is 0 in the next run", no more.
+
+**The engine's check of the fix, and a correction to the entry above.**
+
+- The fixer worked 33.3 minutes and committed 5a35ea204a90a42e00cb2a445b149e8385b8312a. The engine's quick tier
+  failed on `shiploop-loops` `test_rejected_done_stays_pending_then_names_only_the_stage_callback`, was run once
+  more by the engine's rule and failed again, a repair session (3.3 minutes) changed one assertion in that test
+  (7a1b31c8f1949513cfefee5dfddcb84c0e44bcd6), and the second verification passed with no step run again.
+- SUPERSEDED, 2026-12-07 23:02 PST: the interim entry says the fix made a result line longer and so pushed a packet
+  past the size at which it is written to a file. That is wrong. The test fails on the tree before the fix too,
+  whenever the checkout sits on a long path. Measured on main (d63f87f7a933fd93626bbb2f04ad9759754c9828), the test
+  alone: path length 66 passes; 80, 90, 96 and 103 fail. The voyage's worktree path was 103 characters, because
+  the voyage was started from a worktree and Sail puts its own worktree inside it. The fixer's own report had said
+  so ("1 failure that also occurs on the original scripts"); the engine does not use that sentence.
+- Cause: `run_loop` returns the full receipt; the test compared it with the stdout form, which since
+  438927e365987071c275aa0a998d413f5e8ba1de moves large fields to a file above 8,500 bytes; the receipt holds the
+  checkout path several times.
+- Cost in this voyage: 38 minutes (two failed tiers and the repair session, 21:35 to 22:13 PST) of 140.
+
+**Decisions.**
+
+- The one-line repair of that test goes to main now, as its own commit (firm: on main's tree at path length 103
+  the test fails before and passes after; the whole suite passes there, 74 tests, 125.5 s). It changes no ShipLoop
+  script or prompt, so there is no release. Why now: every voyage started from a worktree, and any checkout on a
+  path of 80 characters or more, gets a red quick tier from it.
+- The ShipLoop fix itself stays on the voyage's branch `sail/voyage-hello-4b84b5` (local, not pushed, not merged):
+  5a35ea204a90a42e00cb2a445b149e8385b8312a (the loop result line states who owns `loops/` and who writes the done
+  report; a hand-written check prints plain TAP, in step-plan duty 5 and in the refusal that could not read a
+  result), with the learnings commits 3d1740ad7a0835e11edc1df1b9d37ef27cb71779 and
+  3c6d9668fd2b01958a50c08ac5152185a7923b53. Reasons: delivery is off unless asked (D3, the owner's decision of
+  16:32); it was built before ShipLoop 2.27.6 and 2.28.0 and touches two files 2.28.0 also changed; its evidence
+  is one `hello` run, with one finding measured gone and the other not reached. The owner is asked.
+- Not fixed, listed for the owner. From cycle 2, both material, both with a trace symptom counted once:
+  `D-TEST-SPEC-MOCK-NULL-CONTRADICTION` (the test-spec packet says `"mock": null` when there is none;
+  `shiploop_expectations.py` refuses `null`) and `D-CHECK-REFUSAL-TELLS-RESTART-ACTIVE-LOOP` (a refused
+  `shiploop check` tells the model to start a loop that is still active). Both were in ShipLoop before this
+  evening's wording. Their record is on the voyage's branch and in `voyage-record.json`.
+- Two things for Sail, not built: say "gone" only when the situation was reached (or word it as the signal's
+  count); and when a fix's verification fails, run the failed step on the commit before the fix before a repair
+  session starts, so a failure the fix did not cause is told apart.
+
+**Other numbers, one run each, so not a measurement of the fix.** Turns 288 then 226; events 796 then 604; rework
+loops in the dossier 5 then 0; scored checks 2 of 2 both times. The second run had one new repeated refusal
+(`SIG-CLI-REPEATED-FAILURE`, count 1), which is the `mock` finding.
+
+**Left behind.** No process of the voyage is running and its Hub port is closed (looked at 23:01). The run folder
+is `~/e2e-runs/prodlook-20261207/voyage-hello-4b84b5`.
