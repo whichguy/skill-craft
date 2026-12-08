@@ -134,14 +134,18 @@ def _review_and_judge_valid(
 
 
 MINOR_REASON = "a minor finding is recorded and starts no fix"
+_MISSING_SIGNAL_MEASUREMENT = {
+    "SIG-QUALITY-LOW-MUTATION": "the dossier has no observed mutation kill ratio",
+    "SIG-TRACE-CRASH": "the dossier has no valid crash count from a complete trace",
+}
 
 
 def symptom_count(symptom: Any, dossier: Mapping[str, Any] | None) -> tuple[int | None, str | None]:
     """How many times a finding's symptom shows in one run: ``(count, None)``, or ``(None, reason)`` when it has no count.
 
-    A symptom is ``{"signal": id}``, the count of a dossier signal (an id the dossier can raise but did not counts 0), or
-    ``{"trace": text}``, the number of lines of ShipLoop's own trace of the run (``trace.jsonl`` in the dossier's engine
-    run folder) that hold the text."""
+    A symptom is ``{"signal": id}``, the count of a dossier signal, or ``{"trace": text}``, the number of lines of
+    ShipLoop's own trace (``trace.jsonl`` in the dossier's engine run folder) that hold the text. A signal absent from
+    the dossier's signal collection usually counts 0. Low mutation and trace crashes require an explicit measurement."""
     if not isinstance(symptom, Mapping) or not (symptom.get("signal") or symptom.get("trace")):
         return None, "the finding names no symptom"
     signal_id, text = symptom.get("signal"), symptom.get("trace")
@@ -150,9 +154,19 @@ def symptom_count(symptom: Any, dossier: Mapping[str, Any] | None) -> tuple[int 
     if signal_id:
         if signal_id not in dossier_mod.SIGNAL_IDS:
             return None, f"unknown signal {signal_id}"
-        for sig in (dossier or {}).get("signals") or []:
+        if not isinstance(dossier, Mapping) or not isinstance(dossier.get("signals"), list):
+            return None, "the run has no dossier signal collection to count it in"
+        missing_measurement = _MISSING_SIGNAL_MEASUREMENT.get(signal_id)
+        for sig in dossier["signals"]:
             if isinstance(sig, Mapping) and sig.get("signal_id") == signal_id:
-                return int(sig.get("count") or 0), None
+                count = sig.get("count")
+                if missing_measurement and (type(count) is not int or count <= 0):
+                    return None, f"the dossier signal {signal_id} has no valid positive count"
+                return int(count or 0), None
+        if missing_measurement:
+            measured_zeros = dossier.get("measured_zero_signals")
+            if not isinstance(measured_zeros, list) or signal_id not in measured_zeros:
+                return None, missing_measurement
         return 0, None
     if not isinstance(text, str):
         return None, "the finding names no symptom"
