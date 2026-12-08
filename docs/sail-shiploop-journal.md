@@ -1794,7 +1794,7 @@ change to ShipLoop's stage text (and to the script that checks it) that makes bu
 promise is wanted, measured by a small side test first, then merged and released. It runs beside round 2 of the
 Sail work and is released with it or right after it.
 
-### What was looked at again (17:10 to 17:40 PST; no model session, no run)
+### What was looked at again (17:07 to 17:13 PST; no model session, no run)
 
 The seven kept images of four builds, the interface guide (`skills/shiploop/references/platforms/ui.md`), the
 spec, test-spec, test and product-acceptance stage text (`shiploop_prompts.py`), and one build in full
@@ -1835,7 +1835,7 @@ no script ever breaks a style rule to see whether a check notices. Together: a p
 fail, by the builder or by ShipLoop. That is the measured hole of T3 (page defects caught: 8 of 24 cells; width,
 focus and contrast: 0 of 12).
 
-### Check 1, registered before it runs (17:40 PST): the first Sonnet build
+### Check 1, registered before it runs (17:13 PST; the run started at 17:14): the first Sonnet build
 
 - **Question.** Does a build by the driver ShipLoop is meant for (Sonnet at medium, released ShipLoop 2.27.5)
   have the same hole as the nine Antigravity builds: do its own checks notice a planted page defect (P5 to P9 of
@@ -1854,3 +1854,173 @@ focus and contrast: 0 of 12).
   its other checks (the driver of `tests-2026-12-07/planted-defects/`); the census row of T2; the page rendered
   at 375 and 1280 pixels in light and dark, images kept; the wall-clock time and tokens.
 - **Limit.** One build. Battleship leases port 3000 for the whole machine, so builds of it run one at a time.
+
+### The candidate wording, and check 2, registered before it runs (17:21 PST)
+
+**Where the promises are lost, link by link (read on the Battleship build of cycle 3).** The spec holds the
+interface promises in three lines with one confirmation (L3). The step plan folds them into one criterion (C8:
+"GET / serves 200 text/html ... implementing ... (Material 3 Expressive light-first palette, prefers-color-scheme
+dark and theme toggle, responsive ... 375px/1280px, focus-visible, aria-live, prefers-reduced-motion ...; live
+Chrome CDP rendered check RBC-2 runs at outer system-test)"). Its planned test TC-7 is green when the served
+text "contains" those words and a made-up page tree plays one game. The rendered check is put off to the
+system-test stage, whose text ("for rendered UI ... author real browser-based tests whenever any browser route
+is reachable") has no list of what to observe; the list ("a contrast measurement, an overflow check, a
+focus-state capture") sits in the test-spec text, one stage earlier, where the check was not written. The
+concrete visual choices are recorded as the plan guide asks (an architecture decision, "design basis") and no
+check reads one of them from the page. So for the tests and for the look the first lost link is the same:
+*observed*.
+
+**Candidate (wording only, plus one optional result field).** The exact old and new text is kept in
+`docs/sail-shiploop-evidence/prodlook-2026-12-07/CANDIDATE-TEXT.md`.
+
+- E1, spec stage: each interface promise is its own acceptance line that names what a check reads from the
+  rendered interface and the value that passes; reading the source confirms none.
+- E2, test-spec stage: one observation per acceptance line and per recorded visual choice, read from the
+  rendered interface; a row put off to system testing lists the lines it leaves to that stage.
+- E3, system-test-author stage: a put-off interface case observes every such line as its own named sub-case; a
+  line none observes is an open item. Then each interface case is shown to fail: break the product where the
+  case looks, see it fail, restore; recorded in a new optional result field `break_checks`.
+- E4, test stage: a case whose subject the mutation check does not sample (a stylesheet, markup, configuration,
+  copy) is shown to fail the same way.
+
+No stack is named and no check is added that refuses a result. It is generic in the sense of the owner's rule:
+"a subject the script cannot break is broken by hand" holds for a stylesheet, a configuration file or a query as
+it does for a page. Not in the candidate: a look stage inside ShipLoop (measured 11-22, no gain); style rules
+planted by ShipLoop's script (D15), which stays the fallback if wording does not move the counts.
+
+**Check 2a (S1): the system-test-author stage replayed on a finished build.**
+
+- Question. Given the same finished product and hand-off, does a Sonnet session at medium write page checks
+  that notice the planted defects P5 to P9 more often under E3 than under the published text?
+- Decision it changes. Whether E3 is built into ShipLoop and taken to a real run.
+- How. Six sessions (Sonnet, medium, as subagents; three per arm, arms hidden from them), each handed a copy
+  of the Battleship build of cycle 3 with its two system-check scripts removed and their descriptions scrubbed
+  from its documents, the run's hand-off records, and the stage text of its arm. A script then plants P5 to P9
+  one at a time in a copy of each session's final tree, confirms each plant on the rendered page by its own
+  probe, and runs the session's `node --test` and its recorded system commands. The scorer is first proved on
+  the original build against the cells of T3.
+- Counted. Cells caught of 15 per arm; per session, which observations exist (a measured contrast ratio, the
+  focus indicator, overflow under a fixed viewport, a failed request, reduced motion, the dark palette), the
+  number of `break_checks` entries, and whether its own checks pass on the unplanted tree.
+- Readings, scored as registered. (a) candidate at least 9 of 15 and control at most 5: E3 goes on to the real
+  run. (b) control at least 9 of 15: at this stage Sonnet on the published text does not have the hole; the
+  wording is not changed on this evidence and the real baseline (check 1) decides. (c) both at most 5: wording
+  alone does not close it; the candidate is dropped in this form and D15 goes to the owner. Anything between is
+  read by hand and gets at most one more round.
+
+**Check 2b (S2): the spec stage's duty 6 alone.**
+
+- Question. Does E1 turn the lumped interface requirement into separate lines that each name a reading?
+- How. Six sessions (Sonnet, medium, three per arm), each handed the Battleship request, the two guides and
+  duty 6 of its arm, writing only the non-functional requirements section.
+- Counted per session. Acceptance lines under the interface requirement; how many name a reading on the
+  rendered interface with a value that passes; whether any line is confirmed by reading the source.
+- Readings. (a) every candidate session has at least six lines that name a reading and no control session has
+  more than three: E1 is kept. (b) no such difference: E1 is dropped and E2 to E4 stand without it.
+
+**Limits, known before the result.** A stage replayed outside a run has a fresh context and nothing else to
+do, so both arms may do better than a real run does; the control arm is there to show that. One build, one
+model, three sessions an arm. The planted defects are those of T3 and lean towards what that look found. The
+real measure is a whole run on the changed text (check 3, registered when the text is built).
+
+*Correction, 17:23 PST.* The three headings above first carried times this session guessed ("17:10 to 17:40",
+"17:40", "18:10"); the commit 80d45db7ec460748f6daa016f133110ee7f56329 holds the first two. They are replaced by
+times read from the clock and from the run folder (`invocation.json` written at 17:14:28). The same slip was made
+once before in this journal (the "16:40" of round 1): a time label is now written only from `date`.
+
+### A fifth piece of wording for the look, and check 2c, registered before it runs (17:23 PST)
+
+**L5 (read). For the look, the link before "observed" is lost too: the visual direction is written as adjectives.**
+The plan guide asks for "concrete tokens and composition choices that a fresh implementer can reproduce", and the
+interface guide ends "Record concrete decisions in the AD, not only adjectives like modern or premium". The plan
+stage's own text asks for "an AD-<n> for the authorized art direction, task hierarchy, design system, tokens,
+components and theme": nouns, no values. The Battleship build of cycle 3 recorded "light-first Material 3
+Expressive oceanic palette with `prefers-color-scheme: dark` and manual theme toggle, native `<button>` 10x10
+grid cells ..." and no size, colour, radius, focal element or signature. With nothing concrete written, the
+implementer falls back on a plain card layout, and no check has a value to read. This fits L1 and the pattern of
+Q5: a point in the stage text is delivered, a point only in the guide is not.
+
+- E5, plan stage: the art direction is recorded "as values a fresh implementer can reproduce and a check can
+  read from the rendered interface (every size of the type scale, the spacing scale, the palette tokens of both
+  themes, the shape scale, the focal element of the primary activity, the one characteristic detail, each
+  transition and its duration)".
+
+**Check 2c (S3): does E5 change the page a Sonnet session builds?**
+
+- Question. Given the request, the two guides and the plan stage's interface text of its arm, does a Sonnet
+  session at medium record concrete values and build a page nearer the look the guide names?
+- Decision it changes. Whether E5 is part of the change. E1 to E4 do not depend on it.
+- How. Six sessions (three per arm, arms hidden), each writing the decision record and one self-contained page
+  with a stand-in for the API. A script renders each page at 1280 and 375 pixels in light and dark, keeps the
+  images, and measures from computed style: the distinct font sizes and the ratio of the largest to the body
+  size, the radii, gradients, transitions and keyframes, sideways overflow, the lowest text contrast, the
+  smallest control, console errors; and counts the concrete values in each decision record.
+- Judged. This session ranks the six pages from the images without knowing the arms, on five points each with
+  a yes or a no (a title or status clearly larger than body text; one focal element that carries the primary
+  activity; one detail that would identify the product; space that reads as deliberate at both widths; an
+  accent used with restraint), then opens the arms.
+- Readings. (a) the candidate arm's records name at least three times as many concrete values as the
+  control's, and at least two of its three pages have more yes answers than every control page: E5 is kept.
+  (b) more values written and pages no better: E5 is dropped (writing values did not reach the page).
+  (c) no more values written: E5 is dropped.
+- Limit. Planning and building in one session is not how a run does it (a run clears the context between
+  them). The ranking is one reader's judgment; the measures are there so it can be checked.
+
+### Check 1b, registered before it runs (17:48 PST): the first Sol build
+
+The Sonnet build of check 1 ended at 17:45 (1,871 seconds, 6.23 dollars, every verdict and check passing); its
+planted-defect score is being taken. A first reading of its browser check shows a measured contrast ratio, a
+focus-outline reading and an overflow reading under a fixed viewport, which the nine Antigravity builds lack. The
+owner named two drivers (Sonnet at medium, Sol at medium), so the same question is put to the other one.
+
+- Question, decision and what is taken: as check 1, for Sol at medium.
+- How. `run.py --case battleship --host codex --model gpt-6.2-sol --effort medium --source checkout` from the
+  same clean worktree at `origin/main`, output `~/e2e-runs/prodlook-20261207/base-battleship-sol-1`. It starts
+  now because port 3000 is free until the candidate wording is built; if it is still running when the candidate
+  is ready, the candidate run waits for it.
+- Known beforehand. A Sol test session may search the owner's connected accounts for the fixture's name during
+  service discovery (found 11-22; the harness is unchanged and the owner decides): only names and sizes of what
+  it returned are read, never the content.
+
+### Sail round 2, a correction to how D5 was built (17:53 PST)
+
+The worker building Sail's defaults reported, and this session confirmed by reading the code, that the judge of the
+E2E harness runs only on Codex or Antigravity: `judge.py` refuses any other host with "the judge requires Codex or
+Antigravity read-only sandbox mode", and `review.py` gives the reviewer a read-only mode on Antigravity only. A
+voyage on the defaults first built (Opus as reviewer, judge and improver) would have stopped at its first assessment
+with HALT_ASSESSMENT_INVALID, after a build of about half an hour.
+
+- Decision (routine, between equivalent ways of meeting D5): the judge's read-only rule is not widened. Sail's
+  reviewer and judge take the harness's own defaults (`hosts.ROLE_DEFAULTS`, the Antigravity orchestrator, both
+  read-only); the subject is Sonnet at medium and the improver is Opus at xhigh. D5 as the owner took it still
+  holds: neither named subject (Sonnet, Sol) is the judge's or the improver's model, and a judge or improver on
+  the subject's own model is refused before anything starts.
+- Added: a judge host the judge cannot run (`--judge-host claude`, `grok`) is refused before anything starts,
+  from one named list in `judge.py`.
+- What this changes from what the owner was told at 16:32: "Opus for the reviewer and the judge" becomes "the
+  harness's reviewer and judge"; the improver is Opus as said.
+- Known limits, not changed: a reviewer moved to Claude or Codex by a flag runs in the `auto` mode, not read-only
+  (as before this work); the children of `strict_qualify` share Sail's process group, so a Ctrl-C from a terminal
+  reaches them and a signal sent to Sail alone does not (`cycle.py`, outside this change).
+
+### Check 2b (S2), result (17:53 PST): E1 changes what the spec stage writes. Status: interim (stage replay only)
+
+Six Sonnet sessions at medium wrote the non-functional requirements from the spec stage's duty text, three from
+the published text and three from the text with E1. Counted: interface acceptance lines that name, in the line
+itself, what a check reads from the rendered page and the value that passes.
+
+| arm | lines per session | blind count (a Sonnet session that saw only the six outputs) | this session's count, arms known |
+|---|---|---|---|
+| published | 7, 11, 7 | 0, 1, 0 | 2 to 3, 3 to 4, 1 to 2 |
+| with E1 | 9, 9, 9 | 7, 6, 7 | 8, 9, 9 |
+
+- Registered reading (a) holds by the blind count (every candidate at 6 or more, no control above 3); by this
+  session's looser count one control sits at the line. E1 is kept for the real run.
+- Not expected: on Sonnet the published text already yields separate numbered interface lines (7 to 11 a session),
+  where the nine Antigravity builds wrote one lumped bullet. What the published text leaves open is the reading:
+  control lines name the property and let the verification read "theme tokens present in the stylesheet" or "the
+  declared token pairs", which is the source; the candidate lines each carry a reading and a pass value from the
+  rendered page.
+- Not shown here: that a build starting from such a spec ends with page checks that catch more. Check 3 answers it.
+- Evidence: `docs/sail-shiploop-evidence/prodlook-2026-12-07/s2/` (the six outputs, the two duty texts and their
+  diff, the blind count, `RESULT.md`), copied there when the round is written up.
