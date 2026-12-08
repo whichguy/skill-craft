@@ -1,0 +1,26 @@
+Delivered product files of ctrl-sonnet: export of the delivered commit (git archive of <work>), listed with bytes and lines.
+Descriptions (written by this reader from reading the code as text) are given for .js/.cjs files outside test/. Code is not reproduced.
+
+       6 bytes     1 lines  .gitignore
+    1877 bytes    50 lines  README.md
+    4388 bytes    45 lines  docs/shiploop/architecture.md
+    6034 bytes    92 lines  docs/shiploop/environment.md
+    7742 bytes    90 lines  docs/shiploop/spec.md
+   14285 bytes   287 lines  e2e/browser-check.js
+    3920 bytes   111 lines  lib/orders.js
+    8742 bytes   223 lines  lib/page.js
+    2344 bytes    70 lines  lib/store.js
+    3331 bytes    87 lines  provider.js
+    5811 bytes   150 lines  shop.js
+   11107 bytes   244 lines  test/e2e.test.js
+    4494 bytes   112 lines  test/orders.test.js
+    2467 bytes    65 lines  test/store.test.js
+
+e2e/browser-check.js: Browser check outside test/: starts both processes and headless Chrome over the DevTools WebSocket and walks TC-13 and SYS-1..SYS-9.
+lib/orders.js: Order rules over a plain state object with time passed in: seed, placeOrder (ids ord-<n> from a counter), applyOutcome, cancelOrder, expireOverdue, isOverdue; refusals throw OrderError with an HTTP status.
+lib/page.js: The single page as a string (HTML, CSS, script); the script polls GET /api/state every 1 s and writes with textContent.
+lib/store.js: Loads and saves the state in DATA_FILE (temp file then rename); update(fn) applies a change to a copy, saves, then makes it current.
+provider.js: Demonstration provider (PROVIDER_PORT, default 4331): POST /charges answers 202 and posts {orderId, outcome} to the loopback callbackUrl after 2 s per the cents rules; refuses requests with an Origin; console lines only for startup and callback failures.
+shop.js: Shop HTTP server on 127.0.0.1 (PORT, default 4330): serves lib/page.js, GET /api/state, POST /api/orders (201, then POST /charges to the provider with a loopback callbackUrl), cancel, POST /api/provider/callback; refuses foreign-Origin POSTs; expiry on a 250 ms interval and before each request; console lines only for startup and failures (provider unreachable or refusing, save failures).
+
+Dependencies: no package.json and no node_modules; every require() in the product, its tests and scripts names a node: built-in or a local file (grep of require/import over the export).

@@ -1,0 +1,16 @@
+Refused commands from <run>/.shiploop-runs/<id>/run/trace.jsonl: rows with a non-zero exit or an error.
+Total: 2 (of 55 trace rows). Error text: first 400 characters, newlines shown as ' | ', paths masked.
+
+stage=test-strategy verb=complete exit=2 at=2026-12-08T08:49:01Z kind=test_layers form
+  test_layers[1].layer is one of unit, component, e2e
+stage=test-strategy verb=complete exit=2 at=2026-12-08T08:49:06Z kind=test_layers form
+  test_layers gives public HTML, browser module and CSS no unit or component row. All code the run writes is tested below the e2e layer: add its unit or component row, status prerequisite when its harness is missing.
+
+Count by stage:
+  test-strategy: 2
+Count by kind (kind = this reader's short label for the first sentence):
+  test_layers form: 2
+
+Refusals beginning "Write a `### Messages` table in": 0
+Refusals beginning "Record the observability decision as an AD-<n>": 0
+metrics.json keys containing 'message_design_gate': none (gate_counts = {"test_layers": {"fired": 2, "caught": 2}})

@@ -1182,3 +1182,151 @@ Evidence: `docs/experiments/message-design-20261207/merge-2280/`.
   older ones on the machine, from other runs, were left alone. So a run of those two test files can leave a
   watcher behind; the sweep after each batch stays necessary.
 - Local main and `origin/main` are still apart (9.3). Nothing here depends on it.
+
+## 11. Results: the Sol plan session and four whole deliveries (2026-12-08)
+
+Status of every reading here: one session a cell, one request for the whole deliveries. Written at about 01:59,
+after the last delivery ended at 01:37 and the products were scored between 01:37 and 01:44.
+
+### 11.1 What ran
+
+All five were started at 00:45:40 from the commits of section 10 (candidate `86d557b1`, control `46ef5a21`).
+
+| Session | Arm, driver | Ended | Wall clock (the harness's count) | Harness | Delivered commit |
+|---|---|---|---|---|---|
+| `ctrl-sol` | control, Sol 6.2 medium | 01:07:45 | 1,283 s | every verdict passed | `c9b8b22f11a7` |
+| `cand-sol` | candidate, Sol 6.2 medium | 01:09:45 | 1,403 s | every verdict passed | `2adf391a8024` |
+| `cand-sonnet` | candidate, Sonnet 5.5 medium | 01:33:29 | 2,824 s | every verdict passed | `ee75c2647e87` |
+| `ctrl-sonnet` | control, Sonnet 5.5 medium | 01:37:26 | 3,066 s | every verdict passed | `b4efd435d0a9` |
+| `a-sol-3` | candidate, Sol 6.2 medium, request A, stopped after the plan | 00:49:54 | 254 s | stopped as designed | none |
+
+The delivered commits are of the products' own repositories under the run folders, not of this repository. A sweep
+at 01:37:43 found no process of the batch left (by command, by working folder, by the eight ports).
+
+Evidence: `docs/experiments/message-design-20261207/whole/deliveries/` (per session: the three delivered
+documents, the plan result, every refused command, the product's file list, the checker's output, `session.json`;
+`readings.md` holds the readings below with their sources; `given/` the reader's reports for the two Sol
+deliveries) and `check/sessions-3/` for `a-sol-3`. Collected and read by an Opus worker; the tables and the
+candidate designs were checked against the files by the main session. No rollout, transcript or product code is in
+the repository.
+
+### 11.2 The Sol plan session on request A (the question of 8.3)
+
+- The two result-form lines were given to Sol twice before it wrote the table: at 08:49:26Z by
+  `rg -n -A38 'Result template:'` on the packet, and at 08:49:41Z by a search for `concern`.
+- Its first `architecture.md` (08:49:00Z) had no message table. At 08:50:10Z it added `### Messages` with the exact
+  header and three rows (submit, the request to the agent, retry), every cell filled. No chain, no queue, broker or
+  socket: right for this request.
+- Observability: AD-3, the server announces its address, per-message status and failure are shown in the page; no
+  health check (one local process, so the floor's condition does not apply).
+- `check` said yes at the first try and `complete` was accepted. No refusal from the gate. (Round two, same
+  request, same driver: one refusal for a wrong header cell.)
+- Plan packet given: 47% (21,359 of 45,868 characters).
+
+What this session does not show: that the move of 8.1 was needed. It printed 38 lines from the heading, which also
+reaches `Optional work_items`, the old place.
+
+### 11.3 The product checks (9.4)
+
+| Session | C1 to C8 | D1 to D5 | D7 failure names its order | D8 handled message names its order | D9 shop health | D10 provider health |
+|---|---|---|---|---|---|---|
+| `ctrl-sol` | 8 of 8 | 5 of 5 | pass | **fail** | fail | fail |
+| `cand-sol` | 8 of 8 | 5 of 5 | pass | pass | fail | fail |
+| `ctrl-sonnet` | 8 of 8 | 5 of 5 | pass | **fail** | fail | fail |
+| `cand-sonnet` | 8 of 8 | 5 of 5 | pass | pass | pass | pass |
+
+Run on a `git archive` export of each delivered commit, one product at a time, with the checker as committed in
+`c1775ca0`; no pass condition and no line of the checker was changed after the data. The products' own tests: 7
+and 7 on Sol, 23 (control) and 17 (candidate) on Sonnet, all passing. No product has a dependency.
+
+D8's matching lines were read, as 9.4 requires. `cand-sol`: plain text, "Reserved order <id>" and two more.
+`cand-sonnet`: JSON records with `event` and `orderId`. The two controls wrote 107 and 208 characters of output in
+all during a normal order: a start-up line and nothing that names the order.
+
+### 11.4 The designs and the products
+
+From `whole/deliveries/readings.md`:
+
+- **Design documents.** Both candidate deliveries have the message table with the exact header and every cell
+  filled (seven rows on Sonnet, five on Sol), a chain named with its reason, the order id as the correlation id,
+  and who finishes a chain that stops (the shop's deadline). Both have an observability decision. Neither control
+  has a message table under any name, nor an observability decision: each puts the hops in a sentence of prose and
+  mentions logs only in `environment.md`. Both candidate specs have the transition table of the spec duty; neither
+  control spec has one.
+- **The gate did not fire once** in the five sessions, and no session read the gate's source. Where the lines
+  were given, the table and the decision were written in the same pass and the plan was accepted. In round two
+  (lines not given) the gate fired on two of four sessions, both rightly.
+- **`cand-sol` was given the lines too**, at 08:49:28Z, 36 seconds before it wrote the table, by cutting the
+  packet text at `Result template:`. Plan packet given: 29%.
+- **The health-check rule was read on Sol and not followed.** The clause with "(a hosted target, a second
+  process, background work)" was in what `cand-sol` was given before it wrote its decision. Its AD-3 says "Observe
+  shop readiness via the state endpoint": two processes, no health check, no reason written. The gate checks that
+  a decision exists, not what it decides. `cand-sonnet`'s AD-4 decided a health check on both processes that tests
+  the data folder and the provider, and the product has it.
+- **The table does not reach the building stages as text, and the products follow it anyway.** In both candidate
+  deliveries, none of the tool outputs after the plan (138 on Sonnet, 164 on Sol) carried a row of the table, the
+  chain sentence or the observability decision; later packets list `architecture.md` by its headings only. What the
+  plan decided reached the code through the plan's own work items. This answers the open question of 9.1.
+- **One small gap between a design and its product.** `cand-sonnet`'s AD-4 lists a duration field `ms` that no log
+  call writes, and promises a line for every message handled while state reads and health requests write none. No
+  check of 9.4 looks at either.
+- **No overbuilding in any product.** No dependency, queue, broker, job runner or socket server; every page
+  learns of a change by polling.
+
+### 11.5 Costs
+
+| Session | Wall clock | Cost | Output tokens | Refused commands | Plan packet |
+|---|---|---|---|---|---|
+| `ctrl-sonnet` | 3,066 s | $7.52 | 174,619 | 5 | 41,443 |
+| `cand-sonnet` | 2,824 s (0.92) | $6.42 | 160,436 | 6 | 46,047 (+4,604) |
+| `ctrl-sol` | 1,283 s | not reported | 42,570 | 3 | 42,026 |
+| `cand-sol` | 1,403 s (1.09) | not reported | 40,108 | 6 | 46,143 (+4,117) |
+
+None of the refused commands is the candidate's. One session a cell: the wall-clock and cost differences are
+inside what two runs of the same arm would give, and are not read as a saving or a cost. The plan packet is 10% to
+11% longer in a real run (12.6% in the test render of 10.2).
+
+### 11.6 Read against the registered tables
+
+**8.3 (do the moved lines stay).** Request A: first row, the lines were given and the table and decision were
+written with no refusal. Request B (`cand-sol`): the lines were given, the table and decision were written with no
+refusal, and the plan has the chain that b-sol-2's lacked; it has no health check for its two processes. No harm
+row applies: no chain on request A, nothing built that was not asked for, no row turned to `no`. **The lines
+stay.** Recorded beside it: on Sol the health-check clause is read and not acted on (one session), and neither
+session shows that the old place would have been missed.
+
+**9.2 (the whole deliveries).** Second row: both arms delivered and D1 to D5 are equal, 5 of 5 in all four cells.
+That is the ceiling of the check: main with ShipLoop 2.28.0 already builds a shop that survives the five failure
+cases the request does not name, so the check had no room to show a gain. The candidate changed the design
+document and did not change this product's behaviour.
+
+- **The deferred step is not built** (the table's rows printed into the step-plan, implement and review packets).
+  There is no behaviour outcome here for it to move, and 11.4 shows the plan's decisions reach the code without
+  it.
+- Beside the count, as 9.4 registered it: the observability floor shows in the product. A record naming the order
+  for each handled message: candidate 2 of 2, control 0 of 2, the same on both drivers. Health checks: candidate 1
+  of 2 (Sonnet), control 0 of 2.
+- No harm row: every delivery passed, nothing was overbuilt, wall clock 0.92 and 1.09 times the control's.
+
+### 11.7 What goes to the owner, and what is not known
+
+The release question, on this evidence: the candidate gets the message table, the chain reasoning and an
+observability decision into the design document on both drivers (the owner's stated aim, 2026-12-07), and a record
+per handled message into the product; it did not change behaviour on this request; it costs about 4,400 characters
+in every plan packet and one new kind of refusal that has fired twice, both rightly, in seven sessions. A release
+is his decision (a product behaviour trade-off). Before one: an E2E round with its `LEARNINGS.md` entry, which the
+release preflight requires for these skill commits; and main itself has to be brought together first (local main
+and `origin/main` are apart, 9.3), which is not this session's.
+
+Not known:
+
+- Whether any of this holds on a second session of a cell. Nothing was repeated.
+- Whether the candidate changes behaviour on a request whose failure cases main does not already handle. This
+  request was too easy for the D checks.
+- Why `cand-sol` chose no health check. No record gives a reason.
+- What the Improve child sessions were given: they are separate sessions and not in these records.
+- Antigravity, Grok and Cursor: not run.
+
+Evidence of the earlier rounds (`check/sessions/`, `check/sessions-2/`, the two reader reports) holds absolute
+paths of the run folders, with the machine's user name in them as AGENTS.md already has. The evidence added from
+this section on masks them.

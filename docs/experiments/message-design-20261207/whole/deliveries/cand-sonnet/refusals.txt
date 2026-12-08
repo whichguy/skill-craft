@@ -1,0 +1,33 @@
+Refused commands from <run>/.shiploop-runs/<id>/run/trace.jsonl: rows with a non-zero exit or an error.
+Total: 6 (of 91 trace rows). Error text: first 400 characters, newlines shown as ' | ', paths masked.
+
+stage=plan verb=check exit=2 at=2026-12-08T08:51:09Z kind=W1 concern rows
+  W1: concern ui's owner_stage must be one of step-plan, test, document, system-test-author, release-plan, operations
+stage=step-plan verb=check exit=2 at=2026-12-08T08:52:49Z kind=criterion lacks its own focused test ID
+  Criterion C8 has no focused test ID of its own (the focused commands list IDs TC-1, TC-2, TC-3, TC-4, TC-5, TC-6, TC-7, TC-8, TC-9, TC-10, TC-11 for C1, C2, C3, C4, C5, C6; IDs TC-12 for C7, C8). Test-spec writes one case per focused ID and each case names one criterion, so every executed criterion a focused command names needs its own ID in a focused command that names it. Add an ID for each (one
+stage=test-spec verb=check exit=2 at=2026-12-08T08:53:38Z kind=test case mock form
+  test_cases[1].mock needs exactly simulates and plays, each nonblank text: "mock": {"simulates": "<the dependency the mock stands in for>", "plays": "<the slow, failing or out-of-order behaviour it plays>"}; then run the same command again.
+stage=test verb=check exit=2 at=2026-12-08T09:05:59Z kind=mutation check: surviving mutants
+  ShipLoop mutation check: test is not done. 1 of 8 mutants of this item's changed product lines survived the focused tests, with no disposition: | - lib/http.js:19:14: lib/http.js:19: '0' -> '1' | For each, add or strengthen a test so it fails on that mutant (a killed mutant needs no entry), or record why it cannot be killed in mutant_dispositions, one entry per mutant: {"mutant": "<file:line:column, a
+stage=test verb=check exit=2 at=2026-12-08T09:07:19Z kind=test run: listed commands not passing
+  ShipLoop test run: test is not done. ShipLoop ran the 4 listed commands from <run>/.shiploop-runs/work-20261208-084622-c61aee/worktree and 2 did not pass: | - [focused] node --test --test-reporter=spec test/orders.test.js test/provider.test.js test/server.test.js -> exit 1 |     |   10241 !== 10240 |     |    |     |       at TestContext.<anonymous> 
+stage=improve verb=improve-pass exit=2 at=2026-12-08T09:17:46Z kind=improve pass: classification
+  Pass 1 changed code or test file(s) (shop.js), so it cannot be classified trivial: set `classification: non-trivial` in <run>/.shiploop-runs/work-20261208-084622-c61aee/worktree/.shiploop-improve/document-a70781c0/reviews/review-1.md so a confirmation pass verifies the edit, then run: python3 <home>/e2e-runs/d20261207-msgdesign-whole/
+
+Count by stage:
+  plan: 1
+  step-plan: 1
+  test-spec: 1
+  test: 2
+  improve: 1
+Count by kind (kind = this reader's short label for the first sentence):
+  W1 concern rows: 1
+  criterion lacks its own focused test ID: 1
+  test case mock form: 1
+  mutation check: surviving mutants: 1
+  test run: listed commands not passing: 1
+  improve pass: classification: 1
+
+Refusals beginning "Write a `### Messages` table in": 0
+Refusals beginning "Record the observability decision as an AD-<n>": 0
+metrics.json keys containing 'message_design_gate': none (gate_counts = {"mutation_not_done": {"fired": 2, "caught": 1}, "other": {"fired": 6, "caught": 5}})
