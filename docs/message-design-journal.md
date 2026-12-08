@@ -73,6 +73,8 @@ request or correlation ID outside run H, whose request asked for them. One build
 the packet re-cut of 2026-10-11 while printing in no packet. Three tests pin it and the `rubric-eval` card offers it
 as the symbol to compare, so a wording trial can be run on text that reaches no builder.
 
+*2026-12-07: retired (section 4).*
+
 **What the history adds (readings, section 3).** Every measurement of this wording was taken on plans or specs,
 never on products. A guide that is only named does not reach the product; on Sol the result template and refusals
 arrive reliably and plan-stage prose in 6 of 12 sessions. Added text has displaced neighbouring text (channels cost
@@ -174,6 +176,8 @@ sinks to reuse;":
 
 **H1. The unprinted constant.** Retire `INTERACTION_DESIGN` and point its three tests and the `rubric-eval` example
 at the duties, as a change of its own (D4). Until then nothing in this queue is mirrored into it.
+
+*Done 2026-12-07: section 4.*
 
 Size: about 3,800 characters across six packets, about 2,000 of them in the plan duty (21,257 today). The history
 says added text displaces its neighbours, so the check reads the safeguards as well as the tables.
@@ -325,6 +329,7 @@ The plan packet grows most, and it is the one whose duty prose reached the model
 - The step-review handoff has no room left against its byte target (2.2). The next bullet added to the step review
   focus needs that target looked at first.
 - H1 (retire `INTERACTION_DESIGN`) is the next commit on this branch. It changes no printed packet.
+  *Done 2026-12-07: section 4.*
 
 ## 3. The plan-stage check: registered (2026-12-07, before any session ran)
 
@@ -389,3 +394,66 @@ bear on how a check like this is run):
   unless `--baseline <file>` names another; the launcher names one beside the output.
 - The Claude host copies the launching process's environment into the session; the Codex host removes `CLAUDE*`,
   `CODEX*` and `XDG_*`.
+
+## 4. H1: the unprinted constant is retired (2026-12-07)
+
+Decision D4 (section 1.5), as a commit of its own. `INTERACTION_DESIGN`, a 5,826-character string in
+`skills/shiploop/scripts/shiploop_prompts.py`, is removed. It printed in no packet since the packet re-cut of
+2026-10-11: `153139f173e57fe8838899dc534b8ca3cc2f2c2d` removed the line that appended it to the planning stages'
+packets (its ancestor in that series, `348b593273cd488475bdce7dc40f86cdd7be7f0f`, still printed it; checked by
+reading the file at both commits). Yet later commits added wording to it as if it shipped
+(`119ff74f01612b54c23ceb2ca0c45476665af128`, 2026-11-25, 3,095 to 3,686 characters;
+`269fea624ff9a81016dfac3efb59d94a22861330`, 2026-11-29, 3,686 to 5,585; the commit of the last 241 was not looked
+up), three tests pinned it, and the `rubric-eval` card offered it as the symbol to compare.
+
+### 4.1 What changed
+
+| File | Change |
+|---|---|
+| `skills/shiploop/scripts/shiploop_prompts.py` | The constant is gone. `_stage_texts("*")`, its only reader, returns `[COMMON, _inline_planning_handoff()]`; the import-time swap check passes as before (the constant matched its row zero times). Three comments that called the constants "the one worded copy" or listed "the interaction guide" now say the duties are the printed wording. |
+| `test/shiploop-discovery.test.py` | "interaction design guide", "actors", "channels", "state ownership" are asserted in `prompt("discovery")` and `prompt("research")`. Dropped: "discovery", "spec development", "global planning", "step planning" (the constant's own list of stages; two of those phrases print nowhere). Which stages print the guide's name is still checked by the loop that was already there. |
+| `test/shiploop-guidance.test.py` | Dropped one assertion: "ground why it lives in that host at single-item cardinality (`1` target, `1` operation, read-only diff preview)". That wording prints nowhere (it stands in `references/behavioral-requirements.md`); the printed form of the same rule, in the intake duty, is asserted on the lines above it. |
+| `test/shiploop-quality.test.py` | The seven storage-ladder and safeguard assertions run on the plan duty alone. "Decouple API/domain contracts from UI views" prints nowhere; the assertion now reads the plan duty's printed form of that rule ("so external/CLI callers, automations, tests, and UI views share one authoritative seam"). No numeric bound changed. |
+| `skills/rubric-eval/SKILL.md` | The `extract` and `build` examples name `CODE_CRAFT`. Not `DUTIES` or `COMMON`: the card's `extract` reads a plain string literal with `ast.literal_eval`, and run against the real module it refuses both ("malformed node"; they are built from parts). `CODE_CRAFT` is a literal and prints in implement packets and the step and end review focuses. |
+| `changes/shiploop/retire-unprinted-interaction-design.md`, `changes/rubric-eval/example-symbol-code-craft.md` | Change notes, `bump: patch` each. |
+
+### 4.2 The check that no printed text changed (firm)
+
+2,970 texts were rendered and hashed before and after the removal, and the two digest files are byte for byte the
+same (sha256 of each: `8e999f83907b3caa887abc9f83ad0638b2583c0a315fce95849b388530969a81`). Two runs before the
+removal also matched each other (`PYTHONHASHSEED=0`). The texts: `prompt`, `prompt_split` and `duty` for all 23
+stages, the three delegations, planning review `stage` and `none`, the three execution modes and `interactions` on
+and off; `one_step_item`; the Improve prompts for every stage and delegation; `inner_context`, `common_text` and the
+run reference file for each mode; the review focuses; the pointers, labels and placeholders; and the `repr` of every
+other module-level value (105 of them). Script and result: `docs/experiments/message-design-20261207/h1/digest.py`,
+`h1/digest-sha256.txt`.
+
+Tests, one file at a time, before and after, same counts, all passing: discovery 9, guidance 119, quality 9,
+improve-route 21, packet-bounds 27, packet-completeness 70, packet-obligations 16, packet-recut 30, retired-terms 6,
+domain-words 5, stage-spec 15, rubric-eval 29 (`h1/tests-before.txt`, `h1/tests-after.txt`). `ruff check`: 60
+findings before, the same 60 after, none on a changed line. Not run: the quick tier, the full tier, any E2E run.
+
+### 4.3 Where its rules print now
+
+`docs/experiments/message-design-20261207/retired-interaction-design.md` keeps the constant's full text and a table
+of its 40 rules (sentences, and the clauses of its placement ladder and safeguard list).
+
+- **39 of 40 print today**, in the same or other words, in the intake, discovery, research, spec, plan and step-plan
+  duties, some also in `CODE_CRAFT` (firm; each located by phrase and read in context).
+- **One rule printed nowhere before the removal and prints nowhere after it** (rule 27): "Simplicity, native
+  leverage and scale/quota calibration alter machinery and intensity, never safeguards, durability, accessibility or
+  correctness." The plan duty prints the safeguard list and the durable-write rule; no packet and no reference file
+  says that accessibility and correctness are not traded for simplicity. Not added: it would change the plan packet,
+  and no build on record shows that trade being made. Status: noted.
+- **Examples that existed only in the constant** (their rules print): the end states "finished, abandoned,
+  expired"; "from their documentation, configuration and code"; "ephemeral view state, unsent drafts"; "atomic
+  write-rename", "append-only"; "embedded WAL SQLite"; "elegant" and the "(`1` target, `1` operation, read-only diff
+  preview)" parenthesis (both also in the guide file).
+
+### 4.4 Found beside it, not touched
+
+Four more string constants in `shiploop_prompts.py` print in no packet (checked the same way, whitespace collapsed,
+against every text above and for use by the other scripts): `WORK_ITEM_CONTEXT` (356 characters),
+`SELECTED_CASE_RECONCILIATION` (656), `TEST_DECISION_HANDOFF` (361) and `_PLANNING_HANDOFF` (560, read only by the
+swap check). They are outside D4. Script and its output before the removal: `h1/unprinted.py`,
+`h1/unprinted-before.txt`. Status: firm that they print nowhere; whether tests pin them was not read.

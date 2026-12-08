@@ -29,8 +29,8 @@ one step with a file contract, so other skills can call any step:
 
 ```sh
 E=scripts/rubric-eval
-$E extract skills/shiploop/scripts/shiploop_prompts.py --symbol INTERACTION_DESIGN
-$E build RUN --arm base=OLD.py::INTERACTION_DESIGN --arm cand=NEW.py::INTERACTION_DESIGN --trials 2
+$E extract skills/shiploop/scripts/shiploop_prompts.py --symbol CODE_CRAFT
+$E build RUN --arm base=OLD.py::CODE_CRAFT --arm cand=NEW.py::CODE_CRAFT --trials 2
 $E run RUN --model grok             # execution: grok-4.7, medium effort (or sol, astra, antigravity, carbon, sonnet)
 $E judge RUN --model opus           # the one judge for the round: claude-opus-5-5, medium effort
 $E analyze RUN --baseline base      # percent-of-points scores, paired tests, quality > tokens > time

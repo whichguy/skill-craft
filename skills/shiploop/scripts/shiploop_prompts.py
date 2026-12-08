@@ -633,78 +633,10 @@ INLINE_AUDIT_STAGES = ("step-plan", "reflect-and-revise")
 AUDIT_LINE_STAGES = ("product-acceptance",)
 
 
-# Stage-specific paragraphs, carried only by the stages the stage table names
-# (blocks "interaction-design" and "work-items").
-INTERACTION_DESIGN = """\
-During discovery, research, spec development, global planning and step planning,
-use the packet's Interaction design guide and its incoming-events, UI-specific planning
-and review sections as applicable. Identify actors, channels, incoming/outgoing events,
-connection lifecycle and state ownership; retain the existing baseline/delta.
-For affected UI, read and apply suitable available design guidance before consequential
-decisions; record its identity/version or digest, or the repository-guidance fallback.
-Establish or preserve component, interaction and skin premises, truthful async feedback
-and deployment fit. Prefer existing capabilities; no UI does not skip applicable
-machine interactions. Put exact relevant source/section locators and short decisions
-in each affected work-item context and evidence_refs, including planned check locators,
-for cold recovery; do not start a nested review.
-State and information lifecycle. For each piece of state the request involves,
-decide and state, in proportion to the request: its authoritative owner and where
-it lives; who may read it (information one user must not see, such as an opponent's
-hidden game state or another person's record, stays off that user's client;
-information a lone user could only misuse against themselves may stay on their
-client); how simultaneous changes are resolved; what ends it (finished, abandoned,
-expired) and what removes it; and which runtime quotas or limits it meets. For
-personal or secret data, state where it is shown, stored and logged, how long it is
-kept, and how it is removed. Map each to what the runtime and the project's own
-layers already offer, from their documentation, configuration and code. Do not add
-identity, sharing or persistence the request does not call for; when the request
-leaves them open, take the default you would choose, record it as an assumption
-in the result's summary, and continue.
-Choose the simplest placement and state rung that meets the request:
-(a) Browser/UI state only (memory, URL state, or origin storage) for ephemeral
-view state, unsent drafts, and single-user games or tools with no cross-device
-or hidden-opponent state;
-(b) Destination-native stores, identity, objects, schemas, and async primitives
-first whenever the target platform or repository already provides them at
-equivalent effort or value — adopting only companion services (queues, caches,
-schedulers) the workload's volume requires, adding no second store or broker when
-an existing database suffices, batching remote calls within host quotas,
-persisting acknowledged state and required audit records durably before
-replying (direct/`waitUntil` only for low-volume non-durable side notifications),
-and using operator CLI/jobs rather than inventing an admin UI for a one-off
-migration;
-(c) Inspectable files first (atomic write-rename JSON, append-only JSONL,
-Markdown/YAML with a clear schema and single-writer lock or atomic conditional CAS so
-concurrent edits never clobber) when durable data-store state is needed on a
-general runtime without a native store and volume/concurrency are modest;
-(d) Structured database upgrade (embedded WAL SQLite or relational/indexed DB,
-with forward-compatible `expand -> backfill -> contract` migrations) as
-multi-writer contention, indexed/relational queries, transactional invariants,
-or scale outgrow flat files.
-Decouple API/domain contracts from UI views so external callers, automations,
-and the UI share one authoritative backend seam (zero core business rules buried
-in UI click handlers). Default UI to an elegant, expressive, accessible
-experience composed of small `data-in/events-out` primitives; calibrate runtime
-intensity to target scale and remote host quotas (instant tactile richness on
-local/team targets vs. windowed/virtualized views, cursor pagination, and
-debounced/batched RPCs on high-volume or quota-constrained targets, recording why). When a terse request places a capability inside an
-existing host platform or multi-subsystem application, ground why it lives in
-that host at single-item cardinality (`1` target, `1` operation, read-only diff
-preview): keep Day-0 operator readiness verification when introducing a new
-external provider or unconfigured integration (reusing already-configured host
-subsystems as-is), caller-scoped host-context reads, and human-confirmed mutation
-safety before agent-proposed, irreversible or cross-entity writes, while
-excluding unrequested external channels, batching or adjacent products.
-Simplicity, native leverage, and scale/quota calibration alter machinery and intensity, never safeguards, durability, accessibility or correctness: at every placement, keep the personal-data handling above, server-side authorization (and CRUD/FLS where applicable) on every action by an untrusted caller, inbound webhook/RPC caller auth, replay-safe idempotency on retried mutations (returning stored outcome before OCC checks without mutating terminal state), input validation, outbound webhook URL/SSRF guards, request body/payload/query bounds, and server-side rate/abuse limits on exposed HTTP/API/RPC endpoints (edge/LB or bounded in-memory buckets on read/GET hot paths — never synchronous primary-DB writes per GET), and a
-record of every background or asynchronous failure that reaches whoever must act. For each hop, pick the lightest channel that meets the
-freshness the request states: request/response; polling at a stated interval;
-email or platform notification for changes hours apart; server-sent events,
-WebSockets or platform push only when seconds matter. After a push, poll gap or
-reconnect, read the authoritative state back. Cache only derived data, in the
-runtime's cache, with an expiry that matches the staleness the request allows.
-State each channel's and cache's cost against the runtime's quotas.
-"""
-
+# The work-item context paragraph of the stage table's "work-items" block.  Its rule prints in the plan and
+# reflect-and-revise duties; this constant prints in no packet.  (The "interaction-design" block's constant,
+# INTERACTION_DESIGN, printed in no packet either and was retired on 2026-12-07; where each of its rules prints now:
+# docs/experiments/message-design-20261207/retired-interaction-design.md.)
 WORK_ITEM_CONTEXT = """\
 Where a plan creates or revises work
 items, retain only the relevant compact locator, decision, rationale, scope, and
@@ -2759,8 +2691,8 @@ def duty(stage: str, *, delegation: str = ASK_AGENT, planning_review: str = "sta
 
 
 # Planning review option ``none``: sentences that promise an Improve stage after a planning stage the run starts
-# none for, each swapped for text that does not.  One table of (stage, old, new) rows; ``*`` is text that
-# packets of several stages carry (COMMON, the interaction guide, the inline planning handoff).  A row applies only for the recorded mode ``none``, so the stage-mode text is the text
+# none for, each swapped for text that does not.  One table of (stage, old, new) rows; ``*`` names text that
+# is not one stage's duty (COMMON, the inline planning handoff).  A row applies only for the recorded mode ``none``, so the stage-mode text is the text
 # above, byte for byte.  Each ``old`` must occur exactly once in every stage-mode text it occurs in (the
 # delegations and the plan's Backchain call are separate texts) and in at least one: the import-time check in
 # _check_swaps fails when an edit to the text above leaves a row matching nothing or twice.
@@ -2782,7 +2714,7 @@ after a send-back), after each step's document stage (the step's code, tests""",
 def _stage_texts(stage: str) -> list[str]:
     """The stage-mode texts a swap row for ``stage`` may match: both delegations, and the plan's Backchain call."""
     if stage == "*":
-        return [COMMON, INTERACTION_DESIGN, _inline_planning_handoff()]
+        return [COMMON, _inline_planning_handoff()]
     texts = [duty(stage, delegation=delegation) for delegation in DELEGATIONS]
     if stage in BACKCHAIN_STAGES:
         texts.append(_backchain_guidance(stage))
@@ -2844,7 +2776,10 @@ def _prompt_parts(stage: str, *, delegation: str, planning_review: str,
                            interactions=interactions))]
     # The shared blocks (interaction design, planning hand-off, work-item context, test facilities, test decisions,
     # OUTER test plans, selected-case reconciliation) are folded into the duties of the stages they applied to
-    # (packet re-cut, 2026-10-11, R2/R3), so none prints here.  The constants stay as the one worded copy.
+    # (packet re-cut, 2026-10-11, R2/R3), so none prints here.  The duties are the printed wording.  Constants of
+    # those blocks that remain in this module (WORK_ITEM_CONTEXT, SELECTED_CASE_RECONCILIATION, TEST_DECISION_HANDOFF,
+    # _PLANNING_HANDOFF) print in no packet; INTERACTION_DESIGN, which printed nowhere, was retired
+    # (2026-12-07).
     if stage in INLINE_AUDIT_STAGES and is_inline_producer(delegation) or stage in AUDIT_LINE_STAGES:
         pass  # no route paragraph: the guide and the graph check print with the packet's locators
     elif stage in BACKCHAIN_FOLDED_STAGES:

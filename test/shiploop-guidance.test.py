@@ -3675,9 +3675,6 @@ class ProgressiveStateArrivalElaborationTests(unittest.TestCase):
             "host value instead of collapsing to an isolated shell",
             discovery,
         )
-        interaction = normalized(prompts.INTERACTION_DESIGN)
-        self.assertIn("ground why it lives in that host at single-item cardinality (`1` target, `1` operation, read-only diff preview)",
-                      interaction)
 
     def test_spec_and_plan_prompts_carry_four_order_state_arrival_and_hybrid_reconciliation(self) -> None:
         spec = normalized(prompts.prompt("spec"))
