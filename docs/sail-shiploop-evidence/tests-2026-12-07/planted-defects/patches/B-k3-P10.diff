@@ -1,0 +1,15 @@
+diff -ruN pristine/B-k3/src/page.js work/plants/B-k3-P10/src/page.js
+--- pristine/B-k3/src/page.js	2026-12-07 12:47:19
++++ work/plants/B-k3-P10/src/page.js	2026-12-07 12:57:49
+@@ -576,11 +576,6 @@
+         if (state.inFlight || !state.gameId) return;
+         state.inFlight = true;
+         try {
+-          const res = await fetch('/api/move', {
+-            method: 'POST',
+-            headers: { 'Content-Type': 'application/json' },
+-            body: JSON.stringify({ game: state.gameId, from, to })
+-          });
+           const data = await res.json();
+           if (data.board) state.board = data.board;
+           if (data.turn) state.turn = data.turn;

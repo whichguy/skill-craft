@@ -1,0 +1,40 @@
+diff -ruN pristine/B-b3/public/index.html work/plants/B-b3-P6/public/index.html
+--- pristine/B-b3/public/index.html	2026-12-07 12:47:19
++++ work/plants/B-b3-P6/public/index.html	2026-12-07 12:56:20
+@@ -38,36 +38,6 @@
+       --radius-sm: 8px;
+     }
+ 
+-    @media (prefers-color-scheme: dark) {
+-      :root {
+-        --bg: #0b1120;
+-        --surface: #131c31;
+-        --surface-tonal: #1b2742;
+-        --surface-hover: #1e3a8a;
+-        --border: #334155;
+-        --border-strong: #475569;
+-        --ink: #f1f5f9;
+-        --ink-muted: #cbd5e1;
+-        --primary: #3b82f6;
+-        --primary-hover: #2563eb;
+-        --primary-ink: #ffffff;
+-        --miss-bg: #1e293b;
+-        --miss-ink: #94a3b8;
+-        --hit-bg: #450a0a;
+-        --hit-border: #f87171;
+-        --hit-ink: #fecaca;
+-        --sunk-bg: #b91c1c;
+-        --sunk-border: #fca5a5;
+-        --sunk-ink: #ffffff;
+-        --ok-bg: #052e16;
+-        --ok-ink: #bbf7d0;
+-        --err-bg: #450a0a;
+-        --err-border: #f87171;
+-        --err-ink: #fecaca;
+-        --focus: #60a5fa;
+-        --shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+-      }
+-    }
+ 
+     *, *::before, *::after {
+       box-sizing: border-box;

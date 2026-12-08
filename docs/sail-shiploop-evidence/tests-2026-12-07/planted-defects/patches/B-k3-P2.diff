@@ -1,0 +1,12 @@
+diff -ruN pristine/B-k3/src/checkers.js work/plants/B-k3-P2/src/checkers.js
+--- pristine/B-k3/src/checkers.js	2026-12-07 12:47:19
++++ work/plants/B-k3-P2/src/checkers.js	2026-12-07 12:57:20
+@@ -122,7 +122,7 @@
+   if (!color) return empty;
+ 
+   const opponent = color === 'red' ? 'black' : 'red';
+-  const rowDirs = isKing(piece) ? [-1, 1] : [color === 'red' ? 1 : -1];
++  const rowDirs = [-1, 1];
+   const colDirs = [-1, 1];
+   const simple = [];
+   const jumps = [];

@@ -1,0 +1,12 @@
+diff -ruN pristine/B-k3/server.js work/plants/B-k3-P4/server.js
+--- pristine/B-k3/server.js	2026-12-07 12:47:19
++++ work/plants/B-k3-P4/server.js	2026-12-07 12:57:30
+@@ -75,7 +75,7 @@
+     req.on('data', (chunk) => {
+       if (settled) return;
+       totalBytes += chunk.length;
+-      if (totalBytes > MAX_BODY_BYTES) {
++      if (false && totalBytes > MAX_BODY_BYTES) {
+         settled = true;
+         // Pause rather than destroying the socket immediately so the 413 response can flush cleanly.
+         req.pause();

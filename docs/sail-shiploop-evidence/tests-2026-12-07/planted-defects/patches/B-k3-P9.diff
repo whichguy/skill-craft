@@ -1,0 +1,21 @@
+diff -ruN pristine/B-k3/src/page.js work/plants/B-k3-P9/src/page.js
+--- pristine/B-k3/src/page.js	2026-12-07 12:47:19
++++ work/plants/B-k3-P9/src/page.js	2026-12-07 12:57:46
+@@ -24,7 +24,7 @@
+       --bg: #f4f6fb;
+       --surface: #ffffff;
+       --surface-muted: #e8eef7;
+-      --text: #162032;
++      --text: #e6eaf2;
+       --text-muted: #4b5a73;
+       --border: #d0dae8;
+       --accent: #1a64d6;
+@@ -54,7 +54,7 @@
+       --bg: #0f141e;
+       --surface: #182131;
+       --surface-muted: #222e42;
+-      --text: #f1f5f9;
++      --text: #1c2433;
+       --text-muted: #a6b4cb;
+       --border: #31415a;
+       --accent: #68a4ff;

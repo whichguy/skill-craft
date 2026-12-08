@@ -1,0 +1,21 @@
+diff -ruN pristine/B-k1/lib/page.js work/plants/B-k1-P8/lib/page.js
+--- pristine/B-k1/lib/page.js	2026-12-07 12:47:19
++++ work/plants/B-k1-P8/lib/page.js	2026-12-07 12:59:00
+@@ -190,7 +190,7 @@
+       box-shadow: inset 0 0 0 3px var(--continue-ring);
+     }
+     .square:focus-visible {
+-      outline: 3px solid var(--accent);
++      outline: none;
+       outline-offset: -3px;
+       z-index: 1;
+     }
+@@ -231,7 +231,7 @@
+       background: var(--surface-muted);
+     }
+     button.new-game:focus-visible {
+-      outline: 3px solid var(--accent);
++      outline: none;
+       outline-offset: 2px;
+     }
+     @media (max-width: 480px) {

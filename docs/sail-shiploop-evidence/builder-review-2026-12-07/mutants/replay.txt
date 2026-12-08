@@ -1,0 +1,6 @@
+== before
+{"file": "server.js", "changed_lines": 20, "changed_ranges": [609, 630], "mutants": 0, "mutant_lines": []}
+{"file": "lib/page.js", "changed_lines": 259, "changed_ranges": [5, 436], "mutants": 0, "mutant_lines": []}
+== after
+{"file": "server.js", "changed_lines": 20, "changed_ranges": [609, 630], "mutants": 6, "mutant_lines": [611, 614, 615, 622, 628]}
+{"file": "lib/page.js", "changed_lines": 259, "changed_ranges": [5, 436], "mutants": 24, "mutant_lines": [288, 289, 301, 304, 309, 310, 323, 326, 327, 336, 342, 346, 347, 349, 394, 427]}

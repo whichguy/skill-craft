@@ -1,0 +1,30 @@
+diff -ruN pristine/A-b3/server.js work/plants/A-b3-P9/server.js
+--- pristine/A-b3/server.js	2026-12-07 12:47:19
++++ work/plants/A-b3-P9/server.js	2026-12-07 12:55:00
+@@ -54,7 +54,7 @@
+       --surface-cell: #f0f5fc;
+       --surface-cell-hover: #dfeaf9;
+       --border: #cbd5e1;
+-      --ink: #0f172a;
++      --ink: #e6ebf2;
+       --ink-muted: #475569;
+       --accent: #1d4ed8;
+       --accent-ink: #ffffff;
+@@ -82,7 +82,7 @@
+         --surface-cell: #18253d;
+         --surface-cell-hover: #243659;
+         --border: #334155;
+-        --ink: #f1f5f9;
++        --ink: #1a2335;
+         --ink-muted: #94a3b8;
+         --accent: #60a5fa;
+         --accent-ink: #0b1220;
+@@ -107,7 +107,7 @@
+       --surface-cell: #18253d;
+       --surface-cell-hover: #243659;
+       --border: #334155;
+-      --ink: #f1f5f9;
++      --ink: #1a2335;
+       --ink-muted: #94a3b8;
+       --accent: #60a5fa;
+       --accent-ink: #0b1220;

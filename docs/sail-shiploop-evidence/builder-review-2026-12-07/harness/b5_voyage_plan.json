@@ -1,0 +1,108 @@
+{
+  "{\"cases_arg\": \"hello,battleship\", \"verify_auto_hub_gate\": true}": {
+    "before": {
+      "verify_auto_hub_gate": true,
+      "rungs": [
+        [
+          "hello",
+          "case",
+          false
+        ],
+        [
+          "battleship",
+          "case",
+          false
+        ]
+      ]
+    },
+    "after": {
+      "verify_auto_hub_gate": true,
+      "rungs": [
+        [
+          "hello",
+          "case",
+          true
+        ],
+        [
+          "battleship",
+          "case",
+          false
+        ]
+      ]
+    }
+  },
+  "{\"cases_arg\": \"hello,battleship\", \"verify_auto_hub_gate\": null}": {
+    "before": {
+      "verify_auto_hub_gate": false,
+      "rungs": [
+        [
+          "hello",
+          "case",
+          false
+        ],
+        [
+          "battleship",
+          "case",
+          false
+        ]
+      ]
+    },
+    "after": {
+      "verify_auto_hub_gate": false,
+      "rungs": [
+        [
+          "hello",
+          "case",
+          false
+        ],
+        [
+          "battleship",
+          "case",
+          false
+        ]
+      ]
+    }
+  },
+  "{\"verify_auto_hub_gate\": null, \"voyage_name\": \"voyage\"}": {
+    "before": {
+      "verify_auto_hub_gate": true,
+      "rungs": [
+        [
+          "hello",
+          "gate",
+          true
+        ],
+        [
+          "battleship",
+          "case",
+          false
+        ],
+        [
+          "checkers",
+          "case",
+          false
+        ]
+      ]
+    },
+    "after": {
+      "verify_auto_hub_gate": true,
+      "rungs": [
+        [
+          "hello",
+          "gate",
+          true
+        ],
+        [
+          "battleship",
+          "case",
+          false
+        ],
+        [
+          "checkers",
+          "case",
+          false
+        ]
+      ]
+    }
+  }
+}
