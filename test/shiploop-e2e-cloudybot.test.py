@@ -339,6 +339,8 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "opens on cold load without requiring",
             "dirty endpoint URL, model ID, or auth-mode edits before probing",
             "composer DOM `.value` clear after send",
+            "keyboard prompt-history recall",
+            "clean jargon-free composer chrome",
         ):
             self.assertIn(clause, prompt)
 
@@ -453,6 +455,8 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "even when the write-only API key input is blank",
             "cold-start unconfigured -> configure -> activate -> send",
             "clear the rendered composer DOM `.value` immediately after submit",
+            "keyboard prompt-history recall",
+            "free of internal Salesforce implementation jargon",
         ):
             self.assertIn(clause, prompt)
 
