@@ -11860,3 +11860,82 @@ dependencies, routes and logging calls before and after (none, the same two, the
 
 Limits: one run a cell, two cases, two drivers. `csv-sonnet` compacted once and delegated seven later stages to
 sessions whose tool calls are not in the run folder; the harness reports compactions as not measured on that host.
+
+## 2026-12-08 — Merged-tree check before ShipLoop 2.29.0: the message-design candidate together with 2.28.1 delivers user-listing on Sonnet medium and csv-report on Sol medium with every verdict passing; whether the `messaging` and `observability` rows apply changed from this morning's runs on both cases
+
+Two real deliveries, `--source checkout`, built from one commit of the candidate branch `message-design-3fc967`
+(dd51563852a027b7c714e7d768eb0e8cbe231331: ShipLoop 2.28.1 plus the candidate; plugin build `c6ed0026eb47`). They
+exist because main moved under the release: this morning's round (the entry above) ran on the candidate over
+2.28.0, and before the release was cut another session published 2.28.1 (5a35ea204: the loop result line states
+who owns `loops/` and who writes the done report; hand-written checks print plain TAP). Both changes edit
+`shiploop_prompts.py`. **Which run vouches for what:** this morning's four runs vouch for the candidate's commits
+(d9e7f27dc, 86b1c79e7, 38777a722, 702de7ab6) on 2.28.0; the two runs here are the first builds on 2.28.1's text
+and the only runs of the two changes together. They ran at the same time as each other (832.5 s of overlap) and as
+the quick tier on the same commit (102 of 102 suites, exit 0, 1,203.4 s).
+
+| Run | Case | Driver | Seconds | Verdicts | Checks | Held-out | `messaging` row | `observability` row | Gate refusals | W1 refusals | Cost |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `m-ul-sonnet` | `user-listing` | Sonnet medium (`claude-sonnet-5-5`) | 969.8 | all pass | 3 of 3 | 11 of 11 | yes: two HTTP reads | **no**: "local sample server; request adds no logging and every failure is answered to its caller as 400 {error}" | 0 | 0 | $5.7611 |
+| `m-csv-sol` | `csv-report` | Sol medium (`gpt-6.2-sol`) | 836.1 | all pass | 5 of 5 | none declared | **yes**: one row, the command's invocation | **yes**: AD-4, diagnostics on stderr | 0 | 0 | not reported |
+
+Population: these two runs, one a cell, no control on the merged tree. Rows and refusals were read from each run's
+accepted plan result and trace; "built beyond the request" from the file list and the diff stat only (no new
+dependency, listener, log file or queue in either; the products were not run this time).
+
+- **Generic ShipLoop (vouched for here, not yet released):** the candidate and the 2.28.1 change together deliver
+  both cases, one per driver, with full checks, the plan's first check passing in both, and no refusal from the
+  message-design gate.
+- **Mismatch (both runs, plan stage).** Expected: the two rows answer as they did this morning for the same case
+  and driver (`ul-sonnet`: observability applies, AD-2 keeps the start-up line; `csv-sol`: neither row applies).
+  Observed: `m-ul-sonnet` says observability does not apply and writes no decision; `m-csv-sol` says both apply,
+  with a one-row `### Messages` table for the command's own invocation and a decision on its stderr diagnostics.
+  Over the three runs of each case now on record: on `user-listing` messaging applies in 3 of 3 and observability
+  in 2 of 3; on `csv-report` messaging applies in 1 of 3 and observability in 2 of 3. The delivered products are
+  the same kind in all six: nothing was built that the request did not ask for. Triage: the gate reads only a row
+  that applies, and rule W1 accepts a row that does not apply with a reason, so both answers pass; nothing in the plan text says when the row
+  must apply; the model called the fixture a local sample server, and its spec had excluded "logging and
+  observability changes". Not attributable to the merge from this record: 2.28.1 changed the
+  loop result line and step-plan duty 5, not the plan packet's lines on these rows; with one run a cell and no
+  reasoning in the files read, the cause is not known. Decision: no change before the release. Whether a product
+  with a listener may answer that observability does not apply is a product behaviour question and goes to the
+  owner. Verified by `docs/experiments/message-design-20261207/release/merged/readings.md` (answers 3) and each
+  run's `plan-result.md`.
+- **Correction to the entry above (2026-12-08, about 15:50).** Its sentence that where a request has no messages
+  between parties both drivers say so in one row was true of those two runs. It is not a stable property: the
+  third run of the same case answers the other way. Read the rows as a recorded judgment of each run.
+- **Retained learning:** whether a concern row applies is decided afresh by the model in each run. A check that
+  reads only rows that apply cannot make a design decision appear; it can only make one that was claimed be
+  written down. The W1 pattern of this morning's `csv-sol` (a first list holding only the rows a result-form line
+  names) did not recur: 1 of 2 Sol runs of the case.
+- **The two counts 2.28.1 registered for its first builds** (5a35ea204's message): files the model wrote under
+  `run/loops/`: 0 in both runs (the harness's script-owned edits list is empty; the folder holds only script-named
+  files). Focused runs with a count the reader could not take: 0 in both, and no `unread` send-back. But no
+  focused command in either run was a hand-written check (`node --test`, `python3 -m unittest`), so the sentence
+  on plain TAP was not exercised. In `m-csv-sol` a stage the model sent back passed its loop report inline and
+  saved no done file, as the new result line asks.
+- **Found in passing, in ShipLoop, older than both changes:** the document stage's refusal for a line added to
+  `spec.md` without the step's mark quotes the line bare. When the line is the word `none` it reads "Found:
+  without the step's mark: none.", which looks like nothing found (`step_spec_refusal`,
+  `shiploop_knowledge_home.py`). Both runs hit the rule while writing a `## Retired` section and passed on the
+  next try (17 s in `m-csv-sol`); `csv-sonnet` hit it this morning. Listed for the owner, not fixed here.
+- **Cost and time against this morning, one run each under different load:** `m-ul-sonnet` 969.8 s and $5.76
+  (650.7 s, $4.67); the extra time by stage is release-plan +115 s (its Improve review found that the plan's
+  example URL answered 400), document +70 s (two refusals), system-test-author +42 s. `m-csv-sol` 836.1 s
+  (647.2 s), with one send-back of the implement stage by the model. Neither a cost nor a saving can be read
+  from one pair under a quick tier running beside it.
+- **E2E apparatus:** nothing in the harness changed. Same launcher as the entry above. Two baseline rows are added
+  to `baselines.jsonl` with this entry, each recording the merged commit as the local head.
+- **The harness questions.** Learning retention: the harness does not record whether a plan's concern rows apply,
+  so the change of answer above is visible only to a hand reading of the plan result. Further learning: neither
+  case has a hand-written focused check, so a round on them cannot read 2.28.1's TAP sentence; and a checkout
+  build's Codex cache folder carries the published plugin's version number (`1.3.1` here), so only the build hash
+  tells a local build from the published plugin in a run folder. Evaluation criteria: unchanged from the entry
+  above. None of the three was changed here.
+- **Evidence locations:** `~/e2e-runs/d20261208-msgdesign-round/{m-ul-sonnet,m-csv-sol}/`;
+  `docs/message-design-journal.md`, sections 14.2 (registered before the runs) and 14.3 (results);
+  `docs/experiments/message-design-20261207/release/merged/` (per run: `architecture.md`, the plan result, every
+  refused command, the file list, `session.json`; `readings.md`) and
+  `docs/experiments/message-design-20261207/release/quick-tier-dd515638.txt`.
+
+Limits: one run a cell, two cases, two drivers, no control on the merged tree, products not run by hand this
+time. Antigravity, Grok and Cursor were not run.

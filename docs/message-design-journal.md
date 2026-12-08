@@ -1648,3 +1648,53 @@ Status: preparation; nothing pushed, nothing released. Subsections are added as 
   Refusals by rule W1 at the plan, as in `csv-sol` (13.4), are the known pattern and not a failure. These two runs
   have no control: they can show that the merged tree delivers, not that it behaves differently from the tree
   before the merge.
+
+### 14.3 The checks on the merged tree: results, and the release is cut (written at about 15:50)
+
+Status: firm for what ran (one run a cell); the reading of the rows is a count of three runs per case.
+
+- **The quick tier** at `dd51563852a027b7c714e7d768eb0e8cbe231331`, 15:19:57 to 15:40:10, while the two deliveries
+  ran: 102 suites, 102 with an OK line, exit code 0, the runner's verdict PASS, 1,203.4 s (1,009.2 s in 14.1, run
+  alone). `shiploop-navigator-contract`, the suite of section 10's intermittent test, was among them this time and
+  passed. Receipt: `docs/experiments/message-design-20261207/release/quick-tier-dd515638.txt`.
+- **The two deliveries**, both built from that commit (plugin build `c6ed0026eb47`, ShipLoop 2.28.1 plus the
+  candidate):
+
+| Run | Case | Driver | Seconds | Verdicts | Checks | Held-out | `messaging` | `observability` | Gate refusals | W1 refusals | Cost |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `m-ul-sonnet` | `user-listing` | Sonnet 5.5 medium | 969.8 | all pass | 3 of 3 | 11 of 11 | yes (2 rows) | no, with a reason | 0 | 0 | $5.7611 |
+| `m-csv-sol` | `csv-report` | Sol 6.2 medium | 836.1 | all pass | 5 of 5 | none declared | yes (1 row) | yes (AD-4) | 0 | 0 | not reported |
+
+  Evidence and the reading, by an Opus worker from a written brief:
+  `docs/experiments/message-design-20261207/release/merged/` (`readings.md`; per run `architecture.md`,
+  `plan-result.md`, `refusals.txt`, `product-files.txt`, `session.json`). I checked its table against each run's
+  `session.json`, the two rows against each `plan-result.md`, and the harness's own outcome lines.
+- **Read against the table of 14.2.** First row: the quick tier passes, both deliveries pass every verdict with
+  full checks, and both plan results carry the two rows. **The release is cut from this tip.**
+- **What the runs taught that the table did not ask.**
+  - The rows' answers are not stable from run to run. `user-listing` on Sonnet medium: observability applied this
+    morning (AD-2, keep the start-up line) and does not apply now ("local sample server; request adds no logging
+    and every failure is answered to its caller as 400 {error}"). `csv-report` on Sol medium: neither row applied
+    this morning; both apply now, with a one-row message table for the command's own invocation and a decision on
+    its stderr diagnostics. Over the three runs of each case: `user-listing` messaging 3 of 3, observability 2 of
+    3; `csv-report` messaging 1 of 3, observability 2 of 3. The products are the same kind in all six runs:
+    nothing built beyond the request. This qualifies 13.2, point 3 (dated 2026-12-08, about 15:50): its table is
+    what those four runs answered, not what the candidate does on these kinds of software, and the sentence in
+    this morning's `LEARNINGS.md` entry that generalised it is corrected in the new entry. It does not change
+    13.3's decision: the gate refused nothing wrongly and nothing extra was built.
+  - What that means for the owner's aim. The candidate makes a claimed decision be written down and checked; it
+    does not make the decision be claimed. A plan may answer that observability does not apply to a server, give a
+    reason, and pass. Whether a product with a listener may answer that way is a product behaviour question, the
+    owner's to decide; it is put to him after the release with these counts.
+  - The W1 pattern of 13.4 did not recur on Sol (1 of 2 runs of the case).
+  - The two counts the 2.28.1 change registered for its first builds: model writes under `run/loops/` 0 and 0;
+    focused runs with a null count 0 and 0; but neither case has a hand-written focused check, so its sentence on
+    plain TAP was not exercised.
+  - Found in passing, older than both changes: the document stage's refusal quotes an unmarked `spec.md` line
+    bare, so the line `none` reads "Found: without the step's mark: none." (`step_spec_refusal` in
+    `shiploop_knowledge_home.py`). Both runs hit the rule once and passed on the next try. Listed, not fixed.
+  - `m-ul-sonnet` took 969.8 s and $5.76 against 650.7 s and $4.67 this morning; most of the difference is one
+    longer review at release-plan (+115 s) and two refusals at the document stage (+70 s), under a quick tier
+    running beside it. One pair of runs; no cost is read from it.
+- **Not known.** Why either row's answer changed (one run a cell, no control on the merged tree, no reasoning in
+  the files read). Whether the answers would settle with a wording change; none was tried. The other hosts.
