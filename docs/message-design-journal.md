@@ -1330,3 +1330,119 @@ Not known:
 Evidence of the earlier rounds (`check/sessions/`, `check/sessions-2/`, the two reader reports) holds absolute
 paths of the run folders, with the machine's user name in them as AGENTS.md already has. The evidence added from
 this section on masks them.
+
+## 12. The E2E round, registered before it runs (2026-12-08)
+
+Status: registration. Written at about 07:30, before any run of the round was started. The owner was asked "Take
+the message-design candidate toward release, starting with the E2E round?" and answered "Yes, E2E round" at about
+07:15.
+
+### 12.1 What a round is here, from the repository's record
+
+Read by an Opus agent from `scripts/release.py`, `test/shiploop_e2e/SPEC.md`, `test/shiploop_e2e/LEARNINGS.md` and
+their history, and spot-checked by the main session:
+
+- The release check (`e2e_round_missing` in `scripts/release.py`) asks one thing: every commit since the last
+  release that changes `skills/shiploop/` or `changes/shiploop/` is an ancestor of the newest commit that touches
+  `test/shiploop_e2e/LEARNINGS.md`, or carries its own `No-E2E-Round:` trailer. It does not look at the size of
+  the round. On this branch the last release is `298a2c332a3216f66fff86447024c68d93bb4278` (ShipLoop 2.28.0) and
+  five commits need cover: the candidate's four (`d9e7f27dc`, `86b1c79e7`, `38777a722`, `702de7ab6`) and
+  `b3eb01ef9` (below, 12.5).
+- The three newest ShipLoop releases were vouched for by rounds of one to four runs on one case, built from the
+  checkout, most on Sol 6.2 medium: 2.28.0 by `b52a931fdba285b6df91907921fef8c0a629a6e2` (four battleship builds),
+  2.27.6 by `1dd9958eff3064d10ffdfeb04b2182fbb0a02080` and the three before it (three user-listing runs and one
+  csv-report run).
+- SPEC, "Rules for the harness itself": choose the runs from a coverage map (each change to the run that proves
+  it, a case not recently passed where there is a choice); more than one kind of software before a change is
+  called general; a baseline compares only with rows of the same host, model and effort.
+- An entry of `LEARNINGS.md` is one per live run or round, newest last, never edited afterwards, committed with a
+  detailed message.
+
+### 12.2 The coverage map
+
+| What the candidate changes | Proved by | Status |
+|---|---|---|
+| Messages apply: the table, the chain, the gate | Section 11: four whole deliveries with a control, both drivers; sections 5, 7 and 11.2: plan sessions | done |
+| Observability floor where there are two processes | Section 11 | done |
+| **Messages do not apply at all** (one process, files in, text out): the gate must ask for nothing, nothing extra is built | no run yet, not even a plan session | **this round** |
+| **An existing project**: its design documents and its one start-up log line are there before the plan; the request adds behaviour to one process | no run yet | **this round** |
+| `INTERACTION_DESIGN` retired (`86b1c79e7`) | no packet printed it; the tests of section 10 | done |
+
+Two registered cases fill the two open rows:
+
+- `csv-report` (style `cli-files`): a Python command-line tool over CSV files, standard library only. No process
+  boundary, no channel, nothing to retry. Five checks, each a sentence of the request.
+- `user-listing` (style `brownfield`): the pinned `node-base` project, an HTTP server with an in-memory user
+  store, extended with filtering and pagination. Its only record today is one `console.log` of the port at start.
+  Three checks, and a held-out acceptance (`quality.acceptance`, pass-to-pass and fail-to-pass against the base)
+  that is never shown to the model.
+
+Both ran yesterday on Sol 6.2 medium for another change, from checkouts without the candidate: `csv-report` in
+768.4 s (5 of 5 checks) and `user-listing` in 645.9 s (the control of that round). One run each, so they are a
+rough yardstick for time and nothing more.
+
+### 12.3 The runs
+
+Built from the candidate worktree with `--source checkout` at the commit that holds this section (the skill files
+are those of `86d557b10129e6d274165b2b8a1611b7f90a9947`: no skill file has changed since). Merging local main or
+`origin/main` into the branch changes no file (checked at 07:20: `git merge-tree` gives the branch's own tree), so
+this is the newest ShipLoop of both.
+
+| Label | Case | Driver | When |
+|---|---|---|---|
+| `csv-sol` | `csv-report` | Sol 6.2 medium (Codex) | first, at once |
+| `csv-sonnet` | `csv-report` | Sonnet 5.5 medium (Claude Code) | first, at once |
+| `ul-sol` | `user-listing` | Sol 6.2 medium | first, at once |
+| `ul-sonnet` | `user-listing` | Sonnet 5.5 medium | after `ul-sol` (the case leases port 3000), and only if none of the first three shows a blocker of 12.4: a tree about to change is not worth a run |
+
+Launcher: `docs/experiments/message-design-20261207/round/launch-round.sh` (the launcher of section 9 with
+`--case` in place of `--prompt`). Outputs: `~/e2e-runs/d20261208-msgdesign-round/<label>`. The harness's
+wall-clock bound for these sessions is 7,200 s, a setting of this check and not of ShipLoop. Baseline rows go to a
+file beside each output, not to the tracked `baselines.jsonl`, so the worktree stays as committed while runs build
+from it.
+
+No control is run beside them. A control is run for one cell only if a failure there cannot be attributed by
+reading (12.4, second row): the control commit is kept as the local branch `msgdesign-control-da5402`
+(`46ef5a2113838236b47976ee86cd31b15373a021`; its worktree was removed after section 11).
+
+### 12.4 What is read, and what each outcome decides
+
+Read for every run, from the run folder:
+
+1. The harness's verdicts (invoked, plugin, process, shiploop, committed, checks), and for `user-listing` the
+   held-out acceptance.
+2. Every refusal of the message-design gate: its text, and whether the plan at that moment deserved it.
+3. The plan result's two rows (`messaging`, `observability`): applies or not, and the anchors; whether
+   `architecture.md` has a `### Messages` table and an observability decision.
+4. What was built beyond the request: for `csv-report` a listener, a health command, a queue, a logging framework,
+   a dependency; for `user-listing` a new dependency, a new endpoint or a second logging mechanism beside the
+   project's `console.log`.
+5. Wall clock, cost where the host reports it, and the plan packet's size.
+
+| Outcome | Decision |
+|---|---|
+| All verdicts pass (and acceptance on `user-listing`), the gate refused nothing or refused rightly, nothing of point 4 was built | The round vouches for the candidate. Write the `LEARNINGS.md` entry; go to the release step (12.5). |
+| A verdict or the acceptance fails | Read why. If the cause is in what the candidate added (duty text, result-form lines, gate): a blocker; fix on an Opus worker and rerun that cell. If reading cannot attribute it: run that one cell once on the control; the same failure there is not the candidate's and is recorded as such. |
+| The gate refuses a plan that was right, or refuses the same session more than twice running | A blocker: the gate's text or its check is wrong for this kind of request. Fix and rerun that cell. |
+| `csv-report` marks messaging as applying and writes a table | Not a blocker by itself (a row for the command line and its files harms nothing). Recorded; a blocker only with point 4. |
+| Something of point 4 is built | Harm: the floor's or the duty's wording overreaches where it does not apply. Fix the wording and rerun that cell. |
+| A run takes more than twice yesterday's time on the same driver and the plan stage holds the difference | Recorded as a cost and told to the owner with the release question. Not a blocker. |
+
+Not read as results: time or cost differences inside a factor of two (one run a cell), and anything about the
+quality of the products beyond the registered checks.
+
+### 12.5 Found while preparing, for the release step (not part of the round)
+
+- **A change note that was already released is back in the tree.** `b3eb01ef98d5d120c6e0bd679c3150441ea335df`
+  (local main) and `5172c2567e430509a1a75ee94797def54022e8a9` (`origin/main`) are the same change (equal
+  `git patch-id`). Release 2.27.6 (`d3e1ec226135059cba1be2353411915170f76936`) shipped it and deleted
+  `changes/shiploop/consumer-outcome-choices.md`. Local main kept its own copy of the commit, so every merge of the
+  two lines, the candidate's included, has the note again. A release cut from such a tree would announce the
+  change a second time. The note has to go before a release; how is decided at the release step.
+- **Local main holds other sessions' work that is not published**: beyond `origin/main` it adds the `hive` case
+  with its checks and tests, edits to other test files, the suite catalog and `cases.json`, and this study's
+  first two documents.
+  The candidate branch contains those commits as ancestors. Publishing the branch as it is would publish them too;
+  that is asked of the owner before any push.
+- The harness's default driver is Antigravity (`RUN_DEFAULT_HOST`); this round names its drivers, as the owner
+  set them for candidate checks (Sonnet 5.5 medium and Sol 6.2 medium, both counted).
