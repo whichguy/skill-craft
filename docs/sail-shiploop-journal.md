@@ -2696,3 +2696,50 @@ many words.
 **Still not known, unchanged by this tier.** How the fix behaves in a build on the text as shipped; whether a
 model that has lost its earlier context now leaves `loops/` alone (not reached in the voyage's second run); Sol
 and Antigravity.
+
+### The voyage's fix is published as ShipLoop 2.28.1 and is on every host (2026-12-08, 08:09 PST). Status: firm for what was published; the fix's effect stays as measured in the voyage
+
+- **What shipped.** `release: shiploop 1.3.1, shiploop 2.28.1`, commit b5208b57bf9c80abf22dce9395cf376f650bb788
+  (`Skill-Craft-Release: plugin:shiploop@1.3.1, gemini@6.3.1, shiploop@2.28.1`), cut by `scripts/release.py` from
+  the one pending note. Read before the push: 21 files; the packaged plugin's three scripts carry exactly the fix's
+  hunks (22, 8 and 3 lines); the changelog has the note; no pending note is left.
+- **The push** (07:40 to 07:42 PST, the guarded script). `main` went from 896dfa3bdd83083d757e8e79c201f0c9c4dab2e9
+  to b5208b57bf9c80abf22dce9395cf376f650bb788 as a fast-forward; the remote had not moved since the evening before.
+  Seven checks passed on the release commit: the release boundary, the plugin views, the marketplace packages,
+  `release-preflight` (27 tests), `shiploop-packet-bounds` (27), `shiploop-packet-completeness` (70) and
+  `test-groups` (78). GitHub Releases created: `shiploop-v1.3.1` (`shiploop-1.3.1.zip`, 219 files) and
+  `gemini-v6.3.1` (`skill-craft-gemini-6.3.1.tar.gz`, 261 files, marked latest). Records:
+  `docs/sail-shiploop-evidence/delivery-2026-12-08/push-receipt.json` and `push-checks.log.txt`.
+- **The hosts** (07:42 to 07:44 PST, `scripts/release-refresh.py`, exit 0, status `refreshed`; record
+  `delivery-2026-12-08/host-refresh.json`). Claude Code, Codex, Antigravity, Grok and Cursor each show plugin
+  shiploop 1.3.1; four of the five reports name ShipLoop 2.28.1, and Codex's report carries no ShipLoop version, so
+  it was read from Codex's own 1.3.1 folder: `version: 2.28.1`, and the fix's constant is in its prompts file.
+  skill-craft stays at 6.0.0. No process was running from a plugin folder before the refresh.
+- **Codex's older folder.** The refresh left only `1.3.1` in Codex's cache, as it does. `1.3.0` was put back from
+  its release commit 298a2c332a3216f66fff86447024c68d93bb4278: 225 files, the commit's count, no file different, and
+  `--help` answers from it. One thing seen on the way: the `1.2.6` folder put back the evening before was gone this
+  morning (the cache held only `1.3.0` before this refresh). What removed it was not looked into. So a folder put
+  back does not stay for good; putting one back protects a run across the refresh, not for days.
+- **CI on the pushed commit.** Run 48096751134 on the release commit: success on the first attempt, 07:42:00 to
+  08:08:41 PST (26 min 41 s). All five jobs passed (plan, core, shiploop-1, shiploop-2, shiploop-3). It is the full
+  group, the one where `shiploop-trace` failed once the evening before; nothing was run again.
+- **Who did what.** The main session wrote the journal, the commit messages and four guarded scripts (merge, release
+  cut, push, refresh) and checked each result against git and the hosts; Sonnet workers ran the scripts, one run
+  each, none repeated (the owner's rule for git chores). No code was written in this delivery: the fix is the
+  engine's own commit, merged unchanged.
+- **Cleanup.** The voyage's branch `sail/voyage-hello-4b84b5` is fully in `main` and is deleted with this entry's
+  commit. The work branch's worktree is kept: it is the one local checkout that holds the published history (the
+  canonical checkout's local `main` is another session's line and has not merged this yet; this session does not
+  touch it).
+
+**What the delivery does not change.** The fix's evidence is still the voyage's: one `hello` run on ShipLoop 2.27.5,
+where uncounted hand-written checks went from 4 to 0 and the `loops/` write was not reached again. The text as
+shipped (2.28.0 plus the fix) has passed the hermetic tier and has had no build. The first E2E round on 2.28.1,
+whoever runs it, is the first reading of both; the two predictions the fix's commit registered
+(5a35ea204a90a42e00cb2a445b149e8385b8312a) are what to count in it: model writes into `run/loops/` stay at 0, and
+focused runs of hand-written checks with no count stay at 0.
+
+**Still open with the owner** (unchanged by this delivery): the two defects the voyage's second run found (`"mock":
+null` in the test-spec packet; a refused check telling the model to start a loop that is still active); the two Sail
+points (say "gone" only when the situation was reached; run a failed step on the commit before the fix before a
+repair starts); and the list in the 23:02 entry and the entries before it.
