@@ -427,8 +427,9 @@ def _measure_fix(
     """Count again, on this run of ``case``, the symptom of each finding the fix of the rung's last attempt was for.
 
     The result is ``gone`` (the run finished and the count is 0), ``came back`` (the count is above 0) or ``not reached``
-    (the run did not finish). It goes on the fix record (``symptoms``), on each finding's defect (``verified`` only when
-    gone) and, as a ``measured`` row, on each finding's learning record. A fix is measured once: by the first run after it."""
+    (the run did not finish or yielded no count). It goes on the fix record (``symptoms``), on each finding's defect
+    (``verified`` only when gone) and, as a ``measured`` row, on each finding's learning record. A fix is measured once:
+    by the first run after it."""
     attempts = rung.get("attempts") or []
     fix = (attempts[-1].get("fix") or {}) if attempts else {}
     if fix.get("status") not in ("applied", "resolved_by_sync") or fix.get("symptoms") is not None:
@@ -436,7 +437,7 @@ def _measure_fix(
     finished = (result.get("shiploop") or {}).get("status") == "done"
     measured: list[dict[str, Any]] = []
     for finding in (attempts[-1].get("triage") or {}).get("non_trivial") or []:
-        after, _why = triage_mod.symptom_count(finding.get("symptom"), dossier)
+        after, why = triage_mod.symptom_count(finding.get("symptom"), dossier)
         if after:
             outcome = "came back"
         elif finished and after == 0:
@@ -445,6 +446,8 @@ def _measure_fix(
             outcome = "not reached"
         entry = {"finding": finding.get("id"), "record": finding.get("record"), "before": finding.get("symptom_count"),
                  "after": after, "result": outcome, "cycle": cycle_num}
+        if after is None and why:
+            entry["reason"] = why
         measured.append(entry)
         if learning_records.RECORD_ID.fullmatch(str(finding.get("record") or "")):
             learning_records.append("measured", str(finding["record"]), ledger, fix_commit=fix.get("commit"),
