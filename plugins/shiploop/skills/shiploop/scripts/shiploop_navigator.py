@@ -5678,11 +5678,21 @@ def _result_contract_lines(root: Path, state: Mapping[str, Any], stage: str, act
         *lines,
         "Result template:",
         result_template,
+        *_template_concern_lines(stage),
         *_allowed_outcome_lines(state, stage),
         *_outcome_shape_lines(stage),
         *_handoff_shape_lines(stage, result_template),
         *_case_lines(state, stage),
     ]
+
+
+def _template_concern_lines(stage: str) -> list[str]:
+    """plan only: the two concern rows ShipLoop follows into KNOWLEDGE/architecture.md (concerns.check_design).
+
+    They print right under the template's closing fence, before ``Allowed outcomes:``: both Sol sessions of the repeat
+    check printed themselves the packet from ``Result template:`` to ``Allowed outcomes`` and stopped there, so lines
+    after it were not given to them (docs/message-design-journal.md section 7; 5.3 for the first round)."""
+    return [concerns.MESSAGES_TEMPLATE_LINE, concerns.OBSERVABILITY_TEMPLATE_LINE] if stage == "plan" else []
 
 
 # How much of an entry the requirement list quotes after its ID: enough to tell the requirements apart.  A spec with so many
@@ -6453,6 +6463,7 @@ def _stage_gates(stage: str, state: Mapping[str, Any], *, notes_owed: bool = Fal
         gates.append("an assumption list that is malformed, cites evidence files that do not exist, leaves an "
                      "open assumption without a due_item naming a work item in this plan, or drops an intake "
                      "experiment-routed question")
+        gates.extend(concerns.GATE_WORDS)
     elif stage in assumptions.OPEN_ITEM_STAGES:
         if stage in assumptions.OPTIONAL_OPEN_ITEM_STAGES:
             gates.append("an assumptions open item due at a stage that is not a later outer stage"

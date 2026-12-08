@@ -4,6 +4,29 @@ Written by scripts/release.py.
 
 ## 2026-12-08
 
+### shiploop 1.4.0
+
+- Skills: shiploop 2.29.0
+
+### skill-craft 6.0.1
+
+- Skills: rubric-eval 0.2.1
+
+### rubric-eval 0.2.1
+
+- The card's `extract` and `build` examples now name ShipLoop's `CODE_CRAFT` constant, since the `INTERACTION_DESIGN` constant they named was removed.
+
+### shiploop 2.29.0
+
+- ShipLoop now designs the messages a product's parties send each other: the spec writes a transition table for each piece of state that moves between named states, more than one party can change or changes after its reply, and the plan writes a `### Messages` table in architecture.md with the channel for each hop and a rule for when to handle a consequence in the same call and when to chain a further message.
+  Built code changes authoritative state in one handler per message, and the step plan and step review ask for tests of the refused, repeated and late cases.
+  Discovery records the observability already in place, the plan reuses it, and when none exists the plan designs a small floor (one structured record per message and failure, a correlation ID, a health check where the product runs unattended) with no new collector or paid service.
+- The plan stage now refuses a plan whose `messaging` concern row says it applies until KNOWLEDGE/architecture.md has a `### Messages` table with the seven columns (Message, Kind, From -> To, Channel, Causes (R-<n>), Reply or acknowledgment means, If repeated, late or lost) and at least one row with every cell filled, and the row's anchor names that table.
+  It also refuses a plan whose `observability` concern row says it applies until the row's anchor names an `AD-<n>` that has an entry in architecture.md.
+  When both are missing, one refusal names both, the messages part first, and says what to write; `ShipLoop check` gives the same answer before you submit.
+  The plan's result form now states what each of the two rows needs, and its "Checked by" line names both refusals. Rows that do not apply and items deferred to a later work item are not checked.
+- Removed the internal `INTERACTION_DESIGN` constant, which no packet printed (its rules already print in the stage duties). No packet text changes.
+
 ### shiploop 1.3.1
 
 - Skills: shiploop 2.28.1

@@ -1,6 +1,6 @@
 {
   "name": "skill-craft",
-  "version": "6.0.0",
+  "version": "6.0.1",
   "description": "Skill Craft: portable multi-host skills for planning, prompt evaluation, adversarial review, and skill authoring (Antigravity, Claude Code, Codex, Cursor, Gemini CLI, Grok).",
   "author": {
     "name": "whichguy",

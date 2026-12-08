@@ -42,7 +42,7 @@ Use **skill-craft** for portable skill packages and their plugin distribution. U
 | [improve-agent](skills/improve-agent/SKILL.md) | 0.1.3 | Use when Improve should run in a fresh native agent instead of this conversation: start one agent that runs /improve in its own context, keep useful parent work going, then… |
 | [in-parallel](skills/in-parallel/SKILL.md) | 0.1.1 | Use for "in parallel" or when one goal should be divided among independent native agents and returned as one verified aggregate. One coordinator owns decomposition, progress,… |
 | [plan-dispatcher](skills/plan-dispatcher/SKILL.md) | 0.6.7 | Use when executing or resuming an agreed dependency graph with one main dispatcher and parallel native workers: claim ready steps, preserve launch state, collect result evidence,… |
-| [shiploop](skills/shiploop/SKILL.md) | 2.28.1 | Markdown-authoritative delivery harness. Start or resume once, follow the script's current action packet, and submit its exact callback until the script reports completion with… |
+| [shiploop](skills/shiploop/SKILL.md) | 2.29.0 | Markdown-authoritative delivery harness. Start or resume once, follow the script's current action packet, and submit its exact callback until the script reports completion with… |
 | [test-harness](skills/test-harness/SKILL.md) | 0.1.3 | Run a repository's test suite and audit what the run did beyond its exit code: unintended writes to tracked files, leftover artifacts, live service calls, secret-shaped or… |
 
 ### `skill-craft` plugin (5 skills)
@@ -52,7 +52,7 @@ Use **skill-craft** for portable skill packages and their plugin distribution. U
 | [adversarial-review](skills/adversarial-review/SKILL.md) | 0.1.1 | Have an independent model try to break a proposed change and return its findings as testable hypotheses, each with the smallest experiment that would refute it. Use before… |
 | [c-plan](skills/c-plan/SKILL.md) | 0.1.2 | Resolve ambiguous user prompts by choosing whether to answer now, answer with assumptions, ask 1–2 high-value clarification questions, replan, or stop. Use when the best response… |
 | [compare-prompts](skills/compare-prompts/SKILL.md) | 0.1.4 | Compare two prompt versions (A vs B) by running both against a directory of test input files, then evaluating results on three dimensions in priority order: quality > tokens >… |
-| [rubric-eval](skills/rubric-eval/SKILL.md) | 0.2.0 | Evaluate a prompt change against a rubric over a scenario catalog: run arms on a subject model (Grok by default), grade blind with one evidence-first judge, and decide by… |
+| [rubric-eval](skills/rubric-eval/SKILL.md) | 0.2.1 | Evaluate a prompt change against a rubric over a scenario catalog: run arms on a subject model (Grok by default), grade blind with one evidence-first judge, and decide by… |
 | [skill-interop](skills/skill-interop/SKILL.md) | 0.2.7 | Use when authoring or reviewing a portable multi-host agent skill (Grok, Claude Code, Codex, Hermes): scaffold a prompt-only skill, make a skill host-agnostic, create skill… |
 
 ### Internal / repo-local skills (2 skills, not published in marketplace plugins)

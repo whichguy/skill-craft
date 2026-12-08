@@ -32,6 +32,7 @@ import os
 import re
 import subprocess
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Mapping, NamedTuple, Optional, Sequence, Tuple
 
@@ -691,6 +692,36 @@ def entries(repo: Path, name: str) -> Dict[str, Entry]:
     except OSError:
         text = ""
     return _entries(text, prefix) if text.strip() else {}
+
+
+def heading_table(text: str, title: Callable[[str], bool]) -> tuple[bool, list[list[str]] | None]:
+    """``(found, rows)`` for the first markdown table under a ``##`` to ``####`` heading whose title ``title`` accepts.
+
+    ``title`` is a predicate on a heading's text.  ``found`` says whether such a heading exists; ``rows`` are the cells
+    of the first table (consecutive lines starting with ``|``) under the first such heading that has one before the next
+    heading, fenced code left out, each row's cells stripped and the separator row kept; None when no such heading has
+    a table.  A ``|`` inside a cell is not unescaped (the plan's message table, ``shiploop_concerns.check_design``).
+    """
+    lines = text.splitlines()
+    fenced = _fenced(lines)
+    outline = _outline(lines)
+    found = False
+    for position, (index, level, heading) in enumerate(outline):
+        if not 2 <= level <= 4 or not title(heading):
+            continue
+        found = True
+        end = outline[position + 1][0] if position + 1 < len(outline) else len(lines)
+        rows: list[list[str]] = []
+        for at in range(index + 1, end):
+            line = lines[at].strip()
+            if not fenced[at] and line.startswith("|"):
+                cells = line[1:]
+                rows.append([cell.strip() for cell in cells.removesuffix("|").split("|")])
+            elif rows:
+                break
+        if rows:
+            return True, rows
+    return found, None
 
 
 def spec_entries_from_text(text: str) -> Dict[str, Entry]:
@@ -1694,6 +1725,7 @@ __all__ = ("ARCHITECTURE",
            "entries",
            "entry_text",
            "environment_diff",
+           "heading_table",
            "in_home",
            "is_knowledge_subject",
            "knowledge_subject",
