@@ -67,11 +67,18 @@ def fix_attempts(fix: Mapping[str, Any] | None) -> str:
 
 def symptom_pairs(attempt: Mapping[str, Any]) -> list[str]:
     """Each fixed finding's symptom count before the fix and on the next run of its case, with the result, e.g.
-    "D-A: 2 -> 0, gone"; "D-A: 2 -> not yet counted" until that run is assessed. None for a fix that was not kept."""
+    "D-A: 2 -> 0, gone", with a reason when the count is unavailable. "D-A: 2 -> not yet counted" until that run
+    is assessed. Empty for a fix that was not kept."""
     fix = attempt.get("fix") or {}
     if fix.get("symptoms") is not None:
-        return [f"{m.get('finding')}: {_count(m.get('before'))} -> {_count(m.get('after'))}, {m.get('result')}"
-                for m in fix["symptoms"]]
+        lines = []
+        for measurement in fix["symptoms"]:
+            line = (f"{measurement.get('finding')}: {_count(measurement.get('before'))} -> "
+                    f"{_count(measurement.get('after'))}, {measurement.get('result')}")
+            if measurement.get("after") is None and measurement.get("reason"):
+                line += f" ({measurement['reason']})"
+            lines.append(line)
+        return lines
     if fix.get("status") not in ("applied", "resolved_by_sync"):
         return []
     return [f"{f.get('id')}: {_count(f.get('symptom_count'))} -> not yet counted"

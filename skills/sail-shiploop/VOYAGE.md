@@ -172,11 +172,11 @@ After any run, `$RUN/review-export/` holds `review-export.json` and
    - That next run counts each fixed finding's symptom again: `gone` (the run
      finished and the count is 0) sets its defect and its learning record
      `verified`; `came back` (count above 0) and `not reached` (the run did not
-     finish) leave both open, so the closing audit holds the voyage
-     (`HALT_HOLISTIC_FINDINGS`). The ledger gets a `measured` row (fix commit,
-     result, count before and after), the reviewer is shown the record until its
-     result is `gone`, and `voyage-log.md` and `voyage-summary.html` show before
-     and after for every fix with its attempts line.
+     finish or yielded no count) leave both open, so the closing audit holds
+     the voyage (`HALT_HOLISTIC_FINDINGS`). The ledger gets a `measured` row
+     (fix commit, result, count before and after). The reviewer sees the record
+     until its result is `gone`. The voyage reports show both counts, the
+     reason if a count is unavailable, and the fix attempts.
    - `PASS_ADVANCE`: the run passed with no counted material finding: records
      owner challenges, harness observations, minor and uncounted findings, and
      disputed items, and moves to the next rung.
