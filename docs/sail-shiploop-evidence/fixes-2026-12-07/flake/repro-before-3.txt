@@ -1,0 +1,31 @@
+renderer: /Users/dadleet/src/skill-craft/.claude/worktrees/sf4-flake-3ede13/skills/shiploop/scripts/shiploop_progress_render.py
+test file: /Users/dadleet/src/skill-craft/.claude/worktrees/sf4-flake-3ede13/test/shiploop-progress-render.test.py
+
+[1] two renders of the same story_snapshot()
+observer data-rev: f108c11b4ce91ce1 then 63cc9c323ec0a97b (moved)
+    --- render 1
+    +++ render 2
+    @@ -5 +5 @@
+    -<span>Content generated: 2026-12-07T12:00:01+00:00</span>
+    +<span>Content generated: 2026-12-07T12:00:02+00:00</span>
+clock reads so far: 2
+
+[2] StoryRenderTests.test_a_block_digest_follows_its_html_and_nothing_else under the ticking clock
+test_a_block_digest_follows_its_html_and_nothing_else (render_test_under_repro.StoryRenderTests.test_a_block_digest_follows_its_html_and_nothing_else) ... FAIL
+
+======================================================================
+FAIL: test_a_block_digest_follows_its_html_and_nothing_else (render_test_under_repro.StoryRenderTests.test_a_block_digest_follows_its_html_and_nothing_else)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf4-flake-3ede13/test/shiploop-progress-render.test.py", line 930, in test_a_block_digest_follows_its_html_and_nothing_else
+    self.assertEqual(moved, {"visit:b"})
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+AssertionError: Items in the first set but not the second:
+'observer'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.007s
+
+FAILED (failures=1)
+clock reads during the test: 26
+RESULT: FAIL

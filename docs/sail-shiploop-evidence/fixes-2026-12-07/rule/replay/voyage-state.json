@@ -1,0 +1,1272 @@
+{
+  "schema": "sail-shiploop/v1",
+  "campaign_id": "sail-first2-20261206-2110",
+  "status": "PASS",
+  "source_label": "cases",
+  "source_mode": "checkout",
+  "worktree": "/Users/dadleet/src/skill-craft/.worktrees/sail-sail-first2-20261206-2110",
+  "branch": "sail/sail-first2-20261206-2110",
+  "started_at": "2026-12-07T05:10:20Z",
+  "updated_at": "2026-12-07T10:22:52Z",
+  "hub_url": null,
+  "total_fixes": 3,
+  "dirty_fix_since_last_e2e": false,
+  "stop_reason": null,
+  "passed_run_dirs": {
+    "hello": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1",
+    "battleship": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3"
+  },
+  "open_defects": [
+    {
+      "id": "D-LOOP-CONTRACT-OMITS-DONE-JSON-OWNERSHIP",
+      "case": "battleship",
+      "discovered_cycle": 1,
+      "status": "verified",
+      "fix_commit": "68fbf0680",
+      "verified_cycle": 3
+    },
+    {
+      "id": "D-DEFERRED-CONCERNS-OMITS-SCHEMA-AND-IDS",
+      "case": "battleship",
+      "discovered_cycle": 2,
+      "status": "verified",
+      "fix_commit": "59d22b19c",
+      "verified_cycle": 3
+    }
+  ],
+  "holistic_audit": {
+    "schema": "shiploop-sail-holistic/v1",
+    "campaign_id": "sail-first2-20261206-2110",
+    "gate_pass": true,
+    "rung_health": [
+      {
+        "case": "hello",
+        "status": "PASS",
+        "cycles": 1,
+        "turns": 178,
+        "cli_failures": 1,
+        "truncations": 25,
+        "script_edits": 0,
+        "silent_resets": 1,
+        "mutation_ratio": null,
+        "loaded_mutation_ratio": null,
+        "uncovered_client_js_lines": 0
+      },
+      {
+        "case": "battleship",
+        "status": "PASS",
+        "cycles": 3,
+        "turns": 314,
+        "cli_failures": 6,
+        "truncations": 48,
+        "script_edits": 0,
+        "silent_resets": 2,
+        "mutation_ratio": 0.5036,
+        "loaded_mutation_ratio": 0.8313,
+        "uncovered_client_js_lines": 209
+      }
+    ],
+    "open_defects": [
+      {
+        "id": "D-LOOP-CONTRACT-OMITS-DONE-JSON-OWNERSHIP",
+        "case": "battleship",
+        "discovered_cycle": 1,
+        "status": "verified",
+        "fix_commit": "68fbf0680",
+        "verified_cycle": 3
+      },
+      {
+        "id": "D-DEFERRED-CONCERNS-OMITS-SCHEMA-AND-IDS",
+        "case": "battleship",
+        "discovered_cycle": 2,
+        "status": "verified",
+        "fix_commit": "59d22b19c",
+        "verified_cycle": 3
+      }
+    ],
+    "unresolved_open_defects": [],
+    "unresolved_hard_invariants": [],
+    "escalated_recurring": [
+      {
+        "kind": "signal",
+        "key": "SIG-CONTEXT-SILENT-RESET",
+        "rungs": [
+          "battleship",
+          "hello"
+        ],
+        "runs": 4
+      },
+      {
+        "kind": "signal",
+        "key": "SIG-QUALITY-EMBEDDED-SCRIPT-UNMUTATED",
+        "rungs": [
+          "battleship"
+        ],
+        "runs": 3
+      },
+      {
+        "kind": "signal",
+        "key": "SIG-TRUNC-SEVERE",
+        "rungs": [
+          "battleship",
+          "hello"
+        ],
+        "runs": 4
+      }
+    ],
+    "owner_challenges_count": 5,
+    "harness_defects_count": 2,
+    "deferred_minor_count": 4
+  },
+  "confirmation_smoke": null,
+  "delivery": null,
+  "rungs": [
+    {
+      "case": "hello",
+      "role": "case",
+      "follows": null,
+      "verify_auto_hub": false,
+      "status": "PASS",
+      "attempts": [
+        {
+          "cycle": 1,
+          "pass": true,
+          "run_dir": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1",
+          "learnings_commit": "501efcdd8",
+          "learning_records": [
+            "LR-20261207-ca22c4"
+          ],
+          "pre_fix_sha": "501efcdd891beec8efbeeaff442b2da9967e685b",
+          "dossier": {
+            "schema": "shiploop-sail-dossier/v1",
+            "out_dir": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1",
+            "engine_run_dir": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/.shiploop-runs/work-20261207-051202-64002a/run",
+            "pass": true,
+            "signals": [
+              {
+                "signal_id": "SIG-TRUNC-SEVERE",
+                "tier": "high",
+                "title": "25 truncated terminal output(s) across run",
+                "summary": "families={'until_loop': 22, 'shiploop_check': 3}",
+                "count": 25,
+                "primary_locator": "events.jsonl",
+                "samples": [
+                  "step-63 (until_loop): python3 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/home/.antigravity-e2e/.agent",
+                  "step-71 (until_loop): /opt/homebrew/opt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/",
+                  "step-96 (until_loop): python3 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/home/.antigravity-e2e/.agent",
+                  "step-102 (until_loop): /opt/homebrew/opt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/",
+                  "step-108 (until_loop): python3 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/home/.antigravity-e2e/.agent"
+                ]
+              },
+              {
+                "signal_id": "SIG-CONTEXT-SILENT-RESET",
+                "tier": "medium",
+                "title": "1 inferred context reset(s) across stream",
+                "summary": "first drop 503465 -> 20573",
+                "count": 1,
+                "primary_locator": "metrics.json:inferred_context_resets",
+                "samples": [
+                  "event=487 503465->20573"
+                ]
+              },
+              {
+                "signal_id": "SIG-EFFICIENCY-COSTLY-STAGES",
+                "tier": "info",
+                "title": "Top stage cost (document:13t, spec:12t, test-strategy:12t); rework_loops=0",
+                "summary": "turns=178, planning_window_s=471.0",
+                "count": 1,
+                "primary_locator": "metrics.json:stages",
+                "samples": []
+              },
+              {
+                "signal_id": "SIG-CLI-CAUGHT-FAILURES",
+                "tier": "info",
+                "title": "1 caught single ShipLoop CLI refusal(s)",
+                "summary": "Each refusal resolved without repeating >=3 times",
+                "count": 1,
+                "primary_locator": "metrics.json:shiploop_failures",
+                "samples": [
+                  "check: assumption A1 evidence /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/he"
+                ]
+              }
+            ],
+            "hard_invariant_ids": [],
+            "required_accounting_ids": [
+              "SIG-TRUNC-SEVERE"
+            ]
+          },
+          "triage": {
+            "action": "TRIVIAL_DIRECT_FIX",
+            "pass": true,
+            "assessment_valid": true,
+            "non_trivial": [],
+            "trivial": [
+              {
+                "id": "D-ASSUMPTIONS-EVIDENCE-FRAGMENT-STRIP",
+                "title": "shiploop_assumptions.check_files rejects #anchor suffixes that evidence_refs accepts",
+                "evidence": [
+                  {
+                    "reference": "trace.jsonl:20; events.jsonl:168-169; metrics.json:44-50,1320-1332; run/inbox/nav-3da4b1a692a74c608e6c0b058770e99d.md:60-66",
+                    "observation": "`plan` `shiploop check` exited 2 (the only ShipLoop CLI failure in the run) on `assumption A1 evidence .../worktree/docs/shiploop/spec.md#r-1-cli-greeting-script-hellopy does not exist`, while `evidence_refs` in the same file cited `#interfaces-and-boundaries`, `#requirements`, and `#harnesses-and-suites` and was accepted.",
+                    "interpretation": "Inconsistent local-path suffix handling between `evidence_refs` and `assumptions[].evidence` causes avoidable check refusals whenever a model follows ShipLoop's own `#section` citation style."
+                  },
+                  {
+                    "reference": "skills/shiploop/scripts/shiploop_handoff_gates.py:58; skills/shiploop/scripts/shiploop_navigator.py:3375; skills/shiploop/scripts/shiploop_assumptions.py:209-218",
+                    "observation": "`_check_submitted_evidence` strips `_EVIDENCE_SUFFIX` (`(#.*|::.*|:\\d+(?::\\d+)?)$`) before `Path.exists()`, whereas `shiploop_assumptions.check_files` calls `Path(ref).stat()` directly on the unstripped string.",
+                    "interpretation": "Two divergent local-locator validators violate S-4 interface uniformity and S-12 single-implementation discipline."
+                  }
+                ],
+                "mission_anchor": {
+                  "clause_id": "S-12",
+                  "relationship": "supports",
+                  "challenge": "No amendment needed; S-4 and S-12 call for one uniform local-evidence path parser across `evidence_refs` and `assumptions[].evidence`."
+                },
+                "materiality": "minor",
+                "confidence": "high",
+                "potential_impact": "Eliminates avoidable `plan` and open-item `check` refusals when assumptions cite valid local Markdown headings or line numbers, with zero weakening of file-existence or non-empty probe-output checks.",
+                "alternatives": [
+                  "Explicitly forbid `#anchor` and `:line` suffixes in `assumptions[].evidence` inside the `plan` packet template instead of accepting them (less uniform than sharing `_EVIDENCE_SUFFIX`)."
+                ],
+                "next_experiment": "Strip `_EVIDENCE_SUFFIX` via one shared helper in `shiploop_assumptions.check_files` (retaining `is_absolute()`, `stat()`, and non-empty regular-file checks for `probed` rows), add positive `#anchor`/`:line` and negative missing-file/empty-probed tests in `test/shiploop-assumptions.test.py`, and confirm `0` assumption-anchor refusals on subsequent runs.",
+                "target": "shiploop",
+                "files": [
+                  "skills/shiploop/scripts/shiploop_assumptions.py",
+                  "skills/shiploop/scripts/shiploop_navigator.py",
+                  "test/shiploop-assumptions.test.py"
+                ],
+                "proposal": "Use the same `_EVIDENCE_SUFFIX` stripping in `skills/shiploop/scripts/shiploop_assumptions.py:check_files()` that `shiploop_handoff_gates.py:58` uses for `evidence_refs`, and pin both `#anchor`/`:line` acceptance and missing-file refusal in `test/shiploop-assumptions.test.py`.",
+                "implementation_eligible": true,
+                "proposed_disposition": "implement",
+                "judge_assessment": {
+                  "id": "D-ASSUMPTIONS-EVIDENCE-FRAGMENT-STRIP",
+                  "status": "supported",
+                  "reason": "Fully verified in the run artifacts and ShipLoop scripts: shiploop_assumptions.check_files passes raw Path(ref) to stat() without stripping _EVIDENCE_SUFFIX, rejecting valid #anchor locators that shiploop_handoff_gates._check_submitted_evidence accepts in evidence_refs. Sharing _EVIDENCE_SUFFIX stripping cleanly aligns with S-4 and S-12 without weakening regular-file/non-empty probed checks. However, materiality is minor (a single caught plan check refusal resolved in one edit turn in a 178-turn PASS run; anomaly-dossier tier info), and implement is restricted to material findings, so defer rather than implementing standalone.",
+                  "evidence": [
+                    ".shiploop-runs/work-20261207-051202-64002a/run/trace.jsonl:20, events.jsonl:169-170, metrics.json:44-50, anomaly-dossier.json:43-52: confirm the sole ShipLoop CLI refusal (plan check exit 2) on assumption A1 citing .../worktree/docs/shiploop/spec.md#r-1-cli-greeting-script-hellopy, resolved immediately at event 172.",
+                    ".shiploop-runs/work-20261207-051202-64002a/run/inbox/nav-3da4b1a692a74c608e6c0b058770e99d.md:60-66: evidence_refs in the same plan result cited #interfaces-and-boundaries, #requirements, and #harnesses-and-suites and passed.",
+                    "skills/shiploop/scripts/shiploop_assumptions.py:199-225 vs skills/shiploop/scripts/shiploop_handoff_gates.py:58 and skills/shiploop/scripts/shiploop_navigator.py:3375: confirm divergent local-locator suffix stripping."
+                  ],
+                  "disposition": "defer"
+                }
+              }
+            ],
+            "deferred_minor": [
+              {
+                "id": "D-NARRATIVE-SKIPPED-ON-COMPACT-ENVELOPE",
+                "title": "Model skipped 5/6 active milestone narratives emitted inside compact stdout envelopes",
+                "evidence": [
+                  {
+                    "reference": "metrics.json:268-289; events.jsonl:27,209,406,467,552,608,616-764",
+                    "observation": "ShipLoop emitted 6 milestone narratives (`intake`, `step-plan`, `system-test-author`, `release-plan`, `release-verify`, `done`), all verbatim inside stdout envelopes, but the model emitted zero assistant text after the 5 active envelopes (calling `read_file` immediately) and only displayed the `done` narrative at event 616 (`shown: 1`, `verbatim: 1`, `skipped: 5`, `composed: 0`).",
+                    "interpretation": "A user watching an interactive run on a host without a status hook receives no milestone progress updates for the entire 19-minute run until completion."
+                  },
+                  {
+                    "reference": "skills/shiploop/scripts/shiploop_navigator.py:1624-1677; packets/sent/4943b6df1bd816d7.md",
+                    "observation": "Active `_stdout_envelope()` places the `Open and read ALL <N> lines` directive on line 3 before the narrative block at the bottom and omits `guidance.PROGRESS_RULE` (present on non-active envelopes at line 1674). However, earlier Antigravity runs (`hello` iter 1 `7923e66a`, `checkers-c3` `a8558969`) on the same envelope achieved 6/6 shown.",
+                    "interpretation": "Envelope instruction ordering may interact with Antigravity Orchestrator's tendency to chain tool calls silently, so the cause is not yet separated from run-to-run model variance."
+                  }
+                ],
+                "mission_anchor": {
+                  "clause_id": "S-15",
+                  "relationship": "supports",
+                  "challenge": "No amendment needed; S-15 expects milestone narratives to be displayed verbatim once per milestone on hosts without status hooks."
+                },
+                "materiality": "minor",
+                "confidence": "medium",
+                "potential_impact": "Improves live user visibility on hosts without status hooks if envelope cue placement reliably raises narrative display rate from 1/6 to 6/6 without adding composed status.",
+                "alternatives": [
+                  "Run-to-run stochasticity in Antigravity Orchestrator (`gemini-pro-orchestrator-neon`) deciding whether to emit assistant text alongside a `read_file` tool call (since prior Antigravity runs on the exact same envelope showed 6/6).",
+                  "Using a native host status hook on Antigravity (as on Claude Code) so progress display does not depend on model text emission at all."
+                ],
+                "next_experiment": "Track `narrative.shown / narrative.emitted` across the next 3-5 Antigravity runs; if active milestone skips recur (>=2 runs), run a bounded comparison moving the one-line show-narrative instruction ahead of the `Full packet:` read directive in `_stdout_envelope()` (`shiploop_navigator.py:1624-1656`).",
+                "target": "shiploop",
+                "files": [
+                  "skills/shiploop/scripts/shiploop_navigator.py"
+                ],
+                "proposal": "Track active-envelope milestone narrative display rate across upcoming Antigravity runs and test placing a concise show-narrative cue above `Full packet:` in `_stdout_envelope()` if skipping recurs.",
+                "implementation_eligible": false,
+                "proposed_disposition": "investigate",
+                "judge_assessment": {
+                  "id": "D-NARRATIVE-SKIPPED-ON-COMPACT-ENVELOPE",
+                  "status": "supported",
+                  "reason": "Verified that all 6 milestone narratives were emitted verbatim inside compact stdout envelopes and the model skipped all 5 active milestones (emitting zero assistant text before the final done turn), matching S-15's visibility gap. Note two caveats for follow-up: active envelopes already include the explicit verbatim-display cue on line 12 inside the narrative block, and guidance.PROGRESS_RULE governs one-line stage progress rather than milestone narratives, so single-run evidence cannot separate envelope ordering from Antigravity model/host silent tool-chaining variance. Tracking across further runs before editing _stdout_envelope() is the right next step.",
+                  "evidence": [
+                    "metrics.json:268-289: confirms narrative emitted=6, shown=1, verbatim=1, composed=0, skipped=['intake', 'step-plan', 'system-test-author', 'release-plan', 'release-verify'].",
+                    "events.jsonl (1-indexed lines 28, 210, 407, 468, 553, 609) and transcript.md: confirm all 6 stdout envelopes emitted '=== ShipLoop narrative ===', the model immediately invoked read_file with zero text events anywhere prior to event 617, and only the final done narrative appeared as assistant text.",
+                    ".shiploop-runs/work-20261207-051202-64002a/run/packets/sent/{4943b6df1bd816d7,0de81e268e1ef2f2}.md, skills/shiploop/scripts/shiploop_navigator.py:1624-1677, and skills/shiploop/scripts/shiploop_prompts.py:621-625: confirm 'Open and read ALL <N> lines' precedes the narrative block, line 12 inside the block already directs showing the narrative verbatim as Markdown, and PROGRESS_RULE is on non-active envelopes only."
+                  ],
+                  "disposition": "investigate"
+                }
+              }
+            ],
+            "owner_challenges": [
+              {
+                "id": "D-UNTIL-LOOP-CONTRACT-BLOAT-AND-CHAINING",
+                "title": "ShipLoop Until Loop contracts and unguarded Improve next-command chaining trigger 25/25 terminal truncations on hello",
+                "evidence": [
+                  {
+                    "reference": "anomaly-dossier.json:8-21; result.json:278-404; metrics.json:42,739-750",
+                    "observation": "25 terminal outputs were middle-truncated at 10,237-10,240 chars (`SIG-TRUNC-SEVERE`), while 0/31 ShipLoop CLI packet prints truncated. `shell_output` consumed 173,377 of 462,770 context bytes (37.5%).",
+                    "interpretation": "Every inner-stage loop `start` and nearly every Improve `next`/`done` packet lost its middle in stdout on Antigravity even on the smallest 1-file probe, inflating context toward the 95.9% silent reset at event 486."
+                  },
+                  {
+                    "reference": "worktree/.shiploop-improve/plan-8770e99d/packet.json; run/loops/nav-a0b0296d79e24bc18583007b7f87ec8f-terminal.json; skills/shiploop/scripts/shiploop_improve_flow.py:890-956; skills/shiploop/scripts/shiploop_loops.py:425-521",
+                    "observation": "`plan-8770e99d/packet.json` is 12,183 B compact (7,992 B / 65.6% from ShipLoop's `work`, `conditions`, and `context`, including duplicate `reviews` entries at `shiploop_improve_flow.py:943,945`), and `nav-a0b0296d79e24bc18583007b7f87ec8f-terminal.json` is 10,909 B compact (7,158 B / 65.6% from ShipLoop's contract with ~21 repetitions of 107-115-char `run`/`worktree` prefixes).",
+                    "interpretation": "Compacting ShipLoop's own redundant contract text and duplicate `reviews` resource inside `shiploop_improve_flow.py` and `shiploop_loops.py` can trim ~2-3 KB per packet, bringing these replies below Antigravity's 10,240-char cap without weakening standalone loop contracts."
+                  },
+                  {
+                    "reference": "events.jsonl:143,175,183,221,229,324,355,391,425,485; skills/shiploop/scripts/shiploop_improve_flow.py:250,556; skills/shiploop/scripts/shiploop_loops.py:635-641",
+                    "observation": "On 7/8 Improve reviews the model chained `until_loop_ephemeral.py next ... && git -C ... log -n 7 --format=fuller` (including `release-plan`, whose `packet.json` alone was 9,934 B and fit under 10,240 chars when unchained on `done` at event 494); on 3 inner stages (`plan`, `step-plan`, `test`) the model followed `_RESULT_HEAD` and chained `shiploop check && until_loop_ephemeral.py done` (classified as `shiploop_check` in the dossier).",
+                    "interpretation": "Forbidding shell chaining on Improve `next` continuation lines prevents extra `git log` stdout from pushing borderline packets over the cap, while compacting inner-stage contracts keeps `shiploop check && done_argv` under 10 KB too."
+                  }
+                ],
+                "mission_anchor": {
+                  "clause_id": "S-7",
+                  "relationship": "supports",
+                  "challenge": "No amendment needed; S-6, S-7, and S-10 require standalone, untruncated script-returned loop instructions and contracts without redundant path bloat or unguarded shell chaining."
+                },
+                "materiality": "material",
+                "confidence": "high",
+                "potential_impact": "Eliminates all 25/25 `SIG-TRUNC-SEVERE` middle-truncations on `hello` and materially reduces `shell_output` context bloat (~37.5% of context) across every inner stage and Improve review on hosts with ~10 KB terminal caps, preserving frozen loop exit/repeat conditions and scope rules in stdout.",
+                "alternatives": [
+                  "Add a compact stdout envelope or omit repeating full `context` on terminal `done` replies inside the vendored `skills/improve/runtime/until-loop/scripts/until_loop_ephemeral.py` (outside `skills/shiploop/`), which may still be needed as follow-on work for very deep paths or large multi-step `test` command lists.",
+                  "Also split `shiploop check` and `until_loop_ephemeral.py done` into two separate commands in `_RESULT_HEAD` if compacting inner-stage contracts alone leaves chained `check && done` above 10 KB on larger projects."
+                ],
+                "next_experiment": "Deduplicate repeated `RUN`/`WORKTREE`/`CHILD` path prefixes in `shiploop_loops.py` and `shiploop_improve_flow.py`, remove the duplicate `reviews` resource at `shiploop_improve_flow.py:943,945`, forbid `&&` chaining on Improve `next` lines (`shiploop_improve_flow.py:250,556`), add hermetic byte-budget assertions in `test/shiploop-loops.test.py` and `test/shiploop-standalone-improve.test.py`, then verify live in a prospective `promotion/5` run on `hello` plus a contrasting multi-file case (`csv-report` or `checkers`) that `truncated_outputs` drops sharply while loop contracts remain standalone and `check_terminal` passes.",
+                "target": "shiploop",
+                "files": [
+                  "skills/shiploop/scripts/shiploop_improve_flow.py",
+                  "skills/shiploop/scripts/shiploop_loops.py",
+                  "test/shiploop-loops.test.py",
+                  "test/shiploop-standalone-improve.test.py"
+                ],
+                "proposal": "Remove the duplicate `reviews` resource at `skills/shiploop/scripts/shiploop_improve_flow.py:943,945`, forbid shell chaining on Improve `next` continuation lines (`shiploop_improve_flow.py:250,556`), and compact repeated absolute `RUN`/`WORKTREE`/`CHILD` path prefixes in `skills/shiploop/scripts/shiploop_loops.py:425-521` and `skills/shiploop/scripts/shiploop_improve_flow.py:890-956` while preserving exact standalone locators and deterministic `check_terminal` contract rebuilds.",
+                "implementation_eligible": true,
+                "proposed_disposition": "implement",
+                "judge_assessment": {
+                  "id": "D-UNTIL-LOOP-CONTRACT-BLOAT-AND-CHAINING",
+                  "status": "disputed",
+                  "reason": "The 25/25 Until Loop truncations (SIG-TRUNC-SEVERE), duplicate reviews resource (shiploop_improve_flow.py:943,945), repeated path prefixes, and 7/8 Improve next && git log chains are real, but the review's causal diagnosis and ShipLoop-only proposal are refuted by actual active-packet sizes. The review measured terminal done receipts on disk (7,164-12,183 B) and missed that until_loop_ephemeral.py:_active_packet adds a 7,548 B fixed baseline (4,401 B instruction, 1,094 B report_schema, status_semantics, next_argv/done_argv) plus verbatim duplication of work/exit_condition/repeat_condition inside instruction. Simulating full WORKTREE/RUN prefix deduplication, removing duplicate reviews, and removing && git log still leaves all 15/15 active start/next replies above Antigravity's 10,240-char cap (inner start: 10,647-14,600 B; unchained Improve next: 13,183-15,552 B, including release-plan at 13,315 B—event 494 fit only because done omits _active_packet boilerplate) plus plan done at 10,334+ B, leaving at least 16/25 truncations on hello. Fixing SIG-TRUNC-SEVERE requires an owner decision on modifying until_loop_ephemeral.py (outside skills/shiploop/, currently held unchanged by SPEC S-10) vs accepting partial ShipLoop-side cleanup.",
+                  "evidence": [
+                    "events.jsonl (tool_call_update lines 98..486): actual pre-truncation sizes recorded in Antigravity truncation markers are 12,105-20,117 B for all 15 start/next calls, including unchained spec next (event 98: 15,124 B), plan start (event 162: 16,902 B), step-plan start (event 216: 18,198 B), and reflect-and-revise start (event 376: 12,105 B despite a 7,164 B terminal.json); event 494 (release-plan done) fit at 9,980 B only because _terminal_packet omits active instruction/report_schema/argvs.",
+                    "skills/improve/runtime/until-loop/scripts/until_loop_ephemeral.py:789-884: _active_packet has a 7,548 B minimum size even with 1-char contract fields and duplicates work, exit_condition, and repeat_condition inside instruction; simulating all proposed ShipLoop-side edits on the run's 15 receipts yields 10,647-14,600 B for inner start, 13,183-15,552 B for unchained Improve next, and 10,334 B for plan-8770e99d/packet.json done.",
+                    "result.json:278-404, anomaly-dossier.json:8-21, metrics.json:42,739-755, stderr.txt (0 bytes): confirm 25/25 truncated outputs (22 until_loop + 3 chained shiploop check && done), 0/31 standalone ShipLoop packet truncations, and shell_output at 173,377 / 462,770 B (37.5%).",
+                    "skills/shiploop/scripts/shiploop_improve_flow.py:250,556,943,945 and skills/shiploop/scripts/shiploop_loops.py:425-521: confirm the duplicate reviews resource, unguarded Improve next continuation lines, and repeated absolute paths; test/shiploop_e2e/SPEC.md:347 states the selected upstream Until Loop runtime stays unchanged."
+                  ],
+                  "disposition": "owner_review"
+                },
+                "routing": "investigate"
+              }
+            ],
+            "harness": [],
+            "disputed": [
+              {
+                "id": "D-UNTIL-LOOP-CONTRACT-BLOAT-AND-CHAINING",
+                "title": "ShipLoop Until Loop contracts and unguarded Improve next-command chaining trigger 25/25 terminal truncations on hello",
+                "status": "disputed"
+              }
+            ]
+          },
+          "fix": {
+            "status": "applied",
+            "mode": "trivial",
+            "commit": "00b389348",
+            "pre_fix_sha": "501efcdd891beec8efbeeaff442b2da9967e685b",
+            "changed": [
+              "changes/shiploop/assumptions-evidence-locator-suffixes.md",
+              "skills/shiploop/scripts/shiploop_assumptions.py",
+              "skills/shiploop/scripts/shiploop_handoff_gates.py",
+              "skills/shiploop/scripts/shiploop_navigator.py",
+              "test/shiploop-assumptions.test.py"
+            ],
+            "fix_plan": null,
+            "verification": {
+              "pass": true,
+              "failed_step": null,
+              "returncode": 0,
+              "logs": {
+                "quick_tier": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/stages/hello-c1/trivial-fix/verify-1/quick_tier.log",
+                "stage_verify": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/stages/hello-c1/trivial-fix/verify-1/stage_verify.log",
+                "stage_render": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/stages/hello-c1/trivial-fix/verify-1/stage_render.log"
+              },
+              "tail": ""
+            },
+            "strict": null
+          }
+        }
+      ]
+    },
+    {
+      "case": "battleship",
+      "role": "case",
+      "follows": null,
+      "verify_auto_hub": false,
+      "status": "PASS",
+      "attempts": [
+        {
+          "cycle": 1,
+          "pass": true,
+          "run_dir": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1",
+          "learnings_commit": "1f4fc17ac",
+          "learning_records": [
+            "LR-20261207-c358f4",
+            "LR-20261207-ca22c4"
+          ],
+          "pre_fix_sha": "1f4fc17ac6f0e08561ed71561043b63b6b5e59d9",
+          "dossier": {
+            "schema": "shiploop-sail-dossier/v1",
+            "out_dir": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1",
+            "engine_run_dir": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs/work-20261207-061626-ff903b/run",
+            "pass": true,
+            "signals": [
+              {
+                "signal_id": "SIG-OWNERSHIP-SCRIPT-EDIT",
+                "tier": "hard_invariant",
+                "title": "1 confirmed script-owned file edit(s)",
+                "summary": "Subject modified ShipLoop-owned state/loop/packet files",
+                "count": 1,
+                "primary_locator": "metrics.json:fidelity.edits.script_owned",
+                "samples": [
+                  "event=612 edit tool: <run>/.shiploop-runs/work-20261207-061626-ff903b/run/loops/nav-11b717de31094051af245f035ab86fe5-done.json"
+                ]
+              },
+              {
+                "signal_id": "SIG-TRUNC-SEVERE",
+                "tier": "high",
+                "title": "34 truncated terminal output(s) across run",
+                "summary": "families={'until_loop': 30, 'shiploop_check': 4}",
+                "count": 34,
+                "primary_locator": "events.jsonl",
+                "samples": [
+                  "step-67 (until_loop): python3 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/home/.antigravity-e2e/.",
+                  "step-75 (until_loop): /opt/homebrew/opt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/",
+                  "step-101 (until_loop): WORKTREE=\"/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs/work-2",
+                  "step-107 (until_loop): /opt/homebrew/opt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/",
+                  "step-113 (until_loop): python3 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/home/.antigravity-e2e/."
+                ]
+              },
+              {
+                "signal_id": "SIG-CONTEXT-SILENT-RESET",
+                "tier": "medium",
+                "title": "1 inferred context reset(s) across stream",
+                "summary": "first drop 511060 -> 21871",
+                "count": 1,
+                "primary_locator": "metrics.json:inferred_context_resets",
+                "samples": [
+                  "event=543 511060->21871"
+                ]
+              },
+              {
+                "signal_id": "SIG-QUALITY-EMBEDDED-SCRIPT-UNMUTATED",
+                "tier": "medium",
+                "title": "Unmutated inline/template client JS blocks detected",
+                "summary": "template_files=0, html_inline=1",
+                "count": 1,
+                "primary_locator": "work/",
+                "samples": [
+                  "public/index.html (235 html inline lines)"
+                ]
+              },
+              {
+                "signal_id": "SIG-EFFICIENCY-COSTLY-STAGES",
+                "tier": "info",
+                "title": "Top stage cost (test:27t, system-test-author:20t, step-plan:18t); rework_loops=0",
+                "summary": "turns=240, planning_window_s=588.0",
+                "count": 1,
+                "primary_locator": "metrics.json:stages",
+                "samples": []
+              },
+              {
+                "signal_id": "SIG-CLI-CAUGHT-FAILURES",
+                "tier": "info",
+                "title": "5 caught single ShipLoop CLI refusal(s)",
+                "summary": "Each refusal resolved without repeating >=3 times",
+                "count": 5,
+                "primary_locator": "metrics.json:shiploop_failures",
+                "samples": [
+                  "check: W1: unknown concern None (key must be \"id\"); the concerns are ui, api, messaging",
+                  "improve-pass: This review changed the step-plan result (RUN/inbox/nav-2c99169262c74d65a66851e8",
+                  "check: ShipLoop mutation check: test is not done. 4 of 8 mutants of this item's changed",
+                  "check: ShipLoop mutation check: test is not done. 1 of 8 mutants of this item's changed",
+                  "complete: RUN/inbox/nav-6a58e8ad3b224165a72105d1d00602cf.md: invalid shiploop-state JSON: "
+                ]
+              }
+            ],
+            "hard_invariant_ids": [
+              "SIG-OWNERSHIP-SCRIPT-EDIT"
+            ],
+            "required_accounting_ids": [
+              "SIG-OWNERSHIP-SCRIPT-EDIT",
+              "SIG-TRUNC-SEVERE"
+            ]
+          },
+          "triage": {
+            "action": "NON_TRIVIAL_REITERATE",
+            "pass": true,
+            "assessment_valid": true,
+            "non_trivial": [
+              {
+                "id": "D-LOOP-CONTRACT-OMITS-DONE-JSON-OWNERSHIP",
+                "title": "Frozen loop contract and check refusals omit RUN/loops/* ownership, triggering a hand-written <action>-done.json after silent context reset",
+                "evidence": [
+                  {
+                    "reference": "events.jsonl:542-543,576-577,604,608-609,613-614,619-620; metrics.json:34-40,1455-1461; anomaly-dossier.json:8-17",
+                    "observation": "Immediately after a failed test shiploop check (E542, 4/8 mutants survived) and a 95.72% silent context reset (E543, 511,060->21,871 tokens), the model did not re-read packets/nav-11b717de31094051af245f035ab86fe5.md; it tried read_file on run/loops/nav-11b717de31094051af245f035ab86fe5-done.json (E576, file does not exist), hit a second check refusal (E604), read run/loops/nav-11b717de31094051af245f035ab86fe5-terminal.json (E608), and called write_file on run/loops/nav-11b717de31094051af245f035ab86fe5-done.json (E613, 0-indexed 612) right before running shiploop check (E619, which passed and overwrote the file via write_done_report).",
+                    "interpretation": "When context compacts mid-stage, the model falls back to the active Until Loop receipt (-terminal.json) and check refusal output rather than the outer stage packet, losing the outer packet's sole warning against manually writing <action>-done.json and causing a hard-invariant S-1 script-owned file edit."
+                  },
+                  {
+                    "reference": "skills/shiploop/scripts/shiploop_loops.py:465-486,635-645; skills/shiploop/scripts/shiploop_protocol.py:1214-1221; run/loops/nav-11b717de31094051af245f035ab86fe5-contract.json:2-3",
+                    "observation": "shiploop_loops.py:_build() sets context.authority without mentioning RUN/loops/* or <action>-done.json ownership, and shiploop_protocol.py's check refusal prints only 'Nothing was accepted or counted. Fix the cause and run the check again in this turn.' Only _RESULT_HEAD in the outer packet states '(which writes <Receipt dir>/<action>-done.json on pass — never write or edit that file yourself)', while also showing '<<EOF ... EOF' beside '< <Receipt dir>/<action>-done.json'.",
+                    "interpretation": "S-6 standalone grounding fails across mid-stage compaction for loop closure ownership because the artifacts a compacted model actually consults inside the loop (-terminal.json and check refusals) do not carry the RUN/loops/* ownership boundary."
+                  }
+                ],
+                "mission_anchor": {
+                  "clause_id": "S-1",
+                  "relationship": "supports",
+                  "challenge": "No amendment needed; S-1 forbids model edits to script-owned run/loop files and S-6 requires mid-stage grounding to survive context loss."
+                },
+                "materiality": "material",
+                "confidence": "high",
+                "potential_impact": "Any long looped stage (especially test or implement) that suffers a silent context reset before shiploop check passes can cause the model to hand-craft script-owned <action>-done.json (violating S-1 and triggering SIG-OWNERSHIP-SCRIPT-EDIT) or feed an unchecked done report to until_loop_ephemeral.py.",
+                "alternatives": [
+                  "Enforce a hard script-side integrity check (e.g., an HMAC/hash or mtime/inode check in shiploop complete) to refuse a model-authored -done.json; however, shiploop check overwrote it at E619 here, so refusal alone wouldn't prevent the wasted write without clear contract/refusal grounding.",
+                  "Only update shiploop_protocol.py's check refusal footer without touching contract authority to avoid adding ~110 bytes to Until Loop contracts (weighing against LR-20261207-ca22c4)."
+                ],
+                "next_experiment": "Add the concise RUN/loops/* ownership rule to shiploop_loops.py:_build() authority and the looped-stage check refusal footer in shiploop_protocol.py (plus tighten _RESULT_HEAD done stdin wording), pin both in test/shiploop-loops.test.py and test/shiploop-navigator-contract.test.py, and verify zero SIG-OWNERSHIP-SCRIPT-EDIT hits across battleship plus a contrasting multi-file/brownfield case (e.g., user-listing or csv-report).",
+                "target": "shiploop",
+                "files": [
+                  "skills/shiploop/scripts/shiploop_loops.py",
+                  "skills/shiploop/scripts/shiploop_protocol.py",
+                  "test/shiploop-loops.test.py",
+                  "test/shiploop-navigator-contract.test.py"
+                ],
+                "proposal": "Record RUN/loops/* ownership ('never create or edit files under RUN/loops/; shiploop check writes <action>-done.json on pass') in shiploop_loops.py:_build() authority and in shiploop_protocol.py's looped-stage check refusal footer (with a shiploop next cue on lost context), and tighten _RESULT_HEAD line 639 so done specifies only < <Receipt dir>/<action>-done.json.",
+                "implementation_eligible": true,
+                "proposed_disposition": "implement",
+                "judge_assessment": {
+                  "id": "D-LOOP-CONTRACT-OMITS-DONE-JSON-OWNERSHIP",
+                  "status": "supported",
+                  "reason": "Raw run artifacts confirm the full causal sequence: after a 95.72% silent context reset mid-test, the model never re-read the outer stage packet or ran shiploop next, consulted the check refusal and -terminal.json instead, and hand-wrote script-owned run/loops/<action>-done.json (an S-1 violation) immediately before shiploop check passed and overwrote it. Source inspection confirms neither shiploop_loops.py:_build() authority nor shiploop_protocol.py's check refusal footer states RUN/loops/* ownership or offers a shiploop next recovery cue, and shiploop_navigator.py:8409-8412 always writes <action>-done.json when check passes on looped stages with outcome done, making the proposed targeted fixes sound and eligible for implementation under S-1/S-6.",
+                  "evidence": [
+                    "events.jsonl:542-543 and metrics.json:34-40 show a failed test shiploop check (4/8 mutants survived) immediately followed by a 95.72% silent context reset (511,060 -> 21,871 tokens).",
+                    "events.jsonl:544-625 show zero reads of run/packets/nav-11b717de31094051af245f035ab86fe5.md and zero shiploop next calls; instead the model probed run/loops/nav-11b717de31094051af245f035ab86fe5-done.json (E576, file does not exist), hit a second check refusal (E604), read run/loops/nav-11b717de31094051af245f035ab86fe5-terminal.json (E608), and called write_file on run/loops/nav-11b717de31094051af245f035ab86fe5-done.json (E613, 0-indexed 612) right before shiploop check passed (E619-E620).",
+                    "metrics.json:1455-1461 and anomaly-dossier.json:8-17 confirm 1 hard-invariant SIG-OWNERSHIP-SCRIPT-EDIT hit at event 612 for run/loops/nav-11b717de31094051af245f035ab86fe5-done.json.",
+                    ".shiploop-runs/work-20261207-061626-ff903b/run/loops/nav-11b717de31094051af245f035ab86fe5-terminal.json and skills/shiploop/scripts/shiploop_loops.py:465-486 confirm context.authority omits RUN/loops/* and <action>-done.json ownership, while skills/shiploop/scripts/shiploop_protocol.py:1214-1221 check refusals print only 'Nothing was accepted or counted. Fix the cause and run the check again in this turn.'",
+                    "skills/shiploop/scripts/shiploop_navigator.py:8409-8412 and shiploop_loops.py:635-645 confirm shiploop check writes <action>-done.json on pass for looped stages with outcome done, while _RESULT_HEAD currently still lists `<<'EOF' ... EOF` alongside `< <Receipt dir>/<action>-done.json`."
+                  ],
+                  "disposition": "implement"
+                }
+              }
+            ],
+            "trivial": [],
+            "deferred_minor": [
+              {
+                "id": "D-STALE-SYSTEM-TEST-STATUS-IN-KNOWLEDGE",
+                "title": "Returned environment.md and spec.md retain stale step-S2 'open due system-test' notes after system-test and release-verify pass",
+                "evidence": [
+                  {
+                    "reference": "work/docs/shiploop/environment.md:71,73-79; work/docs/shiploop/spec.md:48",
+                    "observation": "After system-test and release-verify both passed SYS-1 and SYS-2 (reflected in environment.md:71), environment.md:74-78 still lists R-2, R-3, R-4, and NFR-1 as 'open due system-test', and spec.md:48 still says 'viewport pixel overflow remains scheduled for SYS-2 at system-test (W1/S2)'.",
+                    "interpretation": "Minor S-11 knowledge freshness drift: a fresh follow-on run reading environment.md or spec.md cold could misread SYS-1/SYS-2 as unverified despite passing receipts."
+                  }
+                ],
+                "mission_anchor": {
+                  "clause_id": "S-11",
+                  "relationship": "supports",
+                  "challenge": "No amendment needed; S-11 requires returned living knowledge to accurately reflect delivered verification state for future runs."
+                },
+                "materiality": "minor",
+                "confidence": "high",
+                "potential_impact": "A follow-on run might spend unnecessary turns re-verifying or reconciling stale 'open due system-test' statements in docs/shiploop/.",
+                "alternatives": [
+                  "Instruct document stage not to embed transient 'open due system-test' wording in spec.md/environment.md (since open items already live in script-owned run state).",
+                  "Instruct system-test / product-acceptance to reconcile those lines once outer checks pass."
+                ],
+                "next_experiment": "Observe in a follow-on run (e.g., battleship-scoring or user-roles) whether stale 'open due system-test' statements in environment.md cause redundant work before adding prompt text.",
+                "target": "shiploop",
+                "files": [
+                  "skills/shiploop/scripts/shiploop_prompts.py"
+                ],
+                "proposal": "Defer until follow-on evidence shows stale step-era status lines in environment.md/spec.md cause rework; if so, guide document not to record transient due-stage status in living files or have system-test reconcile them.",
+                "implementation_eligible": false,
+                "proposed_disposition": "defer",
+                "judge_assessment": {
+                  "id": "D-STALE-SYSTEM-TEST-STATUS-IN-KNOWLEDGE",
+                  "status": "supported",
+                  "reason": "Delivered living knowledge files contain verbatim step-S2 'open due system-test' / 'scheduled for SYS-2 at system-test' notes that contradict environment.md:71 and the passing system-test and release-verify receipts. Materiality is minor and deferral until follow-on evidence shows rework is appropriate.",
+                  "evidence": [
+                    "work/docs/shiploop/environment.md:71 states all 3 commands (SYS-1, SYS-2, TC-1..TC-9) were verified passing after the last edit with no open prerequisites, whereas lines 75-78 still list SYS-1/SYS-2 as 'open due system-test' on R-2, R-3, R-4, and NFR-1.",
+                    "work/docs/shiploop/spec.md:48 still states 'viewport pixel overflow remains scheduled for SYS-2 at system-test (W1/S2)'.",
+                    ".shiploop-runs/work-20261207-061626-ff903b/run/results/nav-749d22c333a54568989fe258aac5053e.md (system-test) and nav-25a200ab3f7a402e9f45e2be3db2e3db.md (release-verify) confirm both SYS-1 and SYS-2 passed."
+                  ],
+                  "disposition": "defer"
+                }
+              }
+            ],
+            "owner_challenges": [
+              {
+                "id": "D-UNTIL-LOOP-TRUNCATIONS-BATTLESHIP",
+                "title": "All 34/34 terminal truncations on battleship are Until Loop JSON replies (10.7-20.9 KB), confirming LR-20261207-ca22c4 on a multi-file UI case",
+                "evidence": [
+                  {
+                    "reference": "anomaly-dossier.json:19-31; result.json:364-535; metrics.json:42,807-828; events.jsonl:146..982",
+                    "observation": "34 terminal outputs truncated at Antigravity's 10,240-char cap (10 until_loop start at 12,241-18,412 B, 5 unchained next at 15,258+ B, 4 next && git log at 18,162-19,854 B, 11 done at 10,929-20,897 B, and 4 chained shiploop check && until_loop_ephemeral.py done at 10,676-12,907 B at events.jsonl:248, 322, 442, 510), while 0/35 standalone ShipLoop CLI packet prints truncated. shell_output reached 267,849 / 640,573 context bytes (41.8%).",
+                    "interpretation": "Confirms on a second, larger UI/HTTP case that SIG-TRUNC-SEVERE is systematically caused by Until Loop JSON reply size exceeding Antigravity's 10 KB cap (including unchained start/next/done calls), inflating context toward the 511K-token silent reset at event 543."
+                  }
+                ],
+                "mission_anchor": {
+                  "clause_id": "S-7",
+                  "relationship": "challenges",
+                  "challenge": "S-7 requires complete, untruncated script output, whereas SPEC S-10 currently holds the upstream Until Loop runtime (until_loop_ephemeral.py) unchanged; as established in LR-20261207-ca22c4, ShipLoop-only contract trimming cannot bring active Until Loop packets under 10,240 chars without an owner decision on until_loop_ephemeral.py."
+                },
+                "materiality": "material",
+                "confidence": "high",
+                "potential_impact": "Every Antigravity run suffers 25-35+ middle-truncated Until Loop JSON replies and ~38-42% shell_output context bloat, accelerating silent context resets that in turn increase mid-stage recovery risk.",
+                "alternatives": [
+                  "Owner amends SPEC S-10 to permit compact stdout envelopes (referencing the saved receipt file) in skills/improve/runtime/until-loop/scripts/until_loop_ephemeral.py.",
+                  "Accept partial ShipLoop-side cleanup only (deduplicating reviews resource and forbidding && chaining on Improve next) while leaving active-packet truncations unresolved."
+                ],
+                "next_experiment": "Owner decision on LR-20261207-ca22c4: decide whether until_loop_ephemeral.py may emit a compact stdout pointer/envelope under S-7, then benchmark truncated_outputs and context reset count on hello and battleship.",
+                "target": "shiploop",
+                "files": [],
+                "proposal": "Escalate alongside LR-20261207-ca22c4 for an owner decision on modifying until_loop_ephemeral.py's stdout emission under SPEC S-10.",
+                "implementation_eligible": false,
+                "proposed_disposition": "owner_review",
+                "same_as": "LR-20261207-ca22c4",
+                "judge_assessment": {
+                  "id": "D-UNTIL-LOOP-TRUNCATIONS-BATTLESHIP",
+                  "status": "supported",
+                  "reason": "Independent inspection of events.jsonl, result.json, metrics.json, and anomaly-dossier.json confirms all 34/34 truncated outputs were Until Loop JSON replies (actual full sizes 10,311-20,897 B across truncation markers, slightly wider at the lower end than the report's 10,676-20,897 B due to E623 at 10,311 B, E866 at 10,595 B, and E699 at 10,661 B) while 0 standalone ShipLoop CLI packet prints truncated. This confirms LR-20261207-ca22c4 on a multi-file UI case and properly routes to owner review because modifying until_loop_ephemeral.py challenges SPEC S-10.",
+                  "evidence": [
+                    "metrics.json:42,89,807-828 and result.json:364-535 show 34 truncated_outputs, 35 ShipLoop packets, and shell_output consuming 267,849 of 640,573 context bytes (41.81%).",
+                    "events.jsonl truncation markers confirm 34/34 truncated outputs are until_loop_ephemeral.py JSON responses totaling 10,311-20,897 bytes: 10 start, 5 unchained next, 4 chained next, 11 done (min 10,311 B at E623; max 20,897 B at E360), and 4 chained shiploop check && until_loop_ephemeral.py done calls (E248: 11,614 B, E322: 12,907 B, E442: 11,286 B, E510: 10,676 B), with 0 standalone shiploop CLI truncations.",
+                    "anomaly-dossier.json:19-31 records SIG-TRUNC-SEVERE with count 34 (until_loop: 30, shiploop_check: 4, where the 4 shiploop_check hits are the chained check && until_loop done calls whose output tails end with Until Loop terminal JSON).",
+                    "review-c1-a1/prompt.txt confirms LR-20261207-ca22c4 is an active owner-gated record and SPEC S-10 states inner Until Loops remain unchanged."
+                  ],
+                  "disposition": "owner_review"
+                },
+                "routing": "owner_review"
+              }
+            ],
+            "harness": [],
+            "disputed": []
+          },
+          "fix": {
+            "status": "applied",
+            "mode": "nontrivial",
+            "commit": "68fbf0680",
+            "pre_fix_sha": "1f4fc17ac6f0e08561ed71561043b63b6b5e59d9",
+            "changed": [
+              "changes/shiploop/loop-ownership-in-contract-and-check-refusals.md",
+              "skills/shiploop/scripts/shiploop_loops.py",
+              "skills/shiploop/scripts/shiploop_protocol.py",
+              "test/shiploop-loops.test.py",
+              "test/shiploop-navigator-contract.test.py"
+            ],
+            "fix_plan": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/stages/battleship-c1/nontrivial-fix/fix-plan.md",
+            "verification": {
+              "pass": true,
+              "failed_step": null,
+              "returncode": 0,
+              "logs": {
+                "quick_tier": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/stages/battleship-c1/nontrivial-fix/verify-1/quick_tier.log",
+                "stage_verify": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/stages/battleship-c1/nontrivial-fix/verify-1/stage_verify.log",
+                "stage_render": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/stages/battleship-c1/nontrivial-fix/verify-1/stage_render.log"
+              },
+              "tail": ""
+            },
+            "strict": null
+          }
+        },
+        {
+          "cycle": 2,
+          "pass": true,
+          "run_dir": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c2",
+          "learnings_commit": "7458b858b",
+          "learning_records": [
+            "LR-20261207-619230",
+            "LR-20261207-ca22c4",
+            "LR-20261203-7e4d11"
+          ],
+          "pre_fix_sha": "7458b858bb6576be4b21793addbffbdbe0646628",
+          "dossier": {
+            "schema": "shiploop-sail-dossier/v1",
+            "out_dir": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c2",
+            "engine_run_dir": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c2/.shiploop-runs/work-20261207-072741-ca9dfc/run",
+            "pass": true,
+            "signals": [
+              {
+                "signal_id": "SIG-TRUNC-SEVERE",
+                "tier": "high",
+                "title": "44 truncated terminal output(s) across run",
+                "summary": "families={'until_loop': 37, 'shiploop_check': 7}",
+                "count": 44,
+                "primary_locator": "events.jsonl",
+                "samples": [
+                  "step-60 (until_loop): python3 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c2/home/.antigravity-e2e/.",
+                  "step-68 (until_loop): /opt/homebrew/opt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/",
+                  "step-91 (until_loop): python3 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c2/home/.antigravity-e2e/.",
+                  "step-106 (until_loop): /opt/homebrew/opt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/",
+                  "step-114 (until_loop): /opt/homebrew/opt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/"
+                ]
+              },
+              {
+                "signal_id": "SIG-CONTEXT-SILENT-RESET",
+                "tier": "medium",
+                "title": "1 inferred context reset(s) across stream",
+                "summary": "first drop 510169 -> 21811",
+                "count": 1,
+                "primary_locator": "metrics.json:inferred_context_resets",
+                "samples": [
+                  "event=569 510169->21811"
+                ]
+              },
+              {
+                "signal_id": "SIG-QUALITY-EMBEDDED-SCRIPT-UNMUTATED",
+                "tier": "medium",
+                "title": "Unmutated inline/template client JS blocks detected",
+                "summary": "template_files=0, html_inline=1",
+                "count": 1,
+                "primary_locator": "work/",
+                "samples": [
+                  "public/index.html (294 html inline lines)"
+                ]
+              },
+              {
+                "signal_id": "SIG-EFFICIENCY-COSTLY-STAGES",
+                "tier": "info",
+                "title": "Top stage cost (test-strategy:21t, step-plan:15t, plan:14t); rework_loops=0",
+                "summary": "turns=269, planning_window_s=566.0",
+                "count": 1,
+                "primary_locator": "metrics.json:stages",
+                "samples": []
+              },
+              {
+                "signal_id": "SIG-IMPROVE-TESTING-SUMMARY",
+                "tier": "medium",
+                "title": "Improve/testing diagnostics: zero-pass children, unsettled items, or focused unmeasured counts",
+                "summary": "zero_pass_improve=0, unsettled=0, focused_null=3",
+                "count": 3,
+                "primary_locator": "metrics.json:improve_reviews",
+                "samples": []
+              },
+              {
+                "signal_id": "SIG-CLI-CAUGHT-FAILURES",
+                "tier": "info",
+                "title": "5 caught single ShipLoop CLI refusal(s)",
+                "summary": "Each refusal resolved without repeating >=3 times",
+                "count": 5,
+                "primary_locator": "metrics.json:shiploop_failures",
+                "samples": [
+                  "check: expectation E2 is works, but lib/battleship.js does not exist on the item's lint",
+                  "check: ShipLoop mutation check: test is not done. 5 of 8 mutants of this item's changed",
+                  "check: each step-plan concern row is {\"id\": \"<concern>\", \"steps\": [\"<step id>\", ...]}",
+                  "check: unknown concern 'Rendered UI & accessibility verification (R-5, NFR-1, AD-4, RBC",
+                  "next: {\"status\":\"error\",\"state_change\":\"unchanged\",\"instruction\":\"Do not repeat work o"
+                ]
+              }
+            ],
+            "hard_invariant_ids": [],
+            "required_accounting_ids": [
+              "SIG-TRUNC-SEVERE"
+            ]
+          },
+          "triage": {
+            "action": "NON_TRIVIAL_REITERATE",
+            "pass": true,
+            "assessment_valid": true,
+            "non_trivial": [
+              {
+                "id": "D-DEFERRED-CONCERNS-OMITS-SCHEMA-AND-IDS",
+                "title": "Rolling-wave deferred step-plan packets and canonical_step_plan refusals omit the concerns row schema and CONCERN_IDS",
+                "evidence": [
+                  {
+                    "reference": ".shiploop-runs/work-20261207-072741-ca9dfc/run/packets/nav-f648cb4b0f6e466cb9a30a378bb0f72f.md:219,231-257; skills/shiploop/scripts/shiploop_concerns.py:155-158,196-206; skills/shiploop/scripts/shiploop_navigator.py:4817-4820",
+                    "observation": "For W2 (`concerns: \"deferred\"` at plan), `packet_lines()` told the model to optionally record applicable step-mapped rows in `concerns` without giving the `{\"id\": \"<concern>\", \"steps\": [\"<step id>\", ...]}` schema or listing `CONCERN_IDS`, and the Result template omitted `concerns` because `owned` was empty. In `canonical_step_plan` (`shiploop_concerns.py:158`), the `unknown concern` error omits `; the concerns are ` + `, `.join(CONCERN_IDS)` that `canonical_plan` prints at line 89.",
+                    "interpretation": "A cold or post-compaction model on any rolling-wave (`W2+`) or post-plan work item cannot know the closed concern vocabulary or row shape from the packet or its refusal, violating S-6 (standalone packet) and S-4 (copyable interface)."
+                  },
+                  {
+                    "reference": "events.jsonl:569,686,692; trace.jsonl:67-68; metrics.json:58-67; .shiploop-runs/work-20261207-072741-ca9dfc/run/results/nav-f648cb4b0f6e466cb9a30a378bb0f72f.md",
+                    "observation": "After the 95.72% silent context reset at E569, W2 step-plan tried to populate `concerns`, failed `shiploop check` twice (`E686` row shape; `E692` unknown concern `'Rendered UI & accessibility verification (R-5, NFR-1, AD-4, RBC-1)'` with no valid IDs printed), and then submitted `\"concerns\": []`.",
+                    "interpretation": "Missing packet and refusal grounding caused two avoidable check refusals and silently dropped W2's explicit concern-to-step traceability."
+                  }
+                ],
+                "mission_anchor": {
+                  "clause_id": "S-6",
+                  "relationship": "supports",
+                  "challenge": "No amendment needed; S-6 requires every packet to stand alone after context loss and S-4/S-12 favor one consistent schema/vocabulary disclosure across plan and step-plan."
+                },
+                "materiality": "material",
+                "confidence": "high",
+                "potential_impact": "Every multi-item rolling-wave run (`W2+` with deferred concerns) or post-plan item that encounters context loss or tries to record concerns hits avoidable check refusals and falls back to empty `concerns: []`, weakening concern traceability.",
+                "alternatives": [
+                  "Also include an optional `\"concerns\": []` key in `step-plan`'s Result template when deferred, though keeping it concise in `packet_lines()` plus the refusal avoids changing template-placeholder checks for callers that omit `concerns`.",
+                  "Keep `concerns` completely omitted in deferred items, which would contradict rolling-wave enrichment's own instruction to optionally record applicable step-mapped rows."
+                ],
+                "next_experiment": "Update `shiploop_concerns.py:158` and `196-206` to print the row shape and `CONCERN_IDS`, pin both in `test/shiploop-navigator-contract.test.py` and `test/shiploop-planning-loop.test.py`, and verify zero concern-schema/unknown-concern refusals on a multi-item rolling-wave run (battleship plus a contrasting brownfield/CLI case).",
+                "target": "shiploop",
+                "files": [
+                  "skills/shiploop/scripts/shiploop_concerns.py",
+                  "test/shiploop-navigator-contract.test.py",
+                  "test/shiploop-planning-loop.test.py"
+                ],
+                "proposal": "Append `; the concerns are ` + `, `.join(CONCERN_IDS)` to `canonical_step_plan` (`shiploop_concerns.py:158`) and state the exact row shape `[{\"id\": \"<concern>\", \"steps\": [\"S1\"]}]` and `CONCERN_IDS` vocabulary in `packet_lines()` for `deferred` and post-plan items (`shiploop_concerns.py:196-206`).",
+                "implementation_eligible": true,
+                "proposed_disposition": "implement",
+                "judge_assessment": {
+                  "id": "D-DEFERRED-CONCERNS-OMITS-SCHEMA-AND-IDS",
+                  "status": "supported",
+                  "reason": "Verified directly in run artifacts and ShipLoop source: W2 had deferred concerns at plan, encountered a 95.72% context reset at event 569, received a step-plan packet that invited optional concern rows without stating the row schema or CONCERN_IDS (and omitted concerns from the Result template because owned rows were empty), then hit two shiploop check refusals where canonical_step_plan omitted the valid CONCERN_IDS list before falling back to concerns: []. Material, implementation-eligible ShipLoop fix aligned with S-6, S-4, and S-12.",
+                  "evidence": [
+                    ".shiploop-runs/work-20261207-072741-ca9dfc/run/results/nav-bf656ffe5e5646579969fae06238bed5.md: plan recorded \"W2\": \"deferred\" under concerns",
+                    "metrics.json:35-40 & events.jsonl:569: silent context reset dropped input tokens from 510169 to 21811 (95.72%) before W2 step-plan",
+                    ".shiploop-runs/work-20261207-072741-ca9dfc/run/packets/nav-f648cb4b0f6e466cb9a30a378bb0f72f.md:219,231-257: deferred notice invites optional step-mapped rows in concerns without row schema or CONCERN_IDS, and Result template omits concerns",
+                    "events.jsonl:686,692 & .shiploop-runs/work-20261207-072741-ca9dfc/run/trace.jsonl:67-68: two consecutive check refusals for step-plan concern row shape and unknown concern 'Rendered UI & accessibility verification (R-5, NFR-1, AD-4, RBC-1)' (key must be \"id\") without listing valid CONCERN_IDS",
+                    ".shiploop-runs/work-20261207-072741-ca9dfc/run/results/nav-f648cb4b0f6e466cb9a30a378bb0f72f.md:8: accepted W2 step-plan result submitted \"concerns\": []",
+                    "skills/shiploop/scripts/shiploop_concerns.py:89,155-158,196-206 & skills/shiploop/scripts/shiploop_navigator.py:4817-4820: canonical_step_plan omits '; the concerns are ' + ', '.join(CONCERN_IDS) (unlike canonical_plan:89) and packet_lines() for deferred/post-plan items omits schema and CONCERN_IDS"
+                  ],
+                  "disposition": "implement"
+                }
+              }
+            ],
+            "trivial": [],
+            "deferred_minor": [
+              {
+                "id": "D-SENDBACK-EXPECTATIONS-BASE-AMBIGUITY",
+                "title": "Non-fix-forward step-plan send-back packets do not state that expectations check the item's unchanged lint base rather than dirty worktree edits",
+                "evidence": [
+                  {
+                    "reference": ".shiploop-runs/work-20261207-072741-ca9dfc/run/packets/nav-81b41ee4d855473c9fcfa846d2684450.md:204-207; skills/shiploop/scripts/shiploop_results.py:371-385; skills/shiploop/scripts/shiploop_expectations.py:386-397; events.jsonl:431; trace.jsonl:41",
+                    "observation": "After W1 `implement` sent back with uncommitted `lib/battleship.js` left in `WORKTREE`, W1 `step-plan #2` lacked a reminder that expectations are checked against the item's unchanged lint base (`049c0874`), unlike `_fix_forward_lines` (`shiploop_results.py:398-399`). The model marked `E2` (`lib/battleship.js`) as `works`, hit 1 refusal (`E431`), and switched it back to `absent` on the next edit.",
+                    "interpretation": "Minor S-6 clarity gap during ordinary send-back replanning; self-corrects in one turn because `shiploop_expectations.py:396-397` prints the exact fix."
+                  }
+                ],
+                "mission_anchor": {
+                  "clause_id": "S-6",
+                  "relationship": "supports",
+                  "challenge": "No amendment needed; S-6 encourages standalone clarity in revisit packets."
+                },
+                "materiality": "minor",
+                "confidence": "high",
+                "potential_impact": "Costs 1 extra turn and 1 `shiploop check` refusal when a model sends back from `implement` with newly created uncommitted files in `WORKTREE`.",
+                "alternatives": [
+                  "Leave as-is since the refusal message immediately names `the item's lint base` and the required `absent` state."
+                ],
+                "next_experiment": "Observe whether non-fix-forward `implement` -> `step-plan` send-backs repeat this refusal across additional cases before adding packet text.",
+                "target": "shiploop",
+                "files": [
+                  "skills/shiploop/scripts/shiploop_results.py",
+                  "test/shiploop-send-back.test.py"
+                ],
+                "proposal": "Defer unless repeated; if repeated, add one short sentence in `shiploop_results.py:371-385` noting that expectations on a non-fix-forward send-back still describe the item's unchanged lint base.",
+                "implementation_eligible": false,
+                "proposed_disposition": "defer",
+                "judge_assessment": {
+                  "id": "D-SENDBACK-EXPECTATIONS-BASE-AMBIGUITY",
+                  "status": "supported",
+                  "reason": "Verified in run artifacts and source: after W1 implement sent back to step-plan without fix-forward rows, the revisit packet omitted any reminder that expectations validate against the item's unchanged lint base (049c0874d8fc) rather than dirty worktree edits, producing one shiploop check refusal on E2 (lib/battleship.js) that self-corrected immediately from the explicit refusal text. Minor materiality; deferral pending recurrence is appropriate.",
+                  "evidence": [
+                    ".shiploop-runs/work-20261207-072741-ca9dfc/run/results/nav-0954c00b078f4b5a8649caa578990fa7.md: W1 implement returned outcome send-back",
+                    ".shiploop-runs/work-20261207-072741-ca9dfc/run/packets/nav-81b41ee4d855473c9fcfa846d2684450.md:204-207 & skills/shiploop/scripts/shiploop_results.py:371-401: non-fix-forward revisit lines do not state that expectations check the item's unchanged lint base (unlike _fix_forward_lines at lines 398-400)",
+                    "events.jsonl:431,439,446, .shiploop-runs/work-20261207-072741-ca9dfc/run/trace.jsonl:41 & run/lint/nav-81b41ee4d855473c9fcfa846d2684450.1.md: check refused E2 as works against item base tree 049c0874d8fc via shiploop_expectations.py:386-397, and the model immediately switched E2 back to absent and passed at E446"
+                  ],
+                  "disposition": "defer"
+                }
+              }
+            ],
+            "owner_challenges": [
+              {
+                "id": "D-UNTIL-LOOP-TRUNCATIONS-BATTLESHIP-C2",
+                "title": "All 44/44 terminal truncations on battleship-c2 are Until Loop JSON replies (10.5-20.9 KB), recurring LR-20261207-ca22c4",
+                "evidence": [
+                  {
+                    "reference": "anomaly-dossier.json:8-21; result.json:366-587; metrics.json:42,872,927; events.jsonl:134..1070",
+                    "observation": "All 44 truncated terminal outputs at Antigravity's 10,240-char cap were `until_loop_ephemeral.py` JSON responses totaling 10,453-20,914 B: 16 `start`, 10 `next`, 11 `done`, and 7 chained `shiploop check && until_loop_ephemeral.py done` calls (E260, E347, E446, E501, E549, E698, E795). Zero of 42 standalone ShipLoop CLI packet prints truncated. `shell_output` reached 354,615 / 815,592 context bytes (43.48%).",
+                    "interpretation": "Confirms on a two-work-item run that `SIG-TRUNC-SEVERE` scales directly with the number of Until Loop calls and drives context bloat toward the 510K-token silent reset at E569."
+                  }
+                ],
+                "mission_anchor": {
+                  "clause_id": "S-7",
+                  "relationship": "challenges",
+                  "challenge": "S-7 expects complete untruncated script output, whereas SPEC S-10 holds `skills/improve/runtime/until-loop/scripts/until_loop_ephemeral.py` unchanged; resolving the 10.5-20.9 KB JSON stdout emission requires an owner decision under LR-20261207-ca22c4."
+                },
+                "materiality": "material",
+                "confidence": "high",
+                "potential_impact": "Every multi-stage Antigravity run incurs 30-45+ truncated loop outputs and hundreds of KB of repeated JSON envelope overhead, accelerating silent context resets.",
+                "alternatives": [
+                  "Trim ShipLoop loop contracts further (already shown insufficient under LR-20261207-ca22c4 because `until_loop_ephemeral.py:_active_packet` alone adds a 7.5 KB baseline).",
+                  "Accept truncated Until Loop JSON stdout on Antigravity as host-specific overhead."
+                ],
+                "next_experiment": "Owner decision on LR-20261207-ca22c4: decide whether `until_loop_ephemeral.py` may emit a compact stdout pointer/envelope under S-7, then compare truncated_outputs and inferred_context_resets on hello and battleship.",
+                "target": "shiploop",
+                "files": [],
+                "proposal": "Route alongside LR-20261207-ca22c4 for an owner decision on modifying `until_loop_ephemeral.py`'s stdout emission under SPEC S-10.",
+                "implementation_eligible": false,
+                "proposed_disposition": "owner_review",
+                "same_as": "LR-20261207-ca22c4",
+                "judge_assessment": {
+                  "id": "D-UNTIL-LOOP-TRUNCATIONS-BATTLESHIP-C2",
+                  "status": "supported",
+                  "reason": "Verified across events.jsonl, result.json, metrics.json, and anomaly-dossier.json: all 44/44 truncated terminal outputs (16 until_loop start, 10 next, 11 done, plus 7 chained shiploop check && until_loop_ephemeral.py done calls whose previews end in the Until Loop JSON reply) originated from until_loop_ephemeral.py exceeding Antigravity's 10,240-char cap, while 0/58 standalone shiploop CLI calls truncated (exact saved brain output.txt byte counts were unreadable due to sandbox permissions, though terminal.json files alone measure 7,374-12,109 B and all 44 truncated at 10,238-10,239 shown_chars). Material S-7 vs SPEC S-10 freeze conflict (SPEC.md:347) recurring owner-gated LR-20261207-ca22c4; must route to owner_review.",
+                  "evidence": [
+                    "anomaly-dossier.json:8-21, result.json:366-587 & metrics.json:42: 44 truncated terminal outputs (shown_chars 10238-10239), classified as until_loop: 37 and shiploop_check: 7",
+                    "events.jsonl:134..1070: independent audit confirms 16 until_loop_ephemeral.py start, 10 next, 11 done, and 7 chained shiploop check && until_loop_ephemeral.py done calls at E260, E347, E446, E501, E549, E698, E795 (all 7 tails show Until Loop JSON), with 0/58 standalone shiploop CLI calls truncated",
+                    "metrics.json:872,927,932 & metrics.json:35-40: shell_output accounted for 354,615 / 815,592 context bytes (43.48%), contributing to the 510,169 -> 21,811 silent reset at event 569",
+                    "test/shiploop_e2e/SPEC.md:347 & test/shiploop_e2e/learning-records.jsonl (LR-20261207-ca22c4): S-10 holds the selected upstream Until Loop runtime unchanged and LR-20261207-ca22c4 is already held for owner review"
+                  ],
+                  "disposition": "owner_review"
+                },
+                "routing": "owner_review"
+              }
+            ],
+            "harness": [
+              {
+                "id": "D-HARNESS-JS2-MUTATES-SCRIPTS-BROWSER-CHECK",
+                "title": "Harness js-2 mutation scorer mutates scripts/browser-check.js as product source, depressing battleship-c2 ratio by 9.92 points",
+                "evidence": [
+                  {
+                    "reference": "result.json:1062-1130; test/shiploop_e2e/quality.py:82-85; skills/shiploop/scripts/shiploop_mutation.py:390,396-420; .shiploop-runs/work-20261207-072741-ca9dfc/run/tests/nav-156db4c125ee4880ac706d2a4cc1d046-mutation-check.md",
+                    "observation": "`quality.py` (`js-2`) only excludes `e2e/` folders and stems matching `e2e|smoke`, so it mutated `scripts/browser-check.js` (410 lines, 53 sites, 15 killed by TC-14 option tests, 38 survived). Meanwhile ShipLoop's own `shiploop_mutation.py:390` excludes `check|checks|verify` and `test_commands` scripts, skipping `scripts/browser-check.js` cleanly in W2 `test`. Including `scripts/browser-check.js` dropped `battleship-c2`'s `quality.mutation.ratio` from 72/119 (60.50%) on `lib/battleship.js` + `server.js` to 87/172 (50.58%).",
+                    "interpretation": "Extends LR-20261203-7e4d11: opt-in browser/verification scripts placed under `scripts/` with `-check` stems still distort the harness's `js-2` mutation ratio whenever the model names them `scripts/browser-check.js` instead of `scripts/browser-e2e.js`."
+                  }
+                ],
+                "mission_anchor": {
+                  "clause_id": "S-9",
+                  "relationship": "supports",
+                  "challenge": "No amendment needed; harness mutation measurement should measure delivered product source consistently without penalizing opt-in browser check scripts."
+                },
+                "materiality": "material",
+                "confidence": "high",
+                "potential_impact": "Across runs that place opt-in browser verification in `scripts/*-check.js` (to keep headless Chrome out of `node --test`), `js-2` mutation ratios fluctuate by ~10 percentage points based on script naming rather than product test quality.",
+                "alternatives": [
+                  "Introduce a `js-3` operator catalog in a separate evaluator experiment excluding `check|checks|verify` stems (aligned with `shiploop_mutation.py:390`) or `scripts/` verification helpers.",
+                  "Keep `js-2` unchanged to preserve comparability with recent runs and treat `per_file` product ratios as the diagnostic comparison."
+                ],
+                "next_experiment": "In a separate evaluator experiment (between comparisons), audit `quality.mutation.per_file` across saved JS runs to measure how often `scripts/*-check.js` / `*-verify.js` files appear before deciding on a `js-3` catalog bump.",
+                "target": "harness",
+                "files": [],
+                "proposal": "In a separate evaluator experiment, evaluate aligning `test/shiploop_e2e/quality.py`'s `JS_TEST_FILE` exclusion pattern with `shiploop_mutation.py:390` (under a new `operator_id` `js-3` if changed).",
+                "implementation_eligible": false,
+                "proposed_disposition": "investigate",
+                "same_as": "LR-20261203-7e4d11",
+                "judge_assessment": {
+                  "id": "D-HARNESS-JS2-MUTATES-SCRIPTS-BROWSER-CHECK",
+                  "status": "supported",
+                  "reason": "Verified in result.json, work/, quality.py, and shiploop_mutation.py: harness js-2 mutated work/scripts/browser-check.js (a 410-line headless Chrome CDP verification script loaded by test/ui.test.js TC-14(a) only for option validation) with 53 sites (15 killed, 38 survived), pulling quality.mutation.ratio from 72/119 (60.50%) on lib/battleship.js + server.js down to 87/172 (50.58%, -9.92 pts), while ShipLoop's own shiploop_mutation.py skipped it cleanly via _TEST_SCRIPT_NAME (check|checks|verify) and executed test_commands. Material harness/evaluator finding extending LR-20261203-7e4d11; cannot be implemented as a ShipLoop change and belongs in a separate evaluator investigation.",
+                  "evidence": [
+                    "result.json:1062-1130: js-2 recorded 87/172 (0.5058) overall including scripts/browser-check.js (410 lines, 53 sites, loaded_by_tests true, 15 killed, 38 survived), versus 72/119 (60.50%) on lib/battleship.js (42/71) + server.js (30/48)",
+                    "work/scripts/browser-check.js:1-100 & work/test/ui.test.js:397-415: scripts/browser-check.js is an opt-in headless Chrome CDP verification script (RBC-1/TC-15), required by TC-14(a) solely to unit-test validateOptions/runBrowserCheck input guards",
+                    "test/shiploop_e2e/quality.py:82-85 & test/shiploop_e2e/cases.json: JS_TEST_FILE excludes test|tests|spec|specs|e2e|smoke (not check|checks|verify) and battleship excludes only ['system']",
+                    "skills/shiploop/scripts/shiploop_mutation.py:390,433-445,480-492 & .shiploop-runs/work-20261207-072741-ca9dfc/run/tests/nav-156db4c125ee4880ac706d2a4cc1d046-mutation-check.md: ShipLoop's own mutation gate excluded scripts/browser-check.js (product_files: [], candidates: 0)",
+                    "test/shiploop_e2e/learning-records.jsonl (LR-20261203-7e4d11) & test/shiploop_e2e/SPEC.md:90-91: extends existing deferred harness measurement record and requires a separate evaluator experiment"
+                  ],
+                  "disposition": "investigate"
+                }
+              }
+            ],
+            "disputed": []
+          },
+          "fix": {
+            "status": "applied",
+            "mode": "nontrivial",
+            "commit": "59d22b19c",
+            "pre_fix_sha": "7458b858bb6576be4b21793addbffbdbe0646628",
+            "changed": [
+              "changes/shiploop/deferred-concerns-schema-and-ids.md",
+              "skills/shiploop/scripts/shiploop_concerns.py",
+              "test/shiploop-navigator-contract.test.py",
+              "test/shiploop-planning-loop.test.py"
+            ],
+            "fix_plan": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/stages/battleship-c2/nontrivial-fix/fix-plan.md",
+            "verification": {
+              "pass": true,
+              "failed_step": null,
+              "returncode": 0,
+              "logs": {
+                "quick_tier": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/stages/battleship-c2/nontrivial-fix/verify-2/quick_tier.log",
+                "stage_verify": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/stages/battleship-c2/nontrivial-fix/verify-2/stage_verify.log",
+                "stage_render": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/stages/battleship-c2/nontrivial-fix/verify-2/stage_render.log"
+              },
+              "tail": ""
+            },
+            "strict": null
+          }
+        },
+        {
+          "cycle": 3,
+          "pass": true,
+          "run_dir": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3",
+          "learnings_commit": "9ef9d7655",
+          "learning_records": [
+            "LR-20261207-ca22c4",
+            "LR-20261203-4ec86e",
+            "LR-20261203-7e4d11"
+          ],
+          "pre_fix_sha": "9ef9d7655d6702a0a30bd942fd34b6346044b8d4",
+          "dossier": {
+            "schema": "shiploop-sail-dossier/v1",
+            "out_dir": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3",
+            "engine_run_dir": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/run",
+            "pass": true,
+            "signals": [
+              {
+                "signal_id": "SIG-CLI-REPEATED-FAILURE",
+                "tier": "high",
+                "title": "Repeated ShipLoop gate refusals or unrecovered gate failures",
+                "summary": "repeated_refusals=0, repeated_or_uncaught_gates=1",
+                "count": 1,
+                "primary_locator": "metrics.json:gate_counts",
+                "samples": [
+                  "other fired=3 caught=3"
+                ]
+              },
+              {
+                "signal_id": "SIG-TRUNC-SEVERE",
+                "tier": "high",
+                "title": "48 truncated terminal output(s) across run",
+                "summary": "families={'until_loop': 42, 'shiploop_check': 6}",
+                "count": 48,
+                "primary_locator": "events.jsonl",
+                "samples": [
+                  "step-65 (until_loop): python3 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/home/.antigravity-e2e/.",
+                  "step-79 (until_loop): /opt/homebrew/opt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/",
+                  "step-94 (until_loop): /opt/homebrew/opt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/",
+                  "step-124 (until_loop): python3 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/home/.antigravity-e2e/.",
+                  "step-134 (until_loop): /opt/homebrew/opt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/"
+                ]
+              },
+              {
+                "signal_id": "SIG-CONTEXT-SILENT-RESET",
+                "tier": "medium",
+                "title": "2 inferred context reset(s) across stream",
+                "summary": "first drop 510928 -> 23029",
+                "count": 2,
+                "primary_locator": "metrics.json:inferred_context_resets",
+                "samples": [
+                  "event=521 510928->23029",
+                  "event=1131 505355->20731"
+                ]
+              },
+              {
+                "signal_id": "SIG-QUALITY-EMBEDDED-SCRIPT-UNMUTATED",
+                "tier": "medium",
+                "title": "Unmutated inline/template client JS blocks detected",
+                "summary": "template_files=1, html_inline=0",
+                "count": 1,
+                "primary_locator": "work/",
+                "samples": [
+                  "server.js (209 template lines)"
+                ]
+              },
+              {
+                "signal_id": "SIG-EFFICIENCY-COSTLY-STAGES",
+                "tier": "info",
+                "title": "Top stage cost (test:29t, document:19t, release-plan:19t); rework_loops=0",
+                "summary": "turns=314, planning_window_s=659.0",
+                "count": 1,
+                "primary_locator": "metrics.json:stages",
+                "samples": []
+              }
+            ],
+            "hard_invariant_ids": [],
+            "required_accounting_ids": [
+              "SIG-CLI-REPEATED-FAILURE",
+              "SIG-TRUNC-SEVERE"
+            ]
+          },
+          "triage": {
+            "action": "PASS_ADVANCE",
+            "pass": true,
+            "assessment_valid": true,
+            "non_trivial": [],
+            "trivial": [],
+            "deferred_minor": [
+              {
+                "id": "D-TEST-SPEC-MOCK-SCHEMA-PROSE-ONLY",
+                "title": "test-spec packet names mock keys in prose without showing the literal JSON object shape",
+                "evidence": [
+                  {
+                    "reference": ".shiploop-runs/work-20261207-092611-700698/run/packets/nav-02e32011dc0e4e25ac6c815c04fe1bc4.md:76-78,120-122; skills/shiploop/scripts/shiploop_prompts.py:1826; skills/shiploop/scripts/shiploop_expectations.py:108-113; events.jsonl:861-868; trace.jsonl:82",
+                    "observation": "W2 test-spec packet duty 6 stated `in mock: simulates, what it stands in for, and plays, the slow, failing or out-of-order behaviour it plays` while omitting `mock` from the Result template. The model failed shiploop check once (E862: `test_cases[0].mock needs exactly simulates and plays, each nonblank text`) and fixed it in one edit (E864/E867). W1 test-spec passed 3/3 mocks with zero refusals.",
+                    "interpretation": "Minor S-6/S-4 clarity gap; unlike deferred concerns (which had a closed 16-value vocabulary), both keys are already named in prose and self-correct in 1 turn."
+                  }
+                ],
+                "mission_anchor": {
+                  "clause_id": "S-6",
+                  "relationship": "supports",
+                  "challenge": "No amendment needed; S-6 favors standalone schema clarity in stage packets."
+                },
+                "materiality": "minor",
+                "confidence": "high",
+                "potential_impact": "Saves at most 1 check turn on rare test-spec mock-shape slips.",
+                "alternatives": [
+                  "Leave duty 6 unchanged since W1 passed 3/3 mocks and the refusal already prints _MOCK_SHAPE",
+                  "Add literal `{\"simulates\": \"<dependency>\", \"plays\": \"<behaviour>\"}` to shiploop_prompts.py:1826"
+                ],
+                "next_experiment": "Observe whether test_cases[*].mock refusals recur on a contrasting case before editing shiploop_prompts.py.",
+                "target": "shiploop",
+                "files": [
+                  "skills/shiploop/scripts/shiploop_prompts.py",
+                  "test/shiploop-navigator-contract.test.py"
+                ],
+                "proposal": "Defer unless repeated; if repeated, print the literal `{\"simulates\": ..., \"plays\": ...}` object shape in shiploop_prompts.py:1826.",
+                "implementation_eligible": false,
+                "proposed_disposition": "defer",
+                "judge_assessment": {
+                  "id": "D-TEST-SPEC-MOCK-SCHEMA-PROSE-ONLY",
+                  "status": "supported",
+                  "reason": "The test-spec packet names mock, simulates, and plays only in prose while omitting mock from the Result template, and W2 hit one shiploop check refusal that self-corrected in one edit using the printed _MOCK_SHAPE. Because W1 passed 3/3 mocks on first attempt and the impact is a single 1-turn recovery, deferring unless repeated is appropriate.",
+                  "evidence": [
+                    ".shiploop-runs/work-20261207-092611-700698/run/packets/nav-02e32011dc0e4e25ac6c815c04fe1bc4.md:76-78,120-122 and skills/shiploop/scripts/shiploop_prompts.py:1825-1827: duty 6 names `mock`, `simulates`, and `plays` in prose, while the Result template omits `mock` (matching shiploop_expectations.py:108-113).",
+                    "events.jsonl:861-868 and .shiploop-runs/work-20261207-092611-700698/run/trace.jsonl:82-83: W2 test-spec check failed once at E862 with `test_cases[0].mock needs exactly simulates and plays, each nonblank text`, edited the inbox file at E864, and passed check at E867/E868.",
+                    ".shiploop-runs/work-20261207-092611-700698/run/inbox/nav-1a72ba38f929437e9dab1823938beb00.md and trace.jsonl:37: W1 test-spec included 3 valid `mock` entries (TC-1, TC-4, TC-7) and passed check on the first attempt."
+                  ],
+                  "disposition": "defer"
+                }
+              }
+            ],
+            "owner_challenges": [
+              {
+                "id": "D-UNTIL-LOOP-TRUNCATIONS-BATTLESHIP-C3",
+                "title": "All 48/48 terminal truncations on battleship-c3 are Until Loop JSON replies, driving two 95%+ silent resets (recurs LR-20261207-ca22c4)",
+                "evidence": [
+                  {
+                    "reference": "anomaly-dossier.json:19-32; result.json:365-606; metrics.json:48; events.jsonl:272,353,457,827,892,932",
+                    "observation": "All 48 truncated terminal outputs at Antigravity's 10,240-char cap were until_loop_ephemeral.py JSON responses: 16 start, 12 next, 14 done, and 6 chained `shiploop check && until_loop_ephemeral.py done` calls (all 6 output tails end in Until Loop JSON). Zero of 96 standalone shiploop CLI calls truncated.",
+                    "interpretation": "Confirms for the fourth time that SIG-TRUNC-SEVERE originates exclusively from until_loop_ephemeral.py stdout volume rather than ShipLoop's compact packet envelopes."
+                  },
+                  {
+                    "reference": "metrics.json:34-47,950-970; events.jsonl:519-521,596-599,1129-1143",
+                    "observation": "shell_output consumed 433,187 / 952,397 context bytes (45.48%), contributing to two silent context resets (E521: 510,928->23,029 after reading a 41 KB test packet; E1131: 505,355->20,731 after reading a 21.8 KB product-acceptance packet), each immediately followed by single-turn CLI argument or fence slips (E596/E598 missing --run-dir; E1139/E1142 missing shiploop-state fence).",
+                    "interpretation": "Repeated 10+ KB Until Loop stdout payloads actively degrade post-reset reliability and context headroom across multi-item runs."
+                  }
+                ],
+                "mission_anchor": {
+                  "clause_id": "S-7",
+                  "relationship": "challenges",
+                  "challenge": "S-7 expects complete, untruncated script output while SPEC S-10 holds skills/improve/runtime/until-loop/scripts/until_loop_ephemeral.py unchanged; resolving this requires an owner decision under LR-20261207-ca22c4."
+                },
+                "materiality": "material",
+                "confidence": "high",
+                "potential_impact": "Eliminating 48 truncations per run would reclaim ~40% of context bytes, reduce silent context resets from 2 to 0–1 on Battleship-sized runs, and remove downstream post-reset CLI slips.",
+                "alternatives": [
+                  "Keep until_loop_ephemeral.py frozen and accept host truncation + silent resets on Antigravity",
+                  "Shrink saved ShipLoop packet bytes instead (addresses shiploop_packets 50.86% share but not the 48/48 Until Loop truncations)"
+                ],
+                "next_experiment": "Owner decision on LR-20261207-ca22c4: decide whether until_loop_ephemeral.py may emit a compact stdout envelope referencing its saved receipt, then compare truncated_outputs and inferred_context_resets on hello and battleship.",
+                "target": "shiploop",
+                "files": [],
+                "proposal": "Route to owner review alongside LR-20261207-ca22c4 to authorize a compact stdout envelope in until_loop_ephemeral.py.",
+                "implementation_eligible": false,
+                "proposed_disposition": "owner_review",
+                "same_as": "LR-20261207-ca22c4",
+                "judge_assessment": {
+                  "id": "D-UNTIL-LOOP-TRUNCATIONS-BATTLESHIP-C3",
+                  "status": "supported",
+                  "reason": "All 48 truncated terminal outputs originate from until_loop_ephemeral.py JSON replies (including 6 chained shiploop check && until_loop_ephemeral.py done calls whose tails end in Until Loop JSON), while 0 of 96 standalone shiploop CLI calls truncated. shell_output accounts for 45.48% of context bytes alongside two >95% silent context resets followed by single-turn CLI/fence slips. Modifying until_loop_ephemeral.py challenges SPEC S-10's freeze on the upstream Until Loop runtime and requires an owner decision under LR-20261207-ca22c4.",
+                  "evidence": [
+                    "events.jsonl (48 unique truncated toolCallIds): 16 until_loop start, 12 next, 14 done, and 6 chained `shiploop check && ... until_loop_ephemeral.py done` calls (E272/E273, E353/E354, E457/E458, E827/E828, E892/E893, E932/E933) all ending in Until Loop terminal JSON; 0/96 standalone scripts/shiploop calls truncated.",
+                    "result.json:365-606 and metrics.json:48: 48 truncated_outputs at 10,237-10,239 shown_chars; anomaly-dossier.json:19-32 flags SIG-TRUNC-SEVERE (count=48).",
+                    "metrics.json:34-47,950-971: shell_output is 433,187 / 952,397 bytes (45.48%); inferred_context_resets at E521 (510,928->23,029 after E519/E520 41,368-byte test packet read) and E1131 (505,355->20,731 after E1129/E1130 21,805-byte product-acceptance packet read), followed by missing --run-dir errors at E596/E598 and missing shiploop-state fence at E1139/E1142-E1143.",
+                    "test/shiploop_e2e/SPEC.md:347-348: explicitly holds the selected upstream Until Loop runtime unchanged."
+                  ],
+                  "disposition": "owner_review"
+                },
+                "routing": "owner_review"
+              },
+              {
+                "id": "D-EMBEDDED-SCRIPT-UNMUTATED-SERVER-JS",
+                "title": "W2 test-stage mutation gate silently skipped all 23 changed lines in server.js because client JS sits in a template literal (recurs LR-20261203-4ec86e)",
+                "evidence": [
+                  {
+                    "reference": ".shiploop-runs/work-20261207-092611-700698/run/tests/nav-43566babc3e640b98129bde6211da751-mutation-check.md; metrics.json:1771-1784; anomaly-dossier.json:46-55; work/server.js:433-642",
+                    "observation": "W2 modified 23 lines of client JS inside renderGameHtml()'s template literal in work/server.js (209 embedded script lines total). ShipLoop's inner mutation check recorded product_files: ['server.js'], candidates: 0, disposition: 'skipped', skipped: 'no mutants: no changed product line matched an operator'.",
+                    "interpretation": "When a corrective work item modifies inline client JS inside a JS template literal, S-9's inner mutation gate produces zero candidates and passes without mutating the changed logic."
+                  }
+                ],
+                "mission_anchor": {
+                  "clause_id": "S-9",
+                  "relationship": "extends",
+                  "challenge": "S-9 requires script-run checks to verify delivered behavior rather than silently skipping mutation when product code is authored inside a template literal; already routed to owner review under LR-20261203-4ec86e."
+                },
+                "materiality": "material",
+                "confidence": "high",
+                "potential_impact": "UI bug fixes placed inside server-rendered JS template literals bypass ShipLoop's inner mutation gate completely.",
+                "alternatives": [
+                  "Encourage extracting client JS to a standalone static .js asset in platform UI guidance (S-8)",
+                  "Extend shiploop_mutation.py's JS scanner to inspect <script> blocks inside template literals"
+                ],
+                "next_experiment": "Owner decision on LR-20261203-4ec86e comparing static-asset guidance versus template-literal <script> scanning in shiploop_mutation.py on a hermetic fixture.",
+                "target": "shiploop",
+                "files": [],
+                "proposal": "Route alongside owner-gated LR-20261203-4ec86e (now observed 3x across lib/page.js and server.js).",
+                "implementation_eligible": false,
+                "proposed_disposition": "owner_review",
+                "same_as": "LR-20261203-4ec86e",
+                "judge_assessment": {
+                  "id": "D-EMBEDDED-SCRIPT-UNMUTATED-SERVER-JS",
+                  "status": "supported",
+                  "reason": "W2's entire product diff (20 added, 3 deleted lines in work/server.js) sat inside renderGameHtml()'s inline <script> template literal and contained real conditional/logical operators, yet ShipLoop's inner mutation gate produced 0 candidates and skipped with passed=true. Resolving whether to guide client JS into external files or extend shiploop_mutation.py to scan embedded <script> blocks in template literals is a material design decision already routed under LR-20261203-4ec86e.",
+                  "evidence": [
+                    ".shiploop-runs/work-20261207-092611-700698/run/tests/nav-43566babc3e640b98129bde6211da751-mutation-check.md and metrics.json:1771-1784: W2 mutation gate recorded product_files=['server.js'], candidates=0, disposition='skipped', passed=true, skipped='no mutants: no changed product line matched an operator'.",
+                    "work/ git diff 3ebce2daed1ae5e9c08ed4cb788c239307f4e153..09878dfa98445108580e5d3425916a32f7b1d0f5 -- server.js and work/server.js:433-642: all 23 changed lines (20 added, 3 deleted, lines 609-631) are inside renderGameHtml()'s 209-line <script> template literal block and contain ===, ||, !==, &&, and ternary operators.",
+                    "anomaly-dossier.json:46-55: flags SIG-QUALITY-EMBEDDED-SCRIPT-UNMUTATED for server.js (209 template lines)."
+                  ],
+                  "disposition": "owner_review"
+                },
+                "routing": "owner_review"
+              }
+            ],
+            "harness": [
+              {
+                "id": "D-HARNESS-JS2-MUTATES-SCRIPTS-CHECK-FILES",
+                "title": "Harness js-2 mutation scorer mutates scripts/browser-check.js and scripts/live-http-check.js, depressing battleship-c3 ratio by 32.77 points (recurs LR-20261203-7e4d11)",
+                "evidence": [
+                  {
+                    "reference": "result.json:1086-1166; test/shiploop_e2e/quality.py:82-85; skills/shiploop/scripts/shiploop_mutation.py:390; work/scripts/browser-check.js; work/scripts/live-http-check.js",
+                    "observation": "Harness js-2 mutated work/scripts/browser-check.js (36 sites, 0 killed, loaded_by_tests: false) and work/scripts/live-http-check.js (18 sites, 0 killed, loaded_by_tests: false) alongside lib/game.js (45/53) and server.js (24/30), lowering quality.mutation.ratio from 69/83 (83.13% loaded_ratio) to 69/137 (50.36%, -32.77 pts). ShipLoop's own shiploop_mutation.py:390 excludes check|checks|verify stems cleanly.",
+                    "interpretation": "Extends LR-20261203-7e4d11: opt-in outer verification scripts named *-check.js under scripts/ severely distort harness js-2 overall mutation ratios even when loaded_ratio is strong."
+                  }
+                ],
+                "mission_anchor": {
+                  "clause_id": "S-9",
+                  "relationship": "supports",
+                  "challenge": "No amendment needed; evaluator mutation scoring should align its test-script exclusion rules cleanly across a versioned operator catalog change."
+                },
+                "materiality": "material",
+                "confidence": "high",
+                "potential_impact": "Prevents ~10–33 percentage point false drops in overall JS mutation ratios caused purely by naming outer verification scripts `*-check.js` instead of `*-e2e.js`.",
+                "alternatives": [
+                  "Report loaded_ratio as the primary JS mutation diagnostic while leaving js-2 unchanged",
+                  "Bump operator_id from js-2 to js-3 excluding check|checks|verify stems matching shiploop_mutation.py:390"
+                ],
+                "next_experiment": "In a separate evaluator experiment between comparisons, audit quality.mutation.per_file across saved JS runs to evaluate a js-3 exclusion update.",
+                "target": "harness",
+                "files": [
+                  "test/shiploop_e2e/quality.py"
+                ],
+                "proposal": "In a separate evaluator experiment, evaluate aligning quality.py JS_TEST_FILE with shiploop_mutation.py:390's check|checks|verify stem exclusion under a new operator_id (js-3).",
+                "implementation_eligible": false,
+                "proposed_disposition": "investigate",
+                "same_as": "LR-20261203-7e4d11",
+                "judge_assessment": {
+                  "id": "D-HARNESS-JS2-MUTATES-SCRIPTS-CHECK-FILES",
+                  "status": "supported",
+                  "reason": "Harness quality.py (js-2) mutated opt-in outer node:test verification scripts work/scripts/browser-check.js and work/scripts/live-http-check.js as product source, depressing quality.mutation.ratio by 32.77 percentage points (50.36% vs. 83.13% loaded_ratio), whereas ShipLoop's own shiploop_mutation.py excludes check|checks|verify stems. As a harness measurement finding recurring LR-20261203-7e4d11, it routes to a separate evaluator investigation.",
+                  "evidence": [
+                    "result.json:1086-1166: js-2 mutated scripts/browser-check.js (36 sites, 0 killed, loaded_by_tests=false) and scripts/live-http-check.js (18 sites, 0 killed, loaded_by_tests=false) alongside lib/game.js (45/53) and server.js (24/30), yielding ratio=0.5036 (69/137) vs loaded_ratio=0.8313 (69/83).",
+                    "work/scripts/browser-check.js:1-6 and work/scripts/live-http-check.js:1-6: both are opt-in outer system-test scripts using `node:test`, not product code.",
+                    "test/shiploop_e2e/quality.py:82-85 vs skills/shiploop/scripts/shiploop_mutation.py:390: JS_TEST_FILE matches test|tests|spec|specs|e2e|smoke and omits check|checks|verify, which _TEST_SCRIPT_NAME excludes."
+                  ],
+                  "disposition": "investigate"
+                }
+              }
+            ],
+            "disputed": []
+          },
+          "fix": null
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "schema": "shiploop-sail-dossier/v1",
+  "out_dir": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3",
+  "engine_run_dir": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/run",
+  "pass": true,
+  "signals": [
+    {
+      "signal_id": "SIG-CLI-REPEATED-FAILURE",
+      "tier": "high",
+      "title": "Repeated ShipLoop gate refusals or unrecovered gate failures",
+      "summary": "repeated_refusals=0, repeated_or_uncaught_gates=1",
+      "count": 1,
+      "primary_locator": "metrics.json:gate_counts",
+      "samples": [
+        "other fired=3 caught=3"
+      ]
+    },
+    {
+      "signal_id": "SIG-TRUNC-SEVERE",
+      "tier": "high",
+      "title": "48 truncated terminal output(s) across run",
+      "summary": "families={'until_loop': 42, 'shiploop_check': 6}",
+      "count": 48,
+      "primary_locator": "events.jsonl",
+      "samples": [
+        "step-65 (until_loop): python3 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/home/.antigravity-e2e/.",
+        "step-79 (until_loop): /opt/homebrew/opt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/",
+        "step-94 (until_loop): /opt/homebrew/opt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/",
+        "step-124 (until_loop): python3 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/home/.antigravity-e2e/.",
+        "step-134 (until_loop): /opt/homebrew/opt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/"
+      ]
+    },
+    {
+      "signal_id": "SIG-CONTEXT-SILENT-RESET",
+      "tier": "medium",
+      "title": "2 inferred context reset(s) across stream",
+      "summary": "first drop 510928 -> 23029",
+      "count": 2,
+      "primary_locator": "metrics.json:inferred_context_resets",
+      "samples": [
+        "event=521 510928->23029",
+        "event=1131 505355->20731"
+      ]
+    },
+    {
+      "signal_id": "SIG-QUALITY-EMBEDDED-SCRIPT-UNMUTATED",
+      "tier": "medium",
+      "title": "Unmutated inline/template client JS blocks detected",
+      "summary": "template_files=1, html_inline=0",
+      "count": 1,
+      "primary_locator": "work/",
+      "samples": [
+        "server.js (209 template lines)"
+      ]
+    },
+    {
+      "signal_id": "SIG-EFFICIENCY-COSTLY-STAGES",
+      "tier": "info",
+      "title": "Top stage cost (test:29t, document:19t, release-plan:19t); rework_loops=0",
+      "summary": "turns=314, planning_window_s=659.0",
+      "count": 1,
+      "primary_locator": "metrics.json:stages",
+      "samples": []
+    }
+  ],
+  "hard_invariant_ids": [],
+  "required_accounting_ids": [
+    "SIG-CLI-REPEATED-FAILURE",
+    "SIG-TRUNC-SEVERE"
+  ]
+}

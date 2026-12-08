@@ -1,0 +1,58 @@
+You are the RULE worker of round 2 of fixes to "Sail", the voyage engine of the ShipLoop E2E harness in the repository skill-craft. First read your binding rules, all of them:
+/private/tmp/claude-501/s/574173668006/scratchpad/sail-fixes-40e954-worker-rules.md
+
+Your stream name: rule
+Your worktree (edit only here): /Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954 (cut from the merged round 1, commit d253118db1279d1c245d5f89a72b30caf33ffb48)
+Files you may edit:
+- test/shiploop_e2e/sail_lib/voyage.py, triage.py, fixer.py, report.py, holistic.py, dossier.py, delivery.py (delivery.py only if a default lives there)
+- test/shiploop_e2e/learning_records.py
+- test/shiploop_e2e/review.py and test/shiploop_e2e/judge.py: ONLY the text and schema of what a finding must carry (Part 2, item F2), and only if that is where it lives; say where before you rely on it
+- test/shiploop_e2e/hosts.py: ONLY to add one constant naming the Claude host's Opus model beside the existing Sonnet default, if no such constant exists
+- skills/sail-shiploop/VOYAGE.md, skills/sail-shiploop/SKILL.md
+- changes/sail-shiploop/fix-rule-and-defaults.md (new; `bump: minor`; format in changes/README.md)
+- tests: test/shiploop-e2e-sail.test.py, test/shiploop-e2e-sail-readers.test.py, test/shiploop-e2e-learning-records.test.py. NO new test file (a new file needs registrations another worker is making right now).
+Do NOT edit: test/shiploop_e2e/SPEC.md, test/shiploop_e2e/prediction.py, test/suite_catalog.py, test/suite_durations.json, test/test-groups.test.py (another worker has them), anything under skills/shiploop or skills/improve, and `hosts.ROLE_DEFAULTS` / `hosts.RUN_DEFAULT_HOST` (see P2).
+
+Read first, in the review record at /Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/docs/sail-shiploop-journal.md:
+- entry "2026-12-06: review of ShipLoop and of Sail, and an improvement plan": sections "Plan" (Step 2 and Step 5) and "Decisions for the owner" (D2, D3, D5, D6);
+- entry "2026-12-07: the voyage finished; what it adds to the review": findings A1, A2, A5 and "What changes in the plan" (the bullet on Step 2);
+- the last entry's section "The owner takes D2, D3, D5 and D6", which is the decision you are building, with two readings by the main session that bind you;
+- the entry of 2026-12-04 "review of the engine against its three real voyages": Findings 3 to 6.
+Also read the full message of commit 735012a3e1023e86e73eb9f952336af041a5e184 (round 1's engine fixes, in your tree) and its four new tests.
+
+The work is in TWO PARTS. Do Part 1, run its tests, then STOP and hand back a report on Part 1 only (the main session checks it and has it committed). You will be sent a message to go on with Part 2 in the same worktree.
+
+=== PART 1: Sail's defaults (owner's decisions D3, D5 and the second half of D6) ===
+
+P1 (D3). Delivery is off unless asked for. Today `--autopilot` defaults to on and `--worktree-only` turns it off. Make off the default; `--autopilot` turns delivery on. Remove `--worktree-only` (a flag that only states the default is an alias; one way to say it) and every mention of it in the two documents, the banners and the tests. Do not change HOW delivery works when asked for.
+
+P2 (D5). Roles. Sail gets its OWN role defaults. Do not change `hosts.ROLE_DEFAULTS` or `hosts.RUN_DEFAULT_HOST`: every other E2E driver reads them and the owner set them on 2026-11-25; the decision taken today is about voyages only.
+ - Subject (the driver under test): the Claude host, its Sonnet default model, effort medium. A voyage on the other driver is the same command with `--host codex` and effort medium (its default model is already the Sol one); say so in SKILL.md in one row or sentence.
+ - Reviewer and judge: the Claude host, the Opus model, effort medium. Improver (and a repair session): the Claude host, the Opus model, effort xhigh. (`hosts.ROLE_EFFORT` says the improver runs at max on other models; for Sail's Opus default the owner's standing word is "Opus extra high for fixes". An explicit flag still wins.)
+ - Explicit `--host/--model/--effort` and the per-role flags win over these defaults, as today. `--host antigravity` with the per-role flags reproduces the old all-Antigravity voyage; say so in one sentence.
+ - A voyage whose judge or improver resolves to the same host AND model as the subject is refused before anything starts, with a message that names the two roles and how to change one. (The owner's decision: the judge and the improver are not the subject's model.)
+ - The roles in effect (host, model, effort for each of the four) are in voyage-state.json and in the voyage report's header; add them where missing. Report what a `--resume` of a voyage begun before this change does about roles (does the state hold them, or do the new defaults apply?); no migration code, but if resume would silently switch a half-done voyage to other models, make resume keep the roles the state recorded when it has them, and say in SKILL.md's resume row what happens when it has not.
+
+P3 (D6, second half). Ctrl-C stops the session that is running. Today SIGINT or SIGTERM sets a stop flag and the engine waits for the running session (a case run, a reviewer, a judge, an improver, a repair, a verification) to finish, which can be an hour. Wanted: on the signal the engine stops the child it is waiting on, saves the state, and ends with `HALT_INTERRUPTED` so that `--resume` continues from the record (round 1 already made a kill between units safe; an interrupted fix is rolled back on resume by `_roll_back_interrupted_fix`). Rules: stop only the engine's own child and its process group, by pid; send the child the same signal first and give it a bounded time to clean up (read how `run.py` and `hosts.run_agent` handle SIGINT/SIGTERM and what they clean up: leases, observers, servers; a hard kill must not leave those behind) before a kill; never touch another process. Test with a fake session that sleeps: after the signal the engine returns within a few seconds, the fake child is gone, the state says interrupted, and a resume continues with nothing run twice. Say in your report which child kinds you could cover with a test and which only by reading.
+
+Documents for Part 1: VOYAGE.md and SKILL.md say the new defaults, the refusal and what Ctrl-C does, in the sentences and rows that speak of them today.
+
+=== PART 2: the fix rule (owner's decisions D2 and the first half of D6), after the main session's go ===
+
+F1 (D2a). A `defer` is recorded and starts no improver. The small-fix path goes away: `TRIVIAL_DIRECT_FIX` in triage.py, the trivial branch of `_apply_pending_fix`, the banners and document lines about trivial fixes, and the tests of that path (round 1's tests of a trivial fix are replaced by tests of the new rule; name each replaced test and the behaviour it gave up). A minor finding on a passing rung goes to the ledger and the voyage report and the voyage sails on.
+
+F2 (D2b). A material finding is admitted to a fix only when it names its symptom as a count a script can take from the run's own records. Smallest form (the main session's reading, binding): the finding carries a `symptom` that is EITHER a dossier signal (by its id) OR a literal string whose matching lines in ShipLoop's own trace of that run are counted. The engine takes the count from the run that raised the finding. No count (no symptom, an unknown signal, zero at admission): the finding is recorded with that reason and no fix starts. This changes what the reviewer and the judge are asked for: find where a finding's shape is stated to them, add the one field with one or two plain sentences, and quote the old and new text in your report (prompt changes get a verbose commit message).
+
+F3 (D2c). After a fix, the next run of the same case takes the same count again, and the engine appends an event to the ledger with the fix's commit and the result: `gone` (the run finished and the count is zero), `came back` (the count is above zero), `not reached` (the run did not finish, so the count could not be taken). `verified` is set from that result and from nothing else (finding A2: today `_mark_case_defects` marks every defect of the case). `learning_records.reviewer_view` lists a record until its result is `gone`. The voyage report (markdown and page) shows before and after for every fix, the attempts line round 1 left for report.py (move `_fix_attempts` into report.py as `fix_attempts`, as round 1's worker proposed), and the scoring rule's id beside each mutation ratio (`mutation_operator_id` is in `rung_health` since round 1).
+
+F4 (D6, first half). A rejected fix on a PASSING rung is rolled back and recorded, and the voyage sails on in the same process: no halt. A rejected fix on a rung that did not pass still halts as today.
+
+F5 (additions of 12-07). The closing audit reads every cycle of every rung, not only the last (read finding A2/A6 and holistic.py to see what it reads today). After a red verification the failed step is run once more before a repair session starts; if it passes the second time the verification is green and the record says a rerun was needed (finding A5: time lost to a repair for a failure that did not repeat).
+
+F6. dossier.py: the low-mutation signal's title names the scoring rule's id and which ratio it is (loaded or all files).
+
+Documents and note for Part 2: VOYAGE.md (the cycle, "When a voyage halts", the fix rule) and SKILL.md say what the code does; the change note changes/sail-shiploop/fix-rule-and-defaults.md covers Parts 1 and 2 in plain lines for people who install the skill.
+
+Checks for Part 2 besides tests: replay the saved voyage's three fixes (~/e2e-runs/sail-first2-20261206-2110, read-only, copies only): for each, say which symptom form fits (the journal's A1 names the count each fix cited), take the count with your code on the run that raised it and on the next run of that case, and give the three before/after pairs and results.
+
+Run at the end of EACH part, from your worktree root, each with `python3 -B`: test/shiploop-e2e-sail.test.py, test/shiploop-e2e-sail-readers.test.py, test/shiploop-e2e-learning-records.test.py, test/shiploop-e2e-roles.test.py, test/shiploop-e2e-cycle.test.py. Report as the rules file says, Part 1 first.

@@ -1,0 +1,11 @@
+........................................................................
+----------------------------------------------------------------------
+Ran 72 tests in 70.076s
+
+OK
+cycle: no eligible record from the requested assessment
+  journal: /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/tmpc867a4i5/no-admission/LOOP.md
+  branch:  auto/test
+cycle: no admitted learning record after exploring
+  journal: /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/tmpw1zdxv_4/loop-out/LOOP.md
+  branch:  auto/test

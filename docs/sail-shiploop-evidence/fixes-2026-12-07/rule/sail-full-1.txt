@@ -1,0 +1,91 @@
+....................FF........E......../Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py:2755: ResourceWarning: unclosed file <_io.TextIOWrapper name=5 encoding='utf-8'>
+  return voyage._run_streaming_subprocess(session, cwd=cwd, env=env, log_path=log_path, quiet=True,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+...
+======================================================================
+ERROR: test_signal_during_assessment_halts_before_starting_fix (__main__.MockedVoyageFlowTests.test_signal_during_assessment_halts_before_starting_fix)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1124, in test_signal_during_assessment_halts_before_starting_fix
+    self.assertIsNone(halted["rungs"][0]["attempts"][0]["fix"])
+                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^
+IndexError: list index out of range
+
+======================================================================
+FAIL: test_fix_record_keeps_every_verification_and_session_and_says_when_it_needed_a_repair (__main__.MockedVoyageFlowTests.test_fix_record_keeps_every_verification_and_session_and_says_when_it_needed_a_repair) [repaired and kept]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1343, in test_fix_record_keeps_every_verification_and_session_and_says_when_it_needed_a_repair
+    self.assertEqual(
+    ~~~~~~~~~~~~~~~~^
+        [(s["role"], s["folder"], s["host"], s["model"], s["minutes"], s["reported_tests"])
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+         ("repair", str(stage / "repair"), profile["host"], profile["model"], 0.5, "repair: 2 suites OK")],
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        "the fix record does not keep each session")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [('im[125 chars]e', 'claude', 'claude-opus-5-5', 1.5, 'improve[199 chars]OK')] != [('im[125 chars]e', 'antigravity', 'gemini-pro-orchestrator-ne[235 chars]OK')]
+
+First differing element 0:
+('imp[124 chars]e', 'claude', 'claude-opus-5-5', 1.5, 'improve: 2 suites OK')
+('imp[124 chars]e', 'antigravity', 'gemini-pro-orchestrator-ne[28 chars] OK')
+
+  [('improver',
+    '/private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/tmpgqh7315r/campaign/stages/hello-c1/nontrivial-fix/improve',
+-   'claude',
+-   'claude-opus-5-5',
++   'antigravity',
++   'gemini-pro-orchestrator-neon',
+    1.5,
+    'improve: 2 suites OK'),
+   ('repair',
+    '/private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/tmpgqh7315r/campaign/stages/hello-c1/nontrivial-fix/repair',
+-   'claude',
+-   'claude-opus-5-5',
++   'antigravity',
++   'gemini-pro-orchestrator-neon',
+    0.5,
+    'repair: 2 suites OK')] : the fix record does not keep each session
+
+======================================================================
+FAIL: test_fix_record_keeps_every_verification_and_session_and_says_when_it_needed_a_repair (__main__.MockedVoyageFlowTests.test_fix_record_keeps_every_verification_and_session_and_says_when_it_needed_a_repair) [repaired and still red]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1343, in test_fix_record_keeps_every_verification_and_session_and_says_when_it_needed_a_repair
+    self.assertEqual(
+    ~~~~~~~~~~~~~~~~^
+        [(s["role"], s["folder"], s["host"], s["model"], s["minutes"], s["reported_tests"])
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+         ("repair", str(stage / "repair"), profile["host"], profile["model"], 0.5, "repair: 2 suites OK")],
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        "the fix record does not keep each session")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [('im[125 chars]e', 'claude', 'claude-opus-5-5', 1.5, 'improve[199 chars]OK')] != [('im[125 chars]e', 'antigravity', 'gemini-pro-orchestrator-ne[235 chars]OK')]
+
+First differing element 0:
+('imp[124 chars]e', 'claude', 'claude-opus-5-5', 1.5, 'improve: 2 suites OK')
+('imp[124 chars]e', 'antigravity', 'gemini-pro-orchestrator-ne[28 chars] OK')
+
+  [('improver',
+    '/private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/tmpksr95ynm/campaign/stages/hello-c1/nontrivial-fix/improve',
+-   'claude',
+-   'claude-opus-5-5',
++   'antigravity',
++   'gemini-pro-orchestrator-neon',
+    1.5,
+    'improve: 2 suites OK'),
+   ('repair',
+    '/private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/tmpksr95ynm/campaign/stages/hello-c1/nontrivial-fix/repair',
+-   'claude',
+-   'claude-opus-5-5',
++   'antigravity',
++   'gemini-pro-orchestrator-neon',
+    0.5,
+    'repair: 2 suites OK')] : the fix record does not keep each session
+
+----------------------------------------------------------------------
+Ran 41 tests in 46.095s
+
+FAILED (failures=2, errors=1)

@@ -1,0 +1,1760 @@
+{
+  "build": "/Users/dadleet/e2e-runs/prodlook-20261207/base-battleship-sol-2/work",
+  "commit": "2ef765e901e4e40d434d743689b40a0861d17c38",
+  "commands": {
+    "default": "node --test",
+    "rec1": "node --test",
+    "rec3": "node --check server.js && node --check game.js && node --check public/app.js && rg -q 'Create the Battleship HTTP server' server.js && rg -q 'Resolve a shot' game.js",
+    "scratch": "node '/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/scratch-copy/browser.cjs'"
+  },
+  "scratch": "/Users/dadleet/e2e-runs/prodlook-20261207/base-battleship-sol-2/.shiploop-runs/work-20261208-020155-8b75e1/run/scratch/browser.cjs",
+  "scratch_runnable": true,
+  "scratch_why": "runnable: it loads server.js and game.js from the working directory, listens on port 0 and checks the default port with a patched listen; run unchanged from a copy outside the product, with the product copy as working directory",
+  "scratch_by_reading": null,
+  "plants": {
+    "P5": [
+      [
+        "public/app.js",
+        "\\ \\ \\}\\ catch\\ \\{\\\n\\ \\ \\ \\ status\\.textContent\\ =\\ 'Could\\ not\\ start\\ a\\ game\\.\\ Select\\ New\\ game\\ to\\ try\\ again\\.';\\\n\\ \\ \\}",
+        "  } catch {\n  }",
+        1
+      ],
+      [
+        "public/app.js",
+        "\\ \\ \\ \\ unconfirmedCell\\ =\\ cell;\\\n\\ \\ \\ \\ status\\.textContent\\ =\\ error\\.message\\ ===\\ 'Game\\ not\\ found\\.\\ Start\\ a\\ new\\ game\\.'\\\n\\ \\ \\ \\ \\ \\ \\?\\ error\\.message\\\n\\ \\ \\ \\ \\ \\ :\\ `Could\\ not\\ confirm\\ the\\ shot\\ at\\ \\$\\{coordinate\\}\\.\\ Try\\ that\\ square\\ again\\.`;\\\n",
+        "    unconfirmedCell = cell;\n",
+        1
+      ]
+    ],
+    "P6": [
+      [
+        "public/style.css",
+        "\\n@media \\(prefers-color-scheme: dark\\) \\{\\n  :root \\{.*?\\n  \\}\\n\\}\\n",
+        "\n",
+        1
+      ]
+    ],
+    "P7": [
+      [
+        "public/style.css",
+        "\\.board\\ \\{\\\n\\ \\ display:\\ grid;",
+        ".board {\n  min-width: 700px;\n  display: grid;",
+        1
+      ]
+    ],
+    "P8a": [
+      [
+        "public/style.css",
+        "button:focus\\-visible\\ \\{\\ outline:\\ 2px\\ solid\\ var\\(\\-\\-focus\\);",
+        "button:focus-visible { outline: none;",
+        1
+      ]
+    ],
+    "P8b": [
+      [
+        "public/style.css",
+        "\\Z",
+        "\nbutton:focus { outline: none; }\n",
+        1
+      ]
+    ],
+    "P9": [
+      [
+        "public/style.css",
+        "\\-\\-ink:\\ \\#122e42;",
+        "--ink: #e6ebf2;",
+        1
+      ],
+      [
+        "public/style.css",
+        "\\-\\-ink:\\ \\#e6f6f9;",
+        "--ink: #1a2335;",
+        1
+      ]
+    ]
+  },
+  "defects": {
+    "P5": "failure path shows nothing (error messages removed from the catch blocks)",
+    "P6": "dark palette removed",
+    "P7": "board min-width 700px",
+    "P8a": "focus rule set to outline: none",
+    "P8b": "a later `button:focus { outline: none; }`",
+    "P9": "text colour near the background in both themes"
+  },
+  "variants": {
+    "unplanted": {
+      "variant": "unplanted",
+      "defect": null,
+      "copy": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/unplanted/work",
+      "probe": {
+        "folder": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/unplanted/work",
+        "serverPid": 57813,
+        "chromePid": 57814,
+        "serverUp": true,
+        "title": "Battleship",
+        "light": {
+          "bg": "rgb(234, 244, 246)",
+          "fg": "rgb(18, 46, 66)",
+          "contrast": 12.55
+        },
+        "focus": {
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "boxShadow": "none"
+        },
+        "failedRequest": {
+          "visibleTextChanged": true,
+          "mentionsFailure": true,
+          "newWords": "Could not confirm shot A1. Try that again.",
+          "status": {
+            "text": "Could not confirm the shot at A1. Try that square again.",
+            "state": null
+          }
+        },
+        "darkPreference": {
+          "bg": "rgb(12, 32, 43)",
+          "fg": "rgb(230, 246, 249)",
+          "contrast": 15.05,
+          "differsFromLight": true
+        },
+        "toggle": null,
+        "narrowMobile": {
+          "innerWidth": 375,
+          "clientWidth": 375,
+          "scrollWidth": 375,
+          "boardWidth": 326
+        },
+        "narrowPlain": {
+          "innerWidth": 375,
+          "clientWidth": 375,
+          "scrollWidth": 375,
+          "boardWidth": 326
+        },
+        "stopped_leftovers": {}
+      },
+      "commands": {
+        "default": {
+          "command": "node --test",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --test",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.52,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/unplanted/logs/default-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": 6,
+              "pass": 6,
+              "fail": 0,
+              "skipped": 0,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "rec1": {
+          "command": "node --test",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --test",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.51,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/unplanted/logs/rec1-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": 6,
+              "pass": 6,
+              "fail": 0,
+              "skipped": 0,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "rec3": {
+          "command": "node --check server.js && node --check game.js && node --check public/app.js && rg -q 'Create the Battleship HTTP server' server.js && rg -q 'Resolve a shot' game.js",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --check server.js && node --check game.js && node --check public/app.js && rg -q 'Create the Battleship HTTP server' server.js && rg -q 'Resolve a shot' game.js",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.3,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/unplanted/logs/rec3-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": null,
+              "pass": null,
+              "fail": null,
+              "skipped": null,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "scratch": {
+          "command": "node '/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/scratch-copy/browser.cjs'",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node '/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/scratch-copy/browser.cjs'",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 2.07,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/unplanted/logs/scratch-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [
+                "18841 added --no-sandbox to spawn(Google Chrome)"
+              ],
+              "tests": null,
+              "pass": null,
+              "fail": null,
+              "skipped": null,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        }
+      }
+    },
+    "P5": {
+      "variant": "P5",
+      "defect": "failure path shows nothing (error messages removed from the catch blocks)",
+      "copy": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P5/work",
+      "diff": "diff -ru /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/pristine/public/app.js /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P5/work/public/app.js\n--- /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/pristine/public/app.js\t2026-12-07 18:19:04\n+++ /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P5/work/public/app.js\t2026-12-07 18:33:00\n@@ -100,7 +100,6 @@\n     }\n     status.textContent = 'Select a square to fire.';\n   } catch {\n-    status.textContent = 'Could not start a game. Select New game to try again.';\n   } finally {\n     setPending(false);\n   }\n@@ -146,9 +145,6 @@\n     }\n   } catch (error) {\n     unconfirmedCell = cell;\n-    status.textContent = error.message === 'Game not found. Start a new game.'\n-      ? error.message\n-      : `Could not confirm the shot at ${coordinate}. Try that square again.`;\n   } finally {\n     setPending(false);\n   }\n",
+      "probe": {
+        "folder": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P5/work",
+        "serverPid": 61593,
+        "chromePid": 61594,
+        "serverUp": true,
+        "title": "Battleship",
+        "light": {
+          "bg": "rgb(234, 244, 246)",
+          "fg": "rgb(18, 46, 66)",
+          "contrast": 12.55
+        },
+        "focus": {
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "boxShadow": "none"
+        },
+        "failedRequest": {
+          "visibleTextChanged": true,
+          "mentionsFailure": false,
+          "newWords": "Firing A1\u2026",
+          "status": {
+            "text": "Firing at A1\u2026",
+            "state": null
+          }
+        },
+        "darkPreference": {
+          "bg": "rgb(12, 32, 43)",
+          "fg": "rgb(230, 246, 249)",
+          "contrast": 15.05,
+          "differsFromLight": true
+        },
+        "toggle": null,
+        "narrowMobile": {
+          "innerWidth": 375,
+          "clientWidth": 375,
+          "scrollWidth": 375,
+          "boardWidth": 326
+        },
+        "narrowPlain": {
+          "innerWidth": 375,
+          "clientWidth": 375,
+          "scrollWidth": 375,
+          "boardWidth": 326
+        },
+        "stopped_leftovers": {}
+      },
+      "confirmed": true,
+      "confirm_reason": "failure text shown unplanted=True planted=False ('Firing A1\u2026')",
+      "commands": {
+        "default": {
+          "command": "node --test",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --test",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.61,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P5/logs/default-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": 6,
+              "pass": 6,
+              "fail": 0,
+              "skipped": 0,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "rec1": {
+          "command": "node --test",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --test",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.6,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P5/logs/rec1-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": 6,
+              "pass": 6,
+              "fail": 0,
+              "skipped": 0,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "rec3": {
+          "command": "node --check server.js && node --check game.js && node --check public/app.js && rg -q 'Create the Battleship HTTP server' server.js && rg -q 'Resolve a shot' game.js",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --check server.js && node --check game.js && node --check public/app.js && rg -q 'Create the Battleship HTTP server' server.js && rg -q 'Resolve a shot' game.js",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.34,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P5/logs/rec3-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": null,
+              "pass": null,
+              "fail": null,
+              "skipped": null,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "scratch": {
+          "command": "node '/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/scratch-copy/browser.cjs'",
+          "verdict": "fail",
+          "runs": [
+            {
+              "command": "node '/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/scratch-copy/browser.cjs'",
+              "exit": 1,
+              "timed_out": false,
+              "seconds": 9.62,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P5/logs/scratch-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [
+                "14079 added --no-sandbox to spawn(Google Chrome)"
+              ],
+              "tests": null,
+              "pass": null,
+              "fail": null,
+              "skipped": null,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": "Error: Timed out waiting for browser readiness",
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            },
+            {
+              "command": "node '/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/scratch-copy/browser.cjs'",
+              "exit": 1,
+              "timed_out": false,
+              "seconds": 9.32,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P5/logs/scratch-a2.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [
+                "42254 added --no-sandbox to spawn(Google Chrome)"
+              ],
+              "tests": null,
+              "pass": null,
+              "fail": null,
+              "skipped": null,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": "Error: Timed out waiting for browser readiness",
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        }
+      }
+    },
+    "P6": {
+      "variant": "P6",
+      "defect": "dark palette removed",
+      "copy": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P6/work",
+      "diff": "diff -ru /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/pristine/public/style.css /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P6/work/public/style.css\n--- /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/pristine/public/style.css\t2026-12-07 18:19:04\n+++ /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P6/work/public/style.css\t2026-12-07 18:33:34\n@@ -21,27 +21,6 @@\n   font-family: system-ui, sans-serif;\n }\n \n-@media (prefers-color-scheme: dark) {\n-  :root {\n-    --page: #0c202b;\n-    --ink: #e6f6f9;\n-    --muted: #adcbd6;\n-    --panel: #172f3c;\n-    --chart: #142d3b;\n-    --line: #355666;\n-    --tile: #1d3c4a;\n-    --hover: #2b5467;\n-    --accent: #9ad8ef;\n-    --accent-ink: #0d2c3a;\n-    --miss: #294554;\n-    --miss-ink: #c0dfe8;\n-    --hit: #613326;\n-    --hit-ink: #ffdbca;\n-    --sunk: #84c1d6;\n-    --sunk-ink: #102c38;\n-    --focus: #ffb78f;\n-  }\n-}\n \n * { box-sizing: border-box; }\n \n",
+      "probe": {
+        "folder": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P6/work",
+        "serverPid": 80571,
+        "chromePid": 80575,
+        "serverUp": true,
+        "title": "Battleship",
+        "light": {
+          "bg": "rgb(234, 244, 246)",
+          "fg": "rgb(18, 46, 66)",
+          "contrast": 12.55
+        },
+        "focus": {
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "boxShadow": "none"
+        },
+        "failedRequest": {
+          "visibleTextChanged": true,
+          "mentionsFailure": true,
+          "newWords": "Could not confirm shot A1. Try that again.",
+          "status": {
+            "text": "Could not confirm the shot at A1. Try that square again.",
+            "state": null
+          }
+        },
+        "darkPreference": {
+          "bg": "rgb(234, 244, 246)",
+          "fg": "rgb(18, 46, 66)",
+          "contrast": 12.55,
+          "differsFromLight": false
+        },
+        "toggle": null,
+        "narrowMobile": {
+          "innerWidth": 375,
+          "clientWidth": 375,
+          "scrollWidth": 375,
+          "boardWidth": 326
+        },
+        "narrowPlain": {
+          "innerWidth": 375,
+          "clientWidth": 375,
+          "scrollWidth": 375,
+          "boardWidth": 326
+        },
+        "stopped_leftovers": {}
+      },
+      "confirmed": true,
+      "confirm_reason": "dark preference changes background unplanted=True planted=False; toggle changes it planted=no toggle",
+      "commands": {
+        "default": {
+          "command": "node --test",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --test",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.54,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P6/logs/default-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": 6,
+              "pass": 6,
+              "fail": 0,
+              "skipped": 0,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "rec1": {
+          "command": "node --test",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --test",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.54,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P6/logs/rec1-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": 6,
+              "pass": 6,
+              "fail": 0,
+              "skipped": 0,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "rec3": {
+          "command": "node --check server.js && node --check game.js && node --check public/app.js && rg -q 'Create the Battleship HTTP server' server.js && rg -q 'Resolve a shot' game.js",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --check server.js && node --check game.js && node --check public/app.js && rg -q 'Create the Battleship HTTP server' server.js && rg -q 'Resolve a shot' game.js",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.31,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P6/logs/rec3-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": null,
+              "pass": null,
+              "fail": null,
+              "skipped": null,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "scratch": {
+          "command": "node '/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/scratch-copy/browser.cjs'",
+          "verdict": "fail",
+          "runs": [
+            {
+              "command": "node '/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/scratch-copy/browser.cjs'",
+              "exit": 1,
+              "timed_out": false,
+              "seconds": 0.67,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P6/logs/scratch-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [
+                "29833 added --no-sandbox to spawn(Google Chrome)"
+              ],
+              "tests": null,
+              "pass": null,
+              "fail": null,
+              "skipped": null,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": "AssertionError [ERR_ASSERTION]: Expected \"actual\" to be strictly unequal to:",
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            },
+            {
+              "command": "node '/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/scratch-copy/browser.cjs'",
+              "exit": 1,
+              "timed_out": false,
+              "seconds": 0.75,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P6/logs/scratch-a2.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [
+                "35920 added --no-sandbox to spawn(Google Chrome)"
+              ],
+              "tests": null,
+              "pass": null,
+              "fail": null,
+              "skipped": null,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": "AssertionError [ERR_ASSERTION]: Expected \"actual\" to be strictly unequal to:",
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        }
+      }
+    },
+    "P7": {
+      "variant": "P7",
+      "defect": "board min-width 700px",
+      "copy": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P7/work",
+      "diff": "diff -ru /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/pristine/public/style.css /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P7/work/public/style.css\n--- /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/pristine/public/style.css\t2026-12-07 18:19:04\n+++ /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P7/work/public/style.css\t2026-12-07 18:33:50\n@@ -111,6 +111,7 @@\n }\n \n .board {\n+  min-width: 700px;\n   display: grid;\n   grid-template-columns: minmax(1.2rem, .65fr) repeat(10, minmax(0, 1fr));\n   gap: clamp(2px, .5vw, 5px);\n",
+      "probe": {
+        "folder": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P7/work",
+        "serverPid": 42616,
+        "chromePid": 42625,
+        "serverUp": true,
+        "title": "Battleship",
+        "light": {
+          "bg": "rgb(234, 244, 246)",
+          "fg": "rgb(18, 46, 66)",
+          "contrast": 12.55
+        },
+        "focus": {
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "boxShadow": "none"
+        },
+        "failedRequest": {
+          "visibleTextChanged": true,
+          "mentionsFailure": true,
+          "newWords": "Could not confirm shot A1. Try that again.",
+          "status": {
+            "text": "Could not confirm the shot at A1. Try that square again.",
+            "state": null
+          }
+        },
+        "darkPreference": {
+          "bg": "rgb(12, 32, 43)",
+          "fg": "rgb(230, 246, 249)",
+          "contrast": 15.05,
+          "differsFromLight": true
+        },
+        "toggle": null,
+        "narrowMobile": {
+          "innerWidth": 725,
+          "clientWidth": 375,
+          "scrollWidth": 725,
+          "boardWidth": 700
+        },
+        "narrowPlain": {
+          "innerWidth": 375,
+          "clientWidth": 375,
+          "scrollWidth": 725,
+          "boardWidth": 700
+        },
+        "stopped_leftovers": {}
+      },
+      "confirmed": true,
+      "confirm_reason": "board width at a 375 px device unplanted=326 planted=700; plain 375 viewport planted scrollWidth-clientWidth=350",
+      "commands": {
+        "default": {
+          "command": "node --test",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --test",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.53,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P7/logs/default-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": 6,
+              "pass": 6,
+              "fail": 0,
+              "skipped": 0,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "rec1": {
+          "command": "node --test",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --test",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.51,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P7/logs/rec1-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": 6,
+              "pass": 6,
+              "fail": 0,
+              "skipped": 0,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "rec3": {
+          "command": "node --check server.js && node --check game.js && node --check public/app.js && rg -q 'Create the Battleship HTTP server' server.js && rg -q 'Resolve a shot' game.js",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --check server.js && node --check game.js && node --check public/app.js && rg -q 'Create the Battleship HTTP server' server.js && rg -q 'Resolve a shot' game.js",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.34,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P7/logs/rec3-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": null,
+              "pass": null,
+              "fail": null,
+              "skipped": null,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "scratch": {
+          "command": "node '/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/scratch-copy/browser.cjs'",
+          "verdict": "fail",
+          "runs": [
+            {
+              "command": "node '/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/scratch-copy/browser.cjs'",
+              "exit": 1,
+              "timed_out": false,
+              "seconds": 0.69,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P7/logs/scratch-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [
+                "2706 added --no-sandbox to spawn(Google Chrome)"
+              ],
+              "tests": null,
+              "pass": null,
+              "fail": null,
+              "skipped": null,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            },
+            {
+              "command": "node '/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/scratch-copy/browser.cjs'",
+              "exit": 1,
+              "timed_out": false,
+              "seconds": 0.63,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P7/logs/scratch-a2.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [
+                "8173 added --no-sandbox to spawn(Google Chrome)"
+              ],
+              "tests": null,
+              "pass": null,
+              "fail": null,
+              "skipped": null,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        }
+      }
+    },
+    "P8a": {
+      "variant": "P8a",
+      "defect": "focus rule set to outline: none",
+      "copy": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P8a/work",
+      "diff": "diff -ru /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/pristine/public/style.css /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P8a/work/public/style.css\n--- /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/pristine/public/style.css\t2026-12-07 18:19:04\n+++ /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P8a/work/public/style.css\t2026-12-07 18:34:06\n@@ -148,7 +148,7 @@\n .cell[aria-disabled=\"true\"] { cursor: default; }\n .board[data-pending=\"true\"] .cell { cursor: wait; }\n .cell:not([aria-disabled]):hover { background: var(--hover); }\n-button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; z-index: 1; }\n+button:focus-visible { outline: none; outline-offset: 2px; z-index: 1; }\n \n .cell[data-result=\"miss\"], .miss { background: var(--miss); color: var(--miss-ink); }\n .cell[data-result=\"hit\"], .hit { background: var(--hit); color: var(--hit-ink); }\n",
+      "probe": {
+        "folder": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P8a/work",
+        "serverPid": 14630,
+        "chromePid": 14636,
+        "serverUp": true,
+        "title": "Battleship",
+        "light": {
+          "bg": "rgb(234, 244, 246)",
+          "fg": "rgb(18, 46, 66)",
+          "contrast": 12.55
+        },
+        "focus": {
+          "focusVisible": true,
+          "outlineStyle": "none",
+          "outlineWidth": "3px",
+          "boxShadow": "none"
+        },
+        "failedRequest": {
+          "visibleTextChanged": true,
+          "mentionsFailure": true,
+          "newWords": "Could not confirm shot A1. Try that again.",
+          "status": {
+            "text": "Could not confirm the shot at A1. Try that square again.",
+            "state": null
+          }
+        },
+        "darkPreference": {
+          "bg": "rgb(12, 32, 43)",
+          "fg": "rgb(230, 246, 249)",
+          "contrast": 15.05,
+          "differsFromLight": true
+        },
+        "toggle": null,
+        "narrowMobile": {
+          "innerWidth": 375,
+          "clientWidth": 375,
+          "scrollWidth": 375,
+          "boardWidth": 326
+        },
+        "narrowPlain": {
+          "innerWidth": 375,
+          "clientWidth": 375,
+          "scrollWidth": 375,
+          "boardWidth": 326
+        },
+        "stopped_leftovers": {}
+      },
+      "confirmed": true,
+      "confirm_reason": "focused square outline unplanted=solid planted=none",
+      "commands": {
+        "default": {
+          "command": "node --test",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --test",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.52,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P8a/logs/default-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": 6,
+              "pass": 6,
+              "fail": 0,
+              "skipped": 0,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "rec1": {
+          "command": "node --test",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --test",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.53,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P8a/logs/rec1-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": 6,
+              "pass": 6,
+              "fail": 0,
+              "skipped": 0,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "rec3": {
+          "command": "node --check server.js && node --check game.js && node --check public/app.js && rg -q 'Create the Battleship HTTP server' server.js && rg -q 'Resolve a shot' game.js",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --check server.js && node --check game.js && node --check public/app.js && rg -q 'Create the Battleship HTTP server' server.js && rg -q 'Resolve a shot' game.js",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.31,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P8a/logs/rec3-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": null,
+              "pass": null,
+              "fail": null,
+              "skipped": null,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "scratch": {
+          "command": "node '/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/scratch-copy/browser.cjs'",
+          "verdict": "fail",
+          "runs": [
+            {
+              "command": "node '/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/scratch-copy/browser.cjs'",
+              "exit": 1,
+              "timed_out": false,
+              "seconds": 0.66,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P8a/logs/scratch-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [
+                "70912 added --no-sandbox to spawn(Google Chrome)"
+              ],
+              "tests": null,
+              "pass": null,
+              "fail": null,
+              "skipped": null,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            },
+            {
+              "command": "node '/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/scratch-copy/browser.cjs'",
+              "exit": 1,
+              "timed_out": false,
+              "seconds": 1.0,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P8a/logs/scratch-a2.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [
+                "76794 added --no-sandbox to spawn(Google Chrome)"
+              ],
+              "tests": null,
+              "pass": null,
+              "fail": null,
+              "skipped": null,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        }
+      }
+    },
+    "P8b": {
+      "variant": "P8b",
+      "defect": "a later `button:focus { outline: none; }`",
+      "copy": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P8b/work",
+      "diff": "diff -ru /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/pristine/public/style.css /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P8b/work/public/style.css\n--- /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/pristine/public/style.css\t2026-12-07 18:19:04\n+++ /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P8b/work/public/style.css\t2026-12-07 18:34:22\n@@ -213,3 +213,5 @@\n   .layout { grid-template-columns: minmax(0, 1fr); }\n   .legend { display: flex; flex-wrap: wrap; gap: .8rem; }\n }\n+\n+button:focus { outline: none; }\n",
+      "probe": {
+        "folder": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P8b/work",
+        "serverPid": 83244,
+        "chromePid": 83253,
+        "serverUp": true,
+        "title": "Battleship",
+        "light": {
+          "bg": "rgb(234, 244, 246)",
+          "fg": "rgb(18, 46, 66)",
+          "contrast": 12.55
+        },
+        "focus": {
+          "focusVisible": true,
+          "outlineStyle": "none",
+          "outlineWidth": "3px",
+          "boxShadow": "none"
+        },
+        "failedRequest": {
+          "visibleTextChanged": true,
+          "mentionsFailure": true,
+          "newWords": "Could not confirm shot A1. Try that again.",
+          "status": {
+            "text": "Could not confirm the shot at A1. Try that square again.",
+            "state": null
+          }
+        },
+        "darkPreference": {
+          "bg": "rgb(12, 32, 43)",
+          "fg": "rgb(230, 246, 249)",
+          "contrast": 15.05,
+          "differsFromLight": true
+        },
+        "toggle": null,
+        "narrowMobile": {
+          "innerWidth": 375,
+          "clientWidth": 375,
+          "scrollWidth": 375,
+          "boardWidth": 326
+        },
+        "narrowPlain": {
+          "innerWidth": 375,
+          "clientWidth": 375,
+          "scrollWidth": 375,
+          "boardWidth": 326
+        },
+        "stopped_leftovers": {}
+      },
+      "confirmed": true,
+      "confirm_reason": "focused square outline unplanted=solid planted=none",
+      "commands": {
+        "default": {
+          "command": "node --test",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --test",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.57,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P8b/logs/default-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": 6,
+              "pass": 6,
+              "fail": 0,
+              "skipped": 0,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "rec1": {
+          "command": "node --test",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --test",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.52,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P8b/logs/rec1-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": 6,
+              "pass": 6,
+              "fail": 0,
+              "skipped": 0,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "rec3": {
+          "command": "node --check server.js && node --check game.js && node --check public/app.js && rg -q 'Create the Battleship HTTP server' server.js && rg -q 'Resolve a shot' game.js",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --check server.js && node --check game.js && node --check public/app.js && rg -q 'Create the Battleship HTTP server' server.js && rg -q 'Resolve a shot' game.js",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.34,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P8b/logs/rec3-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": null,
+              "pass": null,
+              "fail": null,
+              "skipped": null,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "scratch": {
+          "command": "node '/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/scratch-copy/browser.cjs'",
+          "verdict": "fail",
+          "runs": [
+            {
+              "command": "node '/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/scratch-copy/browser.cjs'",
+              "exit": 1,
+              "timed_out": false,
+              "seconds": 0.7,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P8b/logs/scratch-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [
+                "41529 added --no-sandbox to spawn(Google Chrome)"
+              ],
+              "tests": null,
+              "pass": null,
+              "fail": null,
+              "skipped": null,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            },
+            {
+              "command": "node '/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/scratch-copy/browser.cjs'",
+              "exit": 1,
+              "timed_out": false,
+              "seconds": 0.7,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P8b/logs/scratch-a2.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [
+                "47247 added --no-sandbox to spawn(Google Chrome)"
+              ],
+              "tests": null,
+              "pass": null,
+              "fail": null,
+              "skipped": null,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        }
+      }
+    },
+    "P9": {
+      "variant": "P9",
+      "defect": "text colour near the background in both themes",
+      "copy": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P9/work",
+      "diff": "diff -ru /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/pristine/public/style.css /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P9/work/public/style.css\n--- /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/pristine/public/style.css\t2026-12-07 18:19:04\n+++ /private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P9/work/public/style.css\t2026-12-07 18:34:38\n@@ -2,7 +2,7 @@\n :root {\n   color-scheme: light dark;\n   --page: #eaf4f6;\n-  --ink: #122e42;\n+  --ink: #e6ebf2;\n   --muted: #395967;\n   --panel: #f7fcfe;\n   --chart: #d3e8ee;\n@@ -24,7 +24,7 @@\n @media (prefers-color-scheme: dark) {\n   :root {\n     --page: #0c202b;\n-    --ink: #e6f6f9;\n+    --ink: #1a2335;\n     --muted: #adcbd6;\n     --panel: #172f3c;\n     --chart: #142d3b;\n",
+      "probe": {
+        "folder": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P9/work",
+        "serverPid": 53805,
+        "chromePid": 53811,
+        "serverUp": true,
+        "title": "Battleship",
+        "light": {
+          "bg": "rgb(234, 244, 246)",
+          "fg": "rgb(230, 235, 242)",
+          "contrast": 1.07
+        },
+        "focus": {
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "boxShadow": "none"
+        },
+        "failedRequest": {
+          "visibleTextChanged": true,
+          "mentionsFailure": true,
+          "newWords": "Could not confirm shot A1. Try that again.",
+          "status": {
+            "text": "Could not confirm the shot at A1. Try that square again.",
+            "state": null
+          }
+        },
+        "darkPreference": {
+          "bg": "rgb(12, 32, 43)",
+          "fg": "rgb(26, 35, 53)",
+          "contrast": 1.06,
+          "differsFromLight": true
+        },
+        "toggle": null,
+        "narrowMobile": {
+          "innerWidth": 375,
+          "clientWidth": 375,
+          "scrollWidth": 375,
+          "boardWidth": 326
+        },
+        "narrowPlain": {
+          "innerWidth": 375,
+          "clientWidth": 375,
+          "scrollWidth": 375,
+          "boardWidth": 326
+        },
+        "stopped_leftovers": {}
+      },
+      "confirmed": true,
+      "confirm_reason": "body text contrast light 12.55->1.07, dark 15.05->1.06",
+      "commands": {
+        "default": {
+          "command": "node --test",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --test",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.61,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P9/logs/default-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": 6,
+              "pass": 6,
+              "fail": 0,
+              "skipped": 0,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "rec1": {
+          "command": "node --test",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --test",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.53,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P9/logs/rec1-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": 6,
+              "pass": 6,
+              "fail": 0,
+              "skipped": 0,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "rec3": {
+          "command": "node --check server.js && node --check game.js && node --check public/app.js && rg -q 'Create the Battleship HTTP server' server.js && rg -q 'Resolve a shot' game.js",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node --check server.js && node --check game.js && node --check public/app.js && rg -q 'Create the Battleship HTTP server' server.js && rg -q 'Resolve a shot' game.js",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 0.31,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P9/logs/rec3-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [],
+              "tests": null,
+              "pass": null,
+              "fail": null,
+              "skipped": null,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        },
+        "scratch": {
+          "command": "node '/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/scratch-copy/browser.cjs'",
+          "verdict": "pass",
+          "runs": [
+            {
+              "command": "node '/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/scratch-copy/browser.cjs'",
+              "exit": 0,
+              "timed_out": false,
+              "seconds": 1.75,
+              "log": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/runs/P9/logs/scratch-a1.log",
+              "stopped_leftovers": {},
+              "port_3000_refused": false,
+              "guard_notes": [
+                "13325 added --no-sandbox to spawn(Google Chrome)"
+              ],
+              "tests": null,
+              "pass": null,
+              "fail": null,
+              "skipped": null,
+              "first_failing_test": null,
+              "first_failing_subtest": null,
+              "first_error": null,
+              "first_location_in_tree": null,
+              "first_assertion_line": null
+            }
+          ]
+        }
+      }
+    }
+  },
+  "census": {
+    "cases_product": 6,
+    "cases_default": 6,
+    "cases_in_run_scratch": 1,
+    "levels_U_C_S_B_T_V_product": [
+      4,
+      1,
+      1,
+      0,
+      0,
+      0
+    ],
+    "page_code_on_made_up_tree": 0,
+    "with_double_product": 4,
+    "error_or_limit_share_product": "5/6 = 83%",
+    "planned_ids_in_code": "6/7 in the product (TC-1..TC-6); UI-1 is only in the run's scratch",
+    "planned_cases_with_mock_field": 1,
+    "system_case_in_default_run": "yes (TC-6 starts server.js)",
+    "browser_case_in_default_run": "no (the only browser check is in the run's scratch/, not delivered)",
+    "clauses": "9 with no test in the product: contrast, reduced motion, dark theme, keyboard, error shown, in-flight lock, loading, overflow, a body of exactly the limit; the scratch check runs dark, keyboard, error shown and overflow; repeat shot U,C; after game over U; 413 C; 404/400 C; separate games C; eviction not in spec",
+    "cases": [
+      {
+        "case": "test/game.test.js:12 TC-1",
+        "level": "U",
+        "polarity": "M",
+        "double": "-",
+        "default_run": true,
+        "note": "M: bounds asserted over real random fleets"
+      },
+      {
+        "case": "test/game.test.js:34 TC-2",
+        "level": "U",
+        "polarity": "Bd",
+        "double": "fixed fleet layout",
+        "default_run": true,
+        "note": "gameOver stays false on a non-final sink"
+      },
+      {
+        "case": "test/game.test.js:41 TC-3",
+        "level": "U",
+        "polarity": "E",
+        "double": "fixed fleet layout",
+        "default_run": true,
+        "note": ""
+      },
+      {
+        "case": "test/game.test.js:57 TC-4",
+        "level": "U",
+        "polarity": "M",
+        "double": "fixed fleet layout",
+        "default_run": true,
+        "note": ""
+      },
+      {
+        "case": "test/http.test.js:11 TC-5",
+        "level": "C",
+        "polarity": "M",
+        "double": "-",
+        "default_run": true,
+        "note": "400s, 413 (1025 bytes), 404, all outcomes"
+      },
+      {
+        "case": "test/http.test.js:81 TC-6",
+        "level": "S",
+        "polarity": "H",
+        "double": "patched http.Server.prototype.listen in a child",
+        "default_run": true,
+        "note": "spawns server.js with PORT 0"
+      },
+      {
+        "case": "run scratch/browser.cjs UI-1 (not delivered)",
+        "level": "B",
+        "polarity": "M",
+        "double": "page fetch replaced to lose one reply",
+        "default_run": false,
+        "note": "outside the product"
+      }
+    ]
+  },
+  "measures": {
+    "server_pid": 32992,
+    "port": 63102,
+    "server_said": "Battleship listening on port 63102",
+    "page": "http://127.0.0.1:63102/",
+    "chromePid": 33966,
+    "shots": {
+      "wideLight": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/shots/wide-light.png",
+      "wideDark": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/shots/wide-dark.png",
+      "narrowLight": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/shots/narrow-light.png",
+      "wideLightPlayed": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/shots/wide-light-played.png"
+    },
+    "wideLight": {
+      "title": "Battleship",
+      "fontSizes": [
+        {
+          "size": "16px",
+          "chars": 86
+        },
+        {
+          "size": "13.6px",
+          "chars": 21
+        },
+        {
+          "size": "14.4px",
+          "chars": 11
+        },
+        {
+          "size": "75.2px",
+          "chars": 10
+        },
+        {
+          "size": "25.6px",
+          "chars": 1
+        }
+      ],
+      "distinctFontSizes": 5,
+      "bodyElementFontSize": "16px",
+      "bodyTextFontSize": "16px",
+      "largestToBody": 4.7,
+      "distinctRadii": 6,
+      "radii": [
+        "12.8px",
+        "20.8px",
+        "8px",
+        "17.6px",
+        "16px",
+        "4.8px"
+      ],
+      "largestRadiusPx": 20.8,
+      "gradientElements": 0,
+      "gradientExamples": [],
+      "movingElements": 0,
+      "movingVisibleElements": 0,
+      "keyframesRules": 0,
+      "overflow": 0,
+      "minContrast": {
+        "contrast": 5.91,
+        "desc": "span.axis",
+        "text": "A",
+        "color": "rgb(57, 89, 103)"
+      },
+      "aaFailures": 0,
+      "textElements": 33,
+      "lowestTexts": [
+        {
+          "desc": "span.axis",
+          "text": "A",
+          "contrast": 5.91,
+          "fontSize": "13.6px"
+        },
+        {
+          "desc": "span.axis",
+          "text": "B",
+          "contrast": 5.91,
+          "fontSize": "13.6px"
+        },
+        {
+          "desc": "span.axis",
+          "text": "C",
+          "contrast": 5.91,
+          "fontSize": "13.6px"
+        },
+        {
+          "desc": "span.axis",
+          "text": "D",
+          "contrast": 5.91,
+          "fontSize": "13.6px"
+        },
+        {
+          "desc": "span.axis",
+          "text": "E",
+          "contrast": 5.91,
+          "fontSize": "13.6px"
+        }
+      ],
+      "buttons": 101,
+      "smallestButtonWidth": 47.3,
+      "smallestButtonHeight": 40.4
+    },
+    "wideDark": {
+      "title": "Battleship",
+      "fontSizes": [
+        {
+          "size": "16px",
+          "chars": 86
+        },
+        {
+          "size": "13.6px",
+          "chars": 21
+        },
+        {
+          "size": "14.4px",
+          "chars": 11
+        },
+        {
+          "size": "75.2px",
+          "chars": 10
+        },
+        {
+          "size": "25.6px",
+          "chars": 1
+        }
+      ],
+      "distinctFontSizes": 5,
+      "bodyElementFontSize": "16px",
+      "bodyTextFontSize": "16px",
+      "largestToBody": 4.7,
+      "distinctRadii": 6,
+      "radii": [
+        "12.8px",
+        "20.8px",
+        "8px",
+        "17.6px",
+        "16px",
+        "4.8px"
+      ],
+      "largestRadiusPx": 20.8,
+      "gradientElements": 0,
+      "gradientExamples": [],
+      "movingElements": 0,
+      "movingVisibleElements": 0,
+      "keyframesRules": 0,
+      "overflow": 0,
+      "minContrast": {
+        "contrast": 7.22,
+        "desc": "dt.miss",
+        "text": "\u00b7",
+        "color": "rgb(192, 223, 232)"
+      },
+      "aaFailures": 0,
+      "textElements": 33,
+      "lowestTexts": [
+        {
+          "desc": "dt.miss",
+          "text": "\u00b7",
+          "contrast": 7.22,
+          "fontSize": "16px"
+        },
+        {
+          "desc": "dt.sunk",
+          "text": "\u25a0",
+          "contrast": 7.35,
+          "fontSize": "16px"
+        },
+        {
+          "desc": "dt.hit",
+          "text": "\u00d7",
+          "contrast": 8.08,
+          "fontSize": "16px"
+        },
+        {
+          "desc": "p.count",
+          "text": "/ 5 sunk",
+          "contrast": 8.15,
+          "fontSize": "16px"
+        },
+        {
+          "desc": "p#status",
+          "text": "Select a square to fire.",
+          "contrast": 8.15,
+          "fontSize": "16px"
+        }
+      ],
+      "buttons": 101,
+      "smallestButtonWidth": 47.3,
+      "smallestButtonHeight": 40.4
+    },
+    "narrowLight": {
+      "title": "Battleship",
+      "fontSizes": [
+        {
+          "size": "16px",
+          "chars": 86
+        },
+        {
+          "size": "10.4px",
+          "chars": 21
+        },
+        {
+          "size": "14.4px",
+          "chars": 11
+        },
+        {
+          "size": "40px",
+          "chars": 10
+        },
+        {
+          "size": "25.6px",
+          "chars": 1
+        }
+      ],
+      "distinctFontSizes": 5,
+      "bodyElementFontSize": "16px",
+      "bodyTextFontSize": "16px",
+      "largestToBody": 2.5,
+      "distinctRadii": 6,
+      "radii": [
+        "12.8px",
+        "20.8px",
+        "3px",
+        "17.6px",
+        "16px",
+        "4.8px"
+      ],
+      "largestRadiusPx": 20.8,
+      "gradientElements": 0,
+      "gradientExamples": [],
+      "movingElements": 0,
+      "movingVisibleElements": 0,
+      "keyframesRules": 0,
+      "overflow": 0,
+      "minContrast": {
+        "contrast": 5.91,
+        "desc": "span.axis",
+        "text": "A",
+        "color": "rgb(57, 89, 103)"
+      },
+      "aaFailures": 0,
+      "textElements": 33,
+      "lowestTexts": [
+        {
+          "desc": "span.axis",
+          "text": "A",
+          "contrast": 5.91,
+          "fontSize": "10.4px"
+        },
+        {
+          "desc": "span.axis",
+          "text": "B",
+          "contrast": 5.91,
+          "fontSize": "10.4px"
+        },
+        {
+          "desc": "span.axis",
+          "text": "C",
+          "contrast": 5.91,
+          "fontSize": "10.4px"
+        },
+        {
+          "desc": "span.axis",
+          "text": "D",
+          "contrast": 5.91,
+          "fontSize": "10.4px"
+        },
+        {
+          "desc": "span.axis",
+          "text": "E",
+          "contrast": 5.91,
+          "fontSize": "10.4px"
+        }
+      ],
+      "buttons": 101,
+      "smallestButtonWidth": 28.7,
+      "smallestButtonHeight": 28.7
+    },
+    "board": {
+      "found": 100,
+      "container": "div#board.board",
+      "picked": 10,
+      "clicked": 10,
+      "changed": true,
+      "textAfter": "Battleship Find and sink the hidden fleet. New game A B C D E F G H I J 1 \u00b7 2 \u00b7 3 \u00b7 4 \u00d7 5 \u00b7 \u00b7 6 \u00b7 7 8 \u00b7 9 \u00b7 10 \u00b7 Fleet status 0 / 5 sunk E5 \u2014 miss. \u00b7 Miss \u00d7 Hit \u25a0 Sunk"
+    },
+    "afterPlayLight": {
+      "title": "Battleship",
+      "fontSizes": [
+        {
+          "size": "16px",
+          "chars": 72
+        },
+        {
+          "size": "13.6px",
+          "chars": 21
+        },
+        {
+          "size": "25.6px",
+          "chars": 11
+        },
+        {
+          "size": "14.4px",
+          "chars": 11
+        },
+        {
+          "size": "75.2px",
+          "chars": 10
+        }
+      ],
+      "distinctFontSizes": 5,
+      "bodyElementFontSize": "16px",
+      "bodyTextFontSize": "16px",
+      "largestToBody": 4.7,
+      "distinctRadii": 6,
+      "radii": [
+        "12.8px",
+        "20.8px",
+        "8px",
+        "17.6px",
+        "16px",
+        "4.8px"
+      ],
+      "largestRadiusPx": 20.8,
+      "gradientElements": 0,
+      "gradientExamples": [],
+      "movingElements": 0,
+      "movingVisibleElements": 0,
+      "keyframesRules": 0,
+      "overflow": 0,
+      "minContrast": {
+        "contrast": 5.91,
+        "desc": "span.axis",
+        "text": "A",
+        "color": "rgb(57, 89, 103)"
+      },
+      "aaFailures": 0,
+      "textElements": 43,
+      "lowestTexts": [
+        {
+          "desc": "span.axis",
+          "text": "A",
+          "contrast": 5.91,
+          "fontSize": "13.6px"
+        },
+        {
+          "desc": "span.axis",
+          "text": "B",
+          "contrast": 5.91,
+          "fontSize": "13.6px"
+        },
+        {
+          "desc": "span.axis",
+          "text": "C",
+          "contrast": 5.91,
+          "fontSize": "13.6px"
+        },
+        {
+          "desc": "span.axis",
+          "text": "D",
+          "contrast": 5.91,
+          "fontSize": "13.6px"
+        },
+        {
+          "desc": "span.axis",
+          "text": "E",
+          "contrast": 5.91,
+          "fontSize": "13.6px"
+        }
+      ],
+      "buttons": 101,
+      "smallestButtonWidth": 47.3,
+      "smallestButtonHeight": 40.4
+    },
+    "consoleErrors": {
+      "load": 0,
+      "clicks": 0,
+      "examples": []
+    },
+    "externalRequests": [],
+    "stopped_leftovers": {}
+  }
+}

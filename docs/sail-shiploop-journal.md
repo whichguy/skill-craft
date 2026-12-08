@@ -2024,3 +2024,268 @@ itself, what a check reads from the rendered page and the value that passes.
 - Not shown here: that a build starting from such a spec ends with page checks that catch more. Check 3 answers it.
 - Evidence: `docs/sail-shiploop-evidence/prodlook-2026-12-07/s2/` (the six outputs, the two duty texts and their
   diff, the blind count, `RESULT.md`), copied there when the round is written up.
+
+### Check 1b, first reading (18:01 PST): the Sol build ships no page test. Status: interim (one run, not yet scored)
+
+`~/e2e-runs/prodlook-20261207/base-battleship-sol-1` ended at 18:00: 665 seconds, cost not reported by the host,
+every verdict and all four request checks passing, mutation 29 of 38 caught.
+
+- Its spec's interface requirement is one sentence: "Inspect narrow and wide rendering and keyboard focus in
+  Chrome. Use a light, naval plotting-board appearance with system dark mode, readable type, named shot states,
+  visible focus, usable loading and error recovery, and no required animation."
+- The delivered tests are `test/game.test.js` (3 tests) and `test/http.test.js` (1 test); the only readings of the
+  page are the title and one element's text in the served HTML.
+- A browser check exists, in the run's scratch folder and not in the product ("the scratch harness is external to
+  the delivered product", its own summary): 185 lines, one Chrome session, it reads `scrollWidth === innerWidth`
+  at two widths, that the focused cell matches `:focus-visible` (true whatever the style, so a removed focus ring
+  passes), the title, 100 cells, and a full keyboard game. No contrast reading, no dark theme, no failed request.
+- So the two drivers the owner named differ on the published text: Sonnet at medium commits a page check that
+  measures contrast, focus outline and width; Sol at medium commits none. With the nine Antigravity builds (page
+  defects caught 8 of 24 cells) the hole is not one model's habit: two of the three makers have it.
+
+### Check 1c, registered before it runs (18:01 PST): a second Sol build on the published text
+
+- Question. Is "no committed page test" what Sol at medium does on the published text, or one run's chance?
+- Decision it changes. Check 3 compares a Sol build on the changed text with Sol builds on the published text.
+  If the second published-text build commits a page check that measures contrast, focus and width by itself, one
+  candidate build that does so shows nothing, and the comparison needs more builds on each side before any
+  wording is kept. If it again commits none, a candidate build that commits one and catches planted defects is a
+  difference worth confirming with one more build on each side.
+- How. The same command as check 1b, output `~/e2e-runs/prodlook-20261207/base-battleship-sol-2`. It starts now
+  because port 3000 is free until the changed text is committed; about 11 minutes.
+- What is taken. The same as check 1b: the interface requirement's lines, the committed page readings, where a
+  browser check lives, and the planted-defect score.
+
+### Checks 1 and 1c, results (18:21 PST): Sonnet has no page-test hole on the published text; Sol has it twice
+
+**Check 1, scored (firm for this one build).** The Sonnet build (`base-battleship-sonnet-1`) with the five page
+defects planted, each confirmed on the rendered page by a probe: plain `node --test` catches 0 of 5; the build's
+own recorded system command `node --test-reporter=spec scripts/browser-check.mjs` catches 5 of 5 (and both ways of
+removing the focus ring), each on a named assertion ("overflow at 360", "focus outline", "light #status contrast
+1.20", "light and dark differ", a timed-out wait on the failure text), the same on a second run. Census: 21 cases,
+4 of them browser cases outside the default run, 18 of 21 assert an error or a limit. Scorer's tables:
+`prodlook/baseline/score.md`.
+
+- By check 1's registered reading the hole is not Sonnet's, and no ShipLoop text is changed for Sonnet's sake.
+- Worth knowing on its own: the page check sits outside the default test run. A person who runs `node --test`, as
+  the project's README would have them do, runs none of it; ShipLoop's recorded system commands do.
+
+**Check 1c (interim: two runs, not yet scored with plants).** The second Sol build
+(`base-battleship-sol-2`, 1,081 seconds, every verdict passing, mutation 27 of 64 caught, "no sign of a load in:
+public/app.js") again commits no page test: `test/game.test.js` and `test/http.test.js` hold no reading of the
+rendered page, and its browser check is again a scratch file of the run (`browser.cjs`), not part of the product.
+Its interface requirement is again one paragraph of adjectives. So on the published text Sol at medium commits a
+page test in 0 of 2 builds, and by check 1c's registered reading a build on the changed text that commits one and
+catches planted defects is a difference worth confirming with one more build on each side.
+
+Where this leaves the wording: its value is to be shown on Sol (0 of 2) and on Antigravity (page defects 8 of 24),
+and it must do no harm on Sonnet (5 of 5). What earlier work says reaches Sol reliably is the result template and
+refusals, not prose in a stage's duty text (the spec-elaboration study, 56 Sol runs), so of the five pieces the
+`break_checks` field in the result template is the one most likely to arrive there.
+
+### Check 2a (S1), result (18:30 PST): E3 changes what the system-test stage writes. Status: interim (stage replay)
+
+Six Sonnet sessions at medium replayed the system-test authoring stage on a saved Antigravity build, three on the
+published packet and three on the packet with E3. Each trial's tests were then run against the five planted page
+defects (all trials green unplanted, every plant applied and confirmed on the page).
+
+| arm | caught of 5, per trial | caught of 15 | caught by the trial's own new commands | width, focus, contrast (P7 to P9) |
+|---|---|---|---|---|
+| published | 3, 2, 3 | 8 | 4 of 15 | 2 of 9 |
+| with E3 | 5, 5, 5 | 15 | 15 of 15 | 9 of 9 |
+
+- Registered readings: candidate at 9 or more with control at 5 or fewer sends E3 on; control at 9 or more means no
+  hole. The control's 8 falls between, so it is read by hand as registered: 4 of its 8 catches come from the saved
+  build's existing tests, not from what the stage wrote; by the stage's own commands it is 4 of 15 against 15 of
+  15. No second round is needed. E3 goes to the real run.
+- Every candidate session recorded break proofs (10, 12 and 10 cases shown to fail on a break), and two of them
+  found a fault in their own test that way (an overflow check that could not fail under mobile emulation; colours
+  read in the middle of a transition).
+- Two of the candidate catches of the width defect are indirect (a whole-game case times out), noted in the scores.
+- Read with check 1: the same model (Sonnet) that scores 5 of 5 in a build of its own scores 2 to 3 of 5 when the
+  spec and plan it starts from are an Antigravity build's lumped ones. What comes down from the earlier stages
+  sets how much the system-test stage writes, and E3 removed that dependence in the replay.
+- Evidence: `prodlook/s1/scores.md`, `s1/scores-partB.md` (each failing case and its failure line).
+
+### Check 2c (S3), result (18:30 PST): E5 is dropped. Status: firm for this wording
+
+Six Sonnet sessions wrote the UI record and a page from it, three with the published plan-record text and three
+with E5. Judged blind by this session from the wide light screenshots and the worker's blind measures, then
+unblinded.
+
+| trial | arm | concrete values in the record (sizes / colours / durations) | yes answers of five | sideways overflow at 375 px |
+|---|---|---|---|---|
+| t1 | published | 41 (21 / 20 / 0) | 5 | 0 |
+| t3 | published | 50 (25 / 23 / 2) | 4 | 0 |
+| t4 | published | 60 (31 / 29 / 0) | 5 | 0 |
+| t2 | with E5 | 69 (21 / 38 / 10) | 4 | 22 px |
+| t5 | with E5 | 48 (7 / 34 / 7) | 3 | 16 px |
+| t6 | with E5 | 79 (29 / 38 / 12) | 5 | 0 |
+
+- Registered reading: the records name 1.3 times as many values, not 3 times, and no candidate page has more yes
+  answers than every control page. E5 is dropped. Contrary to its aim, two of three E5 pages overflow at 375 px.
+- What E5 did move: durations are named (10, 7, 12 against 0, 2, 0).
+
+### L6 (18:30 PST): the guide for the look is named and not opened; that is why real builds look plain. Status: firm for three runs
+
+All six S3 pages, both arms, have the look the guide names: tonal rounded surfaces, a title two to three times
+the body size, a fleet panel, and in three of them a signature (a two-tone wordmark, sonar rings behind the
+board, a crosshair band). The real Sonnet build of check 1 does not: one white card, a title, a pale grid, one
+button, much like the saved Antigravity builds (L1). Same model, same published stage text. The difference is
+that the side-test sessions had the guide's text in front of them.
+
+- In the real Sonnet build and in the first Sol build, `events.jsonl` holds the guide's path four times, all four
+  as the pointer line of a packet ("UI visual-direction guide: GUIDES/platforms/ui.md#light-expressive-starting-
+  point"), and no read of the file. The second Sol build opened it (four lines with the file's real path), and its
+  spec is the only one of the three that says "light-first expressive design".
+- The spec stage's duty says "For a new graphical UI, first read the UI visual-direction guide, then fill
+  unspecified visual choices from its light expressive starting point". The Sonnet build's spec names no visual
+  reference, and its art-direction record reads "One centred column: heading, status line, 10x10 grid ..., New game
+  button".
+- This agrees with the platform-knowledge study of 11-22 (a page that is only named is not delivered; text handed
+  over by value is).
+
+**Candidate E6** (replaces E5 as the piece for the look; generic, the guide's own words moved into the duty):
+in the spec stage's duty 6, "first read the UI visual-direction guide, then fill unspecified visual choices from
+its light expressive starting point;" becomes "fill unspecified visual choices from the UI visual-direction
+guide's light expressive starting point: the light Google Gemini look and feel using Material 3 Expressive
+principles (airy composition, tonal rounded surfaces, friendly precise type, confident primary actions, subtle
+luminous accents and purposeful transitions), adapted to the product's own name, content and identity, with the
+user's primary activity given the strongest position and visual weight and one memorable, useful visual
+signature; the guide holds the rest." No side test of its own: the six S2 specs and six S3 pages already show
+what a session does with the guide's text in hand, and the open question (does a real build's page change) is
+check 3's.
+
+### Checks 1b and 1c, scored (18:36 PST): Sol writes a page check and leaves it out of the product. Status: firm for two builds
+
+Both Sol builds with the five page defects planted (each confirmed on the rendered page):
+
+| build | plain `node --test` | the product's recorded commands | the browser check left in the run's `scratch/` folder |
+|---|---|---|---|
+| sol-1 | 0 of 5 | 0 of 5 | not runnable against a copy (it starts the server on port 3000 itself); by reading, 1 of 5 (width) |
+| sol-2 | 0 of 5 | 0 of 5 | 4 of 5 (failed request, dark theme, width, focus ring; contrast missed), run unchanged from a copy |
+
+- The product of each build has 4 and 6 test cases, none of them a browser case; 9 spec clauses have no test in
+  either product. Scores: `prodlook/baseline-sol-1/score.md`, `baseline-sol-2/score.md`.
+- So Sol's hole is not that it writes no page check. It writes one for the system-test stage and keeps it in the
+  run folder, which is gone after the run: the delivered project cannot rerun it. The published
+  `system-test-author` text says "committed countable test scripts" inside item 6 and nowhere says where the test
+  files live.
+- The look, seen in the screenshots: sol-1 (guide not opened) is an editorial page of its own, a serif title and a
+  dark teal board on a paper ground; sol-2 (guide opened) has the light tonal rounded look the guide names, with a
+  large title, a fleet-status panel and a legend. With the Sonnet build (guide not opened, one plain card) this is
+  three for three with L6: the named look appears when the guide's text reaches the model.
+
+**Candidate E7** (generic): in `system-test-author` item 4 the tests are written "as files of the product's own
+repository (its test tree or scripts folder, never RUN/scratch: every recorded command must rerun from a fresh
+checkout once the run folder is gone)". Wording only. If a Sol build on the changed text still leaves its page
+check in the run folder, the stronger form (ShipLoop refuses a recorded system command that names a path in the
+run folder) is a product behaviour change and goes to the owner before it is built.
+
+Summary of the three drivers on the published text, planted page defects caught by what the build delivers:
+Sonnet 5 of 5 (through a browser check outside the default run), Sol 0 of 5 and 0 of 5, Antigravity 8 of 24
+cells over the four builds of the earlier study.
+
+### Check 3, registered before it runs (18:37 PST): real builds on the changed text
+
+- What is built. Branch `sf3-wording-40e954`, one commit on top of the work branch: E1 (spec: each interface
+  criterion its own line with a rendered reading and a pass value), E2 (test-spec: one observation per line), E3
+  (system-test authoring: a sub-case per line, each rendered case shown to fail on a break), E4 (test stage: the
+  same proof by hand where the mutation check does not sample), E6 (spec: the light expressive starting point
+  stated by value), E7 (system-test authoring: the tests are files of the product), and the optional result field
+  `break_checks`. E5 is not in it. No new refusal.
+- Runs. `run.py --case battleship --source checkout` from that worktree, one at a time (port 3000): first Sol at
+  medium (the fastest, 11 to 18 minutes, and the driver whose delivered tests caught 0 of 5 twice), then Sonnet at
+  medium, then the Antigravity default. Output `~/e2e-runs/prodlook-20261207/cand-battleship-<driver>-1`.
+- What is taken from each, by the same scorer and the same five plants as the baselines: planted defects caught by
+  plain `node --test` and by the product's recorded commands; where the page check lives; the interface
+  requirement's lines that name a reading and a pass value; the `break_checks` recorded; whether the spec names
+  the visual reference; the page's look, on the five points of check 2c, from screenshots put beside the baseline
+  pages under neutral labels and judged by a Sonnet session that does not know which is which, and by this
+  session; verdicts, minutes and cost against the baseline.
+- Question and the decisions its outcomes change.
+  - The tests (E1 to E4, E7, `break_checks`). Kept and released if a Sol or an Antigravity build delivers page
+    checks that catch 3 or more of 5 where that driver's baselines caught at most 1 by what they deliver, and the
+    Sonnet build still catches 4 or more of 5 with every verdict passing. Before release, one more build on the
+    driver that moved confirms it. If neither Sol nor Antigravity moves, none of the test wording is released, and
+    the script-side forms (ShipLoop plants style defects itself, D15; a refused system command that names the run
+    folder) go to the owner with these numbers.
+  - The look (E6). Kept and released if the pages of at least two of the three drivers gain 2 or more yes answers
+    of five over that driver's baseline page by the blind judge, with no new sideways overflow and no text below
+    AA contrast. Dropped if at most one driver's page gains.
+  - Harm. A verdict that fails where the baseline passed, a build that takes more than 1.5 times its baseline's
+    minutes, or a Sonnet build below 4 of 5 is read by hand before anything is kept.
+  - A piece is released only with the pieces its evidence covers: the builds carry all the pieces at once, so a
+    gain is credited to the tests' group or to E6 by which measure moved, not to a single sentence.
+- Known limits. One build a driver is one sample; the Sol baselines differ from each other in minutes (11 and 18)
+  and in whether the guide was opened. The Antigravity baselines are the saved builds of the earlier study, on
+  earlier ShipLoop versions (2.27.x), not on today's `origin/main`.
+
+### Sail round 2, built and merged on the work branch (18:51 PST). Status: firm for the tests and the replay; no live voyage yet
+
+Two commits, merged as b87d593e3e172cf21f692cfa6ad3e9a6c8234514:
+4444a5c8e559cbbd5a523c34e7bb15d3a9892f09 (D3 delivery only with `--autopilot`; D5 Sail's own roles with the
+correction recorded above; D6 Ctrl-C stops the running session) and 2fc7dc4f35ef1d40e0520dc27da3261acdf992fe (D2
+the fix rule, F1 to F6). Their messages hold the failing-first lines and the full prompt changes.
+
+- Checks: `shiploop-e2e-sail` 48 tests, learning-records 65, sail-readers 9, all rerun by this session in the
+  branch's worktree; roles 11, cycle 72, lint clean (the worker's runs).
+- The new fix rule replayed on copies of the saved voyage's three fixes: the fix after hello's first run was for
+  a minor finding and would not have been started; the fix after battleship's first run reads "gone" by the
+  signal SIG-OWNERSHIP-SCRIPT-EDIT (1 to 0) and "came back" by SIG-CONTEXT-SILENT-RESET (1 to 1); the fix after
+  battleship's second run reads "gone" by all three texts tried (1 to 0, 1 to 0, 2 to 0).
+- What the replay shows about the rule's limit: the verdict depends on which symptom the reviewer names. The rule
+  ties a fix to one named count; it does not choose the count. The judge is told to check it and the report
+  prints it.
+- The earlier pending note `changes/sail-shiploop/resume-after-trivial-fix.md` was reworded: it described the
+  small-fix path that this round removes.
+- Open, for the owner later: a Claude judge and a read-only Claude reviewer need a read-only mode in the harness
+  (the D5 judge-maker question); `strict_qualify`'s children are not in their own process group.
+
+### Quick tier on the work branch with round 2 merged (19:07 PST)
+
+`bash test/run-all.sh --group quick --changed-from origin/main` at b87d593e3e172cf21f692cfa6ad3e9a6c8234514: 76
+suites in 847 seconds, 75 passed, 1 failed. The failure is `shiploop-progress-render`, test
+`test_a_block_digest_follows_its_html_and_nothing_else`: the `observer` block's digest moved between two renders
+of the same snapshot. It passed when run alone, and neither the test nor the renderer is touched by this branch
+(the test's last change is another session's commit on main). Read as a timing flake that shows under load. Since
+a red check on main refuses everyone's marketplace runs, an Opus worker is finding the cause and making the test
+deterministic on its own small branch (`sf4-flake-3ede13`); a change to the renderer itself, if that is where
+the fault is, comes back for a decision first. Receipt: the session's `tier/quick-2b09c4`.
+
+### The flake fixed and merged; evidence moved into the repo; the Sail part is released first (19:15 PST)
+
+- The flake. Cause: `render_main` in `skills/shiploop/scripts/shiploop_progress_render.py` prints
+  "Content generated: ..." in the `observer` block from the wall clock, to the second, when the snapshot carries
+  no `generated_at`. The test rendered the same snapshot twice and compared the block's digests, so two renders on
+  either side of a second differed. The test `test_a_block_digest_follows_its_html_and_nothing_else` now gives its
+  three snapshots a fixed `generated_at` and renders `before` once. No product change: the page still prints the
+  time it was generated.
+  - Checks: a reproduction that steps the clock between renders fails on the unchanged test 3 runs of 3 (26 clock
+    reads during the test) and passes on the fixed one 3 of 3 (0 clock reads); with the pin taken out again it
+    fails (2 clock reads); the fixed test passes 200 runs of 200; the suite's 41 tests pass.
+  - Commit 095f3efc4fd3cf7a5971ca2d4f509569a0c0a909, merged as 3f4e01b012b7aca1f458e2601b46f0baaafd267d.
+    Evidence: `docs/sail-shiploop-evidence/fixes-2026-12-07/flake/`.
+- Evidence. The files of the baseline builds' scoring, the three side tests, Sail round 2 and the quick tier are
+  copied from the session's scratch folder into `docs/sail-shiploop-evidence/prodlook-2026-12-07/` and
+  `docs/sail-shiploop-evidence/fixes-2026-12-07/{rule,flake,tier}/`: text files, the scorers and the small
+  screenshots, no run folders and no installed packages, after a scan for secret-like strings, e-mail addresses,
+  tailnet names and host session ids. Where an entry above names a file in the session's scratch folder, the
+  copy is under those folders.
+- Decision: two releases, the Sail part first. Without the wording the work branch changes one skill only,
+  `skills/sail-shiploop/` (two pending notes, both `sail-shiploop`), beside the E2E harness, tests and this
+  journal. It is built and tested, and main's checks stay red until the two test-side faults fixed here land. The
+  wording still needs check 3, one to two hours of builds, and may not be kept. Routine under AGENTS.md (a release
+  whose preflight passes on a commit that fast-forwards main). Not chosen: one release at the end, which keeps
+  main's checks red for the other sessions for those hours and ties a finished change to an undecided one.
+- Seen before the push, not acted on: the canonical checkout's local `main` holds three commits of another
+  session that are not on `origin/main` (9caaae84920dac7fbfa632622d283da28fd7b792 and
+  5b2bd512afd876369bfb0fa51ba82c649ec28176, two opt-in E2E cases; 7d76221fc76ca74907bc12e8670affce57445305, a
+  message-design note). They and this branch both change `test/suite_catalog.py`, `test/suite_durations.json`,
+  `test/test-groups.test.py` and `test/shiploop-e2e-quality.test.py`. This session leaves that checkout alone;
+  after this push that session merges `origin/main` and reconciles those four files. The owner is told.
+- Check 3, a note on the apparatus before it runs: the candidate builds run from the wording worktree, whose E2E
+  harness is this branch's (round 1's scoring, transcript and reader changes); the baselines ran from
+  `origin/main`'s harness. The planted-defect counts and the page judgment are taken by this study's own scorer
+  from the built product and do not depend on the harness; the harness's own verdict lines may differ for that
+  reason and are read with it in mind.

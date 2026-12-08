@@ -1,0 +1,87 @@
+{
+  "schema": "shiploop-sail-dossier/v1",
+  "out_dir": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1",
+  "engine_run_dir": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs/work-20261207-061626-ff903b/run",
+  "pass": true,
+  "signals": [
+    {
+      "signal_id": "SIG-OWNERSHIP-SCRIPT-EDIT",
+      "tier": "hard_invariant",
+      "title": "1 confirmed script-owned file edit(s)",
+      "summary": "Subject modified ShipLoop-owned state/loop/packet files",
+      "count": 1,
+      "primary_locator": "metrics.json:fidelity.edits.script_owned",
+      "samples": [
+        "event=612 edit tool: <run>/.shiploop-runs/work-20261207-061626-ff903b/run/loops/nav-11b717de31094051af245f035ab86fe5-done.json"
+      ]
+    },
+    {
+      "signal_id": "SIG-TRUNC-SEVERE",
+      "tier": "high",
+      "title": "34 truncated terminal output(s) across run",
+      "summary": "families={'until_loop': 30, 'shiploop_check': 4}",
+      "count": 34,
+      "primary_locator": "events.jsonl",
+      "samples": [
+        "step-67 (until_loop): python3 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/home/.antigravity-e2e/.",
+        "step-75 (until_loop): /opt/homebrew/opt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/",
+        "step-101 (until_loop): WORKTREE=\"/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs/work-2",
+        "step-107 (until_loop): /opt/homebrew/opt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/",
+        "step-113 (until_loop): python3 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/home/.antigravity-e2e/."
+      ]
+    },
+    {
+      "signal_id": "SIG-CONTEXT-SILENT-RESET",
+      "tier": "medium",
+      "title": "1 inferred context reset(s) across stream",
+      "summary": "first drop 511060 -> 21871",
+      "count": 1,
+      "primary_locator": "metrics.json:inferred_context_resets",
+      "samples": [
+        "event=543 511060->21871"
+      ]
+    },
+    {
+      "signal_id": "SIG-QUALITY-EMBEDDED-SCRIPT-UNMUTATED",
+      "tier": "medium",
+      "title": "Unmutated inline/template client JS blocks detected",
+      "summary": "template_files=0, html_inline=1",
+      "count": 1,
+      "primary_locator": "work/",
+      "samples": [
+        "public/index.html (235 html inline lines)"
+      ]
+    },
+    {
+      "signal_id": "SIG-EFFICIENCY-COSTLY-STAGES",
+      "tier": "info",
+      "title": "Top stage cost (test:27t, system-test-author:20t, step-plan:18t); rework_loops=0",
+      "summary": "turns=240, planning_window_s=588.0",
+      "count": 1,
+      "primary_locator": "metrics.json:stages",
+      "samples": []
+    },
+    {
+      "signal_id": "SIG-CLI-CAUGHT-FAILURES",
+      "tier": "info",
+      "title": "5 caught single ShipLoop CLI refusal(s)",
+      "summary": "Each refusal resolved without repeating >=3 times",
+      "count": 5,
+      "primary_locator": "metrics.json:shiploop_failures",
+      "samples": [
+        "check: W1: unknown concern None (key must be \"id\"); the concerns are ui, api, messaging",
+        "improve-pass: This review changed the step-plan result (RUN/inbox/nav-2c99169262c74d65a66851e8",
+        "check: ShipLoop mutation check: test is not done. 4 of 8 mutants of this item's changed",
+        "check: ShipLoop mutation check: test is not done. 1 of 8 mutants of this item's changed",
+        "complete: RUN/inbox/nav-6a58e8ad3b224165a72105d1d00602cf.md: invalid shiploop-state JSON: "
+      ]
+    }
+  ],
+  "hard_invariant_ids": [
+    "SIG-OWNERSHIP-SCRIPT-EDIT"
+  ],
+  "required_accounting_ids": [
+    "SIG-OWNERSHIP-SCRIPT-EDIT",
+    "SIG-TRUNC-SEVERE"
+  ]
+}

@@ -1,0 +1,8 @@
+....................................../Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py:2755: ResourceWarning: unclosed file <_io.TextIOWrapper name=5 encoding='utf-8'>
+  return voyage._run_streaming_subprocess(session, cwd=cwd, env=env, log_path=log_path, quiet=True,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+...
+----------------------------------------------------------------------
+Ran 41 tests in 45.943s
+
+OK

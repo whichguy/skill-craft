@@ -1,0 +1,31 @@
+--- packet-control.txt
++++ packet-candidate.txt
+@@ -6,7 +6,13 @@
+    current OUTER plans are the latest done records after the most recent accepted add-work; pending and blocked results
+    are not plan authority. `evidence_refs`: the action, result and test-note locators used.
+ 2. Choose cases: each due-later case from item 1 becomes a system case here or an open item with its due stage
+-   (item 7). On a follow-on run, author new system cases for Case C-<n>'s added/modified requirements
++   (item 7).
++   A due-later case on a rendered interface observes every acceptance line of the interface requirement and every
++   concrete choice its UI direction records, each as its own named sub-case read from the rendered interface (a
++   contrast ratio against its bound, overflow under a viewport the test fixes, the focus indicator on a focused
++   control, each designed state reached, a recorded size or shape from computed style); a line no sub-case observes
++   is an open item (item 7).
++   On a follow-on run, author new system cases for Case C-<n>'s added/modified requirements
+    (`RUN/case-spec.md`) and touched integration boundaries while relying on retained regression suites to preserve
+    unchanged master requirements. Triage forwarded `test_findings` (especially `impact: "system-test"`) and `not-exercisable` mutants into
+    integrated system checks or explicit open items. Add cases for the real integration (including cross-item
+@@ -30,7 +36,12 @@
+    IDs it covers in its opening lines; shared helpers check their arguments. Check shared setup cost, independent
+    assertions, isolation and failure teardown. If the remote framework requires it, version the remote-resident test
+    definitions and registration with a repeatable authorized install and invocation.
+-5. Run each system command once now and confirm its discovery and rerun work. A command that cannot pass here is
++5. Run each system command once now and confirm its discovery and rerun work.
++   Then prove that each case on a rendered interface can fail: break the product where the case looks (remove the
++   rule, change the value, make the request fail), run the case and see it fail for that reason, restore the product
++   and rerun. Record each in `break_checks`: `[{"id", "break", "failure"}]`. A case that passes on its break cannot
++   fail: repair it before reporting.
++   A command that cannot pass here is
+    changed to observe the same requirement another way, saying what and why in `summary`. Every case ends validated,
+    validated another way or unachievable (item 7); a case written but not run has no end state.
+ 6. `system_commands`: one row per runnable command, shaped like test_commands, suite `focused`, `regression` or

@@ -1,0 +1,9 @@
+   - interactions, UI or service state changing: a Design basis paragraph or exact section links, rechecking the
+     Interaction design guide's matching subsections and, for services, Service discovery guidance; copy no prior
+     plan. Give baseline and delta; actors, events, connections and state owner; planned recovery checks; for UI the
+     component, interaction and skin premises, design guidance identity and version or digest (or named fallback),
+     first UI planning reads the UI visual-direction guide and records or reuses an AD-<n> for the authorized art direction,
+     task hierarchy, design system, tokens, components and theme; and the rich interactions planned (a human-facing UI takes the ambition the request states, and with none stated
+     defaults to ambitious and highly interactive: direct manipulation, inline editing, live preview, keyboard paths,
+     animated transitions; give the reason for any scaled back); the UI decisions this step owns (UI planning
+     ownership guide); locators of sources and checks.

@@ -1,0 +1,271 @@
+FFFFFFFF/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py:2747: ResourceWarning: unclosed file <_io.TextIOWrapper name=5 encoding='utf-8'>
+  return voyage._run_streaming_subprocess(session, cwd=cwd, env=env, log_path=log_path, quiet=True,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+FFFFFEEEEEEEEEE
+======================================================================
+ERROR: test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit (__main__.StopOnSignalTests.test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2814, in <lambda>
+    self.addCleanup(lambda p=pid: contextlib.suppress(ProcessLookupError)(os.kill)(p, signal.SIGKILL))
+                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+TypeError: 'suppress' object is not callable
+
+======================================================================
+ERROR: test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit (__main__.StopOnSignalTests.test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2814, in <lambda>
+    self.addCleanup(lambda p=pid: contextlib.suppress(ProcessLookupError)(os.kill)(p, signal.SIGKILL))
+                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+TypeError: 'suppress' object is not callable
+
+======================================================================
+ERROR: test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit (__main__.StopOnSignalTests.test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2814, in <lambda>
+    self.addCleanup(lambda p=pid: contextlib.suppress(ProcessLookupError)(os.kill)(p, signal.SIGKILL))
+                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+TypeError: 'suppress' object is not callable
+
+======================================================================
+ERROR: test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit (__main__.StopOnSignalTests.test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2814, in <lambda>
+    self.addCleanup(lambda p=pid: contextlib.suppress(ProcessLookupError)(os.kill)(p, signal.SIGKILL))
+                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+TypeError: 'suppress' object is not callable
+
+======================================================================
+ERROR: test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit (__main__.StopOnSignalTests.test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2814, in <lambda>
+    self.addCleanup(lambda p=pid: contextlib.suppress(ProcessLookupError)(os.kill)(p, signal.SIGKILL))
+                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+TypeError: 'suppress' object is not callable
+
+======================================================================
+ERROR: test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit (__main__.StopOnSignalTests.test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2814, in <lambda>
+    self.addCleanup(lambda p=pid: contextlib.suppress(ProcessLookupError)(os.kill)(p, signal.SIGKILL))
+                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+TypeError: 'suppress' object is not callable
+
+======================================================================
+ERROR: test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit (__main__.StopOnSignalTests.test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2814, in <lambda>
+    self.addCleanup(lambda p=pid: contextlib.suppress(ProcessLookupError)(os.kill)(p, signal.SIGKILL))
+                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+TypeError: 'suppress' object is not callable
+
+======================================================================
+ERROR: test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit (__main__.StopOnSignalTests.test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2814, in <lambda>
+    self.addCleanup(lambda p=pid: contextlib.suppress(ProcessLookupError)(os.kill)(p, signal.SIGKILL))
+                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+TypeError: 'suppress' object is not callable
+
+======================================================================
+ERROR: test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit (__main__.StopOnSignalTests.test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2814, in <lambda>
+    self.addCleanup(lambda p=pid: contextlib.suppress(ProcessLookupError)(os.kill)(p, signal.SIGKILL))
+                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+TypeError: 'suppress' object is not callable
+
+======================================================================
+ERROR: test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit (__main__.StopOnSignalTests.test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2814, in <lambda>
+    self.addCleanup(lambda p=pid: contextlib.suppress(ProcessLookupError)(os.kill)(p, signal.SIGKILL))
+                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+TypeError: 'suppress' object is not callable
+
+======================================================================
+FAIL: test_a_judge_or_improver_on_the_subjects_own_model_is_refused_before_anything_starts (__main__.SailDefaultsTests.test_a_judge_or_improver_on_the_subjects_own_model_is_refused_before_anything_starts) [judge on the Sonnet subject's model]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2632, in test_a_judge_or_improver_on_the_subjects_own_model_is_refused_before_anything_starts
+    with self.assertRaises(SystemExit) as refused:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: SystemExit not raised
+
+======================================================================
+FAIL: test_a_judge_or_improver_on_the_subjects_own_model_is_refused_before_anything_starts (__main__.SailDefaultsTests.test_a_judge_or_improver_on_the_subjects_own_model_is_refused_before_anything_starts) [improver on the Sol subject's host and model]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2632, in test_a_judge_or_improver_on_the_subjects_own_model_is_refused_before_anything_starts
+    with self.assertRaises(SystemExit) as refused:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: SystemExit not raised
+
+======================================================================
+FAIL: test_a_voyage_runs_sonnet_as_subject_and_opus_as_reviewer_judge_and_improver (__main__.SailDefaultsTests.test_a_voyage_runs_sonnet_as_subject_and_opus_as_reviewer_judge_and_improver)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2568, in test_a_voyage_runs_sonnet_as_subject_and_opus_as_reviewer_judge_and_improver
+    self.assertEqual(seen["subject"], [self.SONNET, self.SONNET], "the subject is not Sonnet at medium")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [{'host': None, 'model': None, 'effort': None}, {'h[38 chars]one}] != [{'host': 'claude', 'model': 'claude-sonnet-5-5', '[84 chars]um'}]
+
+First differing element 0:
+{'host': None, 'model': None, 'effort': None}
+{'host': 'claude', 'model': 'claude-sonnet-5-5', 'effort': 'medium'}
+
+- [{'effort': None, 'host': None, 'model': None},
+-  {'effort': None, 'host': None, 'model': None}]
++ [{'effort': 'medium', 'host': 'claude', 'model': 'claude-sonnet-5-5'},
++  {'effort': 'medium', 'host': 'claude', 'model': 'claude-sonnet-5-5'}] : the subject is not Sonnet at medium
+
+======================================================================
+FAIL: test_delivery_is_off_unless_autopilot_is_given (__main__.SailDefaultsTests.test_delivery_is_off_unless_autopilot_is_given)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2512, in test_delivery_is_off_unless_autopilot_is_given
+    self.assertFalse(voyage.parse_args([]).autopilot, "a voyage delivers unless told not to")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not false : a voyage delivers unless told not to
+
+======================================================================
+FAIL: test_flags_win_over_sails_defaults (__main__.SailDefaultsTests.test_flags_win_over_sails_defaults) [Sol subject]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2613, in test_flags_win_over_sails_defaults
+    self.assertEqual([{k: v for k, v in s.items() if k != "effort"} for s in seen["subject"]], [subject] * 2)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [{'ho[18 chars]el': None}, {'host': 'codex', 'model': None}] != [{'ho[18 chars]el': 'gpt-6.2-sol'}, {'host': 'codex', 'model': 'gpt-6.2-sol'}]
+
+First differing element 0:
+{'host': 'codex', 'model': None}
+{'host': 'codex', 'model': 'gpt-6.2-sol'}
+
+- [{'host': 'codex', 'model': None}, {'host': 'codex', 'model': None}]
++ [{'host': 'codex', 'model': 'gpt-6.2-sol'},
++  {'host': 'codex', 'model': 'gpt-6.2-sol'}]
+
+======================================================================
+FAIL: test_flags_win_over_sails_defaults (__main__.SailDefaultsTests.test_flags_win_over_sails_defaults) [per-role flags]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2613, in test_flags_win_over_sails_defaults
+    self.assertEqual([{k: v for k, v in s.items() if k != "effort"} for s in seen["subject"]], [subject] * 2)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [{'host': None, 'model': None}, {'host': None, 'model': None}] != [{'host': 'claude', 'model': 'claude-sonnet-5-5'}, [44 chars]-5'}]
+
+First differing element 0:
+{'host': None, 'model': None}
+{'host': 'claude', 'model': 'claude-sonnet-5-5'}
+
+- [{'host': None, 'model': None}, {'host': None, 'model': None}]
++ [{'host': 'claude', 'model': 'claude-sonnet-5-5'},
++  {'host': 'claude', 'model': 'claude-sonnet-5-5'}]
+
+======================================================================
+FAIL: test_flags_win_over_sails_defaults (__main__.SailDefaultsTests.test_flags_win_over_sails_defaults) [Antigravity subject and reviewer]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2613, in test_flags_win_over_sails_defaults
+    self.assertEqual([{k: v for k, v in s.items() if k != "effort"} for s in seen["subject"]], [subject] * 2)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [{'ho[24 chars]el': None}, {'host': 'antigravity', 'model': None}] != [{'ho[24 chars]el': 'gemini-pro-orchestrator-neon'}, {'host':[52 chars]on'}]
+
+First differing element 0:
+{'host': 'antigravity', 'model': None}
+{'host': 'antigravity', 'model': 'gemini-pro-orchestrator-neon'}
+
+- [{'host': 'antigravity', 'model': None}, {'host': 'antigravity', 'model': None}]
++ [{'host': 'antigravity', 'model': 'gemini-pro-orchestrator-neon'},
++  {'host': 'antigravity', 'model': 'gemini-pro-orchestrator-neon'}]
+
+======================================================================
+FAIL: test_resume_keeps_the_roles_the_voyage_recorded (__main__.SailDefaultsTests.test_resume_keeps_the_roles_the_voyage_recorded)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2652, in test_resume_keeps_the_roles_the_voyage_recorded
+    self.assertEqual(seen["subject"], [sol, sol], "the resume moved the half-done voyage to another subject")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [{'ho[18 chars]el': None, 'effort': 'medium'}, {'host': None,[27 chars]one}] != [{'ho[18 chars]el': 'gpt-6.2-sol', 'effort': 'medium'}, {'hos[52 chars]um'}]
+
+First differing element 0:
+{'host': 'codex', 'model': None, 'effort': 'medium'}
+{'host': 'codex', 'model': 'gpt-6.2-sol', 'effort': 'medium'}
+
+- [{'effort': 'medium', 'host': 'codex', 'model': None},
+?                                                 ^ ^^
+
++ [{'effort': 'medium', 'host': 'codex', 'model': 'gpt-6.2-sol'},
+?                                                 ^^^^^^^^^^ ^^
+
+-  {'effort': None, 'host': None, 'model': None}]
++  {'effort': 'medium', 'host': 'codex', 'model': 'gpt-6.2-sol'}] : the resume moved the half-done voyage to another subject
+
+======================================================================
+FAIL: test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit (__main__.StopOnSignalTests.test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit) [case run]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2844, in test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit
+    self.assertLess(got["seconds"], 6.0 if kind == "case run" else 5.0,
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                    "the voyage waited for the session to end by itself")
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 30.04165045800619 not less than 6.0 : the voyage waited for the session to end by itself
+
+======================================================================
+FAIL: test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit (__main__.StopOnSignalTests.test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit) [review session]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2844, in test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit
+    self.assertLess(got["seconds"], 6.0 if kind == "case run" else 5.0,
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                    "the voyage waited for the session to end by itself")
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 90.2088509160094 not less than 5.0 : the voyage waited for the session to end by itself
+
+======================================================================
+FAIL: test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit (__main__.StopOnSignalTests.test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit) [judge session]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2844, in test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit
+    self.assertLess(got["seconds"], 6.0 if kind == "case run" else 5.0,
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                    "the voyage waited for the session to end by itself")
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 90.20032504200935 not less than 5.0 : the voyage waited for the session to end by itself
+
+======================================================================
+FAIL: test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit (__main__.StopOnSignalTests.test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit) [improver session]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2844, in test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit
+    self.assertLess(got["seconds"], 6.0 if kind == "case run" else 5.0,
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                    "the voyage waited for the session to end by itself")
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 30.010010458994657 not less than 5.0 : the voyage waited for the session to end by itself
+
+======================================================================
+FAIL: test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit (__main__.StopOnSignalTests.test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit) [verification step]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2844, in test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit
+    self.assertLess(got["seconds"], 6.0 if kind == "case run" else 5.0,
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                    "the voyage waited for the session to end by itself")
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 60.35700016701594 not less than 5.0 : the voyage waited for the session to end by itself
+
+----------------------------------------------------------------------
+Ran 6 tests in 310.644s
+
+FAILED (failures=13, errors=10)
