@@ -476,6 +476,7 @@ class ObservedHarmPacketTests(unittest.TestCase):
                 self.assertIn("never write or edit that file yourself", block.result)
                 self.assertIn("The Until Loop runtime deletes its own temporary state file (`innerloop-*.json`) on completion", block.result)
                 self.assertIn("never run `rm` on or edit loop state files", block.result)
+                self.assertIn(loops.LOOP_OWNERSHIP, block.result)
                 self.assertNotIn("close with one shell command", block.result)
         self.assertEqual(checked, set(loops.STAGES) - {"implement"})
         with tempfile.TemporaryDirectory(prefix="shiploop-implement-packet-") as temp:
@@ -492,6 +493,7 @@ class ObservedHarmPacketTests(unittest.TestCase):
             self.assertIn("never write or edit that file yourself", impl_block.result)
             self.assertIn("The Until Loop runtime deletes its own temporary state file (`innerloop-*.json`) on completion", impl_block.result)
             self.assertIn("never run `rm` on or edit loop state files", impl_block.result)
+            self.assertIn(loops.LOOP_OWNERSHIP, impl_block.result)
             self.assertNotIn("close with one shell command", impl_block.result)
 
     # row 9: the producer packet restates how its result is reviewed (S-6), from the same text the child applies.
