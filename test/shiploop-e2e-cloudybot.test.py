@@ -336,6 +336,9 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "Retry / Resume",
             "copyable, pre-filled admin handoff",
             "never falsely route",
+            "opens on cold load without requiring",
+            "dirty endpoint URL, model ID, or auth-mode edits before probing",
+            "composer DOM `.value` clear after send",
         ):
             self.assertIn(clause, prompt)
 
@@ -446,6 +449,10 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "https://api.anthropic.com",
             "https://api.x.ai",
             "https://api.openai.com",
+            "opens on cold load",
+            "even when the write-only API key input is blank",
+            "cold-start unconfigured -> configure -> activate -> send",
+            "clear the rendered composer DOM `.value` immediately after submit",
         ):
             self.assertIn(clause, prompt)
 
