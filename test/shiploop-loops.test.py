@@ -544,7 +544,8 @@ class InvokeLinesTests(Synthetic):
         for needed in ("evidence_refs", "close in two commands", "never write or edit that file yourself",
                        "with `&&` before the loop's done_argv",
                        "the callback with `check` in place of `complete`",
-                       "satisfied done report on stdin", "A refused check stops it before the report",
+                       "its stdin the done report `check` wrote", "write no done report of your own",
+                       "A refused check stops it before the report",
                        "run the callback above standalone", "never chained after `check` or `done_argv`",
                        "For send-back or blocked, report the loop blocked",
                        "then run the callback standalone", "run the start command above again",
@@ -1617,6 +1618,28 @@ class DoneReportCloseoutTests(unittest.TestCase):
             self.assertIn("The Until Loop runtime deletes its own temporary state file (`innerloop-*.json`) on completion", line)
             self.assertIn("never run `rm` on or edit loop state files", line)
             self.assertNotIn("close with one shell command", line)
+
+    def test_result_lines_state_loops_ownership_and_scope_the_report_fields(self):
+        """hello-c1 (2026-12-08, LR-20261207-c358f4): after a compaction the model held only the packet, whose result
+        line said "your satisfied done report on stdin" and ended with unscoped "Done-report fields", while the
+        loops/ ownership rule sat only in the contract's authority, which the runtime spilled out of its stdout.  It
+        saved its own `<action>-report.json` under loops/.  The result line now carries the rule itself (S-1, S-6),
+        says `check` writes the done report for outcome done, and scopes the fields to a report passed inline."""
+        for line in (loops.RESULT_LINE, loops.RESUME_RESULT_LINE):
+            with self.subTest(line=line[:40]):
+                self.assertIn(loops.LOOP_OWNERSHIP, line)
+                self.assertEqual(line.count(loops.LOOP_OWNERSHIP), 1)
+                self.assertIn("its stdin the done report `check` wrote", line)
+                self.assertIn("write no done report of your own", line)
+                self.assertNotIn("your satisfied done report", line)
+                self.assertNotIn("Done-report fields", line)
+        self.assertTrue(loops.REPORT_FIELDS.startswith(
+            "Fields of a done report you pass yourself (send-back, blocked, or an iteration not yet satisfied; for "
+            "outcome done, `check` writes it), inline on stdin and never saved as a file: "))
+        # The contract keeps the same ownership sentence, so a contract rebuilt for a run already in flight still
+        # equals the one its receipt holds.
+        self.assertEqual(loops.LOOP_OWNERSHIP, "Never create, edit, or delete files in the run's loops/ directory "
+                                               "(script-owned; shiploop check writes <action>-done.json on pass).")
 
     def test_write_done_report_closes_real_until_loop_via_stdin_redirection(self):
         with tempfile.TemporaryDirectory(prefix="shiploop-done-report-") as temp:

@@ -2165,6 +2165,23 @@ class TestLoopTests(unittest.TestCase):
         self.assertIn("`pytest -v` and `python -m unittest -v`", (cards / "python.md").read_text())
         self.assertIn("Under Jest, add `--verbose`", (cards / "node-express.md").read_text())
 
+
+    def test_the_unread_refusal_and_step_plan_name_the_tap_shape_the_readers_count(self):
+        """hello-c1 (2026-12-08, LR-20261208-536277): a hand-written focused check printed `TC_3 FAIL` (read as unread:
+        the item was sent back) and then `TC_3 ... ok` (read per ID, never counted: 4 focused runs with null counts).
+        The refusal and step-plan duty 5 print one TAP shape; this proves that shape is what both readers take."""
+        text = test_loop._explain_base({"status": "unread", "ids_unread": ["TC-1"]})
+        self.assertIn("A hand-written check prints, on every exit, " + prompts.HAND_CHECK_TAP, text)
+        self.assertIn(prompts.HAND_CHECK_TAP, prompts.duty("step-plan", delegation=prompts.DELEGATIONS[0]))
+        for runner in ("pytest", "unittest", "jest"):
+            self.assertNotIn(runner, text.lower())
+        shaped = "1..2\nok 1 - TC-1\nnot ok 2 - TC-2 missing output\n"
+        self.assertEqual(test_loop.counts.count(shaped, 1), {"ran": 2, "failed": 1, "runners": ["tap"]})
+        self.assertEqual(test_loop.counts.outcomes(shaped, ["TC-1", "TC-2"]), {"TC-1": "passed", "TC-2": "failed"})
+        # The shapes the guidance names as not counted: neither is counted, and `<ID> FAIL` is not even read per ID.
+        self.assertIsNone(test_loop.counts.count("TC-1 FAIL\n", 1))
+        self.assertEqual(test_loop.counts.outcomes("TC-1 FAIL\n", ["TC-1"]), {"TC-1": "shown"})
+        self.assertIsNone(test_loop.counts.count("TC-1 ok\n", 0))
     def test_a_focused_and_a_regression_row_fold_only_with_one_target_and_keep_it(self):
         """Sol pass 2, finding 1: folding dropped target, so a remote command lost its remote rule."""
         rows = test_loop.normalise_commands([

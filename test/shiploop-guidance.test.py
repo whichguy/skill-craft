@@ -3434,6 +3434,10 @@ class LiveRunGuidanceTests(unittest.TestCase):
             with self.subTest(delegation=delegation):
                 self.assertIn("a hand-written check prints its ID and outcome on every exit",
                               normalized(prompts.duty("step-plan", delegation=delegation)))
+                # hello-c1 (2026-12-08, LR-20261208-536277): the duty names the one shape ShipLoop counts and reads.
+                self.assertIn("a hand-written check prints its ID and outcome on every exit as "
+                              + normalized(prompts.HAND_CHECK_TAP),
+                              normalized(prompts.duty("step-plan", delegation=delegation)))
 
     def test_the_test_spec_says_an_uncovered_criterion_is_a_notice_not_a_refusal(self):
         self.assertIn("a criterion no row names gets a coverage notice, and the result is still accepted",
