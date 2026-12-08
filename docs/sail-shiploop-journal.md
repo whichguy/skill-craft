@@ -2601,3 +2601,64 @@ loops in the dossier 5 then 0; scored checks 2 of 2 both times. The second run h
 
 **Left behind.** No process of the voyage is running and its Hub port is closed (looked at 23:01). The run folder
 is `~/e2e-runs/prodlook-20261207/voyage-hello-4b84b5`.
+
+### Delivering the voyage's ShipLoop fix: merged on the work branch; the one check registered (2026-12-08, 07:14 PST)
+
+**The owner's decision.** The 23:02 entry left the fix on the voyage's branch and asked. The question put to the
+owner was "Deliver the voyage's ShipLoop fix to main and release it?"; the answer, 2026-12-08 at about 07:09 PST:
+"Yes, deliver it".
+
+**What is delivered.** Branch `sail/voyage-hello-4b84b5` at 3c6d9668fd2b01958a50c08ac5152185a7923b53, four commits
+the Sail engine made during the voyage on top of 28c0b5c7a4ebde05f92de877d65fc522224ab1a2 (ShipLoop 2.27.5): the fix
+5a35ea204a90a42e00cb2a445b149e8385b8312a, the engine's test repair 7a1b31c8f1949513cfefee5dfddcb84c0e44bcd6, and the
+two learnings commits 3d1740ad7a0835e11edc1df1b9d37ef27cb71779 and 3c6d9668fd2b01958a50c08ac5152185a7923b53. The fix
+changes text only:
+
+- the Until Loop result line says the done report passed to the loop is the one `check` wrote, says to write none of
+  your own, and states that the run's `loops/` folder belongs to the scripts;
+- the list of done-report fields is scoped to a report the model passes itself, inline, never saved as a file;
+- step-plan duty 5 and the refusal for a base run whose result could not be read name the one shape a hand-written
+  check prints that ShipLoop both counts and reads per ID: plain TAP.
+
+It carries its own change note (`changes/shiploop/loop-dir-ownership-and-hand-check-tap.md`, patch).
+
+**How it merged onto the published main (896dfa3bdd83083d757e8e79c201f0c9c4dab2e9).** Looked at first with `git
+merge-tree --write-tree`, which changes nothing. Status: firm, read from the merge preview.
+
+- The three scripts differ from main by exactly the fix's own hunks (`shiploop_loops.py` 22 lines,
+  `shiploop_prompts.py` 8, `shiploop_test_loop.py` 3). `shiploop_loops.py` had changed on the voyage's side only;
+  the other two had changed on both sides (ShipLoop 2.27.6 and the page-test wording of 2.28.0 on main) in different
+  places, and git merged them without a conflict.
+- `test/shiploop-loops.test.py`: the engine's repair and main's 1cbc8b7d447b0801da02efff60f9e0850bd9bbee are the
+  same one-line change; the merged file is the voyage's file byte for byte.
+- `test/shiploop_e2e/LEARNINGS.md`: the one conflict. Both sides only appended after line 11,515. Resolved by
+  keeping main's 82 lines and then the voyage's 193 lines (11,790 lines, nothing dropped or changed); the voyage's
+  two entries are the later ones.
+
+**What is known about the fix, and what is not.**
+
+- Known (the 23:02 entry): in the voyage's second run the uncounted focused runs of hand-written checks went from 4
+  to 0 with the situation reached; the write into `run/loops/` went from 1 to 0 with the situation not reached, so
+  that half is not shown.
+- Not known: anything on the text as it will ship. The fix was built and run on ShipLoop 2.27.5; ShipLoop 2.28.0
+  plus this fix has had no build and no E2E round. One case, one subject (Claude Sonnet medium); Sol and Antigravity
+  were not run.
+- The fix's packet-size figures (result line +325 B per looped packet, step-plan duty +180 B, the refusal +222 B)
+  were measured on 2.27.5. 2.28.0 made some duties longer, so whether the sum still fits is for the size tests in
+  the quick tier to say.
+
+**The check, registered before it runs.** One run: `bash test/run-all.sh --group quick --changed-from origin/main`
+on the tip that holds this entry. The decision it can change is whether the release is cut.
+
+- Passed: cut the patch release with `scripts/release.py` (ShipLoop 2.28.0 to 2.28.1), push with the guarded script,
+  refresh the hosts.
+- A suite fails: read it, then run that suite alone on main's tree (896dfa3bdd83083d757e8e79c201f0c9c4dab2e9) before
+  writing any cause (the lesson of the 23:02 entry). If main passes and the merged tip fails, the merge caused it:
+  the fix goes to a code worker and the tier runs once more. If main fails too, it is recorded on its own and does
+  not hold this delivery, unless it is in a file this merge changed.
+
+No live build is planned. The owner decided the delivery knowing the evidence is one run, so a build on the merged
+text would change no decision today; it is named above as not known.
+
+**Not part of this delivery.** The two defects the voyage's second run found (`"mock": null` in the test-spec
+packet; a refused check telling the model to start a loop that is still active) stay listed for the owner.
