@@ -1227,8 +1227,9 @@ DUTIES = {
    verification method, justified exclusion, or an unresolved bound. Invent no bound. A material requirement conflict goes in `summary` as open and
    keeps dependent work unready. A deliverable with a user interface (a page, an app screen, a rendered report, a
    terminal interface) gets a non-functional requirement for a deliberately designed, polished interface, not
-   unstyled scaffolding, with
-   observable criteria: a consistent visual system (spacing and type scales, a palette with a light
+   unstyled scaffolding, with observable criteria, each its own acceptance line naming what a check reads from the
+   rendered interface and the value that passes (reading the source confirms none): a consistent visual system
+   (spacing and type scales, a palette with a light
    and a dark theme); designed empty, loading and error states; a layout that works at a narrow and a wide width with
    no horizontal overflow; visible focus states and WCAG AA contrast; motion only where it explains a change,
    honoring reduced motion; one icon set. For a new graphical UI, first read the UI visual-direction guide, then
@@ -1791,9 +1792,12 @@ Write no test code in this stage.
 2. Each row (Test-case planning guidance): `criterion`, `requirement` (R-<n>), `oracle`, `red`, `green`. Put its
    Test layers row (code and layer), its surface (public interface, real boundary or rendered UI; Real-boundary test
    guidance), due phase, setup and fixture, action, teardown (or "stateless"), command row, registering suite and
-   smoke membership in those fields or the summary. A UI criterion's row observes the rendered interface in both
-   themes and at both widths (a contrast measurement, an overflow check, a focus-state capture); structure alone does
-   not close it. Specify real browser-based execution (private login/session handoff, real user action, rendered
+   smoke membership in those fields or the summary. A UI criterion gets one observation per acceptance line of the
+   interface requirement and per concrete choice its UI direction records, each read from the rendered interface in
+   both themes and at both widths (a contrast ratio against its bound, overflow under a viewport the test fixes, the
+   focus indicator on a focused control, each designed state reached, a recorded size or shape from computed style);
+   structure or source text closes none. A row due at system testing lists the lines it leaves to that stage.
+   Specify real browser-based execution (private login/session handoff, real user action, rendered
    DOM/state assertion) whenever a browser route was discovered; when a live remote browser is genuinely unavailable,
    require a local component/DOM rendered test verifying editable interactive controls (never raw JSON dumps for editable
    configuration), controller/action bindings, persisted readback on open/switch, and narrow-width overflow safety,
@@ -1964,7 +1968,9 @@ preparatory commit); a mismatch there is a send-back.
    "impact", "next_step"}]`), `added_tests`, `assumptions` (due at `reflect-and-revise` or a later outer stage), and
    `mutant_dispositions`: `[{"mutant", "disposition", "evidence"}]` (`equivalent`, `out-of-scope`, or
    `not-exercisable`, which forwards to system testing). ShipLoop's mutation check samples changed product files
-   (excluding test and stylesheet paths) and skips this field when clean.
+   (excluding test and stylesheet paths) and skips this field when clean. A case whose subject that check does not
+   sample (a stylesheet, markup, configuration, copy) is proven by hand the same way: break the subject, see the case
+   fail for that reason, restore it, and record it in `break_checks` (`[{"id", "break", "failure"}]`).
 7. **Proof limits.** A passing command proves only the cases it runs; a smoke or subset run never stands for a
    recorded command; a local pass does not replace a required remote or real-boundary check (Real-boundary test
    guidance). Probes and experiments go in RUN/scratch or RUN/experiments. Install, download or fetch nothing. Never commit or push.
@@ -2101,7 +2107,11 @@ preparatory commit); a mismatch there is a send-back.
    current OUTER plans are the latest done records after the most recent accepted add-work; pending and blocked results
    are not plan authority. `evidence_refs`: the action, result and test-note locators used.
 2. Choose cases: each due-later case from item 1 becomes a system case here or an open item with its due stage
-   (item 7). On a follow-on run, author new system cases for Case C-<n>'s added/modified requirements
+   (item 7). A due-later case on a rendered interface observes every acceptance line of the interface requirement and
+   every concrete choice its UI direction records, each as its own named sub-case read from the rendered interface (a
+   contrast ratio against its bound, overflow under a viewport the test fixes, the focus indicator on a focused
+   control, each designed state reached, a recorded size or shape from computed style); a line no sub-case observes is
+   an open item (item 7). On a follow-on run, author new system cases for Case C-<n>'s added/modified requirements
    (`RUN/case-spec.md`) and touched integration boundaries while relying on retained regression suites to preserve
    unchanged master requirements. Triage forwarded `test_findings` (especially `impact: "system-test"`) and `not-exercisable` mutants into
    integrated system checks or explicit open items. Add cases for the real integration (including cross-item
@@ -2113,8 +2123,10 @@ preparatory commit); a mismatch there is a send-back.
    requirement, expected outcome, environment and target, prerequisites, executable reference, owner). A post-release
    case is owned by release-verify and never waived.
 4. Write the tests as deterministic, executable test scripts—not prompt-driven procedures or interactive-only
-   probes—whenever the boundary can be automated; for rendered UI and live-integration boundaries, author real
-   browser-based tests whenever any browser route is reachable (probing OS browser install paths beyond PATH, headless
+   probes—whenever the boundary can be automated, as files of the product's own repository (its test tree or scripts
+   folder, never RUN/scratch: every recorded command must rerun from a fresh checkout once the run folder is gone); for
+   rendered UI and live-integration boundaries, author real browser-based tests whenever any browser route is reachable
+   (probing OS browser install paths beyond PATH, headless
    CDP/browser scripts, or host browser tools) and privately wire existing authorized platform credential bindings or
    env/CLI credentials (never printing secret values). Reuse the existing harness, frameworks and helpers (Repeatable
    test-suite guide, Reusable test facilities); build only the smallest missing facility; never assume a named skill
@@ -2125,9 +2137,12 @@ preparatory commit); a mismatch there is a send-back.
    IDs it covers in its opening lines; shared helpers check their arguments. Check shared setup cost, independent
    assertions, isolation and failure teardown. If the remote framework requires it, version the remote-resident test
    definitions and registration with a repeatable authorized install and invocation.
-5. Run each system command once now and confirm its discovery and rerun work. A command that cannot pass here is
-   changed to observe the same requirement another way, saying what and why in `summary`. Every case ends validated,
-   validated another way or unachievable (item 7); a case written but not run has no end state.
+5. Run each system command once now and confirm its discovery and rerun work. Then prove that each case on a rendered
+   interface can fail: break the product where the case looks (remove the rule, change the value, make the request
+   fail), run the case and see it fail for that reason, restore the product and rerun. Record each in `break_checks`:
+   `[{"id", "break", "failure"}]`. A case that passes on its break cannot fail: repair it before reporting. A command
+   that cannot pass here is changed to observe the same requirement another way, saying what and why in `summary`.
+   Every case ends validated, validated another way or unachievable (item 7); a case written but not run has no end state.
 6. `system_commands`: one row per runnable command, shaped like test_commands, suite `focused`, `regression` or
    `check`. `focused` and `regression` suit runners whose output ShipLoop can count and carry the case `ids`; a
    non-runner (shell pipeline, grep, curl probe) is `check`, judged by exit code, no ids or min_tests. Put
