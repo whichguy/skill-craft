@@ -2289,3 +2289,28 @@ the fault is, comes back for a decision first. Receipt: the session's `tier/quic
   `origin/main`'s harness. The planted-defect counts and the page judgment are taken by this study's own scorer
   from the built product and do not depend on the harness; the harness's own verdict lines may differ for that
   reason and are read with it in mind.
+
+### Quick tier at the tip that holds the journal and the evidence (19:45 PST)
+
+`bash test/run-all.sh --group quick --changed-from origin/main` at a2f892b0ea99f6888cfbf85afd864ed09d630289: 76
+suites in 1,059.6 s with 8 jobs, 75 passed, 1 failed. The earlier flake (`shiploop-progress-render`) passed.
+
+- The failure: `shiploop-e2e-stages`, test `Shipped.test_every_shipped_scenario_renders`. Its child
+  `stages.py render --json` ran past the test's 300 s limit (`subprocess.TimeoutExpired`). Run alone at the same
+  tip the suite passes, 130 tests in 489.2 s.
+- Read as a timeout under load, not a fault of this branch: the suite passed in the tier at
+  b87d593e3e172cf21f692cfa6ad3e9a6c8234514 less than an hour earlier, it passes alone here, and during this run the
+  machine was also carrying two other sessions' E2E jobs and this session's wording tests (the tier took 1,060 s
+  against 847 s).
+- Decision: the Sail part is released on this reading. The push's own checks and CI on the pushed commit are the
+  next two readings, and a red one is fixed before anything else.
+- Known and left as it is: on a loaded machine with 8 jobs three suites take over 600 s each
+  (`shiploop-e2e-stages` 633.5 s, `shiploop-e2e-slice` 638 s, `shiploop-navigator-contract` 618 s), and
+  `shiploop-navigator-contract` has its own load-dependent test,
+  `test_init_refuses_force_and_non_dedicated_run_directories` (3 failures of 8 on the unchanged tree, measured by
+  the wording worker: a progress viewer's late render overwrites a newer page). Each wants its own small fix; none
+  is made here.
+- Lint: the repository defines no lint command for Python. Each code change of this branch was checked by its
+  worker with ruff against the unchanged tree (no new finding) and `py_compile`; a whole-branch ruff run is not a
+  meaningful reading, because the test files share names through `exec`.
+- Receipt: `docs/sail-shiploop-evidence/fixes-2026-12-07/tier/quick-2d4e4c/`.
