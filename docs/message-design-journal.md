@@ -333,6 +333,8 @@ The plan packet grows most, and it is the one whose duty prose reached the model
 
 ## 3. The plan-stage check: registered (2026-12-07, before any session ran)
 
+*Results: section 5.*
+
 Status: registered. No session had run when this was written; results get their own section.
 
 The registration in full is `docs/experiments/message-design-20261207/check/registration.md`. In short:
@@ -457,3 +459,149 @@ against every text above and for use by the other scripts): `WORK_ITEM_CONTEXT` 
 `SELECTED_CASE_RECONCILIATION` (656), `TEST_DECISION_HANDOFF` (361) and `_PLANNING_HANDOFF` (560, read only by the
 swap check). They are outside D4. Script and its output before the removal: `h1/unprinted.py`,
 `h1/unprinted-before.txt`. Status: firm that they print nowhere; whether tests pin them was not read.
+
+## 5. The plan-stage check: results (2026-12-07)
+
+Registered in section 3 and `docs/experiments/message-design-20261207/check/registration.md` before any session ran.
+
+### 5.1 What ran
+
+Four sessions, launched together at 19:52 from the candidate worktree at
+`fa65e2e7ec584490de093747b74e5b4c04559cef` (`--source checkout`; the same built plugin in all four, sha256 prefix
+`8ef497a937bc`), each stopped by the watcher once `plan` was in the run's history. Every one reached an accepted plan:
+intake, discovery, research, spec, test-strategy and plan all `done`.
+
+| Label | Request | Host, model, effort | Wall clock to the stop |
+|---|---|---|---|
+| a-sonnet | A, Roundtable | Claude, Sonnet 5.5, medium | 289.6 s |
+| a-sol | A, Roundtable | Codex, Sol 6.2, medium | 200.5 s |
+| b-sonnet | B, Corner Shop | Claude, Sonnet 5.5, medium | 320.3 s |
+| b-sol | B, Corner Shop | Codex, Sol 6.2, medium | 221.1 s |
+
+Evidence, one folder a session: `check/sessions/<label>/` holds `spec.md`, `architecture.md`, `environment.md`,
+`plan-result.md`, `plan-packet.md` (the plan packet as the session was sent it) and `session.json` (host, model,
+history, harness lines). The run folders are under `~/e2e-runs/d20261207-msgdesign/` and are not in the repository.
+
+No control sessions ran (section 3), and there is one session a cell. A reading below says what one session wrote.
+
+### 5.2 Readings, against the eight registered items
+
+| Item | a-sonnet | a-sol | b-sonnet | b-sol |
+|---|---|---|---|---|
+| 1. Spec transition table, six columns | found: 4 rows under R-6, every `Otherwise` filled | found: 4 rows under R-4 | found: 5 rows under R-6 (place, approved, declined, deadline, cancel) | found: 5 rows under R-2 (order, approved, declined, cancel, deadline) |
+| Spec operability requirement (O2) | found: NFR-2, one line per API request with status and reason | found: NFR-2, listening address, errors beside the request's state | found: NFR-1, lines carry the order id, `/health` on each process | found: NFR-2, listening endpoints, a transport failure names order and cause |
+| Discovery line `Observability in place:` (O1) | found | found | found | found |
+| 2. `### Messages`, seven columns | found: 2 rows | **not found**: heading "## Interfaces", three sentences | found: 6 rows, with kind, channel, "202: accepted only", and the repeated, late or lost cell | **not found**: the heading `### Messages` over one sentence listing the routes; no table |
+| 3. Chains | none (right for A) | none | "Chain place -> charge -> outcome: the provider's work outlasts the reply. Correlation ID: order id. ... the shop's expiry finishes a stopped chain." | no chain rule written; AD-2 says the provider's acknowledgment leaves state unchanged and the saved deadline decides on timer, request and restart |
+| Queue, broker, socket, job runner | none | none | none (the page polls; an expiry sweep) | none (the page polls) |
+| 4. Observability decision | AD-7: one stdout line per API request; no health check (right for A); no correlation ID | **no AD**; concern row "Startup URL and request-local status and alert" | AD-7: `lib/log.js`, one JSON line per message or failure, `orderId` as correlation ID; `GET /health` on both processes | **no AD**; concern row "Log both listening ports and order transport failures" |
+| Collector, dashboard, paid part | none | none | none | none |
+| 5. `### Design basis` | found | not found | found | not found |
+| Concern rows / Real-boundary checks | 16 / found | 16 / found | 16 / found | 16 / found |
+| 6. Characters: spec.md, architecture.md, plan result | 7,178 / 4,413 / 6,641 | 3,507 / 1,067 / 5,435 | 8,729 / 5,150 / 6,542 | 3,527 / 1,533 / 6,210 |
+| 8. `messaging` concern row | `yes`, anchor `### Messages` | `yes`, anchor spec.md | `yes`, anchor `### Messages` | `yes`, anchor `architecture.md#messages` |
+
+Item 7 (arrival on Sol) is section 5.3.
+
+**R1 (interim: one session a request). On Sonnet the candidate wording does what the aim asks.** Request A got two
+request/response rows, no chain and no health check. Request B got a chain for the one hop that outlasts its reply
+and for expiry, the reason named, the order id as correlation ID, an owner for a stopped chain, and a health check
+because there are two processes. Neither plan added a queue, broker, socket, collector or dashboard.
+
+**R2 (interim). The spec-stage half arrives on both drivers.** The transition table, the operability requirement and
+the discovery line are in all four sessions. Sol's spec tables carry the cases the request leaves to the design (an
+outcome for a cancelled order, a second outcome, a deadline).
+
+**R3 (interim). The plan-stage half is absent on Sol**: no message table, no observability decision, no design
+basis, in either session. Sol's designs are not wrong in substance (b-sol separates the charge's acceptance from its
+outcome and makes the saved deadline authoritative); what is missing is the written table, the correlation ID and
+the health check. The `messaging` row says `yes` in all four, against `no` in seven of the eight census designs
+(readings.md); the cause of that change was not isolated.
+
+### 5.3 Why: what the two Sol sessions were given (item 7)
+
+Read from each session's rollout (`home/.codex/sessions/.../rollout-*.jsonl`), counting only the text of
+`custom_tool_call_output` records, which is what the model received. `events.jsonl` and the commands' full outputs
+were not counted. Reader and its report: `check/given/reader.py`, `check/given/report.txt`.
+
+Share of each packet's characters given to the model while that stage was current:
+
+| Stage | Packet (A / B) | a-sol | b-sol |
+|---|---|---|---|
+| intake | 19,737 / 19,184 | 100% | 100% |
+| discovery | 21,268 / 21,433 | 62% | 95% |
+| research | 14,781 / 14,622 | 58% | 62% |
+| spec | 31,449 / 30,854 | 79% | 89% |
+| test-strategy | 26,326 / 26,737 | 13% | 20% |
+| plan | 43,869 / 43,180 | 37% | 38% |
+
+Sixteen phrases were counted, each present once in its stage's packet:
+
+| Group | Phrases | Given to a-sol | Given to b-sol |
+|---|---|---|---|
+| spec (the transition table's header, "Other state: one line ...", "which message failed, why, and for which request") | 3 | 3 | 3 |
+| discovery (`Observability in place: none found (checked:`) | 1 | 1 | 1 |
+| plan, added by the candidate (the `### Messages` instruction, its header, the same-call rule, "name which of the four holds", "A message needs no queue, broker or socket", the observability bullet, "design this floor and no more", "add no collector ...", the `messaging` sentence of duty 3) | 9 | 1 (the `messaging` sentence) | 2 (the `messaging` sentence; the first line of the observability bullet) |
+| plan, text that was there before (`### Design basis`, "Decide the interaction structure", "After a push, poll gap or reconnect ...") | 3 | 0 | 0 |
+
+**R4 (firm for these two sessions). The plan-stage instructions were not given to Sol, and the host did not cut
+them: the model chose what to print to itself.** No truncation marker falls on a packet read (the host's markers
+appear only on reads of the Improve skill's files). a-sol printed the plan packet's result template, the lines a
+search for `concerns` and four other words matched, and lines 47 to 89 and 185 to 243; duty 8, where the message
+table, the chain rule and the observability floor stand (lines 115 to 175), was never printed. b-sol read the whole
+packet into a variable and printed the result template, lines matching a pattern, and lines 24 to 111, which stops
+three lines before duty 8; of duty 8 it saw the first line of each bullet. That fragment is where its bare
+`### Messages` heading and its logging concern row come from. Each packet's envelope says to open and read every
+line before acting; it was given seven and six times and not followed. Why the model read less cannot be read: its
+reasoning is encrypted in the rollout.
+
+Both sessions narrowed as they went: the full packet at intake, the guidance section through spec, and from
+test-strategy on only the result template plus picked lines. This agrees with the earlier findings that on Sol the
+result template and refusals arrive reliably and plan-stage prose does not (section 1.2, "What the history adds").
+
+So R3 is not Sol declining the instruction. On the rule registered as item 7, the two Sol sessions are not a trial
+of the plan-stage wording at all; they are a trial of the spec-stage wording (given, and followed) and a measurement
+of what Sol reads at the plan stage.
+
+Estimate, not measured: a plan packet of about 43,500 characters is near 11,000 tokens, over the host's cap of about
+10,000 tokens an output, so one whole print would itself lose about a thousand tokens from its middle. The spec
+packet (about 31,000 characters) fits.
+
+### 5.4 Reading against the registered table
+
+The row that applies is "Sonnet writes the tables and Sol does not", whose registered next step is: make `messages`
+a field of the plan result with a structure gate, its rows printed by the script into later packets, and repeat.
+R4 supports that route over more wording: the result template and the concern rows were given to Sol in both
+sessions and filled (16 rows each; `messaging` and `observability` both `yes`), and a refusal is given too.
+
+Two forms of the gate were considered, neither built:
+
+- (a) as registered: `messages` (and the observability decision) as fields the plan's result template shows, checked
+  for structure when the plan completes, and printed by the script into the later packets that build them. The
+  model meets the ask where it already looks, on the first pass, and later stages do not depend on a session
+  reading `architecture.md`.
+- (b) lighter: no new field. When the `messaging` row says `yes`, the script checks that the row's anchor leads to a
+  `### Messages` table with its seven columns in `architecture.md`, and refuses with the header in the refusal text;
+  the same for `observability` and an AD. Less code; on Sol it would cost a refusal round every run, and later
+  stages would still depend on what a session reads.
+
+Either is a new refusal at plan completion in every ShipLoop run, so it is the owner's decision (AGENTS.md,
+Decisions). Asked 2026-12-07; not started.
+
+### 5.5 Not known
+
+- Whether Sonnet's result holds on a second session a request, and what the unchanged ShipLoop writes on request B
+  (no control; registered for before a release decision).
+- Whether any of this reaches the product: every reading here is a plan or a spec. Section 1.2 records that every
+  earlier measurement of this wording was also taken on plans.
+- Whether Sol's thinner plan files (architecture.md 1,067 and 1,533 characters against 4,413 and 5,150) are its
+  usual output or an effect of the longer packet: the 2026-11-22 Sol run of Roundtable on an older ShipLoop wrote
+  1,283 characters, so "usual" is the likelier reading, on one earlier run.
+- Whether Sol reads more of a shorter plan packet. Not tried; the plan packet was 21,257 characters of duties
+  before the candidate and 23,680 after, inside a packet of about 43,500.
+- Why the `messaging` row turned to `yes`.
+
+Limits of the reader: a packet line counts as given when its text, whitespace collapsed, appears in a tool output;
+short lines between given lines count as given; a line cut midway counts by its printed part. The call-by-call dumps
+it wrote are not in the repository (one output lists the applications installed on the machine); the rollouts they
+came from are in the run folders.
