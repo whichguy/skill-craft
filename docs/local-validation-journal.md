@@ -1063,3 +1063,51 @@ commit, as the fixes for #39, #32 and #6 did (each changed `test/` files beside 
 (a different rule; in case 3 the prose before the fix already named `simulates` and `plays`, so it would most likely have
 been accepted there too, inferred). Not measured: Improve child stages, the Until Loop's own reports, blocked, send-back
 and add-work outcomes, other run shapes, and case 2's test-stage drift check.
+
+### Round 9, addendum (2026-12-08, later the same day): a static check of what each packet names, measured (F36, F37; F35 superseded in part)
+
+**Why reopened.** The owner asked to reanalyze. Their idea had two halves: stand in for the model, and "verify the
+output from the scripts ... in the packets and during those phases". Round 9 measured the first half. It reasoned the
+second half away (F35: the untried class-A findings "need an assertion ... written for that one defect"). Reading the
+three fixes again, the defect in #39 and #32 was a member of a key or value set the gate checks that the packet never
+names. That can be checked generically over rendered packets, without submitting anything.
+
+**The probe** (an Opus worker, scripts only, 15:15 to 15:52 PST, pre-registered at 15:42 before any packet was
+rendered: `docs/experiments/script-driver-probe-20261208/vocabulary/`, with `PREREGISTRATION.md`, `README.md`, `vocab.py`
+and `evidence/`). The check: for each producer stage, every member of the module-level key and value sets that the
+stage's gate references must appear in that stage's packet in backticks or double quotes. The stage-to-set map was
+built mechanically from each stage's validator calls (rule M, `evidence/map.json`). Exclusions apply by written rules,
+never per defect. Packets were read from the real CLI on probe.py's fixture walk, at each fix's first parent and at the
+fix (parents checked here with `git rev-parse <fix>^`: 7923e66a7, 2cf6cf7b0, 438927e36), and at HEAD (c5f443922).
+- #39 release-plan, `SUITES`: `focused` and `regression` unnamed at the parent, none at the fix. **Caught.**
+- #32 step-plan, `COMMAND_KEYS`: `host_dependent` unnamed at the parent, none at the fix. **Caught.**
+- #6 test-spec, `MOCK_KEYS`: none unnamed at the parent (`simulates` and `plays` were already in backticks). **Missed.**
+  The stricter key form (`"member":`) flags both at the parent and neither at the fix, but that rule was chosen after
+  seeing the result.
+These six flags were read here from `evidence/c{1,2,3}-{pre,post}.result.json`.
+- HEAD: 37 set findings (91 members). By the worker's reading (inferred), 8 contain a likely real gap: an open item's
+  row fields `settle` and `reason` (and the value `"open"` at test) are unnamed at test-strategy, test, system-test,
+  release-plan and release-verify; test-strategy never shows `keeps_state` `"yes"`; plan shows only `"step-plan"` of
+  six `owner_stage` values. 26 are justified (for example `evidenced` and `probed` at stages that record only open items,
+  statuses ShipLoop writes, and prefilled handoff rows). 3 are named in plain prose that the quoted form misses.
+- Inverse, exploratory: every top-level key in the 22 Result templates is accepted by its own gate (0 findings).
+
+**Findings**
+- F36 (firm for the three cases): a static check that every member of the key and value sets a stage's gate checks
+  is named, quoted, in that stage's packet would have flagged #39 and #32 before their fixes, with no model and no
+  submission. It misses a defect that is a missing shape rather than a missing name (#6), unless key sets are checked in
+  their JSON-key form.
+- F37 (interim, the classes inferred): at today's code the check reports 8 likely gaps of the same kind among 37
+  findings. It is noisy without written exclusions: about 4 in 5 findings are justified. Whether a model stumbles on any
+  of the 8 is not measured. None of them is among the 43 findings of the week before. The gate's refusal quotes the
+  shape the open-item rows need.
+- F35 is superseded in part (2026-12-08): its inference held for #6 and is wrong for #39 and #32, which a generic
+  check reaches.
+
+**Decision (2026-12-08).** Build the check as a test in the tiers, as its own piece of work. It reads the packets the
+fast renderer prints if their text matches the CLI's, uses an explicit stage-to-set table generated once from
+`map.json`, and carries written exclusions, each with its reason. The 8 HEAD gaps go in that table as known gaps, with
+this entry as evidence. They are not changed in the packet text until a real run shows they cost something: no
+measured outcome moves yet. The check's value is that a member later added to a gate's set fails the tiers until the
+packet names it, which is how #32 arose. The Round 9 decision on a scripted driver standing in for the model stands:
+this is a check on what the scripts print.

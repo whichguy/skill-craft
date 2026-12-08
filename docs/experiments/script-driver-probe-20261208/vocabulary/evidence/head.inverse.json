@@ -1,0 +1,283 @@
+{
+ "label": "head",
+ "exploratory": true,
+ "stages": [
+  {
+   "stage": "intake",
+   "keys": [
+    "evidence_refs",
+    "headline",
+    "outcome",
+    "question_categories",
+    "questions",
+    "summary"
+   ],
+   "unknown": [],
+   "wrong_owner": []
+  },
+  {
+   "stage": "discovery",
+   "keys": [
+    "evidence_refs",
+    "headline",
+    "outcome",
+    "summary"
+   ],
+   "unknown": [],
+   "wrong_owner": []
+  },
+  {
+   "stage": "research",
+   "keys": [
+    "evidence_refs",
+    "headline",
+    "outcome",
+    "summary"
+   ],
+   "unknown": [],
+   "wrong_owner": []
+  },
+  {
+   "stage": "spec",
+   "keys": [
+    "defaults",
+    "evidence_refs",
+    "headline",
+    "outcome",
+    "primary",
+    "summary"
+   ],
+   "unknown": [],
+   "wrong_owner": []
+  },
+  {
+   "stage": "test-strategy",
+   "keys": [
+    "evidence_refs",
+    "headline",
+    "outcome",
+    "summary",
+    "targets",
+    "test_layers"
+   ],
+   "unknown": [],
+   "wrong_owner": []
+  },
+  {
+   "stage": "plan",
+   "keys": [
+    "assumptions",
+    "concerns",
+    "evidence_refs",
+    "headline",
+    "outcome",
+    "summary",
+    "work_items"
+   ],
+   "unknown": [],
+   "wrong_owner": []
+  },
+  {
+   "stage": "prepare",
+   "keys": [
+    "evidence_refs",
+    "headline",
+    "outcome",
+    "summary"
+   ],
+   "unknown": [],
+   "wrong_owner": []
+  },
+  {
+   "stage": "step-plan",
+   "keys": [
+    "criteria",
+    "evidence_refs",
+    "expectations",
+    "follows",
+    "headline",
+    "outcome",
+    "paths",
+    "steps",
+    "summary",
+    "test_commands"
+   ],
+   "unknown": [],
+   "wrong_owner": []
+  },
+  {
+   "stage": "test-spec",
+   "keys": [
+    "assumptions",
+    "evidence_refs",
+    "headline",
+    "outcome",
+    "summary",
+    "test_cases"
+   ],
+   "unknown": [],
+   "wrong_owner": []
+  },
+  {
+   "stage": "implement",
+   "keys": [
+    "decisions",
+    "evidence_refs",
+    "headline",
+    "learned",
+    "outcome",
+    "summary"
+   ],
+   "unknown": [],
+   "wrong_owner": []
+  },
+  {
+   "stage": "test",
+   "keys": [
+    "evidence_refs",
+    "headline",
+    "outcome",
+    "summary"
+   ],
+   "unknown": [],
+   "wrong_owner": []
+  },
+  {
+   "stage": "document",
+   "keys": [
+    "assumptions",
+    "evidence_refs",
+    "headline",
+    "knowledge",
+    "outcome",
+    "summary"
+   ],
+   "unknown": [],
+   "wrong_owner": []
+  },
+  {
+   "stage": "reflect-and-revise",
+   "keys": [
+    "assumptions",
+    "evidence_refs",
+    "headline",
+    "outcome",
+    "skill",
+    "summary"
+   ],
+   "unknown": [],
+   "wrong_owner": []
+  },
+  {
+   "stage": "system-test-author",
+   "keys": [
+    "assumptions",
+    "evidence_refs",
+    "headline",
+    "outcome",
+    "summary",
+    "system_commands"
+   ],
+   "unknown": [],
+   "wrong_owner": []
+  },
+  {
+   "stage": "system-test",
+   "keys": [
+    "assumptions",
+    "evidence_refs",
+    "headline",
+    "outcome",
+    "summary"
+   ],
+   "unknown": [],
+   "wrong_owner": []
+  },
+  {
+   "stage": "product-acceptance",
+   "keys": [
+    "evidence_refs",
+    "headline",
+    "outcome",
+    "summary",
+    "unverified"
+   ],
+   "unknown": [],
+   "wrong_owner": []
+  },
+  {
+   "stage": "release-plan",
+   "keys": [
+    "assumptions",
+    "consumer_checks",
+    "consumer_entry",
+    "evidence_refs",
+    "headline",
+    "outcome",
+    "summary"
+   ],
+   "unknown": [],
+   "wrong_owner": []
+  },
+  {
+   "stage": "release-check",
+   "keys": [
+    "evidence_refs",
+    "headline",
+    "outcome",
+    "summary"
+   ],
+   "unknown": [],
+   "wrong_owner": []
+  },
+  {
+   "stage": "release",
+   "keys": [
+    "evidence_refs",
+    "headline",
+    "outcome",
+    "summary"
+   ],
+   "unknown": [],
+   "wrong_owner": []
+  },
+  {
+   "stage": "release-verify",
+   "keys": [
+    "assumptions",
+    "evidence_refs",
+    "headline",
+    "lessons",
+    "outcome",
+    "summary"
+   ],
+   "unknown": [],
+   "wrong_owner": []
+  },
+  {
+   "stage": "operations",
+   "keys": [
+    "evidence_refs",
+    "headline",
+    "outcome",
+    "summary"
+   ],
+   "unknown": [],
+   "wrong_owner": []
+  },
+  {
+   "stage": "handoff",
+   "keys": [
+    "evidence_refs",
+    "follow_on",
+    "headline",
+    "outcome",
+    "settled",
+    "summary",
+    "unverified"
+   ],
+   "unknown": [],
+   "wrong_owner": []
+  }
+ ]
+}
