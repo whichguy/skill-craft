@@ -2496,6 +2496,41 @@ class MockCaseTests(RepoCase):
             canonical({"outcome": "done", "summary": "s", "test_cases": [dict(CASE, surface="http")]}, "test-spec")
         self.assertIn("needs exactly id, criterion, requirement, oracle, red, green, and may add mock", str(caught.exception))
 
+    # The test-spec packet's duty 6 prints the mock's shape "(or `null` when none)"; a live run wrote "mock": null on all
+    # three cases, as told, and the shape check refused each.  null is read as a case with no mock key; any other value
+    # is held to exactly simulates and plays, as before.
+
+    def test_a_null_mock_reads_as_a_case_with_no_mock_key(self) -> None:
+        other = dict(CASE, id="TC-2")
+        bare = canonical({"outcome": "done", "summary": "s", "test_cases": [CASE, other]}, "test-spec")
+        nulled = canonical({"outcome": "done", "summary": "s",
+                            "test_cases": [dict(CASE, mock=None), dict(other, mock=None)]}, "test-spec")
+        self.assertEqual(nulled["test_cases"], bare["test_cases"])
+        self.assertEqual(expectations.normalise_test_cases([dict(CASE, mock=None), dict(other, mock=None)]),
+                         expectations.normalise_test_cases([CASE, other]))
+        kept = canonical({"outcome": "done", "summary": "s", "test_cases": [dict(CASE, mock=MOCK), dict(other, mock=None)]},
+                         "test-spec")
+        self.assertEqual(kept["test_cases"], [dict(CASE, mock=MOCK), other])
+
+    def test_no_mock_key_and_a_valid_mock_are_accepted_and_a_malformed_mock_that_is_not_null_is_still_refused(self) -> None:
+        other = dict(CASE, id="TC-2")
+        bare = canonical({"outcome": "done", "summary": "s", "test_cases": [CASE, other]}, "test-spec")
+        self.assertEqual(bare["test_cases"], [CASE, other])
+        kept = canonical({"outcome": "done", "summary": "s", "test_cases": [dict(CASE, mock=MOCK), other]}, "test-spec")
+        self.assertEqual(kept["test_cases"], [dict(CASE, mock=MOCK), other])
+        for bad in ({}, "a held fetch", [], ["fetch", "held"], {"simulates": "x"}, {"simulates": "x", "plays": ""},
+                    False, 0):
+            with self.subTest(mock=bad), self.assertRaises(navigator.NavigatorError) as caught:
+                canonical({"outcome": "done", "summary": "s", "test_cases": [dict(CASE, mock=bad)]}, "test-spec")
+            self.assertIn("test_cases[0].mock needs exactly simulates and plays, each nonblank text: ",
+                          str(caught.exception).splitlines()[0])
+
+    def test_a_stored_null_mock_holds_no_placeholder_and_prints_no_mock_line(self) -> None:
+        self.assertEqual(navigator._placeholders({"test_cases": [dict(CASE, mock=None)]}), [])
+        state = ConsumesTests.fixture(self, "test")
+        state["accepted"]["ts2"]["test_cases"][0]["mock"] = None
+        self.assertFalse([line for line in navigator.handoff_lines(self.root, state, "test") if "mock:" in line])
+
     def test_a_mock_copied_from_the_shape_is_refused_as_a_placeholder(self) -> None:
         copied = dict(CASE, mock=dict(expectations.MOCK_PLACEHOLDERS))
         self.assertEqual(navigator._placeholders({"test_cases": [copied]}),
@@ -2527,6 +2562,26 @@ class MockCaseTests(RepoCase):
                               "says the dependency does, slow, failing or out of order included. The mock's own header "
                               "states what it stands in for and what it plays: a mock proves the code only against the "
                               "behaviour it simulates.", item)
+
+
+class MockGateTests(GateCase):
+    """The hand-off gate a done test-spec result passes (shape, placeholders, the item's focused IDs) takes "mock": null
+    as no mock, keeps a valid mock and refuses a malformed one with the shape refusal."""
+
+    DONE = {"outcome": "done", "summary": "s", "assumptions": []}
+    CASE3 = dict(CASE, id="TC-3", criterion="C3")
+
+    def test_the_gate_accepts_a_null_mock(self) -> None:
+        self.accepts(two_items(self.repo), "test-spec", dict(self.DONE, test_cases=[dict(self.CASE3, mock=None)]))
+
+    def test_the_gate_accepts_no_mock_and_a_valid_mock_and_refuses_a_malformed_one(self) -> None:
+        state, done, case = two_items(self.repo), self.DONE, self.CASE3
+        self.accepts(state, "test-spec", dict(done, test_cases=[case]))
+        self.accepts(state, "test-spec", dict(done, test_cases=[dict(case, mock=MOCK)]))
+        for bad in ({}, False):
+            with self.subTest(mock=bad):
+                message = self.refusal(state, "test-spec", dict(done, test_cases=[dict(case, mock=bad)]))
+                self.assertIn("test_cases[0].mock needs exactly simulates and plays", message)
 
 
 class LongHomeCase(RepoCase):

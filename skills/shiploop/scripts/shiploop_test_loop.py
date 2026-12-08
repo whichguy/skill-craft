@@ -1872,8 +1872,10 @@ def verify(root: Path, state: Mapping[str, Any], work_item: str, action: str, st
     # ("record it as suite check") would change nothing for it.
     plans = any(run.get("from_step_plan") for run in failing)
     if stage in STAGES:
-        lines.append("Fix the code (or a test, for an independent reason you record), start the Until Loop again with "
-                     "the packet's start command (its receipt is replaced), then submit done again. " + attempts
+        # A check runs inside the stage's loop, still active; the restart is for a refused complete, after it ended.
+        lines.append(("Fix the code (or a test, for an independent reason you record), start the Until Loop again with "
+                      "the packet's start command (its receipt is replaced), then submit done again. " if count else
+                      "Fix the code (or a test, for an independent reason you record) and check again. ") + attempts
                      + " Full output: " + str(root / relative) + ".")
     elif stage in OUTER_SOURCES and not plans and all(run["status"] == "uncounted" for run in failing):
         # Nothing here is a product failure: the recorded command itself cannot be counted, and send-back

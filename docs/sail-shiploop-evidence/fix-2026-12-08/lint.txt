@@ -1,0 +1,81 @@
+### 2026-12-08 15:27:05 PST ruff ruff 0.17.2
+### cmd: ruff check --select E9,F,B023 skills/shiploop/scripts/shiploop_expectations.py skills/shiploop/scripts/shiploop_test_loop.py skills/shiploop/scripts/shiploop_mutation.py skills/shiploop/scripts/shiploop_navigator.py test/shiploop-handoff.test.py test/shiploop-test-loop.test.py
+B023 Function definition does not bind loop variable `result`
+    --> test/shiploop-handoff.test.py:1583:100
+     |
+1581 |                                                                                               / "spec.md"))):
+1582 |             with self.subTest(fragment):
+1583 |                 self.assertIn(fragment, self.refused(lambda: primary.check_spec(self.repo, "spec", result)))
+     |                                                                                                    ^^^^^^
+1584 |         primary.check_spec(self.repo, "spec", dict(done, primary=["R-1", "R-2"]))
+1585 |         primary.check_spec(self.repo, "spec", {"outcome": "blocked", "summary": "s"})   # only a done spec
+     |
+
+B023 Function definition does not bind loop variable `row`
+    --> test/shiploop-handoff.test.py:1600:67
+     |
+1598 |                 ("a reason", dict(self.UNIT, lower_layer_check="no browser here"), "(passed: TC-1)")):
+1599 |             with self.subTest(label):
+1600 |                 message = self.refused(lambda: self.check(state, [row]))
+     |                                                                   ^^^
+1601 |                 self.assertIn("unverified[0] is an outcome of R-1, a primary requirement (spec primary)", message)
+1602 |                 self.assertIn(fragment, message)
+     |
+
+B023 Function definition does not bind loop variable `found`
+    --> test/shiploop-handoff.test.py:1613:84
+     |
+1611 |                 (self.root / "tests" / "t1-verify1.md").unlink(missing_ok=True)
+1612 |                 found = self.run_state(cases=self.CASES, primary_ids=["R-1"], **built)
+1613 |                 self.assertIn("(none has passed)", self.refused(lambda: self.check(found, [self.UNIT])))
+     |                                                                                    ^^^^^
+1614 |
+1615 |     def test_a_requirement_that_is_not_primary_takes_a_reason_and_every_requirement_needs_its_entry(self) -> None:
+     |
+
+B023 Function definition does not bind loop variable `ident`
+    --> test/shiploop-handoff.test.py:1621:99
+     |
+1619 |             with self.subTest(ident):
+1620 |                 self.assertIn("unverified[0].requirement " + ident + " has no current entry in",
+1621 |                               self.refused(lambda: self.check(state, [dict(self.UNIT, requirement=ident)])))
+     |                                                                                                   ^^^^^
+1622 |         # A spec result without primary (unmeasured): no row needs a passed test.
+1623 |         self.check(self.run_state(cases=self.CASES, record=None), [dict(self.UNIT, lower_layer_check="a reason")])
+     |
+
+B023 Function definition does not bind loop variable `ident`
+    --> test/shiploop-handoff.test.py:1633:92
+     |
+1631 |                 self.assertIn("unverified[0].requirement " + ident + " has no current entry in",
+1632 |                               self.refused(lambda: self.check(self.run_state(cases=self.CASES, record=None),
+1633 |                                                               [dict(self.UNIT, requirement=ident)])))
+     |                                                                                            ^^^^^
+1634 |         # The shape: one R-<n> or NFR-<n> per row, checked with the other fields at the CLI gate.
+1635 |         with self.assertRaisesRegex(unverified.UnverifiedError, "is not one requirement ID"):
+     |
+
+Found 5 errors.
+exit=1
+### python3.9-compatible syntax check of the four scripts (ast with feature_version=(3,9))
+ok skills/shiploop/scripts/shiploop_expectations.py
+ok skills/shiploop/scripts/shiploop_test_loop.py
+ok skills/shiploop/scripts/shiploop_mutation.py
+ok skills/shiploop/scripts/shiploop_navigator.py
+exit=0
+
+### the same check on HEAD's test/shiploop-handoff.test.py (before this change), read from git show:
+B023 Function definition does not bind loop variable `result`
+    --> test/shiploop-handoff.test.py:1583:100
+B023 Function definition does not bind loop variable `row`
+    --> test/shiploop-handoff.test.py:1600:67
+B023 Function definition does not bind loop variable `found`
+    --> test/shiploop-handoff.test.py:1613:84
+B023 Function definition does not bind loop variable `ident`
+    --> test/shiploop-handoff.test.py:1621:99
+B023 Function definition does not bind loop variable `ident`
+    --> test/shiploop-handoff.test.py:1633:92
+Found 5 errors.
+### changed files without the pre-existing handoff findings: the four scripts and test-loop
+All checks passed!
+exit=0

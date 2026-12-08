@@ -2822,3 +2822,52 @@ restart text is the first thing the failing-first test shows; if it does not, th
 **Predictions for the first E2E round on the new version** (whoever runs it): refused commands whose reply holds
 "mock needs exactly simulates and plays" for a `null` mock: 0 (1 check and 1 cascaded complete in the voyage's
 second run); replies to `shiploop check` that hold "the Until Loop again": 0 (1 there).
+
+### The new tests failed on today's tree for the stated reasons and pass on the fix; the fix is committed (2026-12-08, 15:40 PST). Status: firm for the hermetic tests; the quick tier is next
+
+- **Who did what.** An Opus worker at xhigh wrote the tests first, ran them on the unchanged scripts, then made the
+  fixes (the owner's rule for code changes). The main session read the whole diff and both outputs before the
+  commit. Registered first: b7c5f3fc3c1c3436109dfbcd892d95d1d1c496e3 (15:18 PST).
+- **Run 1, failing first** (15:26 PST, `fix-2026-12-08/red.txt`). Eleven new tests on the unchanged scripts: five
+  failed, each for the stated reason, and six passed, as they should.
+  - Failed: a `"mock": null` case through the shape check and through the real hand-off gate, both with
+    "test_cases[0].mock needs exactly simulates and plays, each nonblank text"; and a real `shiploop check` asked from
+    inside a started, still active loop for a failing candidate run, a mutation check with no mutant killed, and a
+    failing step Proof, each reply holding "the Until Loop again".
+  - Passed: the three pins of the reply to a refused `complete` (the full restart sentence, for the Proof with its
+    exact start command); no `mock` key and a valid mock accepted; eight malformed mocks that are not `null`
+    (`{}`, a string, `[]`, a list, one key alone, a blank `plays`, `False`, `0`) still refused with the same text; a
+    stored `null` holds no placeholder and prints no mock line.
+- **The third place is real.** A check from inside an active loop did get "Start the Until Loop again with: <the
+  start command>" from `shiploop_navigator._step_proof_gate` on today's tree, so it is fixed with the other two.
+- **The fix** (four scripts, 8 lines replaced by 15):
+  - `shiploop_expectations.normalise_test_cases`: `if "mock" in entry` became `if entry.get("mock") is not None`. A
+    `null` mock gives the row of a case with no `mock` key; anything else that is not the two texts gets the same
+    refusal as before.
+  - `shiploop_test_loop.verify`, an inner stage's candidate run, on a check: "Fix the code (or a test, for an
+    independent reason you record) and check again. This check does not count toward the refused runs."
+  - `shiploop_mutation.mutation_check`, no mutant killed, on a check: "... (a test that only loads the code asserts
+    nothing), and check again. This check does not count toward the refused runs."
+  - `shiploop_navigator._step_proof_gate`, on a check: its existing wording with no start command, "In the stage's
+    Until Loop, either fix the work until the Proof passes ... and report done, or ... stop the loop blocked and
+    report send-back ...".
+  - Every reply to a refused `complete` is unchanged, and three tests now pin those sentences.
+- **Run 1, on the fix** (15:38 PST, `fix-2026-12-08/green.txt`): 138 tests in four focused runs, all passed: 35 in
+  `shiploop-handoff` (the mock, shape, gate and case-row classes), 2 in `shiploop-step-edges` (the fix-forward
+  tests, which read cases through the same function), 8 in `shiploop-callback-contract` (the Proof and loop-route
+  tests) and 93 in `shiploop-test-loop` (the check, mutation, Proof, refused-run and candidate tests, 526 s). No
+  existing test pinned the old check wording, so none was changed.
+- **Readers of a case's `mock` checked for `null`.** The accepted state stores the normalised rows, so a stored row
+  never holds `"mock": null`. The placeholder gate walks normalised rows and skips `None` (a test shows it); the
+  packet print is guarded by an object test (a test shows a `null` prints no line); `check_test_cases`, the coverage
+  notices, the fix-forward comparison and six other readers do not read `mock`, or normalise first.
+- **Lint** (`fix-2026-12-08/lint.txt`): `ruff check --select E9,F,B023` passes on the four scripts and on
+  `test/shiploop-test-loop.test.py`; the four scripts parse as Python 3.9. `test/shiploop-handoff.test.py` has five
+  B023 findings at lines 1583 to 1633 that are on the commit before this one too and not in the new lines.
+
+**Seen on the check path and left as it is** (none names a loop start, so none is this defect): replies that say
+"submit done again" on a check with no "check again" beside it, in `shiploop_test_loop.verify` (the document
+rerun, and four replies of the outer stages), `shiploop_mutation.mutation_check` (survivors with no disposition)
+and `shiploop_lint.gate` (report mode). And one small oddity: at an outer stage the reply for a command that
+cannot be counted prints "Refused runs for this action so far: N+1" on a check, although a check does not count.
+Listed for the owner, not changed; no run on record was read for what they cost.

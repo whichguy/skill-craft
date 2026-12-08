@@ -3796,6 +3796,98 @@ with socket.create_connection(("127.0.0.1", int(port))) as peer:
         self.assertEqual(record["reused"]["path"], test_loop.step_proof_check_path(action))
         self.assertIn("Gates: taken from the check of ", out)   # the check's yes holds again on this same tree
 
+    # -- a refused check is answered inside the stage's running loop; a refused complete, after it ended ---------------
+    # An inner stage asks `check` before its loop's done, so the loop is still active when the check refuses, and the
+    # Until Loop runtime refuses a new start over an active receipt.  A refused check says to fix and check again; a
+    # refused complete comes after the loop ended, so its restart stays exactly as it was.
+
+    def refused_check(self) -> str:
+        """The refusal of a real ``check`` asked from inside the stage's started, still active loop."""
+        self.assertEqual(self.run_loop([])["status"], "active")
+        before = (self.run_dir / "state.md").read_bytes()
+        with self.assertRaises(nav.NavigatorError) as caught:
+            self.complete(DONE, check=True, loop=False)
+        self.assertEqual((self.run_dir / "state.md").read_bytes(), before)
+        reply = str(caught.exception)
+        self.assertNotIn("the Until Loop again", reply)       # Start or start: no restart of the running loop
+        return reply
+
+    def refused_complete(self) -> str:
+        """The refusal of a real ``complete`` after the stage's loop has ended satisfied."""
+        with self.assertRaises(nav.NavigatorError) as caught:
+            self.complete(DONE)
+        return str(caught.exception)
+
+    def candidate_fails(self) -> str:
+        """At the test stage, a candidate whose focused command fails (fixed.txt stays missing); returns the action."""
+        self.start()
+        self.drive_to("test")
+        (self.repo / "retained.txt").write_text("retained\n")
+        return self.action()
+
+    def test_a_refused_check_of_the_candidate_run_says_fix_and_check_again(self):
+        action = self.candidate_fails()
+        reply = self.refused_check()
+        self.assertIn("ShipLoop test run: test is not done.", reply)
+        self.assertIn("\nFix the code (or a test, for an independent reason you record) and check again. This check does "
+                      "not count toward the refused runs. Full output: "
+                      + str(self.run_dir / test_loop.check_path(action)) + ".", reply)
+        self.assertEqual(test_loop.refused_runs(self.run_dir, action), 0)
+
+    def test_a_refused_complete_of_the_candidate_run_still_restarts_the_loop(self):
+        action = self.candidate_fails()
+        self.assertIn("\nFix the code (or a test, for an independent reason you record), start the Until Loop again with "
+                      "the packet's start command (its receipt is replaced), then submit done again. "
+                      + test_loop.refused_note(1, "test") + " Full output: "
+                      + str(self.run_dir / test_loop.verify_path(action, 1)) + ".", self.refused_complete())
+
+    def mutants_survive(self) -> str:
+        """At the test stage, a focused test that only loads the new module: every mutant survives; returns the action."""
+        self.calc_item(self.EMPTY_TEST)
+        (self.repo / "retained.txt").write_text("retained\n")
+        return self.action()
+
+    def test_a_refused_mutation_check_says_check_again(self):
+        action = self.mutants_survive()
+        reply = self.refused_check()
+        self.assertIn("ShipLoop mutation check: test is not done.", reply)
+        self.assertIn("\nAdd or strengthen assertions that check the behaviour the test spec's oracle states, so a change "
+                      "like these makes a focused test fail (a test that only loads the code asserts nothing), and check "
+                      "again. This check does not count toward the refused runs. Full output: "
+                      + str(self.run_dir / test_loop.mutation_check_path(action)) + ".", reply)
+        self.assertEqual(test_loop.refused_runs(self.run_dir, action), 0)
+
+    def test_a_refused_mutation_complete_still_restarts_the_loop(self):
+        action = self.mutants_survive()
+        self.assertIn("\nAdd or strengthen assertions that check the behaviour the test spec's oracle states, so a change "
+                      "like these makes a focused test fail (a test that only loads the code asserts nothing), start the "
+                      "Until Loop again, then submit done again. " + test_loop.refused_note(1, "test")
+                      + " Full output: " + str(self.run_dir / test_loop.mutation_path(action, 1)) + ".",
+                      self.refused_complete())
+
+    # The routes a refused Proof names, after its start (complete) or its in-loop opening (check).
+    PROOF_ROUTES = ("fix the work until the Proof passes (never the Proof or what it expects) and report done, or, for "
+                    "a Proof that needs a later step, a test the test stage has not written, or a tool that is absent, "
+                    "stop the loop blocked and report send-back naming the Proof; for access or authority that is "
+                    "absent, report blocked awaiting the person who grants it.")
+
+    def test_a_refused_check_of_the_step_proof_names_no_start(self):
+        self.start()
+        self.drive_to("implement", step_plan=self.proof_plan(self.PROOF))     # proof.txt is missing: the Proof fails
+        reply = self.refused_check()
+        self.assertIn("step S1's Proof did not pass", reply)
+        self.assertIn("\nIn the stage's Until Loop, either " + self.PROOF_ROUTES, reply)
+
+    def test_a_refused_complete_of_the_step_proof_still_restarts_the_loop(self):
+        self.start()
+        self.drive_to("implement", step_plan=self.proof_plan(self.PROOF))
+        action = self.action()
+        reply = self.refused_complete()
+        start = loops.start_command(loops.runtime(self.state()), loops.receipt_path(self.run_dir, action),
+                                    self.run_dir / loops.contract_path(action))
+        self.assertIn("\nStart the Until Loop again with: " + start + "  (it replaces the receipt), then either "
+                      + self.PROOF_ROUTES, reply)
+
     def test_a_review_that_breaks_the_steps_tests_is_refused_at_import_and_an_unchanged_candidate_runs_nothing(self):
         """T33, per step (design T section 8.2): the step's review follows its document stage.  When the review changed
         the candidate, its import reruns every command the step's test stage ran and refuses a failure; an unchanged
