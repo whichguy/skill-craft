@@ -1232,14 +1232,9 @@ DUTIES = {
    (spacing and type scales, a palette with a light
    and a dark theme); designed empty, loading and error states; a layout that works at a narrow and a wide width with
    no horizontal overflow; visible focus states and WCAG AA contrast; motion only where it explains a change,
-   honoring reduced motion; one icon set. For a new graphical UI, fill unspecified visual choices from the UI
-   visual-direction guide's light expressive starting point: the light Google Gemini look and feel using Material 3
-   Expressive principles (airy composition, tonal rounded surfaces, friendly precise type, confident primary actions,
-   subtle luminous accents and purposeful transitions), adapted to the product's own name, content and identity (it
-   mandates no toolkit, exact palette or layout), with the user's primary activity given the strongest position and
-   visual weight and one memorable, useful visual signature; the guide holds the rest. Explicit visual constraints,
-   established product identity and platform conventions take precedence. When a UI is embedded inside an enterprise
-   host platform shell, compose
+   honoring reduced motion; one icon set. For a new graphical UI, first read the UI visual-direction guide, then
+   fill unspecified visual choices from its light expressive starting point; explicit visual constraints, established product identity
+   and platform conventions take precedence. When a UI is embedded inside an enterprise host platform shell, compose
    controls, icons, elevation/surface depth, modals and layout natively from the host's component library and styling
    tokens rather than flat raw HTML boxes, applying expressive hierarchy through the host design system; reserve
    standalone light-expressive palette defaults for apps outside a host shell. Record the named visual reference and

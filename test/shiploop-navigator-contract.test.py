@@ -4683,21 +4683,11 @@ class InterfaceCriteriaDutyTests(unittest.TestCase):
     E4 = ("A case whose subject that check does not sample (a stylesheet, markup, configuration, copy) is proven by hand "
           "the same way: break the subject, see the case fail for that reason, restore it, and record it in "
           "`break_checks` (`[{\"id\", \"break\", \"failure\"}]`).")
-    # E6: the spec states the guide's light expressive starting point by value instead of only pointing at the guide.
-    E6 = ("For a new graphical UI, fill unspecified visual choices from the UI visual-direction guide's light expressive "
-          "starting point: the light Google Gemini look and feel using Material 3 Expressive principles (airy "
-          "composition, tonal rounded surfaces, friendly precise type, confident primary actions, subtle luminous accents "
-          "and purposeful transitions), adapted to the product's own name, content and identity (it mandates no toolkit, "
-          "exact palette or layout), with the user's primary activity given the strongest position and visual weight and "
-          "one memorable, useful visual signature; the guide holds the rest. Explicit visual constraints, established "
-          "product identity and platform conventions take precedence.")
     # E7: system tests are files of the product's repository, so every recorded command reruns once the run folder is gone.
     E7 = ("4. Write the tests as deterministic, executable test scripts—not prompt-driven procedures or interactive-only "
           "probes—whenever the boundary can be automated, as files of the product's own repository (its test tree or "
           "scripts folder, never RUN/scratch: every recorded command must rerun from a fresh checkout once the run folder "
           "is gone); for rendered UI and live-integration boundaries,")
-    # The design reference E6 names, as the guide names it; it is not a toolkit (the guide: "it mandates no toolkit").
-    REFERENCE = "Material 3 Expressive principles"
 
     @staticmethod
     def duties(stage: str) -> str:
@@ -4726,13 +4716,6 @@ class InterfaceCriteriaDutyTests(unittest.TestCase):
 
     def test_the_spec_makes_each_ui_criterion_an_acceptance_line_a_rendered_check_reads(self) -> None:
         self.assertIn(self.E1, self.duties("spec"))
-
-    def test_the_spec_states_the_light_expressive_starting_point_by_value(self) -> None:
-        duties = self.duties("spec")
-        self.assertIn("one icon set. " + self.E6 + " When a UI is embedded", duties)
-        self.assertNotIn("first read the UI visual-direction guide", duties)
-        # The guide's own limit on its reference, kept beside the reference it limits (5a65d62c: no toolkit is named).
-        self.assertIn("it mandates no toolkit, exact palette or layout", duties)
 
     def test_system_test_author_observes_each_ui_line_and_shows_each_rendered_case_can_fail(self) -> None:
         duties = self.duties("system-test-author")
@@ -4764,11 +4747,11 @@ class InterfaceCriteriaDutyTests(unittest.TestCase):
         return packets
 
     def test_each_new_ui_sentence_is_printed_in_its_stage_packet(self) -> None:
-        """The candidate wording (E1 to E4, E6, E7) reaches the packet each stage's model reads, on both routes; the
+        """The candidate wording (E1 to E4, E7) reaches the packet each stage's model reads, on both routes; the
         system-test-author template shows the break_checks key its duty asks for."""
         for delegation in ("inline", "ask-agent"):
             packets = self.ui_packets(delegation)
-            for stage, sentence in (("spec", self.E1), ("spec", self.E6), ("test-spec", self.E2),
+            for stage, sentence in (("spec", self.E1), ("test-spec", self.E2),
                                     ("system-test-author", self.E3A), ("system-test-author", self.E3B),
                                     ("system-test-author", self.E7), ("test", self.E4)):
                 with self.subTest(delegation=delegation, stage=stage, sentence=sentence[:48]):
@@ -4778,9 +4761,6 @@ class InterfaceCriteriaDutyTests(unittest.TestCase):
 
     def test_no_ui_toolkit_or_stack_is_named_in_the_criteria(self) -> None:
         text = self.duties("spec") + self.duties("test-spec") + self.duties("product-acceptance")
-        # The spec names Material 3 Expressive once, as the guide's design reference (E6); any other "Material" fails.
-        self.assertEqual(text.count(self.REFERENCE), 1)
-        text = text.replace(self.REFERENCE, "", 1)
         found = [name for name in ("Bootstrap", "Material", "Tailwind", "React", "Vue", "Svelte") if name in text]
         self.assertEqual(found, [])
 

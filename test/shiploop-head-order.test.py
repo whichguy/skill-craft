@@ -737,8 +737,7 @@ class PlanRecordTests(unittest.TestCase):
                         if stage == "spec":
                             self.assertIn("For a new graphical UI", text)
                             self.assertIn("fill unspecified visual choices", text)
-                            self.assertIn("light expressive starting point: the light Google Gemini look and feel", text)
-                            self.assertIn("Explicit visual constraints, established product identity "
+                            self.assertIn("explicit visual constraints, established product identity "
                                           "and platform conventions take precedence", text)
                             self.assertIn("UI visual-direction guide", text)
                             self.assertIn("Record the named visual reference and starting appearance here", text)
