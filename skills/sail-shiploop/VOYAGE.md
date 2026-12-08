@@ -36,9 +36,9 @@ python3 -B "$SOURCE/test/shiploop_e2e/sail.py" --list-voyages
 | `brownfield-voyage` | `hello` *(auto-Hub gate)* -> `ticket-import` -> `user-listing` -> `user-roles` | Focused brownfield & follow-on continuity shakedown. |
 | `deep-voyage` | `hello` *(auto-Hub gate)* -> `csv-report` -> `seat-reservations` -> `battleship` -> `battleship-scoring` -> `checkers` -> `ticket-import` -> `user-listing` -> `user-roles` -> `roundtable` -> `roundtable-rooms` | Extended multi-chain endurance voyage. |
 
-Launch a voyage with live ShipLoop Hub browser streaming and `--autopilot`
-delivery (pass `--worktree-only` to stop on the verified branch without merging,
-releasing, or pushing):
+Launch a voyage with live ShipLoop Hub browser streaming. Delivery is off by
+default: a passing voyage stops on its verified `sail/<id>` branch without
+merging, releasing, or pushing. Add `--autopilot` to deliver it:
 
 ```sh
 python3 -B "$SOURCE/test/shiploop_e2e/sail.py" \
@@ -67,16 +67,34 @@ Useful campaign flags:
   continues the stopped rung. A cycle that was run and judged but whose
   admitted fix never started (or was rolled back after interruption) goes
   straight to that fix from its recorded findings (or resolves via synced
-  `main`) without re-running the cycle. See [When a voyage halts](#when-a-voyage-halts).
+  `main`) without re-running the cycle; a run that finished but was not yet
+  assessed is assessed, not launched again. It keeps the roles the voyage
+  recorded (role flags given at resume still win); a voyage that recorded none
+  resumes on Sail's defaults plus the flags given, says so in a `ROLES` line,
+  and records them from then on. See [When a voyage halts](#when-a-voyage-halts).
 - Forensic anomaly dossier & holistic scorecard: every run generates
   `anomaly-dossier.{json,md}` (outside `work/` and `selected_run`) handed to the
   reviewer, whose accounting of each signal `sail.py` checks before the judge
   runs, while voyage completion runs a
   deterministic holistic scorecard + open-defect gate (`voyage-holistic-audit.*`)
-  before `--autopilot`.
-- `--delegation inline|agents|ask-agent`, `--planning-review stage|none`,
-  `--host`, `--model`, `--effort`, and per-role `--reviewer-*`, `--judge-*`,
-  `--improver-*` overrides.
+  before the voyage counts as passed (and so before any `--autopilot` delivery).
+- `--delegation inline|agents|ask-agent`, `--planning-review stage|none`.
+- Roles. Sail's defaults: subject Claude Sonnet at effort medium; improver
+  and repair Claude Opus at xhigh; reviewer and judge the harness's own
+  (`hosts.ROLE_DEFAULTS`, now Antigravity Orchestrator (Neon)), because the
+  judge needs a read-only sandbox, which it has on Codex and Antigravity only,
+  and the reviewer is read-only on Antigravity only. `--host`, `--model`,
+  `--effort` set the subject and `--{reviewer,judge,improver}-{host,model,effort}`
+  the others; every flag wins over its default, and a host flag alone takes the
+  harness's defaults for that host. The Sol voyage is
+  `--host codex --effort medium`. Before anything starts, Sail refuses a judge
+  host the judge cannot run on (naming `--judge-host`) and a judge or improver
+  on the subject's own host and model (naming the role's flags), so
+  `--host antigravity` alone is refused; reproduce an all-Antigravity voyage
+  with `--host antigravity --judge-model gemini-pro-orchestrator
+  --improver-host antigravity --improver-model gemini-pro-orchestrator`. The
+  roles are recorded in `voyage-state.json`, printed in a `ROLES` line, and
+  shown in the report header.
 
 ## Standalone supporting commands
 
@@ -155,8 +173,9 @@ After any run, `$RUN/review-export/` holds `review-export.json` and
      `rejected.patch`, restores withheld files, resets the worktree to the
      pre-fix SHA, logs `rejected_at_purpose`, commits a terminal `LEARNINGS.md`
      entry, and halts cleanly.
-5. **Autopilot delivery (`--autopilot`):** once all rungs pass with no unverified
-   final edits, `sail.py` verifies a clean root `main`, merges `origin/main` into
+5. **Autopilot delivery (`--autopilot`; off by default):** without the flag a
+   passing voyage ends on its verified `sail/<id>` branch and says so. With it,
+   once all rungs pass with no unverified final edits, `sail.py` verifies a clean root `main`, merges `origin/main` into
    `sail/<id>` if non-conflicting and outside `skills/shiploop/`, fast-forwards
    `main`, checks `check-release-boundary.py` and `quick` tier, cuts
    `scripts/release.py` when pending change notes exist, and runs
@@ -180,15 +199,24 @@ Rejected and interrupted work is kept, never deleted:
   rollback entry committed to `LEARNINGS.md` that says whether the fix needed a
   repair and how many verifications it took.
 - An interrupted fix: before each fix `sail.py` records it as in progress with
-  its pre-fix commit. If the process dies or raises during the fix, the next
+  its pre-fix commit. If the process dies, raises or is stopped by Ctrl-C
+  during the fix, the next
   `--resume` pins any improver commit at
   `refs/shiploop-sail/<campaign>/<case>-interrupted-c<n>`, saves the diff and
   the dead session's stage under `stages/<case>-c<n>/interrupted-fix/`, resets
   the worktree to the pre-fix commit, and only then merges repo `HEAD`.
 
+Ctrl-C (SIGINT) or SIGTERM: `sail.py` sends the same signal to the process
+group of the child it is waiting on (the case run, a review, judge, improver
+or repair session, or a verification step), waits up to 60 s, then kills that
+group; a second Ctrl-C kills at once. It stops only its own children, by pid.
+For a stopped case run it then runs `lifecycle.py cleanup` and reaps the run's
+listeners, printing a `CLEANUP` line for each, and a `STOPPED` line names the
+groups signalled and killed. The state is saved with `HALT_INTERRUPTED`.
+
 | Status | What it means | What `--resume` does |
 | --- | --- | --- |
-| `HALT_INTERRUPTED` | A signal (Ctrl-C, SIGTERM) arrived; the voyage stopped at its next check, before a cycle or a fix. | Continues the stopped rung: a judged cycle whose admitted fix had not started goes straight to that fix; otherwise it runs the cycle it stopped before. |
+| `HALT_INTERRUPTED` | A signal (Ctrl-C, SIGTERM) arrived; the running child was stopped as described above and no new unit started. | Continues the stopped rung without running a finished unit twice: a run that finished but was not assessed is assessed, not launched again; a judged cycle whose admitted fix had not started, or was cut short and rolled back, goes straight to that fix; a run cut short runs again. |
 | `HALT_ERROR` | An unexpected exception; `stop_reason` names it. | Same as `HALT_INTERRUPTED`; a cycle the error cut short runs again. |
 | `HALT_MAX_CYCLES` | A cycle had material findings to fix, but the rung reached `--max-cycles-per-rung`. | Fixes those recorded findings without running the cycle again, if the cap is now higher; otherwise halts again. |
 | `HALT_MAX_TOTAL_FIXES` | The voyage reached `--max-total-fixes` before a fix. | Fixes the recorded pending findings without running the cycle again, if `--max-total-fixes` is now higher; otherwise halts again. |

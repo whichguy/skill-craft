@@ -42,6 +42,15 @@ def emit_banner(phase: str, detail: str = "", *, stream=None) -> None:
     target.flush()
 
 
+ROLE_LABELS = (("subject", "Subject"), ("reviewer", "Reviewer"), ("judge", "Judge"), ("improver", "Improver and repair"))
+
+
+def role_rows(state: Mapping[str, Any]) -> list[tuple[str, Mapping[str, Any]]]:
+    """The host, model and effort each role of the voyage runs on, as its state records them."""
+    roles = state.get("roles") if isinstance(state.get("roles"), Mapping) else {}
+    return [(label, roles[key]) for key, label in ROLE_LABELS if isinstance(roles.get(key), Mapping)]
+
+
 def render_voyage_markdown(state: Mapping[str, Any]) -> str:
     lines = [
         f"# ShipLoop Sea-Trial Voyage ({state.get('campaign_id', 'unknown')})",
@@ -50,6 +59,7 @@ def render_voyage_markdown(state: Mapping[str, Any]) -> str:
         f"- **Plan:** {state.get('source_label', '-')}",
         f"- **Source mode:** {state.get('source_mode', '-')}",
         f"- **Worktree:** `{state.get('worktree', '-')}` (`{state.get('branch', '-')}`)",
+        *(f"- **{label}:** {p.get('host')} `{p.get('model')}`, effort {p.get('effort') or '-'}" for label, p in role_rows(state)),
         f"- **Started:** {state.get('started_at', '-')}",
         f"- **Updated:** {state.get('updated_at', '-')}",
     ]
@@ -201,6 +211,14 @@ def render_voyage_html(state: Mapping[str, Any]) -> str:
         f"<div class='meta'>Detail: {html.escape(str(state['stop_reason']))}</div>"
         if state.get("stop_reason") else ""
     )
+    roles_html = (
+        "<div class='meta'>Roles: " + " · ".join(
+            f"{html.escape(label.lower())} <code>{html.escape(str(p.get('host')))}</code> "
+            f"<code>{html.escape(str(p.get('model')))}</code> {html.escape(str(p.get('effort') or '-'))}"
+            for label, p in role_rows(state)
+        ) + "</div>"
+        if role_rows(state) else ""
+    )
     confirmation_html = ""
     if state.get("confirmation_smoke"):
         smoke = state["confirmation_smoke"]
@@ -275,7 +293,7 @@ def render_voyage_html(state: Mapping[str, Any]) -> str:
         f"<div class='meta'>Plan: <code>{html.escape(str(state.get('source_label', '')))}</code> · "
         f"Branch: <code>{html.escape(str(state.get('branch', '')))}</code> · "
         f"Hub: {hub_html} · Updated: {html.escape(str(state.get('updated_at', '')))}</div>"
-        f"{stop_html}"
+        f"{roles_html}{stop_html}"
         "<table><thead><tr><th>Rung / Cycle</th><th>Run</th><th>Triage</th><th>Fix</th>"
         "<th>Learnings Commit</th><th>Preserved Notes</th></tr></thead>"
         f"<tbody>{''.join(rows)}</tbody></table>"

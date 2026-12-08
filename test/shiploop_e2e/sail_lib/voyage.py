@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 from datetime import datetime, timezone
 import inspect
 import json
+import os
 from pathlib import Path
 import re
 import secrets
@@ -14,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from typing import Any, Mapping, Sequence
 
 HARNESS = Path(__file__).resolve().parents[1]
@@ -26,6 +29,8 @@ import iterate  # noqa: E402
 import judge  # noqa: E402
 import ladder  # noqa: E402
 import learning_records  # noqa: E402
+import lifecycle  # noqa: E402
+import listeners  # noqa: E402
 import review as reviewer  # noqa: E402
 import run as runner  # noqa: E402
 
@@ -41,9 +46,161 @@ from . import voyages as voyages_mod  # noqa: E402
 
 MAX_ASSESSMENT_RETRIES = 3
 
+# The roles a voyage runs on when no flag names them (the owner's decision D5 of 2026-12-07): the subject is the driver
+# under test, Sonnet at medium (`--host codex --effort medium` sails Sol at medium); the improver (with its repair
+# session) is Opus at xhigh. Every other E2E driver keeps hosts.ROLE_DEFAULTS.
+# The reviewer and the judge keep the harness's own defaults: the judge needs a read-only sandbox, which judge.py has on
+# judge.JUDGE_HOSTS only, and the reviewer is read-only on Antigravity only.
+HARNESS_DEFAULT_ROLES = ("reviewer", "judge")
+SAIL_ROLE_DEFAULTS: dict[str, dict[str, Any]] = {
+    "subject": {"host": "claude", "model": hosts.HOST_DEFAULTS["claude"]["model"], "effort": "medium"},
+    "reviewer": dict(hosts.ROLE_DEFAULTS["reviewer"]),
+    "judge": dict(hosts.ROLE_DEFAULTS["judge"]),
+    "improver": {"host": "claude", "model": hosts.CLAUDE_OPUS_MODEL, "effort": "xhigh"},
+}
+ROLE_KEYS = ("host", "model", "effort")
+
+# After Ctrl-C (SIGINT) or SIGTERM reaches a voyage, how long the child it waits on (a run, a model session, a
+# verification step) has to end itself and its process group before the group is killed: a run ends its host sessions
+# and writes its records in that time. A second signal kills at once.
+STOP_GRACE_SECONDS = 60.0
+STOP_POLL_SECONDS = 0.5
+
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def _role_flag(role: str, key: str) -> str:
+    """The command-line flag that sets ``key`` of ``role``: ``--host`` for the subject, ``--judge-model`` for the judge."""
+    return f"--{key}" if role == "subject" else f"--{role}-{key}"
+
+
+def _role_attr(role: str, key: str) -> str:
+    """The attribute of the parsed arguments that holds ``key`` of ``role``."""
+    return key if role == "subject" else f"{role}_{key}"
+
+
+def sail_roles(args, base: Mapping[str, Mapping[str, Any]] | None = None) -> dict[str, dict[str, Any]]:
+    """The host, model and effort of each role: ``base`` (Sail's defaults, or the roles a resumed voyage recorded), then
+    the flags. A flag that names another host takes the harness's defaults for that host (hosts.resolve_role); an
+    explicit model or effort then wins. A reviewer or judge the voyage has not recorded resolves exactly as the harness
+    resolves it (hosts.resolve_role), with its Antigravity orchestrator alias and environment override; the alias given
+    for any other Antigravity role resolves too."""
+    recorded = base or {}
+    roles: dict[str, dict[str, Any]] = {}
+    for role, default in SAIL_ROLE_DEFAULTS.items():
+        given = {key: getattr(args, _role_attr(role, key), None) for key in ROLE_KEYS}
+        start = dict(recorded.get(role) or default)
+        if (role in HARNESS_DEFAULT_ROLES and not recorded.get(role)) or (
+                given["host"] is not None and given["host"] != start["host"]):
+            roles[role] = hosts.resolve_role(role, given)
+            continue
+        profile = {**start, **{key: value for key, value in given.items() if value is not None}}
+        if profile["host"] == "antigravity":
+            profile["model"] = hosts.resolve_antigravity_model(profile["model"])
+        roles[role] = profile
+    return roles
+
+
+def refuse_self_judgment(roles: Mapping[str, Mapping[str, Any]]) -> None:
+    """A judge or an improver on the subject's own host and model would judge or fix its own work: refused, naming
+    the two roles and the flags that change either."""
+    subject = roles["subject"]
+    for role in ("judge", "improver"):
+        other = roles[role]
+        if (other["host"], other["model"]) == (subject["host"], subject["model"]):
+            raise SystemExit(
+                f"the {role} would run on the subject's own host and model ({subject['host']} {subject['model']}): "
+                f"give the {role} another model with {_role_flag(role, 'model')} (or another host with "
+                f"{_role_flag(role, 'host')}), or give the subject another one with --model or --host"
+            )
+
+
+def _with_roles(args, roles: Mapping[str, Mapping[str, Any]]) -> argparse.Namespace:
+    """A copy of ``args`` whose role flags hold the voyage's roles, so every reader (run.py's flags, the reviewer, the
+    judge, the improver through iterate.role_profile) runs the roles the state records."""
+    settled = argparse.Namespace(**vars(args))
+    for role, profile in roles.items():
+        for key in ROLE_KEYS:
+            setattr(settled, _role_attr(role, key), profile[key])
+    return settled
+
+
+class Stopper:
+    """Stops what a voyage waits on when the voyage is told to stop (Ctrl-C, SIGTERM).
+
+    Each child of the voyage that leads a process group of its own (a run, a review, judge, improver or repair session,
+    a verification step) is sent the signal the voyage received, as a terminal sends Ctrl-C to its foreground group;
+    its group is killed once STOP_GRACE_SECONDS have passed, at once on a second signal, and when the voyage ends.
+    Only this process's own children that it has not reaped are signalled, by pid: a child in the voyage's own group
+    (git, a build, a delivery step) is left to the terminal's signal. ``event`` is set at the first signal: from then on
+    no unit starts, and a unit that returns is taken as cut short."""
+
+    def __init__(self, active_holder: Mapping[str, Any]):
+        self.event = threading.Event()
+        self._now = threading.Event()
+        self._ended = threading.Event()
+        self._active = active_holder
+        self._thread: threading.Thread | None = None
+        self.signal_name: str | None = None
+        self.signalled: list[int] = []
+        self.killed: list[int] = []
+
+    def on_signal(self, signum: int, _frame: Any) -> None:
+        if self.event.is_set():
+            self._now.set()  # a second signal: kill now
+            return
+        self.signal_name = signal.Signals(signum).name
+        self.event.set()
+        self._thread = threading.Thread(target=self._stop, args=(signum,), name="sail-stop", daemon=True)
+        self._thread.start()
+
+    def _groups(self) -> list[int]:
+        """This process's running, unreaped children that lead a process group of their own."""
+        me, pids = os.getpid(), set()
+        proc = self._active.get("proc")
+        if proc is not None:
+            pids.add(proc.pid)
+        with contextlib.suppress(listeners.Unobserved):
+            pids.update(pid for pid, row in lifecycle.table().items() if row["ppid"] == me)
+        leaders = []
+        for pid in sorted(pids):
+            if listeners.unreaped(pid) != "running":
+                continue
+            with contextlib.suppress(ProcessLookupError):
+                if os.getpgid(pid) == pid:
+                    leaders.append(pid)
+        return leaders
+
+    def _stop(self, signum: int) -> None:
+        signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT, signal.SIGTERM})  # a second signal reaches the main thread
+        deadline = time.monotonic() + STOP_GRACE_SECONDS
+        while True:
+            ended = self._ended.is_set()
+            late = ended or self._now.is_set() or time.monotonic() >= deadline
+            for leader in self._groups():  # read again each time: a session that began as the signal came is stopped too
+                if late:
+                    if listeners.end_group(leader):
+                        self.killed.append(leader)
+                elif leader not in self.signalled and listeners.signal_adopted_group(leader, signum):
+                    self.signalled.append(leader)
+            if ended:
+                return
+            (self._ended if late else self._now).wait(STOP_POLL_SECONDS)
+
+    def finish(self) -> None:
+        """The voyage is ending: a child of a stopped voyage still running is killed now, and the stop is waited for."""
+        if self._thread is None:
+            return
+        self._ended.set()
+        self._now.set()
+        self._thread.join()
+
+    def summary(self) -> str:
+        signalled = ", ".join(map(str, self.signalled)) or "no running session"
+        killed = ", ".join(map(str, self.killed)) or "none"
+        return f"{self.signal_name}: sent to the group of {signalled}; killed after the grace: {killed}"
 
 
 def _sanitize_campaign_id(repo_root: Path, raw_name: str) -> str:
@@ -124,6 +281,7 @@ def _run_streaming_subprocess(
 ) -> int:
     log_path.parent.mkdir(parents=True, exist_ok=True)
     with log_path.open("w", encoding="utf-8", errors="replace") as log_file:
+        # A group of its own, which a stop of the voyage (Stopper) signals and, after the grace, kills as a whole.
         proc = subprocess.Popen(
             list(cmd),
             cwd=str(cwd),
@@ -134,6 +292,7 @@ def _run_streaming_subprocess(
             errors="replace",
             env=dict(env),
             stdin=subprocess.DEVNULL,
+            start_new_session=True,
         )
         active_holder["proc"] = proc
         try:
@@ -277,6 +436,11 @@ def _fix_tested_by_this_run(state: Mapping[str, Any], rung: Mapping[str, Any]) -
     return [f"Fix first tested by this run: {case}-c{attempt.get('cycle')} {fix.get('mode')} fix {fix.get('commit')}, {note}."]
 
 
+def _halt_interrupted(state: dict[str, Any]) -> None:
+    state["status"] = "HALT_INTERRUPTED"
+    state["stop_reason"] = "interrupted by signal"
+
+
 def _begin_fix(
     *,
     state: dict[str, Any],
@@ -288,8 +452,7 @@ def _begin_fix(
 ) -> bool:
     """Put an in-progress fix marker on disk before an improver starts; False if a signal came first."""
     if stop_event.is_set():
-        state["status"] = "HALT_INTERRUPTED"
-        state["stop_reason"] = "interrupted by signal"
+        _halt_interrupted(state)
         return False
     attempt_rec["fix"] = {
         "status": "in_progress",
@@ -352,7 +515,11 @@ def _apply_pending_fix(
             stage=stage_dir / "trivial-fix",
             args=args,
             record_ids=ingested_ids,
+            **_accepted_kwargs(fix_fn, {"stop_event": stop_event}),
         )
+        if fix_res["status"] == "interrupted":  # cut short: the in-progress marker stays, and resume rolls it back
+            _halt_interrupted(state)
+            return "halt", cycle_num
         attempt_rec["fix"] = fix_res
         attempts_note = _fix_attempts(fix_res)
         # The run passed, so the rung passes whatever became of the fix: a resume never tries a rejected one again.
@@ -424,7 +591,11 @@ def _apply_pending_fix(
         stage=stage_dir / "nontrivial-fix",
         args=args,
         record_ids=ingested_ids,
+        **_accepted_kwargs(fix_fn, {"stop_event": stop_event}),
     )
+    if fix_res["status"] == "interrupted":  # cut short: the in-progress marker stays, and resume rolls it back
+        _halt_interrupted(state)
+        return "halt", cycle_num
     attempt_rec["fix"] = fix_res
     attempts_note = _fix_attempts(fix_res)
     if fix_res["status"] == "rejected":
@@ -482,8 +653,15 @@ def _assess_run(
     review_fn,
     judge_fn,
     dossier: Mapping[str, Any] | None = None,
-) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Run independent read-only review + fresh judge, retrying invalid or incomplete assessments."""
+    stop_event=None,
+) -> tuple[dict[str, Any], dict[str, Any]] | None:
+    """Run independent read-only review + fresh judge, retrying invalid or incomplete assessments.
+
+    None when the voyage was told to stop (``stop_event``) before or while a session ran: the assessment was cut short,
+    and no further session starts."""
+    def stopped() -> bool:
+        return stop_event is not None and stop_event.is_set()
+
     prior_learnings = reviewer.last_commit_messages(worktree)
     records_view = learning_records.reviewer_view(ledger)
     rev_profile = iterate.role_profile(args, "reviewer")
@@ -512,7 +690,11 @@ def _assess_run(
             "dossier_path": dossier_path,
         }
         rev_kwargs.update(_accepted_kwargs(review_fn, optional_rev))
+        if stopped():
+            return None
         rev = review_fn(run_dir, **rev_kwargs)
+        if stopped():
+            return None
         rev_valid = (rev.get("validity") or {}).get("status") == "valid"
         disc_ok = bool((rev.get("validity") or {}).get("discovery_qualified"))
         acct_ok, acct_reasons = triage_mod.signal_accounting_valid(rev, dossier)
@@ -526,6 +708,8 @@ def _assess_run(
                 assessment_id=assess_id,
                 **jdg_profile,
             )
+            if stopped():
+                return None
             last_rev, last_verdict = rev, verdict
             if (verdict.get("validity") or {}).get("status") == "valid":
                 return rev, verdict
@@ -720,14 +904,23 @@ def _execute_rung_run(
         quiet=bool(args.quiet),
         active_holder=active_holder,
     )
-    res_path = rung_dir / "result.json"
-    result: dict[str, Any] = {}
-    if res_path.is_file():
-        try:
-            result = json.loads(res_path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            result = {}
-    return {"returncode": rc, "result": result}
+    return {"returncode": rc, "result": _read_run_result(rung_dir)}
+
+
+def _read_run_result(rung_dir: Path) -> dict[str, Any]:
+    """A run's result.json, or {} where it is missing or unreadable."""
+    try:
+        return json.loads((rung_dir / "result.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _end_what_a_stopped_run_left(rung_dir: Path, emit) -> None:
+    """A run stopped by a signal may be killed before it ends its hosts and servers: stop the groups its ledger records
+    and the listeners under its folder, as run.py does after a run (lifecycle.cleanup, listeners.reap)."""
+    for line in (lifecycle.cleanup_line(lifecycle.cleanup(rung_dir)), listeners.left_behind_line(listeners.reap(rung_dir))):
+        if line:
+            emit("CLEANUP", f"{rung_dir.name}: {line.strip()}")
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
@@ -761,17 +954,18 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     p.add_argument("--parallel", type=int, default=1, help="with --strict: concurrent promotion/5 attempts")
     p.add_argument("--skip-reviews", action="store_true", help="with --strict: skip per-attempt promotion reviews")
 
-    deliv_grp = p.add_mutually_exclusive_group()
-    deliv_grp.add_argument("--autopilot", dest="autopilot", action="store_true", default=True)
-    deliv_grp.add_argument("--worktree-only", dest="autopilot", action="store_false")
+    p.add_argument("--autopilot", action="store_true",
+                   help="after every rung passes, deliver the verified branch (merge, release, push); off by default")
 
-    p.add_argument("--host", choices=sorted(hosts.HOSTS), default=None)
-    p.add_argument("--model", default=None)
-    p.add_argument("--effort", default=None)
-    for role in ("reviewer", "judge", "improver"):
-        p.add_argument(f"--{role}-host", choices=sorted(hosts.HOSTS), default=None)
-        p.add_argument(f"--{role}-model", default=None)
-        p.add_argument(f"--{role}-effort", default=None)
+    for role in SAIL_ROLE_DEFAULTS:
+        default = SAIL_ROLE_DEFAULTS[role]
+        said = f"default {default['host']} {default['model']} at {default['effort'] or 'its default effort'}"
+        if role in HARNESS_DEFAULT_ROLES:
+            said = f"default the harness's {role}, {default['host']} {default['model']}"
+        p.add_argument(_role_flag(role, "host"), choices=sorted(hosts.HOSTS), default=None,
+                       help=f"{role} host ({said}); another host takes the harness's defaults for it")
+        p.add_argument(_role_flag(role, "model"), default=None, help=f"{role} model")
+        p.add_argument(_role_flag(role, "effort"), default=None, help=f"{role} effort")
 
     perm_grp = p.add_mutually_exclusive_group()
     perm_grp.add_argument("--permission-mode", default="auto")
@@ -792,6 +986,18 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     p.add_argument("--claude-bin", default="claude")
     p.add_argument("--codex-bin", default="codex")
     return p.parse_args(argv)
+
+
+def _settle_roles(args, recorded: Mapping[str, Mapping[str, Any]] | None) -> tuple[dict[str, dict[str, Any]], argparse.Namespace]:
+    """The voyage's roles (sail_roles) after the refusals that come before anything starts, and ``args`` holding them."""
+    roles = sail_roles(args, recorded)
+    if roles["judge"]["host"] not in judge.JUDGE_HOSTS:
+        raise SystemExit(f"the judge cannot run on {roles['judge']['host']}: it needs a read-only sandbox, which judge.py "
+                         f"has on {' and '.join(judge.JUDGE_HOSTS)} only; choose one with --judge-host")
+    refuse_self_judgment(roles)
+    if args.permission_mode == hosts.CODEX_AUTO_REVIEW and roles["subject"]["host"] != "codex":
+        raise SystemExit("--codex-auto-review requires a Codex subject")
+    return roles, _with_roles(args, roles)
 
 
 def run_voyage(
@@ -818,8 +1024,8 @@ def run_voyage(
     if args.strict and not args.calibration and not (args.attempts and args.tolerance):
         raise SystemExit("--strict requires --calibration FILE or both --attempts N and --tolerance T")
 
-    if args.permission_mode == hosts.CODEX_AUTO_REVIEW and args.host not in (None, "codex"):
-        raise SystemExit("--codex-auto-review requires a Codex subject")
+    if not args.resume:  # a resumed voyage settles its roles from the ones it recorded (below)
+        roles, args = _settle_roles(args, None)
 
     try:
         plan = voyages_mod.resolve_voyage_plan(
@@ -856,6 +1062,13 @@ def run_voyage(
         if not state_file.is_file():
             raise SystemExit(f"cannot --resume without existing state file: {state_file}")
         state = json.loads(state_file.read_text(encoding="utf-8"))
+        # The roles the voyage began with, unless a flag changes one: a resume never moves a voyage to other models
+        # unasked. A voyage that recorded none (begun before roles were recorded) resumes on Sail's defaults.
+        recorded = state.get("roles") if isinstance(state.get("roles"), dict) else None
+        roles, args = _settle_roles(args, recorded)
+        if recorded is None:
+            emit("ROLES", "this voyage recorded no roles; it resumes on Sail's defaults and the flags given")
+        state["roles"] = roles
         state["status"] = "RUNNING"
         state["stop_reason"] = None
         state.setdefault("open_defects", [])
@@ -920,6 +1133,7 @@ def run_voyage(
             "source_mode": source_mode,
             "worktree": str(worktree),
             "branch": branch,
+            "roles": roles,
             "started_at": utc_now(),
             "updated_at": utc_now(),
             "hub_url": None,
@@ -964,23 +1178,18 @@ def run_voyage(
             else:
                 emit("HUB_OPEN_SKIPPED", why_skip)
 
+    emit("ROLES", "; ".join(f"{label.lower()} {p['host']} {p['model']} {p['effort'] or '-'}"
+                            for label, p in report.role_rows(state)))
+
     active_holder: dict[str, Any] = {"proc": None}
-    stop_event = threading.Event()
+    stopper = Stopper(active_holder)
+    stop_event = stopper.event
     prev_sigint = signal.getsignal(signal.SIGINT)
     prev_sigterm = signal.getsignal(signal.SIGTERM)
 
-    def _on_signal(signum: int, _frame: Any) -> None:
-        stop_event.set()
-        proc = active_holder.get("proc")
-        if proc is not None and proc.poll() is None:
-            try:
-                proc.send_signal(signum)
-            except OSError:
-                pass
-
     if threading.current_thread() is threading.main_thread():
-        signal.signal(signal.SIGINT, _on_signal)
-        signal.signal(signal.SIGTERM, _on_signal)
+        signal.signal(signal.SIGINT, stopper.on_signal)
+        signal.signal(signal.SIGTERM, stopper.on_signal)
 
     ledger = worktree / "test" / "shiploop_e2e" / learning_records.LEDGER.name
     needed_predecessors = {
@@ -995,37 +1204,53 @@ def run_voyage(
         stage_dir: Path,
         continue_from: Path | None,
     ) -> dict[str, Any] | None:
-        """Launch one cycle, review and judge it, commit its learnings, and record the attempt; None if it halted."""
-        if rung_dir.exists():
-            _archive_incomplete_dir(live_root, rung_dir, f"{case}-c{cycle_num}")
+        """Launch one cycle, review and judge it, commit its learnings, and record the attempt; None if it halted.
 
-        use_mode = "checkout" if (state["dirty_fix_since_last_e2e"] or state["total_fixes"] > 0) else state["source_mode"]
+        A run that finished is recorded as ``unassessed_run`` until its assessment is: a stop during the review or the
+        judgment then assesses that run on resume, and does not launch it again."""
+        unassessed = rung.pop("unassessed_run", None)
+        if unassessed and (int(unassessed.get("cycle") or 0) != cycle_num or not (rung_dir / "result.json").is_file()):
+            unassessed = None  # not this cycle's, or its folder lost the result: the run is launched again
         stage_dir.mkdir(parents=True, exist_ok=True)
-        emit("LAUNCHING", f"{case} cycle {cycle_num} (source={use_mode}, dir={rung_dir})")
+        if unassessed:
+            rung["unassessed_run"] = unassessed
+            emit("RESUMED_RUN", f"{case}-c{cycle_num}: assessing the finished run without launching it again")
+            result = _read_run_result(rung_dir)
+            returncode: Any = "-"
+        else:
+            if rung_dir.exists():
+                _archive_incomplete_dir(live_root, rung_dir, f"{case}-c{cycle_num}")
 
-        run_out = _execute_rung_run(
-            worktree=worktree,
-            case=case,
-            rung_dir=rung_dir,
-            log_path=logs_root / f"{case}-c{cycle_num}.log",
-            source_mode=use_mode,
-            stage_build_dir=stage_dir / "build",
-            baseline_path=baseline_path,
-            continue_from=continue_from,
-            hub_url=hub_url,
-            verify_auto_hub=bool(rung.get("verify_auto_hub")),
-            args=args,
-            active_holder=active_holder,
-            run_subprocess_fn=run_subprocess_fn,
-        )
-        result = run_out["result"]
+            use_mode = "checkout" if (state["dirty_fix_since_last_e2e"] or state["total_fixes"] > 0) else state["source_mode"]
+            emit("LAUNCHING", f"{case} cycle {cycle_num} (source={use_mode}, dir={rung_dir})")
+
+            run_out = _execute_rung_run(
+                worktree=worktree,
+                case=case,
+                rung_dir=rung_dir,
+                log_path=logs_root / f"{case}-c{cycle_num}.log",
+                source_mode=use_mode,
+                stage_build_dir=stage_dir / "build",
+                baseline_path=baseline_path,
+                continue_from=continue_from,
+                hub_url=hub_url,
+                verify_auto_hub=bool(rung.get("verify_auto_hub")),
+                args=args,
+                active_holder=active_holder,
+                run_subprocess_fn=run_subprocess_fn,
+            )
+            if stop_event.is_set():  # cut short: launched again on resume
+                _end_what_a_stopped_run_left(rung_dir, emit)
+                _halt_interrupted(state)
+                return None
+            result, returncode = run_out["result"], run_out["returncode"]
         auto_hub_info: dict[str, Any] | None = None
         if rung.get("verify_auto_hub"):
             auto_hub_info = ladder.verify_rung_auto_hub(rung_dir, result or None)
             if not auto_hub_info.get("pass") and result.get("pass"):
                 result["pass"] = False
 
-        emit("GRADED", f"{case}-c{cycle_num}: pass={bool(result.get('pass'))}, rc={run_out['returncode']}")
+        emit("GRADED", f"{case}-c{cycle_num}: pass={bool(result.get('pass'))}, rc={returncode}")
 
         invoked_ok = bool((result.get("invoked") or {}).get("pass"))
         plugin_ok = bool((result.get("plugin") or {}).get("pass"))
@@ -1046,6 +1271,11 @@ def run_voyage(
             emit("HALT_ENV_WIRING", state["stop_reason"])
             return None
 
+        if not unassessed:
+            rung["unassessed_run"] = {"cycle": cycle_num, "run_dir": str(rung_dir)}
+            state["updated_at"] = utc_now()
+            report.write_voyage_artifacts(campaign, state)
+
         emit("REVIEWING_JUDGING", f"{case}-c{cycle_num}")
         dossier = _build_attempt_dossier(
             rung_dir,
@@ -1053,7 +1283,7 @@ def run_voyage(
             case_spec=catalog_map.get(case),
             worktree=worktree,
         )
-        rev, verdict = _assess_run(
+        assessed = _assess_run(
             rung_dir,
             worktree=worktree,
             cycle_num=cycle_num,
@@ -1062,7 +1292,12 @@ def run_voyage(
             review_fn=review_fn,
             judge_fn=judge_fn,
             dossier=dossier,
+            stop_event=stop_event,
         )
+        if assessed is None:  # cut short: the run stays recorded as unassessed, and resume assesses it
+            _halt_interrupted(state)
+            return None
+        rev, verdict = assessed
         triage_res = triage_mod.triage_run(result, rev, verdict, dossier=dossier)
         emit("TRIAGE", f"{case}-c{cycle_num} -> {triage_res['action']}")
 
@@ -1126,6 +1361,7 @@ def run_voyage(
             "fix": None,
         }
         rung.setdefault("attempts", []).append(attempt_rec)
+        rung.pop("unassessed_run", None)
         if triage_res.get("assessment_valid", True) and triage_res["action"] == triage_mod.NON_TRIVIAL_REITERATE:
             _record_open_defects(state, case, cycle_num, triage_res.get("non_trivial") or [])
         state["updated_at"] = utc_now()
@@ -1299,6 +1535,8 @@ def run_voyage(
                 break
 
         # Final confirmation smoke if a trivial direct fix happened on the last rung.
+        if not state["status"].startswith("HALT") and state["dirty_fix_since_last_e2e"] and stop_event.is_set():
+            _halt_interrupted(state)
         if not state["status"].startswith("HALT") and state["dirty_fix_since_last_e2e"]:
             emit("CONFIRMATION_SMOKE", "final rung applied a trivial fix; running fast hello confirmation smoke")
             confirm_dir = live_root / "hello-confirm-c1"
@@ -1324,19 +1562,18 @@ def run_voyage(
             c_res = c_out["result"]
             c_inv = bool((c_res.get("invoked") or {}).get("pass"))
             c_plg = bool((c_res.get("plugin") or {}).get("pass"))
-            if not (c_inv and c_plg and c_res.get("pass")):
-                state["status"] = "HALT_CONFIRMATION_FAILED"
-                state["stop_reason"] = "final confirmation smoke (hello) failed after final-rung trivial fix"
-                state["confirmation_smoke"] = {"case": "hello", "pass": False, "run_dir": str(confirm_dir)}
-                emit("HALT", state["stop_reason"])
-            else:
+            c_dossier = None
+            c_assessed = None
+            if stop_event.is_set():  # cut short: the smoke runs again on resume
+                _end_what_a_stopped_run_left(confirm_dir, emit)
+            elif c_inv and c_plg and c_res.get("pass"):
                 c_dossier = _build_attempt_dossier(
                     confirm_dir,
                     c_res,
                     case_spec=catalog_map.get("hello"),
                     worktree=worktree,
                 )
-                rev, verdict = _assess_run(
+                c_assessed = _assess_run(
                     confirm_dir,
                     worktree=worktree,
                     cycle_num=1,
@@ -1345,7 +1582,17 @@ def run_voyage(
                     review_fn=review_fn,
                     judge_fn=judge_fn,
                     dossier=c_dossier,
+                    stop_event=stop_event,
                 )
+            if stop_event.is_set() and c_assessed is None:
+                _halt_interrupted(state)
+            elif not (c_inv and c_plg and c_res.get("pass")):
+                state["status"] = "HALT_CONFIRMATION_FAILED"
+                state["stop_reason"] = "final confirmation smoke (hello) failed after final-rung trivial fix"
+                state["confirmation_smoke"] = {"case": "hello", "pass": False, "run_dir": str(confirm_dir)}
+                emit("HALT", state["stop_reason"])
+            elif c_assessed is not None:
+                rev, verdict = c_assessed
                 c_triage = triage_mod.triage_run(c_res, rev, verdict, dossier=c_dossier)
                 head_sha = git_ops.git(worktree, "rev-parse", "HEAD")
                 prior = git_ops.git(worktree, "log", "-3", "--format=%H").split()
@@ -1410,7 +1657,9 @@ def run_voyage(
                 )
                 emit("HALT_HOLISTIC_FINDINGS", state["stop_reason"])
                 all_passed = False
-        if all_passed:
+        if all_passed and args.autopilot and stop_event.is_set():  # told to stop before delivery began: none starts
+            _halt_interrupted(state)
+        elif all_passed:
             if args.autopilot:
                 emit("DELIVERY", f"all rungs passed; running autopilot delivery for {branch}")
                 dlv = deliver_fn(
@@ -1431,7 +1680,7 @@ def run_voyage(
                     emit("HALT_DELIVERY_BLOCKED", str(dlv.get("error")))
             else:
                 state["status"] = "PASS"
-                emit("PASS", f"all rungs passed (--worktree-only); verified branch {branch} in {worktree}")
+                emit("PASS", f"all rungs passed; verified branch {branch} in {worktree} (not delivered: --autopilot delivers it)")
 
     except BaseException as exc:
         if isinstance(exc, KeyboardInterrupt) or stop_event.is_set():
@@ -1442,6 +1691,9 @@ def run_voyage(
             state["stop_reason"] = f"unexpected {type(exc).__name__}: {exc}"
         raise
     finally:
+        stopper.finish()
+        if stop_event.is_set():
+            emit("STOPPED", stopper.summary())
         if threading.current_thread() is threading.main_thread():
             signal.signal(signal.SIGINT, prev_sigint)
             signal.signal(signal.SIGTERM, prev_sigterm)

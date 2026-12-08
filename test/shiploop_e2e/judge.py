@@ -31,6 +31,9 @@ import review as review_module
 
 STATUSES = ("supported", "disputed", "unknown")
 DISPOSITIONS = ("implement", "owner_review", "investigate", "defer")
+# The hosts a judge runs on: those with the read-only sandbox mode the judge requires. A caller that picks the judge's
+# host before a run (Sail) checks it against this list.
+JUDGE_HOSTS = ("codex", "antigravity")
 
 
 def review_sha256(run_dir: Path, review: dict) -> str:
@@ -238,7 +241,7 @@ def judge(run_dir: Path, review: dict, *, host: str | None = None, model: str | 
         result["admitted"] = admitted(review, result)
         return result
     role = hosts.resolve_role("judge", {"host": host, "model": model, "effort": effort})
-    if role["host"] not in ("codex", "antigravity"):
+    if role["host"] not in JUDGE_HOSTS:
         result = {"review_sha256": identity, "assessments": [], "process": {"status": "not_started"},
                   "validity": {"status": "failed",
                                "reason": "the judge requires Codex or Antigravity read-only sandbox mode"}}

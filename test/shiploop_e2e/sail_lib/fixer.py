@@ -212,7 +212,10 @@ def _extract_failure_digest(combined: str, max_chars: int = 4000, log_path: Path
 
 
 def run_worktree_verification(worktree: Path, base_sha: str, stage: Path) -> dict[str, Any]:
-    """Run quick tier + offline stage_suite verify & render strictly from <worktree>."""
+    """Run quick tier + offline stage_suite verify & render strictly from <worktree>.
+
+    Each step leads a process group of its own, so a stop of the voyage (Ctrl-C) reaches the whole step through the
+    engine (voyage.Stopper), as it reaches a run or a model session."""
     stage.mkdir(parents=True, exist_ok=True)
     env = git_ops.clean_git_env()
     steps = [
@@ -231,6 +234,7 @@ def run_worktree_verification(worktree: Path, base_sha: str, stage: Path) -> dic
             text=True,
             check=False,
             stdin=subprocess.DEVNULL,
+            start_new_session=True,
         )
         combined = (done.stdout or "") + (done.stderr or "")
         log_file.write_text(combined, encoding="utf-8")
@@ -411,10 +415,13 @@ def apply_fix_cycle(
     verify_fn=run_worktree_verification,
     improver_fn=_run_improver_session,
     strict_qualify_fn=cycle_mod.qualify_built,
+    stop_event=None,
 ) -> dict[str, Any]:
     """Apply a trivial or non-trivial fix in <worktree>, verify, optionally strict-qualify, or rollback.
 
     Every result carries ``sessions`` (each improver and repair session) and ``verifications`` (each one run).
+    Once ``stop_event`` is set (the voyage was told to stop), the step that was running is taken as cut short: the
+    result is ``interrupted``, nothing is judged or rolled back, and no further session or step starts.
     """
     stage.mkdir(parents=True, exist_ok=True)
     pre_fix_sha = git_ops.git(worktree, "rev-parse", "HEAD")
@@ -422,6 +429,11 @@ def apply_fix_cycle(
     profile = iterate.role_profile(args, "improver")
     strict = bool(getattr(args, "strict", False)) and mode == "nontrivial"
     attempt_records: dict[str, list[dict[str, Any]]] = {"sessions": [], "verifications": []}
+
+    def interrupted() -> dict[str, Any] | None:
+        if stop_event is None or not stop_event.is_set():
+            return None
+        return {"status": "interrupted", "mode": mode, "commit": None, "pre_fix_sha": pre_fix_sha, **attempt_records}
 
     control_plugin: Path | None = None
     if strict:
@@ -456,6 +468,8 @@ def apply_fix_cycle(
         timeout=getattr(args, "improve_timeout", 2700),
     )
     attempt_records["sessions"].append(_session_record("improver", stage / "improve", profile, change))
+    if stopped := interrupted():
+        return stopped
 
     crossed = iterate.boundary_crossing(change)
     if crossed:
@@ -509,6 +523,8 @@ def apply_fix_cycle(
 
     verification = verify_fn(worktree, pre_fix_sha, stage / "verify-1")
     attempt_records["verifications"].append(_verification_record(1, stage / "verify-1", verification))
+    if stopped := interrupted():
+        return stopped
     if not verification["pass"] and mode == "nontrivial":
         rep_prompt = repair_prompt(worktree, pre_fix_sha, str(verification["failed_step"]), str(verification["tail"]))
         rep = improver_fn(
@@ -524,6 +540,8 @@ def apply_fix_cycle(
             timeout=getattr(args, "improve_timeout", 2700),
         )
         attempt_records["sessions"].append(_session_record("repair", stage / "repair", profile, rep))
+        if stopped := interrupted():
+            return stopped
         rep_crossed = iterate.boundary_crossing(rep)
         if rep_crossed or rep.get("out_of_scope") or rep.get("uncommitted"):
             reason = rep_crossed or (
@@ -552,6 +570,8 @@ def apply_fix_cycle(
             return {**rb, "mode": mode, "verification": verification, **attempt_records}
         verification = verify_fn(worktree, pre_fix_sha, stage / "verify-2")
         attempt_records["verifications"].append(_verification_record(2, stage / "verify-2", verification))
+        if stopped := interrupted():
+            return stopped
 
     if not verification["pass"]:
         rb = _reject_and_rollback(
@@ -630,6 +650,8 @@ def apply_fix_cycle(
             ledger,
             candidate_ref=git_ops.git(worktree, "rev-parse", "HEAD"),
         )
+        if stopped := interrupted():
+            return stopped
         if strict_result.get("decision") != "PROMOTE":
             rb = _reject_and_rollback(
                 worktree, campaign_id=campaign_id, case=case, cycle_num=cycle_num,
