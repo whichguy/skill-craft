@@ -1591,3 +1591,60 @@ Status: preparation; nothing pushed, nothing released. Subsections are added as 
   kept output (85 suite lines); if it was, it passed.
 - The owner was asked at about 08:00 whether to release now, since the branch contains local main's unpublished
   commits (12.5). Nothing further is done toward a push until he answers.
+
+### 14.2 The owner's answer, a main that had moved, and the checks on the merged tree, registered before they run (written at about 15:20)
+
+- **The answer.** The owner answered "Yes, release" at about 15:12 on 2026-12-08 to the question "Release ShipLoop
+  2.29.0 now, publishing local main's unpublished hive test case with it?".
+- **What had changed while the question waited.**
+  - `origin/main` had moved from `896dfa3bdd83083d757e8e79c201f0c9c4dab2e9` to
+    `9663a5287ce7944efb480d914fb52b7e1c6a9fe9`: another session published ShipLoop 2.28.1 (plugin shiploop 1.3.1,
+    release commit `b5208b57bf9c80abf22dce9395cf376f650bb788`). Its change is
+    `5a35ea204a90a42e00cb2a445b149e8385b8312a`: the loop result line states who owns `loops/` and who writes the done
+    report, and hand-written checks print plain TAP. So the release from this branch is 2.28.1 to 2.29.0, not
+    2.28.0 to 2.29.0, and the plugin goes 1.3.1 to 1.4.0.
+  - Local main in the canonical checkout had gained two commits of another session,
+    `0aaf1042a78e7ea9f9cd60f2eccfd33b8bd51317` and `75b535419477f014d54858a21283e8135d2f58ad` (test cases only:
+    `breezybot`, `hive`, a Salesforce checker). The owner's answer named the commits this branch already contained
+    (12.5). These two were not named and are **not included**. Decision, mine: publishing another session's commits
+    needs the owner's word for those commits, and leaving them out loses nothing, since they stay in the canonical
+    checkout. Its cost: the `hive` case is published as it stood at `9caaae84920dac7fbfa632622d283da28fd7b792`,
+    without the later rewording, and the canonical checkout will need a merge after the push, not a fast-forward.
+- **Done so far, on the branch, nothing pushed.**
+  - Merge `0f22382bd5aab16e260dcc4c5ffa2d6b0f6ff4f1` (15:16) brings in `origin/main`. One conflict, the append-only
+    `test/shiploop_e2e/LEARNINGS.md`: origin's file whole, then this branch's entry of section 13, byte for byte.
+    `skills/shiploop/scripts/shiploop_prompts.py` and `test/shiploop-guidance.test.py` merged automatically; both
+    sides had changed them.
+  - Commit `d846327c2031d9d461f85d56bc1ae263944b3f1c` (15:18) deletes the note of 12.5 that release 2.27.6 had
+    already consumed.
+  - `python3 -B scripts/check-release-boundary.py --base 9663a5287ce7944efb480d914fb52b7e1c6a9fe9`: OK, exit 0.
+  - `python3 -B scripts/release.py --dry-run`: no refusal, exit 0; rubric-eval 0.2.0 to 0.2.1 (1 note), shiploop
+    2.28.1 to 2.29.0 (3 notes), plugin shiploop 1.3.1 to 1.4.0, plugin skill-craft 6.0.0 to 6.0.1, gemini-extension
+    6.3.1 to 6.4.0.
+- **Why more checks, and which.** The round of section 13 and the quick tier of 14.1 ran on the candidate before
+  the merge. The merged tree is the candidate together with the 2.28.1 change, and nothing has run it. Both changes
+  edit `shiploop_prompts.py`. The decision these checks make: cut the release from this tip, or hold it and tell the
+  owner. They are built from the commit that adds this subsection.
+  1. **The quick tier** as CI runs it: `bash test/run-all.sh --group quick --changed-from
+     9663a5287ce7944efb480d914fb52b7e1c6a9fe9`, output to a file, exit code read directly (14.1's run was piped and
+     its verdict had to be taken from the runner's last line).
+  2. **Two whole deliveries**, one per driver, with the launcher of section 12 unchanged
+     (`docs/experiments/message-design-20261207/round/launch-round.sh`), output under
+     `~/e2e-runs/d20261208-msgdesign-round/`:
+     - `m-ul-sonnet`: case `user-listing`, Claude host, `claude-sonnet-5-5`, medium. An existing project with a
+       listener; in section 13 both rows applied on it.
+     - `m-csv-sol`: case `csv-report`, Codex host, `gpt-6.2-sol`, medium. A new command-line tool; the run where
+       Sol's first concerns list was refused twice (13.4).
+     They run at the same time as the quick tier. If a hermetic suite fails while they run, that suite is run again
+     alone before it is read as a failure.
+
+| Outcome | Decision |
+| --- | --- |
+| Quick tier passes; both deliveries pass every verdict, with full checks (3 of 3 and 11 of 11 held-out on `user-listing`, 5 of 5 on `csv-report`) and a plan result carrying the `messaging` and `observability` rows | Cut the release from this tip |
+| A delivery fails a verdict or a check and the cause is in the merged skill text (either change, or the two together) | No release; report to the owner |
+| A delivery fails for a cause outside ShipLoop (host outage, port lease, harness) | Repeat that run once; a second failure of any kind holds the release |
+| The quick tier fails on a suite that also fails when run alone | No release until it is understood; a failure also present on `origin/main` is reported, not fixed here |
+
+  Refusals by rule W1 at the plan, as in `csv-sol` (13.4), are the known pattern and not a failure. These two runs
+  have no control: they can show that the merged tree delivers, not that it behaves differently from the tree
+  before the merge.
