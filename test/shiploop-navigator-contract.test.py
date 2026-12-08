@@ -4661,6 +4661,43 @@ class InterfaceCriteriaDutyTests(unittest.TestCase):
                 "a palette with a light and a dark theme", "designed empty, loading and error states",
                 "a narrow and a wide width with no horizontal overflow", "visible focus states and WCAG AA contrast",
                 "honoring reduced motion", "one icon set")
+    # The candidate wording of 2026-12-07 (E1 to E4): each UI choice is an observation a check reads from the rendered
+    # interface, and a case on the rendered interface or on a subject the mutation check does not sample is shown to fail.
+    E1 = ("polished interface, not unstyled scaffolding, with observable criteria, each its own acceptance line naming "
+          "what a check reads from the rendered interface and the value that passes (reading the source confirms none): "
+          "a consistent visual system")
+    E2 = ("A UI criterion gets one observation per acceptance line of the interface requirement and per concrete choice "
+          "its UI direction records, each read from the rendered interface in both themes and at both widths (a contrast "
+          "ratio against its bound, overflow under a viewport the test fixes, the focus indicator on a focused control, "
+          "each designed state reached, a recorded size or shape from computed style); structure or source text closes "
+          "none. A row due at system testing lists the lines it leaves to that stage.")
+    E3A = ("A due-later case on a rendered interface observes every acceptance line of the interface requirement and every "
+           "concrete choice its UI direction records, each as its own named sub-case read from the rendered interface (a "
+           "contrast ratio against its bound, overflow under a viewport the test fixes, the focus indicator on a focused "
+           "control, each designed state reached, a recorded size or shape from computed style); a line no sub-case "
+           "observes is an open item (item 7).")
+    E3B = ("Then prove that each case on a rendered interface can fail: break the product where the case looks (remove "
+           "the rule, change the value, make the request fail), run the case and see it fail for that reason, restore the "
+           "product and rerun. Record each in `break_checks`: `[{\"id\", \"break\", \"failure\"}]`. A case that passes on "
+           "its break cannot fail: repair it before reporting.")
+    E4 = ("A case whose subject that check does not sample (a stylesheet, markup, configuration, copy) is proven by hand "
+          "the same way: break the subject, see the case fail for that reason, restore it, and record it in "
+          "`break_checks` (`[{\"id\", \"break\", \"failure\"}]`).")
+    # E6: the spec states the guide's light expressive starting point by value instead of only pointing at the guide.
+    E6 = ("For a new graphical UI, fill unspecified visual choices from the UI visual-direction guide's light expressive "
+          "starting point: the light Google Gemini look and feel using Material 3 Expressive principles (airy "
+          "composition, tonal rounded surfaces, friendly precise type, confident primary actions, subtle luminous accents "
+          "and purposeful transitions), adapted to the product's own name, content and identity (it mandates no toolkit, "
+          "exact palette or layout), with the user's primary activity given the strongest position and visual weight and "
+          "one memorable, useful visual signature; the guide holds the rest. Explicit visual constraints, established "
+          "product identity and platform conventions take precedence.")
+    # E7: system tests are files of the product's repository, so every recorded command reruns once the run folder is gone.
+    E7 = ("4. Write the tests as deterministic, executable test scripts—not prompt-driven procedures or interactive-only "
+          "probes—whenever the boundary can be automated, as files of the product's own repository (its test tree or "
+          "scripts folder, never RUN/scratch: every recorded command must rerun from a fresh checkout once the run folder "
+          "is gone); for rendered UI and live-integration boundaries,")
+    # The design reference E6 names, as the guide names it; it is not a toolkit (the guide: "it mandates no toolkit").
+    REFERENCE = "Material 3 Expressive principles"
 
     @staticmethod
     def duties(stage: str) -> str:
@@ -4683,14 +4720,67 @@ class InterfaceCriteriaDutyTests(unittest.TestCase):
         self.assertIn("Unconfirmable conditions stay open via the route above", criteria)
 
     def test_test_spec_and_acceptance_close_a_ui_criterion_only_on_the_rendered_interface(self) -> None:
-        self.assertIn("A UI criterion's row observes the rendered interface in both themes and at both widths "
-                      "(a contrast measurement, an overflow check, a focus-state capture); structure alone does not "
-                      "close it.", self.duties("test-spec"))
+        self.assertIn(self.E2, self.duties("test-spec"))
         self.assertIn("A UI criterion closes only on the rendered interface, captured in both themes and at both "
                       "widths.", self.duties("product-acceptance"))
 
+    def test_the_spec_makes_each_ui_criterion_an_acceptance_line_a_rendered_check_reads(self) -> None:
+        self.assertIn(self.E1, self.duties("spec"))
+
+    def test_the_spec_states_the_light_expressive_starting_point_by_value(self) -> None:
+        duties = self.duties("spec")
+        self.assertIn("one icon set. " + self.E6 + " When a UI is embedded", duties)
+        self.assertNotIn("first read the UI visual-direction guide", duties)
+        # The guide's own limit on its reference, kept beside the reference it limits (5a65d62c: no toolkit is named).
+        self.assertIn("it mandates no toolkit, exact palette or layout", duties)
+
+    def test_system_test_author_observes_each_ui_line_and_shows_each_rendered_case_can_fail(self) -> None:
+        duties = self.duties("system-test-author")
+        self.assertIn("(item 7). " + self.E3A, duties)
+        self.assertIn("Run each system command once now and confirm its discovery and rerun work. " + self.E3B, duties)
+
+    def test_system_test_author_writes_its_tests_into_the_product_repository(self) -> None:
+        self.assertIn(self.E7, self.duties("system-test-author"))
+
+    def test_the_test_stage_shows_a_case_on_an_unsampled_subject_can_fail(self) -> None:
+        self.assertIn("(excluding test and stylesheet paths) and skips this field when clean. " + self.E4,
+                      self.duties("test"))
+
+    @staticmethod
+    def ui_packets(delegation: str) -> dict[str, str]:
+        """The first packet of each stage, whitespace-collapsed, in the offline dry-run walk (no model, no project
+        work) of a request that names a user interface."""
+        import shiploop_navigator_dry_run as dry  # noqa: PLC0415
+        original = navigator.new_state
+
+        def with_ui_request(repo: str, _prompt: str, **options: Any) -> dict[str, Any]:
+            return original(repo, "Build a web page dashboard people use in a browser.", **options)
+        with patch.object(navigator, "new_state", with_ui_request):
+            report = dry.run_scenario("delivery", dry.scenarios()["delivery"], delegation=delegation)
+        assert report["ok"], report
+        packets: dict[str, str] = {}
+        for event in report["events"]:
+            packets.setdefault(event["from"], " ".join(event["prompt"].split()))
+        return packets
+
+    def test_each_new_ui_sentence_is_printed_in_its_stage_packet(self) -> None:
+        """The candidate wording (E1 to E4, E6, E7) reaches the packet each stage's model reads, on both routes; the
+        system-test-author template shows the break_checks key its duty asks for."""
+        for delegation in ("inline", "ask-agent"):
+            packets = self.ui_packets(delegation)
+            for stage, sentence in (("spec", self.E1), ("spec", self.E6), ("test-spec", self.E2),
+                                    ("system-test-author", self.E3A), ("system-test-author", self.E3B),
+                                    ("system-test-author", self.E7), ("test", self.E4)):
+                with self.subTest(delegation=delegation, stage=stage, sentence=sentence[:48]):
+                    self.assertIn(sentence, packets[stage])
+            with self.subTest(delegation=delegation, template="system-test-author"):
+                self.assertIn('"break_checks": [],', packets["system-test-author"])
+
     def test_no_ui_toolkit_or_stack_is_named_in_the_criteria(self) -> None:
         text = self.duties("spec") + self.duties("test-spec") + self.duties("product-acceptance")
+        # The spec names Material 3 Expressive once, as the guide's design reference (E6); any other "Material" fails.
+        self.assertEqual(text.count(self.REFERENCE), 1)
+        text = text.replace(self.REFERENCE, "", 1)
         found = [name for name in ("Bootstrap", "Material", "Tailwind", "React", "Vue", "Svelte") if name in text]
         self.assertEqual(found, [])
 

@@ -296,6 +296,7 @@ class RealCliCase(unittest.TestCase):
             "unverified": [],
             "settled": [],
             "follow_on": [],
+            "break_checks": [],   # system-test-author's break proofs: this fixture's one system command is a plain check
             "primary": ["R-1"],   # the spec's primary requirements (run-5 batch F6); fill_done writes R-1's entry
             "defaults": [],       # the answers the spec chose for the requester: none in this fixture
             # Intake's key-question ledger (duty 9): every catalog category once, and one routed question.
