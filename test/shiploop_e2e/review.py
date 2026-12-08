@@ -51,8 +51,9 @@ QUESTIONS = """\
    clarity, reliability) without removing key functionality?
 
 Inspect these areas across the three categories:
-- Intent and discovery: what unexpected expectation or observation could change
-  the design position? Separate a missed frozen obligation from a new proposal.
+- Intent and discovery: for a material finding, what did the request settle or leave open? Identify the first
+  choice or omission in Discovery, Spec, implementation or verification that explains the delivered outcome.
+  Separate a missed frozen obligation from a new proposal.
 - Planning: were assumptions, risks, dependencies, acceptance criteria and step
   granularity sound? Where exercised, did planning experiments (`RUN/experiments/`),
   vertical slicing (`W1` spine -> `W2+`), and `defaults` / owner-note handling work
@@ -63,8 +64,9 @@ Inspect these areas across the three categories:
   rework? Where exercised, did evidence-driven test findings, `replan_remaining`,
   or delegated review workers (`delegation: agents`, `fork_completeness`) behave
   cleanly? Could a smaller script/template change help before a structural change?
-- Quality: were checks discriminating, negative cases meaningful and actual
-  target behaviour verified? A green app does not discharge every obligation.
+- Quality: what do positive and negative checks distinguish at the product's normal entry point?
+  For a feasible improvement under the same constraints, cite evidence of the benefit and whether
+  the closest affected behaviour still works, or name the check that would show it.
   Inspect the delivered code against ShipLoop's Code craft guidance: are code
   structure, public contracts, input validation and error paths sufficient?
   Do non-obvious decisions, invariants and workarounds retain accurate rationale
