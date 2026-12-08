@@ -4720,48 +4720,43 @@ class MessageDesignGateTests(unittest.TestCase):
         reply = " ".join(self.answer("# Architecture\n", self.plan(messaging="KNOWLEDGE/architecture.md ### Messages",
                                                                     observability="AD-1")).split())
         template = " ".join((concerns.MESSAGES_TEMPLATE_LINE + " " + concerns.OBSERVABILITY_TEMPLATE_LINE).split())
-        phrases = {
-            "refusal": (
-                "`" + concerns.MESSAGES_HEADER + "`",
-                "whatever carries it (a call or a request counts)",
-                ("Handle what a message leads to in the same call and transaction, unless the further work can outlast "
-                 "or fail apart from the reply its sender waits for, more than one party reacts to it, its receiver may "
-                 "be unavailable, or its changes have different owners and cannot commit together: then chain"),
-                "name which of the four holds, carry one correlation ID from the first message to the last",
-                "who finishes a chain that stops midway",
-                "`Observability in place` line names, emitting through it",
-                "design this floor and no more",
-                "one structured record per message handled and per failure, to the runtime's own log output",
-                "no secrets or personal data",
-                "a correlation ID set at the first hop",
-                "carried on every later message",
-                "a health check that exercises its real dependencies",
-                "where the product is deployed or runs unattended",
-                "in KNOWLEDGE/environment.md, the command",
-                ("A product that runs only in the person's browser or terminal shows its errors to the person and "
-                 "writes them to its console"),
-                "no collector, agent, dashboard, alerting service or paid dependency the request does not name",
-            ),
-            "template": (
-                "`" + concerns.MESSAGES_HEADER + "`",
-                "whatever carries it (a call or a request counts)",
-                "`Observability in place` line names",
-                "this floor and no more",
-                "per message handled and per failure",
-                "a correlation ID set at the first hop",
-                "carried on every later message",
-                "where the product is deployed or runs unattended",
-                "runs only in the person's browser or terminal",
-            ),
-        }
+        # One wording: the result form's two lines carry the refusals' rule texts whole, not a shorter paraphrase
+        # (a paraphrased floor dropped the parenthetical that decides a two-process product: journal section 7).
+        for rules in (concerns._MESSAGES_RULES, concerns._OBSERVABILITY_FLOOR):
+            with self.subTest(rules=rules[:40]):
+                self.assertIn(" ".join(rules.split()), reply)
+                self.assertIn(" ".join(rules.split()), template)
+        phrases = (
+            "`" + concerns.MESSAGES_HEADER + "`",
+            "whatever carries it (a call or a request counts)",
+            ("Handle what a message leads to in the same call and transaction, unless the further work can outlast "
+             "or fail apart from the reply its sender waits for, more than one party reacts to it, its receiver may "
+             "be unavailable, or its changes have different owners and cannot commit together: then chain"),
+            "name which of the four holds, carry one correlation ID from the first message to the last",
+            "who finishes a chain that stops midway",
+            "A message needs no queue, broker or socket: most ride a call or a request.",
+            "`Observability in place` line names, emitting through it",
+            "design this floor and no more",
+            "one structured record per message handled and per failure, to the runtime's own log output",
+            "no secrets or personal data",
+            "a correlation ID set at the first hop",
+            "carried on every later message",
+            "a health check that exercises its real dependencies",
+            "where the product is deployed or runs unattended (a hosted target, a second process, background work)",
+            "in KNOWLEDGE/environment.md, the command",
+            ("A product that runs only in the person's browser or terminal shows its errors to the person and "
+             "writes them to its console"),
+            "no collector, agent, dashboard, alerting service or paid dependency the request does not name",
+        )
         for where, text in (("refusal", reply), ("template", template)):
-            for phrase in phrases[where]:
+            for phrase in phrases:
                 with self.subTest(where=where, phrase=phrase[:60]):
                     self.assertIn(phrase, text)
                     self.assertIn(phrase, duty)
 
-    def test_the_plan_template_block_states_both_rows_and_checked_by_names_the_refusals(self) -> None:
-        import shiploop_concerns as concerns
+    @staticmethod
+    def plan_packet() -> str:
+        """The packet of a new run's first plan action, every earlier stage answered with a synthetic done result."""
         state = navigator.new_state("/simulation-only/repo", "Message design fixture.", improve_skill="")
         while navigator.current_stage(state) != "plan":
             action = navigator.current_action(state)["id"]
@@ -4770,12 +4765,33 @@ class MessageDesignGateTests(unittest.TestCase):
                 state = navigator.finish_improve(state, action, {"summary": "Synthetic review.",
                                                                  "review_refs": ["synthetic://r"],
                                                                  "check_refs": ["synthetic://c"]})
-        packet = navigator.render(None, Path("/simulation-only/run"), state)
+        return navigator.render(None, Path("/simulation-only/run"), state)
+
+    def test_the_two_lines_print_under_the_template_fence_before_allowed_outcomes(self) -> None:
+        """Both Sol sessions of the repeat check printed themselves the packet from `Result template:` to `Allowed
+        outcomes` and stopped there (journal section 7): the two lines must fall inside that range."""
+        import shiploop_concerns as concerns
+        packet = self.plan_packet()
         block = packet[packet.index("Result template:"):packet.index("References (symbols")].splitlines()
-        queue = block.index("Optional work_items replaces the whole queue: list every item in order, not a delta.")
-        self.assertEqual(block[queue + 1:queue + 3],
+        fence = block.index("```", 2)                   # the template's closing fence (block[1] opens it)
+        self.assertTrue(block[1].startswith("```"), block[1])
+        self.assertEqual(block[fence + 1:fence + 3],
                          [concerns.MESSAGES_TEMPLATE_LINE, concerns.OBSERVABILITY_TEMPLATE_LINE])
-        self.assertTrue(block[queue + 3].startswith("Fill the template: "))
+        self.assertTrue(block[fence + 3].startswith("Allowed outcomes: "), block[fence + 3])
+        self.assertEqual(block[fence + 4],
+                         "Optional work_items replaces the whole queue: list every item in order, not a delta.")
+        self.assertTrue(block[fence + 5].startswith("Fill the template: "), block[fence + 5])
+        # What `sed -n '/Result template:/,/Allowed outcomes/p'` prints holds both lines whole.
+        seen = packet[packet.index("Result template:"):packet.index("Allowed outcomes")]
+        for line in (concerns.MESSAGES_TEMPLATE_LINE, concerns.OBSERVABILITY_TEMPLATE_LINE):
+            self.assertIn("\n" + line + "\n", seen)
+
+    def test_the_plan_template_block_states_both_rows_and_checked_by_names_the_refusals(self) -> None:
+        import shiploop_concerns as concerns
+        packet = self.plan_packet()
+        block = packet[packet.index("Result template:"):packet.index("References (symbols")].splitlines()
+        for line in (concerns.MESSAGES_TEMPLATE_LINE, concerns.OBSERVABILITY_TEMPLATE_LINE):
+            self.assertEqual(block.count(line), 1)
         checked = next(line for line in packet.splitlines() if line.startswith("Checked by: "))
         self.assertIn("in this plan, or drops an intake experiment-routed question; " + "; ".join(concerns.GATE_WORDS)
                       + "; ", checked)

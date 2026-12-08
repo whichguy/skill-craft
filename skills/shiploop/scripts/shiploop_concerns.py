@@ -79,41 +79,42 @@ ROWS_PRINT = 1_200
 MESSAGES_HEADING = "Messages"
 MESSAGES_HEADER = ("Message | Kind | From -> To | Channel | Causes (R-<n>) | Reply or acknowledgment means | "
                    "If repeated, late or lost")
-# The result form's two lines under the plan template.  Each opens with `concerns`: a model that prints only the
-# template and the lines a search for `concerns` finds still meets them (a-sol, docs/message-design-journal.md 5.3).
-MESSAGES_TEMPLATE_LINE = (
-    "`concerns`: a `messaging` row that applies anchors KNOWLEDGE/architecture.md `### Messages`, a table headed `"
-    + MESSAGES_HEADER + "` with one row per message, whatever carries it (a call or a request counts).")
-OBSERVABILITY_TEMPLATE_LINE = (
-    "`concerns`: an `observability` row that applies anchors an AD-<n> in KNOWLEDGE/architecture.md. Reuse what "
-    "environment.md's `Observability in place` line names; with none, this floor and no more: one record per message "
-    "handled and per failure, a correlation ID set at the first hop and carried on every later message, a health check "
-    "only where the product is deployed or runs unattended, and the command that reads each in environment.md (a "
-    "product that runs only in the person's browser or terminal: its errors shown to the person and written to its "
-    "console). Add nothing the request does not name.")
-# The plan's Checked-by entries for the two refusals (shiploop_navigator._stage_gates).
-GATE_WORDS = (
-    ("a `messaging` concern row that applies whose anchor does not name `### Messages`, or a KNOWLEDGE/architecture.md "
-     "without a `### Messages` table that has the seven-column header and a filled row"),
-    "an `observability` row that applies whose anchor names no AD-<n> entry in KNOWLEDGE/architecture.md",
-)
-# What each refusal says after its first line: the table's rules and the observability floor, in plan duty 8's words
-# (MessageDesignGateTests.test_the_refusal_quotes_duty_eight pins each phrase against the printed duty).
+# The table's rules and the observability floor, in plan duty 8's words: the one wording the result form's two lines
+# and the refusals (after each refusal's first line) both print
+# (MessageDesignGateTests.test_the_refusal_quotes_duty_eight pins each phrase against the printed duty).  One wording
+# because the shortened template-line floor dropped duty 8's "(a hosted target, a second process, background work)",
+# and a Sol plan for a product with two processes that was given only that line designed no health check
+# (docs/message-design-journal.md section 7).
 _MESSAGES_RULES = (
     "Header, exactly: `" + MESSAGES_HEADER + "`. One row per message that crosses a boundary between parties, "
     "whatever carries it (a call or a request counts), every cell filled. Handle what a message leads to in the same "
     "call and transaction, unless the further work can outlast or fail apart from the reply its sender waits for, more "
     "than one party reacts to it, its receiver may be unavailable, or its changes have different owners and cannot "
     "commit together: then chain, name which of the four holds, carry one correlation ID from the first message to "
-    "the last, and name who finishes a chain that stops midway.")
+    "the last, and name who finishes a chain that stops midway. A message needs no queue, broker or socket: most ride "
+    "a call or a request.")
 _OBSERVABILITY_FLOOR = (
     "Reuse what KNOWLEDGE/environment.md's `Observability in place` line names, emitting through it. With none found, "
     "design this floor and no more: one structured record per message handled and per failure, to the runtime's own "
     "log output, with no secrets or personal data; a correlation ID set at the first hop and carried on every later "
     "message; a health check that exercises its real dependencies, only where the product is deployed or runs "
-    "unattended; in KNOWLEDGE/environment.md, the command that reads each. A product that runs only in the person's "
-    "browser or terminal shows its errors to the person and writes them to its console. Add no collector, agent, "
-    "dashboard, alerting service or paid dependency the request does not name.")
+    "unattended (a hosted target, a second process, background work); in KNOWLEDGE/environment.md, the command that "
+    "reads each. A product that runs only in the person's browser or terminal shows its errors to the person and "
+    "writes them to its console. Add no collector, agent, dashboard, alerting service or paid dependency the request "
+    "does not name.")
+# The result form's two lines under the plan template.  Each opens with `concerns`: a model that prints only the
+# template and the lines a search for `concerns` finds still meets them (a-sol, docs/message-design-journal.md 5.3).
+MESSAGES_TEMPLATE_LINE = (
+    "`concerns`: a `messaging` row that applies anchors KNOWLEDGE/architecture.md `### Messages`. " + _MESSAGES_RULES)
+OBSERVABILITY_TEMPLATE_LINE = (
+    "`concerns`: an `observability` row that applies anchors an AD-<n> in KNOWLEDGE/architecture.md. "
+    + _OBSERVABILITY_FLOOR)
+# The plan's Checked-by entries for the two refusals (shiploop_navigator._stage_gates).
+GATE_WORDS = (
+    ("a `messaging` concern row that applies whose anchor does not name `### Messages`, or a KNOWLEDGE/architecture.md "
+     "without a `### Messages` table that has the seven-column header and a filled row"),
+    "an `observability` row that applies whose anchor names no AD-<n> entry in KNOWLEDGE/architecture.md",
+)
 _DECISION_ID = re.compile(r"\bAD-\d+\b")
 
 

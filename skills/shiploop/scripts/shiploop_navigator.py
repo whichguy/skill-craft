@@ -5675,11 +5675,21 @@ def _result_contract_lines(root: Path, state: Mapping[str, Any], stage: str, act
         *lines,
         "Result template:",
         result_template,
+        *_template_concern_lines(stage),
         *_allowed_outcome_lines(state, stage),
         *_outcome_shape_lines(stage),
         *_handoff_shape_lines(stage, result_template),
         *_case_lines(state, stage),
     ]
+
+
+def _template_concern_lines(stage: str) -> list[str]:
+    """plan only: the two concern rows ShipLoop follows into KNOWLEDGE/architecture.md (concerns.check_design).
+
+    They print right under the template's closing fence, before ``Allowed outcomes:``: both Sol sessions of the repeat
+    check printed themselves the packet from ``Result template:`` to ``Allowed outcomes`` and stopped there, so lines
+    after it were not given to them (docs/message-design-journal.md section 7; 5.3 for the first round)."""
+    return [concerns.MESSAGES_TEMPLATE_LINE, concerns.OBSERVABILITY_TEMPLATE_LINE] if stage == "plan" else []
 
 
 # How much of an entry the requirement list quotes after its ID: enough to tell the requirements apart.  A spec with so many
@@ -7285,9 +7295,6 @@ def _allowed_outcome_lines(state: Mapping[str, Any], stage: str) -> list[str]:
     lines = ["Allowed outcomes: " + outcomes + "."]
     if stage == "plan":
         lines.append("Optional work_items replaces the whole queue: list every item in order, not a delta.")
-        # The two concern rows ShipLoop follows into KNOWLEDGE/architecture.md (concerns.check_design), stated where a
-        # model that prints only the result template reads them (docs/message-design-journal.md 5.3).
-        lines += [concerns.MESSAGES_TEMPLATE_LINE, concerns.OBSERVABILITY_TEMPLATE_LINE]
     elif stage == "reflect-and-revise":
         lines.append("Optional work_items replaces the queue after this item: list every still-required "
                      "future item in order, not a delta.")

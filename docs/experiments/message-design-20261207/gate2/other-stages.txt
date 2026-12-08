@@ -1,0 +1,89 @@
+Every stage's packet text before and after the gate2 change (gate2/other-stages.py).
+before = git archive of 38777a722f3597a48e0ec5c326127e238e1965fe (skills/ and test/) at a scratch path;
+after = the working tree with the change.  Command, once per tree: python3 -B gate2/other-stages.py <tree> <out>.
+12 walks (delegation inline / agents / ask-agent x planning review stage / none x improve_skill '' / 'improve');
+each ended: complete after 23 actions (the same on both trees).
+Run and action IDs come from a counter, the working directory is '/', the tree's path is shown as <tree>: a
+rerun gives the same bytes (each tree run 3 times from 3 different directories, all equal).  A first version
+without the fixed directory differed between two runs of one tree in 93 texts: the Improve skill name
+'improve' is made absolute against the working directory and printed in Improve packets.
+
+texts digested per tree: 438 (the same names on both trees)
+texts of a stage other than plan: 396; identical: 396; differing: 0
+  sha256 of the sorted non-plan digest lines, before: fdb3aef6b81bdd9aaa38068a91ebdaff2cc9354ba844f66f9b77c1b1d1c1e660
+  sha256 of the sorted non-plan digest lines, after:  fdb3aef6b81bdd9aaa38068a91ebdaff2cc9354ba844f66f9b77c1b1d1c1e660
+plan texts: 42 (21 texts, each also digested without the two `concerns` lines)
+
+Per stage (identical / differing):
+  discovery: 15 / 0
+  document: 27 / 0
+  handoff: 15 / 0
+  implement: 15 / 0
+  intake: 15 / 0
+  operations: 15 / 0
+  plan: 27 / 15
+  prepare: 15 / 0
+  product-acceptance: 15 / 0
+  reflect-and-revise: 27 / 0
+  release: 15 / 0
+  release-check: 15 / 0
+  release-plan: 27 / 0
+  release-verify: 15 / 0
+  research: 15 / 0
+  spec: 21 / 0
+  step-plan: 21 / 0
+  system-test: 15 / 0
+  system-test-author: 27 / 0
+  test: 15 / 0
+  test-spec: 15 / 0
+  test-strategy: 21 / 0
+  validate-existing: 15 / 0
+
+Plan texts, each: same or changed:
+  changed direct|_allowed_outcome_lines
+  same    direct|_allowed_outcome_lines|without-the-two-lines
+  changed direct|_result_contract_lines|start
+  same    direct|_result_contract_lines|start|without-the-two-lines
+  changed direct|_result_contract_lines|step-plan
+  same    direct|_result_contract_lines|step-plan|without-the-two-lines
+  changed walk|agents|none|-|5|packet
+  same    walk|agents|none|-|5|packet|without-the-two-lines
+  changed walk|agents|none|improve|5|packet
+  same    walk|agents|none|improve|5|packet|without-the-two-lines
+  same    walk|agents|stage|-|5|improve
+  same    walk|agents|stage|-|5|improve|without-the-two-lines
+  changed walk|agents|stage|-|5|packet
+  same    walk|agents|stage|-|5|packet|without-the-two-lines
+  same    walk|agents|stage|improve|5|improve
+  same    walk|agents|stage|improve|5|improve|without-the-two-lines
+  changed walk|agents|stage|improve|5|packet
+  same    walk|agents|stage|improve|5|packet|without-the-two-lines
+  changed walk|ask-agent|none|-|5|packet
+  same    walk|ask-agent|none|-|5|packet|without-the-two-lines
+  changed walk|ask-agent|none|improve|5|packet
+  same    walk|ask-agent|none|improve|5|packet|without-the-two-lines
+  same    walk|ask-agent|stage|-|5|improve
+  same    walk|ask-agent|stage|-|5|improve|without-the-two-lines
+  changed walk|ask-agent|stage|-|5|packet
+  same    walk|ask-agent|stage|-|5|packet|without-the-two-lines
+  same    walk|ask-agent|stage|improve|5|improve
+  same    walk|ask-agent|stage|improve|5|improve|without-the-two-lines
+  changed walk|ask-agent|stage|improve|5|packet
+  same    walk|ask-agent|stage|improve|5|packet|without-the-two-lines
+  changed walk|inline|none|-|5|packet
+  same    walk|inline|none|-|5|packet|without-the-two-lines
+  changed walk|inline|none|improve|5|packet
+  same    walk|inline|none|improve|5|packet|without-the-two-lines
+  same    walk|inline|stage|-|5|improve
+  same    walk|inline|stage|-|5|improve|without-the-two-lines
+  changed walk|inline|stage|-|5|packet
+  same    walk|inline|stage|-|5|packet|without-the-two-lines
+  same    walk|inline|stage|improve|5|improve
+  same    walk|inline|stage|improve|5|improve|without-the-two-lines
+  changed walk|inline|stage|improve|5|packet
+  same    walk|inline|stage|improve|5|packet|without-the-two-lines
+
+Reading: no text of any stage other than plan changed by a byte.  At plan, every producer packet and every
+direct result-contract or allowed-outcome text changed, and each is identical once the two `concerns` lines
+are removed, so the two lines (their place and their wording) are the whole change.  The plan stage's Improve
+packets (walks with planning review 'stage') do not carry the result template and did not change.

@@ -1,0 +1,32 @@
+Fail-first check of the edited MessageDesignGateTests (test/shiploop-navigator-contract.test.py).
+base = git archive of 38777a722f3597a48e0ec5c326127e238e1965fe (skills/ and test/) with check/sessions copied in and
+the edited test file copied over its own, at a scratch path; work = the working tree with the change.
+Command in each: python3 test/shiploop-navigator-contract.test.py MessageDesignGateTests
+
+base: Ran 8 tests in 0.058s FAILED (failures=18) 
+  FAIL: test_the_refusal_quotes_duty_eight (rules='Header, exactly: `Message | Kind | From ')
+  FAIL: test_the_refusal_quotes_duty_eight (rules="Reuse what KNOWLEDGE/environment.md's `O")
+  FAIL: test_the_refusal_quotes_duty_eight (where='refusal', phrase='A message needs no queue, broker or socket: most ride a call')
+  FAIL: test_the_refusal_quotes_duty_eight (where='refusal', phrase='where the product is deployed or runs unattended (a hosted t')
+  FAIL: test_the_refusal_quotes_duty_eight (where='template', phrase='Handle what a message leads to in the same call and transact')
+  FAIL: test_the_refusal_quotes_duty_eight (where='template', phrase='name which of the four holds, carry one correlation ID from ')
+  FAIL: test_the_refusal_quotes_duty_eight (where='template', phrase='who finishes a chain that stops midway')
+  FAIL: test_the_refusal_quotes_duty_eight (where='template', phrase='A message needs no queue, broker or socket: most ride a call')
+  FAIL: test_the_refusal_quotes_duty_eight (where='template', phrase='`Observability in place` line names, emitting through it')
+  FAIL: test_the_refusal_quotes_duty_eight (where='template', phrase='design this floor and no more')
+  FAIL: test_the_refusal_quotes_duty_eight (where='template', phrase='one structured record per message handled and per failure, t')
+  FAIL: test_the_refusal_quotes_duty_eight (where='template', phrase='no secrets or personal data')
+  FAIL: test_the_refusal_quotes_duty_eight (where='template', phrase='a health check that exercises its real dependencies')
+  FAIL: test_the_refusal_quotes_duty_eight (where='template', phrase='where the product is deployed or runs unattended (a hosted t')
+  FAIL: test_the_refusal_quotes_duty_eight (where='template', phrase='in KNOWLEDGE/environment.md, the command')
+  FAIL: test_the_refusal_quotes_duty_eight (where='template', phrase="A product that runs only in the person's browser or terminal")
+  FAIL: test_the_refusal_quotes_duty_eight (where='template', phrase='no collector, agent, dashboard, alerting service or paid dep')
+  FAIL: test_the_two_lines_print_under_the_template_fence_before_allowed_outcomes
+  The position test's failure on base: block[fence+1:fence+3] is
+  ['Allowed outcomes: done | blocked.', 'Optional work_items replaces the whole queue: ...'], not the two lines
+  (on base they print after 'Optional work_items', outside 'Result template:' .. 'Allowed outcomes').
+  test_the_refusal_quotes_duty_eight on base: the refusal lacks the "no queue, broker or socket" sentence and the
+  "(a hosted target, a second process, background work)" parenthetical; the old template lines are a paraphrase, so
+  the refusals' rule texts and 13 duty phrases are not in them.
+
+work: Ran 8 tests in 0.055s OK 

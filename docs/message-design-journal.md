@@ -755,7 +755,9 @@ live session.
 
 ## 7. The repeat check: results (2026-12-07)
 
-Status of every reading here: one session a cell. Written at 21:50, after the last session ended at about 21:31.
+Status of every reading here: one session a cell. Written at about 21:47, after the last session ended at about 21:31.
+(Corrected 2026-12-07 23:50: the first text said 21:50, a guess; the commit that carries this section is timed
+21:47:52.)
 
 ### 7.1 What ran
 
@@ -899,3 +901,95 @@ session, for a reason that is plain and cheap to repair. So the repair comes bef
 - Whether the table reaches the stages that build. Not looked at: the sessions stop at the plan.
 - No session of this round ran without the candidate; the comparison is round one and the eight earlier designs of
   `readings.md`.
+
+## 8. The result-form lines moved and made whole (2026-12-07)
+
+### 8.1 The change, and the choice among three
+
+R6 says the two result-form lines reached no Sol session; R8 says one of them had lost the words that decide a
+case. Three ways on from there were weighed:
+
+| Way | For | Against |
+|---|---|---|
+| Leave them | no work | about 900 characters that no session read from the packet and that changed nothing |
+| Remove them, let the refusal carry the ask | least text; the refusal arrives whole and worked in under nine seconds | a refusal comes after the design is made: a-sol-2 corrected a header cell and added a decision to a design it had already chosen |
+| Move them to where Sol prints, with the rules whole | the only place a rule can reach Sol before it designs | more text in every plan packet; not yet shown that Sol acts on prose there |
+
+The third is built. The owner's aim is that these considerations are in mind when the architecture is chosen, and
+only text Sol prints before it designs can do that. If the next sessions show Sol does not act on the lines in
+their new place, they are removed and the refusal stays as the channel (8.3).
+
+What changed (`skills/shiploop/scripts/shiploop_navigator.py`, `shiploop_concerns.py`):
+
+- **Place.** The two lines print directly under the plan template's closing fence, before `Allowed outcomes:`, so
+  they fall inside the range both Sol sessions printed. `Allowed outcomes:` and `Optional work_items ...` follow
+  unchanged.
+- **One wording.** Each line is its opening clause followed by the rule text the refusal prints. The shorter
+  paraphrases are gone: the result form, the refusal and duty 8 now say the same thing, and a test pins both to the
+  printed duty.
+- **Two repairs in that shared text, in duty 8's words.** The health-check clause has its condition back: "only
+  where the product is deployed or runs unattended (a hosted target, a second process, background work)". The
+  table's rules end with "A message needs no queue, broker or socket: most ride a call or a request." The second is
+  a precaution and not a measured need: no session has overbuilt, but the lines are now read before the design is
+  made, and "then chain" should not arrive there without the sentence the duty pairs it with.
+- **Not changed:** the gate's logic, each refusal's first line, `Checked by:`, duty 8, any other stage's packet.
+
+### 8.2 Checks
+
+Evidence: `docs/experiments/message-design-20261207/gate2/`. Run by an Opus worker; the diff and the outputs were
+read by the main session.
+
+- **Fail first** (`fail-first.txt`). The edited `MessageDesignGateTests` on an export of the gate's commit
+  (`38777a72`): 8 tests, 18 failures. One is the new position test (the line under the fence there is
+  `Allowed outcomes: done | blocked.`); 17 are parts of the duty test (the refusal lacks the two restored phrases,
+  and the old lines are a paraphrase). On the working tree: 8 tests, OK.
+- **Tests, one file at a time** (`tests-before.txt`, `tests-after.txt`). 28 files: the gate's 18, every other test
+  file that names `Allowed outcomes`, `Optional work_items` or the two constants, and workspace (it renders plan
+  packets). After the change all 28 pass, 2,019 tests; navigator-contract went from 143 to 144 and no other count
+  moved. Before the change, on the export: 25 pass as exported; e2e-analysis and keepalive need a git checkout and
+  pass in a scratch repository of the export; navigator-contract fails in one test, the next point.
+- **One test fails by the clock, with or without this change.**
+  `CliBoundaryRegressionTests.test_init_refuses_force_and_non_dedicated_run_directories` compares a run folder
+  before and after a refused `init` and a refused `next`. The worker's reading: the refusal renders the progress and
+  trace pages again with a new "generated" time, so the folders differ whenever a second passes between. Export of
+  the gate's commit: failed 6 of 6. Working tree: failed 3 times alone, passed in the full run of
+  `tests-after.txt`. Control checkout at `23e13c76` (main as this branch last merged it, none of this branch):
+  failed 3 of 3 alone (`flake-on-control.txt`). So it fails on main's code as well; it is not repaired on this
+  branch.
+- **No other stage's text changed** (`other-stages.py`, `other-stages.txt`). 438 texts a tree: 12 whole walks of 23
+  stages with every packet and Improve packet, and the two functions called directly for every stage. 396 belong to
+  a stage other than plan: all 396 identical. The plan's packets and direct texts changed, and each is identical to
+  before once the two lines are taken out. The plan's Improve packets do not carry the template and did not change.
+- **The gate on the eight saved plans** (`saved-sessions.py`, `saved-sessions.txt`). Round one: a-sonnet and
+  b-sonnet accepted, a-sol and b-sol refused. Round two: all four accepted. The same eight answers as before the
+  change. Each refusal's first line is identical; its rule paragraph gained the two restored phrases.
+- **Sizes** (`sizes.py`, `sizes.txt`), in the test render:
+
+  | | Before | After |
+  |---|---|---|
+  | Plan packet, the tree's path masked | 39,134 | 39,984 (+850) |
+  | `Result template:` to `Allowed outcomes`, the range Sol printed | 1,091 | 2,842 |
+  | Messaging line | 300 | 868 |
+  | Observability line | 599 | 881 |
+  | `Checked by:` | 1,173 | 1,173 |
+
+  The range Sol printed is now 2.6 times as long. Whether Sol still prints all of it is part of what 8.3 reads.
+- **Lint.** `ruff check` gives the same counts as before on the three changed files, none on a changed line; the
+  gate2 scripts are clean.
+
+### 8.3 What is read next, and what it changes
+
+No separate session is run for request B: the candidate's Sol delivery of section 9 passes through the plan stage,
+and its rollout says whether the lines were given and what the plan did with them. One plan-stage session is added
+for request A on Sol (`a-sol-3`, stopped after the plan, as in sections 3 and 6), because the fuller rule text is
+new in the place Sol reads and request A is the one where a chain would be wrong.
+
+| What the two Sol plans show | Next step |
+|---|---|
+| The lines were given; table and decision written without a refusal from the gate; on request B the plan has what b-sol-2's lacked (the chain named or a row for the deadline; a health check for the two processes) | The lines stay |
+| The lines were given, and the plan was refused anyway or is as thin as b-sol-2's | Sol prints the lines and does not act on them: they stay only if nothing got worse; recorded as not shown to help |
+| The lines were given in neither session | No place in the packet reaches Sol before it designs. Remove the two lines; the refusal is the channel |
+| A chain on request A, a queue, broker or socket nobody asked for, or a row turned to `no` | The fuller text did harm: find the sentence, trim it, repeat that request |
+
+Sonnet is not repeated at the plan stage: it reads the whole packet, the lines say what duty 8 already says to it,
+and its two deliveries in section 9 pass through the plan stage as well.
