@@ -1127,7 +1127,9 @@ DUTIES = {
     RUN/notes/current-system-baseline.md and cite them in `evidence_refs`. Affected UI:
     the design guidance and its identity, version or digest, or the repository fallback. No UI still has machine
     interactions.
-14. Answer each intake open question in `summary` with a source, or keep it unknown with an owner.
+14. Answer each open intake question in `summary` with a source or leave it open with an owner. When the request
+    permits materially different outcomes for the consumer, tell Spec what each plausible choice would mean and
+    which, if any, is an assumed default.
 15. Before submitting, apply Discovery evidence handoff: list each consequential decision in `evidence_refs` with its
     section locator, and reopen each locator as a fresh reader. Also list every file written and source used, with
     scoped prerequisites and due revalidation.

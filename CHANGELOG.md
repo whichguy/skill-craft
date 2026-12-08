@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-07
 
+### shiploop 1.2.6
+
+- Skills: shiploop 2.27.6
+
+### shiploop 2.27.6
+
+- When a request permits materially different outcomes, Discovery tells Spec what each choice would mean for the consumer and identifies any assumed default.
+
 ### internal skills
 
 - Skills: sail-shiploop 1.3.0
