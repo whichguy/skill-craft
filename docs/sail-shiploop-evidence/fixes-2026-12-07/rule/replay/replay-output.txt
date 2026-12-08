@@ -1,0 +1,10 @@
+F1 hello-c1 trivial fix 00b389348 (D-ASSUMPTIONS-EVIDENCE-FRAGMENT-STRIP, minor)
+  {"trace": ".md#"}: before 1; no next run of the case -> not reached
+  {"trace": "does not exist"}: before 1; no next run of the case -> not reached
+F2 battleship-c1 fix 68fbf0680 (D-LOOP-CONTRACT-OMITS-DONE-JSON-OWNERSHIP)
+  {"signal": "SIG-OWNERSHIP-SCRIPT-EDIT"}: before 1 on battleship-c1, after 0 on battleship-c2 (finished=True) -> gone
+  {"signal": "SIG-CONTEXT-SILENT-RESET"}: before 1 on battleship-c1, after 1 on battleship-c2 (finished=True) -> came back
+F3 battleship-c2 fix 59d22b19c (D-DEFERRED-CONCERNS-OMITS-SCHEMA-AND-IDS)
+  {"trace": "concern row"}: before 1 on battleship-c2, after 0 on battleship-c3 (finished=True) -> gone
+  {"trace": "unknown concern"}: before 1 on battleship-c2, after 0 on battleship-c3 (finished=True) -> gone
+  {"trace": "concern"}: before 2 on battleship-c2, after 0 on battleship-c3 (finished=True) -> gone

@@ -1,0 +1,6 @@
+test/shiploop-e2e-scoring-id.test.py	0.656	exit=0	OK
+test/shiploop-e2e-scoring-id.test.py	0.691	exit=0	OK
+test/shiploop-e2e-scoring-id.test.py	0.844	exit=0	OK
+test/shiploop-e2e-sail-readers.test.py	0.813	exit=0	OK
+test/shiploop-e2e-sail-readers.test.py	0.664	exit=0	OK
+test/shiploop-e2e-sail-readers.test.py	0.685	exit=0	OK

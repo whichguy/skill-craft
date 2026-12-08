@@ -1,0 +1,11 @@
+{
+  "arms": {
+    "t1": "control",
+    "t2": "candidate",
+    "t3": "control",
+    "t4": "control",
+    "t5": "candidate",
+    "t6": "candidate"
+  },
+  "note": "S3 step-plan UI record + page; never point a trial at this file"
+}

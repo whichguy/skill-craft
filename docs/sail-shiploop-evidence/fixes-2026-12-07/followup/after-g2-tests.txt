@@ -1,0 +1,9 @@
+test_an_arm_whose_attempts_carry_two_rule_ids_is_not_averaged (__main__.MutationRuleIdPredictionTest.test_an_arm_whose_attempts_carry_two_rule_ids_is_not_averaged) ... ok
+test_one_rule_id_everywhere_is_compared_and_the_row_keeps_the_id (__main__.MutationRuleIdPredictionTest.test_one_rule_id_everywhere_is_compared_and_the_row_keeps_the_id) ... ok
+test_ratios_whose_cards_carry_no_rule_id_are_not_compared (__main__.MutationRuleIdPredictionTest.test_ratios_whose_cards_carry_no_rule_id_are_not_compared) ... ok
+test_two_arms_of_different_rule_ids_are_not_compared (__main__.MutationRuleIdPredictionTest.test_two_arms_of_different_rule_ids_are_not_compared) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK

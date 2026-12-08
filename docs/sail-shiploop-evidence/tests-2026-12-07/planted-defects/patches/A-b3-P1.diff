@@ -1,0 +1,12 @@
+diff -ruN pristine/A-b3/lib/game.js work/plants/A-b3-P1/lib/game.js
+--- pristine/A-b3/lib/game.js	2026-12-07 12:47:19
++++ work/plants/A-b3-P1/lib/game.js	2026-12-07 12:53:49
+@@ -248,7 +248,7 @@
+     }
+ 
+     targetShip.hits.add(key);
+-    if (targetShip.hits.size === targetShip.size) {
++    if (targetShip.hits.size === targetShip.size - 1) {
+       targetShip.sunk = true;
+       game.sunkCount += 1;
+       const entry = { result: 'sunk', ship: targetShip.name };

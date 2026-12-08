@@ -1,0 +1,11 @@
+{
+  "arms": {
+    "t1": "control",
+    "t2": "control",
+    "t3": "candidate",
+    "t4": "control",
+    "t5": "candidate",
+    "t6": "candidate"
+  },
+  "note": "S2 spec duty 6; never point a trial at this file"
+}

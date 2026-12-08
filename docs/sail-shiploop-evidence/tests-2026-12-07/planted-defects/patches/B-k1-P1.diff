@@ -1,0 +1,11 @@
+diff -ruN pristine/B-k1/lib/checkers.js work/plants/B-k1-P1/lib/checkers.js
+--- pristine/B-k1/lib/checkers.js	2026-12-07 12:47:19
++++ work/plants/B-k1-P1/lib/checkers.js	2026-12-07 12:58:04
+@@ -263,7 +263,6 @@
+   game.board[fromR][fromC] = null;
+ 
+   if (chosen.jump && chosen.captured) {
+-    game.board[chosen.captured[0]][chosen.captured[1]] = null;
+   }
+ 
+   let promoted = false;

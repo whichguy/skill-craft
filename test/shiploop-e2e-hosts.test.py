@@ -2149,7 +2149,9 @@ print(json.dumps({{"event": "result", "result": {{
 """)
         fake_agy.chmod(fake_agy.stat().st_mode | stat.S_IXUSR)
         out = self.tmp / "out-agy"
-        with contextlib.redirect_stdout(io.StringIO()):
+        real_home = self.tmp / "real-home"  # the throwaway home links nothing of the user's real home
+        real_home.mkdir()
+        with mock.patch.dict(os.environ, {"HOME": str(real_home)}), contextlib.redirect_stdout(io.StringIO()):
             code = run.main(["--host", "antigravity", "--antigravity-bin", str(fake_agy),
                              "--plugin-dir", str(self.plugin), "--output", str(out),
                              "--baseline", str(self.baselines)])
@@ -2239,6 +2241,164 @@ print(json.dumps({{"event": "result", "result": {{
                 mock.patch.object(run.select, "select", return_value=([], [9], [])):
             view2.emit("line two")
         self.assertFalse(view2.enabled)
+
+
+# A fake `agy`: one session whose stream names the conversation id given as its first word after the program.
+FAKE_AGY_SESSION = """#!{python}
+import json, sys
+if sys.argv[1:] == ["--version"]:
+    print("1.5.16")
+    sys.exit(0)
+conversation = {conversation!r}
+if conversation is None:
+    sys.exit(3)  # a host that dies before it names its session
+print(json.dumps({{"event": "init", "conversation_id": conversation}}), flush=True)
+print(json.dumps({{"event": "step_update", "step_update": {{
+    "step_index": 1, "state": "DONE", "step_type": "agent_response", "text_delta": "Done\\n",
+    "usage": {{"input_tokens": 5, "cache_read_tokens": 0, "output_tokens": 1, "thinking_tokens": 0}}}}}}), flush=True)
+print(json.dumps({{"event": "result", "result": {{"conversation_id": conversation, "status": "SUCCESS", "num_turns": 1}}}}),
+      flush=True)
+"""
+
+
+class HostTranscriptTest(HarnessCase):
+    """A session on a host that keeps its own full record of the session outside the run folder (Antigravity: one
+    transcript per conversation under its brain folder) leaves a copy of that record in the session's own folder, and the
+    session's record names the copy. The session is found by the id its own stream printed, never by folder age."""
+
+    TAIL = (".system_generated", "logs", "transcript_full.jsonl")
+
+    def setUp(self):
+        super().setUp()
+        self.real_home = self.tmp / "real-home"  # stands in for the user's home: the throwaway homes link its .gemini
+        self.real_home.mkdir()
+
+    def brain(self, session: str, data: bytes) -> Path:
+        path = self.real_home.joinpath(".gemini", "antigravity-cli", "brain", session, *self.TAIL)
+        path.parent.mkdir(parents=True)
+        path.write_bytes(data)
+        return path
+
+    def fake_agy(self, conversation: str | None) -> Path:
+        path = self.tmp / f"agy-{len(list(self.tmp.glob('agy-*')))}"
+        path.write_text(FAKE_AGY_SESSION.format(python=sys.executable, conversation=conversation))
+        path.chmod(path.stat().st_mode | stat.S_IXUSR)
+        return path
+
+    def role_session(self, conversation: str | None, stage_name: str = "review-c1-a1") -> tuple[dict, Path]:
+        """One role session (the reviewer's shape) through hosts.run_agent, the common session runner of the roles."""
+        agent = hosts.AntigravityHost(str(self.fake_agy(conversation)))
+        stage = self.tmp / "run" / stage_name
+        stage.mkdir(parents=True)
+        with mock.patch.dict(os.environ, {"HOME": str(self.real_home)}):
+            env = agent.env(stage / "home")
+        argv, payload = agent.prepare(prompt="review this run", prompt_file=stage / "prompt.txt", cwd=stage.parent,
+                                      model=agent.model, effort=None, permission_mode="read-only", max_turns=None)
+        process = hosts.run_agent(argv, stage.parent, env, stage / "events.jsonl", stage / "stderr.txt", 60,
+                                  translate=agent.translator(), stdin_payload=payload)
+        return process, stage
+
+    def test_the_session_s_own_transcript_is_copied_among_several_and_the_record_names_it(self):
+        # Three conversations in the brain folder; ours is neither the newest nor the only one.
+        ours = (b'{"step_index": 0, "type": "USER_INPUT", "content": "review this run \\u00e9"}\r\n'
+                + b'{"step_index": 1, "content": "' + b"x" * 3_000_000 + b'"}\n' + "\u00e9\n".encode())
+        older = self.brain("conv-older", b'{"step_index": 0, "content": "older"}\n')
+        source = self.brain("conv-ours", ours)
+        newer = self.brain("conv-newer", b'{"step_index": 0, "content": "newer"}\n')
+        os.utime(older, (time.time() - 600, time.time() - 600))
+        os.utime(newer, (time.time() + 600, time.time() + 600))
+        process, stage = self.role_session("conv-ours")
+        self.assertEqual(process["status"], "exited", process)
+        copy = stage / "host-transcript-conv-ours.jsonl"
+        self.assertEqual(process.get("host_transcript"), str(copy), process)
+        self.assertNotIn("host_transcript_error", process)
+        self.assertEqual(copy.read_bytes(), ours)  # every byte, the 3 MB step included
+        self.assertEqual(sorted(p.name for p in stage.glob("host-transcript*")), [copy.name])
+        self.assertEqual(source.read_bytes(), ours, "the host's own file is copied, never moved")
+        self.assertEqual(hosts.final_text(stage / "events.jsonl"), "Done\n")
+
+    def test_a_missing_transcript_is_recorded_in_the_session_record_and_the_session_is_not_failed(self):
+        self.brain("conv-other", b'{"step_index": 0}\n')
+        process, stage = self.role_session("conv-gone")
+        self.assertEqual(process["status"], "exited", process)
+        self.assertIn("host_transcript", process)
+        self.assertIsNone(process["host_transcript"])
+        self.assertIn("conv-gone", process["host_transcript_error"])
+        self.assertEqual(list(stage.glob("host-transcript*")), [])
+        # A host that died before its stream named a session: said so, and its own status is kept.
+        process, stage = self.role_session(None, "review-judge-c1-a1")
+        self.assertEqual(process["status"], "failed", process)
+        self.assertIsNone(process["host_transcript"])
+        self.assertIn("no session id", process["host_transcript_error"])
+        # An id that is not a plain name is never followed out of the brain folder.
+        self.brain("conv-ours", b'{"step_index": 0}\n')
+        process, stage = self.role_session("../brain/conv-ours", "improve")
+        self.assertIsNone(process["host_transcript"])
+        self.assertIn("not a plain name", process["host_transcript_error"])
+        self.assertEqual(list(stage.glob("host-transcript*")), [])
+
+    def test_a_copy_that_cannot_be_made_is_recorded_and_never_raised(self):
+        self.brain("conv-ours", b'{"step_index": 0}\n')
+        translator = hosts.AntigravityHost("agy").translator()
+        translator(json.dumps({"event": "init", "conversation_id": "conv-ours"}).encode())
+        home = self.tmp / "throwaway-home"
+        with mock.patch.dict(os.environ, {"HOME": str(self.real_home)}):
+            env = hosts.AntigravityHost("agy").env(home)
+        locked = self.tmp / "locked"
+        locked.mkdir()
+        locked.chmod(0o500)
+        self.addCleanup(locked.chmod, 0o700)
+        kept = hosts.keep_transcript(translator, env, locked)
+        self.assertIsNone(kept["host_transcript"])
+        self.assertIn("could not be copied", kept["host_transcript_error"])
+        self.assertEqual(list(locked.iterdir()), [])
+        kept = hosts.keep_transcript(translator, {}, self.tmp)  # an environment with no HOME
+        self.assertIsNone(kept["host_transcript"])
+        self.assertIn("could not be copied", kept["host_transcript_error"])
+        kept = hosts.keep_transcript(translator, env, self.tmp)
+        self.assertEqual(Path(kept["host_transcript"]).read_bytes(), b'{"step_index": 0}\n')
+
+    def test_a_host_without_the_hook_writes_nothing_new(self):
+        self.assertIsNone(hosts.Host.transcript_path)
+        for name in ("claude", "codex", "grok"):
+            self.assertIsNone(hosts.HOSTS[name].transcript_path, name)
+        self.assertTrue(callable(hosts.AntigravityHost("agy").transcript_path))
+        # A brain folder holds a transcript under the very id the stream names: a host without the hook still copies none.
+        self.brain("conv-ours", b'{"step_index": 0}\n')
+        codex_stream = self.tmp / "codex-stream.py"
+        codex_stream.write_text(
+            "import json\n"
+            "print(json.dumps({'type': 'thread.started', 'thread_id': 'conv-ours'}), flush=True)\n"
+            "print(json.dumps({'type': 'turn.completed', 'usage': {}}), flush=True)\n")
+        for label, translate in (("codex", hosts.CodexHost("codex").translator()),
+                                 ("grok", hosts.GrokHost("grok").translator()),
+                                 ("claude", hosts.ClaudeHost("claude").translator()), ("none", None)):
+            stage = self.tmp / f"stage-{label}"
+            stage.mkdir()
+            env = dict(os.environ, HOME=str(self.real_home))
+            process = hosts.run_agent([sys.executable, str(codex_stream)], stage, env, stage / "events.jsonl",
+                                      stage / "stderr.txt", 60, translate=translate)
+            self.assertEqual(sorted(process), ["elapsed_seconds", "returncode", "status"], label)
+            self.assertEqual(sorted(p.name for p in stage.iterdir()), ["events.jsonl", "stderr.txt"], label)
+
+    def test_a_subject_run_keeps_its_transcript_in_the_run_folder_and_result_json_names_it(self):
+        (self.plugin / ".antigravity-plugin").mkdir(exist_ok=True)
+        (self.plugin / ".antigravity-plugin" / "plugin.json").write_text("{}")
+        (self.plugin / "skills" / "shiploop" / "SKILL.md").write_text("---\nname: shiploop\n---\n")
+        ours = b'{"step_index": 0, "type": "USER_INPUT"}\n{"step_index": 1, "type": "CHECKPOINT"}\n'
+        self.brain("agy-subject-1", ours)
+        self.brain("agy-someone-else", b'{"step_index": 0}\n')
+        out = self.tmp / "out-agy-transcript"
+        with mock.patch.dict(os.environ, {"HOME": str(self.real_home)}), contextlib.redirect_stdout(io.StringIO()):
+            run.main(["--host", "antigravity", "--antigravity-bin", str(self.fake_agy("agy-subject-1")),
+                      "--plugin-dir", str(self.plugin), "--output", str(out), "--baseline", str(self.baselines),
+                      "--max-resumes", "0"])
+        result = json.loads((out / "result.json").read_text())
+        copy = out.resolve() / "host-transcript-agy-subject-1.jsonl"  # the run folder as run.py resolved it
+        self.assertEqual(result["process"].get("host_transcript"), str(copy), result["process"])
+        self.assertEqual([s.get("host_transcript") for s in result["process"]["sessions"]], [str(copy)])
+        self.assertEqual(copy.read_bytes(), ours)
+        self.assertEqual(sorted(p.name for p in out.glob("host-transcript*")), [copy.name])
 
 
 if __name__ == "__main__":

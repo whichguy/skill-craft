@@ -1,0 +1,203 @@
+....F.....EEEFEFFEF.....F...FFF..........EFE....../Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py:3068: ResourceWarning: unclosed file <_io.TextIOWrapper name=5 encoding='utf-8'>
+  return voyage._run_streaming_subprocess(session, cwd=cwd, env=env, log_path=log_path, quiet=True,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.EF.
+======================================================================
+ERROR: test_a_red_step_runs_once_more_before_a_repair_starts_and_the_record_says_so (__main__.FixRuleRecordTests.test_a_red_step_runs_once_more_before_a_repair_starts_and_the_record_says_so) [red once]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2729, in test_a_red_step_runs_once_more_before_a_repair_starts_and_the_record_says_so
+    got = fixer.run_worktree_verification(worktree, "deadbeef", stage, stop_event=stop_event)
+TypeError: run_worktree_verification() got an unexpected keyword argument 'stop_event'
+
+======================================================================
+ERROR: test_a_red_step_runs_once_more_before_a_repair_starts_and_the_record_says_so (__main__.FixRuleRecordTests.test_a_red_step_runs_once_more_before_a_repair_starts_and_the_record_says_so) [red twice]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2729, in test_a_red_step_runs_once_more_before_a_repair_starts_and_the_record_says_so
+    got = fixer.run_worktree_verification(worktree, "deadbeef", stage, stop_event=stop_event)
+TypeError: run_worktree_verification() got an unexpected keyword argument 'stop_event'
+
+======================================================================
+ERROR: test_a_red_step_runs_once_more_before_a_repair_starts_and_the_record_says_so (__main__.FixRuleRecordTests.test_a_red_step_runs_once_more_before_a_repair_starts_and_the_record_says_so) [told to stop]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2729, in test_a_red_step_runs_once_more_before_a_repair_starts_and_the_record_says_so
+    got = fixer.run_worktree_verification(worktree, "deadbeef", stage, stop_event=stop_event)
+TypeError: run_worktree_verification() got an unexpected keyword argument 'stop_event'
+
+======================================================================
+ERROR: test_the_closing_audit_reads_every_cycle_and_names_the_scoring_rule_beside_each_ratio (__main__.FixRuleRecordTests.test_the_closing_audit_reads_every_cycle_and_names_the_scoring_rule_beside_each_ratio)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2686, in test_the_closing_audit_reads_every_cycle_and_names_the_scoring_rule_beside_each_ratio
+    self.assertEqual([(r["case"], r["cycle"], r["script_edits"], r["mutation_operator_id"]) for r in audit["rung_health"]],
+                                  ~^^^^^^^^^
+KeyError: 'cycle'
+
+======================================================================
+ERROR: test_the_low_mutation_title_names_the_scoring_rule_and_which_ratio_it_is (__main__.FixRuleRecordTests.test_the_low_mutation_title_names_the_scoring_rule_and_which_ratio_it_is)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2772, in test_the_low_mutation_title_names_the_scoring_rule_and_which_ratio_it_is
+    self.assertIn("SIG-QUALITY-LOW-MUTATION", dossier_mod.SIGNAL_IDS)
+                                              ^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'sail_lib.dossier' has no attribute 'SIGNAL_IDS'
+
+======================================================================
+ERROR: test_the_next_run_of_the_case_counts_the_symptom_again_and_sets_verified_from_it (__main__.MockedVoyageFlowTests.test_the_next_run_of_the_case_counts_the_symptom_again_and_sets_verified_from_it) [gone]
+The fix's symptom is counted on the run that raised it and again on the next run of that case: `gone` (the run
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1251, in test_the_next_run_of_the_case_counts_the_symptom_again_and_sets_verified_from_it
+    self.assertEqual([(f["id"], f["symptom_count"]) for f in first["triage"]["non_trivial"]], [("D-A", 2)])
+                                ~^^^^^^^^^^^^^^^^^
+KeyError: 'symptom_count'
+
+======================================================================
+ERROR: test_the_next_run_of_the_case_counts_the_symptom_again_and_sets_verified_from_it (__main__.MockedVoyageFlowTests.test_the_next_run_of_the_case_counts_the_symptom_again_and_sets_verified_from_it) [not reached]
+The fix's symptom is counted on the run that raised it and again on the next run of that case: `gone` (the run
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1251, in test_the_next_run_of_the_case_counts_the_symptom_again_and_sets_verified_from_it
+    self.assertEqual([(f["id"], f["symptom_count"]) for f in first["triage"]["non_trivial"]], [("D-A", 2)])
+                                ~^^^^^^^^^^^^^^^^^
+KeyError: 'symptom_count'
+
+======================================================================
+ERROR: test_a_symptom_is_counted_from_a_dossier_signal_or_shiploops_own_trace (__main__.TriageTests.test_a_symptom_is_counted_from_a_dossier_signal_or_shiploops_own_trace)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 316, in test_a_symptom_is_counted_from_a_dossier_signal_or_shiploops_own_trace
+    self.assertEqual(triage.symptom_count({"trace": "concern row refused"}, dossier), (2, None))
+                     ^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'sail_lib.triage' has no attribute 'symptom_count'
+
+======================================================================
+FAIL: test_improver_and_repair_prompts_use_list_instead_of_bare_run_all_while_withheld (__main__.Cycle1RegressionTests.test_improver_and_repair_prompts_use_list_instead_of_bare_run_all_while_withheld)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1821, in test_improver_and_repair_prompts_use_list_instead_of_bare_run_all_while_withheld
+    self.assertFalse(hasattr(fixer, "trivial_fix_prompt"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_fix_attempts_says_how_a_fix_got_through_and_its_record_keeps_the_reruns (__main__.FixRuleRecordTests.test_fix_attempts_says_how_a_fix_got_through_and_its_record_keeps_the_reruns)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2743, in test_fix_attempts_says_how_a_fix_got_through_and_its_record_keeps_the_reruns
+    self.assertFalse(hasattr(voyage, "_fix_attempts"), "the attempts line lives in report.py now")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not false : the attempts line lives in report.py now
+
+======================================================================
+FAIL: test_the_low_mutation_title_names_the_scoring_rule_and_which_ratio_it_is (__main__.FixRuleRecordTests.test_the_low_mutation_title_names_the_scoring_rule_and_which_ratio_it_is) [loaded]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2771, in test_the_low_mutation_title_names_the_scoring_rule_and_which_ratio_it_is
+    self.assertIn(words, titles[0])
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+AssertionError: '0.4500 on the files its tests load, rule js-3' not found in 'Mutation kill ratio below 0.50 (0.4500)'
+
+======================================================================
+FAIL: test_the_low_mutation_title_names_the_scoring_rule_and_which_ratio_it_is (__main__.FixRuleRecordTests.test_the_low_mutation_title_names_the_scoring_rule_and_which_ratio_it_is) [all files]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2771, in test_the_low_mutation_title_names_the_scoring_rule_and_which_ratio_it_is
+    self.assertIn(words, titles[0])
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+AssertionError: '0.3000 on all files, rule js-3' not found in 'Mutation kill ratio below 0.50 (0.3000)'
+
+======================================================================
+FAIL: test_the_reviewer_and_the_judge_are_asked_for_the_symptom_as_a_count (__main__.FixRuleRecordTests.test_the_reviewer_and_the_judge_are_asked_for_the_symptom_as_a_count)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2777, in test_the_reviewer_and_the_judge_are_asked_for_the_symptom_as_a_count
+    self.assertIn('"symptom":', review_module.SCHEMA)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '"symptom":' not found in '{\n  "outcome": "one sentence: did the run deliver the request, and how well",\n  "version": 2,\n  "learnings": [FINDING, ...],\n  "missing_considerations": [FINDING, ...],\n  "optimizations": [FINDING, ...],\n  "discoveries": [DISCOVERY, ...],\n  "harness": {\n    "learning_retention": {"answer": "...", "proposals": ["..."]},\n    "further_learning": {"answer": "...", "proposals": ["..."]},\n    "evaluation_criteria": {"answer": "...", "proposals": ["..."]}\n  }\n}\nFINDING = {\n  "title": "short imperative title",\n  "evidence": "what in the run shows this; quote transcript lines or cite files",\n  "proposal": "the concrete change to the skill",\n  "files": ["skills/shiploop/... paths the change touches"],\n  "severity": "material" or "minor",\n  "preserves_premise": true or false,\n  "premise_note": "why the change keeps (or breaks) script-owned navigation"\n}\nDISCOVERY = {\n  "id": "stable identifier, unique within this review",\n  "title": "short finding name",\n  "evidence": [{"reference": "run artifact path or transcript location",\n                "observation": "what the evidence directly shows",\n                "interpretation": "what that observation means for the mission"}],\n  "mission_anchor": {"clause_id": "S-1 or null for a novel challenge",\n                     "relationship": "supports, extends, challenges or novel",\n                     "challenge": "why an existing clause is challenged or why no clause fits"},\n  "materiality": "material or minor",\n  "confidence": "high, medium or low; separate from materiality",\n  "potential_impact": "the likely consequence if the finding is true",\n  "alternatives": ["other plausible explanations or approaches"],\n  "next_experiment": "the smallest next check that would resolve uncertainty",\n  "target": "shiploop or harness",\n  "files": ["candidate repository paths; required and in-scope for eligible findings"],\n  "proposal": "the concrete change or investigation proposed",\n  "implementation_eligible": true or false,\n  "proposed_disposition": "implement, owner_review, investigate or defer",\n  "same_as": "optional: the learning record (LR-...) this discovery recurs, from the records listed above"\n}\nThere is no novelty quota: return an empty discoveries array when the run reveals none. A material design challenge is not a\nrejection; route it to owner_review or investigate. Only an aligned discovery anchored to an existing clause may be\nimplementation_eligible.'
+
+======================================================================
+FAIL: test_resume_pending_fix_recovery_sync_resolution_and_dirty_halt (__main__.ForensicAndHolisticTests.test_resume_pending_fix_recovery_sync_resolution_and_dirty_halt)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2380, in test_resume_pending_fix_recovery_sync_resolution_and_dirty_halt
+    self.assertEqual(rc_d, 0)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^
+AssertionError: 1 != 0
+
+======================================================================
+FAIL: test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one (__main__.MockedVoyageFlowTests.test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one) [rejected fix on a passing rung, killed before the next launch]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1395, in test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one
+    self.assertEqual(got["first"], "killed")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 'killed'
+
+======================================================================
+FAIL: test_a_minor_finding_on_a_passing_rung_is_recorded_and_starts_no_improver (__main__.MockedVoyageFlowTests.test_a_minor_finding_on_a_passing_rung_is_recorded_and_starts_no_improver)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 514, in test_a_minor_finding_on_a_passing_rung_is_recorded_and_starts_no_improver
+    self.assertEqual(ran_cases, ["hello:hello-c1", "csv-report:csv-report-c1", "battleship:battleship-c1"])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['hel[32 chars]port-c1', 'battleship:battleship-c1', 'hello:hello-confirm-c1'] != ['hel[32 chars]port-c1', 'battleship:battleship-c1']
+
+First list contains 1 additional elements.
+First extra element 3:
+'hello:hello-confirm-c1'
+
++ ['hello:hello-c1', 'csv-report:csv-report-c1', 'battleship:battleship-c1']
+- ['hello:hello-c1',
+-  'csv-report:csv-report-c1',
+-  'battleship:battleship-c1',
+-  'hello:hello-confirm-c1']
+
+======================================================================
+FAIL: test_a_rejected_fix_sails_on_from_a_passing_rung_and_halts_on_a_failing_one (__main__.MockedVoyageFlowTests.test_a_rejected_fix_sails_on_from_a_passing_rung_and_halts_on_a_failing_one) [passing rung]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1423, in test_a_rejected_fix_sails_on_from_a_passing_rung_and_halts_on_a_failing_one
+    self.assertEqual((rc, state["status"]), (0, "PASS"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (1, 'HALT_VERIFICATION_RED') != (0, 'PASS')
+
+First differing element 0:
+1
+0
+
+- (1, 'HALT_VERIFICATION_RED')
++ (0, 'PASS')
+
+======================================================================
+FAIL: test_the_next_run_of_the_case_counts_the_symptom_again_and_sets_verified_from_it (__main__.MockedVoyageFlowTests.test_the_next_run_of_the_case_counts_the_symptom_again_and_sets_verified_from_it) [came back]
+The fix's symptom is counted on the run that raised it and again on the next run of that case: `gone` (the run
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1248, in test_the_next_run_of_the_case_counts_the_symptom_again_and_sets_verified_from_it
+    self.assertEqual((rc, state["status"]), (scenario["rc"], scenario["status"]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (0, 'PASS') != (1, 'HALT_HOLISTIC_FINDINGS')
+
+First differing element 0:
+0
+1
+
+- (0, 'PASS')
++ (1, 'HALT_HOLISTIC_FINDINGS')
+
+======================================================================
+FAIL: test_three_way_triage_records_minor_findings_and_admits_only_a_counted_material_one (__main__.TriageTests.test_three_way_triage_records_minor_findings_and_admits_only_a_counted_material_one)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 335, in test_three_way_triage_records_minor_findings_and_admits_only_a_counted_material_one
+    self.assertFalse(hasattr(triage, "TRIVIAL_DIRECT_FIX"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not false
+
+----------------------------------------------------------------------
+Ran 48 tests in 55.088s
+
+FAILED (failures=11, errors=8)

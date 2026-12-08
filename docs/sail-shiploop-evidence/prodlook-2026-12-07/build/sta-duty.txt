@@ -1,0 +1,59 @@
+1. Gather: the test strategy (KNOWLEDGE/environment.md ## Harnesses and suites, KNOWLEDGE/architecture.md ## Real-boundary
+   checks, the test-strategy result), every item's test cases (the `test_cases` hand-off), open items (`assumptions`),
+   forwarded `test_findings` and `not-exercisable` `mutant_dispositions` below, and the plan concerns assigned here.
+   The records in force are the ones listed under "Results this stage builds on" (each completed item's step-plan,
+   test-spec and test result and its candidate run); infer no whole-product coverage from the last transition or item. The
+   current OUTER plans are the latest done records after the most recent accepted add-work; pending and blocked results
+   are not plan authority. `evidence_refs`: the action, result and test-note locators used.
+2. Choose cases: each due-later case from item 1 becomes a system case here or an open item with its due stage
+   (item 7). On a follow-on run, author new system cases for Case C-<n>'s added/modified requirements
+   (`RUN/case-spec.md`) and touched integration boundaries while relying on retained regression suites to preserve
+   unchanged master requirements. Triage forwarded `test_findings` (especially `impact: "system-test"`) and `not-exercisable` mutants into
+   integrated system checks or explicit open items. Add cases for the real integration (including cross-item
+   producer-to-consumer seams), consumer, runtime, security,
+   accessibility, migration, compatibility and operational boundaries that apply; reconcile suite membership and
+   prerequisites first. Reassess changed security boundaries in the integrated candidate, including later-added work,
+   even if the plan's security row says no or is absent. N/A only with the reason; missing access is not N/A.
+3. Write the catalog in `summary`, one row per case in the System-test catalog guidance shape (case ID, phase,
+   requirement, expected outcome, environment and target, prerequisites, executable reference, owner). A post-release
+   case is owned by release-verify and never waived.
+4. Write the tests as deterministic, executable test scripts—not prompt-driven procedures or interactive-only
+   probes—whenever the boundary can be automated; for rendered UI and live-integration boundaries, author real
+   browser-based tests whenever any browser route is reachable (probing OS browser install paths beyond PATH, headless
+   CDP/browser scripts, or host browser tools) and privately wire existing authorized platform credential bindings or
+   env/CLI credentials (never printing secret values). Reuse the existing harness, frameworks and helpers (Repeatable
+   test-suite guide, Reusable test facilities); build only the smallest missing facility; never assume a named skill
+   or MCP is available. Record each
+   facility's locator, interface, readiness or gap, owner and revalidation condition in KNOWLEDGE/environment.md
+   ## Harnesses and suites. Add the system cases and retained INNER cases to the repeatable full-suite entry point,
+   keep the smoke selection, and copy no tests into another suite. Each new test file names the requirement or test
+   IDs it covers in its opening lines; shared helpers check their arguments. Check shared setup cost, independent
+   assertions, isolation and failure teardown. If the remote framework requires it, version the remote-resident test
+   definitions and registration with a repeatable authorized install and invocation.
+5. Run each system command once now and confirm its discovery and rerun work. A command that cannot pass here is
+   changed to observe the same requirement another way, saying what and why in `summary`. Every case ends validated,
+   validated another way or unachievable (item 7); a case written but not run has no end state.
+6. `system_commands`: one row per runnable command, shaped like test_commands, suite `focused`, `regression` or
+   `check`. `focused` and `regression` suit runners whose output ShipLoop can count and carry the case `ids`; a
+   non-runner (shell pipeline, grep, curl probe) is `check`, judged by exit code, no ids or min_tests. Put
+   multi-step API, CLI, UI or integration assertions in committed countable test scripts (`focused`/`regression`,
+   never inline shell pipelines in `focused`), reserving `check` for lint, type, build or trivial checks. A row whose
+   cases need a host tool (browser, device, account, service) gets `"host_dependent": true`: ShipLoop then also runs
+   the regression commands at system-test and refuses if any of that row's ids appears in their output, as the
+   default suite must pass without the host tool. No system test applies: empty list with `system_commands_na` and
+   the reason.
+7. A case that cannot run here (a browser or account this host cannot reach) is unachievable. Leave its command out
+   of `system_commands` (ShipLoop reruns every recorded command and refuses unless each passes). Record it as an
+   open item in `assumptions`: `assumption` = case ID and the requirement left unverified; `settle` = who does what
+   and reports what; `owner`; `reason` it cannot run here; `due_stage` = handoff, or the stage whose
+   external effect it gates. Continue with every runnable case. Report blocked only when nothing else can proceed,
+   add-work when product work is missing. Before declaring a case unachievable, exhaust OS browser install paths, host
+   browser tools, existing platform credential bindings, env var names (without values), and authorized CLI setup;
+   record every attempted route in `reason`, include guided navigation in `settle` (what is needed, exact
+   console/settings path or command with scopes to obtain or create it, and how to supply it safely), and use
+   `awaiting` with those guided steps when a primary requested live check cannot proceed after independent work finishes.
+8. The integrated test plan goes in `summary` under the catalog and in KNOWLEDGE/environment.md ## Harnesses and suites
+   (no new ## heading; OUTER test-planning handshake): candidate and boundaries, selected cases and oracles, commands,
+   lifecycle and sharing decisions, cost, prerequisites, execution owners; which checks run now at system-test and which need the
+   authorized release first. Cite KNOWLEDGE/environment.md in `evidence_refs`; the decisions and constraints the plan
+   rests on go in `summary`.

@@ -1,0 +1,11 @@
+diff -ruN pristine/B-k1/lib/page.js work/plants/B-k1-P7/lib/page.js
+--- pristine/B-k1/lib/page.js	2026-12-07 12:47:19
++++ work/plants/B-k1-P7/lib/page.js	2026-12-07 12:58:56
+@@ -163,6 +163,7 @@
+       font-size: 1.05rem;
+     }
+     .board {
++      min-width: 700px;
+       width: 100%;
+       display: grid;
+       grid-template-columns: repeat(8, 1fr);

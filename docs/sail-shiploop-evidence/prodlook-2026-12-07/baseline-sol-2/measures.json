@@ -1,0 +1,380 @@
+{
+  "server_pid": 32992,
+  "port": 63102,
+  "server_said": "Battleship listening on port 63102",
+  "page": "http://127.0.0.1:63102/",
+  "chromePid": 33966,
+  "shots": {
+    "wideLight": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/shots/wide-light.png",
+    "wideDark": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/shots/wide-dark.png",
+    "narrowLight": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/shots/narrow-light.png",
+    "wideLightPlayed": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-2/shots/wide-light-played.png"
+  },
+  "wideLight": {
+    "title": "Battleship",
+    "fontSizes": [
+      {
+        "size": "16px",
+        "chars": 86
+      },
+      {
+        "size": "13.6px",
+        "chars": 21
+      },
+      {
+        "size": "14.4px",
+        "chars": 11
+      },
+      {
+        "size": "75.2px",
+        "chars": 10
+      },
+      {
+        "size": "25.6px",
+        "chars": 1
+      }
+    ],
+    "distinctFontSizes": 5,
+    "bodyElementFontSize": "16px",
+    "bodyTextFontSize": "16px",
+    "largestToBody": 4.7,
+    "distinctRadii": 6,
+    "radii": [
+      "12.8px",
+      "20.8px",
+      "8px",
+      "17.6px",
+      "16px",
+      "4.8px"
+    ],
+    "largestRadiusPx": 20.8,
+    "gradientElements": 0,
+    "gradientExamples": [],
+    "movingElements": 0,
+    "movingVisibleElements": 0,
+    "keyframesRules": 0,
+    "overflow": 0,
+    "minContrast": {
+      "contrast": 5.91,
+      "desc": "span.axis",
+      "text": "A",
+      "color": "rgb(57, 89, 103)"
+    },
+    "aaFailures": 0,
+    "textElements": 33,
+    "lowestTexts": [
+      {
+        "desc": "span.axis",
+        "text": "A",
+        "contrast": 5.91,
+        "fontSize": "13.6px"
+      },
+      {
+        "desc": "span.axis",
+        "text": "B",
+        "contrast": 5.91,
+        "fontSize": "13.6px"
+      },
+      {
+        "desc": "span.axis",
+        "text": "C",
+        "contrast": 5.91,
+        "fontSize": "13.6px"
+      },
+      {
+        "desc": "span.axis",
+        "text": "D",
+        "contrast": 5.91,
+        "fontSize": "13.6px"
+      },
+      {
+        "desc": "span.axis",
+        "text": "E",
+        "contrast": 5.91,
+        "fontSize": "13.6px"
+      }
+    ],
+    "buttons": 101,
+    "smallestButtonWidth": 47.3,
+    "smallestButtonHeight": 40.4
+  },
+  "wideDark": {
+    "title": "Battleship",
+    "fontSizes": [
+      {
+        "size": "16px",
+        "chars": 86
+      },
+      {
+        "size": "13.6px",
+        "chars": 21
+      },
+      {
+        "size": "14.4px",
+        "chars": 11
+      },
+      {
+        "size": "75.2px",
+        "chars": 10
+      },
+      {
+        "size": "25.6px",
+        "chars": 1
+      }
+    ],
+    "distinctFontSizes": 5,
+    "bodyElementFontSize": "16px",
+    "bodyTextFontSize": "16px",
+    "largestToBody": 4.7,
+    "distinctRadii": 6,
+    "radii": [
+      "12.8px",
+      "20.8px",
+      "8px",
+      "17.6px",
+      "16px",
+      "4.8px"
+    ],
+    "largestRadiusPx": 20.8,
+    "gradientElements": 0,
+    "gradientExamples": [],
+    "movingElements": 0,
+    "movingVisibleElements": 0,
+    "keyframesRules": 0,
+    "overflow": 0,
+    "minContrast": {
+      "contrast": 7.22,
+      "desc": "dt.miss",
+      "text": "\u00b7",
+      "color": "rgb(192, 223, 232)"
+    },
+    "aaFailures": 0,
+    "textElements": 33,
+    "lowestTexts": [
+      {
+        "desc": "dt.miss",
+        "text": "\u00b7",
+        "contrast": 7.22,
+        "fontSize": "16px"
+      },
+      {
+        "desc": "dt.sunk",
+        "text": "\u25a0",
+        "contrast": 7.35,
+        "fontSize": "16px"
+      },
+      {
+        "desc": "dt.hit",
+        "text": "\u00d7",
+        "contrast": 8.08,
+        "fontSize": "16px"
+      },
+      {
+        "desc": "p.count",
+        "text": "/ 5 sunk",
+        "contrast": 8.15,
+        "fontSize": "16px"
+      },
+      {
+        "desc": "p#status",
+        "text": "Select a square to fire.",
+        "contrast": 8.15,
+        "fontSize": "16px"
+      }
+    ],
+    "buttons": 101,
+    "smallestButtonWidth": 47.3,
+    "smallestButtonHeight": 40.4
+  },
+  "narrowLight": {
+    "title": "Battleship",
+    "fontSizes": [
+      {
+        "size": "16px",
+        "chars": 86
+      },
+      {
+        "size": "10.4px",
+        "chars": 21
+      },
+      {
+        "size": "14.4px",
+        "chars": 11
+      },
+      {
+        "size": "40px",
+        "chars": 10
+      },
+      {
+        "size": "25.6px",
+        "chars": 1
+      }
+    ],
+    "distinctFontSizes": 5,
+    "bodyElementFontSize": "16px",
+    "bodyTextFontSize": "16px",
+    "largestToBody": 2.5,
+    "distinctRadii": 6,
+    "radii": [
+      "12.8px",
+      "20.8px",
+      "3px",
+      "17.6px",
+      "16px",
+      "4.8px"
+    ],
+    "largestRadiusPx": 20.8,
+    "gradientElements": 0,
+    "gradientExamples": [],
+    "movingElements": 0,
+    "movingVisibleElements": 0,
+    "keyframesRules": 0,
+    "overflow": 0,
+    "minContrast": {
+      "contrast": 5.91,
+      "desc": "span.axis",
+      "text": "A",
+      "color": "rgb(57, 89, 103)"
+    },
+    "aaFailures": 0,
+    "textElements": 33,
+    "lowestTexts": [
+      {
+        "desc": "span.axis",
+        "text": "A",
+        "contrast": 5.91,
+        "fontSize": "10.4px"
+      },
+      {
+        "desc": "span.axis",
+        "text": "B",
+        "contrast": 5.91,
+        "fontSize": "10.4px"
+      },
+      {
+        "desc": "span.axis",
+        "text": "C",
+        "contrast": 5.91,
+        "fontSize": "10.4px"
+      },
+      {
+        "desc": "span.axis",
+        "text": "D",
+        "contrast": 5.91,
+        "fontSize": "10.4px"
+      },
+      {
+        "desc": "span.axis",
+        "text": "E",
+        "contrast": 5.91,
+        "fontSize": "10.4px"
+      }
+    ],
+    "buttons": 101,
+    "smallestButtonWidth": 28.7,
+    "smallestButtonHeight": 28.7
+  },
+  "board": {
+    "found": 100,
+    "container": "div#board.board",
+    "picked": 10,
+    "clicked": 10,
+    "changed": true,
+    "textAfter": "Battleship Find and sink the hidden fleet. New game A B C D E F G H I J 1 \u00b7 2 \u00b7 3 \u00b7 4 \u00d7 5 \u00b7 \u00b7 6 \u00b7 7 8 \u00b7 9 \u00b7 10 \u00b7 Fleet status 0 / 5 sunk E5 \u2014 miss. \u00b7 Miss \u00d7 Hit \u25a0 Sunk"
+  },
+  "afterPlayLight": {
+    "title": "Battleship",
+    "fontSizes": [
+      {
+        "size": "16px",
+        "chars": 72
+      },
+      {
+        "size": "13.6px",
+        "chars": 21
+      },
+      {
+        "size": "25.6px",
+        "chars": 11
+      },
+      {
+        "size": "14.4px",
+        "chars": 11
+      },
+      {
+        "size": "75.2px",
+        "chars": 10
+      }
+    ],
+    "distinctFontSizes": 5,
+    "bodyElementFontSize": "16px",
+    "bodyTextFontSize": "16px",
+    "largestToBody": 4.7,
+    "distinctRadii": 6,
+    "radii": [
+      "12.8px",
+      "20.8px",
+      "8px",
+      "17.6px",
+      "16px",
+      "4.8px"
+    ],
+    "largestRadiusPx": 20.8,
+    "gradientElements": 0,
+    "gradientExamples": [],
+    "movingElements": 0,
+    "movingVisibleElements": 0,
+    "keyframesRules": 0,
+    "overflow": 0,
+    "minContrast": {
+      "contrast": 5.91,
+      "desc": "span.axis",
+      "text": "A",
+      "color": "rgb(57, 89, 103)"
+    },
+    "aaFailures": 0,
+    "textElements": 43,
+    "lowestTexts": [
+      {
+        "desc": "span.axis",
+        "text": "A",
+        "contrast": 5.91,
+        "fontSize": "13.6px"
+      },
+      {
+        "desc": "span.axis",
+        "text": "B",
+        "contrast": 5.91,
+        "fontSize": "13.6px"
+      },
+      {
+        "desc": "span.axis",
+        "text": "C",
+        "contrast": 5.91,
+        "fontSize": "13.6px"
+      },
+      {
+        "desc": "span.axis",
+        "text": "D",
+        "contrast": 5.91,
+        "fontSize": "13.6px"
+      },
+      {
+        "desc": "span.axis",
+        "text": "E",
+        "contrast": 5.91,
+        "fontSize": "13.6px"
+      }
+    ],
+    "buttons": 101,
+    "smallestButtonWidth": 47.3,
+    "smallestButtonHeight": 40.4
+  },
+  "consoleErrors": {
+    "load": 0,
+    "clicks": 0,
+    "examples": []
+  },
+  "externalRequests": [],
+  "stopped_leftovers": {}
+}

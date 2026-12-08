@@ -1,0 +1,9 @@
+log: 694 lines, 78869 chars; failing-name lines in the whole log: 2
+    ERROR: test_escaped_holder_leaves_one_stream_incomplete (__main__.CommandRecoveryTests.test_escaped_holder_leaves_one_stream_incomplete)
+    FAIL shiploop-lint
+
+raw tail [-4000:] (engine that ran the voyage): 4000 chars; names shown 1 of 2; note: none
+
+HEAD digest (b8a9a414): 1772 chars; names shown 2 of 2; note: none
+
+worktree digest: 1772 chars; names shown 2 of 2; note: none

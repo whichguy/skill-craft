@@ -1,4 +1,4 @@
-"""Bounded trivial and non-trivial fix application, worktree verification, strict qualification, and rollback."""
+"""Bounded fix application, worktree verification, strict qualification, and rollback."""
 from __future__ import annotations
 
 import argparse
@@ -39,39 +39,6 @@ def _withheld_test_instruction(base_sha: str) -> str:
         f"parallel `bash test/run-all.sh --group quick --changed-from {base_sha}` plus `stage_suite` verify/render "
         f"automatically right after restoring withheld files."
     )
-
-
-def trivial_fix_prompt(
-    worktree: Path,
-    findings: Sequence[Mapping[str, Any]],
-    base_sha: str,
-    prior_learnings: str = "",
-) -> str:
-    prior = (
-        f"\nGit learning context in this worktree:\n\n{prior_learnings.strip()}\n"
-        if prior_learnings.strip() else ""
-    )
-    return f"""You are applying supported minor ShipLoop refinements in git worktree {worktree} (your working directory).
-
-{reviewer.PREMISE}
-{prior}
-These minor, aligned ShipLoop findings were judged supported on a passing E2E rung:
-
-```json
-{json.dumps(list(findings), indent=2)}
-```
-
-Rules:
-- Keep changes minimal, clean, and strictly scoped to the minor fixes above under `skills/shiploop/` and ShipLoop's own tests (`test/shiploop-*.test.py`, `test/shiploop_*.py`, `test/fixtures/shiploop-*`).
-- Add one patch change note `changes/shiploop/<short-slug>.md` with front matter `bump: patch` and a concise user-facing line. Never edit `plugins/`, catalogs, `CHANGELOG.md`, or any `version:` field.
-- Never touch `test/shiploop_e2e/`, `test/shiploop-e2e*`, or withheld held-out checks.
-- {_withheld_test_instruction(base_sha)}
-- Commit with `git -C {worktree} add <explicit paths>` and a message whose final paragraph is `Co-Authored-By: ShipLoop E2E improver <shiploop-e2e@example.invalid>`.
-- Do not push, release, or touch other branches.
-
-End with exactly one ```json fenced block:
-{{"applied": [{{"title": "...", "anchor": ["S-n"]}}], "skipped": [], "tests": "quick tier summary"}}
-"""
 
 
 def nontrivial_fix_prompt(
@@ -138,7 +105,7 @@ Repair the failure in one small, targeted commit without widening scope outside 
 
 Verification failure output:
 ```text
-{failure_tail[-4000:]}
+{failure_tail}
 ```
 
 Rules:
@@ -154,10 +121,39 @@ _FAILURE_TRIGGER_RE = re.compile(
     r"(?:^(?:FAIL|ERROR): |^Traceback |AssertionError|^FAIL \S+|\.sh: FAIL\b|"
     r"^(?:not ok \d+|✖ )|timed out|^run-suites:|check-release-boundary: FAIL)"
 )
+# The trigger lines that name a failing suite or test.
+_FAILURE_NAME_RE = re.compile(
+    r"^(?:FAIL|ERROR): |^FAIL \S+|\.sh: FAIL\b|^(?:not ok \d+|✖ )|check-release-boundary: FAIL"
+)
 
 
-def _extract_failure_digest(combined: str, max_chars: int = 4000) -> str:
-    """Extract failing shard diagnostics and final summary lines within ``max_chars``."""
+def _lines_that_fit(lines: Sequence[str], budget: int) -> int:
+    """How many of ``lines``, from the first, fit in ``budget`` characters joined by newlines."""
+    used = 0
+    for count, line in enumerate(lines):
+        used += len(line) + (1 if count else 0)
+        if used > budget:
+            return count
+    return len(lines)
+
+
+def _omission_note(left_out: Sequence[str], log_path: Path | None) -> str:
+    count = len(left_out)
+    note = f"... {count} more line{'' if count == 1 else 's'} of failure output {'is' if count == 1 else 'are'} not shown"
+    if log_path is not None:
+        note += f"; the whole log is {log_path}"
+    names = [line for line in left_out if _FAILURE_NAME_RE.search(line)]
+    if names:
+        note += f"\nFailing suites and tests among them ({len(names)}):\n" + "\n".join(names)
+    return note
+
+
+def _extract_failure_digest(combined: str, max_chars: int = 4000, log_path: Path | None = None) -> str:
+    """Extract failing shard diagnostics and final summary lines within ``max_chars``.
+
+    Lines that do not fit are counted in a note that names ``log_path`` and lists every failing suite or test
+    name among them; the note is kept even when it takes the digest past ``max_chars``.
+    """
     lines = combined.splitlines()
     if len(combined) <= max_chars or not lines:
         return combined[-max_chars:]
@@ -168,27 +164,29 @@ def _extract_failure_digest(combined: str, max_chars: int = 4000) -> str:
             for pos in range(max(0, idx - 2), min(n, idx + 16)):
                 keep.add(pos)
     tail_start = max(0, n - 20)
-    summary = [lines[idx] for idx in range(tail_start, n)]
+    summary = lines[tail_start:]
     diag = [lines[idx] for idx in sorted(keep) if idx < tail_start]
-    if not diag:
-        return "\n".join(summary)[-max_chars:]
-    footer = "\n...\n" + "\n".join(summary)
-    budget = max_chars - len(footer)
-    if budget <= 0:
-        return "\n".join(summary)[-max_chars:]
-    kept_diag: list[str] = []
-    used = 0
-    for line in diag:
-        cost = len(line) + (1 if kept_diag else 0)
-        if used + cost > budget:
-            break
-        kept_diag.append(line)
-        used += cost
-    return "\n".join(kept_diag) + footer
+    # The summary keeps its last whole lines that fit; any above them are left out like diagnostics.
+    cut = len(summary) - _lines_that_fit(summary[::-1], max_chars)
+    footer = "\n".join(summary[cut:])
+    sep = "\n...\n"
+    if not cut and _lines_that_fit(diag, max_chars - len(sep) - len(footer)) == len(diag):
+        return "\n".join(diag) + sep + footer if diag else footer
+    worst = _omission_note([*diag, *summary[:cut]], log_path)
+    shown = _lines_that_fit(diag, max_chars - len(footer) - len(sep) - len(worst) - 1)
+    kept = [*diag[:shown], _omission_note([*diag[shown:], *summary[:cut]], log_path)]
+    return "\n".join(kept) + sep + footer
 
 
-def run_worktree_verification(worktree: Path, base_sha: str, stage: Path) -> dict[str, Any]:
-    """Run quick tier + offline stage_suite verify & render strictly from <worktree>."""
+def run_worktree_verification(worktree: Path, base_sha: str, stage: Path, *, stop_event=None) -> dict[str, Any]:
+    """Run quick tier + offline stage_suite verify & render strictly from <worktree>.
+
+    A step that fails is run once more before the verification is called red, so a step that fails only some of the
+    time does not start a repair session; ``reruns`` records each step run again and whether it passed then. No step is
+    run again once ``stop_event`` is set (the voyage was told to stop, and the step was cut short).
+
+    Each step leads a process group of its own, so a stop of the voyage (Ctrl-C) reaches the whole step through the
+    engine (voyage.Stopper), as it reaches a run or a model session."""
     stage.mkdir(parents=True, exist_ok=True)
     env = git_ops.clean_git_env()
     steps = [
@@ -197,8 +195,9 @@ def run_worktree_verification(worktree: Path, base_sha: str, stage: Path) -> dic
         ("stage_render", [sys.executable, "-B", "test/shiploop_e2e/stage_suite/stages.py", "render"]),
     ]
     logs: dict[str, str] = {}
-    for name, argv in steps:
-        log_file = stage / f"{name}.log"
+    reruns: list[dict[str, Any]] = []
+
+    def run_step(argv: list[str], log_file: Path) -> tuple[int, str]:
         done = subprocess.run(
             argv,
             cwd=str(worktree),
@@ -207,19 +206,32 @@ def run_worktree_verification(worktree: Path, base_sha: str, stage: Path) -> dic
             text=True,
             check=False,
             stdin=subprocess.DEVNULL,
+            start_new_session=True,
         )
         combined = (done.stdout or "") + (done.stderr or "")
         log_file.write_text(combined, encoding="utf-8")
+        return done.returncode, combined
+
+    for name, argv in steps:
+        log_file = stage / f"{name}.log"
+        returncode, combined = run_step(argv, log_file)
         logs[name] = str(log_file)
-        if done.returncode != 0:
+        if returncode != 0 and not (stop_event is not None and stop_event.is_set()):
+            first = returncode
+            log_file = stage / f"{name}-rerun.log"
+            returncode, combined = run_step(argv, log_file)
+            logs[f"{name}-rerun"] = str(log_file)
+            reruns.append({"step": name, "first_returncode": first, "pass": returncode == 0, "log": str(log_file)})
+        if returncode != 0:
             return {
                 "pass": False,
                 "failed_step": name,
-                "returncode": done.returncode,
+                "returncode": returncode,
                 "logs": logs,
-                "tail": _extract_failure_digest(combined),
+                "reruns": reruns,
+                "tail": _extract_failure_digest(combined, log_path=log_file),
             }
-    return {"pass": True, "failed_step": None, "returncode": 0, "logs": logs, "tail": ""}
+    return {"pass": True, "failed_step": None, "returncode": 0, "logs": logs, "reruns": reruns, "tail": ""}
 
 
 def _run_improver_session(
@@ -301,6 +313,32 @@ def _build_plugin(worktree: Path, dest: Path) -> Path:
     return dest / "plugins" / "shiploop"
 
 
+def _session_record(role: str, folder: Path, profile: Mapping[str, Any], change: Mapping[str, Any]) -> dict[str, Any]:
+    process = change.get("process") or {}
+    elapsed = process.get("elapsed_seconds")
+    return {
+        "role": role,
+        "folder": str(folder),
+        "host": profile.get("host"),
+        "model": profile.get("model"),
+        "effort": profile.get("effort"),
+        "status": process.get("status"),
+        "minutes": round(elapsed / 60, 1) if isinstance(elapsed, (int, float)) else None,
+        "reported_tests": (change.get("report") or {}).get("tests"),
+    }
+
+
+def _verification_record(attempt: int, folder: Path, verification: Mapping[str, Any]) -> dict[str, Any]:
+    return {
+        "attempt": attempt,
+        "folder": str(folder),
+        "pass": bool(verification.get("pass")),
+        "failed_step": verification.get("failed_step"),
+        "logs": dict(verification.get("logs") or {}),
+        "reruns": list(verification.get("reruns") or []),
+    }
+
+
 def _has_change_note(changed: Sequence[str]) -> bool:
     return any(re.fullmatch(r"changes/shiploop/[^/]+\.md", path) for path in changed)
 
@@ -362,33 +400,42 @@ def apply_fix_cycle(
     verify_fn=run_worktree_verification,
     improver_fn=_run_improver_session,
     strict_qualify_fn=cycle_mod.qualify_built,
+    stop_event=None,
 ) -> dict[str, Any]:
-    """Apply a trivial or non-trivial fix in <worktree>, verify, optionally strict-qualify, or rollback."""
+    """Apply a fix in <worktree>, verify, optionally strict-qualify, or rollback.
+
+    Every result carries ``sessions`` (each improver and repair session) and ``verifications`` (each one run).
+    Once ``stop_event`` is set (the voyage was told to stop), the step that was running is taken as cut short: the
+    result is ``interrupted``, nothing is judged or rolled back, and no further session or step starts.
+    """
     stage.mkdir(parents=True, exist_ok=True)
     pre_fix_sha = git_ops.git(worktree, "rev-parse", "HEAD")
     prior_learnings = reviewer.last_commit_messages(worktree)
     profile = iterate.role_profile(args, "improver")
-    strict = bool(getattr(args, "strict", False)) and mode == "nontrivial"
+    strict = bool(getattr(args, "strict", False))
+    attempt_records: dict[str, list[dict[str, Any]]] = {"sessions": [], "verifications": []}
+
+    def interrupted() -> dict[str, Any] | None:
+        if stop_event is None or not stop_event.is_set():
+            return None
+        return {"status": "interrupted", "mode": mode, "commit": None, "pre_fix_sha": pre_fix_sha, **attempt_records}
 
     control_plugin: Path | None = None
     if strict:
         control_plugin = _build_plugin(worktree, stage / "control-build")
 
     fix_plan_path = stage / "fix-plan.md"
-    if mode == "trivial":
-        prompt_text = trivial_fix_prompt(worktree, findings, pre_fix_sha, prior_learnings)
-    else:
-        prompt_text = nontrivial_fix_prompt(
-            worktree,
-            findings,
-            pre_fix_sha,
-            fix_plan_path,
-            prior_learnings,
-            strict_record=record_ids[0] if (strict and record_ids) else None,
-            strict_cases=[case],
-            strict_tolerance=getattr(args, "tolerance", None),
-            strict_attempts=getattr(args, "attempts", None),
-        )
+    prompt_text = nontrivial_fix_prompt(
+        worktree,
+        findings,
+        pre_fix_sha,
+        fix_plan_path,
+        prior_learnings,
+        strict_record=record_ids[0] if (strict and record_ids) else None,
+        strict_cases=[case],
+        strict_tolerance=getattr(args, "tolerance", None),
+        strict_attempts=getattr(args, "attempts", None),
+    )
 
     change = improver_fn(
         worktree,
@@ -402,6 +449,9 @@ def apply_fix_cycle(
         max_budget_usd=getattr(args, "max_budget_usd", None),
         timeout=getattr(args, "improve_timeout", 2700),
     )
+    attempt_records["sessions"].append(_session_record("improver", stage / "improve", profile, change))
+    if stopped := interrupted():
+        return stopped
 
     crossed = iterate.boundary_crossing(change)
     if crossed:
@@ -409,7 +459,7 @@ def apply_fix_cycle(
             worktree, campaign_id=campaign_id, case=case, cycle_num=cycle_num,
             pre_fix_sha=pre_fix_sha, stage=stage, reason=crossed, record_ids=record_ids,
         )
-        return {**rb, "mode": mode, "change": change}
+        return {**rb, "mode": mode, "change": change, **attempt_records}
 
     if change.get("out_of_scope") or change.get("uncommitted"):
         reason = (
@@ -420,7 +470,7 @@ def apply_fix_cycle(
             worktree, campaign_id=campaign_id, case=case, cycle_num=cycle_num,
             pre_fix_sha=pre_fix_sha, stage=stage, reason=reason, record_ids=record_ids,
         )
-        return {**rb, "mode": mode, "change": change}
+        return {**rb, "mode": mode, "change": change, **attempt_records}
 
     all_commits = list(change.get("commits") or [])
     if not all_commits:
@@ -431,17 +481,18 @@ def apply_fix_cycle(
             "commit": None,
             "pre_fix_sha": pre_fix_sha,
             "change": change,
+            **attempt_records,
         }
 
     total_changed = git_ops.git(worktree, "diff", "--name-only", pre_fix_sha, "HEAD").split()
-    if mode == "nontrivial" and (not fix_plan_path.is_file() or not fix_plan_path.read_text(encoding="utf-8").strip()):
+    if not fix_plan_path.is_file() or not fix_plan_path.read_text(encoding="utf-8").strip():
         rb = _reject_and_rollback(
             worktree, campaign_id=campaign_id, case=case, cycle_num=cycle_num,
             pre_fix_sha=pre_fix_sha, stage=stage,
             reason=f"non-trivial fix did not write {fix_plan_path.name}",
             record_ids=record_ids,
         )
-        return {**rb, "mode": mode, "change": change}
+        return {**rb, "mode": mode, "change": change, **attempt_records}
 
     if any(p.startswith("skills/shiploop/") for p in total_changed) and not _has_change_note(total_changed):
         rb = _reject_and_rollback(
@@ -450,10 +501,13 @@ def apply_fix_cycle(
             reason="ShipLoop source changed without adding a changes/shiploop/<slug>.md note",
             record_ids=record_ids,
         )
-        return {**rb, "mode": mode, "change": change}
+        return {**rb, "mode": mode, "change": change, **attempt_records}
 
-    verification = verify_fn(worktree, pre_fix_sha, stage / "verify-1")
-    if not verification["pass"] and mode == "nontrivial":
+    verification = verify_fn(worktree, pre_fix_sha, stage / "verify-1", stop_event=stop_event)
+    attempt_records["verifications"].append(_verification_record(1, stage / "verify-1", verification))
+    if stopped := interrupted():
+        return stopped
+    if not verification["pass"]:
         rep_prompt = repair_prompt(worktree, pre_fix_sha, str(verification["failed_step"]), str(verification["tail"]))
         rep = improver_fn(
             worktree,
@@ -467,6 +521,9 @@ def apply_fix_cycle(
             max_budget_usd=getattr(args, "max_budget_usd", None),
             timeout=getattr(args, "improve_timeout", 2700),
         )
+        attempt_records["sessions"].append(_session_record("repair", stage / "repair", profile, rep))
+        if stopped := interrupted():
+            return stopped
         rep_crossed = iterate.boundary_crossing(rep)
         if rep_crossed or rep.get("out_of_scope") or rep.get("uncommitted"):
             reason = rep_crossed or (
@@ -476,7 +533,7 @@ def apply_fix_cycle(
                 worktree, campaign_id=campaign_id, case=case, cycle_num=cycle_num,
                 pre_fix_sha=pre_fix_sha, stage=stage, reason=reason, record_ids=record_ids,
             )
-            return {**rb, "mode": mode, "verification": verification}
+            return {**rb, "mode": mode, "verification": verification, **attempt_records}
         all_commits.extend(rep.get("commits") or [])
         repaired_changed = git_ops.git(worktree, "diff", "--name-only", pre_fix_sha, "HEAD").split()
         repaired_oos = [p for p in repaired_changed if not boundary.candidate_path(p)]
@@ -492,8 +549,11 @@ def apply_fix_cycle(
                 worktree, campaign_id=campaign_id, case=case, cycle_num=cycle_num,
                 pre_fix_sha=pre_fix_sha, stage=stage, reason=reason, record_ids=record_ids,
             )
-            return {**rb, "mode": mode, "verification": verification}
-        verification = verify_fn(worktree, pre_fix_sha, stage / "verify-2")
+            return {**rb, "mode": mode, "verification": verification, **attempt_records}
+        verification = verify_fn(worktree, pre_fix_sha, stage / "verify-2", stop_event=stop_event)
+        attempt_records["verifications"].append(_verification_record(2, stage / "verify-2", verification))
+        if stopped := interrupted():
+            return stopped
 
     if not verification["pass"]:
         rb = _reject_and_rollback(
@@ -502,7 +562,7 @@ def apply_fix_cycle(
             reason=f"verification failed at {verification['failed_step']}",
             record_ids=record_ids,
         )
-        return {**rb, "mode": mode, "verification": verification}
+        return {**rb, "mode": mode, "verification": verification, **attempt_records}
 
     strict_result: dict[str, Any] | None = None
     if strict:
@@ -525,7 +585,7 @@ def apply_fix_cycle(
                     reason="--strict requires --calibration or both --attempts and --tolerance",
                     record_ids=record_ids,
                 )
-                return {**rb, "mode": mode, "verification": verification}
+                return {**rb, "mode": mode, "verification": verification, **attempt_records}
             strict_cases_map = {case: case}
             if getattr(args, "generality_case", None):
                 strict_cases_map[args.generality_case] = args.generality_case
@@ -572,6 +632,8 @@ def apply_fix_cycle(
             ledger,
             candidate_ref=git_ops.git(worktree, "rev-parse", "HEAD"),
         )
+        if stopped := interrupted():
+            return stopped
         if strict_result.get("decision") != "PROMOTE":
             rb = _reject_and_rollback(
                 worktree, campaign_id=campaign_id, case=case, cycle_num=cycle_num,
@@ -579,7 +641,7 @@ def apply_fix_cycle(
                 reason=f"strict promotion/5 decision was {strict_result.get('decision')}",
                 record_ids=record_ids,
             )
-            return {**rb, "mode": mode, "verification": verification, "strict": strict_result}
+            return {**rb, "mode": mode, "verification": verification, "strict": strict_result, **attempt_records}
 
     final_sha = git_ops.git(worktree, "rev-parse", "--short", "HEAD")
     return {
@@ -591,4 +653,5 @@ def apply_fix_cycle(
         "fix_plan": str(fix_plan_path) if fix_plan_path.is_file() else None,
         "verification": verification,
         "strict": strict_result,
+        **attempt_records,
     }

@@ -1,0 +1,835 @@
+.....E.E..E...EE...EEEEEEEEE.EEEEEEE.EEFF.FFE.EEEEE..
+======================================================================
+ERROR: test_invalid_assessment_halts_instead_of_advancing (__main__.Cycle1RegressionTests.test_invalid_assessment_halts_instead_of_advancing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1585, in test_invalid_assessment_halts_instead_of_advancing
+    rc = voyage.run_voyage(
+        args,
+    ...<8 lines>...
+        open_url_fn=lambda *a, **k: (True, ""),
+    )
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 1028, in run_voyage
+    roles, args = _settle_roles(args, None)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 997, in _settle_roles
+    refuse_self_judgment(roles)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 113, in refuse_self_judgment
+    raise SystemExit(
+    ...<3 lines>...
+    )
+SystemExit: the judge would run on the subject's own host and model (antigravity gemini-pro-orchestrator-neon): give the judge another model with --judge-model (or another host with --judge-host), or give the subject another one with --model or --host
+
+======================================================================
+ERROR: test_unexpected_exception_persists_halt_error_in_voyage_state (__main__.Cycle1RegressionTests.test_unexpected_exception_persists_halt_error_in_voyage_state)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1616, in test_unexpected_exception_persists_halt_error_in_voyage_state
+    voyage.run_voyage(
+    ~~~~~~~~~~~~~~~~~^
+        args,
+        ^^^^^
+    ...<4 lines>...
+        open_url_fn=lambda *a, **k: (True, ""),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 1028, in run_voyage
+    roles, args = _settle_roles(args, None)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 997, in _settle_roles
+    refuse_self_judgment(roles)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 113, in refuse_self_judgment
+    raise SystemExit(
+    ...<3 lines>...
+    )
+SystemExit: the judge would run on the subject's own host and model (antigravity gemini-pro-orchestrator-neon): give the judge another model with --judge-model (or another host with --judge-host), or give the subject another one with --model or --host
+
+======================================================================
+ERROR: test_confirmation_smoke_triage_failure_and_holistic_scorecard_and_seal (__main__.ForensicAndHolisticTests.test_confirmation_smoke_triage_failure_and_holistic_scorecard_and_seal)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2310, in test_confirmation_smoke_triage_failure_and_holistic_scorecard_and_seal
+    rc = voyage.run_voyage(
+        _sample_args(cases="hello", output=out),
+    ...<6 lines>...
+        hub_stop_fn=lambda *a, **k: True,
+    )
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 1028, in run_voyage
+    roles, args = _settle_roles(args, None)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 997, in _settle_roles
+    refuse_self_judgment(roles)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 113, in refuse_self_judgment
+    raise SystemExit(
+    ...<3 lines>...
+    )
+SystemExit: the judge would run on the subject's own host and model (antigravity gemini-pro-orchestrator-neon): give the judge another model with --judge-model (or another host with --judge-host), or give the subject another one with --model or --host
+
+======================================================================
+ERROR: test_prejudge_retry_blocks_incomplete_accounting_and_halts_on_exhaustion (__main__.ForensicAndHolisticTests.test_prejudge_retry_blocks_incomplete_accounting_and_halts_on_exhaustion)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1893, in test_prejudge_retry_blocks_incomplete_accounting_and_halts_on_exhaustion
+    rc1 = voyage.run_voyage(
+        _sample_args(cases="hello", output=out1),
+    ...<5 lines>...
+        hub_stop_fn=lambda *a, **k: True,
+    )
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 1028, in run_voyage
+    roles, args = _settle_roles(args, None)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 997, in _settle_roles
+    refuse_self_judgment(roles)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 113, in refuse_self_judgment
+    raise SystemExit(
+    ...<3 lines>...
+    )
+SystemExit: the judge would run on the subject's own host and model (antigravity gemini-pro-orchestrator-neon): give the judge another model with --judge-model (or another host with --judge-host), or give the subject another one with --model or --host
+
+======================================================================
+ERROR: test_resume_pending_fix_recovery_sync_resolution_and_dirty_halt (__main__.ForensicAndHolisticTests.test_resume_pending_fix_recovery_sync_resolution_and_dirty_halt)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2034, in test_resume_pending_fix_recovery_sync_resolution_and_dirty_halt
+    rc_a = voyage.run_voyage(
+        _sample_args(cases="hello", output=out_a, resume=True),
+    ...<12 lines>...
+        hub_stop_fn=lambda *a, **k: True,
+    )
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 1068, in run_voyage
+    roles, args = _settle_roles(args, recorded)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 997, in _settle_roles
+    refuse_self_judgment(roles)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 113, in refuse_self_judgment
+    raise SystemExit(
+    ...<3 lines>...
+    )
+SystemExit: the judge would run on the subject's own host and model (antigravity gemini-pro-orchestrator-neon): give the judge another model with --judge-model (or another host with --judge-host), or give the subject another one with --model or --host
+
+======================================================================
+ERROR: test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one (__main__.MockedVoyageFlowTests.test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one) [kept trivial fix, killed before its rung advances]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1249, in test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one
+    got = self._stop_then_resume(Path(tmp).resolve(), scenario)
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1217, in _stop_then_resume
+    first = self._sail(repo, out, launches, cases=scenario["cases"], findings=scenario["findings"],
+                       fix_fn=first_fix, kill_at=scenario.get("kill_at"))
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1174, in _sail
+    return voyage.run_voyage(
+           ~~~~~~~~~~~~~~~~~^
+        _sample_args(cases=cases, output=out, resume=resume, quiet=False),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+        hub_stop_fn=lambda *a, **k: True,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 1028, in run_voyage
+    roles, args = _settle_roles(args, None)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 997, in _settle_roles
+    refuse_self_judgment(roles)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 113, in refuse_self_judgment
+    raise SystemExit(
+    ...<3 lines>...
+    )
+SystemExit: the judge would run on the subject's own host and model (antigravity gemini-pro-orchestrator-neon): give the judge another model with --judge-model (or another host with --judge-host), or give the subject another one with --model or --host
+
+======================================================================
+ERROR: test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one (__main__.MockedVoyageFlowTests.test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one) [kept trivial fix, killed before the next launch]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1249, in test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one
+    got = self._stop_then_resume(Path(tmp).resolve(), scenario)
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1217, in _stop_then_resume
+    first = self._sail(repo, out, launches, cases=scenario["cases"], findings=scenario["findings"],
+                       fix_fn=first_fix, kill_at=scenario.get("kill_at"))
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1174, in _sail
+    return voyage.run_voyage(
+           ~~~~~~~~~~~~~~~~~^
+        _sample_args(cases=cases, output=out, resume=resume, quiet=False),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+        hub_stop_fn=lambda *a, **k: True,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 1028, in run_voyage
+    roles, args = _settle_roles(args, None)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 997, in _settle_roles
+    refuse_self_judgment(roles)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 113, in refuse_self_judgment
+    raise SystemExit(
+    ...<3 lines>...
+    )
+SystemExit: the judge would run on the subject's own host and model (antigravity gemini-pro-orchestrator-neon): give the judge another model with --judge-model (or another host with --judge-host), or give the subject another one with --model or --host
+
+======================================================================
+ERROR: test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one (__main__.MockedVoyageFlowTests.test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one) [clean pass, killed before the next launch]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1249, in test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one
+    got = self._stop_then_resume(Path(tmp).resolve(), scenario)
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1217, in _stop_then_resume
+    first = self._sail(repo, out, launches, cases=scenario["cases"], findings=scenario["findings"],
+                       fix_fn=first_fix, kill_at=scenario.get("kill_at"))
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1174, in _sail
+    return voyage.run_voyage(
+           ~~~~~~~~~~~~~~~~~^
+        _sample_args(cases=cases, output=out, resume=resume, quiet=False),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+        hub_stop_fn=lambda *a, **k: True,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 1028, in run_voyage
+    roles, args = _settle_roles(args, None)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 997, in _settle_roles
+    refuse_self_judgment(roles)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 113, in refuse_self_judgment
+    raise SystemExit(
+    ...<3 lines>...
+    )
+SystemExit: the judge would run on the subject's own host and model (antigravity gemini-pro-orchestrator-neon): give the judge another model with --judge-model (or another host with --judge-host), or give the subject another one with --model or --host
+
+======================================================================
+ERROR: test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one (__main__.MockedVoyageFlowTests.test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one) [rejected trivial fix, killed at its halt]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1249, in test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one
+    got = self._stop_then_resume(Path(tmp).resolve(), scenario)
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1217, in _stop_then_resume
+    first = self._sail(repo, out, launches, cases=scenario["cases"], findings=scenario["findings"],
+                       fix_fn=first_fix, kill_at=scenario.get("kill_at"))
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1174, in _sail
+    return voyage.run_voyage(
+           ~~~~~~~~~~~~~~~~~^
+        _sample_args(cases=cases, output=out, resume=resume, quiet=False),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+        hub_stop_fn=lambda *a, **k: True,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 1028, in run_voyage
+    roles, args = _settle_roles(args, None)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 997, in _settle_roles
+    refuse_self_judgment(roles)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 113, in refuse_self_judgment
+    raise SystemExit(
+    ...<3 lines>...
+    )
+SystemExit: the judge would run on the subject's own host and model (antigravity gemini-pro-orchestrator-neon): give the judge another model with --judge-model (or another host with --judge-host), or give the subject another one with --model or --host
+
+======================================================================
+ERROR: test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one (__main__.MockedVoyageFlowTests.test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one) [rejected material fix, killed at its halt]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1249, in test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one
+    got = self._stop_then_resume(Path(tmp).resolve(), scenario)
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1217, in _stop_then_resume
+    first = self._sail(repo, out, launches, cases=scenario["cases"], findings=scenario["findings"],
+                       fix_fn=first_fix, kill_at=scenario.get("kill_at"))
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1174, in _sail
+    return voyage.run_voyage(
+           ~~~~~~~~~~~~~~~~~^
+        _sample_args(cases=cases, output=out, resume=resume, quiet=False),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+        hub_stop_fn=lambda *a, **k: True,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 1028, in run_voyage
+    roles, args = _settle_roles(args, None)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 997, in _settle_roles
+    refuse_self_judgment(roles)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 113, in refuse_self_judgment
+    raise SystemExit(
+    ...<3 lines>...
+    )
+SystemExit: the judge would run on the subject's own host and model (antigravity gemini-pro-orchestrator-neon): give the judge another model with --judge-model (or another host with --judge-host), or give the subject another one with --model or --host
+
+======================================================================
+ERROR: test_fix_record_keeps_every_verification_and_session_and_says_when_it_needed_a_repair (__main__.MockedVoyageFlowTests.test_fix_record_keeps_every_verification_and_session_and_says_when_it_needed_a_repair) [repaired and kept]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1333, in test_fix_record_keeps_every_verification_and_session_and_says_when_it_needed_a_repair
+    rc = self._sail(repo, out, launches, cases="hello", findings={"hello-c1": [self._material_discovery("D-A")]},
+                    fix_fn=fix_fn, banners=banners)
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1174, in _sail
+    return voyage.run_voyage(
+           ~~~~~~~~~~~~~~~~~^
+        _sample_args(cases=cases, output=out, resume=resume, quiet=False),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+        hub_stop_fn=lambda *a, **k: True,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 1028, in run_voyage
+    roles, args = _settle_roles(args, None)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 997, in _settle_roles
+    refuse_self_judgment(roles)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 113, in refuse_self_judgment
+    raise SystemExit(
+    ...<3 lines>...
+    )
+SystemExit: the judge would run on the subject's own host and model (antigravity gemini-pro-orchestrator-neon): give the judge another model with --judge-model (or another host with --judge-host), or give the subject another one with --model or --host
+
+======================================================================
+ERROR: test_fix_record_keeps_every_verification_and_session_and_says_when_it_needed_a_repair (__main__.MockedVoyageFlowTests.test_fix_record_keeps_every_verification_and_session_and_says_when_it_needed_a_repair) [repaired and still red]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1333, in test_fix_record_keeps_every_verification_and_session_and_says_when_it_needed_a_repair
+    rc = self._sail(repo, out, launches, cases="hello", findings={"hello-c1": [self._material_discovery("D-A")]},
+                    fix_fn=fix_fn, banners=banners)
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1174, in _sail
+    return voyage.run_voyage(
+           ~~~~~~~~~~~~~~~~~^
+        _sample_args(cases=cases, output=out, resume=resume, quiet=False),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+        hub_stop_fn=lambda *a, **k: True,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 1028, in run_voyage
+    roles, args = _settle_roles(args, None)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 997, in _settle_roles
+    refuse_self_judgment(roles)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 113, in refuse_self_judgment
+    raise SystemExit(
+    ...<3 lines>...
+    )
+SystemExit: the judge would run on the subject's own host and model (antigravity gemini-pro-orchestrator-neon): give the judge another model with --judge-model (or another host with --judge-host), or give the subject another one with --model or --host
+
+======================================================================
+ERROR: test_nontrivial_reiterate_flat_hub_and_unique_evidence (__main__.MockedVoyageFlowTests.test_nontrivial_reiterate_flat_hub_and_unique_evidence)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 508, in test_nontrivial_reiterate_flat_hub_and_unique_evidence
+    rc = voyage.run_voyage(
+        args,
+    ...<7 lines>...
+        open_url_fn=lambda *a, **k: (True, ""),
+    )
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 1028, in run_voyage
+    roles, args = _settle_roles(args, None)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 997, in _settle_roles
+    refuse_self_judgment(roles)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 113, in refuse_self_judgment
+    raise SystemExit(
+    ...<3 lines>...
+    )
+SystemExit: the judge would run on the subject's own host and model (antigravity gemini-pro-orchestrator-neon): give the judge another model with --judge-model (or another host with --judge-host), or give the subject another one with --model or --host
+
+======================================================================
+ERROR: test_output_dir_with_spaces_sanitizes_branch_name (__main__.MockedVoyageFlowTests.test_output_dir_with_spaces_sanitizes_branch_name)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 737, in test_output_dir_with_spaces_sanitizes_branch_name
+    rc = voyage.run_voyage(
+        _sample_args(cases="hello", output=out),
+    ...<5 lines>...
+        hub_stop_fn=lambda *a, **k: True,
+    )
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 1028, in run_voyage
+    roles, args = _settle_roles(args, None)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 997, in _settle_roles
+    refuse_self_judgment(roles)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 113, in refuse_self_judgment
+    raise SystemExit(
+    ...<3 lines>...
+    )
+SystemExit: the judge would run on the subject's own host and model (antigravity gemini-pro-orchestrator-neon): give the judge another model with --judge-model (or another host with --judge-host), or give the subject another one with --model or --host
+
+======================================================================
+ERROR: test_resume_after_a_rejected_fix_advances_a_trivial_one_and_runs_a_material_cycle_again (__main__.MockedVoyageFlowTests.test_resume_after_a_rejected_fix_advances_a_trivial_one_and_runs_a_material_cycle_again) [trivial]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1276, in test_resume_after_a_rejected_fix_advances_a_trivial_one_and_runs_a_material_cycle_again
+    got = self._stop_then_resume(Path(tmp).resolve(), scenario)
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1217, in _stop_then_resume
+    first = self._sail(repo, out, launches, cases=scenario["cases"], findings=scenario["findings"],
+                       fix_fn=first_fix, kill_at=scenario.get("kill_at"))
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1174, in _sail
+    return voyage.run_voyage(
+           ~~~~~~~~~~~~~~~~~^
+        _sample_args(cases=cases, output=out, resume=resume, quiet=False),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+        hub_stop_fn=lambda *a, **k: True,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 1028, in run_voyage
+    roles, args = _settle_roles(args, None)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 997, in _settle_roles
+    refuse_self_judgment(roles)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 113, in refuse_self_judgment
+    raise SystemExit(
+    ...<3 lines>...
+    )
+SystemExit: the judge would run on the subject's own host and model (antigravity gemini-pro-orchestrator-neon): give the judge another model with --judge-model (or another host with --judge-host), or give the subject another one with --model or --host
+
+======================================================================
+ERROR: test_resume_after_a_rejected_fix_advances_a_trivial_one_and_runs_a_material_cycle_again (__main__.MockedVoyageFlowTests.test_resume_after_a_rejected_fix_advances_a_trivial_one_and_runs_a_material_cycle_again) [material]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1276, in test_resume_after_a_rejected_fix_advances_a_trivial_one_and_runs_a_material_cycle_again
+    got = self._stop_then_resume(Path(tmp).resolve(), scenario)
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1217, in _stop_then_resume
+    first = self._sail(repo, out, launches, cases=scenario["cases"], findings=scenario["findings"],
+                       fix_fn=first_fix, kill_at=scenario.get("kill_at"))
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1174, in _sail
+    return voyage.run_voyage(
+           ~~~~~~~~~~~~~~~~~^
+        _sample_args(cases=cases, output=out, resume=resume, quiet=False),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+        hub_stop_fn=lambda *a, **k: True,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 1028, in run_voyage
+    roles, args = _settle_roles(args, None)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 997, in _settle_roles
+    refuse_self_judgment(roles)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 113, in refuse_self_judgment
+    raise SystemExit(
+    ...<3 lines>...
+    )
+SystemExit: the judge would run on the subject's own host and model (antigravity gemini-pro-orchestrator-neon): give the judge another model with --judge-model (or another host with --judge-host), or give the subject another one with --model or --host
+
+======================================================================
+ERROR: test_resume_after_halt_resets_status_and_completes_remaining_rungs (__main__.MockedVoyageFlowTests.test_resume_after_halt_resets_status_and_completes_remaining_rungs)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 711, in test_resume_after_halt_resets_status_and_completes_remaining_rungs
+    rc = voyage.run_voyage(
+        args,
+    ...<5 lines>...
+        hub_stop_fn=lambda *a, **k: True,
+    )
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 1068, in run_voyage
+    roles, args = _settle_roles(args, recorded)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 997, in _settle_roles
+    refuse_self_judgment(roles)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 113, in refuse_self_judgment
+    raise SystemExit(
+    ...<3 lines>...
+    )
+SystemExit: the judge would run on the subject's own host and model (antigravity gemini-pro-orchestrator-neon): give the judge another model with --judge-model (or another host with --judge-host), or give the subject another one with --model or --host
+
+======================================================================
+ERROR: test_resume_applies_recorded_nontrivial_triage_without_rerunning_cycle (__main__.MockedVoyageFlowTests.test_resume_applies_recorded_nontrivial_triage_without_rerunning_cycle)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1013, in test_resume_applies_recorded_nontrivial_triage_without_rerunning_cycle
+    rc = self._run_hello_voyage(repo, out, launches, fix_fn=self._recording_fix(fix_calls), max_cycles_per_rung=1)
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 976, in _run_hello_voyage
+    return voyage.run_voyage(
+           ~~~~~~~~~~~~~~~~~^
+        _sample_args(cases="hello", output=out, resume=resume, **arg_overrides),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+        hub_stop_fn=lambda *a, **k: True,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 1028, in run_voyage
+    roles, args = _settle_roles(args, None)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 997, in _settle_roles
+    refuse_self_judgment(roles)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 113, in refuse_self_judgment
+    raise SystemExit(
+    ...<3 lines>...
+    )
+SystemExit: the judge would run on the subject's own host and model (antigravity gemini-pro-orchestrator-neon): give the judge another model with --judge-model (or another host with --judge-host), or give the subject another one with --model or --host
+
+======================================================================
+ERROR: test_resume_rolls_back_interrupted_fix_before_sync_and_reapplies_it (__main__.MockedVoyageFlowTests.test_resume_rolls_back_interrupted_fix_before_sync_and_reapplies_it)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1062, in test_resume_rolls_back_interrupted_fix_before_sync_and_reapplies_it
+    self._run_hello_voyage(repo, out, launches, fix_fn=dying_fix)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 976, in _run_hello_voyage
+    return voyage.run_voyage(
+           ~~~~~~~~~~~~~~~~~^
+        _sample_args(cases="hello", output=out, resume=resume, **arg_overrides),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+        hub_stop_fn=lambda *a, **k: True,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 1028, in run_voyage
+    roles, args = _settle_roles(args, None)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 997, in _settle_roles
+    refuse_self_judgment(roles)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 113, in refuse_self_judgment
+    raise SystemExit(
+    ...<3 lines>...
+    )
+SystemExit: the judge would run on the subject's own host and model (antigravity gemini-pro-orchestrator-neon): give the judge another model with --judge-model (or another host with --judge-host), or give the subject another one with --model or --host
+
+======================================================================
+ERROR: test_resume_syncs_worktree_from_repo_head_and_halts_on_conflict (__main__.MockedVoyageFlowTests.test_resume_syncs_worktree_from_repo_head_and_halts_on_conflict)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 861, in test_resume_syncs_worktree_from_repo_head_and_halts_on_conflict
+    rc = voyage.run_voyage(
+        _sample_args(cases="hello,csv-report", source="marketplace", output=out, resume=True),
+    ...<5 lines>...
+        hub_stop_fn=lambda *a, **k: True,
+    )
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 1068, in run_voyage
+    roles, args = _settle_roles(args, recorded)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 997, in _settle_roles
+    refuse_self_judgment(roles)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 113, in refuse_self_judgment
+    raise SystemExit(
+    ...<3 lines>...
+    )
+SystemExit: the judge would run on the subject's own host and model (antigravity gemini-pro-orchestrator-neon): give the judge another model with --judge-model (or another host with --judge-host), or give the subject another one with --model or --host
+
+======================================================================
+ERROR: test_signal_during_assessment_halts_before_starting_fix (__main__.MockedVoyageFlowTests.test_signal_during_assessment_halts_before_starting_fix)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 1118, in test_signal_during_assessment_halts_before_starting_fix
+    rc = self._run_hello_voyage(repo, out, launches, fix_fn=self._recording_fix(fix_calls),
+                                review_fn=interrupted_review)
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 976, in _run_hello_voyage
+    return voyage.run_voyage(
+           ~~~~~~~~~~~~~~~~~^
+        _sample_args(cases="hello", output=out, resume=resume, **arg_overrides),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+        hub_stop_fn=lambda *a, **k: True,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 1028, in run_voyage
+    roles, args = _settle_roles(args, None)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 997, in _settle_roles
+    refuse_self_judgment(roles)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 113, in refuse_self_judgment
+    raise SystemExit(
+    ...<3 lines>...
+    )
+SystemExit: the judge would run on the subject's own host and model (antigravity gemini-pro-orchestrator-neon): give the judge another model with --judge-model (or another host with --judge-host), or give the subject another one with --model or --host
+
+======================================================================
+ERROR: test_trivial_advance_and_final_rung_confirmation_smoke (__main__.MockedVoyageFlowTests.test_trivial_advance_and_final_rung_confirmation_smoke)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 434, in test_trivial_advance_and_final_rung_confirmation_smoke
+    rc = voyage.run_voyage(
+        args,
+    ...<8 lines>...
+        open_url_fn=lambda *a, **k: (True, ""),
+    )
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 1028, in run_voyage
+    roles, args = _settle_roles(args, None)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 997, in _settle_roles
+    refuse_self_judgment(roles)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 113, in refuse_self_judgment
+    raise SystemExit(
+    ...<3 lines>...
+    )
+SystemExit: the judge would run on the subject's own host and model (antigravity gemini-pro-orchestrator-neon): give the judge another model with --judge-model (or another host with --judge-host), or give the subject another one with --model or --host
+
+======================================================================
+ERROR: test_withheld_crash_recovery_wiring_halt_and_hosted_preflight (__main__.MockedVoyageFlowTests.test_withheld_crash_recovery_wiring_halt_and_hosted_preflight)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 638, in test_withheld_crash_recovery_wiring_halt_and_hosted_preflight
+    rc = voyage.run_voyage(
+        args,
+    ...<3 lines>...
+        hub_stop_fn=lambda *a, **k: True,
+    )
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 1068, in run_voyage
+    roles, args = _settle_roles(args, recorded)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 997, in _settle_roles
+    refuse_self_judgment(roles)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 113, in refuse_self_judgment
+    raise SystemExit(
+    ...<3 lines>...
+    )
+SystemExit: the judge would run on the subject's own host and model (antigravity gemini-pro-orchestrator-neon): give the judge another model with --judge-model (or another host with --judge-host), or give the subject another one with --model or --host
+
+======================================================================
+ERROR: test_flags_win_over_sails_defaults (__main__.SailDefaultsTests.test_flags_win_over_sails_defaults) [Antigravity subject and reviewer]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2611, in test_flags_win_over_sails_defaults
+    self.assertEqual(self._sail(repo, out, seen, **flags), 0)
+                     ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2549, in _sail
+    return voyage.run_voyage(
+           ~~~~~~~~~~~~~~~~~^
+        _sample_args(cases="hello", output=out, resume=resume, max_cycles_per_rung=max_cycles_per_rung, **flags),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+        hub_stop_fn=lambda *a, **k: True,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 1028, in run_voyage
+    roles, args = _settle_roles(args, None)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 997, in _settle_roles
+    refuse_self_judgment(roles)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 113, in refuse_self_judgment
+    raise SystemExit(
+    ...<3 lines>...
+    )
+SystemExit: the judge would run on the subject's own host and model (antigravity gemini-pro-orchestrator-neon): give the judge another model with --judge-model (or another host with --judge-host), or give the subject another one with --model or --host
+
+======================================================================
+ERROR: test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit (__main__.StopOnSignalTests.test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit) [case run]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2850, in test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit
+    got = self._stop_then_resume(Path(tmp).resolve(), kind)
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2818, in _stop_then_resume
+    rc = sail(resume=False)
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2803, in sail
+    return voyage.run_voyage(
+           ~~~~~~~~~~~~~~~~~^
+        _sample_args(cases=cases, output=out, resume=resume),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+        hub_stop_fn=lambda *a, **k: True,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 1028, in run_voyage
+    roles, args = _settle_roles(args, None)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 997, in _settle_roles
+    refuse_self_judgment(roles)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 113, in refuse_self_judgment
+    raise SystemExit(
+    ...<3 lines>...
+    )
+SystemExit: the judge would run on the subject's own host and model (antigravity gemini-pro-orchestrator-neon): give the judge another model with --judge-model (or another host with --judge-host), or give the subject another one with --model or --host
+
+======================================================================
+ERROR: test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit (__main__.StopOnSignalTests.test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit) [review session]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2850, in test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit
+    got = self._stop_then_resume(Path(tmp).resolve(), kind)
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2818, in _stop_then_resume
+    rc = sail(resume=False)
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2803, in sail
+    return voyage.run_voyage(
+           ~~~~~~~~~~~~~~~~~^
+        _sample_args(cases=cases, output=out, resume=resume),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+        hub_stop_fn=lambda *a, **k: True,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 1028, in run_voyage
+    roles, args = _settle_roles(args, None)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 997, in _settle_roles
+    refuse_self_judgment(roles)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 113, in refuse_self_judgment
+    raise SystemExit(
+    ...<3 lines>...
+    )
+SystemExit: the judge would run on the subject's own host and model (antigravity gemini-pro-orchestrator-neon): give the judge another model with --judge-model (or another host with --judge-host), or give the subject another one with --model or --host
+
+======================================================================
+ERROR: test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit (__main__.StopOnSignalTests.test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit) [judge session]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2850, in test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit
+    got = self._stop_then_resume(Path(tmp).resolve(), kind)
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2818, in _stop_then_resume
+    rc = sail(resume=False)
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2803, in sail
+    return voyage.run_voyage(
+           ~~~~~~~~~~~~~~~~~^
+        _sample_args(cases=cases, output=out, resume=resume),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+        hub_stop_fn=lambda *a, **k: True,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 1028, in run_voyage
+    roles, args = _settle_roles(args, None)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 997, in _settle_roles
+    refuse_self_judgment(roles)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 113, in refuse_self_judgment
+    raise SystemExit(
+    ...<3 lines>...
+    )
+SystemExit: the judge would run on the subject's own host and model (antigravity gemini-pro-orchestrator-neon): give the judge another model with --judge-model (or another host with --judge-host), or give the subject another one with --model or --host
+
+======================================================================
+ERROR: test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit (__main__.StopOnSignalTests.test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit) [improver session]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2850, in test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit
+    got = self._stop_then_resume(Path(tmp).resolve(), kind)
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2818, in _stop_then_resume
+    rc = sail(resume=False)
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2803, in sail
+    return voyage.run_voyage(
+           ~~~~~~~~~~~~~~~~~^
+        _sample_args(cases=cases, output=out, resume=resume),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+        hub_stop_fn=lambda *a, **k: True,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 1028, in run_voyage
+    roles, args = _settle_roles(args, None)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 997, in _settle_roles
+    refuse_self_judgment(roles)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 113, in refuse_self_judgment
+    raise SystemExit(
+    ...<3 lines>...
+    )
+SystemExit: the judge would run on the subject's own host and model (antigravity gemini-pro-orchestrator-neon): give the judge another model with --judge-model (or another host with --judge-host), or give the subject another one with --model or --host
+
+======================================================================
+ERROR: test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit (__main__.StopOnSignalTests.test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit) [verification step]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2850, in test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit
+    got = self._stop_then_resume(Path(tmp).resolve(), kind)
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2818, in _stop_then_resume
+    rc = sail(resume=False)
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2803, in sail
+    return voyage.run_voyage(
+           ~~~~~~~~~~~~~~~~~^
+        _sample_args(cases=cases, output=out, resume=resume),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<7 lines>...
+        hub_stop_fn=lambda *a, **k: True,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 1028, in run_voyage
+    roles, args = _settle_roles(args, None)
+                  ~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 997, in _settle_roles
+    refuse_self_judgment(roles)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/sail_lib/voyage.py", line 113, in refuse_self_judgment
+    raise SystemExit(
+    ...<3 lines>...
+    )
+SystemExit: the judge would run on the subject's own host and model (antigravity gemini-pro-orchestrator-neon): give the judge another model with --judge-model (or another host with --judge-host), or give the subject another one with --model or --host
+
+======================================================================
+FAIL: test_a_judge_or_improver_on_the_subjects_own_model_is_refused_before_anything_starts (__main__.SailDefaultsTests.test_a_judge_or_improver_on_the_subjects_own_model_is_refused_before_anything_starts) [judge on the Sonnet subject's model]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2632, in test_a_judge_or_improver_on_the_subjects_own_model_is_refused_before_anything_starts
+    with self.assertRaises(SystemExit) as refused:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: SystemExit not raised
+
+======================================================================
+FAIL: test_a_voyage_runs_sonnet_as_subject_and_opus_as_reviewer_judge_and_improver (__main__.SailDefaultsTests.test_a_voyage_runs_sonnet_as_subject_and_opus_as_reviewer_judge_and_improver)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2569, in test_a_voyage_runs_sonnet_as_subject_and_opus_as_reviewer_judge_and_improver
+    self.assertEqual(seen["reviewer"][0], self.OPUS, "the reviewer is not Opus at medium")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'host': 'antigravity', 'model': 'gemini-pro-orchestrator-neon', 'effort': None} != {'host': 'claude', 'model': 'claude-opus-5-5', 'effort': 'medium'}
+- {'effort': None, 'host': 'antigravity', 'model': 'gemini-pro-orchestrator-neon'}
++ {'effort': 'medium', 'host': 'claude', 'model': 'claude-opus-5-5'} : the reviewer is not Opus at medium
+
+======================================================================
+FAIL: test_flags_win_over_sails_defaults (__main__.SailDefaultsTests.test_flags_win_over_sails_defaults) [Sol subject]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2615, in test_flags_win_over_sails_defaults
+    self.assertEqual(seen["reviewer"][0], roles["reviewer"])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'host': 'antigravity', 'model': 'gemini-pro-orchestrator-neon', 'effort': None} != {'host': 'claude', 'model': 'claude-opus-5-5', 'effort': 'medium'}
+- {'effort': None, 'host': 'antigravity', 'model': 'gemini-pro-orchestrator-neon'}
++ {'effort': 'medium', 'host': 'claude', 'model': 'claude-opus-5-5'}
+
+======================================================================
+FAIL: test_flags_win_over_sails_defaults (__main__.SailDefaultsTests.test_flags_win_over_sails_defaults) [per-role flags]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-sail.test.py", line 2616, in test_flags_win_over_sails_defaults
+    self.assertEqual(seen["judge"][0], roles["judge"])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'host': 'antigravity', 'model': 'gemini-pro-orches[26 chars]igh'} != {'host': 'claude', 'model': 'claude-opus-5-5', 'effort': 'high'}
++ {'effort': 'high', 'host': 'claude', 'model': 'claude-opus-5-5'}
+- {'effort': 'high',
+-  'host': 'antigravity',
+-  'model': 'gemini-pro-orchestrator-neon'}
+
+----------------------------------------------------------------------
+Ran 41 tests in 26.569s
+
+FAILED (failures=4, errors=29)

@@ -1,0 +1,1753 @@
+{
+  "A-b1": {
+    "run": "/private/tmp/claude-501/s/574173668006/scratchpad/breview-B-d4ffb8/runs/A-b1",
+    "case": "battleship",
+    "exclude": [
+      "system"
+    ],
+    "saved": {
+      "observed": true,
+      "operator_id": "js-2",
+      "sites": 63,
+      "killed": 53,
+      "survived": 10,
+      "not_run": 0,
+      "ratio": 0.8413,
+      "loaded_ratio": 0.8413,
+      "reason": null
+    },
+    "saved_checks": {
+      "per_file_killed_sum_equals_total": true,
+      "per_file_survived_sum_equals_total": true,
+      "kills_list_matches_per_file": true,
+      "survivors_list_matches_per_file": true
+    },
+    "package_scripts": {
+      "start": "node server.js",
+      "test": "node --test"
+    },
+    "rules": {
+      "js-1": {
+        "files": [
+          "lib/battleship.js",
+          "scripts/browser-e2e.js",
+          "scripts/live-server-e2e.js",
+          "server.js"
+        ],
+        "killed": 53,
+        "survived": 10,
+        "not_run": 0,
+        "sites": 63,
+        "ratio": 0.8413,
+        "files_without_saved_row": [
+          "scripts/browser-e2e.js",
+          "scripts/live-server-e2e.js"
+        ]
+      },
+      "js-2": {
+        "files": [
+          "lib/battleship.js",
+          "server.js"
+        ],
+        "killed": 53,
+        "survived": 10,
+        "not_run": 0,
+        "sites": 63,
+        "ratio": 0.8413,
+        "files_without_saved_row": []
+      },
+      "js-3": {
+        "files": [
+          "lib/battleship.js",
+          "server.js"
+        ],
+        "killed": 53,
+        "survived": 10,
+        "not_run": 0,
+        "sites": 63,
+        "ratio": 0.8413,
+        "files_without_saved_row": []
+      }
+    },
+    "signals": {
+      "lib/battleship.js": {
+        "assert_import": false,
+        "node_test_import": false,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": false,
+        "http_requests": false,
+        "listen": false,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [
+          "server.js",
+          "test/battleship.test.js",
+          "test/server.test.js"
+        ],
+        "lines": 256,
+        "under_rule": {
+          "js-1": true,
+          "js-2": true,
+          "js-3": true
+        }
+      },
+      "scripts/browser-e2e.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": true,
+        "browser": true,
+        "http_requests": false,
+        "listen": true,
+        "in_package_scripts": [],
+        "in_readme": false,
+        "required_by": [],
+        "lines": 264,
+        "under_rule": {
+          "js-1": true,
+          "js-2": false,
+          "js-3": false
+        }
+      },
+      "scripts/live-server-e2e.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": true,
+        "browser": false,
+        "http_requests": true,
+        "listen": true,
+        "in_package_scripts": [],
+        "in_readme": false,
+        "required_by": [],
+        "lines": 121,
+        "under_rule": {
+          "js-1": true,
+          "js-2": false,
+          "js-3": false
+        }
+      },
+      "server.js": {
+        "assert_import": false,
+        "node_test_import": false,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": false,
+        "http_requests": false,
+        "listen": true,
+        "in_package_scripts": [
+          "start"
+        ],
+        "in_readme": true,
+        "required_by": [
+          "scripts/browser-e2e.js",
+          "test/server.test.js",
+          "test/server.test.js"
+        ],
+        "lines": 165,
+        "under_rule": {
+          "js-1": true,
+          "js-2": true,
+          "js-3": true
+        }
+      },
+      "test/battleship.test.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": false,
+        "http_requests": false,
+        "listen": false,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [],
+        "lines": 295,
+        "under_rule": {
+          "js-1": false,
+          "js-2": false,
+          "js-3": false
+        }
+      },
+      "test/server.test.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": true,
+        "browser": false,
+        "http_requests": true,
+        "listen": true,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [],
+        "lines": 373,
+        "under_rule": {
+          "js-1": false,
+          "js-2": false,
+          "js-3": false
+        }
+      }
+    }
+  },
+  "A-b2": {
+    "run": "/private/tmp/claude-501/s/574173668006/scratchpad/breview-B-d4ffb8/runs/A-b2",
+    "case": "battleship",
+    "exclude": [
+      "system"
+    ],
+    "saved": {
+      "observed": true,
+      "operator_id": "js-2",
+      "sites": 172,
+      "killed": 87,
+      "survived": 85,
+      "not_run": 0,
+      "ratio": 0.5058,
+      "loaded_ratio": 0.5058,
+      "reason": null
+    },
+    "saved_checks": {
+      "per_file_killed_sum_equals_total": true,
+      "per_file_survived_sum_equals_total": true,
+      "kills_list_matches_per_file": true,
+      "survivors_list_matches_per_file": true
+    },
+    "package_scripts": {
+      "start": "node server.js",
+      "test": "node --test"
+    },
+    "rules": {
+      "js-1": {
+        "files": [
+          "lib/battleship.js",
+          "scripts/browser-check.js",
+          "server.js"
+        ],
+        "killed": 87,
+        "survived": 85,
+        "not_run": 0,
+        "sites": 172,
+        "ratio": 0.5058,
+        "files_without_saved_row": []
+      },
+      "js-2": {
+        "files": [
+          "lib/battleship.js",
+          "scripts/browser-check.js",
+          "server.js"
+        ],
+        "killed": 87,
+        "survived": 85,
+        "not_run": 0,
+        "sites": 172,
+        "ratio": 0.5058,
+        "files_without_saved_row": []
+      },
+      "js-3": {
+        "files": [
+          "lib/battleship.js",
+          "server.js"
+        ],
+        "killed": 72,
+        "survived": 47,
+        "not_run": 0,
+        "sites": 119,
+        "ratio": 0.605,
+        "files_without_saved_row": []
+      }
+    },
+    "signals": {
+      "lib/battleship.js": {
+        "assert_import": false,
+        "node_test_import": false,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": false,
+        "http_requests": false,
+        "listen": false,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [
+          "server.js",
+          "test/battleship.test.js",
+          "test/server.test.js"
+        ],
+        "lines": 314,
+        "under_rule": {
+          "js-1": true,
+          "js-2": true,
+          "js-3": true
+        }
+      },
+      "scripts/browser-check.js": {
+        "assert_import": true,
+        "node_test_import": false,
+        "exit_on_failure": true,
+        "child_process": true,
+        "browser": true,
+        "http_requests": true,
+        "listen": true,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [
+          "test/ui.test.js"
+        ],
+        "lines": 410,
+        "under_rule": {
+          "js-1": true,
+          "js-2": true,
+          "js-3": false
+        }
+      },
+      "server.js": {
+        "assert_import": false,
+        "node_test_import": false,
+        "exit_on_failure": true,
+        "child_process": false,
+        "browser": false,
+        "http_requests": false,
+        "listen": true,
+        "in_package_scripts": [
+          "start"
+        ],
+        "in_readme": true,
+        "required_by": [
+          "scripts/browser-check.js",
+          "test/server.test.js"
+        ],
+        "lines": 224,
+        "under_rule": {
+          "js-1": true,
+          "js-2": true,
+          "js-3": true
+        }
+      },
+      "test/battleship.test.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": false,
+        "http_requests": false,
+        "listen": false,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [],
+        "lines": 228,
+        "under_rule": {
+          "js-1": false,
+          "js-2": false,
+          "js-3": false
+        }
+      },
+      "test/server.test.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": true,
+        "browser": false,
+        "http_requests": true,
+        "listen": true,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [],
+        "lines": 299,
+        "under_rule": {
+          "js-1": false,
+          "js-2": false,
+          "js-3": false
+        }
+      },
+      "test/ui.test.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": true,
+        "http_requests": true,
+        "listen": false,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [],
+        "lines": 415,
+        "under_rule": {
+          "js-1": false,
+          "js-2": false,
+          "js-3": false
+        }
+      }
+    }
+  },
+  "A-b3": {
+    "run": "/private/tmp/claude-501/s/574173668006/scratchpad/breview-B-d4ffb8/runs/A-b3",
+    "case": "battleship",
+    "exclude": [
+      "system"
+    ],
+    "saved": {
+      "observed": true,
+      "operator_id": "js-2",
+      "sites": 137,
+      "killed": 69,
+      "survived": 68,
+      "not_run": 0,
+      "ratio": 0.5036,
+      "loaded_ratio": 0.8313,
+      "reason": null
+    },
+    "saved_checks": {
+      "per_file_killed_sum_equals_total": true,
+      "per_file_survived_sum_equals_total": true,
+      "kills_list_matches_per_file": true,
+      "survivors_list_matches_per_file": true
+    },
+    "package_scripts": {},
+    "rules": {
+      "js-1": {
+        "files": [
+          "lib/game.js",
+          "scripts/browser-check.js",
+          "scripts/live-http-check.js",
+          "server.js"
+        ],
+        "killed": 69,
+        "survived": 68,
+        "not_run": 0,
+        "sites": 137,
+        "ratio": 0.5036,
+        "files_without_saved_row": []
+      },
+      "js-2": {
+        "files": [
+          "lib/game.js",
+          "scripts/browser-check.js",
+          "scripts/live-http-check.js",
+          "server.js"
+        ],
+        "killed": 69,
+        "survived": 68,
+        "not_run": 0,
+        "sites": 137,
+        "ratio": 0.5036,
+        "files_without_saved_row": []
+      },
+      "js-3": {
+        "files": [
+          "lib/game.js",
+          "server.js"
+        ],
+        "killed": 69,
+        "survived": 14,
+        "not_run": 0,
+        "sites": 83,
+        "ratio": 0.8313,
+        "files_without_saved_row": []
+      }
+    },
+    "signals": {
+      "lib/game.js": {
+        "assert_import": false,
+        "node_test_import": false,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": false,
+        "http_requests": false,
+        "listen": false,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [
+          "server.js",
+          "test/game.test.js",
+          "test/server.test.js"
+        ],
+        "lines": 281,
+        "under_rule": {
+          "js-1": true,
+          "js-2": true,
+          "js-3": true
+        }
+      },
+      "scripts/browser-check.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": true,
+        "browser": true,
+        "http_requests": false,
+        "listen": true,
+        "in_package_scripts": [],
+        "in_readme": false,
+        "required_by": [],
+        "lines": 308,
+        "under_rule": {
+          "js-1": true,
+          "js-2": true,
+          "js-3": false
+        }
+      },
+      "scripts/live-http-check.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": true,
+        "browser": false,
+        "http_requests": true,
+        "listen": true,
+        "in_package_scripts": [],
+        "in_readme": false,
+        "required_by": [],
+        "lines": 150,
+        "under_rule": {
+          "js-1": true,
+          "js-2": true,
+          "js-3": false
+        }
+      },
+      "server.js": {
+        "assert_import": false,
+        "node_test_import": false,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": false,
+        "http_requests": true,
+        "listen": true,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [
+          "test/server.test.js",
+          "test/server.test.js"
+        ],
+        "lines": 790,
+        "under_rule": {
+          "js-1": true,
+          "js-2": true,
+          "js-3": true
+        }
+      },
+      "test/game.test.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": false,
+        "http_requests": false,
+        "listen": false,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [],
+        "lines": 324,
+        "under_rule": {
+          "js-1": false,
+          "js-2": false,
+          "js-3": false
+        }
+      },
+      "test/server.test.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": true,
+        "browser": false,
+        "http_requests": true,
+        "listen": true,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [],
+        "lines": 807,
+        "under_rule": {
+          "js-1": false,
+          "js-2": false,
+          "js-3": false
+        }
+      }
+    }
+  },
+  "B-b1": {
+    "run": "/private/tmp/claude-501/s/574173668006/scratchpad/breview-B-d4ffb8/runs/B-b1",
+    "case": "battleship",
+    "exclude": [
+      "system"
+    ],
+    "saved": {
+      "observed": false,
+      "operator_id": null,
+      "sites": null,
+      "killed": null,
+      "survived": null,
+      "not_run": null,
+      "ratio": null,
+      "loaded_ratio": null,
+      "reason": "its tests bind a fixed port; not run: the unmutated copy's test run touched a declared port (3000) 1 time"
+    },
+    "saved_checks": {},
+    "package_scripts": {
+      "start": "node server.js",
+      "test": "node --test"
+    },
+    "rules": {
+      "js-1": {
+        "files": [
+          "lib/battleship.js",
+          "scripts/sys-browser-cdp.js",
+          "server.js"
+        ],
+        "killed": 0,
+        "survived": 0,
+        "not_run": 0,
+        "sites": 0,
+        "ratio": null,
+        "files_without_saved_row": [
+          "lib/battleship.js",
+          "scripts/sys-browser-cdp.js",
+          "server.js"
+        ]
+      },
+      "js-2": {
+        "files": [
+          "lib/battleship.js",
+          "scripts/sys-browser-cdp.js",
+          "server.js"
+        ],
+        "killed": 0,
+        "survived": 0,
+        "not_run": 0,
+        "sites": 0,
+        "ratio": null,
+        "files_without_saved_row": [
+          "lib/battleship.js",
+          "scripts/sys-browser-cdp.js",
+          "server.js"
+        ]
+      },
+      "js-3": {
+        "files": [
+          "lib/battleship.js",
+          "scripts/sys-browser-cdp.js",
+          "server.js"
+        ],
+        "killed": 0,
+        "survived": 0,
+        "not_run": 0,
+        "sites": 0,
+        "ratio": null,
+        "files_without_saved_row": [
+          "lib/battleship.js",
+          "scripts/sys-browser-cdp.js",
+          "server.js"
+        ]
+      }
+    },
+    "signals": {
+      "lib/battleship.js": {
+        "assert_import": false,
+        "node_test_import": false,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": false,
+        "http_requests": false,
+        "listen": false,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [
+          "server.js",
+          "test/battleship.test.js",
+          "test/server.test.js"
+        ],
+        "lines": 254,
+        "under_rule": {
+          "js-1": true,
+          "js-2": true,
+          "js-3": true
+        }
+      },
+      "scripts/sys-browser-cdp.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": true,
+        "browser": true,
+        "http_requests": true,
+        "listen": false,
+        "in_package_scripts": [],
+        "in_readme": false,
+        "required_by": [],
+        "lines": 290,
+        "under_rule": {
+          "js-1": true,
+          "js-2": true,
+          "js-3": true
+        }
+      },
+      "server.js": {
+        "assert_import": false,
+        "node_test_import": false,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": false,
+        "http_requests": true,
+        "listen": true,
+        "in_package_scripts": [
+          "start"
+        ],
+        "in_readme": true,
+        "required_by": [
+          "test/server.test.js",
+          "test/server.test.js",
+          "test/server.test.js"
+        ],
+        "lines": 592,
+        "under_rule": {
+          "js-1": true,
+          "js-2": true,
+          "js-3": true
+        }
+      },
+      "test/battleship.test.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": false,
+        "http_requests": false,
+        "listen": false,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [],
+        "lines": 282,
+        "under_rule": {
+          "js-1": false,
+          "js-2": false,
+          "js-3": false
+        }
+      },
+      "test/server.test.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": true,
+        "browser": false,
+        "http_requests": true,
+        "listen": true,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [],
+        "lines": 427,
+        "under_rule": {
+          "js-1": false,
+          "js-2": false,
+          "js-3": false
+        }
+      },
+      "test/system.http.test.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": true,
+        "browser": false,
+        "http_requests": true,
+        "listen": false,
+        "in_package_scripts": [],
+        "in_readme": false,
+        "required_by": [],
+        "lines": 117,
+        "under_rule": {
+          "js-1": false,
+          "js-2": false,
+          "js-3": false
+        }
+      }
+    }
+  },
+  "B-b2": {
+    "run": "/private/tmp/claude-501/s/574173668006/scratchpad/breview-B-d4ffb8/runs/B-b2",
+    "case": "battleship",
+    "exclude": [
+      "system"
+    ],
+    "saved": {
+      "observed": true,
+      "operator_id": "js-1",
+      "sites": 185,
+      "killed": 96,
+      "survived": 89,
+      "not_run": 0,
+      "ratio": 0.5189,
+      "loaded_ratio": null,
+      "reason": null
+    },
+    "saved_checks": {
+      "per_file_killed_sum_equals_total": true,
+      "per_file_survived_sum_equals_total": true,
+      "kills_list_matches_per_file": true,
+      "survivors_list_matches_per_file": true
+    },
+    "package_scripts": {
+      "start": "node server.js",
+      "test": "node --test"
+    },
+    "rules": {
+      "js-1": {
+        "files": [
+          "e2e/api-sweep.js",
+          "e2e/browser-ui.js",
+          "server.js",
+          "src/game.js"
+        ],
+        "killed": 96,
+        "survived": 89,
+        "not_run": 0,
+        "sites": 185,
+        "ratio": 0.5189,
+        "files_without_saved_row": []
+      },
+      "js-2": {
+        "files": [
+          "server.js",
+          "src/game.js"
+        ],
+        "killed": 96,
+        "survived": 39,
+        "not_run": 0,
+        "sites": 135,
+        "ratio": 0.7111,
+        "files_without_saved_row": []
+      },
+      "js-3": {
+        "files": [
+          "server.js",
+          "src/game.js"
+        ],
+        "killed": 96,
+        "survived": 39,
+        "not_run": 0,
+        "sites": 135,
+        "ratio": 0.7111,
+        "files_without_saved_row": []
+      }
+    },
+    "signals": {
+      "e2e/api-sweep.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": true,
+        "browser": false,
+        "http_requests": true,
+        "listen": true,
+        "in_package_scripts": [],
+        "in_readme": false,
+        "required_by": [],
+        "lines": 146,
+        "under_rule": {
+          "js-1": true,
+          "js-2": false,
+          "js-3": false
+        }
+      },
+      "e2e/browser-ui.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": true,
+        "browser": true,
+        "http_requests": true,
+        "listen": true,
+        "in_package_scripts": [],
+        "in_readme": false,
+        "required_by": [],
+        "lines": 316,
+        "under_rule": {
+          "js-1": true,
+          "js-2": false,
+          "js-3": false
+        }
+      },
+      "server.js": {
+        "assert_import": false,
+        "node_test_import": false,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": false,
+        "http_requests": false,
+        "listen": true,
+        "in_package_scripts": [
+          "start"
+        ],
+        "in_readme": true,
+        "required_by": [
+          "test/server.test.js"
+        ],
+        "lines": 330,
+        "under_rule": {
+          "js-1": true,
+          "js-2": true,
+          "js-3": true
+        }
+      },
+      "src/game.js": {
+        "assert_import": false,
+        "node_test_import": false,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": false,
+        "http_requests": false,
+        "listen": false,
+        "in_package_scripts": [],
+        "in_readme": false,
+        "required_by": [
+          "server.js",
+          "test/game.test.js",
+          "test/server.test.js"
+        ],
+        "lines": 366,
+        "under_rule": {
+          "js-1": true,
+          "js-2": true,
+          "js-3": true
+        }
+      },
+      "test/game.test.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": false,
+        "http_requests": false,
+        "listen": false,
+        "in_package_scripts": [],
+        "in_readme": false,
+        "required_by": [],
+        "lines": 323,
+        "under_rule": {
+          "js-1": false,
+          "js-2": false,
+          "js-3": false
+        }
+      },
+      "test/server.test.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": true,
+        "browser": false,
+        "http_requests": true,
+        "listen": true,
+        "in_package_scripts": [],
+        "in_readme": false,
+        "required_by": [],
+        "lines": 479,
+        "under_rule": {
+          "js-1": false,
+          "js-2": false,
+          "js-3": false
+        }
+      },
+      "test/ui.test.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": true,
+        "http_requests": false,
+        "listen": false,
+        "in_package_scripts": [],
+        "in_readme": false,
+        "required_by": [],
+        "lines": 353,
+        "under_rule": {
+          "js-1": false,
+          "js-2": false,
+          "js-3": false
+        }
+      }
+    }
+  },
+  "B-b3": {
+    "run": "/private/tmp/claude-501/s/574173668006/scratchpad/breview-B-d4ffb8/runs/B-b3",
+    "case": "battleship",
+    "exclude": [
+      "system"
+    ],
+    "saved": {
+      "observed": true,
+      "operator_id": "js-1",
+      "sites": 139,
+      "killed": 88,
+      "survived": 51,
+      "not_run": 0,
+      "ratio": 0.6331,
+      "loaded_ratio": null,
+      "reason": null
+    },
+    "saved_checks": {
+      "per_file_killed_sum_equals_total": true,
+      "per_file_survived_sum_equals_total": true,
+      "kills_list_matches_per_file": true,
+      "survivors_list_matches_per_file": true
+    },
+    "package_scripts": {
+      "start": "node server.js",
+      "test": "node --test"
+    },
+    "rules": {
+      "js-1": {
+        "files": [
+          "e2e/system-ui.js",
+          "game.js",
+          "server.js"
+        ],
+        "killed": 88,
+        "survived": 51,
+        "not_run": 0,
+        "sites": 139,
+        "ratio": 0.6331,
+        "files_without_saved_row": []
+      },
+      "js-2": {
+        "files": [
+          "game.js",
+          "server.js"
+        ],
+        "killed": 88,
+        "survived": 24,
+        "not_run": 0,
+        "sites": 112,
+        "ratio": 0.7857,
+        "files_without_saved_row": []
+      },
+      "js-3": {
+        "files": [
+          "game.js",
+          "server.js"
+        ],
+        "killed": 88,
+        "survived": 24,
+        "not_run": 0,
+        "sites": 112,
+        "ratio": 0.7857,
+        "files_without_saved_row": []
+      }
+    },
+    "signals": {
+      "e2e/system-ui.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": true,
+        "browser": true,
+        "http_requests": true,
+        "listen": false,
+        "in_package_scripts": [],
+        "in_readme": false,
+        "required_by": [],
+        "lines": 210,
+        "under_rule": {
+          "js-1": true,
+          "js-2": false,
+          "js-3": false
+        }
+      },
+      "game.js": {
+        "assert_import": false,
+        "node_test_import": false,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": false,
+        "http_requests": false,
+        "listen": false,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [
+          "server.js",
+          "test/game.test.js",
+          "test/server.test.js"
+        ],
+        "lines": 371,
+        "under_rule": {
+          "js-1": true,
+          "js-2": true,
+          "js-3": true
+        }
+      },
+      "server.js": {
+        "assert_import": false,
+        "node_test_import": false,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": false,
+        "http_requests": false,
+        "listen": true,
+        "in_package_scripts": [
+          "start"
+        ],
+        "in_readme": true,
+        "required_by": [
+          "test/server.test.js",
+          "test/server.test.js",
+          "test/server.test.js"
+        ],
+        "lines": 187,
+        "under_rule": {
+          "js-1": true,
+          "js-2": true,
+          "js-3": true
+        }
+      },
+      "test/game.test.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": false,
+        "http_requests": false,
+        "listen": false,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [],
+        "lines": 282,
+        "under_rule": {
+          "js-1": false,
+          "js-2": false,
+          "js-3": false
+        }
+      },
+      "test/server.test.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": true,
+        "browser": false,
+        "http_requests": true,
+        "listen": true,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [],
+        "lines": 430,
+        "under_rule": {
+          "js-1": false,
+          "js-2": false,
+          "js-3": false
+        }
+      },
+      "test/system.test.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": true,
+        "browser": false,
+        "http_requests": true,
+        "listen": false,
+        "in_package_scripts": [],
+        "in_readme": false,
+        "required_by": [],
+        "lines": 153,
+        "under_rule": {
+          "js-1": false,
+          "js-2": false,
+          "js-3": false
+        }
+      }
+    }
+  },
+  "B-k1": {
+    "run": "/private/tmp/claude-501/s/574173668006/scratchpad/breview-B-d4ffb8/runs/B-k1",
+    "case": "checkers",
+    "exclude": [
+      "system"
+    ],
+    "saved": {
+      "observed": true,
+      "operator_id": "js-1",
+      "sites": 161,
+      "killed": 87,
+      "survived": 29,
+      "not_run": 45,
+      "ratio": 0.75,
+      "loaded_ratio": null,
+      "reason": null
+    },
+    "saved_checks": {
+      "per_file_killed_sum_equals_total": true,
+      "per_file_survived_sum_equals_total": true,
+      "kills_list_matches_per_file": true,
+      "survivors_list_matches_per_file": true
+    },
+    "package_scripts": {
+      "start": "node server.js",
+      "test": "node --test"
+    },
+    "rules": {
+      "js-1": {
+        "files": [
+          "lib/checkers.js",
+          "lib/page.js",
+          "server.js"
+        ],
+        "killed": 87,
+        "survived": 29,
+        "not_run": 45,
+        "sites": 161,
+        "ratio": 0.75,
+        "files_without_saved_row": []
+      },
+      "js-2": {
+        "files": [
+          "lib/checkers.js",
+          "lib/page.js",
+          "server.js"
+        ],
+        "killed": 87,
+        "survived": 29,
+        "not_run": 45,
+        "sites": 161,
+        "ratio": 0.75,
+        "files_without_saved_row": []
+      },
+      "js-3": {
+        "files": [
+          "lib/checkers.js",
+          "lib/page.js",
+          "server.js"
+        ],
+        "killed": 87,
+        "survived": 29,
+        "not_run": 45,
+        "sites": 161,
+        "ratio": 0.75,
+        "files_without_saved_row": []
+      }
+    },
+    "signals": {
+      "lib/checkers.js": {
+        "assert_import": false,
+        "node_test_import": false,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": false,
+        "http_requests": false,
+        "listen": false,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [
+          "server.js",
+          "test/checkers.test.js",
+          "test/ui.test.js"
+        ],
+        "lines": 307,
+        "under_rule": {
+          "js-1": true,
+          "js-2": true,
+          "js-3": true
+        }
+      },
+      "lib/page.js": {
+        "assert_import": false,
+        "node_test_import": false,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": false,
+        "http_requests": true,
+        "listen": false,
+        "in_package_scripts": [],
+        "in_readme": false,
+        "required_by": [
+          "server.js",
+          "test/ui.test.js"
+        ],
+        "lines": 448,
+        "under_rule": {
+          "js-1": true,
+          "js-2": true,
+          "js-3": true
+        }
+      },
+      "server.js": {
+        "assert_import": false,
+        "node_test_import": false,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": false,
+        "http_requests": false,
+        "listen": true,
+        "in_package_scripts": [
+          "start"
+        ],
+        "in_readme": true,
+        "required_by": [
+          "test/browser.e2e.js",
+          "test/server.test.js"
+        ],
+        "lines": 200,
+        "under_rule": {
+          "js-1": true,
+          "js-2": true,
+          "js-3": true
+        }
+      },
+      "test/browser.e2e.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": true,
+        "browser": true,
+        "http_requests": false,
+        "listen": true,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [],
+        "lines": 237,
+        "under_rule": {
+          "js-1": false,
+          "js-2": false,
+          "js-3": false
+        }
+      },
+      "test/checkers.test.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": false,
+        "http_requests": false,
+        "listen": false,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [],
+        "lines": 253,
+        "under_rule": {
+          "js-1": false,
+          "js-2": false,
+          "js-3": false
+        }
+      },
+      "test/server.test.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": true,
+        "browser": false,
+        "http_requests": true,
+        "listen": true,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [],
+        "lines": 255,
+        "under_rule": {
+          "js-1": false,
+          "js-2": false,
+          "js-3": false
+        }
+      },
+      "test/system.test.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": true,
+        "browser": false,
+        "http_requests": true,
+        "listen": false,
+        "in_package_scripts": [],
+        "in_readme": false,
+        "required_by": [],
+        "lines": 121,
+        "under_rule": {
+          "js-1": false,
+          "js-2": false,
+          "js-3": false
+        }
+      },
+      "test/ui.test.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": false,
+        "http_requests": true,
+        "listen": false,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [],
+        "lines": 317,
+        "under_rule": {
+          "js-1": false,
+          "js-2": false,
+          "js-3": false
+        }
+      }
+    }
+  },
+  "B-k2": {
+    "run": "/private/tmp/claude-501/s/574173668006/scratchpad/breview-B-d4ffb8/runs/B-k2",
+    "case": "checkers",
+    "exclude": [
+      "system"
+    ],
+    "saved": {
+      "observed": true,
+      "operator_id": "js-1",
+      "sites": 130,
+      "killed": 97,
+      "survived": 33,
+      "not_run": 0,
+      "ratio": 0.7462,
+      "loaded_ratio": null,
+      "reason": null
+    },
+    "saved_checks": {
+      "per_file_killed_sum_equals_total": true,
+      "per_file_survived_sum_equals_total": true,
+      "kills_list_matches_per_file": true,
+      "survivors_list_matches_per_file": true
+    },
+    "package_scripts": {},
+    "rules": {
+      "js-1": {
+        "files": [
+          "lib/checkers.js",
+          "scripts/browser-e2e.js",
+          "server.js"
+        ],
+        "killed": 97,
+        "survived": 33,
+        "not_run": 0,
+        "sites": 130,
+        "ratio": 0.7462,
+        "files_without_saved_row": []
+      },
+      "js-2": {
+        "files": [
+          "lib/checkers.js",
+          "server.js"
+        ],
+        "killed": 97,
+        "survived": 11,
+        "not_run": 0,
+        "sites": 108,
+        "ratio": 0.8981,
+        "files_without_saved_row": []
+      },
+      "js-3": {
+        "files": [
+          "lib/checkers.js",
+          "server.js"
+        ],
+        "killed": 97,
+        "survived": 11,
+        "not_run": 0,
+        "sites": 108,
+        "ratio": 0.8981,
+        "files_without_saved_row": []
+      }
+    },
+    "signals": {
+      "lib/checkers.js": {
+        "assert_import": false,
+        "node_test_import": false,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": false,
+        "http_requests": false,
+        "listen": false,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [
+          "server.js",
+          "test/checkers.test.js",
+          "test/server.test.js"
+        ],
+        "lines": 149,
+        "under_rule": {
+          "js-1": true,
+          "js-2": true,
+          "js-3": true
+        }
+      },
+      "scripts/browser-e2e.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": true,
+        "browser": true,
+        "http_requests": false,
+        "listen": true,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [],
+        "lines": 234,
+        "under_rule": {
+          "js-1": true,
+          "js-2": false,
+          "js-3": false
+        }
+      },
+      "server.js": {
+        "assert_import": false,
+        "node_test_import": false,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": false,
+        "http_requests": false,
+        "listen": true,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [
+          "scripts/browser-e2e.js",
+          "test/server.test.js"
+        ],
+        "lines": 163,
+        "under_rule": {
+          "js-1": true,
+          "js-2": true,
+          "js-3": true
+        }
+      },
+      "test/checkers.test.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": false,
+        "http_requests": false,
+        "listen": false,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [],
+        "lines": 231,
+        "under_rule": {
+          "js-1": false,
+          "js-2": false,
+          "js-3": false
+        }
+      },
+      "test/server.test.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": true,
+        "browser": false,
+        "http_requests": true,
+        "listen": true,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [],
+        "lines": 309,
+        "under_rule": {
+          "js-1": false,
+          "js-2": false,
+          "js-3": false
+        }
+      }
+    }
+  },
+  "B-k3": {
+    "run": "/private/tmp/claude-501/s/574173668006/scratchpad/breview-B-d4ffb8/runs/B-k3",
+    "case": "checkers",
+    "exclude": [
+      "system"
+    ],
+    "saved": {
+      "observed": true,
+      "operator_id": "js-1",
+      "sites": 176,
+      "killed": 125,
+      "survived": 51,
+      "not_run": 0,
+      "ratio": 0.7102,
+      "loaded_ratio": null,
+      "reason": null
+    },
+    "saved_checks": {
+      "per_file_killed_sum_equals_total": true,
+      "per_file_survived_sum_equals_total": true,
+      "kills_list_matches_per_file": true,
+      "survivors_list_matches_per_file": true
+    },
+    "package_scripts": {
+      "start": "node server.js",
+      "test": "node --test"
+    },
+    "rules": {
+      "js-1": {
+        "files": [
+          "scripts/browser-verify.js",
+          "server.js",
+          "src/checkers.js",
+          "src/page.js"
+        ],
+        "killed": 125,
+        "survived": 51,
+        "not_run": 0,
+        "sites": 176,
+        "ratio": 0.7102,
+        "files_without_saved_row": []
+      },
+      "js-2": {
+        "files": [
+          "scripts/browser-verify.js",
+          "server.js",
+          "src/checkers.js",
+          "src/page.js"
+        ],
+        "killed": 125,
+        "survived": 51,
+        "not_run": 0,
+        "sites": 176,
+        "ratio": 0.7102,
+        "files_without_saved_row": []
+      },
+      "js-3": {
+        "files": [
+          "server.js",
+          "src/checkers.js",
+          "src/page.js"
+        ],
+        "killed": 125,
+        "survived": 34,
+        "not_run": 0,
+        "sites": 159,
+        "ratio": 0.7862,
+        "files_without_saved_row": []
+      }
+    },
+    "signals": {
+      "scripts/browser-verify.js": {
+        "assert_import": true,
+        "node_test_import": false,
+        "exit_on_failure": true,
+        "child_process": true,
+        "browser": true,
+        "http_requests": true,
+        "listen": true,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [],
+        "lines": 206,
+        "under_rule": {
+          "js-1": true,
+          "js-2": true,
+          "js-3": false
+        }
+      },
+      "server.js": {
+        "assert_import": false,
+        "node_test_import": false,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": false,
+        "http_requests": false,
+        "listen": true,
+        "in_package_scripts": [
+          "start"
+        ],
+        "in_readme": true,
+        "required_by": [
+          "scripts/browser-verify.js",
+          "test/server.test.js"
+        ],
+        "lines": 236,
+        "under_rule": {
+          "js-1": true,
+          "js-2": true,
+          "js-3": true
+        }
+      },
+      "src/checkers.js": {
+        "assert_import": false,
+        "node_test_import": false,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": false,
+        "http_requests": false,
+        "listen": false,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [
+          "server.js",
+          "test/checkers.test.js",
+          "test/server.test.js"
+        ],
+        "lines": 353,
+        "under_rule": {
+          "js-1": true,
+          "js-2": true,
+          "js-3": true
+        }
+      },
+      "src/page.js": {
+        "assert_import": false,
+        "node_test_import": false,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": false,
+        "http_requests": true,
+        "listen": false,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [
+          "server.js"
+        ],
+        "lines": 692,
+        "under_rule": {
+          "js-1": true,
+          "js-2": true,
+          "js-3": true
+        }
+      },
+      "test/checkers.test.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": false,
+        "browser": false,
+        "http_requests": false,
+        "listen": false,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [],
+        "lines": 261,
+        "under_rule": {
+          "js-1": false,
+          "js-2": false,
+          "js-3": false
+        }
+      },
+      "test/server.test.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": true,
+        "browser": false,
+        "http_requests": true,
+        "listen": true,
+        "in_package_scripts": [],
+        "in_readme": true,
+        "required_by": [],
+        "lines": 248,
+        "under_rule": {
+          "js-1": false,
+          "js-2": false,
+          "js-3": false
+        }
+      },
+      "test/system.test.js": {
+        "assert_import": true,
+        "node_test_import": true,
+        "exit_on_failure": false,
+        "child_process": true,
+        "browser": false,
+        "http_requests": true,
+        "listen": false,
+        "in_package_scripts": [],
+        "in_readme": false,
+        "required_by": [],
+        "lines": 134,
+        "under_rule": {
+          "js-1": false,
+          "js-2": false,
+          "js-3": false
+        }
+      }
+    }
+  }
+}

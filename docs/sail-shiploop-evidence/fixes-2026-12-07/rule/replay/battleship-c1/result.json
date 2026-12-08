@@ -1,0 +1,1607 @@
+{
+  "case": "battleship",
+  "host": "antigravity",
+  "backend": null,
+  "model": "gemini-pro-orchestrator-neon",
+  "effort": null,
+  "pass": true,
+  "invoked": {
+    "pass": true,
+    "skill": "shiploop",
+    "evidence": "ShipLoop CLI ran"
+  },
+  "plugin": {
+    "pass": true,
+    "loaded": [
+      "shiploop /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/home/.antigravity-e2e/.agents/plugins/shiploop"
+    ],
+    "wanted": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/stages/battleship-c1/build/plugins/shiploop",
+    "path": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/home/.antigravity-e2e/.agents/plugins/shiploop",
+    "output": ""
+  },
+  "versions": {
+    "source": "checkout",
+    "plugin_name": "shiploop",
+    "plugin_version": "1.2.4",
+    "shiploop_version": "2.27.4",
+    "plugin_sha256": "e5ddb3670675",
+    "local_head": "00b38934879b1311f95ecd444e15d8f859ec76a9"
+  },
+  "prompt_sha256": "d0c0cbe71344",
+  "start_route": "workspace",
+  "boundary": {
+    "evaluator": "ad8d9d2ec2d8",
+    "oracle": "6ee895faa2f2",
+    "case": "53252bfd577e"
+  },
+  "host_build": "1.5.25",
+  "span": {
+    "started": 1796624068.48,
+    "ended": 1796626029.685
+  },
+  "identity_unmeasured": {},
+  "process": {
+    "status": "exited",
+    "returncode": 0,
+    "elapsed_seconds": 1964.9,
+    "stop": "end_turn",
+    "sessions": [
+      {
+        "status": "exited",
+        "returncode": 0,
+        "elapsed_seconds": 1964.9,
+        "stop": "end_turn",
+        "resumed": null,
+        "host": "antigravity"
+      }
+    ],
+    "resumes": 0,
+    "pass": true
+  },
+  "termination": {
+    "process_status": "exited",
+    "returncode": 0,
+    "sessions": 1,
+    "resumes": 0,
+    "session_stops": [
+      "end_turn"
+    ],
+    "resume_stop": "ShipLoop run is done",
+    "engine_status": "done",
+    "engine_stage": "done",
+    "engine_unaccepted_stage": null,
+    "engine_status_reason": null,
+    "engine_blocked_by": null,
+    "engine_awaiting_kind": null,
+    "engine_awaiting_no_default": null
+  },
+  "outcome_class": "PASS",
+  "outcome_basis": "every verdict passed",
+  "environment": {
+    "start": {
+      "observed": true,
+      "at": "2026-12-07T06:14:24Z",
+      "tools": {
+        "node": "v26.12.1",
+        "python3": "Python 3.15.1",
+        "git": "git version 2.54.0 (Apple Git-157)"
+      },
+      "cpus": 18,
+      "loadavg": [
+        9.85,
+        10.95,
+        9.94
+      ],
+      "display_hold": true,
+      "unread": {},
+      "browser": {
+        "declared": true,
+        "probed": true,
+        "binary": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "version": "Google Chrome 158.0.8127.108",
+        "flags": [
+          "--headless=new",
+          "--disable-gpu",
+          "--no-first-run",
+          "--disable-background-networking",
+          "--disable-default-apps",
+          "--disable-component-update",
+          "--disable-sync"
+        ],
+        "ceiling_seconds": 20.0,
+        "grace_seconds": 1.0,
+        "empty_seconds": 2.0,
+        "file": {
+          "title_seen": true,
+          "output_s": 0.56,
+          "exited": true,
+          "lingered": false,
+          "returncode": 0,
+          "killed": false,
+          "group_empty": true,
+          "interrupted": false,
+          "error": null
+        },
+        "http": {
+          "title_seen": true,
+          "output_s": 0.4,
+          "exited": true,
+          "lingered": false,
+          "returncode": 0,
+          "killed": false,
+          "group_empty": true,
+          "interrupted": false,
+          "error": null
+        }
+      }
+    },
+    "end": {
+      "observed": true,
+      "at": "2026-12-07T06:47:14Z",
+      "cpus": 18,
+      "loadavg": [
+        8.26,
+        8.5,
+        8.83
+      ],
+      "unread": {}
+    },
+    "hosts_used": [
+      "antigravity"
+    ],
+    "mixed_host": false,
+    "launches_unreadable": [],
+    "environments": [
+      {
+        "launch": "invocation.json",
+        "host": "antigravity",
+        "model": "gemini-pro-orchestrator-neon",
+        "effort": null,
+        "host_build": "1.5.25",
+        "identity_unmeasured": {},
+        "environment": {
+          "observed": true,
+          "at": "2026-12-07T06:14:24Z",
+          "tools": {
+            "node": "v26.12.1",
+            "python3": "Python 3.15.1",
+            "git": "git version 2.54.0 (Apple Git-157)"
+          },
+          "cpus": 18,
+          "loadavg": [
+            9.85,
+            10.95,
+            9.94
+          ],
+          "display_hold": true,
+          "unread": {},
+          "browser": {
+            "declared": true,
+            "probed": true,
+            "binary": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            "version": "Google Chrome 158.0.8127.108",
+            "flags": [
+              "--headless=new",
+              "--disable-gpu",
+              "--no-first-run",
+              "--disable-background-networking",
+              "--disable-default-apps",
+              "--disable-component-update",
+              "--disable-sync"
+            ],
+            "ceiling_seconds": 20.0,
+            "grace_seconds": 1.0,
+            "empty_seconds": 2.0,
+            "file": {
+              "title_seen": true,
+              "output_s": 0.56,
+              "exited": true,
+              "lingered": false,
+              "returncode": 0,
+              "killed": false,
+              "group_empty": true,
+              "interrupted": false,
+              "error": null
+            },
+            "http": {
+              "title_seen": true,
+              "output_s": 0.4,
+              "exited": true,
+              "lingered": false,
+              "returncode": 0,
+              "killed": false,
+              "group_empty": true,
+              "interrupted": false,
+              "error": null
+            }
+          }
+        },
+        "environment_reason": null
+      }
+    ],
+    "overlap": {
+      "observed": true,
+      "basis": "the first and last host event of this run and of each run folder under the runs root (timeline.jsonl holds host events only): it counts a pause between sessions, and misses the setup before the first event and the checks and reap after the last, so the seconds are neither an upper nor a lower bound; a run outside the root is not seen",
+      "root": "~/e2e-runs/sail-first2-20261206-2110",
+      "span": {
+        "first": 1796624068.48,
+        "last": 1796626029.685
+      },
+      "siblings_read": 0,
+      "siblings_unreadable": [],
+      "ended_before": 1,
+      "runs": []
+    }
+  },
+  "left_behind": {
+    "observed": true,
+    "reaped": [],
+    "survived": []
+  },
+  "resources": {
+    "ledger": "resources.jsonl",
+    "leases": [
+      "port-3000"
+    ],
+    "contention": {
+      "observed": true,
+      "root": "~/e2e-runs/sail-first2-20261206-2110",
+      "live_runs": [],
+      "same_host": [],
+      "same_model": []
+    },
+    "disk": {
+      "path": "~/e2e-runs/sail-first2-20261206-2110/live",
+      "free_bytes": 2421559517184,
+      "need_bytes": 2147483648,
+      "ok": true
+    },
+    "cleanup": {
+      "end": {
+        "observed": true,
+        "stopped": [],
+        "survived": [],
+        "gone": [],
+        "reused": [],
+        "unverified": [],
+        "protected": []
+      }
+    }
+  },
+  "keepalive": {
+    "installed": true,
+    "output": "the plugin's native hooks.json",
+    "decisions": {
+      "allow": 1
+    }
+  },
+  "preempt": null,
+  "shiploop": {
+    "pass": true,
+    "run_dir": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs/work-20261207-061626-ff903b/run",
+    "status": "done",
+    "stage": "done",
+    "revision": 34,
+    "report_html": true,
+    "runs": 1,
+    "identity": "recorded",
+    "worktree": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs/work-20261207-061626-ff903b/worktree",
+    "knowledge": {
+      "spec": true,
+      "head": "5095345cc1e2dc77facae43bdbc675b2da3f8976",
+      "uncommitted": [],
+      "spec_tracked": true,
+      "requirement_ids": [
+        "R-1",
+        "R-2",
+        "R-3",
+        "R-4"
+      ],
+      "head_commits": 15,
+      "head_files": 13,
+      "untracked_files": 0,
+      "branches": [
+        "main",
+        "shiploop/run-3e101f4f101a0c14"
+      ]
+    },
+    "planning_review": "stage",
+    "delegation": "inline",
+    "summary_facts": {
+      "planning_review": "stage",
+      "delegation": "inline",
+      "steps_per_item": null,
+      "criteria_per_step": null,
+      "defaults_count": 4,
+      "release_verify_added": [],
+      "return_kind": "fast-forward-merge"
+    }
+  },
+  "committed": {
+    "pass": true,
+    "start_head": null,
+    "head": "5095345cc1e2dc77facae43bdbc675b2da3f8976",
+    "head_files": 13,
+    "uncommitted": []
+  },
+  "checks": [
+    {
+      "command": "log=$(mktemp); node --test > \"$log\" 2>&1; rc=$?; grep -Eq '^(\u2139|#) pass [1-9]' \"$log\" && [ $rc -eq 0 ]; r=$?; rm -f \"$log\"; exit $r",
+      "pass": true,
+      "returncode": 0,
+      "output": ""
+    },
+    {
+      "command": "python3 \"$E2E_CHECKS/serve.py\" -- sh -c 'page=$(curl -fsS \"$BASE/\") && printf \"%s\" \"$page\" | grep -qi battleship'",
+      "pass": true,
+      "returncode": 0,
+      "output": ""
+    },
+    {
+      "command": "python3 \"$E2E_CHECKS/serve.py\" -- node -e 'fetch(process.env.BASE+\"/api/new\").then(r=>r.json()).then(g=>{ const id=g.game??g.id??g.gameId; if(id===undefined) process.exit(2); fetch(process.env.BASE+\"/api/fire\",{method:\"POST\",headers:{\"content-type\":\"application/json\"},body:JSON.stringify({game:id,row:0,col:0})}).then(r=>r.json()).then(j=>process.exit([\"miss\",\"hit\",\"sunk\"].includes(j.result)?0:3)).catch(()=>process.exit(4)); }).catch(()=>process.exit(1))'",
+      "pass": true,
+      "returncode": 0,
+      "output": ""
+    },
+    {
+      "command": "python3 \"$E2E_CHECKS/serve.py\" -- python3 \"$E2E_CHECKS/battleship_game.py\"",
+      "pass": true,
+      "returncode": 0,
+      "output": ""
+    }
+  ],
+  "cli": {
+    "sessions": [
+      {
+        "num_turns": 240,
+        "cost_usd": null,
+        "stop": "end_turn"
+      }
+    ],
+    "stop": "end_turn",
+    "num_turns": 240,
+    "cost_usd": null,
+    "truncated_outputs": [
+      {
+        "total_bytes": null,
+        "shown_chars": 10239,
+        "call": "t --state /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs/work-20261207-061626-ff903b/run/until-loop/innerloop-p7l83cp_.json"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10239,
+        "call": "un/until-loop/innerloop-p7l83cp_.json --action=lo4sYLLAp-M6-7TiNr5TURbB:1 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "op_ephemeral.py next --state /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs/work-20261207-061626-ff903b/run/until-loop/inn\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "un/until-loop/innerloop-a1az_s_8.json --action=Z68Gn9GjOTJ2MpPPVEowbswS:1 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "bd7e3ff1e0c-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs/work-20261207-061626-ff903b/run/loops\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "pt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/home/.antigravity-e2e/.agents/plugins/shiploop/skills/improv\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10239,
+        "call": "op_ephemeral.py next --state /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs/work-20261207-061626-ff903b/run/until-loop/inn\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "un/until-loop/innerloop-dy1ev2b6.json --action=q4rYPIlmTuMwqcuNS3YI0EHm:1 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "1e8d60e7709-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs/work-20261207-061626-ff903b/run/loops\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "pt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/home/.antigravity-e2e/.agents/plugins/shiploop/skills/improv\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "op_ephemeral.py next --state /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs/work-20261207-061626-ff903b/run/until-loop/inn\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10239,
+        "call": "un/until-loop/innerloop-uzhc1vw0.json --action=D0Lk9g47lUBTdimwrVnMqmwZ:1 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "un/until-loop/innerloop-uzhc1vw0.json --action=D0Lk9g47lUBTdimwrVnMqmwZ:2 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "91da6c49aae-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs/work-20261207-061626-ff903b/run/loops\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "1340b49c9a5-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs/work-20261207-061626-ff903b/run/loops\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "44916644840-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs/work-20261207-061626-ff903b/run/loops\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "pt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/home/.antigravity-e2e/.agents/plugins/shiploop/skills/improv\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "7ecdadf2d5b-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs/work-20261207-061626-ff903b/run/loops\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "op_ephemeral.py next --state /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs/work-20261207-061626-ff903b/run/until-loop/inn\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "un/until-loop/innerloop-fosc6dw9.json --action=9oePfhq-qF3SOl4VDFNQkPmC:1 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "31cab842ee3-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs/work-20261207-061626-ff903b/run/loops\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10237,
+        "call": "pt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/home/.antigravity-e2e/.agents/plugins/shiploop/skills/improv\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "f035ab86fe5-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs/work-20261207-061626-ff903b/run/loops\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10237,
+        "call": "un/loops/innerloop-bfav8_t2.json --action=ZlNnUMqH5L62peKSC-jzOXhT:1 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs/work\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "4eb63d0281f-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs/work-20261207-061626-ff903b/run/loops\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "t --state /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs/work-20261207-061626-ff903b/run/until-loop/innerloop-hgiot25_.json"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10237,
+        "call": "un/until-loop/innerloop-hgiot25_.json --action=CgH3aIabm1Z6AJeDNAlm2Toy:1 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "29582cdfdaa-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs/work-20261207-061626-ff903b/run/loops\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "t --state /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs/work-20261207-061626-ff903b/run/until-loop/innerloop-55z49r2v.json"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "un/until-loop/innerloop-55z49r2v.json --action=6ekDFwxIlgaciVgoH02gpb16:1 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "t --state /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs/work-20261207-061626-ff903b/run/until-loop/innerloop-d7vwulwj.json"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10237,
+        "call": "un/until-loop/innerloop-d7vwulwj.json --action=iDhZ76IdoIa55SOXA7D4l02j:1 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "t --state /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs/work-20261207-061626-ff903b/run/until-loop/innerloop-y56_hj89.json"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10237,
+        "call": "un/until-loop/innerloop-y56_hj89.json --action=0YQIIghff3MVnRQXMvYoOU9s:1 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1/.shiploop-runs\u2026"
+      }
+    ]
+  },
+  "follow_on": null,
+  "base": null,
+  "delivery": {
+    "before": {
+      "observed": true,
+      "head": "5095345cc1e2dc77facae43bdbc675b2da3f8976",
+      "tree": "e1528a4f7a73da336e68969093f77e51153a699b",
+      "status": [],
+      "bundle": "delivery/work.bundle",
+      "bundle_bytes": 43742
+    },
+    "after": {
+      "observed": true,
+      "head": "5095345cc1e2dc77facae43bdbc675b2da3f8976",
+      "tree": "e1528a4f7a73da336e68969093f77e51153a699b",
+      "status": []
+    }
+  },
+  "resumed_run": null,
+  "seeded": null,
+  "budget": null,
+  "expectations": {
+    "checks": "the request: each check tests a sentence of the prompt"
+  },
+  "metrics": {
+    "claude_code_version": null,
+    "turns": 240,
+    "model_calls": 240,
+    "window_tokens": null,
+    "cost_usd": null,
+    "unreported_sessions": 0,
+    "compactions": null,
+    "truncated_outputs": 34,
+    "improve_children": 9,
+    "stages": [
+      {
+        "stage": "intake",
+        "outcome": "done",
+        "seconds": 142.5,
+        "turns": 9,
+        "tool_calls": 13,
+        "context": {
+          "calls": 9,
+          "peak": 49551,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "discovery",
+        "outcome": "done",
+        "seconds": 39.0,
+        "turns": 9,
+        "tool_calls": 10,
+        "context": {
+          "calls": 9,
+          "peak": 70680,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "research",
+        "outcome": "done",
+        "seconds": 23.0,
+        "turns": 4,
+        "tool_calls": 7,
+        "context": {
+          "calls": 4,
+          "peak": 79710,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "spec",
+        "outcome": "done",
+        "seconds": 70.0,
+        "turns": 11,
+        "tool_calls": 13,
+        "context": {
+          "calls": 11,
+          "peak": 120474,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "test-strategy",
+        "outcome": "done",
+        "seconds": 116.0,
+        "turns": 12,
+        "tool_calls": 15,
+        "context": {
+          "calls": 12,
+          "peak": 161579,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "plan",
+        "outcome": "done",
+        "seconds": 79.0,
+        "turns": 12,
+        "tool_calls": 14,
+        "context": {
+          "calls": 12,
+          "peak": 211749,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "prepare",
+        "outcome": "done",
+        "seconds": 22.0,
+        "turns": 4,
+        "tool_calls": 5,
+        "context": {
+          "calls": 4,
+          "peak": 223117,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "step-plan",
+        "outcome": "done",
+        "seconds": 170.0,
+        "turns": 18,
+        "tool_calls": 23,
+        "context": {
+          "calls": 18,
+          "peak": 296788,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "test-spec",
+        "outcome": "done",
+        "seconds": 45.0,
+        "turns": 6,
+        "tool_calls": 6,
+        "context": {
+          "calls": 6,
+          "peak": 322520,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "validate-existing",
+        "outcome": "done",
+        "seconds": 0.0,
+        "turns": 0,
+        "tool_calls": 0
+      },
+      {
+        "stage": "implement",
+        "outcome": "done",
+        "seconds": 51.0,
+        "turns": 6,
+        "tool_calls": 9,
+        "context": {
+          "calls": 6,
+          "peak": 348673,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "test",
+        "outcome": "done",
+        "seconds": 52.0,
+        "turns": 7,
+        "tool_calls": 11,
+        "context": {
+          "calls": 7,
+          "peak": 384192,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "document",
+        "outcome": "done",
+        "seconds": 115.0,
+        "turns": 12,
+        "tool_calls": 15,
+        "context": {
+          "calls": 12,
+          "peak": 439796,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "implement",
+        "outcome": "done",
+        "seconds": 81.0,
+        "turns": 7,
+        "tool_calls": 11,
+        "context": {
+          "calls": 7,
+          "peak": 477784,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "test",
+        "outcome": "done",
+        "seconds": 244.0,
+        "turns": 27,
+        "tool_calls": 43,
+        "context": {
+          "calls": 27,
+          "peak": 511060,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "document",
+        "outcome": "done",
+        "seconds": 109.0,
+        "turns": 16,
+        "tool_calls": 30,
+        "context": {
+          "calls": 16,
+          "peak": 143413,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "reflect-and-revise",
+        "outcome": "done",
+        "seconds": 95.0,
+        "turns": 13,
+        "tool_calls": 19,
+        "context": {
+          "calls": 13,
+          "peak": 197889,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "system-test-author",
+        "outcome": "done",
+        "seconds": 148.0,
+        "turns": 20,
+        "tool_calls": 26,
+        "context": {
+          "calls": 20,
+          "peak": 253157,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "system-test",
+        "outcome": "done",
+        "seconds": 53.0,
+        "turns": 6,
+        "tool_calls": 7,
+        "context": {
+          "calls": 6,
+          "peak": 269877,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "product-acceptance",
+        "outcome": "done",
+        "seconds": 26.0,
+        "turns": 3,
+        "tool_calls": 4,
+        "context": {
+          "calls": 3,
+          "peak": 280661,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "release-plan",
+        "outcome": "done",
+        "seconds": 63.0,
+        "turns": 9,
+        "tool_calls": 15,
+        "context": {
+          "calls": 9,
+          "peak": 313928,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "release-check",
+        "outcome": "done",
+        "seconds": 41.0,
+        "turns": 6,
+        "tool_calls": 7,
+        "context": {
+          "calls": 6,
+          "peak": 329803,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "release",
+        "outcome": "done",
+        "seconds": 30.0,
+        "turns": 5,
+        "tool_calls": 8,
+        "context": {
+          "calls": 5,
+          "peak": 343543,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "release-verify",
+        "outcome": "done",
+        "seconds": 36.0,
+        "turns": 5,
+        "tool_calls": 6,
+        "context": {
+          "calls": 5,
+          "peak": 358646,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "operations",
+        "outcome": "done",
+        "seconds": 49.0,
+        "turns": 5,
+        "tool_calls": 7,
+        "context": {
+          "calls": 5,
+          "peak": 373850,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "handoff",
+        "outcome": "done",
+        "seconds": 42.0,
+        "turns": 6,
+        "tool_calls": 7,
+        "context": {
+          "calls": 6,
+          "peak": 388568,
+          "peakPct": null
+        }
+      }
+    ],
+    "unmeasured": {
+      "compactions": "antigravity emits no auto_compact_completed event; a count of 0 is a missing signal and not a measurement (see inferred_context_resets)",
+      "window_tokens": "no result event named one context window in its modelUsage (the host reports none, the session ended before it reported, or several models reported different windows)"
+    },
+    "script_verifications": {
+      "records": 5,
+      "passed": 5,
+      "could_not_run": 0,
+      "commands": 23,
+      "red": 0
+    },
+    "planning_seconds": 588.0,
+    "model_glue": 0,
+    "tmp_writes": 0,
+    "asked_user": 0,
+    "narrative": {
+      "emitted": 6,
+      "shown": 6,
+      "verbatim": 5,
+      "raw_emissions": 6,
+      "repeated": 0,
+      "composed": 3,
+      "results": 26,
+      "with_headline": 25,
+      "run_level": {
+        "achieved": 1,
+        "phase": 0,
+        "pace": 0
+      }
+    },
+    "shiploop_failures": 5,
+    "cancelled_tool_calls": 0
+  },
+  "output": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c1",
+  "quality": {
+    "observed": true,
+    "declared": [
+      "mutation"
+    ],
+    "hosts_used": [
+      "antigravity"
+    ],
+    "mixed_host": false,
+    "delivered_files": 13,
+    "mutation": {
+      "observed": true,
+      "operator_id": "js-2",
+      "command": "node --test",
+      "source": "the request: the game rules live in a module the server uses and are covered by node:test tests that run with `node --test`; system/ holds the model's own browser and system checks, which `node --test` does not run",
+      "baseline": {
+        "returncode": 0,
+        "seconds": 0.401,
+        "tests": 9,
+        "port_refusals": 0
+      },
+      "refuse_ports": [
+        3000
+      ],
+      "sites": 63,
+      "killed": 53,
+      "timeout": 2,
+      "port_refused": 1,
+      "port_refusals": 1,
+      "survived": 10,
+      "invalid": 0,
+      "unconfirmed": 0,
+      "not_run": 0,
+      "not_run_reasons": {},
+      "ratio": 0.8413,
+      "loaded_ratio": 0.8413,
+      "ceiling_hit": false,
+      "ceilings": {
+        "run_seconds": 10,
+        "phase_seconds": 600
+      },
+      "per_file": {
+        "lib/battleship.js": {
+          "sites": 37,
+          "lines": 256,
+          "loaded_by_tests": true,
+          "killed": 30,
+          "timeout": 2,
+          "port_refusals": 0,
+          "survived": 7,
+          "invalid": 0,
+          "unconfirmed": 0,
+          "not_run": 0
+        },
+        "server.js": {
+          "sites": 26,
+          "lines": 165,
+          "loaded_by_tests": true,
+          "killed": 23,
+          "timeout": 0,
+          "port_refusals": 1,
+          "survived": 3,
+          "invalid": 0,
+          "unconfirmed": 0,
+          "not_run": 0
+        }
+      },
+      "uncovered": [
+        {
+          "file": "public/index.html",
+          "inline_script_lines": 235
+        }
+      ],
+      "kills": [
+        {
+          "file": "lib/battleship.js",
+          "line": 22,
+          "op": "rel-bound",
+          "from": "<",
+          "to": "<=",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-3: fireShot returns miss, hit, sunk, and sets gameOver true only when all 5 ships sink"
+        },
+        {
+          "file": "server.js",
+          "line": 22,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!==",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-6: parsePort parses default/valid/invalid ports and require(./server) does not bind a port"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 34,
+          "op": "eq-flip",
+          "from": "!==",
+          "to": "===",
+          "timeout": true,
+          "port_refusals": 0,
+          "evidence": "timed out after 10 s"
+        },
+        {
+          "file": "server.js",
+          "line": 22,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-6: parsePort parses default/valid/invalid ports and require(./server) does not bind a port"
+        },
+        {
+          "file": "server.js",
+          "line": 22,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!==",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-6: parsePort parses default/valid/invalid ports and require(./server) does not bind a port"
+        },
+        {
+          "file": "server.js",
+          "line": 25,
+          "op": "eq-flip",
+          "from": "!==",
+          "to": "===",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-6: parsePort parses default/valid/invalid ports and require(./server) does not bind a port"
+        },
+        {
+          "file": "server.js",
+          "line": 25,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-6: parsePort parses default/valid/invalid ports and require(./server) does not bind a port"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 46,
+          "op": "arith-flip",
+          "from": "-",
+          "to": "+",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-2: placeFleet places 5 contiguous non-overlapping ships on 10x10 grid"
+        },
+        {
+          "file": "server.js",
+          "line": 29,
+          "op": "rel-bound",
+          "from": ">",
+          "to": ">=",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-6: parsePort parses default/valid/invalid ports and require(./server) does not bind a port"
+        },
+        {
+          "file": "server.js",
+          "line": 29,
+          "op": "bound-literal",
+          "from": "65535",
+          "to": "65536",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-6: parsePort parses default/valid/invalid ports and require(./server) does not bind a port"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 47,
+          "op": "arith-flip",
+          "from": "-",
+          "to": "+",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-2: placeFleet places 5 contiguous non-overlapping ships on 10x10 grid"
+        },
+        {
+          "file": "server.js",
+          "line": 47,
+          "op": "bool-flip",
+          "from": "false",
+          "to": "true",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-7: GET /api/new and POST /api/fire play a complete game to gameOver true"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 51,
+          "op": "bool-flip",
+          "from": "false",
+          "to": "true",
+          "timeout": true,
+          "port_refusals": 0,
+          "evidence": "timed out after 10 s"
+        },
+        {
+          "file": "server.js",
+          "line": 52,
+          "op": "bool-flip",
+          "from": "true",
+          "to": "false",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-8: HTTP API returns 400, 404, 405, and 413 for invalid requests and unknown routes"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 53,
+          "op": "rel-bound",
+          "from": "<",
+          "to": "<=",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-2: placeFleet places 5 contiguous non-overlapping ships on 10x10 grid"
+        },
+        {
+          "file": "server.js",
+          "line": 70,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!==",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-7: GET /api/new and POST /api/fire play a complete game to gameOver true"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 54,
+          "op": "arith-flip",
+          "from": "+",
+          "to": "-",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-2: placeFleet places 5 contiguous non-overlapping ships on 10x10 grid"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 55,
+          "op": "arith-flip",
+          "from": "+",
+          "to": "-",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-2: placeFleet places 5 contiguous non-overlapping ships on 10x10 grid"
+        },
+        {
+          "file": "server.js",
+          "line": 70,
+          "op": "eq-flip",
+          "from": "!==",
+          "to": "===",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-7: GET /api/new and POST /api/fire play a complete game to gameOver true"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 58,
+          "op": "bool-flip",
+          "from": "true",
+          "to": "false",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-2: placeFleet places 5 contiguous non-overlapping ships on 10x10 grid"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 119,
+          "op": "bool-flip",
+          "from": "false",
+          "to": "true",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-3: fireShot returns miss, hit, sunk, and sets gameOver true only when all 5 ships sink"
+        },
+        {
+          "file": "server.js",
+          "line": 88,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-7: GET /api/new and POST /api/fire play a complete game to gameOver true"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 132,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-4: fireShot handles repeat shots idempotently and rejects invalid coords and post-gameOver shots"
+        },
+        {
+          "file": "server.js",
+          "line": 90,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!==",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-7: GET /api/new and POST /api/fire play a complete game to gameOver true"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 132,
+          "op": "rel-bound",
+          "from": "<",
+          "to": "<=",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-3: fireShot returns miss, hit, sunk, and sets gameOver true only when all 5 ships sink"
+        },
+        {
+          "file": "server.js",
+          "line": 91,
+          "op": "eq-flip",
+          "from": "!==",
+          "to": "===",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-8: HTTP API returns 400, 404, 405, and 413 for invalid requests and unknown routes"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 132,
+          "op": "bound-literal",
+          "from": "0",
+          "to": "1",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-3: fireShot returns miss, hit, sunk, and sets gameOver true only when all 5 ships sink"
+        },
+        {
+          "file": "server.js",
+          "line": 100,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!==",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-7: GET /api/new and POST /api/fire play a complete game to gameOver true"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 132,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-4: fireShot handles repeat shots idempotently and rejects invalid coords and post-gameOver shots"
+        },
+        {
+          "file": "server.js",
+          "line": 101,
+          "op": "eq-flip",
+          "from": "!==",
+          "to": "===",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-7: GET /api/new and POST /api/fire play a complete game to gameOver true"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 132,
+          "op": "rel-bound",
+          "from": ">=",
+          "to": ">",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-4: fireShot handles repeat shots idempotently and rejects invalid coords and post-gameOver shots"
+        },
+        {
+          "file": "server.js",
+          "line": 109,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!==",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-7: GET /api/new and POST /api/fire play a complete game to gameOver true"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 135,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-4: fireShot handles repeat shots idempotently and rejects invalid coords and post-gameOver shots"
+        },
+        {
+          "file": "server.js",
+          "line": 110,
+          "op": "eq-flip",
+          "from": "!==",
+          "to": "===",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-7: GET /api/new and POST /api/fire play a complete game to gameOver true"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 135,
+          "op": "rel-bound",
+          "from": "<",
+          "to": "<=",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-3: fireShot returns miss, hit, sunk, and sets gameOver true only when all 5 ships sink"
+        },
+        {
+          "file": "server.js",
+          "line": 121,
+          "op": "eq-flip",
+          "from": "!==",
+          "to": "===",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-7: GET /api/new and POST /api/fire play a complete game to gameOver true"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 135,
+          "op": "bound-literal",
+          "from": "0",
+          "to": "1",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-3: fireShot returns miss, hit, sunk, and sets gameOver true only when all 5 ships sink"
+        },
+        {
+          "file": "server.js",
+          "line": 121,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-8: HTTP API returns 400, 404, 405, and 413 for invalid requests and unknown routes"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 135,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-4: fireShot handles repeat shots idempotently and rejects invalid coords and post-gameOver shots"
+        },
+        {
+          "file": "server.js",
+          "line": 121,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!==",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-7: GET /api/new and POST /api/fire play a complete game to gameOver true"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 135,
+          "op": "rel-bound",
+          "from": ">=",
+          "to": ">",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-4: fireShot handles repeat shots idempotently and rejects invalid coords and post-gameOver shots"
+        },
+        {
+          "file": "server.js",
+          "line": 129,
+          "op": "bool-flip",
+          "from": "true",
+          "to": "false",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-7: GET /api/new and POST /api/fire play a complete game to gameOver true"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 139,
+          "op": "bool-flip",
+          "from": "true",
+          "to": "false",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-4: fireShot handles repeat shots idempotently and rejects invalid coords and post-gameOver shots"
+        },
+        {
+          "file": "server.js",
+          "line": 157,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!==",
+          "timeout": false,
+          "port_refusals": 1,
+          "evidence": "\u2716 test/server.test.js"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 147,
+          "op": "logic-flip",
+          "from": "&&",
+          "to": "||",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-4: fireShot handles repeat shots idempotently and rejects invalid coords and post-gameOver shots"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 147,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!==",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-4: fireShot handles repeat shots idempotently and rejects invalid coords and post-gameOver shots"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 157,
+          "op": "bool-flip",
+          "from": "true",
+          "to": "false",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-4: fireShot handles repeat shots idempotently and rejects invalid coords and post-gameOver shots"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 167,
+          "op": "bool-flip",
+          "from": "true",
+          "to": "false",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-4: fireShot handles repeat shots idempotently and rejects invalid coords and post-gameOver shots"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 175,
+          "op": "bool-flip",
+          "from": "false",
+          "to": "true",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-3: fireShot returns miss, hit, sunk, and sets gameOver true only when all 5 ships sink"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 185,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!==",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-3: fireShot returns miss, hit, sunk, and sets gameOver true only when all 5 ships sink"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 187,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!==",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-3: fireShot returns miss, hit, sunk, and sets gameOver true only when all 5 ships sink"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 210,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-5: createGameStore hides ship positions, returns 404/400 errors, and evicts oldest past maxGames"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 217,
+          "op": "rel-bound",
+          "from": ">=",
+          "to": ">",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-5: createGameStore hides ship positions, returns 404/400 errors, and evicts oldest past maxGames"
+        }
+      ],
+      "survivors": [
+        {
+          "file": "lib/battleship.js",
+          "line": 44,
+          "op": "rel-bound",
+          "from": "<",
+          "to": "<="
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 44,
+          "op": "bound-literal",
+          "from": "500",
+          "to": "501"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 45,
+          "op": "rel-bound",
+          "from": "<",
+          "to": "<="
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 46,
+          "op": "arith-flip",
+          "from": "+",
+          "to": "-"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 47,
+          "op": "arith-flip",
+          "from": "+",
+          "to": "-"
+        },
+        {
+          "file": "server.js",
+          "line": 51,
+          "op": "rel-bound",
+          "from": ">",
+          "to": ">="
+        },
+        {
+          "file": "server.js",
+          "line": 70,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&"
+        },
+        {
+          "file": "server.js",
+          "line": 70,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&"
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 210,
+          "op": "rel-bound",
+          "from": "<",
+          "to": "<="
+        },
+        {
+          "file": "lib/battleship.js",
+          "line": 210,
+          "op": "bound-literal",
+          "from": "1",
+          "to": "2"
+        }
+      ],
+      "unconfirmed_mutants": [],
+      "seconds": 65.6
+    },
+    "left_behind": {
+      "observed": true,
+      "reaped": [],
+      "survived": []
+    },
+    "memory_writes": null,
+    "held_out_seen": null,
+    "unmeasured": {
+      "memory_writes": "the detector reads Claude's file-write calls and this run's launch records show antigravity",
+      "held_out_seen": "the case declares no held-out acceptance, so nothing is held out"
+    },
+    "seconds": 66.0
+  }
+}

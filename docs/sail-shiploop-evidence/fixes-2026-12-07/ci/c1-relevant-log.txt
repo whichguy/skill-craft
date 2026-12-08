@@ -1,0 +1,12 @@
+full / shiploop-1	UNKNOWN STEP	2026-12-07T23:59:47.8200487Z FAIL: test_packet_one_places_progress_view_inside_head_window_without_duplicating_chrome (__main__.EmitTests.test_packet_one_places_progress_view_inside_head_window_without_duplicating_chrome)
+full / shiploop-1	UNKNOWN STEP	2026-12-07T23:59:47.8201468Z ----------------------------------------------------------------------
+full / shiploop-1	UNKNOWN STEP	2026-12-07T23:59:47.8201934Z Traceback (most recent call last):
+full / shiploop-1	UNKNOWN STEP	2026-12-07T23:59:47.8205367Z   File "/home/runner/work/skill-craft/skill-craft/test/shiploop-head-order.test.py", line 846, in test_packet_one_places_progress_view_inside_head_window_without_duplicating_chrome
+full / shiploop-1	UNKNOWN STEP	2026-12-07T23:59:47.8206703Z     self.assertIn(url, packet)
+full / shiploop-1	UNKNOWN STEP	2026-12-07T23:59:47.8207096Z     ~~~~~~~~~~~~~^^^^^^^^^^^^^
+full / shiploop-1	UNKNOWN STEP	2026-12-07T23:59:47.8333589Z 
+full / shiploop-1	UNKNOWN STEP	2026-12-07T23:59:47.8334289Z ----------------------------------------------------------------------
+full / shiploop-1	UNKNOWN STEP	2026-12-07T23:59:47.8334803Z Ran 37 tests in 32.222s
+full / shiploop-1	UNKNOWN STEP	2026-12-07T23:59:47.8334938Z 
+full / shiploop-1	UNKNOWN STEP	2026-12-07T23:59:47.8335112Z FAILED (failures=1)
+full / shiploop-1	UNKNOWN STEP	2026-12-07T23:59:47.8335424Z FAIL shiploop-head-order

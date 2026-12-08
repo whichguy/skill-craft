@@ -1,0 +1,1 @@
+{'chars': 5818, 'lines': 38, 'hidden_note': ['4'], 'ledger_rows': 120}

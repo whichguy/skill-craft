@@ -1,0 +1,669 @@
+{
+ "rule": "Measure 3 of Check A: does ShipLoop make a mutant on a line a page defect's patch changed?",
+ "cells": [
+  {
+   "build": "A-b3",
+   "defect": "P5",
+   "patch": {
+    "server.js": {
+     "removed": [
+      456,
+      457
+     ],
+     "around_insertions": []
+    }
+   },
+   "reach": {
+    "before": "no",
+    "after": "yes"
+   },
+   "mutants_on_lines": {
+    "before": [],
+    "after": [
+     {
+      "file": "server.js",
+      "line": 457,
+      "column": 32,
+      "operator": "boolean",
+      "original": "false",
+      "place": "page-script-in-string"
+     }
+    ]
+   }
+  },
+  {
+   "build": "A-b3",
+   "defect": "P6",
+   "patch": {
+    "server.js": {
+     "removed": [
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      123,
+      124,
+      125
+     ],
+     "around_insertions": []
+    }
+   },
+   "reach": {
+    "before": "no",
+    "after": "no"
+   },
+   "mutants_on_lines": {
+    "before": [],
+    "after": []
+   }
+  },
+  {
+   "build": "A-b3",
+   "defect": "P7",
+   "patch": {
+    "server.js": {
+     "removed": [],
+     "around_insertions": [
+      269,
+      270
+     ]
+    }
+   },
+   "reach": {
+    "before": "no (insertion)",
+    "after": "no (insertion)"
+   },
+   "mutants_on_lines": {
+    "before": [],
+    "after": []
+   }
+  },
+  {
+   "build": "A-b3",
+   "defect": "P8",
+   "patch": {
+    "server.js": {
+     "removed": [
+      184
+     ],
+     "around_insertions": [
+      185
+     ]
+    }
+   },
+   "reach": {
+    "before": "no",
+    "after": "no"
+   },
+   "mutants_on_lines": {
+    "before": [],
+    "after": []
+   }
+  },
+  {
+   "build": "A-b3",
+   "defect": "P9",
+   "patch": {
+    "server.js": {
+     "removed": [
+      57,
+      85,
+      110
+     ],
+     "around_insertions": [
+      58,
+      86,
+      111
+     ]
+    }
+   },
+   "reach": {
+    "before": "no",
+    "after": "no"
+   },
+   "mutants_on_lines": {
+    "before": [],
+    "after": []
+   }
+  },
+  {
+   "build": "A-b3",
+   "defect": "P10",
+   "patch": {
+    "server.js": {
+     "removed": [
+      564,
+      565,
+      566,
+      567,
+      568
+     ],
+     "around_insertions": []
+    }
+   },
+   "reach": {
+    "before": "no",
+    "after": "no"
+   },
+   "mutants_on_lines": {
+    "before": [],
+    "after": []
+   }
+  },
+  {
+   "build": "B-b3",
+   "defect": "P5",
+   "patch": {
+    "public/index.html": {
+     "removed": [],
+     "around_insertions": [
+      470,
+      471
+     ]
+    }
+   },
+   "reach": {
+    "before": "no (insertion)",
+    "after": "no (insertion)"
+   },
+   "mutants_on_lines": {
+    "before": [],
+    "after": []
+   }
+  },
+  {
+   "build": "B-b3",
+   "defect": "P6",
+   "patch": {
+    "public/index.html": {
+     "removed": [
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70
+     ],
+     "around_insertions": []
+    }
+   },
+   "reach": {
+    "before": "no",
+    "after": "no"
+   },
+   "mutants_on_lines": {
+    "before": [],
+    "after": []
+   }
+  },
+  {
+   "build": "B-b3",
+   "defect": "P7",
+   "patch": {
+    "public/index.html": {
+     "removed": [],
+     "around_insertions": [
+      225,
+      226
+     ]
+    }
+   },
+   "reach": {
+    "before": "no (insertion)",
+    "after": "no (insertion)"
+   },
+   "mutants_on_lines": {
+    "before": [],
+    "after": []
+   }
+  },
+  {
+   "build": "B-b3",
+   "defect": "P8",
+   "patch": {
+    "public/index.html": {
+     "removed": [
+      175
+     ],
+     "around_insertions": [
+      176
+     ]
+    }
+   },
+   "reach": {
+    "before": "no",
+    "after": "no"
+   },
+   "mutants_on_lines": {
+    "before": [],
+    "after": []
+   }
+  },
+  {
+   "build": "B-b3",
+   "defect": "P9",
+   "patch": {
+    "public/index.html": {
+     "removed": [
+      16,
+      49
+     ],
+     "around_insertions": [
+      17,
+      50
+     ]
+    }
+   },
+   "reach": {
+    "before": "no",
+    "after": "no"
+   },
+   "mutants_on_lines": {
+    "before": [],
+    "after": []
+   }
+  },
+  {
+   "build": "B-b3",
+   "defect": "P10",
+   "patch": {
+    "public/index.html": {
+     "removed": [
+      645,
+      646,
+      647,
+      648,
+      649,
+      650
+     ],
+     "around_insertions": []
+    }
+   },
+   "reach": {
+    "before": "no",
+    "after": "no"
+   },
+   "mutants_on_lines": {
+    "before": [],
+    "after": []
+   }
+  },
+  {
+   "build": "B-k1",
+   "defect": "P5",
+   "patch": {
+    "lib/page.js": {
+     "removed": [
+      399,
+      400,
+      436
+     ],
+     "around_insertions": [
+      437
+     ]
+    }
+   },
+   "reach": {
+    "before": "no",
+    "after": "no"
+   },
+   "mutants_on_lines": {
+    "before": [],
+    "after": []
+   }
+  },
+  {
+   "build": "B-k1",
+   "defect": "P6",
+   "patch": {
+    "lib/page.js": {
+     "removed": [
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64
+     ],
+     "around_insertions": []
+    }
+   },
+   "reach": {
+    "before": "no",
+    "after": "no"
+   },
+   "mutants_on_lines": {
+    "before": [],
+    "after": []
+   }
+  },
+  {
+   "build": "B-k1",
+   "defect": "P7",
+   "patch": {
+    "lib/page.js": {
+     "removed": [],
+     "around_insertions": [
+      165,
+      166
+     ]
+    }
+   },
+   "reach": {
+    "before": "no (insertion)",
+    "after": "no (insertion)"
+   },
+   "mutants_on_lines": {
+    "before": [],
+    "after": []
+   }
+  },
+  {
+   "build": "B-k1",
+   "defect": "P8",
+   "patch": {
+    "lib/page.js": {
+     "removed": [
+      193,
+      234
+     ],
+     "around_insertions": [
+      194,
+      235
+     ]
+    }
+   },
+   "reach": {
+    "before": "no",
+    "after": "no"
+   },
+   "mutants_on_lines": {
+    "before": [],
+    "after": []
+   }
+  },
+  {
+   "build": "B-k1",
+   "defect": "P9",
+   "patch": {
+    "lib/page.js": {
+     "removed": [
+      24,
+      49
+     ],
+     "around_insertions": [
+      25,
+      50
+     ]
+    }
+   },
+   "reach": {
+    "before": "no",
+    "after": "no"
+   },
+   "mutants_on_lines": {
+    "before": [],
+    "after": []
+   }
+  },
+  {
+   "build": "B-k1",
+   "defect": "P10",
+   "patch": {
+    "lib/page.js": {
+     "removed": [
+      417,
+      418,
+      419,
+      420,
+      421
+     ],
+     "around_insertions": []
+    }
+   },
+   "reach": {
+    "before": "no",
+    "after": "no"
+   },
+   "mutants_on_lines": {
+    "before": [],
+    "after": []
+   }
+  },
+  {
+   "build": "B-k3",
+   "defect": "P5",
+   "patch": {
+    "src/page.js": {
+     "removed": [
+      567,
+      568,
+      613,
+      614
+     ],
+     "around_insertions": []
+    }
+   },
+   "reach": {
+    "before": "no",
+    "after": "no"
+   },
+   "mutants_on_lines": {
+    "before": [],
+    "after": []
+   }
+  },
+  {
+   "build": "B-k3",
+   "defect": "P6",
+   "patch": {
+    "src/page.js": {
+     "removed": [
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74
+     ],
+     "around_insertions": []
+    }
+   },
+   "reach": {
+    "before": "no",
+    "after": "no"
+   },
+   "mutants_on_lines": {
+    "before": [],
+    "after": []
+   }
+  },
+  {
+   "build": "B-k3",
+   "defect": "P7",
+   "patch": {
+    "src/page.js": {
+     "removed": [],
+     "around_insertions": [
+      246,
+      247
+     ]
+    }
+   },
+   "reach": {
+    "before": "no (insertion)",
+    "after": "no (insertion)"
+   },
+   "mutants_on_lines": {
+    "before": [],
+    "after": []
+   }
+  },
+  {
+   "build": "B-k3",
+   "defect": "P8",
+   "patch": {
+    "src/page.js": {
+     "removed": [
+      179
+     ],
+     "around_insertions": [
+      180
+     ]
+    }
+   },
+   "reach": {
+    "before": "no",
+    "after": "no"
+   },
+   "mutants_on_lines": {
+    "before": [],
+    "after": []
+   }
+  },
+  {
+   "build": "B-k3",
+   "defect": "P9",
+   "patch": {
+    "src/page.js": {
+     "removed": [
+      27,
+      57
+     ],
+     "around_insertions": [
+      28,
+      58
+     ]
+    }
+   },
+   "reach": {
+    "before": "no",
+    "after": "no"
+   },
+   "mutants_on_lines": {
+    "before": [],
+    "after": []
+   }
+  },
+  {
+   "build": "B-k3",
+   "defect": "P10",
+   "patch": {
+    "src/page.js": {
+     "removed": [
+      579,
+      580,
+      581,
+      582,
+      583
+     ],
+     "around_insertions": []
+    }
+   },
+   "reach": {
+    "before": "no",
+    "after": "no"
+   },
+   "mutants_on_lines": {
+    "before": [],
+    "after": []
+   }
+  }
+ ]
+}

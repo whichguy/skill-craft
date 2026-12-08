@@ -826,6 +826,10 @@ class EmitTests(unittest.TestCase):
 
     def test_packet_one_places_progress_view_inside_head_window_without_duplicating_chrome(self) -> None:
         import os
+        import shiploop_progress_serve as progress_serve
+        # SHIPLOOP_VIEWER_URL is taken only when its host is one of this machine's own names, so the address uses the
+        # name the hub itself advertises here (the short host name, or 127.0.0.1 when there is none).
+        host = progress_serve.display_host(progress_serve.DEFAULT_BIND_HOST)
         state = navigator.new_state("/repo", "Do the thing.")
         with tempfile.TemporaryDirectory(prefix="shiploop-head-order-") as temp:
             run_dir = Path(temp) / "run"
@@ -833,7 +837,7 @@ class EmitTests(unittest.TestCase):
             store.write_record(run_dir / "state.md", state)
             state = store.read_record(run_dir / "state.md")
             old_env = os.environ.get("SHIPLOOP_VIEWER_URL")
-            os.environ["SHIPLOOP_VIEWER_URL"] = "http://bigdog:41730"
+            os.environ["SHIPLOOP_VIEWER_URL"] = f"http://{host}:41730"
             try:
                 packet = navigator.render(None, run_dir, state)
             finally:
@@ -841,7 +845,7 @@ class EmitTests(unittest.TestCase):
                     os.environ.pop("SHIPLOOP_VIEWER_URL", None)
                 else:
                     os.environ["SHIPLOOP_VIEWER_URL"] = old_env
-            url = f"http://bigdog:41730/runs/{state['run_id']}/"
+            url = f"http://{host}:41730/runs/{state['run_id']}/"
             self.assertEqual(packet.count("Progress view:"), 1)
             self.assertIn(url, packet)
             pos = packet.index("Progress view:")

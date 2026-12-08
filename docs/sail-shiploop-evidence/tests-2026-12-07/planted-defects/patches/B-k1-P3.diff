@@ -1,0 +1,12 @@
+diff -ruN pristine/B-k1/server.js work/plants/B-k1-P3/server.js
+--- pristine/B-k1/server.js	2026-12-07 12:47:19
++++ work/plants/B-k1-P3/server.js	2026-12-07 12:58:36
+@@ -178,7 +178,7 @@
+       return;
+     }
+ 
+-    sendJson(res, 404, { error: 'Not found' });
++    sendJson(res, 200, { error: 'Not found' });
+   });
+ }
+ 

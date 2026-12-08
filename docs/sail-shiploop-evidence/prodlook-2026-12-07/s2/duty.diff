@@ -1,0 +1,11 @@
+--- duty-control.txt
++++ duty-candidate.txt
+@@ -5,7 +5,7 @@
+    keeps dependent work unready. A deliverable with a user interface (a page, an app screen, a rendered report, a
+    terminal interface) gets a non-functional requirement for a deliberately designed, polished interface, not
+    unstyled scaffolding, with
+-   observable criteria: a consistent visual system (spacing and type scales, a palette with a light
++   observable criteria, each its own acceptance line naming what a check reads from the rendered interface and the value that passes (reading the source confirms none): a consistent visual system (spacing and type scales, a palette with a light
+    and a dark theme); designed empty, loading and error states; a layout that works at a narrow and a wide width with
+    no horizontal overflow; visible focus states and WCAG AA contrast; motion only where it explains a change,
+    honoring reduced motion; one icon set. For a new graphical UI, first read the UI visual-direction guide, then

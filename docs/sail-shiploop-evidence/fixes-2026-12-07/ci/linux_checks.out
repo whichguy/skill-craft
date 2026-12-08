@@ -1,0 +1,40 @@
+== container host name: fd512ffd60a8; python: Python 3.13.13
+== C1 unchanged test (EmitTests only)
+FAIL: test_packet_one_places_progress_view_inside_head_window_without_duplicating_chrome (__main__.EmitTests.test_packet_one_places_progress
+AssertionError: 'http://bigdog:41730/runs/nav-0a97b2b69db14e498ad1362439a3fce9/' not found in 'ShipLoop navigator | intake | revision 0\nLos
+Ran 2 tests in 0.100s
+FAILED (failures=1)
+== C1 fixed test file (whole file)
+Ran 37 tests in 18.018s
+OK
+== C2 deterministic removal race, unchanged teardown
+{
+ "observer_running_before_removal": true,
+ "rmdir": {
+  "entries_found": [
+   "progress-content.js",
+   "progress-version.js",
+   "progress.html",
+   "trace-content.js",
+   "trace.html"
+  ],
+  "errno": 39,
+  "errno_name": "ENOTEMPTY",
+  "strerror": "Directory not empty"
+ },
+ "test_ok": true
+}
+== C2 unchanged teardown, 20 runs
+unchanged teardown: pass=20 fail=0
+== C2 fixed teardown: removal race probe
+{
+ "observer_running_before_removal": false,
+ "rmdir": "removed",
+ "test_ok": true
+}
+== C2 fixed teardown, 20 runs
+fixed teardown: pass=20 fail=0
+== C2 fixed test file (whole file)
+Ran 63 tests in 52.833s
+OK
+docker rc=0

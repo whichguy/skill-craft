@@ -1,0 +1,21 @@
+== before
+{"case": "page.html (<style> in a markup file)", "style_line_mutants": [], "script_line_mutants": [">-><=", "1->2"]}
+{"case": "server.js (<style> in a template literal)", "style_line_mutants": [], "script_line_mutants": []}
+{"case": "view.ejs (<style> in a template file)", "style_line_mutants": ["0->1", "10->11"], "script_line_mutants": [">-><=", "1->2"]}
+{"case": "page.php (<style> in a PHP page)", "style_line_mutants": ["0->1", "10->11"], "script_line_mutants": [">-><=", "1->2"]}
+{"case": "styles.js (CSS in a JS string served as a stylesheet)", "style_line_mutants": [], "script_line_mutants": []}
+{"case": "app.js (style set by page script)", "style_line_mutants": ["10->11", " + -> - ", "1->2"], "script_line_mutants": [">-><=", "1->2"]}
+== after
+{"case": "page.html (<style> in a markup file)", "style_line_mutants": [], "script_line_mutants": [">-><=", "1->2"]}
+{"case": "server.js (<style> in a template literal)", "style_line_mutants": [], "script_line_mutants": [">-><=", "1->2"]}
+{"case": "view.ejs (<style> in a template file)", "style_line_mutants": ["0->1", "10->11"], "script_line_mutants": [">-><=", "1->2"]}
+{"case": "page.php (<style> in a PHP page)", "style_line_mutants": ["0->1", "10->11"], "script_line_mutants": [">-><=", "1->2"]}
+{"case": "styles.js (CSS in a JS string served as a stylesheet)", "style_line_mutants": [], "script_line_mutants": []}
+{"case": "app.js (style set by page script)", "style_line_mutants": ["10->11", " + -> - ", "1->2"], "script_line_mutants": [">-><=", "1->2"]}
+== pre-12da
+{"case": "page.html (<style> in a markup file)", "style_line_mutants": ["0->1", "10->11"], "script_line_mutants": [">-><=", "1->2"]}
+{"case": "server.js (<style> in a template literal)", "style_line_mutants": [], "script_line_mutants": []}
+{"case": "view.ejs (<style> in a template file)", "style_line_mutants": ["0->1", "10->11"], "script_line_mutants": [">-><=", "1->2"]}
+{"case": "page.php (<style> in a PHP page)", "style_line_mutants": ["0->1", "10->11"], "script_line_mutants": [">-><=", "1->2"]}
+{"case": "styles.js (CSS in a JS string served as a stylesheet)", "style_line_mutants": [], "script_line_mutants": []}
+{"case": "app.js (style set by page script)", "style_line_mutants": ["10->11", " + -> - ", "1->2"], "script_line_mutants": [">-><=", "1->2"]}

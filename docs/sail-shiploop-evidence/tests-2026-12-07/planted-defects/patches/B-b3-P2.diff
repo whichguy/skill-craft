@@ -1,0 +1,12 @@
+diff -ruN pristine/B-b3/game.js work/plants/B-b3-P2/game.js
+--- pristine/B-b3/game.js	2026-12-07 12:47:19
++++ work/plants/B-b3-P2/game.js	2026-12-07 12:55:42
+@@ -253,7 +253,7 @@
+   validateCoordinate(col, 'col');
+ 
+   const key = coordKey(row, col);
+-  if (game.firedShots.has(key)) {
++  if (false && game.firedShots.has(key)) {
+     throw new GameError(`Already fired at (${row}, ${col})`, 'ALREADY_FIRED', 400);
+   }
+ 

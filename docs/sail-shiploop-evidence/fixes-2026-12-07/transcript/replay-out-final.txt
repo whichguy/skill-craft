@@ -1,0 +1,17 @@
+live/battleship-c1	ids_in_stream=1	bytes=2628854	lines=598	same_as_hand_found=True	named_by_id=True	error=None
+live/battleship-c1/review-c1-a1	ids_in_stream=1	bytes=915829	lines=89	same_as_hand_found=True	named_by_id=True	error=None
+live/battleship-c1/review-judge-c1-a1	ids_in_stream=1	bytes=267674	lines=63	same_as_hand_found=True	named_by_id=True	error=None
+live/battleship-c2	ids_in_stream=1	bytes=2890224	lines=640	same_as_hand_found=True	named_by_id=True	error=None
+live/battleship-c2/review-c2-a1	ids_in_stream=1	bytes=931352	lines=102	same_as_hand_found=True	named_by_id=True	error=None
+live/battleship-c2/review-judge-c2-a1	ids_in_stream=1	bytes=269350	lines=62	same_as_hand_found=True	named_by_id=True	error=None
+live/battleship-c3	ids_in_stream=1	bytes=3488650	lines=781	same_as_hand_found=True	named_by_id=True	error=None
+live/battleship-c3/review-c3-a1	ids_in_stream=1	bytes=1066160	lines=92	same_as_hand_found=True	named_by_id=True	error=None
+live/battleship-c3/review-judge-c3-a1	ids_in_stream=1	bytes=292926	lines=49	same_as_hand_found=True	named_by_id=True	error=None
+live/hello-c1	ids_in_stream=1	bytes=1812066	lines=415	same_as_hand_found=True	named_by_id=True	error=None
+live/hello-c1/review-c1-a1	ids_in_stream=1	bytes=921405	lines=103	same_as_hand_found=True	named_by_id=True	error=None
+live/hello-c1/review-c1-a2	ids_in_stream=1	bytes=1003172	lines=102	same_as_hand_found=True	named_by_id=True	error=None
+live/hello-c1/review-judge-c1-a2	ids_in_stream=1	bytes=351199	lines=75	same_as_hand_found=True	named_by_id=True	error=None
+stages/battleship-c1/nontrivial-fix/improve	ids_in_stream=1	bytes=1092196	lines=123	same_as_hand_found=True	named_by_id=True	error=None
+stages/battleship-c2/nontrivial-fix/improve	ids_in_stream=1	bytes=861325	lines=86	same_as_hand_found=True	named_by_id=True	error=None
+stages/battleship-c2/nontrivial-fix/repair	ids_in_stream=1	bytes=370740	lines=115	same_as_hand_found=True	named_by_id=True	error=None
+stages/hello-c1/trivial-fix/improve	ids_in_stream=1	bytes=625856	lines=64	same_as_hand_found=True	named_by_id=True	error=None

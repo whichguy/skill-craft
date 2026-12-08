@@ -1,0 +1,26 @@
+ERROR: test_a_ratio_of_the_current_rule_counts_to_itself (__main__.RecountUnderCurrentRuleTest.test_a_ratio_of_the_current_rule_counts_to_itself)
+AttributeError: module 'quality' has no attribute 'recount'
+ERROR: test_the_case_exclusion_is_part_of_the_rule (__main__.RecountUnderCurrentRuleTest.test_the_case_exclusion_is_part_of_the_rule)
+AttributeError: module 'quality' has no attribute 'recount'
+ERROR: test_the_current_rule_is_one_it_can_count_under (__main__.RecountUnderCurrentRuleTest.test_the_current_rule_is_one_it_can_count_under)
+AttributeError: module 'quality' has no attribute 'RECOUNTABLE_IDS'
+ERROR: test_the_rule_on_a_path_is_the_rule_the_mutation_phase_applies_to_a_copy (__main__.RecountUnderCurrentRuleTest.test_the_rule_on_a_path_is_the_rule_the_mutation_phase_applies_to_a_copy)
+AttributeError: module 'quality' has no attribute 'counted'
+ERROR: test_the_three_saved_ratios_count_again_under_the_current_rule (__main__.RecountUnderCurrentRuleTest.test_the_three_saved_ratios_count_again_under_the_current_rule) (saved='js-2', before=(87, 172))
+AttributeError: module 'quality' has no attribute 'recount'
+ERROR: test_the_three_saved_ratios_count_again_under_the_current_rule (__main__.RecountUnderCurrentRuleTest.test_the_three_saved_ratios_count_again_under_the_current_rule) (saved='js-2', before=(69, 137))
+AttributeError: module 'quality' has no attribute 'recount'
+ERROR: test_the_three_saved_ratios_count_again_under_the_current_rule (__main__.RecountUnderCurrentRuleTest.test_the_three_saved_ratios_count_again_under_the_current_rule) (saved='js-1', before=(125, 176))
+AttributeError: module 'quality' has no attribute 'recount'
+ERROR: test_the_three_saved_ratios_count_again_under_the_current_rule (__main__.RecountUnderCurrentRuleTest.test_the_three_saved_ratios_count_again_under_the_current_rule)
+AttributeError: module 'quality' has no attribute 'recount'
+ERROR: test_what_cannot_be_counted_again_says_why_and_gives_no_ratio (__main__.RecountUnderCurrentRuleTest.test_what_cannot_be_counted_again_says_why_and_gives_no_ratio) (words='py-1')
+AttributeError: module 'quality' has no attribute 'recount'
+ERROR: test_what_cannot_be_counted_again_says_why_and_gives_no_ratio (__main__.RecountUnderCurrentRuleTest.test_what_cannot_be_counted_again_says_why_and_gives_no_ratio) (words='not observed')
+AttributeError: module 'quality' has no attribute 'recount'
+ERROR: test_what_cannot_be_counted_again_says_why_and_gives_no_ratio (__main__.RecountUnderCurrentRuleTest.test_what_cannot_be_counted_again_says_why_and_gives_no_ratio) (words='per-file rows')
+AttributeError: module 'quality' has no attribute 'recount'
+ERROR: test_what_cannot_be_counted_again_says_why_and_gives_no_ratio (__main__.RecountUnderCurrentRuleTest.test_what_cannot_be_counted_again_says_why_and_gives_no_ratio) (words='keeps none')
+AttributeError: module 'quality' has no attribute 'recount'
+Ran 6 tests in 0.010s
+FAILED (errors=12)

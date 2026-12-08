@@ -61,11 +61,22 @@ class RunCase(unittest.TestCase):
         self.addCleanup(self.cleanup_observers)
 
     def cleanup_observers(self):
+        """Stop every progress observer under the temporary folder and wait until each has released its run's lock.
+
+        ``init`` with observation on starts a detached observer in each run folder it makes, not only in ``self.run``.
+        An observer writes its pages and status until it releases the lock, so removing the folder before then can
+        fail with "Directory not empty". One that does not stop within the deadline fails the test.
+        """
+        runs = {lock.parent for lock in self.base.rglob(progress.LOCK)}
         if self.run.exists():
-            progress.stop(self.run)
-            deadline = time.monotonic() + 5
-            while progress.running(self.run) and time.monotonic() < deadline:
-                time.sleep(.05)
+            runs.add(self.run)
+        for run in runs:
+            progress.stop(run)
+        deadline = time.monotonic() + 15
+        while any(progress.running(run) for run in runs) and time.monotonic() < deadline:
+            time.sleep(.05)
+        still_running = {str(run): (run / progress.STATUS).read_text() if (run / progress.STATUS).is_file() else ""
+                         for run in runs if progress.running(run)}
         try:
             progress._stop_server(quiet=True)
         except Exception:
@@ -76,6 +87,9 @@ class RunCase(unittest.TestCase):
             except subprocess.TimeoutExpired:
                 process.terminate()
                 process.wait(timeout=5)
+        if still_running:
+            self.fail("progress observers still running 15 s after a stop request (run folder: status record): "
+                      + json.dumps(still_running, indent=1))
 
     def cli(self, *args, auto="off"):
         return subprocess.run([sys.executable, "-B", str(CLI), *args],

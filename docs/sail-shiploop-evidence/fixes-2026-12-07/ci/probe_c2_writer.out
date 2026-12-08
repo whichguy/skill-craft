@@ -1,0 +1,57 @@
+.
+----------------------------------------------------------------------
+Ran 1 test in 7.848s
+
+OK
+{
+ "at_cleanup": {
+  "hub_registered": false,
+  "runs": {
+   "auto-r1": {
+    "observer_running": true,
+    "record_has_stopped_at": false,
+    "record_pid_alive": true,
+    "record_status": "watching"
+   },
+   "auto-r2": {
+    "observer_running": true,
+    "record_has_stopped_at": false,
+    "record_pid_alive": true,
+    "record_status": "watching"
+   }
+  }
+ },
+ "files_written_after_cleanup": {
+  "auto-r1": [
+   "progress-content.js",
+   "progress-observer.json",
+   "progress-version.js",
+   "progress.html",
+   "trace-content.js",
+   "trace.html"
+  ],
+  "auto-r2": [
+   "progress-content.js",
+   "progress-observer.json",
+   "progress-version.js",
+   "progress.html",
+   "trace-content.js",
+   "trace.html"
+  ]
+ },
+ "final_records": {
+  "auto-r1": {
+   "pid_alive_now": false,
+   "status": "final"
+  },
+  "auto-r2": {
+   "pid_alive_now": false,
+   "status": "final"
+  }
+ },
+ "observer_stopped_seconds_after_cleanup": {
+  "auto-r1": 4.02,
+  "auto-r2": 4.78
+ },
+ "test_ok": true
+}

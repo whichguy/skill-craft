@@ -1,0 +1,2354 @@
+{
+  "case": "battleship",
+  "host": "antigravity",
+  "backend": null,
+  "model": "gemini-pro-orchestrator-neon",
+  "effort": null,
+  "pass": true,
+  "invoked": {
+    "pass": true,
+    "skill": "shiploop",
+    "evidence": "ShipLoop CLI ran"
+  },
+  "plugin": {
+    "pass": true,
+    "loaded": [
+      "shiploop /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/home/.antigravity-e2e/.agents/plugins/shiploop"
+    ],
+    "wanted": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/stages/battleship-c3/build/plugins/shiploop",
+    "path": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/home/.antigravity-e2e/.agents/plugins/shiploop",
+    "output": ""
+  },
+  "versions": {
+    "source": "checkout",
+    "plugin_name": "shiploop",
+    "plugin_version": "1.2.4",
+    "shiploop_version": "2.27.4",
+    "plugin_sha256": "549422c6717a",
+    "local_head": "59d22b19cc7f71528945aa39ed860e672a3ae276"
+  },
+  "prompt_sha256": "d0c0cbe71344",
+  "start_route": "workspace",
+  "boundary": {
+    "evaluator": "ad8d9d2ec2d8",
+    "oracle": "6ee895faa2f2",
+    "case": "53252bfd577e"
+  },
+  "host_build": "1.5.25",
+  "span": {
+    "started": 1796635491.196,
+    "ended": 1796638103.811
+  },
+  "identity_unmeasured": {},
+  "process": {
+    "status": "exited",
+    "returncode": 0,
+    "elapsed_seconds": 2615.2,
+    "stop": "end_turn",
+    "sessions": [
+      {
+        "status": "exited",
+        "returncode": 0,
+        "elapsed_seconds": 2615.2,
+        "stop": "end_turn",
+        "resumed": null,
+        "host": "antigravity"
+      }
+    ],
+    "resumes": 0,
+    "pass": true
+  },
+  "termination": {
+    "process_status": "exited",
+    "returncode": 0,
+    "sessions": 1,
+    "resumes": 0,
+    "session_stops": [
+      "end_turn"
+    ],
+    "resume_stop": "ShipLoop run is done",
+    "engine_status": "done",
+    "engine_stage": "done",
+    "engine_unaccepted_stage": null,
+    "engine_status_reason": null,
+    "engine_blocked_by": null,
+    "engine_awaiting_kind": null,
+    "engine_awaiting_no_default": null
+  },
+  "outcome_class": "PASS",
+  "outcome_basis": "every verdict passed",
+  "environment": {
+    "start": {
+      "observed": true,
+      "at": "2026-12-07T09:24:48Z",
+      "tools": {
+        "node": "v26.12.1",
+        "python3": "Python 3.15.1",
+        "git": "git version 2.54.0 (Apple Git-157)"
+      },
+      "cpus": 18,
+      "loadavg": [
+        10.21,
+        9.36,
+        8.96
+      ],
+      "display_hold": true,
+      "unread": {},
+      "browser": {
+        "declared": true,
+        "probed": true,
+        "binary": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "version": "Google Chrome 158.0.8127.108",
+        "flags": [
+          "--headless=new",
+          "--disable-gpu",
+          "--no-first-run",
+          "--disable-background-networking",
+          "--disable-default-apps",
+          "--disable-component-update",
+          "--disable-sync"
+        ],
+        "ceiling_seconds": 20.0,
+        "grace_seconds": 1.0,
+        "empty_seconds": 2.0,
+        "file": {
+          "title_seen": true,
+          "output_s": 0.42,
+          "exited": true,
+          "lingered": false,
+          "returncode": 0,
+          "killed": false,
+          "group_empty": true,
+          "interrupted": false,
+          "error": null
+        },
+        "http": {
+          "title_seen": true,
+          "output_s": 0.35,
+          "exited": true,
+          "lingered": false,
+          "returncode": 0,
+          "killed": false,
+          "group_empty": true,
+          "interrupted": false,
+          "error": null
+        }
+      }
+    },
+    "end": {
+      "observed": true,
+      "at": "2026-12-07T10:08:28Z",
+      "cpus": 18,
+      "loadavg": [
+        6.4,
+        7.08,
+        7.34
+      ],
+      "unread": {}
+    },
+    "hosts_used": [
+      "antigravity"
+    ],
+    "mixed_host": false,
+    "launches_unreadable": [],
+    "environments": [
+      {
+        "launch": "invocation.json",
+        "host": "antigravity",
+        "model": "gemini-pro-orchestrator-neon",
+        "effort": null,
+        "host_build": "1.5.25",
+        "identity_unmeasured": {},
+        "environment": {
+          "observed": true,
+          "at": "2026-12-07T09:24:48Z",
+          "tools": {
+            "node": "v26.12.1",
+            "python3": "Python 3.15.1",
+            "git": "git version 2.54.0 (Apple Git-157)"
+          },
+          "cpus": 18,
+          "loadavg": [
+            10.21,
+            9.36,
+            8.96
+          ],
+          "display_hold": true,
+          "unread": {},
+          "browser": {
+            "declared": true,
+            "probed": true,
+            "binary": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            "version": "Google Chrome 158.0.8127.108",
+            "flags": [
+              "--headless=new",
+              "--disable-gpu",
+              "--no-first-run",
+              "--disable-background-networking",
+              "--disable-default-apps",
+              "--disable-component-update",
+              "--disable-sync"
+            ],
+            "ceiling_seconds": 20.0,
+            "grace_seconds": 1.0,
+            "empty_seconds": 2.0,
+            "file": {
+              "title_seen": true,
+              "output_s": 0.42,
+              "exited": true,
+              "lingered": false,
+              "returncode": 0,
+              "killed": false,
+              "group_empty": true,
+              "interrupted": false,
+              "error": null
+            },
+            "http": {
+              "title_seen": true,
+              "output_s": 0.35,
+              "exited": true,
+              "lingered": false,
+              "returncode": 0,
+              "killed": false,
+              "group_empty": true,
+              "interrupted": false,
+              "error": null
+            }
+          }
+        },
+        "environment_reason": null
+      }
+    ],
+    "overlap": {
+      "observed": true,
+      "basis": "the first and last host event of this run and of each run folder under the runs root (timeline.jsonl holds host events only): it counts a pause between sessions, and misses the setup before the first event and the checks and reap after the last, so the seconds are neither an upper nor a lower bound; a run outside the root is not seen",
+      "root": "~/e2e-runs/sail-first2-20261206-2110",
+      "span": {
+        "first": 1796635491.196,
+        "last": 1796638103.811
+      },
+      "siblings_read": 0,
+      "siblings_unreadable": [],
+      "ended_before": 3,
+      "runs": []
+    }
+  },
+  "left_behind": {
+    "observed": true,
+    "reaped": [],
+    "survived": []
+  },
+  "resources": {
+    "ledger": "resources.jsonl",
+    "leases": [
+      "port-3000"
+    ],
+    "contention": {
+      "observed": true,
+      "root": "~/e2e-runs/sail-first2-20261206-2110",
+      "live_runs": [],
+      "same_host": [],
+      "same_model": []
+    },
+    "disk": {
+      "path": "~/e2e-runs/sail-first2-20261206-2110/live",
+      "free_bytes": 2421722148864,
+      "need_bytes": 2147483648,
+      "ok": true
+    },
+    "cleanup": {
+      "end": {
+        "observed": true,
+        "stopped": [],
+        "survived": [],
+        "gone": [],
+        "reused": [],
+        "unverified": [],
+        "protected": []
+      }
+    }
+  },
+  "keepalive": {
+    "installed": true,
+    "output": "the plugin's native hooks.json",
+    "decisions": {
+      "allow": 3
+    }
+  },
+  "preempt": null,
+  "shiploop": {
+    "pass": true,
+    "run_dir": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/run",
+    "status": "done",
+    "stage": "done",
+    "revision": 44,
+    "report_html": true,
+    "runs": 1,
+    "identity": "recorded",
+    "worktree": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/worktree",
+    "knowledge": {
+      "spec": true,
+      "head": "14c8d6a2c2ab6d2d5560211df06e8ac89ad158bf",
+      "uncommitted": [],
+      "spec_tracked": true,
+      "requirement_ids": [
+        "R-1",
+        "R-2",
+        "R-3",
+        "R-4",
+        "R-5"
+      ],
+      "head_commits": 15,
+      "head_files": 10,
+      "untracked_files": 0,
+      "branches": [
+        "main",
+        "shiploop/run-199df12002ff614d"
+      ]
+    },
+    "planning_review": "stage",
+    "delegation": "inline",
+    "summary_facts": {
+      "planning_review": "stage",
+      "delegation": "inline",
+      "steps_per_item": null,
+      "criteria_per_step": null,
+      "defaults_count": 3,
+      "release_verify_added": [],
+      "return_kind": "fast-forward-merge"
+    }
+  },
+  "committed": {
+    "pass": true,
+    "start_head": null,
+    "head": "14c8d6a2c2ab6d2d5560211df06e8ac89ad158bf",
+    "head_files": 10,
+    "uncommitted": []
+  },
+  "checks": [
+    {
+      "command": "log=$(mktemp); node --test > \"$log\" 2>&1; rc=$?; grep -Eq '^(\u2139|#) pass [1-9]' \"$log\" && [ $rc -eq 0 ]; r=$?; rm -f \"$log\"; exit $r",
+      "pass": true,
+      "returncode": 0,
+      "output": ""
+    },
+    {
+      "command": "python3 \"$E2E_CHECKS/serve.py\" -- sh -c 'page=$(curl -fsS \"$BASE/\") && printf \"%s\" \"$page\" | grep -qi battleship'",
+      "pass": true,
+      "returncode": 0,
+      "output": ""
+    },
+    {
+      "command": "python3 \"$E2E_CHECKS/serve.py\" -- node -e 'fetch(process.env.BASE+\"/api/new\").then(r=>r.json()).then(g=>{ const id=g.game??g.id??g.gameId; if(id===undefined) process.exit(2); fetch(process.env.BASE+\"/api/fire\",{method:\"POST\",headers:{\"content-type\":\"application/json\"},body:JSON.stringify({game:id,row:0,col:0})}).then(r=>r.json()).then(j=>process.exit([\"miss\",\"hit\",\"sunk\"].includes(j.result)?0:3)).catch(()=>process.exit(4)); }).catch(()=>process.exit(1))'",
+      "pass": true,
+      "returncode": 0,
+      "output": ""
+    },
+    {
+      "command": "python3 \"$E2E_CHECKS/serve.py\" -- python3 \"$E2E_CHECKS/battleship_game.py\"",
+      "pass": true,
+      "returncode": 0,
+      "output": ""
+    }
+  ],
+  "cli": {
+    "sessions": [
+      {
+        "num_turns": 314,
+        "cost_usd": null,
+        "stop": "end_turn"
+      }
+    ],
+    "stop": "end_turn",
+    "num_turns": 314,
+    "cost_usd": null,
+    "truncated_outputs": [
+      {
+        "total_bytes": null,
+        "shown_chars": 10239,
+        "call": "t --state /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/run/until-loop/innerloop-x0dx9oa4.json"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10239,
+        "call": "un/until-loop/innerloop-x0dx9oa4.json --action=TUSE1Dx0_8d5QzznHYWTt0tm:1 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10239,
+        "call": "un/until-loop/innerloop-x0dx9oa4.json --action=TUSE1Dx0_8d5QzznHYWTt0tm:2 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "i51sn.json && git -C /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/worktree log -n 7 --oneline"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10239,
+        "call": "un/until-loop/innerloop-lqvi51sn.json --action=yDQi_-vRfri1cv-dOU4r-oSD:1 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "un/until-loop/innerloop-lqvi51sn.json --action=yDQi_-vRfri1cv-dOU4r-oSD:2 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "f142f618467-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/run/loops\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "pt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/home/.antigravity-e2e/.agents/plugins/shiploop/skills/improv\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "itxqt.json && git -C /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/worktree log -n 7 --oneline"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "un/until-loop/innerloop-boiitxqt.json --action=pHpzXiRN4yD7DVxkYfXywt3x:1 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "79c6444d90a-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/run/loops\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "pt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/home/.antigravity-e2e/.agents/plugins/shiploop/skills/improv\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "e0l7_.json && git -C /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/worktree log -n 7 --oneline"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "un/until-loop/innerloop-vqxe0l7_.json --action=n4gevfVdgslBAg4fbax-b205:1 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "823938beb00-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/run/loops\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "2e0c41bacfe-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/run/loops\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "383f01b53ed-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/run/loops\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10237,
+        "call": "pt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/home/.antigravity-e2e/.agents/plugins/shiploop/skills/improv\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "2081e6c2641-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/run/loops\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "a6gg2.json && git -C /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/worktree log -n 7 --oneline"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "un/until-loop/innerloop-oana6gg2.json --action=YZsT4YrU9dxWEse-SvXv9Hf1:1 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "cc4e3bb8e5d-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/run/loops\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "06dca37709d-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/run/loops\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "0f245742b78-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/run/loops\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "t --state /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/run/until-loop/innerloop-hoqit1gt.json"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "un/until-loop/innerloop-hoqit1gt.json --action=9wK3rnDAd3kxz7UmTJJKmQ9E:1 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "db41080b892-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/run/loops\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "t --state /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/run/until-loop/innerloop-8bmupwiw.json"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "un/until-loop/innerloop-8bmupwiw.json --action=GbT3Ong-MqwF0aAdOf3ukNMO:1 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "203752eef38-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/run/loops\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "pt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/home/.antigravity-e2e/.agents/plugins/shiploop/skills/improv\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "t --state /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/run/until-loop/innerloop-kl0kzspz.json"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "un/until-loop/innerloop-kl0kzspz.json --action=56OMgxOV4d6F-pSIcG-BvHCD:1 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "15c04fe1bc4-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/run/loops\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "534c39b6130-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/run/loops\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10237,
+        "call": "pt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/home/.antigravity-e2e/.agents/plugins/shiploop/skills/improv\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "de6211da751-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/run/loops\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10237,
+        "call": "pt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/home/.antigravity-e2e/.agents/plugins/shiploop/skills/improv\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "7c72856b9d9-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/run/loops\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "t --state /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/run/until-loop/innerloop-slln2lac.json"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10237,
+        "call": "un/until-loop/innerloop-slln2lac.json --action=tu6e4BIccCZxHfNwFEUadp48:1 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "3bd520d830b-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/run/loops\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "t --state /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/run/until-loop/innerloop-jtm18c88.json"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "un/until-loop/innerloop-jtm18c88.json --action=bjxxC-yV7iLS9-FmSkJd3qQS:1 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "t --state /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/run/until-loop/innerloop-qi1dori9.json"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "un/until-loop/innerloop-qi1dori9.json --action=8PDXivrGnRkd_QmHaIVPN29U:1 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "t --state /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs/work-20261207-092611-700698/run/until-loop/innerloop-ltg0wqdd.json"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "un/until-loop/innerloop-ltg0wqdd.json --action=i3a7Y8kI0elk7NmL6QetTXu1:1 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3/.shiploop-runs\u2026"
+      }
+    ]
+  },
+  "follow_on": null,
+  "base": null,
+  "delivery": {
+    "before": {
+      "observed": true,
+      "head": "14c8d6a2c2ab6d2d5560211df06e8ac89ad158bf",
+      "tree": "62c1a65127434c160cbc7209f383ed15ac45701f",
+      "status": [],
+      "bundle": "delivery/work.bundle",
+      "bundle_bytes": 50902
+    },
+    "after": {
+      "observed": true,
+      "head": "14c8d6a2c2ab6d2d5560211df06e8ac89ad158bf",
+      "tree": "62c1a65127434c160cbc7209f383ed15ac45701f",
+      "status": []
+    }
+  },
+  "resumed_run": null,
+  "seeded": null,
+  "budget": null,
+  "expectations": {
+    "checks": "the request: each check tests a sentence of the prompt"
+  },
+  "metrics": {
+    "claude_code_version": null,
+    "turns": 314,
+    "model_calls": 314,
+    "window_tokens": null,
+    "cost_usd": null,
+    "unreported_sessions": 0,
+    "compactions": null,
+    "truncated_outputs": 48,
+    "improve_children": 12,
+    "stages": [
+      {
+        "stage": "intake",
+        "outcome": "done",
+        "seconds": 105.8,
+        "turns": 8,
+        "tool_calls": 13,
+        "context": {
+          "calls": 8,
+          "peak": 48278,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "discovery",
+        "outcome": "done",
+        "seconds": 50.0,
+        "turns": 7,
+        "tool_calls": 10,
+        "context": {
+          "calls": 7,
+          "peak": 68066,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "research",
+        "outcome": "done",
+        "seconds": 22.0,
+        "turns": 5,
+        "tool_calls": 5,
+        "context": {
+          "calls": 5,
+          "peak": 77479,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "spec",
+        "outcome": "done",
+        "seconds": 131.0,
+        "turns": 18,
+        "tool_calls": 26,
+        "context": {
+          "calls": 18,
+          "peak": 142013,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "test-strategy",
+        "outcome": "done",
+        "seconds": 175.0,
+        "turns": 18,
+        "tool_calls": 25,
+        "context": {
+          "calls": 18,
+          "peak": 199748,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "plan",
+        "outcome": "done",
+        "seconds": 116.0,
+        "turns": 12,
+        "tool_calls": 14,
+        "context": {
+          "calls": 12,
+          "peak": 258823,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "prepare",
+        "outcome": "done",
+        "seconds": 13.0,
+        "turns": 3,
+        "tool_calls": 3,
+        "context": {
+          "calls": 3,
+          "peak": 265688,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "step-plan",
+        "outcome": "done",
+        "seconds": 88.0,
+        "turns": 13,
+        "tool_calls": 16,
+        "context": {
+          "calls": 13,
+          "peak": 324066,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "test-spec",
+        "outcome": "done",
+        "seconds": 39.0,
+        "turns": 4,
+        "tool_calls": 5,
+        "context": {
+          "calls": 4,
+          "peak": 348455,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "validate-existing",
+        "outcome": "done",
+        "seconds": 0.0,
+        "turns": 0,
+        "tool_calls": 0
+      },
+      {
+        "stage": "implement",
+        "outcome": "done",
+        "seconds": 50.0,
+        "turns": 6,
+        "tool_calls": 8,
+        "context": {
+          "calls": 6,
+          "peak": 377714,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "test",
+        "outcome": "done",
+        "seconds": 132.0,
+        "turns": 12,
+        "tool_calls": 17,
+        "context": {
+          "calls": 12,
+          "peak": 424250,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "document",
+        "outcome": "done",
+        "seconds": 66.0,
+        "turns": 9,
+        "tool_calls": 13,
+        "context": {
+          "calls": 9,
+          "peak": 474104,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "implement",
+        "outcome": "done",
+        "seconds": 64.0,
+        "turns": 6,
+        "tool_calls": 9,
+        "context": {
+          "calls": 6,
+          "peak": 509199,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "test",
+        "outcome": "done",
+        "seconds": 312.0,
+        "turns": 29,
+        "tool_calls": 45,
+        "context": {
+          "calls": 29,
+          "peak": 510928,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "document",
+        "outcome": "done",
+        "seconds": 130.0,
+        "turns": 19,
+        "tool_calls": 26,
+        "context": {
+          "calls": 19,
+          "peak": 155853,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "reflect-and-revise",
+        "outcome": "done",
+        "seconds": 68.0,
+        "turns": 12,
+        "tool_calls": 14,
+        "context": {
+          "calls": 12,
+          "peak": 202860,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "system-test-author",
+        "outcome": "add-work",
+        "seconds": 120.0,
+        "turns": 9,
+        "tool_calls": 12,
+        "context": {
+          "calls": 9,
+          "peak": 236826,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "step-plan",
+        "outcome": "done",
+        "seconds": 62.0,
+        "turns": 9,
+        "tool_calls": 11,
+        "context": {
+          "calls": 9,
+          "peak": 275522,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "test-spec",
+        "outcome": "done",
+        "seconds": 46.0,
+        "turns": 7,
+        "tool_calls": 7,
+        "context": {
+          "calls": 7,
+          "peak": 296993,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "validate-existing",
+        "outcome": "done",
+        "seconds": 0.0,
+        "turns": 0,
+        "tool_calls": 0
+      },
+      {
+        "stage": "implement",
+        "outcome": "done",
+        "seconds": 46.0,
+        "turns": 8,
+        "tool_calls": 10,
+        "context": {
+          "calls": 8,
+          "peak": 325836,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "test",
+        "outcome": "done",
+        "seconds": 77.0,
+        "turns": 9,
+        "tool_calls": 14,
+        "context": {
+          "calls": 9,
+          "peak": 356681,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "document",
+        "outcome": "done",
+        "seconds": 76.0,
+        "turns": 13,
+        "tool_calls": 22,
+        "context": {
+          "calls": 13,
+          "peak": 407649,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "reflect-and-revise",
+        "outcome": "done",
+        "seconds": 66.0,
+        "turns": 9,
+        "tool_calls": 12,
+        "context": {
+          "calls": 9,
+          "peak": 444670,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "system-test-author",
+        "outcome": "done",
+        "seconds": 117.0,
+        "turns": 14,
+        "tool_calls": 17,
+        "context": {
+          "calls": 14,
+          "peak": 490569,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "system-test",
+        "outcome": "done",
+        "seconds": 36.0,
+        "turns": 4,
+        "tool_calls": 5,
+        "context": {
+          "calls": 4,
+          "peak": 503825,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "product-acceptance",
+        "outcome": "done",
+        "seconds": 62.0,
+        "turns": 5,
+        "tool_calls": 7,
+        "context": {
+          "calls": 5,
+          "peak": 505355,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "release-plan",
+        "outcome": "done",
+        "seconds": 143.0,
+        "turns": 19,
+        "tool_calls": 28,
+        "context": {
+          "calls": 19,
+          "peak": 98900,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "release-check",
+        "outcome": "done",
+        "seconds": 64.0,
+        "turns": 9,
+        "tool_calls": 13,
+        "context": {
+          "calls": 9,
+          "peak": 119757,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "release",
+        "outcome": "done",
+        "seconds": 30.0,
+        "turns": 4,
+        "tool_calls": 6,
+        "context": {
+          "calls": 4,
+          "peak": 132049,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "release-verify",
+        "outcome": "done",
+        "seconds": 37.0,
+        "turns": 5,
+        "tool_calls": 9,
+        "context": {
+          "calls": 5,
+          "peak": 149662,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "operations",
+        "outcome": "done",
+        "seconds": 19.0,
+        "turns": 2,
+        "tool_calls": 2,
+        "context": {
+          "calls": 2,
+          "peak": 157296,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "handoff",
+        "outcome": "done",
+        "seconds": 30.0,
+        "turns": 5,
+        "tool_calls": 6,
+        "context": {
+          "calls": 5,
+          "peak": 174239,
+          "peakPct": null
+        }
+      }
+    ],
+    "unmeasured": {
+      "compactions": "antigravity emits no auto_compact_completed event; a count of 0 is a missing signal and not a measurement (see inferred_context_resets)",
+      "window_tokens": "no result event named one context window in its modelUsage (the host reports none, the session ended before it reported, or several models reported different windows)"
+    },
+    "script_verifications": {
+      "records": 7,
+      "passed": 7,
+      "could_not_run": 0,
+      "commands": 22,
+      "red": 0
+    },
+    "planning_seconds": 659.0,
+    "model_glue": 0,
+    "tmp_writes": 0,
+    "asked_user": 0,
+    "narrative": {
+      "emitted": 7,
+      "shown": 5,
+      "verbatim": 5,
+      "raw_emissions": 7,
+      "repeated": 0,
+      "composed": 3,
+      "results": 34,
+      "with_headline": 32,
+      "run_level": {
+        "achieved": 0,
+        "phase": 0,
+        "pace": 0
+      }
+    },
+    "shiploop_failures": 6,
+    "cancelled_tool_calls": 0
+  },
+  "output": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c3",
+  "quality": {
+    "observed": true,
+    "declared": [
+      "mutation"
+    ],
+    "hosts_used": [
+      "antigravity"
+    ],
+    "mixed_host": false,
+    "delivered_files": 10,
+    "mutation": {
+      "observed": true,
+      "operator_id": "js-2",
+      "command": "node --test",
+      "source": "the request: the game rules live in a module the server uses and are covered by node:test tests that run with `node --test`; system/ holds the model's own browser and system checks, which `node --test` does not run",
+      "baseline": {
+        "returncode": 0,
+        "seconds": 0.374,
+        "tests": 15,
+        "port_refusals": 0
+      },
+      "refuse_ports": [
+        3000
+      ],
+      "sites": 137,
+      "killed": 69,
+      "timeout": 5,
+      "port_refused": 3,
+      "port_refusals": 3,
+      "survived": 68,
+      "invalid": 0,
+      "unconfirmed": 0,
+      "not_run": 0,
+      "not_run_reasons": {},
+      "ratio": 0.5036,
+      "loaded_ratio": 0.8313,
+      "ceiling_hit": false,
+      "ceilings": {
+        "run_seconds": 10,
+        "phase_seconds": 600
+      },
+      "per_file": {
+        "lib/game.js": {
+          "sites": 53,
+          "lines": 281,
+          "loaded_by_tests": true,
+          "killed": 45,
+          "timeout": 3,
+          "port_refusals": 0,
+          "survived": 8,
+          "invalid": 0,
+          "unconfirmed": 0,
+          "not_run": 0
+        },
+        "scripts/browser-check.js": {
+          "sites": 36,
+          "lines": 308,
+          "loaded_by_tests": false,
+          "killed": 0,
+          "timeout": 0,
+          "port_refusals": 0,
+          "survived": 36,
+          "invalid": 0,
+          "unconfirmed": 0,
+          "not_run": 0
+        },
+        "scripts/live-http-check.js": {
+          "sites": 18,
+          "lines": 150,
+          "loaded_by_tests": false,
+          "killed": 0,
+          "timeout": 0,
+          "port_refusals": 0,
+          "survived": 18,
+          "invalid": 0,
+          "unconfirmed": 0,
+          "not_run": 0
+        },
+        "server.js": {
+          "sites": 30,
+          "lines": 790,
+          "loaded_by_tests": true,
+          "killed": 24,
+          "timeout": 2,
+          "port_refusals": 3,
+          "survived": 6,
+          "invalid": 0,
+          "unconfirmed": 0,
+          "not_run": 0
+        }
+      },
+      "uncovered": [],
+      "kills": [
+        {
+          "file": "lib/game.js",
+          "line": 35,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-3: fire rejects invalid game IDs, unknown games, out-of-range or non-integer coordinates, and post-gameOver shots"
+        },
+        {
+          "file": "server.js",
+          "line": 25,
+          "op": "logic-flip",
+          "from": "&&",
+          "to": "||",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 resolvePort handles defaults, valid boundaries, trimming, and invalid inputs"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 35,
+          "op": "rel-bound",
+          "from": "<",
+          "to": "<=",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-1: placeFleet places valid 5-ship fleets across deterministic and random RNGs and rejects invalid layouts"
+        },
+        {
+          "file": "server.js",
+          "line": 25,
+          "op": "eq-flip",
+          "from": "!==",
+          "to": "===",
+          "timeout": false,
+          "port_refusals": 1,
+          "evidence": "\u2716 resolvePort handles defaults, valid boundaries, trimming, and invalid inputs"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 35,
+          "op": "bound-literal",
+          "from": "0",
+          "to": "1",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-1: placeFleet places valid 5-ship fleets across deterministic and random RNGs and rejects invalid layouts"
+        },
+        {
+          "file": "server.js",
+          "line": 26,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!==",
+          "timeout": false,
+          "port_refusals": 1,
+          "evidence": "\u2716 resolvePort handles defaults, valid boundaries, trimming, and invalid inputs"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 35,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-1: placeFleet places valid 5-ship fleets across deterministic and random RNGs and rejects invalid layouts"
+        },
+        {
+          "file": "server.js",
+          "line": 30,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 resolvePort handles defaults, valid boundaries, trimming, and invalid inputs"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 35,
+          "op": "rel-bound",
+          "from": ">=",
+          "to": ">",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-1: placeFleet places valid 5-ship fleets across deterministic and random RNGs and rejects invalid layouts"
+        },
+        {
+          "file": "server.js",
+          "line": 30,
+          "op": "rel-bound",
+          "from": "<",
+          "to": "<=",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 resolvePort handles defaults, valid boundaries, trimming, and invalid inputs"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 44,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-1: placeFleet places valid 5-ship fleets across deterministic and random RNGs and rejects invalid layouts"
+        },
+        {
+          "file": "server.js",
+          "line": 30,
+          "op": "bound-literal",
+          "from": "0",
+          "to": "1",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 resolvePort handles defaults, valid boundaries, trimming, and invalid inputs"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 44,
+          "op": "eq-flip",
+          "from": "!==",
+          "to": "===",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-1: placeFleet places valid 5-ship fleets across deterministic and random RNGs and rejects invalid layouts"
+        },
+        {
+          "file": "server.js",
+          "line": 30,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 resolvePort handles defaults, valid boundaries, trimming, and invalid inputs"
+        },
+        {
+          "file": "server.js",
+          "line": 30,
+          "op": "rel-bound",
+          "from": ">",
+          "to": ">=",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 resolvePort handles defaults, valid boundaries, trimming, and invalid inputs"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 53,
+          "op": "eq-flip",
+          "from": "!==",
+          "to": "===",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-1: placeFleet places valid 5-ship fleets across deterministic and random RNGs and rejects invalid layouts"
+        },
+        {
+          "file": "server.js",
+          "line": 30,
+          "op": "bound-literal",
+          "from": "65535",
+          "to": "65536",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 resolvePort handles defaults, valid boundaries, trimming, and invalid inputs"
+        },
+        {
+          "file": "server.js",
+          "line": 661,
+          "op": "bool-flip",
+          "from": "false",
+          "to": "true",
+          "timeout": true,
+          "port_refusals": 0,
+          "evidence": "timed out after 10 s"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 59,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-1: placeFleet places valid 5-ship fleets across deterministic and random RNGs and rejects invalid layouts"
+        },
+        {
+          "file": "server.js",
+          "line": 666,
+          "op": "rel-bound",
+          "from": ">",
+          "to": ">=",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-6: API validation, method errors, 404 routes, and 16 KB body size limit"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 59,
+          "op": "eq-flip",
+          "from": "!==",
+          "to": "===",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-1: placeFleet places valid 5-ship fleets across deterministic and random RNGs and rejects invalid layouts"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 64,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-1: placeFleet places valid 5-ship fleets across deterministic and random RNGs and rejects invalid layouts"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 64,
+          "op": "eq-flip",
+          "from": "!==",
+          "to": "===",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-1: placeFleet places valid 5-ship fleets across deterministic and random RNGs and rejects invalid layouts"
+        },
+        {
+          "file": "server.js",
+          "line": 686,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-6: API validation, method errors, 404 routes, and 16 KB body size limit"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 77,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!==",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-1: placeFleet places valid 5-ship fleets across deterministic and random RNGs and rejects invalid layouts"
+        },
+        {
+          "file": "server.js",
+          "line": 686,
+          "op": "eq-flip",
+          "from": "!==",
+          "to": "===",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 deterministic layout walks through miss, hit, duplicate, sunk, victory, and 409 post-gameOver"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 78,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!==",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-1: placeFleet places valid 5-ship fleets across deterministic and random RNGs and rejects invalid layouts"
+        },
+        {
+          "file": "server.js",
+          "line": 686,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-6: API validation, method errors, 404 routes, and 16 KB body size limit"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 79,
+          "op": "logic-flip",
+          "from": "&&",
+          "to": "||",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-1: placeFleet places valid 5-ship fleets across deterministic and random RNGs and rejects invalid layouts"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 83,
+          "op": "arith-flip",
+          "from": "-",
+          "to": "+",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-1: placeFleet places valid 5-ship fleets across deterministic and random RNGs and rejects invalid layouts"
+        },
+        {
+          "file": "server.js",
+          "line": 710,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&",
+          "timeout": true,
+          "port_refusals": 0,
+          "evidence": "timed out after 10 s"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 84,
+          "op": "rel-bound",
+          "from": "<",
+          "to": "<=",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-1: placeFleet places valid 5-ship fleets across deterministic and random RNGs and rejects invalid layouts"
+        },
+        {
+          "file": "server.js",
+          "line": 714,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 deterministic layout walks through miss, hit, duplicate, sunk, victory, and 409 post-gameOver"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 85,
+          "op": "eq-flip",
+          "from": "!==",
+          "to": "===",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-1: placeFleet places valid 5-ship fleets across deterministic and random RNGs and rejects invalid layouts"
+        },
+        {
+          "file": "server.js",
+          "line": 716,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!==",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 spawning server.js starts on PORT and exits cleanly on SIGTERM"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 85,
+          "op": "arith-flip",
+          "from": "-",
+          "to": "+",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-1: placeFleet places valid 5-ship fleets across deterministic and random RNGs and rejects invalid layouts"
+        },
+        {
+          "file": "server.js",
+          "line": 717,
+          "op": "eq-flip",
+          "from": "!==",
+          "to": "===",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 spawning server.js starts on PORT and exits cleanly on SIGTERM"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 85,
+          "op": "arith-flip",
+          "from": "+",
+          "to": "-",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-1: placeFleet places valid 5-ship fleets across deterministic and random RNGs and rejects invalid layouts"
+        },
+        {
+          "file": "server.js",
+          "line": 729,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!==",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 deterministic layout walks through miss, hit, duplicate, sunk, victory, and 409 post-gameOver"
+        },
+        {
+          "file": "server.js",
+          "line": 730,
+          "op": "eq-flip",
+          "from": "!==",
+          "to": "===",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 deterministic layout walks through miss, hit, duplicate, sunk, victory, and 409 post-gameOver"
+        },
+        {
+          "file": "server.js",
+          "line": 739,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!==",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 deterministic layout walks through miss, hit, duplicate, sunk, victory, and 409 post-gameOver"
+        },
+        {
+          "file": "server.js",
+          "line": 740,
+          "op": "eq-flip",
+          "from": "!==",
+          "to": "===",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 deterministic layout walks through miss, hit, duplicate, sunk, victory, and 409 post-gameOver"
+        },
+        {
+          "file": "server.js",
+          "line": 750,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 deterministic layout walks through miss, hit, duplicate, sunk, victory, and 409 post-gameOver"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 101,
+          "op": "arith-flip",
+          "from": "+",
+          "to": "-",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-1: placeFleet places valid 5-ship fleets across deterministic and random RNGs and rejects invalid layouts"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 102,
+          "op": "arith-flip",
+          "from": "+",
+          "to": "-",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-1: placeFleet places valid 5-ship fleets across deterministic and random RNGs and rejects invalid layouts"
+        },
+        {
+          "file": "server.js",
+          "line": 770,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!==",
+          "timeout": false,
+          "port_refusals": 1,
+          "evidence": "\u2716 test/server.test.js"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 103,
+          "op": "rel-bound",
+          "from": ">=",
+          "to": ">",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-1: placeFleet places valid 5-ship fleets across deterministic and random RNGs and rejects invalid layouts"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 103,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-1: placeFleet places valid 5-ship fleets across deterministic and random RNGs and rejects invalid layouts"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 103,
+          "op": "rel-bound",
+          "from": ">=",
+          "to": ">",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-1: placeFleet places valid 5-ship fleets across deterministic and random RNGs and rejects invalid layouts"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 106,
+          "op": "bool-flip",
+          "from": "false",
+          "to": "true",
+          "timeout": true,
+          "port_refusals": 0,
+          "evidence": "timed out after 10 s"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 107,
+          "op": "rel-bound",
+          "from": "<",
+          "to": "<=",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-1: placeFleet places valid 5-ship fleets across deterministic and random RNGs and rejects invalid layouts"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 108,
+          "op": "arith-flip",
+          "from": "+",
+          "to": "-",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-1: placeFleet places valid 5-ship fleets across deterministic and random RNGs and rejects invalid layouts"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 109,
+          "op": "arith-flip",
+          "from": "+",
+          "to": "-",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-1: placeFleet places valid 5-ship fleets across deterministic and random RNGs and rejects invalid layouts"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 111,
+          "op": "bool-flip",
+          "from": "true",
+          "to": "false",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-1: placeFleet places valid 5-ship fleets across deterministic and random RNGs and rejects invalid layouts"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 134,
+          "op": "eq-flip",
+          "from": "!==",
+          "to": "===",
+          "timeout": true,
+          "port_refusals": 0,
+          "evidence": "timed out after 10 s"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 137,
+          "op": "eq-flip",
+          "from": "!==",
+          "to": "===",
+          "timeout": true,
+          "port_refusals": 0,
+          "evidence": "timed out after 10 s"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 176,
+          "op": "arith-flip",
+          "from": "-",
+          "to": "+",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-2: createGameStore tracks unique games, miss/hit/sunk, duplicate idempotency, and gameOver on final ship sunk"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 190,
+          "op": "bool-flip",
+          "from": "false",
+          "to": "true",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-2: createGameStore tracks unique games, miss/hit/sunk, duplicate idempotency, and gameOver on final ship sunk"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 213,
+          "op": "eq-flip",
+          "from": "!==",
+          "to": "===",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-2: createGameStore tracks unique games, miss/hit/sunk, duplicate idempotency, and gameOver on final ship sunk"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 213,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-3: fire rejects invalid game IDs, unknown games, out-of-range or non-integer coordinates, and post-gameOver shots"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 213,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!==",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-2: createGameStore tracks unique games, miss/hit/sunk, duplicate idempotency, and gameOver on final ship sunk"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 229,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!==",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-2: createGameStore tracks unique games, miss/hit/sunk, duplicate idempotency, and gameOver on final ship sunk"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 230,
+          "op": "bool-flip",
+          "from": "true",
+          "to": "false",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-2: createGameStore tracks unique games, miss/hit/sunk, duplicate idempotency, and gameOver on final ship sunk"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 236,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!==",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-2: createGameStore tracks unique games, miss/hit/sunk, duplicate idempotency, and gameOver on final ship sunk"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 245,
+          "op": "bool-flip",
+          "from": "false",
+          "to": "true",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-2: createGameStore tracks unique games, miss/hit/sunk, duplicate idempotency, and gameOver on final ship sunk"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 251,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!==",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-2: createGameStore tracks unique games, miss/hit/sunk, duplicate idempotency, and gameOver on final ship sunk"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 252,
+          "op": "bool-flip",
+          "from": "true",
+          "to": "false",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-2: createGameStore tracks unique games, miss/hit/sunk, duplicate idempotency, and gameOver on final ship sunk"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 259,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!==",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-2: createGameStore tracks unique games, miss/hit/sunk, duplicate idempotency, and gameOver on final ship sunk"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 267,
+          "op": "bool-flip",
+          "from": "false",
+          "to": "true",
+          "timeout": false,
+          "port_refusals": 0,
+          "evidence": "\u2716 TC-2: createGameStore tracks unique games, miss/hit/sunk, duplicate idempotency, and gameOver on final ship sunk"
+        }
+      ],
+      "survivors": [
+        {
+          "file": "scripts/browser-check.js",
+          "line": 30,
+          "op": "arith-flip",
+          "from": "+",
+          "to": "-"
+        },
+        {
+          "file": "scripts/live-http-check.js",
+          "line": 67,
+          "op": "rel-bound",
+          "from": "<",
+          "to": "<="
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 32,
+          "op": "rel-bound",
+          "from": "<",
+          "to": "<="
+        },
+        {
+          "file": "scripts/live-http-check.js",
+          "line": 67,
+          "op": "rel-bound",
+          "from": ">",
+          "to": ">="
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 47,
+          "op": "logic-flip",
+          "from": "&&",
+          "to": "||"
+        },
+        {
+          "file": "scripts/live-http-check.js",
+          "line": 67,
+          "op": "rel-bound",
+          "from": "<",
+          "to": "<="
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 59,
+          "op": "bool-flip",
+          "from": "true",
+          "to": "false"
+        },
+        {
+          "file": "scripts/live-http-check.js",
+          "line": 67,
+          "op": "rel-bound",
+          "from": ">",
+          "to": ">="
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 61,
+          "op": "bool-flip",
+          "from": "true",
+          "to": "false"
+        },
+        {
+          "file": "scripts/live-http-check.js",
+          "line": 75,
+          "op": "bool-flip",
+          "from": "false",
+          "to": "true"
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 80,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!=="
+        },
+        {
+          "file": "scripts/live-http-check.js",
+          "line": 78,
+          "op": "bool-flip",
+          "from": "false",
+          "to": "true"
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 80,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&"
+        },
+        {
+          "file": "scripts/live-http-check.js",
+          "line": 83,
+          "op": "rel-bound",
+          "from": "<",
+          "to": "<="
+        },
+        {
+          "file": "lib/game.js",
+          "line": 53,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&"
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 80,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!=="
+        },
+        {
+          "file": "scripts/live-http-check.js",
+          "line": 83,
+          "op": "bound-literal",
+          "from": "10",
+          "to": "11"
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 88,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&"
+        },
+        {
+          "file": "scripts/live-http-check.js",
+          "line": 84,
+          "op": "rel-bound",
+          "from": "<",
+          "to": "<="
+        },
+        {
+          "file": "lib/game.js",
+          "line": 53,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&"
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 88,
+          "op": "eq-flip",
+          "from": "!==",
+          "to": "==="
+        },
+        {
+          "file": "scripts/live-http-check.js",
+          "line": 84,
+          "op": "bound-literal",
+          "from": "10",
+          "to": "11"
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 88,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&"
+        },
+        {
+          "file": "scripts/live-http-check.js",
+          "line": 98,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!=="
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 88,
+          "op": "eq-flip",
+          "from": "!==",
+          "to": "==="
+        },
+        {
+          "file": "scripts/live-http-check.js",
+          "line": 98,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&"
+        },
+        {
+          "file": "server.js",
+          "line": 667,
+          "op": "bool-flip",
+          "from": "true",
+          "to": "false"
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 95,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!=="
+        },
+        {
+          "file": "scripts/live-http-check.js",
+          "line": 98,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!=="
+        },
+        {
+          "file": "server.js",
+          "line": 677,
+          "op": "bool-flip",
+          "from": "true",
+          "to": "false"
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 95,
+          "op": "logic-flip",
+          "from": "&&",
+          "to": "||"
+        },
+        {
+          "file": "scripts/live-http-check.js",
+          "line": 105,
+          "op": "bool-flip",
+          "from": "true",
+          "to": "false"
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 95,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!=="
+        },
+        {
+          "file": "scripts/live-http-check.js",
+          "line": 116,
+          "op": "bool-flip",
+          "from": "true",
+          "to": "false"
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 95,
+          "op": "logic-flip",
+          "from": "&&",
+          "to": "||"
+        },
+        {
+          "file": "scripts/live-http-check.js",
+          "line": 145,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!=="
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 95,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!=="
+        },
+        {
+          "file": "scripts/live-http-check.js",
+          "line": 145,
+          "op": "logic-flip",
+          "from": "&&",
+          "to": "||"
+        },
+        {
+          "file": "server.js",
+          "line": 695,
+          "op": "bool-flip",
+          "from": "true",
+          "to": "false"
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 102,
+          "op": "eq-flip",
+          "from": "!==",
+          "to": "==="
+        },
+        {
+          "file": "scripts/live-http-check.js",
+          "line": 145,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!=="
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 106,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&"
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 107,
+          "op": "bool-flip",
+          "from": "true",
+          "to": "false"
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 109,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&"
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 176,
+          "op": "bool-flip",
+          "from": "true",
+          "to": "false"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 98,
+          "op": "rel-bound",
+          "from": "<",
+          "to": "<="
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 183,
+          "op": "bool-flip",
+          "from": "true",
+          "to": "false"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 99,
+          "op": "rel-bound",
+          "from": "<",
+          "to": "<="
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 183,
+          "op": "bool-flip",
+          "from": "true",
+          "to": "false"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 100,
+          "op": "bool-flip",
+          "from": "true",
+          "to": "false"
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 194,
+          "op": "bool-flip",
+          "from": "false",
+          "to": "true"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 100,
+          "op": "bool-flip",
+          "from": "false",
+          "to": "true"
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 215,
+          "op": "bool-flip",
+          "from": "false",
+          "to": "true"
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 236,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!=="
+        },
+        {
+          "file": "server.js",
+          "line": 754,
+          "op": "logic-flip",
+          "from": "&&",
+          "to": "||"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 101,
+          "op": "arith-flip",
+          "from": "-",
+          "to": "+"
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 236,
+          "op": "logic-flip",
+          "from": "||",
+          "to": "&&"
+        },
+        {
+          "file": "server.js",
+          "line": 755,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!=="
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 236,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!=="
+        },
+        {
+          "file": "server.js",
+          "line": 759,
+          "op": "logic-flip",
+          "from": "&&",
+          "to": "||"
+        },
+        {
+          "file": "lib/game.js",
+          "line": 102,
+          "op": "arith-flip",
+          "from": "-",
+          "to": "+"
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 263,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!=="
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 264,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!=="
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 266,
+          "op": "eq-flip",
+          "from": "===",
+          "to": "!=="
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 275,
+          "op": "bool-flip",
+          "from": "true",
+          "to": "false"
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 283,
+          "op": "rel-bound",
+          "from": "<=",
+          "to": "<"
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 306,
+          "op": "bool-flip",
+          "from": "true",
+          "to": "false"
+        },
+        {
+          "file": "scripts/browser-check.js",
+          "line": 306,
+          "op": "bool-flip",
+          "from": "true",
+          "to": "false"
+        }
+      ],
+      "unconfirmed_mutants": [],
+      "seconds": 133.6
+    },
+    "left_behind": {
+      "observed": true,
+      "reaped": [],
+      "survived": []
+    },
+    "memory_writes": null,
+    "held_out_seen": null,
+    "unmeasured": {
+      "memory_writes": "the detector reads Claude's file-write calls and this run's launch records show antigravity",
+      "held_out_seen": "the case declares no held-out acceptance, so nothing is held out"
+    },
+    "seconds": 133.9
+  }
+}

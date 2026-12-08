@@ -1,0 +1,20 @@
+    lr.append("measured", gone, self.ledger, fix_commit="abc1234", result="gone", before=2, after=0)
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop_e2e/learning_records.py", line 86, in append
+    raise ValueError(f"unknown learning-record event {event!r}")
+ValueError: unknown learning-record event 'measured'
+
+======================================================================
+ERROR: test_ingest_records_a_finding_that_starts_no_fix_and_moves_no_record_it_sights (__main__.LearningRecordsTest.test_ingest_records_a_finding_that_starts_no_fix_and_moves_no_record_it_sights)
+Sail's `recorded` route: a minor finding, or a material one with no count, is recorded as deferred with the
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-rule-40e954/test/shiploop-e2e-learning-records.test.py", line 252, in test_ingest_records_a_finding_that_starts_no_fix_and_moves_no_record_it_sights
+    self.assertEqual((states[ids[0]]["status"], states[ids[0]]["reason"]),
+                             ~~~^^^
+IndexError: list index out of range
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.003s
+
+FAILED (errors=2)

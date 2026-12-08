@@ -1,0 +1,9 @@
+test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one (__main__.MockedVoyageFlowTests.test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one) ... ok
+test_resume_after_a_rejected_fix_advances_a_trivial_one_and_runs_a_material_cycle_again (__main__.MockedVoyageFlowTests.test_resume_after_a_rejected_fix_advances_a_trivial_one_and_runs_a_material_cycle_again) ... ok
+test_fix_record_keeps_every_verification_and_session_and_says_when_it_needed_a_repair (__main__.MockedVoyageFlowTests.test_fix_record_keeps_every_verification_and_session_and_says_when_it_needed_a_repair) ... ok
+test_failure_digest_names_every_failing_suite_of_eight (__main__.ForensicAndHolisticTests.test_failure_digest_names_every_failing_suite_of_eight) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 11.043s
+
+OK

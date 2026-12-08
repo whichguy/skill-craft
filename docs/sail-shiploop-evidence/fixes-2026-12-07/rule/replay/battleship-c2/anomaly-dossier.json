@@ -1,0 +1,82 @@
+{
+  "schema": "shiploop-sail-dossier/v1",
+  "out_dir": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c2",
+  "engine_run_dir": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c2/.shiploop-runs/work-20261207-072741-ca9dfc/run",
+  "pass": true,
+  "signals": [
+    {
+      "signal_id": "SIG-TRUNC-SEVERE",
+      "tier": "high",
+      "title": "44 truncated terminal output(s) across run",
+      "summary": "families={'until_loop': 37, 'shiploop_check': 7}",
+      "count": 44,
+      "primary_locator": "events.jsonl",
+      "samples": [
+        "step-60 (until_loop): python3 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c2/home/.antigravity-e2e/.",
+        "step-68 (until_loop): /opt/homebrew/opt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/",
+        "step-91 (until_loop): python3 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/battleship-c2/home/.antigravity-e2e/.",
+        "step-106 (until_loop): /opt/homebrew/opt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/",
+        "step-114 (until_loop): /opt/homebrew/opt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/"
+      ]
+    },
+    {
+      "signal_id": "SIG-CONTEXT-SILENT-RESET",
+      "tier": "medium",
+      "title": "1 inferred context reset(s) across stream",
+      "summary": "first drop 510169 -> 21811",
+      "count": 1,
+      "primary_locator": "metrics.json:inferred_context_resets",
+      "samples": [
+        "event=569 510169->21811"
+      ]
+    },
+    {
+      "signal_id": "SIG-QUALITY-EMBEDDED-SCRIPT-UNMUTATED",
+      "tier": "medium",
+      "title": "Unmutated inline/template client JS blocks detected",
+      "summary": "template_files=0, html_inline=1",
+      "count": 1,
+      "primary_locator": "work/",
+      "samples": [
+        "public/index.html (294 html inline lines)"
+      ]
+    },
+    {
+      "signal_id": "SIG-EFFICIENCY-COSTLY-STAGES",
+      "tier": "info",
+      "title": "Top stage cost (test-strategy:21t, step-plan:15t, plan:14t); rework_loops=0",
+      "summary": "turns=269, planning_window_s=566.0",
+      "count": 1,
+      "primary_locator": "metrics.json:stages",
+      "samples": []
+    },
+    {
+      "signal_id": "SIG-IMPROVE-TESTING-SUMMARY",
+      "tier": "medium",
+      "title": "Improve/testing diagnostics: zero-pass children, unsettled items, or focused unmeasured counts",
+      "summary": "zero_pass_improve=0, unsettled=0, focused_null=3",
+      "count": 3,
+      "primary_locator": "metrics.json:improve_reviews",
+      "samples": []
+    },
+    {
+      "signal_id": "SIG-CLI-CAUGHT-FAILURES",
+      "tier": "info",
+      "title": "5 caught single ShipLoop CLI refusal(s)",
+      "summary": "Each refusal resolved without repeating >=3 times",
+      "count": 5,
+      "primary_locator": "metrics.json:shiploop_failures",
+      "samples": [
+        "check: expectation E2 is works, but lib/battleship.js does not exist on the item's lint",
+        "check: ShipLoop mutation check: test is not done. 5 of 8 mutants of this item's changed",
+        "check: each step-plan concern row is {\"id\": \"<concern>\", \"steps\": [\"<step id>\", ...]}",
+        "check: unknown concern 'Rendered UI & accessibility verification (R-5, NFR-1, AD-4, RBC",
+        "next: {\"status\":\"error\",\"state_change\":\"unchanged\",\"instruction\":\"Do not repeat work o"
+      ]
+    }
+  ],
+  "hard_invariant_ids": [],
+  "required_accounting_ids": [
+    "SIG-TRUNC-SEVERE"
+  ]
+}

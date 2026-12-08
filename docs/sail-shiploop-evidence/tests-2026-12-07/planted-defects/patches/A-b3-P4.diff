@@ -1,0 +1,12 @@
+diff -ruN pristine/A-b3/server.js work/plants/A-b3-P4/server.js
+--- pristine/A-b3/server.js	2026-12-07 12:47:19
++++ work/plants/A-b3-P4/server.js	2026-12-07 12:54:17
+@@ -663,7 +663,7 @@
+     req.on('data', (chunk) => {
+       if (settled) return;
+       totalBytes += chunk.length;
+-      if (totalBytes > MAX_BODY_BYTES) {
++      if (false && totalBytes > MAX_BODY_BYTES) {
+         settled = true;
+         chunks.length = 0;
+         reject({ status: 413, message: 'Request body exceeds 16 KB limit' });

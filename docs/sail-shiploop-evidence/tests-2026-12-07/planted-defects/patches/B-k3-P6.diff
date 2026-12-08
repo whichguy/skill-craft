@@ -1,0 +1,32 @@
+diff -ruN pristine/B-k3/src/page.js work/plants/B-k3-P6/src/page.js
+--- pristine/B-k3/src/page.js	2026-12-07 12:47:19
++++ work/plants/B-k3-P6/src/page.js	2026-12-07 12:57:37
+@@ -50,28 +50,6 @@
+       --shadow: 0 18px 42px rgba(15, 23, 42, 0.12);
+     }
+ 
+-    html[data-theme="dark"] {
+-      --bg: #0f141e;
+-      --surface: #182131;
+-      --surface-muted: #222e42;
+-      --text: #f1f5f9;
+-      --text-muted: #a6b4cb;
+-      --border: #31415a;
+-      --accent: #68a4ff;
+-      --accent-soft: rgba(104, 164, 255, 0.2);
+-      --board-frame: #271a12;
+-      --sq-light: #d7c3a5;
+-      --sq-dark: #694127;
+-      --sq-selected: #c88c1e;
+-      --sq-target: #24784a;
+-      --danger-bg: #451a1d;
+-      --danger-text: #fecaca;
+-      --warn-bg: #45310f;
+-      --warn-text: #fde68a;
+-      --win-bg: #133925;
+-      --win-text: #bbf7d0;
+-      --shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+-    }
+ 
+     * {
+       box-sizing: border-box;

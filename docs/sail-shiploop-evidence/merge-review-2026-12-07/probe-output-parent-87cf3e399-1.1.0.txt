@@ -1,0 +1,91 @@
+
+=== a. trivial improver cut short, main unchanged, then --resume
+first_run: ('raised RuntimeError: improver session died', 'HALT_ERROR')
+fix_on_disk_after_crash: {'status': 'in_progress', 'mode': 'trivial', 'pre_fix_sha': 'e584f5714ba599b4bebb8da9ca0578758f851787'}
+resume_rc: 0
+banners:
+    ROLLED_BACK: hello-c1 unfinished trivial fix: worktree reset to e584f571 (work kept at refs/shiploop-sail/campaign/hello-interrupted-c1, patch <campaign>/stages/hello-c1/interrupted-fix/rejected.patch)
+    RESUMED_PASS: hello (reusing <campaign>/live/hello-c1)
+    PASS: all rungs passed (--worktree-only); verified branch sail/campaign in /private/tmp/claude-501/s/574173668006/scratchpad/mreview-fdd2bb/tmp/tmpdj90zt29/repo/.worktrees/sail-campaign
+    DONE: status=PASS summary=<campaign>/voyage-summary.html
+launches: ['hello-c1']
+fix_calls: []
+pre_fix_sha: e584f571
+pre_fix_sha_is_ancestor_of_refix_head: False
+partial_commit_reachable_from_HEAD: False
+final_status: PASS
+total_fixes: 0
+attempts: [('hello', 'PASS', 1, 'TRIVIAL_DIRECT_FIX', None, True)]
+interrupted_fix: {'pre_fix_sha': 'e584f5714ba599b4bebb8da9ca0578758f851787', 'ref': 'refs/shiploop-sail/campaign/hello-interrupted-c1', 'patch': '/private/tmp/claude-501/s/574173668006/scratchpad/mreview-fdd2bb/tmp/tmpdj90zt29/campaign/stages/hello-c1/interrupted-fix/rejected.patch'}
+confirmation_smoke: None
+
+=== a. nontrivial improver cut short, main unchanged, then --resume
+first_run: ('raised RuntimeError: improver session died', 'HALT_ERROR')
+fix_on_disk_after_crash: {'status': 'in_progress', 'mode': 'nontrivial', 'pre_fix_sha': '42497de1b60932cecf66df1ca489ed07b5fd2487'}
+resume_rc: 0
+banners:
+    ROLLED_BACK: hello-c1 unfinished nontrivial fix: worktree reset to 42497de1 (work kept at refs/shiploop-sail/campaign/hello-interrupted-c1, patch <campaign>/stages/hello-c1/interrupted-fix/rejected.patch)
+    RESUMED_TRIAGE: hello-c1: fixing 2 recorded finding(s) without re-running the cycle
+    PLANNING_FIXING: hello-c1 material fix (2 finding(s))
+    RE_ITERATING: hello -> cycle 2
+    LAUNCHING: hello cycle 2 (source=checkout, dir=<campaign>/live/hello-c2)
+    TRIAGE: hello-c2 -> PASS_ADVANCE
+    ADVANCING: hello passed cleanly
+    PASS: all rungs passed (--worktree-only); verified branch sail/campaign in /private/tmp/claude-501/s/574173668006/scratchpad/mreview-fdd2bb/tmp/tmp_zrmb6po/repo/.worktrees/sail-campaign
+    DONE: status=PASS summary=<campaign>/voyage-summary.html
+launches: ['hello-c1', 'hello-c2']
+fix_calls: [('hello', 1, 'nontrivial', '42497de1', 'clean', '-')]
+pre_fix_sha: 42497de1
+pre_fix_sha_is_ancestor_of_refix_head: True
+partial_commit_reachable_from_HEAD: False
+final_status: PASS
+total_fixes: 1
+attempts: [('hello', 'PASS', 1, 'NON_TRIVIAL_REITERATE', 'applied', True), ('hello', 'PASS', 2, 'PASS_ADVANCE', None, False)]
+interrupted_fix: {'pre_fix_sha': '42497de1b60932cecf66df1ca489ed07b5fd2487', 'ref': 'refs/shiploop-sail/campaign/hello-interrupted-c1', 'patch': '/private/tmp/claude-501/s/574173668006/scratchpad/mreview-fdd2bb/tmp/tmp_zrmb6po/campaign/stages/hello-c1/interrupted-fix/rejected.patch'}
+confirmation_smoke: None
+
+=== d. trivial fix applied on hello, killed (no save) while csv-report-c1 runs, then --resume
+first: killed at csv-report-c1
+on_disk_at_kill: [('hello', 'PASS', 1, 'TRIVIAL_DIRECT_FIX', 'in_progress', False)]
+total_fixes_on_disk: 0
+resume_rc: 0
+banners:
+    ROLLED_BACK: hello-c1 unfinished trivial fix: worktree reset to bb6f1dae (work kept at refs/shiploop-sail/campaign/hello-interrupted-c1, patch <campaign>/stages/hello-c1/interrupted-fix/rejected.patch)
+    RESUMED_PASS: hello (reusing <campaign>/live/hello-c1)
+    LAUNCHING: csv-report cycle 1 (source=checkout, dir=<campaign>/live/csv-report-c1)
+    TRIAGE: csv-report-c1 -> PASS_ADVANCE
+    ADVANCING: csv-report passed cleanly
+    PASS: all rungs passed (--worktree-only); verified branch sail/campaign in /private/tmp/claude-501/s/574173668006/scratchpad/mreview-fdd2bb/tmp/tmp2r5eli_w/repo/.worktrees/sail-campaign
+    DONE: status=PASS summary=<campaign>/voyage-summary.html
+launches: ['hello-c1', 'csv-report-c1', 'csv-report-c1']
+fix_calls: [('hello', 1, 'trivial', 'bb6f1dae', 'clean', '-')]
+first_fix_commit_reachable_from_HEAD: False
+pinned_refs: ['refs/shiploop-sail/campaign/hello-interrupted-c1']
+final_status: PASS
+total_fixes: 0
+attempts: [('hello', 'PASS', 1, 'TRIVIAL_DIRECT_FIX', None, True), ('csv-report', 'PASS', 1, 'PASS_ADVANCE', None, False)]
+
+=== f. trivial fix rejected (HALT_VERIFICATION_RED), then --resume (VOYAGE.md: 'the rung is already PASS, so it advances')
+first: (1, 'HALT_VERIFICATION_RED', 'PASS')
+resume_rc: 0
+banners:
+    RESUMED_PASS: hello (reusing <campaign>/live/hello-c1)
+    PASS: all rungs passed (--worktree-only); verified branch sail/campaign in /private/tmp/claude-501/s/574173668006/scratchpad/mreview-fdd2bb/tmp/tmpeazxtzk1/repo/.worktrees/sail-campaign
+    DONE: status=PASS summary=<campaign>/voyage-summary.html
+launches: ['hello-c1']
+reviews: ['hello-c1']
+final_status: PASS
+attempts: [('hello', 'PASS', 1, 'TRIVIAL_DIRECT_FIX', 'rejected', False)]
+
+=== c. SIGINT during review:hello-c1
+rc: 1
+banners_first: ['LAUNCHING: hello cycle 1 (source=checkout, dir=<campaign>/live/hello-c1)', 'TRIAGE: hello-c1 -> NON_TRIVIAL_REITERATE', 'DONE: status=HALT_INTERRUPTED summary=<campaign>/voyage-summary.html']
+fixes_started_before_resume: 0
+status: ('HALT_INTERRUPTED', 'interrupted by signal')
+attempts_after_halt: [('hello', 'pending', 1, 'NON_TRIVIAL_REITERATE', None, False)]
+reviews: ['hello-c1', 'hello-c2']
+resume_rc: 0
+resume_banners: ['RESUMED_TRIAGE: hello-c1: fixing 1 recorded finding(s) without re-running the cycle', 'PLANNING_FIXING: hello-c1 material fix (1 finding(s))', 'RE_ITERATING: hello -> cycle 2', 'LAUNCHING: hello cycle 2 (source=checkout, dir=<campaign>/live/hello-c2)', 'TRIAGE: hello-c2 -> PASS_ADVANCE', 'ADVANCING: hello passed cleanly', 'PASS: all rungs passed (--worktree-only); verified branch sail/campaign in /private/tmp/claude-501/s/574173668006/scratchpad/mreview-fdd2bb/tmp/tmpz55mgt5d/repo/.worktrees/sail-campaign', 'DONE: status=PASS summary=<campaign>/voyage-summary.html']
+launches: ['hello-c1', 'hello-c2']
+fix_calls: [('hello', 1, 'nontrivial', 'a2437ace', 'clean', '-')]
+final_status: PASS
