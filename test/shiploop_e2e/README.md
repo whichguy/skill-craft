@@ -53,6 +53,15 @@ python3 -B test/shiploop_e2e/run.py --cleanup-case cloudybot --confirm
 python3 -B test/shiploop_e2e/run.py --cleanup-run ~/e2e-runs/cloudybot/<run-name> --confirm
 ```
 
+For the lighter, minimalist **BreezyBot** Salesforce Developer Edition case (`--case breezybot`, org `de`, prefix `BreezyBot` / LWC `breezyBot` — focusing strictly on a Claude-style single-assistant chat workspace across **Claude**, **Grok**, and **ChatGPT** adapters with zero-detour key setup, true provider `system` channel ending in exposed CRM tools, live `USER_MODE` schema/SOQL/SOSL/record reads, inline human-approved `sf_create_record`/`sf_update_record`/`sf_delete_record` cards, Record Page & Utility Bar context chip, and `>= 75%` Apex coverage for faster repeatable runs):
+
+```sh
+python3 -B test/shiploop_e2e/run.py --preflight-only --case breezybot --source checkout --output ~/e2e-runs/breezybot-preflight/check
+python3 -B test/shiploop_e2e/run.py --case breezybot --keep-platform --source checkout --output ~/e2e-runs/breezybot/run-01
+python3 -B test/shiploop_e2e/run.py --cleanup-case breezybot --dry-run
+python3 -B test/shiploop_e2e/run.py --cleanup-case breezybot --confirm
+```
+
 ## Inspect and repair retained evidence
 
 Identify the current owned checkout without starting a host or changing a saved run:
