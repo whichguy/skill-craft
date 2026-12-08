@@ -1,0 +1,5 @@
+mixed ids in the candidate arm: verdict=confirmed row={"case": "hello", "measure": "accuracy.mutation.ratio", "control": 0.6, "candidate": 0.7666666666666666, "change": 0.2778, "direction": "up", "at_least": 0.1, "verdict": "confirmed"}
+control js-2, candidate js-3: verdict=confirmed row={"case": "hello", "measure": "accuracy.mutation.ratio", "control": 0.5036, "candidate": 0.8313, "change": 0.6507, "direction": "up", "at_least": 0.1, "verdict": "confirmed"}
+one id everywhere: verdict=confirmed row={"case": "hello", "measure": "accuracy.mutation.ratio", "control": 0.6, "candidate": 0.8000000000000002, "change": 0.3333, "direction": "up", "at_least": 0.1, "verdict": "confirmed"}
+no id key on either arm: verdict=confirmed row={"case": "hello", "measure": "accuracy.mutation.ratio", "control": 0.6, "candidate": 0.8000000000000002, "change": 0.3333, "direction": "up", "at_least": 0.1, "verdict": "confirmed"}
+id null on the control: verdict=confirmed row={"case": "hello", "measure": "accuracy.mutation.ratio", "control": 0.6, "candidate": 0.8000000000000002, "change": 0.3333, "direction": "up", "at_least": 0.1, "verdict": "confirmed"}

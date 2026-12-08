@@ -1,0 +1,37 @@
+........F.................................F...........F.......................
+======================================================================
+FAIL: test_the_pinned_family_is_every_e2e_suite_in_the_catalog (__main__.E2EFamilySelectionTest.test_the_pinned_family_is_every_e2e_suite_in_the_catalog)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-followup-40e954/test/test-groups.test.py", line 1140, in test_the_pinned_family_is_every_e2e_suite_in_the_catalog
+    self.assertEqual(catalog, self.FAMILY)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Items in the first set but not the second:
+'shiploop-e2e-scoring-id'
+'shiploop-e2e-sail-readers'
+
+======================================================================
+FAIL: test_audited_catalog_counts_and_fixed_commands (__main__.TestGroupTests.test_audited_catalog_counts_and_fixed_commands)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-followup-40e954/test/test-groups.test.py", line 138, in test_audited_catalog_counts_and_fixed_commands
+    self.assertEqual(len(suite_catalog.SHIPLOOP_SUITES), 134)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 136 != 134
+
+======================================================================
+FAIL: test_original_inventory_commands_and_groups_are_unchanged (__main__.TestGroupTests.test_original_inventory_commands_and_groups_are_unchanged)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-followup-40e954/test/test-groups.test.py", line 410, in test_original_inventory_commands_and_groups_are_unchanged
+    self.assertEqual(digest, "1223afdd89bbad70f6353571c2826f722bd8d794f358d8b2cc3995f0c3240315")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'c4c6b68939623ce38f150f37526011186f942333141432c7d1e9a59e81911b50' != '1223afdd89bbad70f6353571c2826f722bd8d794f358d8b2cc3995f0c3240315'
+- c4c6b68939623ce38f150f37526011186f942333141432c7d1e9a59e81911b50
++ 1223afdd89bbad70f6353571c2826f722bd8d794f358d8b2cc3995f0c3240315
+
+
+----------------------------------------------------------------------
+Ran 78 tests in 34.945s
+
+FAILED (failures=3)

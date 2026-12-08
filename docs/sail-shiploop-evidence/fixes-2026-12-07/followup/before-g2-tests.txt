@@ -1,0 +1,71 @@
+FEFFF
+======================================================================
+ERROR: test_one_rule_id_everywhere_is_compared_and_the_row_keeps_the_id (__main__.MutationRuleIdPredictionTest.test_one_rule_id_everywhere_is_compared_and_the_row_keeps_the_id)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-followup-40e954/test/shiploop-e2e-cycle.test.py", line 1647, in test_one_rule_id_everywhere_is_compared_and_the_row_keeps_the_id
+    self.assertEqual((row["verdict"], row["change"], row["operator_id"]), ("confirmed", 0.3333, "js-3"))
+                                                     ~~~^^^^^^^^^^^^^^^
+KeyError: 'operator_id'
+
+======================================================================
+FAIL: test_an_arm_whose_attempts_carry_two_rule_ids_is_not_averaged (__main__.MutationRuleIdPredictionTest.test_an_arm_whose_attempts_carry_two_rule_ids_is_not_averaged)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-followup-40e954/test/shiploop-e2e-cycle.test.py", line 1618, in test_an_arm_whose_attempts_carry_two_rule_ids_is_not_averaged
+    self.assertIsNone(value, "a mean of js-2 and js-3 ratios is no ratio of either rule")
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0.7666666666666666 is not None : a mean of js-2 and js-3 ratios is no ratio of either rule
+
+======================================================================
+FAIL: test_ratios_whose_cards_carry_no_rule_id_are_not_compared (__main__.MutationRuleIdPredictionTest.test_ratios_whose_cards_carry_no_rule_id_are_not_compared) [no id key]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-followup-40e954/test/shiploop-e2e-cycle.test.py", line 1661, in test_ratios_whose_cards_carry_no_rule_id_are_not_compared
+    self.assertEqual((row["verdict"], judged["verdict"]), ("unknown", "unknown"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('confirmed', 'confirmed') != ('unknown', 'unknown')
+
+First differing element 0:
+'confirmed'
+'unknown'
+
+- ('confirmed', 'confirmed')
++ ('unknown', 'unknown')
+
+======================================================================
+FAIL: test_ratios_whose_cards_carry_no_rule_id_are_not_compared (__main__.MutationRuleIdPredictionTest.test_ratios_whose_cards_carry_no_rule_id_are_not_compared) [a null id]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-followup-40e954/test/shiploop-e2e-cycle.test.py", line 1661, in test_ratios_whose_cards_carry_no_rule_id_are_not_compared
+    self.assertEqual((row["verdict"], judged["verdict"]), ("unknown", "unknown"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('confirmed', 'confirmed') != ('unknown', 'unknown')
+
+First differing element 0:
+'confirmed'
+'unknown'
+
+- ('confirmed', 'confirmed')
++ ('unknown', 'unknown')
+
+======================================================================
+FAIL: test_two_arms_of_different_rule_ids_are_not_compared (__main__.MutationRuleIdPredictionTest.test_two_arms_of_different_rule_ids_are_not_compared)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-followup-40e954/test/shiploop-e2e-cycle.test.py", line 1633, in test_two_arms_of_different_rule_ids_are_not_compared
+    self.assertEqual((row["verdict"], judged["verdict"]), ("unknown", "unknown"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ('confirmed', 'confirmed') != ('unknown', 'unknown')
+
+First differing element 0:
+'confirmed'
+'unknown'
+
+- ('confirmed', 'confirmed')
++ ('unknown', 'unknown')
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.002s
+
+FAILED (failures=4, errors=1)
