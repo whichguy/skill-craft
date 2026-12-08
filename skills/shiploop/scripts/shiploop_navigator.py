@@ -6450,6 +6450,7 @@ def _stage_gates(stage: str, state: Mapping[str, Any], *, notes_owed: bool = Fal
         gates.append("an assumption list that is malformed, cites evidence files that do not exist, leaves an "
                      "open assumption without a due_item naming a work item in this plan, or drops an intake "
                      "experiment-routed question")
+        gates.extend(concerns.GATE_WORDS)
     elif stage in assumptions.OPEN_ITEM_STAGES:
         if stage in assumptions.OPTIONAL_OPEN_ITEM_STAGES:
             gates.append("an assumptions open item due at a stage that is not a later outer stage"
@@ -7284,6 +7285,9 @@ def _allowed_outcome_lines(state: Mapping[str, Any], stage: str) -> list[str]:
     lines = ["Allowed outcomes: " + outcomes + "."]
     if stage == "plan":
         lines.append("Optional work_items replaces the whole queue: list every item in order, not a delta.")
+        # The two concern rows ShipLoop follows into KNOWLEDGE/architecture.md (concerns.check_design), stated where a
+        # model that prints only the result template reads them (docs/message-design-journal.md 5.3).
+        lines += [concerns.MESSAGES_TEMPLATE_LINE, concerns.OBSERVABILITY_TEMPLATE_LINE]
     elif stage == "reflect-and-revise":
         lines.append("Optional work_items replaces the queue after this item: list every still-required "
                      "future item in order, not a delta.")

@@ -4574,6 +4574,218 @@ class ConcernMapTests(unittest.TestCase):
         self.assertNotIn("have no upfront plan map", w1_packet)
 
 
+class MessageDesignGateTests(unittest.TestCase):
+    """The message-design gate (docs/message-design-journal.md 5.4, form b): a done plan's `messaging` row that applies
+    anchors a `### Messages` table in KNOWLEDGE/architecture.md with plan duty 8's seven columns and a filled row, and an
+    `observability` row that applies names an AD-<n> with an entry there (``shiploop_concerns.check_design``).
+
+    Why: of the four plan-stage sessions of 2026-12-07, Sonnet wrote both and Sol wrote neither; Sol was given the
+    result template and every concern row, never duty 8 (journal 5.3).  The saved sessions are the fixtures."""
+
+    SESSIONS = ROOT / "docs" / "experiments" / "message-design-20261207" / "check" / "sessions"
+    TABLE = ("## Interfaces and boundaries\n\n### Messages\n"
+             "| Message | Kind | From -> To | Channel | Causes (R-<n>) | Reply or acknowledgment means | "
+             "If repeated, late or lost |\n|---|---|---|---|---|---|---|\n"
+             "| ask | request | page -> server | HTTP POST /api | R-1 | 200: the reply | repeat is harmless |\n")
+    DECISIONS = "\n## Decisions\n- AD-1: one stdout line per request. Accepted.\n"
+
+    @staticmethod
+    def plan(messaging: str | None = None, observability: str | None = None, **items: Any) -> dict:
+        """A done plan whose W1 maps every concern; ``messaging`` / ``observability`` set that row to apply with
+        that anchor.  ``items`` adds later items' rows (a list or "deferred")."""
+        import shiploop_concerns as concerns
+        anchors = {"messaging": messaging, "observability": observability}
+        rows = [({"id": name, "applies": "yes", "decision": "d", "anchor": anchors[name], "owner_stage": "step-plan"}
+                 if anchors.get(name) else {"id": name, "applies": "no", "reason": "r"})
+                for name in concerns.CONCERN_IDS]
+        return {"outcome": "done", "summary": "s",
+                "work_items": [{"id": "W1", "title": "t"}, *({"id": item, "title": item} for item in items)],
+                "concerns": {"W1": rows, **items}}
+
+    def answer(self, architecture: str | None, result: dict) -> str:
+        """The gate's answer for ``result`` over a repository whose architecture.md holds ``architecture`` (None: no
+        file): "" when accepted, else the refusal."""
+        import shiploop_knowledge_home as knowledge
+        with tempfile.TemporaryDirectory() as tmp:
+            if architecture is not None:
+                home = Path(tmp) / knowledge.HOME
+                home.mkdir(parents=True)
+                (home / knowledge.ARCHITECTURE).write_text(architecture, encoding="utf-8")
+            try:
+                navigator._check_submitted_concerns({"repo": tmp, "work_items": []}, "plan", result)
+            except navigator.NavigatorError as exc:
+                return str(exc).replace(tmp, "<repo>")
+        return ""
+
+    def test_the_four_saved_plan_sessions_meet_the_gate_as_their_designs_warrant(self) -> None:
+        found = {}
+        for label in ("a-sonnet", "a-sol", "b-sonnet", "b-sol"):
+            text = (self.SESSIONS / label / "plan-result.md").read_text(encoding="utf-8")
+            result = json.loads(re.search(r"```shiploop-state\s*(\{.*\})\s*```", text, re.DOTALL).group(1))["result"]
+            found[label] = self.answer((self.SESSIONS / label / "architecture.md").read_text(encoding="utf-8"), result)
+        self.assertEqual(found["a-sonnet"], "")
+        self.assertEqual(found["b-sonnet"], "")
+        self.assertTrue(found["a-sol"].startswith(
+            "Write a `### Messages` table in <repo>/docs/shiploop/architecture.md and anchor the messaging row there: "
+            "W1's messaging row says applies: yes, and that file has no Messages heading; W1's messaging anchor "
+            '("docs/shiploop/spec.md") does not name ### Messages.\n'), found["a-sol"])
+        self.assertIn('W1\'s observability row says applies: yes, and its anchor ("docs/shiploop/spec.md") names no '
+                      "AD-<n>.", found["a-sol"])
+        self.assertTrue(found["b-sol"].startswith(
+            "Write a `### Messages` table in <repo>/docs/shiploop/architecture.md and anchor the messaging row there: "
+            "W1's messaging row says applies: yes, and that file has a Messages heading with no table under it.\n"),
+            found["b-sol"])
+        self.assertIn('its anchor ("docs/shiploop/architecture.md") names no AD-<n>.', found["b-sol"])
+
+    def test_a_messaging_row_that_applies_needs_the_messages_table(self) -> None:
+        anchored = self.plan(messaging="KNOWLEDGE/architecture.md ### Messages")
+        header, rule, row = self.TABLE.splitlines()[3:6]
+        refused = {
+            "does not exist": None,
+            "has no Messages heading": "## Interfaces and boundaries\nGET / serves the page.\n",
+            "has a Messages heading with no table under it": "### Messages\nGET / serves the page.\n",
+            "has a Messages table whose header is not the seven columns below":
+                "### Messages\n| Message | Kind | Channel |\n|---|---|---|\n| ask | request | HTTP |\n",
+            "has a Messages table with no row whose seven cells are all filled":
+                "### Messages\n" + header + "\n" + rule + "\n| ask | request | page -> server | HTTP | R-1 |  | x |\n",
+        }
+        for fault, text in refused.items():
+            with self.subTest(fault):
+                reply = self.answer(text, anchored)
+                self.assertIn("W1's messaging row says applies: yes, and that file " + fault + ".\n", reply)
+                self.assertTrue(reply.startswith("Write a `### Messages` table in <repo>/docs/shiploop/architecture.md"))
+        with self.subTest("a table in a fence is no table"):
+            self.assertIn("with no table under it", self.answer("### Messages\n```\n" + header + "\n" + rule + "\n" + row
+                                                                + "\n```\n", anchored))
+        with self.subTest("the table under a later heading is not the Messages table"):
+            self.assertIn("with no table under it", self.answer("### Messages\nSee below.\n### Other\n" + header
+                                                                + "\n" + rule + "\n" + row + "\n", anchored))
+        with self.subTest("an anchor that does not name Messages"):
+            reply = self.answer(self.TABLE, self.plan(messaging="docs/shiploop/spec.md"))
+            self.assertEqual(reply, "Anchor the messaging row at the `### Messages` table in "
+                                    "<repo>/docs/shiploop/architecture.md: W1's messaging anchor "
+                                    '("docs/shiploop/spec.md") does not name ### Messages.')
+        accepted = {
+            "the table as plan duty 8 prints it": self.TABLE,
+            "a level-two heading": self.TABLE.replace("### Messages", "## Messages"),
+            "a level-four heading": self.TABLE.replace("### Messages", "#### Messages"),
+            "case, spacing and emphasis": self.TABLE.replace("### Messages", "### **messages**").replace(
+                "| Message | Kind |", "|  `message`  | KIND |").replace("From -> To", "from  ->  to"),
+        }
+        for name, text in accepted.items():
+            with self.subTest(name):
+                self.assertEqual(self.answer(text, anchored), "")
+        for anchor in ("architecture.md ### Messages", "docs/shiploop/architecture.md#messages"):
+            with self.subTest(anchor=anchor):
+                self.assertEqual(self.answer(self.TABLE, self.plan(messaging=anchor)), "")
+
+    def test_an_observability_row_that_applies_needs_an_ad_entry_its_anchor_names(self) -> None:
+        self.assertIn('its anchor ("KNOWLEDGE/spec.md NFR-2") names no AD-<n>.',
+                      self.answer(self.DECISIONS, self.plan(observability="KNOWLEDGE/spec.md NFR-2")))
+        reply = self.answer(self.DECISIONS, self.plan(observability="KNOWLEDGE/architecture.md AD-9"))
+        self.assertTrue(reply.startswith("Record the observability decision as an AD-<n> under ## Decisions in "
+                                         "<repo>/docs/shiploop/architecture.md and name it in the observability row's "
+                                         'anchor: W1\'s observability row says applies: yes, and its anchor '
+                                         '("KNOWLEDGE/architecture.md AD-9") names AD-9, which has no entry there.\n'),
+                        reply)
+        self.assertIn("names AD-9, which has no entry there", self.answer(None, self.plan(observability="AD-9")))
+        for name, text in (("a list item", self.DECISIONS),
+                           ("a heading", "## Decisions\n### AD-1 Logging\nOne stdout line per request.\n"),
+                           ("an entry under Superseded, as a follows ID",
+                            "## Decisions\n## Superseded\n- AD-1: one stdout line per request.\n")):
+            with self.subTest(name):
+                self.assertEqual(self.answer(text, self.plan(observability="KNOWLEDGE/architecture.md AD-1")), "")
+
+    def test_rows_that_do_not_apply_and_deferred_items_are_not_checked(self) -> None:
+        # No repository is read: the state carries none, as the gate's other plan tests' states do not.
+        navigator._check_submitted_concerns({"work_items": []}, "plan", self.plan())
+        navigator._check_submitted_concerns({"work_items": []}, "plan", self.plan(W2="deferred"))
+        # A later item's applicable row is checked like W1's.
+        later = self.plan(W2=self.plan(messaging="KNOWLEDGE/architecture.md ### Messages")["concerns"]["W1"])
+        self.assertIn("W2's messaging row says applies: yes, and that file does not exist.", self.answer(None, later))
+
+    def test_both_faults_are_named_in_one_refusal_the_messages_part_first(self) -> None:
+        reply = self.answer("# Architecture\n", self.plan(messaging="KNOWLEDGE/architecture.md ### Messages",
+                                                          observability="KNOWLEDGE/architecture.md"))
+        messages = reply.index("Write a `### Messages` table in ")
+        observability = reply.index("\n\nRecord the observability decision as an AD-<n>")
+        self.assertEqual(messages, 0)
+        self.assertLess(messages, observability)
+        self.assertNotIn("applies: no", reply)          # the refusal names the fix, never the row's way out
+
+    def test_the_refusal_quotes_duty_eight(self) -> None:
+        """The template lines and the refusal say what plan duty 8 says, in its words, so neither drifts from it."""
+        import shiploop_concerns as concerns
+        duty = " ".join(prompts.prompt("plan").split())
+        reply = " ".join(self.answer("# Architecture\n", self.plan(messaging="KNOWLEDGE/architecture.md ### Messages",
+                                                                    observability="AD-1")).split())
+        template = " ".join((concerns.MESSAGES_TEMPLATE_LINE + " " + concerns.OBSERVABILITY_TEMPLATE_LINE).split())
+        phrases = {
+            "refusal": (
+                "`" + concerns.MESSAGES_HEADER + "`",
+                "whatever carries it (a call or a request counts)",
+                ("Handle what a message leads to in the same call and transaction, unless the further work can outlast "
+                 "or fail apart from the reply its sender waits for, more than one party reacts to it, its receiver may "
+                 "be unavailable, or its changes have different owners and cannot commit together: then chain"),
+                "name which of the four holds, carry one correlation ID from the first message to the last",
+                "who finishes a chain that stops midway",
+                "`Observability in place` line names, emitting through it",
+                "design this floor and no more",
+                "one structured record per message handled and per failure, to the runtime's own log output",
+                "no secrets or personal data",
+                "a correlation ID set at the first hop",
+                "carried on every later message",
+                "a health check that exercises its real dependencies",
+                "where the product is deployed or runs unattended",
+                "in KNOWLEDGE/environment.md, the command",
+                ("A product that runs only in the person's browser or terminal shows its errors to the person and "
+                 "writes them to its console"),
+                "no collector, agent, dashboard, alerting service or paid dependency the request does not name",
+            ),
+            "template": (
+                "`" + concerns.MESSAGES_HEADER + "`",
+                "whatever carries it (a call or a request counts)",
+                "`Observability in place` line names",
+                "this floor and no more",
+                "per message handled and per failure",
+                "a correlation ID set at the first hop",
+                "carried on every later message",
+                "where the product is deployed or runs unattended",
+                "runs only in the person's browser or terminal",
+            ),
+        }
+        for where, text in (("refusal", reply), ("template", template)):
+            for phrase in phrases[where]:
+                with self.subTest(where=where, phrase=phrase[:60]):
+                    self.assertIn(phrase, text)
+                    self.assertIn(phrase, duty)
+
+    def test_the_plan_template_block_states_both_rows_and_checked_by_names_the_refusals(self) -> None:
+        import shiploop_concerns as concerns
+        state = navigator.new_state("/simulation-only/repo", "Message design fixture.", improve_skill="")
+        while navigator.current_stage(state) != "plan":
+            action = navigator.current_action(state)["id"]
+            state = navigator.apply(state, action, {"outcome": "done", "summary": "Synthetic."})
+            if state["active_improve"] is not None:
+                state = navigator.finish_improve(state, action, {"summary": "Synthetic review.",
+                                                                 "review_refs": ["synthetic://r"],
+                                                                 "check_refs": ["synthetic://c"]})
+        packet = navigator.render(None, Path("/simulation-only/run"), state)
+        block = packet[packet.index("Result template:"):packet.index("References (symbols")].splitlines()
+        queue = block.index("Optional work_items replaces the whole queue: list every item in order, not a delta.")
+        self.assertEqual(block[queue + 1:queue + 3],
+                         [concerns.MESSAGES_TEMPLATE_LINE, concerns.OBSERVABILITY_TEMPLATE_LINE])
+        self.assertTrue(block[queue + 3].startswith("Fill the template: "))
+        checked = next(line for line in packet.splitlines() if line.startswith("Checked by: "))
+        self.assertIn("in this plan, or drops an intake experiment-routed question; " + "; ".join(concerns.GATE_WORDS)
+                      + "; ", checked)
+        # Plan only: the step plan's packet carries neither.
+        later = navigator.render(None, Path("/simulation-only/run"),
+                                 ConcernMapTests.state_at_step_plan(self, {"W1": ConcernMapTests.rows()}))
+        for text in (concerns.MESSAGES_TEMPLATE_LINE, concerns.OBSERVABILITY_TEMPLATE_LINE, *concerns.GATE_WORDS):
+            self.assertNotIn(text, later)
+
+
 class PlatformTestingGuideTests(unittest.TestCase):
     """Build plan S2.3 (run-insights G1, C6): the stages that decide tests point to the target platform's ## Testing
     section, named in KNOWLEDGE/environment.md's ## Targets and runtimes; the run analysis found a card's rules never

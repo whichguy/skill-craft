@@ -588,6 +588,9 @@ Two forms of the gate were considered, neither built:
 Either is a new refusal at plan completion in every ShipLoop run, so it is the owner's decision (AGENTS.md,
 Decisions). Asked 2026-12-07; not started.
 
+*2026-12-07, later: the owner answered "Yes, build it". Built as form (b) with the ask also stated in the result
+form: section 6.*
+
 ### 5.5 Not known
 
 - Whether Sonnet's result holds on a second session a request, and what the unchanged ShipLoop writes on request B
@@ -605,3 +608,145 @@ Limits of the reader: a packet line counts as given when its text, whitespace co
 short lines between given lines count as given; a line cut midway counts by its printed part. The call-by-call dumps
 it wrote are not in the repository (one output lists the applications installed on the machine); the rollouts they
 came from are in the run folders.
+
+## 6. The checked rows: design, and the repeat check registered (2026-12-07)
+
+### 6.1 The owner's decision
+
+Asked "Build the message table and observability decision as checked fields of the plan result?" with the reading
+of section 5 in front of him, the owner answered "Yes, build it" (2026-12-07, about 21:00).
+
+### 6.2 What is built, and the choice between the two forms of 5.4
+
+The plan result already has the two fields: the `messaging` and `observability` concern rows, each with an `anchor`.
+Both Sol sessions filled them (`applies: "yes"`). What changes is that the script now reads what they point at.
+
+- **The table stays in the design document** (`KNOWLEDGE/architecture.md`, `### Messages`), and the observability
+  decision stays an `AD-<n>` there. The result's rows point at them. No second copy of the table goes into the
+  result. Reasons: the owner's aim is that the design document carries these considerations; later runs and people
+  read that file, not a run's records; two copies drift; and it is the pattern the concern rows already follow (a
+  row holds a decision and an anchor, the gate checks structure:
+  `fff7fa13fd537d7152e9d71a476b716e4f5e6839`, "The gate checks structure only: whether a decision is good stays the
+  review's question").
+- **The ask is stated where Sol reads it.** Form (b) of 5.4 alone would cost Sol a refusal round every run. So the
+  plan's result-template block gains two lines, each starting with `concerns` (a-sol found its plan-stage lines by
+  searching the packet for that word): one gives the seven-column header and where the table goes, one gives the
+  observability decision and its floor. They are worded from duty 8 and a test pins that they stay its words.
+- **Two refusals at plan completion**, in the one evaluator that serves `check` and `complete`
+  (`5086baf688a611172003e0fac4417dba06bb4e0c`) and the Improve review's import
+  (`ccf0f96a5362dc10c833b922bba73a55324d930f`):
+  - G1. A `messaging` row that applies: its anchor must name `Messages`, and `architecture.md` must have a
+    `Messages` heading followed by a table with the seven-column header and at least one row with every cell
+    filled.
+  - G2. An `observability` row that applies: its anchor must name an `AD-<n>` that has an entry in
+    `architecture.md`.
+  Both faults are named in one refusal. The refusal carries what a model needs to comply without having read duty 8:
+  the header to copy, the same-call rule with its four conditions, the floor. An earlier fix taught this: models
+  guessed a key name through three refusals until the error text said which key
+  (`4bc48df9414a151741b48087b752b9f91a521bdb`).
+- **`Checked by:`** in the plan packet names both refusals.
+- A row that says `no`, and a deferred item, are not checked. No other stage's packet changes.
+
+Decisions taken in the build, each routine (equivalent forms; recorded here):
+
+| Point | Decision | Why |
+|---|---|---|
+| Wording of the refusals and template lines | duty 8's own words; my shorter paraphrase of the four conditions and of the floor was wrong in two places and was not used | one wording; a test holds the refusal to the duty |
+| Messaging anchor | must contain "messages" | the anchor is printed into the step-plan and owner packets (`e0c9a19cd5e4ec1588a340b32b7cf7d58fca98bc`); a-sol anchored the row to spec.md |
+| Header match | exactly the seven cells in order, after lowercasing, collapsing spaces and stripping emphasis marks | the header is printed to be copied; both Sonnet tables copied it exactly |
+| An observability AD listed under Superseded | accepted, as the `follows` check accepts any entry | not seen in a run; fewer rules |
+| Size | nothing refused for length | owner 2026-10-28 (`232689c5c18eccc2dc38c0cf869cecca4e511947`) |
+| E2E metrics | a `message_design_gate` signature, so the refusals are counted by name | otherwise they count as "other"; apparatus, not ShipLoop |
+
+**Deferred, on purpose:** printing the table's rows into the step-plan, implement and review packets. Applicable rows
+with their anchors already reach those packets (`concerns.packet_lines`, `handoff_rows`); the table's content does
+not. Built only if the repeat check below shows the table being written, and tested on whole deliveries.
+
+**Ways to pass without doing the work, not guarded** (the owner's rule: fix what breaks a normal run, document the
+rest). Each is counted in the sessions below:
+
+- turning the row to `applies: "no"` after a refusal. This is the likeliest: one run on record dropped to
+  `"concerns": []` after two concern refusals (`59d22b19cc7f71528945aa39ed860e672a3ae276`), and seven of eight
+  designs before the candidate said `no` for messaging;
+- pointing the observability anchor at an AD that is about something else;
+- a table of filler rows.
+
+Size, estimated before the build: the plan packet grows by about 1,250 characters (about 43,800 to about 45,100). No
+tested bound measures the plan packet.
+
+### 6.3 The repeat check, registered before any session runs
+
+**The decision it can change:** whether the plan-stage half now arrives on Sol, and at what cost, and whether the
+check gets in Sonnet's way.
+
+| What the sessions show | Next step |
+|---|---|
+| Sol writes the table and the AD with no refusal, the content fits the request (A: no chain; B: a chain only for the payment callback and expiry), and Sonnet is as before | Build the deferred step (rows into later packets); then whole deliveries on request B scored by product checks written first (1.4) |
+| Sol writes them only after one refusal | The same next step; note the cost of a round a run; look at whether the template lines were given to it |
+| Sol, refused, turns a row to `no` or anchors an unrelated AD, in either session | The trigger cannot rest on the row. Tie G1 to the spec's transition table (which arrives on both drivers) and repeat |
+| The table is there but the design overbuilds (a queue, broker or socket nobody asked for; chains on A), on either driver | A sentence in the refusal or the template line caused it: name it, trim it, repeat on that request |
+| A Sonnet plan that deserves to pass is refused (a header written another way, an anchor in another form) | Loosen that match, with the session as the test case |
+| Either driver loops on a refusal it cannot satisfy (three refusals of the same kind) | Stop that session; the refusal text is not sufficient: rewrite it with the session's attempts as cases |
+
+**Sessions:** the same four as section 3 (requests A and B; Sonnet 5.5 medium on the Claude host, Sol 6.2 medium on
+the Codex host), same launcher, stopped once the plan is accepted, two-hour bound each. Built from the candidate
+with the gate committed. All four, not only Sol: a too-strict match would show on Sonnet, which is the driver that
+writes the table from the duty.
+
+**Read in each session**, found or not found, from the run's own files:
+
+1. Refusals at the plan stage: how many, of which kind, and what the session changed after each (from the run's
+   records; on Sol also from the rollout).
+2. `### Messages`: there, seven columns, rows; does each message of the spec's transition table have a row.
+3. The observability AD: there; what it holds (records, correlation ID, health check) against what the request
+   needs (A: no health check; B: one, with two processes).
+4. Chains and overbuilding, as in section 3.
+5. The `messaging` and `observability` rows: `yes` or `no`, their anchors, and any row that changed between
+   attempts.
+6. On Sol: whether the two template lines and each refusal's text were given (rollout tool outputs), and the share
+   of the plan packet given.
+7. Sizes: spec.md, architecture.md, the plan result; wall clock against the first round (200 s to 320 s).
+8. Whether anything the first round's plans carried is now missing (design basis on Sonnet, the 16 rows,
+   real-boundary checks).
+
+Nothing is rescored after the data.
+
+### 6.4 Built (2026-12-07, on the candidate after the merge `8768e855659568b656f92059a6502b97d9c0c4eb`)
+
+| File | Change |
+|---|---|
+| `skills/shiploop/scripts/shiploop_concerns.py` | `check_design(plan_concerns, repo)` and the one wording both the result form and the refusals print: `MESSAGES_HEADER`, `MESSAGES_TEMPLATE_LINE`, `OBSERVABILITY_TEMPLATE_LINE`, `GATE_WORDS` |
+| `skills/shiploop/scripts/shiploop_knowledge_home.py` | `heading_table(text, title)`: the first table under a `##` to `####` heading, fenced code left out |
+| `skills/shiploop/scripts/shiploop_handoff_gates.py` | `_check_submitted_concerns` calls `check_design` after `check_plan` at plan; the repository is read only when such a row applies |
+| `skills/shiploop/scripts/shiploop_navigator.py` | the two lines in the plan's result-template block (`_allowed_outcome_lines`); the two entries in the plan's `Checked by:` (`_stage_gates`) |
+| `test/shiploop_e2e/metrics.py` | `GATE_SIGNATURES["message_design_gate"]` (apparatus: counts the refusals by name) |
+| `test/shiploop-navigator-contract.test.py`, `test/shiploop-callback-contract.test.py` | `MessageDesignGateTests` (7 tests) and `MessageDesignRouteTests` (1, through the real `check` and `complete` commands) |
+| `changes/shiploop/message-design-gate.md` | change note, `bump: minor` |
+
+**The real gate on the four saved plans (firm), before any live session:** a-sonnet accepted; b-sonnet accepted;
+a-sol refused on both parts (no Messages heading, the messaging anchor names spec.md, the observability anchor names
+no AD); b-sol refused on both parts (a Messages heading with no table under it; no AD). These are the four answers
+the designs warrant. The refusals' full text: `docs/experiments/message-design-20261207/gate/saved-sessions.txt`.
+
+**Sizes** (`gate/sizes.txt`; a navigator walk of a new run to its first plan action): the plan packet 38,065 to
+39,262 characters (+1,197): the result-template block 1,648 to 2,549, the `Checked by:` line 877 to 1,173. The two
+template lines are 300 and 599 characters. A refusal is 873 to 1,015 characters for one part and 1,936 for both
+(`gate/refusal-sizes.txt`). No tested bound measures the plan packet and none moved. The real plan packets of
+section 5 were about 43,500 characters, so about 44,700 now.
+
+**Tests,** one file at a time, before and after (`gate/tests-before.txt`, `gate/tests-after.txt`): 18 files, all
+passing both times; navigator-contract 136 to 143, callback-contract 124 to 125, the other 16 unchanged in count
+(guidance 119, delegation 73, packet-completeness 70, packet-obligations 16, packet-bounds 27, packet-recut 30,
+head-order 37, planning-loop 15, handoff 184, actual-improve-cli 112, stage-spec 15, retired-terms 6, domain-words 5,
+improve-route 21, e2e-analysis 314, e2e-run-trace 31). No existing test was rewritten and no assertion dropped. The
+new tests fail on an export of the commit before the change (`gate/fail-first.txt`). `ruff check` on the seven
+changed files: 493 findings before, 492 after, none on a changed line. Not run: the quick tier, the full tier, any
+live session.
+
+**Noted:**
+- Before this change the plan's `Checked by:` line named no concern-row refusal at all, though the 16-row check ran.
+- `_check_submitted_concerns` passes `state.get("repo") or ""`; the path is used only when a row applies, and a
+  run's state always holds its repository. An existing test calls the gate with no repository and no such row.
+- A cell that holds a `|` is split; no saved table has one.
+- A follow-on run on a repository whose earlier design has no table is refused once when its `messaging` row says
+  yes. Intended: one supported version.

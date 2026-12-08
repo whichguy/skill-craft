@@ -1,0 +1,3 @@
+Fail-first check: git archive of HEAD 8768e8556 (no source change) with the two edited test files copied in, at scratchpad/gate/base/.
+navigator-contract MessageDesignGateTests: Ran 7, FAILED (failures=11, errors=3)  -- every test fails on base
+callback-contract MessageDesignRouteTests: Ran 1, FAILED (failures=1): base check says yes for the plan ("0 != 2")

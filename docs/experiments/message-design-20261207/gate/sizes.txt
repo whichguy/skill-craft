@@ -1,0 +1,28 @@
+Fixture: a pure-navigator walk of a new run (navigator.new_state("/simulation-only/repo", "Concern fixture.", improve_skill=""), default delegation and planning review) to its first plan action, every earlier stage answered with a synthetic done result, rendered with navigator.render(None, Path("/simulation-only/run"), state). Script: /private/tmp/claude-501/s/531880461648/scratchpad/gate/sizes.py (same walk as ConcernMapTests.state_at_step_plan, stopped at plan). Before = worktree HEAD 8768e8556 before any edit; after = the edited worktree.
+
+                                         before   after   delta
+plan packet characters                    38065   39262   +1197
+result-template block (Result template:    1648    2549    +901   (T1 + T2 + two newlines)
+  .. References)
+Checked by line (plan)                      877    1173    +296   ('; ' + '; '.join(GATE_WORDS))
+T1 MESSAGES_TEMPLATE_LINE                     0     300   new
+T2 OBSERVABILITY_TEMPLATE_LINE                0     599   new
+GATE_WORDS[1] (messages refusal, Checked by)  0     193   new
+GATE_WORDS[2] (observability, Checked by)     0      99   new
+
+Refusal variants (before: none existed). Produced by the real gate (navigator._check_submitted_concerns, plan) over a temporary repository, the temporary path replaced by the placeholder "<repo>" (6 characters) before counting; message text only, without the 'ShipLoop navigator: ' / 'ShipLoop check: the check says no. ' prefix. Script: /private/tmp/claude-501/s/531880461648/scratchpad/gate/refusal-sizes.py; full texts in /private/tmp/claude-501/s/531880461648/scratchpad/gate/refusal-sizes.txt.
+G1 file fault: does not exist: total 873 characters, first line 172
+G1 file fault: has no Messages heading: total 882 characters, first line 181
+G1 file fault: heading with no table: total 904 characters, first line 203
+G1 file fault: header not the seven columns: total 923 characters, first line 222
+G1 file fault: no filled row: total 924 characters, first line 223
+G1 file fault + anchor fault (anchor "KNOWLEDGE/spec.md"): total 945 characters, first line 244
+G1 anchor fault only (anchor "KNOWLEDGE/spec.md"): total 165 characters, first line 165
+G2 names no AD-<n> (anchor "KNOWLEDGE/architecture.md"): total 989 characters, first line 256
+G2 names AD-9, which has no entry there (anchor "KNOWLEDGE/architecture.md AD-9"): total 1015 characters, first line 282
+G1 + G2 together (no file; anchors "KNOWLEDGE/spec.md" and "KNOWLEDGE/architecture.md"): total 1936 characters, first line 244
+_MESSAGES_RULES paragraph: 700 characters
+_OBSERVABILITY_FLOOR paragraph: 732 characters
+GATE_WORDS[1] (Checked-by addition): 193 characters
+GATE_WORDS[2] (Checked-by addition): 99 characters
+Checked-by addition as rendered ('; ' + '; '.join(GATE_WORDS)): 296 characters

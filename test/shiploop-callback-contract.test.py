@@ -2523,6 +2523,41 @@ class PrimaryRequirementRouteTests(RealCliCase):
         self.assertEqual(self.state(run)["work_items"][1]["follows"], ["R-1"])
 
 
+class MessageDesignRouteTests(RealCliCase):
+    """The message-design gate through the real CLI (docs/message-design-journal.md 5.4): a plan whose messaging and
+    observability rows apply while KNOWLEDGE/architecture.md holds neither the message table nor the decision is refused
+    by `check` and by `complete` alike, one refusal naming both, and the result the refusal asks for is accepted."""
+
+    def test_a_plan_whose_rows_apply_without_the_table_or_the_decision_is_refused_by_check_and_complete(self) -> None:
+        run, head = self.new_run("plan")
+        command, path, action = printed_callback(head)
+        good = self.fill_done(head)
+        anchors = {"messaging": "KNOWLEDGE/architecture.md ### Messages",
+                   "observability": "KNOWLEDGE/architecture.md AD-1"}
+        rows = [{"id": row["id"], "applies": "yes", "decision": "d", "anchor": anchors[row["id"]],
+                 "owner_stage": "step-plan"} if row["id"] in anchors else row
+                for row in inner_fixture.no_concerns_map(["W1"])["W1"]]
+        write_block(path, dict(good, concerns={"W1": rows}))
+        architecture = Path(self.state(run)["repo"]) / knowledge.HOME / knowledge.ARCHITECTURE
+        checked = self.refused(check_command(command), run)
+        self.assertIn("ShipLoop check: the check says no. Write a `### Messages` table in " + str(architecture), checked)
+        self.assertIn("\n\nRecord the observability decision as an AD-<n> under ## Decisions in " + str(architecture),
+                      checked)
+        completed = self.refused(command, run)
+        self.assertIn("ShipLoop navigator: Write a `### Messages` table in " + str(architecture), completed)
+        self.assertIn("names AD-1, which has no entry there.", completed)
+        architecture.parent.mkdir(parents=True, exist_ok=True)
+        architecture.write_text(
+            "# Architecture\n\n## Interfaces and boundaries\n\n### Messages\n"
+            "| Message | Kind | From -> To | Channel | Causes (R-<n>) | Reply or acknowledgment means | "
+            "If repeated, late or lost |\n|---|---|---|---|---|---|---|\n"
+            "| build | command | person -> CLI | in-process call | R-1 | exit 0: built | repeat rebuilds |\n\n"
+            "## Decisions\n- AD-1: errors printed to the terminal, one line each. Accepted.\n", encoding="utf-8")
+        RefusalRouteTests.accept_after_the_knowledge_files(self, command, run)
+        self.assertEqual(self.recorded(run, action)["concerns"]["W1"][2]["anchor"],
+                         "KNOWLEDGE/architecture.md ### Messages")
+
+
 class OutcomeShapeTests(RealCliCase):
     """The head prints the exact fields of every outcome the stage allows, and each printed shape is accepted."""
 
