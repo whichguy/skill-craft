@@ -4160,6 +4160,31 @@ class ProgressiveStateArrivalElaborationTests(unittest.TestCase):
             with self.subTest(doc="testing-and-documentation.md", clause=clause):
                 self.assertIn(clause, testing_doc)
 
+    def test_ui_and_salesforce_cold_mount_lifecycle_and_dom_sync_guidance(self) -> None:
+        ui_doc = normalized((REFERENCES / "platforms" / "ui.md").read_text(encoding="utf-8"))
+        for clause in (
+            "Do not accept bare-stub component tests that strip framework lifecycle decorators/hooks",
+            "real cold-mount lifecycle",
+            "default endpoint/model/form fields are immediately pre-populated without manual reset",
+            "persists dirty non-secret fields (endpoint URL, model ID, auth mode) before probing even when write-only secret inputs are left blank",
+            "updates the live rendered DOM `.value` property rather than only an in-memory field",
+            "exercise the full cold-start unconfigured -> configure -> use flow",
+        ):
+            with self.subTest(doc="platforms/ui.md", clause=clause):
+                self.assertIn(clause, ui_doc)
+
+        sf_doc = normalized((REFERENCES / "platforms" / "salesforce.md").read_text(encoding="utf-8"))
+        for clause in (
+            "react to `@api` property transitions via getter/setter pairs (or conditional mounting)",
+            "sync native `<textarea>`/`<input>` DOM `.value` explicitly when clearing controlled drafts after submit",
+            "exercise cold-mount `@api` prop transitions",
+            "without pre-setting post-load props prior to mount or manually calling internal loader methods from the test",
+            "persist dirty endpoint/model edits even when write-only key fields are empty",
+            "rendered composer/input DOM `.value` resets cleanly after submit",
+        ):
+            with self.subTest(doc="platforms/salesforce.md", clause=clause):
+                self.assertIn(clause, sf_doc)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
