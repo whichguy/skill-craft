@@ -1,0 +1,339 @@
+{
+  "server_pid": 19791,
+  "port": 60782,
+  "server_said": "Battleship listening on http://localhost:60782",
+  "page": "http://127.0.0.1:60782/",
+  "chromePid": 19806,
+  "shots": {
+    "wideLight": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline/shots/wide-light.png",
+    "wideDark": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline/shots/wide-dark.png",
+    "narrowLight": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline/shots/narrow-light.png",
+    "wideLightPlayed": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline/shots/wide-light-played.png"
+  },
+  "wideLight": {
+    "title": "Battleship",
+    "fontSizes": [
+      {
+        "size": "16px",
+        "chars": 38
+      },
+      {
+        "size": "12.8px",
+        "chars": 21
+      },
+      {
+        "size": "28px",
+        "chars": 10
+      }
+    ],
+    "distinctFontSizes": 3,
+    "bodyElementFontSize": "16px",
+    "bodyTextFontSize": "16px",
+    "largestToBody": 1.75,
+    "distinctRadii": 3,
+    "radii": [
+      "12px",
+      "8px",
+      "3.2px"
+    ],
+    "largestRadiusPx": 12,
+    "gradientElements": 0,
+    "gradientExamples": [],
+    "movingElements": 0,
+    "movingVisibleElements": 0,
+    "keyframesRules": 0,
+    "overflow": 0,
+    "minContrast": {
+      "contrast": 6.67,
+      "desc": "button#new",
+      "text": "New game",
+      "color": "rgb(255, 255, 255)"
+    },
+    "aaFailures": 0,
+    "textElements": 24,
+    "lowestTexts": [
+      {
+        "desc": "button#new",
+        "text": "New game",
+        "contrast": 6.67,
+        "fontSize": "16px"
+      },
+      {
+        "desc": "span#shots",
+        "text": "Shots: 0",
+        "contrast": 7.33,
+        "fontSize": "16px"
+      },
+      {
+        "desc": "span.label",
+        "text": "A",
+        "contrast": 7.33,
+        "fontSize": "12.8px"
+      },
+      {
+        "desc": "span.label",
+        "text": "B",
+        "contrast": 7.33,
+        "fontSize": "12.8px"
+      },
+      {
+        "desc": "span.label",
+        "text": "C",
+        "contrast": 7.33,
+        "fontSize": "12.8px"
+      }
+    ],
+    "buttons": 101,
+    "smallestButtonWidth": 43.6,
+    "smallestButtonHeight": 36.8
+  },
+  "wideDark": {
+    "title": "Battleship",
+    "fontSizes": [
+      {
+        "size": "16px",
+        "chars": 38
+      },
+      {
+        "size": "12.8px",
+        "chars": 21
+      },
+      {
+        "size": "28px",
+        "chars": 10
+      }
+    ],
+    "distinctFontSizes": 3,
+    "bodyElementFontSize": "16px",
+    "bodyTextFontSize": "16px",
+    "largestToBody": 1.75,
+    "distinctRadii": 3,
+    "radii": [
+      "12px",
+      "8px",
+      "3.2px"
+    ],
+    "largestRadiusPx": 12,
+    "gradientElements": 0,
+    "gradientExamples": [],
+    "movingElements": 0,
+    "movingVisibleElements": 0,
+    "keyframesRules": 0,
+    "overflow": 0,
+    "minContrast": {
+      "contrast": 8.57,
+      "desc": "span.label",
+      "text": "10",
+      "color": "rgb(174, 191, 209)"
+    },
+    "aaFailures": 0,
+    "textElements": 24,
+    "lowestTexts": [
+      {
+        "desc": "span#shots",
+        "text": "Shots: 0",
+        "contrast": 8.57,
+        "fontSize": "16px"
+      },
+      {
+        "desc": "span.label",
+        "text": "A",
+        "contrast": 8.57,
+        "fontSize": "12.8px"
+      },
+      {
+        "desc": "span.label",
+        "text": "B",
+        "contrast": 8.57,
+        "fontSize": "12.8px"
+      },
+      {
+        "desc": "span.label",
+        "text": "C",
+        "contrast": 8.57,
+        "fontSize": "12.8px"
+      },
+      {
+        "desc": "span.label",
+        "text": "D",
+        "contrast": 8.57,
+        "fontSize": "12.8px"
+      }
+    ],
+    "buttons": 101,
+    "smallestButtonWidth": 43.6,
+    "smallestButtonHeight": 36.8
+  },
+  "narrowLight": {
+    "title": "Battleship",
+    "fontSizes": [
+      {
+        "size": "16px",
+        "chars": 38
+      },
+      {
+        "size": "12.8px",
+        "chars": 21
+      },
+      {
+        "size": "28px",
+        "chars": 10
+      }
+    ],
+    "distinctFontSizes": 3,
+    "bodyElementFontSize": "16px",
+    "bodyTextFontSize": "16px",
+    "largestToBody": 1.75,
+    "distinctRadii": 3,
+    "radii": [
+      "12px",
+      "8px",
+      "3.2px"
+    ],
+    "largestRadiusPx": 12,
+    "gradientElements": 0,
+    "gradientExamples": [],
+    "movingElements": 0,
+    "movingVisibleElements": 0,
+    "keyframesRules": 0,
+    "overflow": 0,
+    "minContrast": {
+      "contrast": 6.67,
+      "desc": "button#new",
+      "text": "New game",
+      "color": "rgb(255, 255, 255)"
+    },
+    "aaFailures": 0,
+    "textElements": 24,
+    "lowestTexts": [
+      {
+        "desc": "button#new",
+        "text": "New game",
+        "contrast": 6.67,
+        "fontSize": "16px"
+      },
+      {
+        "desc": "span#shots",
+        "text": "Shots: 0",
+        "contrast": 7.33,
+        "fontSize": "16px"
+      },
+      {
+        "desc": "span.label",
+        "text": "A",
+        "contrast": 7.33,
+        "fontSize": "12.8px"
+      },
+      {
+        "desc": "span.label",
+        "text": "B",
+        "contrast": 7.33,
+        "fontSize": "12.8px"
+      },
+      {
+        "desc": "span.label",
+        "text": "C",
+        "contrast": 7.33,
+        "fontSize": "12.8px"
+      }
+    ],
+    "buttons": 101,
+    "smallestButtonWidth": 26.7,
+    "smallestButtonHeight": 26.7
+  },
+  "board": {
+    "found": 100,
+    "container": "div#board",
+    "picked": 10,
+    "clicked": 10,
+    "changed": true,
+    "textAfter": "Battleship Miss. Shots: 10 New game A B C D E F G H I J 1 \u2022 2 \u2022 3 \u2022 4 \u2022 5 \u2022 \u2022 6 \u2022 7 8 \u2022 9 \u2022 10 \u2022"
+  },
+  "afterPlayLight": {
+    "title": "Battleship",
+    "fontSizes": [
+      {
+        "size": "16px",
+        "chars": 32
+      },
+      {
+        "size": "12.8px",
+        "chars": 21
+      },
+      {
+        "size": "28px",
+        "chars": 10
+      }
+    ],
+    "distinctFontSizes": 3,
+    "bodyElementFontSize": "16px",
+    "bodyTextFontSize": "16px",
+    "largestToBody": 1.75,
+    "distinctRadii": 3,
+    "radii": [
+      "12px",
+      "8px",
+      "3.2px"
+    ],
+    "largestRadiusPx": 12,
+    "gradientElements": 0,
+    "gradientExamples": [],
+    "movingElements": 0,
+    "movingVisibleElements": 0,
+    "keyframesRules": 0,
+    "overflow": 0,
+    "minContrast": {
+      "contrast": 6.67,
+      "desc": "button#new",
+      "text": "New game",
+      "color": "rgb(255, 255, 255)"
+    },
+    "aaFailures": 0,
+    "textElements": 34,
+    "lowestTexts": [
+      {
+        "desc": "button#new",
+        "text": "New game",
+        "contrast": 6.67,
+        "fontSize": "16px"
+      },
+      {
+        "desc": "span#shots",
+        "text": "Shots: 10",
+        "contrast": 7.33,
+        "fontSize": "16px"
+      },
+      {
+        "desc": "span.label",
+        "text": "A",
+        "contrast": 7.33,
+        "fontSize": "12.8px"
+      },
+      {
+        "desc": "span.label",
+        "text": "B",
+        "contrast": 7.33,
+        "fontSize": "12.8px"
+      },
+      {
+        "desc": "span.label",
+        "text": "C",
+        "contrast": 7.33,
+        "fontSize": "12.8px"
+      }
+    ],
+    "buttons": 101,
+    "smallestButtonWidth": 43.6,
+    "smallestButtonHeight": 36.8
+  },
+  "consoleErrors": {
+    "load": 0,
+    "clicks": 0,
+    "examples": []
+  },
+  "externalRequests": [],
+  "guard_notes": [
+    "19797 added --no-sandbox to spawn(Google Chrome)"
+  ],
+  "stopped_leftovers": {}
+}

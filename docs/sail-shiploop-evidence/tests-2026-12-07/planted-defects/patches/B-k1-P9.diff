@@ -1,0 +1,21 @@
+diff -ruN pristine/B-k1/lib/page.js work/plants/B-k1-P9/lib/page.js
+--- pristine/B-k1/lib/page.js	2026-12-07 12:47:19
++++ work/plants/B-k1-P9/lib/page.js	2026-12-07 12:59:03
+@@ -21,7 +21,7 @@
+       --bg: #f5f3ef;
+       --surface: #ffffff;
+       --surface-muted: #f0ece4;
+-      --text: #1c1917;
++      --text: #e8e5df;
+       --muted: #57534e;
+       --border: #d6d3cd;
+       --light-sq: #efe7da;
+@@ -46,7 +46,7 @@
+         --bg: #121110;
+         --surface: #1c1917;
+         --surface-muted: #292524;
+-        --text: #f5f3ef;
++        --text: #201d1b;
+         --muted: #d6d3cd;
+         --border: #44403c;
+         --light-sq: #d6cbb8;

@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import sys; sys.path.insert(0, '/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-followup-40e954/test'); import suite_catalog
+                                                                                                                 ^^^^^^^^^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-followup-40e954/test/suite_catalog.py", line 941, in <module>
+    validate_catalog()
+    ~~~~~~~~~~~~~~~~^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf2-followup-40e954/test/suite_catalog.py", line 421, in validate_catalog
+    raise ValueError("ShipLoop suites need explicit scheduling costs: " + ", ".join(sorted(missing_costs)))
+ValueError: ShipLoop suites need explicit scheduling costs: test/shiploop-e2e-sail-readers.test.py, test/shiploop-e2e-scoring-id.test.py

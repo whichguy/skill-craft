@@ -109,18 +109,24 @@ class LearningRecordsTest(LedgerCase):
         with self.assertRaisesRegex(ValueError, "may not set"):
             lr.append("opened", lr.new_id(), self.ledger, at="2020-01-01")
 
-    def test_the_reviewer_view_shows_live_then_settled_and_is_capped(self):
+    def test_the_reviewer_view_shows_every_live_record_and_counts_the_settled_it_leaves_out(self):
         live = self.open_record("live lesson")
         settled = self.open_record("settled lesson")
         lr.append("deferred", settled, self.ledger, reason="n = 1", reopen_when="it recurs")
         view = lr.reviewer_view(self.ledger)
         self.assertLess(view.index(live), view.index(settled))
         self.assertIn("n = 1", view)
-        for n in range(40):
-            self.open_record(f"lesson {n} " + "x" * 120)
-        capped = lr.reviewer_view(self.ledger, max_chars=1500)
-        self.assertLessEqual(len(capped), 1500 + 80)
-        self.assertRegex(capped, r"\d+ more lines not shown")
+        self.assertNotIn("not shown", view)
+        # Every live record reaches the reviewer, however long the list; of the settled ones the ten most recent are
+        # listed, and the rest are counted with the path of the ledger that holds them all.
+        opened = [self.open_record(f"lesson {n} " + "x" * 120) for n in range(60)]
+        for record in opened[50:]:
+            lr.append("deferred", record, self.ledger, reason="n = 1", reopen_when="it recurs")
+        view = lr.reviewer_view(self.ledger)
+        self.assertTrue(all(record in view for record in [live, *opened[:50]]))
+        self.assertEqual(sum(1 for line in view.splitlines() if "[deferred]" in line), 10)
+        self.assertTrue(view.endswith(f"... 1 older settled record not shown; every record is in {self.ledger.resolve()}\n"),
+                        view[-300:])
 
     def test_the_improver_view_carries_no_evidence(self):
         record = self.open_record(source={"run": "/runs/x", "exposure": "development"})
@@ -210,6 +216,43 @@ class LearningRecordsTest(LedgerCase):
         self.assertEqual(states[opened[2]]["status"], "deferred")
         rows = [row for row in lr.rows(self.ledger) if row["record"] == opened[1] and row["event"] == "opened"]
         self.assertEqual(rows[0]["same_as_unknown"], "LR-20990101-abcdef")
+
+    def test_a_measured_fix_settles_its_record_only_when_its_symptom_is_gone(self):
+        """Sail counts a fixed finding's symptom again on the next run of its case. Only `gone` (the run finished and the
+        count is zero) verifies the record; `came back` and `not reached` keep it live, and the reviewer reads the result."""
+        gone, back, unreached = (self.open_record(title) for title in ("gone lesson", "back lesson", "unreached lesson"))
+        for record in (gone, back, unreached):
+            lr.append("admitted", record, self.ledger)
+        lr.append("measured", gone, self.ledger, fix_commit="abc1234", result="gone", before=2, after=0)
+        lr.append("measured", back, self.ledger, fix_commit="abc1234", result="came back", before=2, after=1)
+        lr.append("measured", unreached, self.ledger, fix_commit="abc1234", result="not reached", before=1, after=None)
+        states = lr.current(self.ledger)
+        self.assertEqual([states[r]["status"] for r in (gone, back, unreached)], ["verified", "admitted", "admitted"])
+        live, settled = lr.reviewer_view(self.ledger).split("Recently settled")
+        self.assertIn(gone, settled)
+        self.assertIn("fix abc1234: gone (2 -> 0)", settled)
+        self.assertNotIn(gone, live)
+        self.assertIn(f"{back} [admitted]", live)
+        self.assertIn("fix abc1234: came back (2 -> 1)", live)
+        self.assertIn("fix abc1234: not reached (1 -> -)", live)
+        with self.assertRaisesRegex(ValueError, "result"):
+            lr.append("measured", gone, self.ledger, fix_commit="abc1234", result="fixed", before=1, after=0)
+
+    def test_ingest_records_a_finding_that_starts_no_fix_and_moves_no_record_it_sights(self):
+        """Sail's `recorded` route: a minor finding, or a material one with no count, is recorded as deferred with the
+        reason it starts no fix; a sighting of a record that exists adds its evidence and moves nothing."""
+        live = self.open_record("live")
+        lr.append("admitted", live, self.ledger)
+        minor = {"id": "D1", "title": "polish", "materiality": "minor", "confidence": "high", "target": "shiploop",
+                 "files": [], "proposal": "p", "next_experiment": "n", "mission_anchor": {"clause_id": "S-6"},
+                 "reason": "a minor finding is recorded and starts no fix"}
+        uncounted = dict(minor, id="D2", materiality="material", same_as=live, reason="the finding names no symptom")
+        ids = lr.ingest({}, {"recorded": [minor, uncounted]}, {"run": "/runs/r", "exposure": "development"}, self.ledger)
+        states = lr.current(self.ledger)
+        self.assertEqual((states[ids[0]]["status"], states[ids[0]]["reason"]),
+                         ("deferred", "a minor finding is recorded and starts no fix"))
+        self.assertEqual((ids[1], states[live]["status"], states[live]["seen"]), (live, "admitted", 2))
+        self.assertEqual(lr.ROUTES, ("implementation", "owner_challenges", "harness", "recorded"))
 
     def refound(self, record, route):
         finding = {"id": "D9", "title": "again", "materiality": "material", "confidence": "high", "target": "shiploop",

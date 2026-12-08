@@ -1,0 +1,12 @@
+diff -ruN pristine/A-b3/server.js work/plants/A-b3-P8/server.js
+--- pristine/A-b3/server.js	2026-12-07 12:47:19
++++ work/plants/A-b3-P8/server.js	2026-12-07 12:54:53
+@@ -181,7 +181,7 @@
+     }
+ 
+     button:focus-visible {
+-      outline: 3px solid var(--accent);
++      outline: none;
+       outline-offset: 2px;
+     }
+ 

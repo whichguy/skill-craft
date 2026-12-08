@@ -1,0 +1,12 @@
+diff -ruN pristine/B-b3/public/index.html work/plants/B-b3-P8/public/index.html
+--- pristine/B-b3/public/index.html	2026-12-07 12:47:19
++++ work/plants/B-b3-P8/public/index.html	2026-12-07 12:56:38
+@@ -172,7 +172,7 @@
+ 
+     .btn-primary:focus-visible,
+     .cell:focus-visible {
+-      outline: 3px solid var(--focus);
++      outline: none;
+       outline-offset: 2px;
+       z-index: 2;
+     }

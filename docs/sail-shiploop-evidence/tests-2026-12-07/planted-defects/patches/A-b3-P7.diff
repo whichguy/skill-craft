@@ -1,0 +1,11 @@
+diff -ruN pristine/A-b3/server.js work/plants/A-b3-P7/server.js
+--- pristine/A-b3/server.js	2026-12-07 12:47:19
++++ work/plants/A-b3-P7/server.js	2026-12-07 12:54:46
+@@ -267,6 +267,7 @@
+     }
+ 
+     .grid {
++      min-width: 700px;
+       display: grid;
+       grid-template-columns: 22px repeat(10, minmax(0, 1fr));
+       gap: 4px;

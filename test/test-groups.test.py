@@ -134,8 +134,9 @@ class TestGroupTests(unittest.TestCase):
         # Roundtable adds one opt-in calibration suite (2026-11-07).
         # Nonblocking recovery adds one real-worktree suite (2026-11-12).
         # Retiring the Closed Loop adapter (3 suites) and all Salesforce/hosted suites (12 ShipLoop + 2 apparatus) brings SHIPLOOP_SUITES to 127.
-        # The defaults list's suite adds one (2026-11-21); the planning-loop suite adds one (2026-11-24); the fork-completeness verifier suite adds one (2026-11-24); the evidence-testing suite adds one (2026-11-24); the cloudybot E2E case suite adds one (2026-11-25); shiploop-model-routing adds one (2026-11-25); shiploop-e2e-sail adds one (2026-12-01); shiploop-e2e-hive adds one (2026-12-08).
-        self.assertEqual(len(suite_catalog.SHIPLOOP_SUITES), 135)
+        # The defaults list's suite adds one (2026-11-21); the planning-loop suite adds one (2026-11-24); the fork-completeness verifier suite adds one (2026-11-24); the evidence-testing suite adds one (2026-11-24); the cloudybot E2E case suite adds one (2026-11-25); shiploop-model-routing adds one (2026-11-25); shiploop-e2e-sail adds one (2026-12-01); shiploop-e2e-scoring-id and shiploop-e2e-sail-readers add two (2026-12-07).
+        # The local Hive suite brings the combined ShipLoop count to 137.
+        self.assertEqual(len(suite_catalog.SHIPLOOP_SUITES), 137)
         # The sport80 skill adds one core suite (2026-11-08): catalogue, CLI, drift and the in-page runtime under Node.
         # It lands beside the planning-score suite, which another session added at the same count (58 and 198), so both together make 59 and 199.
         # The pushpress skill adds one core suite (2026-11-08): card, links, lint and the in-page extractor under Node.
@@ -153,8 +154,8 @@ class TestGroupTests(unittest.TestCase):
         # Retiring closed-loop removes one core suite (2026-11-28): 60.
         self.assertEqual(len([suite for suite in suite_catalog.SUITES if suite.family == "core"]), 60)
         # Bundled Grok/GAS harness (2 suites), Closed Loop ShipLoop adapter (3 suites), and Salesforce/hosted cases (14 suites) retired (2026-11-19).
-        # The pushpress suite left with its skill (2026-11-22): 190; shiploop-planning-loop adds one (2026-11-24): 191; shiploop-e2e-fork-completeness adds one (2026-11-24): 192; shiploop-evidence-testing adds one (2026-11-24): 193; shiploop-e2e-cloudybot adds one (2026-11-25): 194; shiploop-model-routing adds one (2026-11-25): 195; release-refresh adds one (2026-11-25): 196; retiring review-coverage removes one (2026-11-28): 195; ci-strategy adds one (2026-11-28): 196; retiring closed-loop removes one (2026-11-28): 195; shiploop-e2e-sail adds one (2026-12-01): 196; shiploop-e2e-hive adds one (2026-12-08): 197.
-        self.assertEqual(len(suite_catalog.SUITES), 197)
+        # The pushpress suite left with its skill (2026-11-22): 190; shiploop-planning-loop adds one (2026-11-24): 191; shiploop-e2e-fork-completeness adds one (2026-11-24): 192; shiploop-evidence-testing adds one (2026-11-24): 193; shiploop-e2e-cloudybot adds one (2026-11-25): 194; shiploop-model-routing adds one (2026-11-25): 195; release-refresh adds one (2026-11-25): 196; retiring review-coverage removes one (2026-11-28): 195; ci-strategy adds one (2026-11-28): 196; retiring closed-loop removes one (2026-11-28): 195; shiploop-e2e-sail adds one (2026-12-01): 196; shiploop-e2e-scoring-id and shiploop-e2e-sail-readers add two (2026-12-07): 198.
+        self.assertEqual(len(suite_catalog.SUITES), 199)
         self.assertTrue(all(suite.hermetic for suite in suite_catalog.SUITES))
         self.assertTrue(all(suite.path in suite.argv for suite in suite_catalog.SUITES))
         self.assertTrue(all(suite.argv[0] in {"python3", "node", "bash"} for suite in suite_catalog.SUITES))
@@ -402,12 +403,14 @@ class TestGroupTests(unittest.TestCase):
         # Tier 1 smoke enforces <= 30s per suite (2026-11-28): shiploop-navigator-contract, shiploop-planning-loop,
         # shiploop-navigator-dry-run, and shiploop-status-display leave _QUICK_PATHS.
         # Retiring closed-loop removes one suite (2026-11-28): 195.
-        # Adding shiploop-e2e-sail adds one ShipLoop E2E suite (2026-12-01): 196; adding shiploop-e2e-hive adds one ShipLoop E2E suite (2026-12-08): 197.
+        # Adding shiploop-e2e-sail adds one ShipLoop E2E suite (2026-12-01): 196.
+        # Adding shiploop-e2e-scoring-id and shiploop-e2e-sail-readers adds two ShipLoop E2E suites (2026-12-07): 198.
+        # The additional local Hive suite brings the combined inventory to 199.
         import hashlib
         records = [(s.id, s.family, s.path, list(s.argv), sorted(s.groups), s.timeout_seconds, s.hermetic)
                    for s in suite_catalog.SUITES]
         digest = hashlib.sha256(json.dumps(records, separators=(',', ':')).encode()).hexdigest()
-        self.assertEqual(digest, "493319ea058e50de5a26de7ceaa743885dba4222ae29be941f8e45401362f3fd")
+        self.assertEqual(digest, "31f52e9fd065cc6d18c8b5bdd35ce7cae89af44d186484fff4b57d1f323412f8")
 
     def test_smoke_stays_within_budget_and_hub_paths_identify_high_fanout_modules(self) -> None:
         self.assertEqual(suite_catalog.SMOKE_MAX_SECONDS, 30.0)
@@ -1121,7 +1124,7 @@ class E2EFamilySelectionTest(unittest.TestCase):
 
     FAMILY = {*E2E_SPLIT, "shiploop-e2e-runrecord", "shiploop-e2e-fidelity", "shiploop-e2e-fork-completeness",
               "shiploop-e2e-reorientation",
-              "shiploop-e2e-environment", "shiploop-e2e-baseline", "shiploop-e2e-quality",
+              "shiploop-e2e-environment", "shiploop-e2e-baseline", "shiploop-e2e-quality", "shiploop-e2e-scoring-id",
               "shiploop-e2e-packet-anatomy", "shiploop-e2e-render-diff", "shiploop-e2e-commit-counters", "shiploop-e2e-slice",
               "shiploop-e2e-cloudybot", "shiploop-e2e-hive", "shiploop-e2e-platform", "shiploop-e2e-status-card",
               "shiploop-e2e-efficiency", "shiploop-e2e-dodges", "shiploop-e2e-owner-page", "shiploop-e2e-experiments",
@@ -1131,7 +1134,7 @@ class E2EFamilySelectionTest(unittest.TestCase):
               "shiploop-e2e-run-trace", "shiploop-e2e-brownfield", "shiploop-e2e-brownfield-tickets", "shiploop-e2e-test-adequacy",
               "shiploop-e2e-delta", "shiploop-e2e-corpus", "shiploop-e2e-incremental-pilot", "shiploop-e2e-ticket-comments", "shiploop-e2e-ticket-sla", "shiploop-e2e-user-chain",
               "shiploop-e2e-user-directory",
-              "shiploop-e2e-recovery", "shiploop-e2e-lifecycle", "shiploop-e2e-sail", "shiploop-e2e-discovery", "shiploop-e2e-qualification",
+              "shiploop-e2e-recovery", "shiploop-e2e-lifecycle", "shiploop-e2e-sail", "shiploop-e2e-sail-readers", "shiploop-e2e-discovery", "shiploop-e2e-qualification",
               "shiploop-e2e-roles", "shiploop-e2e-roundtable", "shiploop-e2e-epoch", "shiploop-e2e-learning-records", "shiploop-e2e-cycle",
               "shiploop-e2e-predecessor", "shiploop-e2e-predecessor-wiring", "shiploop-e2e-intent-continuity"}
 

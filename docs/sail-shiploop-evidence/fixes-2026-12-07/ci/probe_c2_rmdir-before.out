@@ -1,0 +1,21 @@
+.
+----------------------------------------------------------------------
+Ran 1 test in 7.124s
+
+OK
+{
+ "observer_running_before_removal": true,
+ "rmdir": {
+  "entries_found": [
+   "progress-content.js",
+   "progress-version.js",
+   "progress.html",
+   "trace-content.js",
+   "trace.html"
+  ],
+  "errno": 66,
+  "errno_name": "ENOTEMPTY",
+  "strerror": "Directory not empty"
+ },
+ "test_ok": true
+}

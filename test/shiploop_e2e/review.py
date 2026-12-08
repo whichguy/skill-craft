@@ -142,7 +142,8 @@ DISCOVERY = {
   "proposal": "the concrete change or investigation proposed",
   "implementation_eligible": true or false,
   "proposed_disposition": "implement, owner_review, investigate or defer",
-  "same_as": "optional: the learning record (LR-...) this discovery recurs, from the records listed above"
+  "same_as": "optional: the learning record (LR-...) this discovery recurs, from the records listed above",
+  "symptom": {"signal": "SIG-... (a signal of the dossier)"} or {"trace": "text copied from lines of the run's trace.jsonl"}
 }
 There is no novelty quota: return an empty discoveries array when the run reveals none. A material design challenge is not a
 rejection; route it to owner_review or investigate. Only an aligned discovery anchored to an existing clause may be
@@ -323,6 +324,10 @@ route them to `owner_review` or `investigate`. Do not reject a challenge just be
 Eligible findings must name one or more candidate paths under skills/shiploop/, changes/shiploop/, or ShipLoop's own tests.
 If eligibility is false, `files` may be empty and the proposal may be an investigation. Harness discoveries must have target
 `harness` and cannot be implementation-eligible for ShipLoop.
+Give every material ShipLoop discovery a `symptom` that can be counted on this run and again on the next one: a dossier
+signal by its id (`{{"signal": "SIG-..."}}`), or a text copied from ShipLoop's own trace (`{{"trace": "..."}}`, counted as the
+lines of trace.jsonl that hold it). A material discovery with no symptom, or whose symptom counts zero here, is recorded and
+starts no fix.
 
 Prefer few, well-evidenced findings over many speculative ones. Mark a finding
 "material" only when it would change the outcome, cost or reliability of a run like

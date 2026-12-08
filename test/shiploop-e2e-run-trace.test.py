@@ -529,6 +529,37 @@ class TracedRun(unittest.TestCase):
         # Not recorded is not zero: a run before the trace has no prints or refusals to count.
         self.assertEqual((intake["packet"]["prints"], intake["packet"]["emissions"], intake["refusals"]), (None, 1, None))
 
+    def test_flow_of_a_tool_call_stream_says_how_each_packet_file_was_opened(self):
+        # The same run under a host whose stream holds tool calls only (Antigravity's shape): a read tool names the file it
+        # read in its input, and a range in it makes the read a part of the file.
+        with tempfile.TemporaryDirectory(prefix="shiploop-e2e-flow-toollog-") as temp:
+            out = Path(temp).resolve() / "out"
+            shutil.copytree(self.out, out)
+            packets_dir = out / RUN / "packets"
+            calls = [
+                ("read_file", {"Path": str(packets_dir / f"{self.intake}.md")}),
+                ("read_file", {"Path": str(packets_dir / f"{self.discovery}.md"), "StartLine": 1, "EndLine": 40}),
+                ("run_terminal_command", {"command": f"sed -n '1,40p' {packets_dir / f'{self.discovery}.md'}"}),
+                ("write_file", {"Path": str(out / RUN / "inbox" / f"{self.discovery}.md")}),
+                ("run_terminal_command", {"command": f"python3 {CLI} next --run-dir {out / RUN}"}),
+            ]
+            stream = []
+            for number, (tool, arg) in enumerate(calls, 1):
+                stream.append({"type": "tool_call", "toolCallId": f"step-{number}", "title": tool, "toolName": tool,
+                               "status": "pending", "rawInput": arg})
+                stream.append({"type": "tool_call_update", "toolCallId": f"step-{number}", "status": "completed",
+                               "rawOutput": {"type": tool, "output_for_prompt": "162 lines, 18693 bytes"}})
+            (out / "events.jsonl").write_text("".join(json.dumps(e) + "\n" for e in stream))
+            (out / "timeline.jsonl").write_text("".join(json.dumps({"line": n, "t": 1000.0 + n}) + "\n"
+                                                        for n in range(len(stream))))
+            built = flow.build(out)
+        self.assertEqual(built["events_source"], "toollog")
+        self.assertEqual(self.phase(built, self.intake)["reads"], ["read tool, whole file"])
+        self.assertEqual(self.phase(built, self.discovery)["reads"], ["read tool, part", "shell, sed"])
+        calls_seen = [e for a in built["actions"] for p in a["phases"] for e in p["events"] if e["kind"] == "call"]
+        self.assertEqual([e["reads_packets"] for e in calls_seen],
+                         [[self.intake], [self.discovery], [self.discovery], [], []])
+
     def test_the_viewer_renders_a_traced_flow(self):
         page = flow.bundle(self.out / "viewer.html", [self.flow]).read_text()
         self.assertIn('e.kind === "refusal"', page)

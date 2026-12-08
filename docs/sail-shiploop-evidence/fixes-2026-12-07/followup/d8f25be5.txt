@@ -1,0 +1,64 @@
+d8f25be586d363d8b25f31744ed439a9c86b436b
+feat(e2e): closed loop stage 2: learning records, predictions, spread, purpose check and qualified cycles
+
+Stage 2 of docs/shiploop-e2e-closed-loop-plan-2026-10-30.md, against the SPEC
+amended in 2b4c675. No model call, no live run; all of it opt-in.
+
+- learning_records.py, learning-records.jsonl: an append-only ledger of each
+  lesson's history, folded to one status per record, union-merged
+  (.gitattributes), outside the evaluator digest and the improver's scope.
+  review.py gives the reviewer its view alongside the last three commit
+  messages (owner decision D2) and accepts an optional `same_as`; iterate.py
+  records judged material discoveries and commits the ledger with its
+  learnings. Seeded with six records from the last four LEARNINGS entries and
+  this build.
+- prediction.py: prediction/1, refused without a direction, below the
+  registered tolerance or on an unregistered case; its verdict uses
+  promotion's own outcome and per-success arithmetic; the record's outcome
+  reads the decision and the verdict together.
+- spread.py: an A/A epoch's spread and promotion's comparison replayed over
+  every k-against-k split; recommends the smallest tolerance with at most 10%
+  false decisions; a scoring digest that survives new harness modules.
+- purpose_check.py, probe_terms.json: no added line names a probe's product
+  (S-13), one Learning-Record trailer, a fresh read-only review of the diff
+  against the anchor clause; fails closed.
+- epoch.py: a launch holds the lock only for its intent and its seal, so one
+  epoch's attempts run side by side; init --prediction binds prediction.json
+  in the registered event (shiploop-epoch/2; /1 stays readable).
+- cycle.py, iterate.py --qualify: improver, purpose check, builds, a
+  promotion/5 epoch on the exposing case and one of another style, attempts,
+  reviews, decision, verdict, LEARNINGS entry; the tip advances only on
+  PROMOTE, a dropped candidate is kept as refs/shiploop-loop/<loop>/<record>.
+  --candidate-plugin runs a hand-built candidate (the stage 4 pilot).
+
+Change admission:
+- Adversarial: (1) a gamed prediction: refused without a direction or below
+  the tolerance, and the purpose review asks whether it follows from the
+  anchor. (2) Probe-word false positives: a curated list, added lines only,
+  README.md exempt, "type checkers" in a test. (3) Held-out detail reaching the
+  improver: its view carries no evidence; confirmation-exposed records are
+  never selected. (4) The narrowed epoch lock racing appends: every append
+  stays under the lock; a test holds two attempts in the runner at once.
+  (5) A DROP losing work or records: the candidate is kept as a ref, and the
+  reset carries the uncommitted ledger rows (a mutation of that fix fails the
+  test). (6) More runs per change: accepted, they buy a decision the hand
+  rounds could not make. (7) Saved epochs and callers: --qualify is opt-in,
+  iterate.py's exploration is unchanged, shiploop-epoch/1 stays readable.
+  Rejected from the plan: skipping reviews in a calibration epoch's `next`
+  (an existing test pins it; stage 3 simply runs none).
+- Anchor: SPEC mission clause (learning records and predictions), promotion
+  contract (qualified iteration), Change admission (purpose), S-13.
+- Non-regression: no scorer, oracle, case, run verdict, baseline row or
+  promotion rule changes; scorecard.py, metrics.py and promotion.py untouched.
+- Nomenclature: learning record, prediction, loop tip, purpose check, as
+  SPEC defines them; harness terms, none in ShipLoop's glossary.
+- Evidence: shiploop-e2e-learning-records (26), shiploop-e2e-cycle (9, a
+  real worktree, ledger and epoch), shiploop-e2e-epoch (+5), test-groups
+  (two new suites pinned). The quick tier over the change ran 48 suites: 46
+  pass; shiploop-e2e and shiploop-e2e-reorientation each fail one test the
+  same way on unmodified origin/main in this container (uid 0, cloud session
+  variables).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LTDdDf5ksxh3ZiEEYDkTMX
+

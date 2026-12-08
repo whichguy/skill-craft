@@ -1,0 +1,7 @@
+log: 221 lines, 9624 chars; failing-name lines in the whole log: 16
+
+raw tail [-4000:] (engine that ran the voyage): 4000 chars; names shown 5 of 16; note: none
+
+HEAD digest (b8a9a414): 3956 chars; names shown 7 of 16; note: none
+
+worktree digest: 3809 chars; names shown 16 of 16; note: ... 122 more lines of failure output are not shown; the whole log is <campaign>/stages/battleship-c2/nontrivial-fix/verify-1/quick_tier.log

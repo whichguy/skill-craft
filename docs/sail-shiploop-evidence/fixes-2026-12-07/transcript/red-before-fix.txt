@@ -1,0 +1,41 @@
+EFFF
+======================================================================
+ERROR: test_a_host_without_the_hook_writes_nothing_new (__main__.HostTranscriptTest.test_a_host_without_the_hook_writes_nothing_new)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf-transcript-40e954/test/shiploop-e2e-hosts.test.py", line 2339, in test_a_host_without_the_hook_writes_nothing_new
+    self.assertIsNone(hosts.Host.transcript_path)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: type object 'Host' has no attribute 'transcript_path'
+
+======================================================================
+FAIL: test_a_missing_transcript_is_recorded_in_the_session_record_and_the_session_is_not_failed (__main__.HostTranscriptTest.test_a_missing_transcript_is_recorded_in_the_session_record_and_the_session_is_not_failed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf-transcript-40e954/test/shiploop-e2e-hosts.test.py", line 2322, in test_a_missing_transcript_is_recorded_in_the_session_record_and_the_session_is_not_failed
+    self.assertIn("host_transcript", process)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'host_transcript' not found in {'status': 'exited', 'returncode': 0, 'elapsed_seconds': 0.2}
+
+======================================================================
+FAIL: test_a_subject_run_keeps_its_transcript_in_the_run_folder_and_result_json_names_it (__main__.HostTranscriptTest.test_a_subject_run_keeps_its_transcript_in_the_run_folder_and_result_json_names_it)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf-transcript-40e954/test/shiploop-e2e-hosts.test.py", line 2375, in test_a_subject_run_keeps_its_transcript_in_the_run_folder_and_result_json_names_it
+    self.assertEqual(result["process"].get("host_transcript"), str(copy), result["process"])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != '/var/folders/_n/cth41tgs171367b_gghs0kgm[71 chars]sonl' : {'status': 'exited', 'returncode': 0, 'elapsed_seconds': 0.2, 'stop': 'end_turn', 'sessions': [{'status': 'exited', 'returncode': 0, 'elapsed_seconds': 0.2, 'stop': 'end_turn', 'resumed': None, 'host': 'antigravity'}], 'resumes': 0, 'pass': True}
+
+======================================================================
+FAIL: test_the_session_s_own_transcript_is_copied_among_several_and_the_record_names_it (__main__.HostTranscriptTest.test_the_session_s_own_transcript_is_copied_among_several_and_the_record_names_it)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf-transcript-40e954/test/shiploop-e2e-hosts.test.py", line 2311, in test_the_session_s_own_transcript_is_copied_among_several_and_the_record_names_it
+    self.assertEqual(process.get("host_transcript"), str(copy), process)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != '/var/folders/_n/cth41tgs171367b_gghs0kgm[65 chars]sonl' : {'status': 'exited', 'returncode': 0, 'elapsed_seconds': 0.1}
+
+----------------------------------------------------------------------
+Ran 4 tests in 1.229s
+
+FAILED (failures=3, errors=1)

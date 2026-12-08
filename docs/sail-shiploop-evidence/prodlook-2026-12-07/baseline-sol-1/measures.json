@@ -1,0 +1,372 @@
+{
+  "server_pid": 76204,
+  "port": 63080,
+  "server_said": "Battleship listening on port 63080",
+  "page": "http://127.0.0.1:63080/",
+  "chromePid": 77177,
+  "shots": {
+    "wideLight": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-1/shots/wide-light.png",
+    "wideDark": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-1/shots/wide-dark.png",
+    "narrowLight": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-1/shots/narrow-light.png",
+    "wideLightPlayed": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/baseline-sol-1/shots/wide-light-played.png"
+  },
+  "wideLight": {
+    "title": "Battleship",
+    "fontSizes": [
+      {
+        "size": "16px",
+        "chars": 112
+      },
+      {
+        "size": "12.8px",
+        "chars": 27
+      },
+      {
+        "size": "13.76px",
+        "chars": 14
+      },
+      {
+        "size": "25.6px",
+        "chars": 11
+      },
+      {
+        "size": "89.6px",
+        "chars": 10
+      }
+    ],
+    "distinctFontSizes": 5,
+    "bodyElementFontSize": "16px",
+    "bodyTextFontSize": "16px",
+    "largestToBody": 5.6,
+    "distinctRadii": 3,
+    "radii": [
+      "999px",
+      "12.8px",
+      "5px"
+    ],
+    "largestRadiusPx": 21.8,
+    "gradientElements": 0,
+    "gradientExamples": [],
+    "movingElements": 0,
+    "movingVisibleElements": 0,
+    "keyframesRules": 0,
+    "overflow": 0,
+    "minContrast": {
+      "contrast": 5.64,
+      "desc": "b.sunk",
+      "text": "\u25c6",
+      "color": "rgb(255, 149, 127)"
+    },
+    "aaFailures": 0,
+    "textElements": 35,
+    "lowestTexts": [
+      {
+        "desc": "b.sunk",
+        "text": "\u25c6",
+        "contrast": 5.64,
+        "fontSize": "13.76px"
+      },
+      {
+        "desc": "p.hint",
+        "text": "Pick a square to fire. Sink all five shi",
+        "contrast": 6.19,
+        "fontSize": "16px"
+      },
+      {
+        "desc": "b.miss",
+        "text": "\u00b7",
+        "contrast": 7.32,
+        "fontSize": "13.76px"
+      },
+      {
+        "desc": "b.hit",
+        "text": "\u00d7",
+        "contrast": 7.79,
+        "fontSize": "13.76px"
+      },
+      {
+        "desc": "span.axis",
+        "text": "A",
+        "contrast": 10.2,
+        "fontSize": "12.8px"
+      }
+    ],
+    "buttons": 101,
+    "smallestButtonWidth": 48.8,
+    "smallestButtonHeight": 43.6
+  },
+  "wideDark": {
+    "title": "Battleship",
+    "fontSizes": [
+      {
+        "size": "16px",
+        "chars": 112
+      },
+      {
+        "size": "12.8px",
+        "chars": 27
+      },
+      {
+        "size": "13.76px",
+        "chars": 14
+      },
+      {
+        "size": "25.6px",
+        "chars": 11
+      },
+      {
+        "size": "89.6px",
+        "chars": 10
+      }
+    ],
+    "distinctFontSizes": 5,
+    "bodyElementFontSize": "16px",
+    "bodyTextFontSize": "16px",
+    "largestToBody": 5.6,
+    "distinctRadii": 3,
+    "radii": [
+      "999px",
+      "12.8px",
+      "5px"
+    ],
+    "largestRadiusPx": 21.8,
+    "gradientElements": 0,
+    "gradientExamples": [],
+    "movingElements": 0,
+    "movingVisibleElements": 0,
+    "keyframesRules": 0,
+    "overflow": 0,
+    "minContrast": {
+      "contrast": 5.64,
+      "desc": "b.sunk",
+      "text": "\u25c6",
+      "color": "rgb(255, 149, 127)"
+    },
+    "aaFailures": 0,
+    "textElements": 35,
+    "lowestTexts": [
+      {
+        "desc": "b.sunk",
+        "text": "\u25c6",
+        "contrast": 5.64,
+        "fontSize": "13.76px"
+      },
+      {
+        "desc": "b.miss",
+        "text": "\u00b7",
+        "contrast": 7.32,
+        "fontSize": "13.76px"
+      },
+      {
+        "desc": "b.hit",
+        "text": "\u00d7",
+        "contrast": 7.79,
+        "fontSize": "13.76px"
+      },
+      {
+        "desc": "p.hint",
+        "text": "Pick a square to fire. Sink all five shi",
+        "contrast": 8.07,
+        "fontSize": "16px"
+      },
+      {
+        "desc": "span.axis",
+        "text": "A",
+        "contrast": 10.2,
+        "fontSize": "12.8px"
+      }
+    ],
+    "buttons": 101,
+    "smallestButtonWidth": 48.8,
+    "smallestButtonHeight": 43.6
+  },
+  "narrowLight": {
+    "title": "Battleship",
+    "fontSizes": [
+      {
+        "size": "16px",
+        "chars": 112
+      },
+      {
+        "size": "12.8px",
+        "chars": 27
+      },
+      {
+        "size": "13.76px",
+        "chars": 14
+      },
+      {
+        "size": "25.6px",
+        "chars": 11
+      },
+      {
+        "size": "44px",
+        "chars": 10
+      }
+    ],
+    "distinctFontSizes": 5,
+    "bodyElementFontSize": "16px",
+    "bodyTextFontSize": "16px",
+    "largestToBody": 2.75,
+    "distinctRadii": 3,
+    "radii": [
+      "999px",
+      "12.8px",
+      "2px"
+    ],
+    "largestRadiusPx": 21.8,
+    "gradientElements": 0,
+    "gradientExamples": [],
+    "movingElements": 0,
+    "movingVisibleElements": 0,
+    "keyframesRules": 0,
+    "overflow": 0,
+    "minContrast": {
+      "contrast": 5.64,
+      "desc": "b.sunk",
+      "text": "\u25c6",
+      "color": "rgb(255, 149, 127)"
+    },
+    "aaFailures": 0,
+    "textElements": 35,
+    "lowestTexts": [
+      {
+        "desc": "b.sunk",
+        "text": "\u25c6",
+        "contrast": 5.64,
+        "fontSize": "13.76px"
+      },
+      {
+        "desc": "p.hint",
+        "text": "Pick a square to fire. Sink all five shi",
+        "contrast": 6.19,
+        "fontSize": "16px"
+      },
+      {
+        "desc": "b.miss",
+        "text": "\u00b7",
+        "contrast": 7.32,
+        "fontSize": "13.76px"
+      },
+      {
+        "desc": "b.hit",
+        "text": "\u00d7",
+        "contrast": 7.79,
+        "fontSize": "13.76px"
+      },
+      {
+        "desc": "span.axis",
+        "text": "A",
+        "contrast": 10.2,
+        "fontSize": "12.8px"
+      }
+    ],
+    "buttons": 101,
+    "smallestButtonWidth": 27.6,
+    "smallestButtonHeight": 27.6
+  },
+  "board": {
+    "found": 100,
+    "container": "div#board.board",
+    "picked": 10,
+    "clicked": 10,
+    "changed": true,
+    "textAfter": "Battleship New game A B C D E F G H I J 1 \u00b7 2 \u00b7 3 \u00b7 4 \u00b7 5 \u00b7 \u00b7 6 \u00b7 7 8 \u00b7 9 \u00b7 10 \u00b7 \u00b7 Miss \u00d7 Hit \u25c6 Sunk Enemy fleet Pick a square to fire. Sink all five ships to win. E5 \u00b7 Miss. Shots fired 10 Ships sunk 0 / 5"
+  },
+  "afterPlayLight": {
+    "title": "Battleship",
+    "fontSizes": [
+      {
+        "size": "16px",
+        "chars": 89
+      },
+      {
+        "size": "12.8px",
+        "chars": 28
+      },
+      {
+        "size": "13.76px",
+        "chars": 14
+      },
+      {
+        "size": "25.6px",
+        "chars": 11
+      },
+      {
+        "size": "89.6px",
+        "chars": 10
+      },
+      {
+        "size": "23.2px",
+        "chars": 10
+      }
+    ],
+    "distinctFontSizes": 6,
+    "bodyElementFontSize": "16px",
+    "bodyTextFontSize": "16px",
+    "largestToBody": 5.6,
+    "distinctRadii": 3,
+    "radii": [
+      "999px",
+      "12.8px",
+      "5px"
+    ],
+    "largestRadiusPx": 21.8,
+    "gradientElements": 0,
+    "gradientExamples": [],
+    "movingElements": 0,
+    "movingVisibleElements": 0,
+    "keyframesRules": 0,
+    "overflow": 0,
+    "minContrast": {
+      "contrast": 5.64,
+      "desc": "b.sunk",
+      "text": "\u25c6",
+      "color": "rgb(255, 149, 127)"
+    },
+    "aaFailures": 0,
+    "textElements": 45,
+    "lowestTexts": [
+      {
+        "desc": "b.sunk",
+        "text": "\u25c6",
+        "contrast": 5.64,
+        "fontSize": "13.76px"
+      },
+      {
+        "desc": "p.hint",
+        "text": "Pick a square to fire. Sink all five shi",
+        "contrast": 6.19,
+        "fontSize": "16px"
+      },
+      {
+        "desc": "button.cell",
+        "text": "\u00b7",
+        "contrast": 7.32,
+        "fontSize": "23.2px"
+      },
+      {
+        "desc": "button.cell",
+        "text": "\u00b7",
+        "contrast": 7.32,
+        "fontSize": "23.2px"
+      },
+      {
+        "desc": "button.cell",
+        "text": "\u00b7",
+        "contrast": 7.32,
+        "fontSize": "23.2px"
+      }
+    ],
+    "buttons": 101,
+    "smallestButtonWidth": 48.8,
+    "smallestButtonHeight": 43.6
+  },
+  "consoleErrors": {
+    "load": 0,
+    "clicks": 0,
+    "examples": []
+  },
+  "externalRequests": [],
+  "stopped_leftovers": {}
+}

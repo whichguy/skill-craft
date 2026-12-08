@@ -1,0 +1,126 @@
+c1e3f465940b760f4d17de95281500b541a2ce80
+Thu Nov 19 20:39:52 2026 -0800
+feat(shiploop): the progress and trace pages update in place instead of reloading, and statuses say what was recorded
+
+Classification: a generic ShipLoop improvement (the display: skills/shiploop observer, page renderers, story builder,
+viewer, two reference documents). It is not an E2E apparatus change. It changes no loop condition, acceptance rule,
+workflow limit, gate, model or packet text.
+
+Owner request, 2026-11-19: the live view "does an incessant flickering refresh, like every second or so", and should
+be "more of a background check and maybe a single-page app that would actually update if need be"; and "some of the
+items that were done don't seem to have a status, and I don't know if that's an error or not". The owner then chose to
+build all three parts of the plan (flicker, statuses, layout), which included three named reversals of earlier choices.
+
+Key learnings
+1. The flicker was a full page reload on a timer, not the data. The progress page called location.reload() every 5 s
+   and the trace page every 10 s, changed or not. On the measured run the progress page was 2,962,181 bytes, 24,841
+   elements and 132,420 px tall; the scroll position came back one frame after the first paint. The observer also
+   rewrote both pages (about 10 MB) every 13 s on an idle run, so "reload only when the file changed" would still
+   have reloaded.
+2. None of the missing statuses was an error in the run. Every one was the display's: a packet's status was read
+   from `exit`, which only a command has (117 rows of "packet · unknown"); a raw exit code was shown as a status (257
+   rows); every visit was asked for an Until receipt, a check and an expectations record although most stages never
+   write them (110 rows of "missing", all checked against the run directory stage by stage and all never due); a
+   record past the 160-file preview budget was never read (121 rows of "test · unavailable"); Improve passes have no
+   history row, so 84 of their events sat outside every visit; and four lifecycle rows can only be filled by an
+   optional producer file that an ordinary run does not have.
+3. The old budget hid two real failures: reading every record turned 121 "test · unavailable" rows into 64 passed, 55
+   skipped and 2 failed.
+4. A `file:` page cannot fetch, but it can load a sibling script. Headless Chrome 157.0.8103.79 loads `probe.js`
+   beside a `file:` page under `script-src 'unsafe-inline' 'self'` and blocks it under the old `'unsafe-inline'`
+   alone. So one mechanism serves the file (the default way to open the view) and `view --serve`.
+5. What is printed inside a block decides how much of the page redraws. The first cut replaced 78 of 488 blocks for
+   one appended trace line, because every event printed its journal's whole-file SHA-256, which moves with each line.
+   With the hash left on the source's coverage row and its preview, the same line replaces 4 to 5 blocks.
+
+What changes
+A. No reload.
+- The observer (shiploop_progress.py) writes three scripts beside the pages. `progress-version.js` holds the version
+  of each page and the time of the last good sample and is rewritten at every sample: it is the heartbeat (277
+  bytes). `progress-content.js` carries the progress page's <main>, and `trace-content.js` the trace model
+  (shiploop_trace.write_live); each is written with its page, content first.
+- A page is rewritten only when its version moves. `page_key` covers the displayed sources, mode, finality, error
+  and trace-publication status and leaves the observer's clock out. HEARTBEAT is gone. An observation error is
+  published once per distinct failure instead of every 10 s.
+- The progress page (shiploop_progress_render.py) is built from keyed blocks: `_keyed` gives a block a key and a
+  digest of its HTML, `_keyed_list` marks a container whose children are reconciled one by one. The page loads the
+  version script every 5 s; on the same version only the "data age" line moves; on a new one it loads the content
+  script and `reconcile` keeps every block whose digest is unchanged (the very node, with what the reader opened),
+  imports the changed ones and removes the dropped ones. The first block on screen is the scroll anchor. An update
+  waits while text is selected; a paused page stops checking and "Check now" takes one update.
+- The trace page (shiploop_trace_page.py) keeps `const TRACE = /*TRACE-DATA*/null;`, becomes a re-callable
+  `bootTrace(model)` and redraws in place from the content script, keeping scroll, open steps, filters and search.
+- `view --serve` (shiploop_progress_serve.py) serves the three scripts as text/javascript; both policies (the pages'
+  meta tag and the viewer's header) become `script-src 'unsafe-inline' 'self'`, with `connect-src 'none'` kept.
+B. Statuses (shiploop_story.py, shiploop_observation_io.py).
+- Per kind: a command shows `ok`, or `refused`, `not passed` (a check), `held`, `interrupted` or `crashed` with
+  `(exit N)`; a packet `sent`; a hook its decision; a skill call its gate or `called`; anything else no status, and
+  the page then prints the kind alone. The raw exit code stays on the event as `exit`. A packet's summary says what
+  it was ("W2 improve packet (reviewing document), 1,504 chars, printed whole") instead of "packet".
+- A visit lists an Until receipt, check or expectations record only when the file is in the directory listing.
+- Every structured record is read for its status; the 160 budget bounds only embedded previews (`not embedded`), and
+  an unread packet preview says `not loaded`. An expectations record shows `N of M matched`. `unchanged()` reuses a
+  capture after one no-follow stat (same device and inode, mtime and size).
+- An Improve pass's events belong to the visit it reviewed (`improve_of`, and `improve` on the visit); the stage an
+  active pass is reviewing shows in the one current visit. A stage that belongs to no work item shows `run-wide`.
+- With no producer reporting, the four external lifecycle rows are one "not reported" line.
+C. Layout. The phase strip and the current focus come before the visit journal; the evidence previews and the source
+  coverage are folded under a line that counts them by status. The current work item's pill has a colour.
+
+Decisions (journal D8 to D15), with the three reversals the owner approved on 2026-11-19
+- D10 reverses the heartbeat republication of 2fdb95003103efb1b8e9653aabdee3cff4240087 ("Heartbeat-only publication
+  does not reset activity or the idle deadline"). The idle rule holds: a sample that finds nothing new still does not
+  reset the idle clock (test_an_idle_watch_rewrites_no_page_and_the_version_script_carries_the_heartbeat).
+- D11 reverses that commit's always-listed candidates, which it counted as coverage ("27 complete and 5 stopped Until
+  receipts plus 20 missing candidates"). A file that disappears between the listing and the read still shows missing.
+- D12 narrows its "absence stays unknown": once any producer reports, each unreported row still shows `unknown`.
+- Kept from 2fdb95003103efb1b8e9653aabdee3cff4240087: one capture under the shared run lock for both pages, the
+  screened and escaped projection, separate visits for repeated stages, issued-digest checks on packet previews, and
+  the reading state (open sections, search, pause) that now survives an update instead of a reload.
+- Kept from 6971e5311b9a126f449a0f5b9b70f3ac16b7849e: the viewer only reads, answers GET and HEAD for a fixed list
+  and nothing else, checks the Host header, and is started by the user, never by ShipLoop; it still adds no push.
+  That commit found the page's CSP meta tag broken once served over HTTP; this one changes that tag and the header
+  together and tests both.
+- The run index's map bound (test/shiploop-rehydration.test.py MAP_LIMIT) goes from 4,100 to 4,160: the map must name
+  every file a run directory gets, and the three scripts add 59 bytes. The bound's own comment records each such step.
+
+Measured (docs/experiments/progress-view-inplace-20261119/measurements.md; journal
+docs/shiploop-progress-viewer-journal-2026-10-29.md, section "2026-11-19")
+- Subject: one live 80-visit run (Codex host, ShipLoop 3.3.0, whose display scripts are byte-identical to the base
+  90c381507ce1e690084b8476ae0d7dcc68422036), read without touching it; "after" on a private copy of its run directory.
+- Real observer on the copy, idle, 8 samples over 24 s: only `progress-version.js` rewritten.
+- Real observer, one appended trace line, desktop app browser over `view --serve`: the progress page replaced 5 of 487
+  blocks (observer bar, story head, the one visit, coverage, story tail); navigation entries stayed at 1, a marker
+  set before the update survived, scrollY 14,624 before and after, the open visit stayed open. The trace page went
+  from 260 to 261 commands with no navigation and scrollY 3,000 before and after.
+- A real progress.html at version A opened as a file beside scripts at version B showed version B and "Page updated
+  in place: 5 sections changed" (headless Chrome, isolated profile).
+- Page height 132,420 px to 43,245 px; the phase strip from 104,556 px down to 597 px.
+- Events outside every visit: 87 to 0. Story build, warm, best of 5: 0.212 s against 0.225 s before.
+- Suites: shiploop-progress-render 36, shiploop-progress 40, shiploop-progress-data 44, shiploop-trace 59,
+  shiploop-status-display 16, shiploop-e2e-run-trace 28, shiploop-rehydration 17: all pass. The catalog's `affected`
+  group for the changed files (26 suites, --changed-from 90c381507ce1e690084b8476ae0d7dcc68422036, 3 at a time beside
+  a live run): 25 pass.
+  shiploop-rehydration failed in that run on the run index's map bound (4,125 bytes against 4,100); with the bound
+  step described above it passes alone, 17 of 17.
+- Lint (ruff, the repository's configured rules): no changed file has more findings than at the base.
+
+Contrary evidence and unknowns
+- Safari and Firefox are not measured. If one refuses a sibling script on a `file:` page, the page stays as opened
+  and its age line grows stale; `view --serve` is the way round it. There is no timed-reload fallback.
+- One run, one host. The observer's own cost (about 43% of one core on the measured run) is unchanged; reuse of
+  unchanged files saves milliseconds because rebuilding and screening both models dominates.
+- The two pages can now show different observation times, since each is rewritten on its own change; both take the
+  live clock from the version script.
+- A page already open when a new version starts observing keeps its old script until the reader reloads it. A
+  snapshot page still does not come back to life when a later packet restarts the observer (it did not before).
+- No E2E round ran on this change (the owner chose, 2026-11-19, to release it without one; trailer below). No live
+  run has yet started the new observer from a real packet. The owner's live run keeps its 3.3.0 pages until its host
+  plugin is updated and its observer and viewer restart.
+
+Work split: the story builder (part B) and the trace page were implemented by two Sonnet 5.5 agents at extra-high
+effort on the owner's instruction, each on its own files with its own tests; the observer, the progress page, the
+viewer, the documents and the integration checks were done in the main session.
+
+No-E2E-Round: display only (observer, pages, viewer; no loop, gate or packet change); a real observer and viewer were exercised on a copy of a live 80-visit run; owner chose release without a round on 2026-11-19
+

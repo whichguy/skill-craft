@@ -1,0 +1,4 @@
+{"run": "battleship-c1", "events_source": "toollog", "phases": 35, "phases_with_reads": 26, "by_kind": {"producer": 26}, "read_labels": {"read tool, whole file": 14, "read tool, part": 27}, "calls_with_reads_packets": 41}
+{"run": "battleship-c2", "events_source": "toollog", "phases": 42, "phases_with_reads": 31, "by_kind": {"producer": 31}, "read_labels": {"read tool, whole file": 6, "read tool, part": 30}, "calls_with_reads_packets": 36}
+{"run": "battleship-c3", "events_source": "toollog", "phases": 45, "phases_with_reads": 32, "by_kind": {"producer": 32}, "read_labels": {"read tool, whole file": 6, "read tool, part": 27}, "calls_with_reads_packets": 33}
+{"run": "hello-c1", "events_source": "toollog", "phases": 31, "phases_with_reads": 22, "by_kind": {"producer": 22}, "read_labels": {"read tool, whole file": 6, "read tool, part": 16}, "calls_with_reads_packets": 22}

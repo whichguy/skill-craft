@@ -1,0 +1,18 @@
+6. Assess non-functional requirements under KNOWLEDGE/spec.md ## Non-functional requirements as NFR-<n> entries
+   (Requirements definition guide): operating conditions, a numeric bound inside any hard platform limit or an
+   observable acceptance line,
+   verification method, justified exclusion, or an unresolved bound. Invent no bound. A material requirement conflict goes in `summary` as open and
+   keeps dependent work unready. A deliverable with a user interface (a page, an app screen, a rendered report, a
+   terminal interface) gets a non-functional requirement for a deliberately designed, polished interface, not
+   unstyled scaffolding, with
+   observable criteria, each its own acceptance line naming what a check reads from the rendered interface and the value that passes (reading the source confirms none): a consistent visual system (spacing and type scales, a palette with a light
+   and a dark theme); designed empty, loading and error states; a layout that works at a narrow and a wide width with
+   no horizontal overflow; visible focus states and WCAG AA contrast; motion only where it explains a change,
+   honoring reduced motion; one icon set. For a new graphical UI, first read the UI visual-direction guide, then
+   fill unspecified visual choices from its light expressive starting point; explicit visual constraints, established product identity
+   and platform conventions take precedence. When a UI is embedded inside an enterprise host platform shell, compose
+   controls, icons, elevation/surface depth, modals and layout natively from the host's component library and styling
+   tokens rather than flat raw HTML boxes, applying expressive hierarchy through the host design system; reserve
+   standalone light-expressive palette defaults for apps outside a host shell. Record the named visual reference and
+   starting appearance here. A new web UI starts light with a dark option unless that precedence establishes another
+   appearance policy; the plan chooses the concrete treatment.

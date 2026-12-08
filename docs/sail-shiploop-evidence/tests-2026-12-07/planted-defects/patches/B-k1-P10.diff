@@ -1,0 +1,15 @@
+diff -ruN pristine/B-k1/lib/page.js work/plants/B-k1-P10/lib/page.js
+--- pristine/B-k1/lib/page.js	2026-12-07 12:47:19
++++ work/plants/B-k1-P10/lib/page.js	2026-12-07 12:59:07
+@@ -414,11 +414,6 @@
+         busy = true;
+         boardEl.setAttribute('aria-busy', 'true');
+         try {
+-          const res = await fetch('/api/move', {
+-            method: 'POST',
+-            headers: { 'Content-Type': 'application/json' },
+-            body: JSON.stringify({ game: state.gameId, from: selected, to: [r, c] }),
+-          });
+           const data = await res.json();
+           if (data.board) state.board = data.board;
+           if (data.turn) state.turn = data.turn;

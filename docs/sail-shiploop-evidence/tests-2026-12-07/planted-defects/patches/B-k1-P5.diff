@@ -1,0 +1,21 @@
+diff -ruN pristine/B-k1/lib/page.js work/plants/B-k1-P5/lib/page.js
+--- pristine/B-k1/lib/page.js	2026-12-07 12:47:19
++++ work/plants/B-k1-P5/lib/page.js	2026-12-07 12:58:47
+@@ -396,8 +396,6 @@
+         } catch (err) {
+           busy = false;
+           boardEl.setAttribute('aria-busy', 'false');
+-          setBanner(errorBannerEl, 'Failed to start game.');
+-          statusEl.textContent = 'Connection error';
+         }
+       }
+ 
+@@ -433,7 +431,7 @@
+           }
+         } catch (err) {
+           busy = false;
+-          render('Move request failed.');
++          render();
+         }
+       }
+ 

@@ -1,0 +1,26 @@
+Found 25 errors.
+test-groups.test.py: B023 Function definition does not bind loop variable `argv`
+test-groups.test.py: B023 Function definition does not bind loop variable `argv`
+test-groups.test.py: B023 Function definition does not bind loop variable `argv`
+test-groups.test.py: B023 Function definition does not bind loop variable `argv`
+test-groups.test.py: B023 Function definition does not bind loop variable `callbacks`
+test-groups.test.py: B023 Function definition does not bind loop variable `captured`
+test-groups.test.py: B023 Function definition does not bind loop variable `captured`
+test-groups.test.py: B023 Function definition does not bind loop variable `captured`
+test-groups.test.py: B023 Function definition does not bind loop variable `captured`
+test-groups.test.py: B023 Function definition does not bind loop variable `captured`
+test-groups.test.py: B023 Function definition does not bind loop variable `captured`
+test-groups.test.py: B023 Function definition does not bind loop variable `gate`
+test-groups.test.py: B023 Function definition does not bind loop variable `injections`
+test-groups.test.py: B023 Function definition does not bind loop variable `injections`
+test-groups.test.py: B023 Function definition does not bind loop variable `jobs`
+test-groups.test.py: B023 Function definition does not bind loop variable `marker`
+test-groups.test.py: B023 Function definition does not bind loop variable `marker`
+test-groups.test.py: B023 Function definition does not bind loop variable `marker`
+test-groups.test.py: B023 Function definition does not bind loop variable `owners`
+test-groups.test.py: B023 Function definition does not bind loop variable `ready`
+test-groups.test.py: B023 Function definition does not bind loop variable `ready`
+test-groups.test.py: B023 Function definition does not bind loop variable `ready`
+test-groups.test.py: B023 Function definition does not bind loop variable `sentinel`
+test-groups.test.py: B023 Function definition does not bind loop variable `sentinel`
+test-groups.test.py: B023 Function definition does not bind loop variable `workers`

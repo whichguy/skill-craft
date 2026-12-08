@@ -1,0 +1,32 @@
+
+=== d. trivial fix applied on hello, killed (no save) while csv-report-c1 runs, then --resume
+first: killed at csv-report-c1
+on_disk_at_kill: [('hello', 'PASS', 1, 'TRIVIAL_DIRECT_FIX', 'applied', False)]
+total_fixes_on_disk: 1
+resume_rc: 0
+banners:
+    RESUMED_PASS: hello (reusing <campaign>/live/hello-c1)
+    LAUNCHING: csv-report cycle 1 (source=checkout, dir=<campaign>/live/csv-report-c1)
+    TRIAGE: csv-report-c1 -> PASS_ADVANCE
+    ADVANCING: csv-report passed cleanly
+    PASS: all rungs passed (--worktree-only); verified branch sail/campaign in /private/tmp/claude-501/s/574173668006/scratchpad/sf-40e954/engine/probe-tmp/tmpe8yc45uk/repo/.worktrees/sail-campaign
+    DONE: status=PASS summary=<campaign>/voyage-summary.html
+launches: ['hello-c1', 'csv-report-c1', 'csv-report-c1']
+fix_calls: [('hello', 1, 'trivial', 'a17e7215', 'clean', '-')]
+first_fix_commit_reachable_from_HEAD: True
+pinned_refs: []
+final_status: PASS
+total_fixes: 1
+attempts: [('hello', 'PASS', 1, 'TRIVIAL_DIRECT_FIX', 'applied', False), ('csv-report', 'PASS', 1, 'PASS_ADVANCE', None, False)]
+
+=== f. trivial fix rejected (HALT_VERIFICATION_RED), then --resume (VOYAGE.md: 'the rung is already PASS, so it advances')
+first: (1, 'HALT_VERIFICATION_RED', 'PASS')
+resume_rc: 0
+banners:
+    RESUMED_PASS: hello (reusing <campaign>/live/hello-c1)
+    PASS: all rungs passed (--worktree-only); verified branch sail/campaign in /private/tmp/claude-501/s/574173668006/scratchpad/sf-40e954/engine/probe-tmp/tmpe31ytucu/repo/.worktrees/sail-campaign
+    DONE: status=PASS summary=<campaign>/voyage-summary.html
+launches: ['hello-c1']
+reviews: ['hello-c1']
+final_status: PASS
+attempts: [('hello', 'PASS', 1, 'TRIVIAL_DIRECT_FIX', 'rejected', False)]

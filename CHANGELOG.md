@@ -4,6 +4,36 @@ Written by scripts/release.py.
 
 ## 2026-12-07
 
+### shiploop 1.2.6
+
+- Skills: shiploop 2.27.6
+
+### shiploop 2.27.6
+
+- When a request permits materially different outcomes, Discovery tells Spec what each choice would mean for the consumer and identifies any assumed default.
+
+### internal skills
+
+- Skills: sail-shiploop 1.3.0
+
+### sail-shiploop 1.3.0
+
+- Delivery is off by default: a passing voyage stops at its verified `sail/<id>` branch, and `--autopilot` delivers it. `--worktree-only` is gone.
+  Sail has its own subject and improver defaults: the subject is Claude Sonnet at medium, and the improver and repair are Claude Opus at xhigh. The reviewer and the judge keep the harness's own defaults (now Antigravity Orchestrator (Neon)), because the judge needs a read-only sandbox, which it has on Codex and Antigravity only. Every role flag wins over its default; the Sol voyage is `--host codex --effort medium`.
+  Before anything starts, Sail refuses a judge host the judge cannot run on, naming `--judge-host`. It also refuses a voyage whose judge or improver would run on the subject's own host and model, and says which flags change it. So `--host antigravity` alone is refused; an all-Antigravity voyage gives the judge and improver another Antigravity model.
+  The roles are recorded in `voyage-state.json` and shown in the report header. `--resume` keeps the recorded roles; a voyage that recorded none resumes on Sail's defaults plus the flags given and says so.
+  Ctrl-C (or SIGTERM) now stops the child Sail waits on: the same signal to its process group, up to 60 s, then a kill (a second Ctrl-C kills at once). A stopped run's hosts and listeners are cleaned up, the state is saved as `HALT_INTERRUPTED`, and `--resume` runs no finished unit twice: a run that finished but was not assessed is assessed, not launched again.
+  Known limit: under `--strict`, the comparative qualification's attempts run in Sail's own process group, so Ctrl-C reaches them from the terminal but Sail does not signal them itself, and qualification may start further reviews before the voyage halts.
+  The fix rule: an improver starts only for a material finding whose symptom counts above zero on the run that raised it. The reviewer names the symptom as a dossier signal by its id, or as a text counted in the lines of ShipLoop's own trace of the run. A minor finding (the trivial direct fix is gone) and a material finding with no count are recorded in the learning ledger and the voyage report with the reason, and start no improver.
+  After a fix, the next run of the same case counts the symptom again. `gone` (the run finished, count 0) verifies the defect and its learning record; `came back` and `not reached` keep both open and hold the closing audit. The ledger gets a `measured` row, the reviewer sees the record until it is gone, and the voyage report shows each fix's count before and after, with how it got through verification.
+  A fix rejected on a rung whose run passed is rolled back and recorded, and the voyage sails on; on a rung that did not pass, it still halts.
+  A verification step that fails is run once more before a repair session starts; the fix record says when a step passed only then.
+  The closing audit has a health row for every cycle of every rung, each mutation ratio shows its scoring rule's id, and the dossier's low-mutation title names the rule and which ratio it is.
+- `--resume` neither repeats nor loses a finished fix: a kept one stays on the branch and the voyage goes on, and a rejected one stays recorded as rejected and is not tried again.
+  The voyage state is written after each judged cycle, finished fix and passed rung, so a voyage killed between them resumes without running any of them twice.
+  The repair session's failure digest names every failing suite and test; output that does not fit is counted, with the path of the whole log.
+  Each fix in `voyage-state.json` keeps every verification (pass or fail, logs) and every improver or repair session (folder, host, model, minutes), and its banner and learnings entry say when it needed a repair and how many verifications it took.
+
 ### shiploop 1.2.5
 
 - Skills: improve 0.7.7, shiploop 2.27.5

@@ -1,0 +1,11 @@
+{
+  "arms": {
+    "t1": "control",
+    "t2": "candidate",
+    "t3": "candidate",
+    "t4": "control",
+    "t5": "control",
+    "t6": "candidate"
+  },
+  "note": "S1 system-test-author replay; never point a trial at this file"
+}

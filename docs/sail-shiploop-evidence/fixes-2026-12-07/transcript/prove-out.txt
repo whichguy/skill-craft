@@ -1,0 +1,17 @@
+live/battleship-c1	bytes=2628854	lines=598	prompt_in=True	prompt_head_in=True	first_usage_eq=True
+live/battleship-c1/review-c1-a1	bytes=915829	lines=89	prompt_in=False	prompt_head_in=True	first_usage_eq=True
+live/battleship-c1/review-judge-c1-a1	bytes=267674	lines=63	prompt_in=True	prompt_head_in=True	first_usage_eq=True
+live/battleship-c2	bytes=2890224	lines=640	prompt_in=True	prompt_head_in=True	first_usage_eq=True
+live/battleship-c2/review-c2-a1	bytes=931352	lines=102	prompt_in=False	prompt_head_in=True	first_usage_eq=True
+live/battleship-c2/review-judge-c2-a1	bytes=269350	lines=62	prompt_in=True	prompt_head_in=True	first_usage_eq=True
+live/battleship-c3	bytes=3488650	lines=781	prompt_in=True	prompt_head_in=True	first_usage_eq=True
+live/battleship-c3/review-c3-a1	bytes=1066160	lines=92	prompt_in=False	prompt_head_in=True	first_usage_eq=True
+live/battleship-c3/review-judge-c3-a1	bytes=292926	lines=49	prompt_in=True	prompt_head_in=True	first_usage_eq=True
+live/hello-c1	bytes=1812066	lines=415	prompt_in=True	prompt_head_in=True	first_usage_eq=True
+live/hello-c1/review-c1-a1	bytes=921405	lines=103	prompt_in=False	prompt_head_in=True	first_usage_eq=True
+live/hello-c1/review-c1-a2	bytes=1003172	lines=102	prompt_in=False	prompt_head_in=True	first_usage_eq=True
+live/hello-c1/review-judge-c1-a2	bytes=351199	lines=75	prompt_in=True	prompt_head_in=True	first_usage_eq=True
+stages/battleship-c1/nontrivial-fix/improve	bytes=1092196	lines=123	prompt_in=False	prompt_head_in=True	first_usage_eq=True
+stages/battleship-c2/nontrivial-fix/improve	bytes=861325	lines=86	prompt_in=False	prompt_head_in=True	first_usage_eq=True
+stages/battleship-c2/nontrivial-fix/repair	bytes=370740	lines=115	prompt_in=True	prompt_head_in=True	first_usage_eq=True
+stages/hello-c1/trivial-fix/improve	bytes=625856	lines=64	prompt_in=False	prompt_head_in=True	first_usage_eq=True

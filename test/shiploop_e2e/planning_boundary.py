@@ -249,13 +249,20 @@ def _competing_parent(log: metrics.ToolLog, parent: tuple, accept: dict, stamps:
 
 
 def _child_proof(commands: list[tuple], trace: list[dict], stamps: dict[int, float], root: Path, cli: Path,
-                 plan: str, improve: str, receipt: dict, acceptance: dict, parent: tuple | None) -> list[dict]:
+                 plan: str, improve: str, receipt: dict, acceptance: dict,
+                 parent: tuple | None) -> tuple[list[dict], list[str]]:
+    """The proved bound child done calls, and why a candidate that got as far as a named check was not counted.
+
+    A shortened reply (its full packet spilled to the child receipt) is counted only once the printed text is shown to be
+    what the runtime prints for the full packet. The receipt names the runtime the engine ran, so the file is there in a
+    real run; when it is gone at grading time the check cannot be made and the call is not counted."""
     workspace = root.parent / "worktree"
     runtime = str(cli.parents[2] / "improve/runtime/until-loop/scripts/until_loop_ephemeral.py")
     identities = _mapping(receipt.get("identities"))
+    unproved: list[str] = []
     if (_mapping(receipt.get("skill")).get("runtime_cli") != runtime
             or receipt.get("workspace") != str(workspace) or receipt.get("runtime_phase") != "complete"):
-        return []
+        return [], unproved
     child_dir = workspace / ".shiploop-improve" / ("plan-" + plan[-8:])
     rev = acceptance["record"]["rev"][0]
     prior_passes = [row for row in trace if row["line"] < acceptance["line"]
@@ -300,14 +307,17 @@ def _child_proof(commands: list[tuple], trace: list[dict], stamps: dict[int, flo
                 full_packet = planning_trace._parse_object(full_bytes.decode("utf-8"))
                 if any(packet.get(k) != full_packet.get(k) for k in ("status", "state_file", "workspace", "receipt", "progress")):
                     continue
-                if Path(runtime).is_file():
-                    rt_spec = importlib.util.spec_from_file_location("until_loop_boundary_proof", runtime)
-                    rt_mod = importlib.util.module_from_spec(rt_spec) if rt_spec is not None else None
-                    if rt_mod is None or rt_spec is None or rt_spec.loader is None:
-                        continue
-                    rt_spec.loader.exec_module(rt_mod)
-                    if rt_mod._stdout_packet(full_packet) != packet:
-                        continue
+                if not Path(runtime).is_file():
+                    unproved.append(f"a shortened Until Loop reply could not be checked against what its runtime prints: "
+                                    f"{runtime} is absent")
+                    continue
+                rt_spec = importlib.util.spec_from_file_location("until_loop_boundary_proof", runtime)
+                rt_mod = importlib.util.module_from_spec(rt_spec) if rt_spec is not None else None
+                if rt_mod is None or rt_spec is None or rt_spec.loader is None:
+                    continue
+                rt_spec.loader.exec_module(rt_mod)
+                if rt_mod._stdout_packet(full_packet) != packet:
+                    continue
             progress = _mapping(full_packet.get("progress")).get("action_number")
             request = _mapping(full_packet.get("context")).get("request")
             state_path = Path(argv[4])
@@ -345,7 +355,7 @@ def _child_proof(commands: list[tuple], trace: list[dict], stamps: dict[int, flo
                         "child_action": argv[5].split("=", 1)[1], "report": str(report_path),
                         "report_sha256": _digest(report_bytes), "terminal_sha256": terminal_sha,
                         "pass_result_line": bound[0][0][1].line, "pass_trace_line": bound[0][1]})
-    return matches
+    return matches, list(dict.fromkeys(unproved))
 
 
 def analyze(out: Path, run_dir: Path, cli: Path, *, run_id: str | None = None,
@@ -496,11 +506,12 @@ def analyze(out: Path, run_dir: Path, cli: Path, *, run_id: str | None = None,
     else:
         reasons.append("the accepting callback has no unique exact successful host request/result")
 
-    children = _child_proof(commands, trace, stamps, root, cli, plan, improve, receipt, accept, parent)
+    children, unproved = _child_proof(commands, trace, stamps, root, cli, plan, improve, receipt, accept, parent)
     if len(children) == 1:
         corrections.extend(children)
     else:
         reasons.append("the bound Until Loop completion has no unique exact report and terminal receipt proof")
+        reasons.extend(unproved)
 
     later_trace = [row["line"] for row in trace if row["line"] > accept["line"]
                    and row["record"]["stage"][0] not in (None, "plan", "improve")

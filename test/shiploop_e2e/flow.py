@@ -25,7 +25,8 @@ phases, the producer and the Improve child. A phase holds:
 
 On Claude, the events are its text, tool calls and tool results, and hook messages. An event belongs to the action
 named by the last packet head the model had received, which is exact, because each `complete` call prints the next
-head. Other hosts' streams give tool calls only (metrics.ToolLog), attributed by ShipLoop's acceptance times. A traced run
+head. Other hosts' streams give tool calls only (metrics.ToolLog), attributed by ShipLoop's acceptance times; how the model
+opened a packet file is read from the call's own input, and the head it received is not shown there. A traced run
 adds ShipLoop's own events, attributed by the trace (the action the command named, or the one current when it ran): each
 refusal (kind `refusal`, with its text) and each keepalive stop decision (kind `keepalive`), placed among the host's events
 by time (both clocks are epoch seconds), or at the end of their phase when the stream has no times.
@@ -135,6 +136,14 @@ def packet_texts(out: Path, run_dir: Path) -> tuple[dict[str, str], dict[str, in
     return {k: v[-1] for k, v in texts.items()}, {k: len(v) for k, v in texts.items()}, source
 
 
+def opened_by(tool: str, arg: dict, body: str) -> str:
+    """How one call that names a packet file opened it: a read tool, for the whole file or a part (a range in its input),
+    or a shell command (``body``)."""
+    if tool in metrics.READ_TOOLS:
+        return "read tool, whole file" if metrics._is_whole_read_arg(arg) else "read tool, part"
+    return "shell, " + next((w for w in ("grep", "sed", "head", "tail", "cat") if w in body), "other")
+
+
 def trace_items(traced: dict, short: Shortener, started: float | None) -> list[dict]:
     """ShipLoop's own events from its run trace, as flow items: each refused command (kind `refusal`, with its text) and each
     keepalive stop decision (kind `keepalive`), on the host stream's clock when it has one (`t` None otherwise). `ts` is the
@@ -207,10 +216,7 @@ def claude_items(out: Path, short: Shortener, first_action: str | None) -> tuple
                 call = block.get("input") or {}
                 body = call.get("command") or call.get("file_path") or json.dumps(call)
                 for key in sorted(set(PACKET_FILE.findall(body))):
-                    whole = block.get("name") == "Read" and "offset" not in call and "limit" not in call
-                    reads.setdefault(key, []).append("read tool, whole file" if whole else (
-                        "read tool, part" if block.get("name") == "Read" else
-                        "shell, " + next((w for w in ("grep", "sed", "head", "tail", "cat") if w in body), "other")))
+                    reads.setdefault(key, []).append(opened_by(str(block.get("name") or ""), call, body))
                 items.append({"kind": "call", "t": t, "line": number, **current, "tool": block.get("name"),
                               "body": clip(body, CALL_LIMIT, short), "flags": call_flags(body, scripts),
                               "reads_packets": sorted(set(PACKET_FILE.findall(body)))})
@@ -237,23 +243,32 @@ def claude_items(out: Path, short: Shortener, first_action: str | None) -> tuple
 
 
 def toollog_items(out: Path, run_dir: Path, short: Shortener, order: list[str],
-                  accepted_t: dict) -> tuple[list[dict], float | None]:
-    """Other hosts: calls only, each attributed to the first action accepted at or after it; and the epoch their times count
-    from (None when no call has a time)."""
+                  accepted_t: dict) -> tuple[list[dict], dict, float | None]:
+    """Other hosts: calls only, each attributed to the first action accepted at or after it; how each packet file was
+    opened, by the packet's own name as on Claude (a read tool names the file in its input, a shell command in its text);
+    and the epoch their times count from (None when no call has a time)."""
     log = metrics.ToolLog()
     metrics.collect(out, run_dir, tools=log)
+    # Each call's input by its line in events.jsonl: a read tool's range (Antigravity's StartLine and EndLine) is there only.
+    inputs = {number: arg for number, event in metrics.event_range(out / "events.jsonl")
+              for _call, _tool, arg in metrics.tool_call_events(event)}
     timed = [(accepted_t.get(a), a) for a in order if accepted_t.get(a) is not None]
-    items, scripts = [], {}
+    items, reads, scripts = [], {}, {}
     starts = [row["t"] for row in log.sequence if row.get("t") is not None]
     t0 = min(starts) if starts else 0.0
     for row in log.sequence:
         t = row.get("t")
         owner = next((a for at, a in timed if t is not None and at >= t), order[-1] if order else None)
         body = str(row.get("command") or "")
+        tool = str(row.get("tool") or "")
+        named = body or (" ".join(row.get("paths") or ()) if tool in metrics.READ_TOOLS else "")
+        opened = sorted(set(PACKET_FILE.findall(named)))
+        for key in opened:
+            reads.setdefault(key, []).append(opened_by(tool, inputs.get(row.get("event"), {}), body))
         items.append({"kind": "call", "t": round((t or t0) - t0, 1), "action": owner, "improve": False,
                       "tool": row.get("tool"), "body": clip(body, CALL_LIMIT, short), "flags": call_flags(body, scripts),
-                      "reads_packets": sorted(set(PACKET_FILE.findall(body)))})
-    return items, (t0 if starts else None)
+                      "reads_packets": opened})
+    return items, reads, (t0 if starts else None)
 
 
 def build(out: Path) -> dict:
@@ -303,7 +318,8 @@ def build(out: Path) -> dict:
         items, heads, reads, started = claude_items(out, short, first_live)
         clock = started
     else:
-        (items, clock), heads, reads = toollog_items(out, run_dir, short, order, stamps), {}, {}
+        items, reads, clock = toollog_items(out, run_dir, short, order, stamps)
+        heads = {}
         started = metrics.span(out / "timeline.jsonl").get("started") if (out / "timeline.jsonl").is_file() else None
     if traced_ok and (traced["failures"] or traced["hooks"]):
         arrived = metrics.timeline(out / "timeline.jsonl")

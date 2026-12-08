@@ -921,14 +921,16 @@ assert.deepEqual(changed, []); assert.strictEqual(live.children[1], a); assert.s
         self.assertEqual(progress_render._keyed_list('<ol class="visit-list">', "visits"),
                          '<ol data-key="visits" data-list class="visit-list">')
         # One changed visit moves one visit's digest; the other visit and the page's other blocks keep theirs.
+        # The snapshots carry their generation time: without one the renderer stamps the wall clock into the
+        # observer block ("Content generated: ..."), and renders on either side of a second boundary differ there.
         revs = lambda page: dict(re.findall(r'data-key="([^"]*)" data-rev="([0-9a-f]{16})"', page))
-        before = story_snapshot()
-        after = story_snapshot()
+        before, after, data = story_snapshot(), story_snapshot(), story_snapshot()
+        for each in (before, after, data):
+            each["generated_at"] = "2026-09-28T10:03:00Z"
         after["story"]["visits"][1]["summary"] = "Verification reopened again."
-        moved = {key for key, value in revs(progress_render.render(after)).items()
-                 if revs(progress_render.render(before)).get(key) != value}
+        kept = revs(progress_render.render(before))
+        moved = {key for key, value in revs(progress_render.render(after)).items() if kept.get(key) != value}
         self.assertEqual(moved, {"visit:b"})
-        data = story_snapshot()
         self.assertEqual(progress_render.render(data), progress_render.page(*progress_render.render_main(data)))
 
     def test_where_the_run_stands_comes_before_the_journal_and_long_lists_are_folded(self):

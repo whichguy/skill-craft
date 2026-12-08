@@ -1,0 +1,20 @@
+== before
+{"case": "template literal with <script> (the builds' shape)", "mutants_on_statement_line": []}
+{"case": "one string per line, joined", "mutants_on_statement_line": []}
+{"case": "string concatenation per line", "mutants_on_statement_line": []}
+{"case": "client script served from a string, no <script> tag", "mutants_on_statement_line": []}
+{"case": "inline event handler attribute in markup", "mutants_on_statement_line": []}
+{"case": "<script> in a markup file", "mutants_on_statement_line": [">-><=", "1->2"]}
+{"case": "page script in a .js file of its own", "mutants_on_statement_line": [">-><=", "1->2"]}
+{"case": "Python f-string page", "mutants_on_statement_line": []}
+{"case": "Python str.format page (placeholder {0} on the line)", "mutants_on_statement_line": []}
+== after
+{"case": "template literal with <script> (the builds' shape)", "mutants_on_statement_line": [">-><=", "1->2"]}
+{"case": "one string per line, joined", "mutants_on_statement_line": []}
+{"case": "string concatenation per line", "mutants_on_statement_line": []}
+{"case": "client script served from a string, no <script> tag", "mutants_on_statement_line": []}
+{"case": "inline event handler attribute in markup", "mutants_on_statement_line": []}
+{"case": "<script> in a markup file", "mutants_on_statement_line": [">-><=", "1->2"]}
+{"case": "page script in a .js file of its own", "mutants_on_statement_line": [">-><=", "1->2"]}
+{"case": "Python f-string page", "mutants_on_statement_line": [">-><=", "1->2"]}
+{"case": "Python str.format page (placeholder {0} on the line)", "mutants_on_statement_line": [">-><=", "0->1"]}

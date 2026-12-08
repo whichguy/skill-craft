@@ -1,0 +1,11 @@
+diff -ruN pristine/B-k3/src/checkers.js work/plants/B-k3-P1/src/checkers.js
+--- pristine/B-k3/src/checkers.js	2026-12-07 12:47:19
++++ work/plants/B-k3-P1/src/checkers.js	2026-12-07 12:57:16
+@@ -298,7 +298,6 @@
+ 
+   if (move.jumped) {
+     const [jr, jc] = move.jumped;
+-    game.board[jr][jc] = null;
+   }
+ 
+   let crowned = false;

@@ -1,0 +1,21 @@
+== 47475063480 exit=0 lines=     976
+FAIL: test_packet_one_places_progress_view_inside_head_window_without_duplicating_chrome (__main__.EmitTests.test_packet_one_places_progress_view_inside_head_window_without_duplicating_chrome)
+full / shiploop-1	UNKNOWN STEP	2026-12-05T04:07:47.9102196Z Failures: shiploop-head-order (failed)
+== 47366649293 exit=0 lines=     977
+FAIL: test_packet_one_places_progress_view_inside_head_window_without_duplicating_chrome (__main__.EmitTests.test_packet_one_places_progress_view_inside_head_window_without_duplicating_chrome)
+full / shiploop-1	UNKNOWN STEP	2026-12-04T15:56:48.3426941Z Failures: shiploop-head-order (failed)
+== 46802080214 exit=0 lines=     942
+FAIL: test_packet_one_places_progress_view_inside_head_window_without_duplicating_chrome (__main__.EmitTests.test_packet_one_places_progress_view_inside_head_window_without_duplicating_chrome)
+full / shiploop-1	UNKNOWN STEP	2026-12-02T03:36:09.6375742Z Failures: shiploop-head-order (failed)
+== 46782966969 exit=0 lines=    1346
+FAIL: test_packet_one_places_progress_view_inside_head_window_without_duplicating_chrome (__main__.EmitTests.test_packet_one_places_progress_view_inside_head_window_without_duplicating_chrome)
+quick / quick	UNKNOWN STEP	2026-12-02T01:02:40.6916536Z Failures: shiploop-head-order (failed)
+== 46578222589 exit=0 lines=    1007
+FAIL: test_packet_one_places_progress_view_inside_head_window_without_duplicating_chrome (__main__.EmitTests.test_packet_one_places_progress_view_inside_head_window_without_duplicating_chrome)
+full / shiploop-1	UNKNOWN STEP	2026-12-01T05:06:23.4393312Z Failures: shiploop-head-order (failed)
+== 46553131114 exit=0 lines=    1002
+FAIL: test_packet_one_places_progress_view_inside_head_window_without_duplicating_chrome (__main__.EmitTests.test_packet_one_places_progress_view_inside_head_window_without_duplicating_chrome)
+full / shiploop-1	UNKNOWN STEP	2026-12-01T01:44:05.0534939Z Failures: shiploop-head-order (failed)
+== 46549450323 exit=0 lines=    1028
+FAIL: test_packet_one_places_progress_view_inside_head_window_without_duplicating_chrome (__main__.EmitTests.test_packet_one_places_progress_view_inside_head_window_without_duplicating_chrome)
+full / shiploop-1	UNKNOWN STEP	2026-12-01T01:19:06.2285422Z Failures: shiploop-head-order (failed)

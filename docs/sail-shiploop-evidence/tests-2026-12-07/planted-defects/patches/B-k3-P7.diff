@@ -1,0 +1,11 @@
+diff -ruN pristine/B-k3/src/page.js work/plants/B-k3-P7/src/page.js
+--- pristine/B-k3/src/page.js	2026-12-07 12:47:19
++++ work/plants/B-k3-P7/src/page.js	2026-12-07 12:57:40
+@@ -244,6 +244,7 @@
+     }
+ 
+     .board {
++      min-width: 700px;
+       width: 100%;
+       height: 100%;
+       display: grid;

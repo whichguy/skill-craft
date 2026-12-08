@@ -1,0 +1,58 @@
+{
+  "schema": "shiploop-sail-dossier/v1",
+  "out_dir": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1",
+  "engine_run_dir": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/.shiploop-runs/work-20261207-051202-64002a/run",
+  "pass": true,
+  "signals": [
+    {
+      "signal_id": "SIG-TRUNC-SEVERE",
+      "tier": "high",
+      "title": "25 truncated terminal output(s) across run",
+      "summary": "families={'until_loop': 22, 'shiploop_check': 3}",
+      "count": 25,
+      "primary_locator": "events.jsonl",
+      "samples": [
+        "step-63 (until_loop): python3 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/home/.antigravity-e2e/.agent",
+        "step-71 (until_loop): /opt/homebrew/opt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/",
+        "step-96 (until_loop): python3 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/home/.antigravity-e2e/.agent",
+        "step-102 (until_loop): /opt/homebrew/opt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/",
+        "step-108 (until_loop): python3 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/home/.antigravity-e2e/.agent"
+      ]
+    },
+    {
+      "signal_id": "SIG-CONTEXT-SILENT-RESET",
+      "tier": "medium",
+      "title": "1 inferred context reset(s) across stream",
+      "summary": "first drop 503465 -> 20573",
+      "count": 1,
+      "primary_locator": "metrics.json:inferred_context_resets",
+      "samples": [
+        "event=487 503465->20573"
+      ]
+    },
+    {
+      "signal_id": "SIG-EFFICIENCY-COSTLY-STAGES",
+      "tier": "info",
+      "title": "Top stage cost (document:13t, spec:12t, test-strategy:12t); rework_loops=0",
+      "summary": "turns=178, planning_window_s=471.0",
+      "count": 1,
+      "primary_locator": "metrics.json:stages",
+      "samples": []
+    },
+    {
+      "signal_id": "SIG-CLI-CAUGHT-FAILURES",
+      "tier": "info",
+      "title": "1 caught single ShipLoop CLI refusal(s)",
+      "summary": "Each refusal resolved without repeating >=3 times",
+      "count": 1,
+      "primary_locator": "metrics.json:shiploop_failures",
+      "samples": [
+        "check: assumption A1 evidence /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/he"
+      ]
+    }
+  ],
+  "hard_invariant_ids": [],
+  "required_accounting_ids": [
+    "SIG-TRUNC-SEVERE"
+  ]
+}

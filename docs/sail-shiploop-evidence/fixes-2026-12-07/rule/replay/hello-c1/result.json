@@ -1,0 +1,763 @@
+{
+  "case": "hello",
+  "host": "antigravity",
+  "backend": null,
+  "model": "gemini-pro-orchestrator-neon",
+  "effort": null,
+  "pass": true,
+  "invoked": {
+    "pass": true,
+    "skill": "shiploop",
+    "evidence": "ShipLoop CLI ran"
+  },
+  "plugin": {
+    "pass": true,
+    "loaded": [
+      "shiploop /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/home/.antigravity-e2e/.agents/plugins/shiploop"
+    ],
+    "wanted": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/stages/hello-c1/build/plugins/shiploop",
+    "path": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/home/.antigravity-e2e/.agents/plugins/shiploop",
+    "output": ""
+  },
+  "versions": {
+    "source": "checkout",
+    "plugin_name": "shiploop",
+    "plugin_version": "1.2.4",
+    "shiploop_version": "2.27.4",
+    "plugin_sha256": "0da55f94b66f",
+    "local_head": "a788ff7fe0d56066e793529cc34ef15fac027024"
+  },
+  "prompt_sha256": "d2d7e2dabeeb",
+  "start_route": "workspace",
+  "boundary": {
+    "evaluator": "ad8d9d2ec2d8",
+    "oracle": "6ee895faa2f2",
+    "case": "55e60c91e1e2"
+  },
+  "host_build": "1.5.24",
+  "span": {
+    "started": 1796620230.416,
+    "ended": 1796621474.769
+  },
+  "identity_unmeasured": {},
+  "process": {
+    "status": "exited",
+    "returncode": 0,
+    "elapsed_seconds": 1247.6,
+    "stop": "end_turn",
+    "sessions": [
+      {
+        "status": "exited",
+        "returncode": 0,
+        "elapsed_seconds": 1247.6,
+        "stop": "end_turn",
+        "resumed": null,
+        "host": "antigravity"
+      }
+    ],
+    "resumes": 0,
+    "pass": true
+  },
+  "termination": {
+    "process_status": "exited",
+    "returncode": 0,
+    "sessions": 1,
+    "resumes": 0,
+    "session_stops": [
+      "end_turn"
+    ],
+    "resume_stop": "ShipLoop run is done",
+    "engine_status": "done",
+    "engine_stage": "done",
+    "engine_unaccepted_stage": null,
+    "engine_status_reason": null,
+    "engine_blocked_by": null,
+    "engine_awaiting_kind": null,
+    "engine_awaiting_no_default": null
+  },
+  "outcome_class": "PASS",
+  "outcome_basis": "every verdict passed",
+  "environment": {
+    "start": {
+      "observed": true,
+      "at": "2026-12-07T05:10:25Z",
+      "tools": {
+        "node": "v26.12.1",
+        "python3": "Python 3.15.1",
+        "git": "git version 2.54.0 (Apple Git-157)"
+      },
+      "cpus": 18,
+      "loadavg": [
+        10.28,
+        8.28,
+        7.67
+      ],
+      "display_hold": true,
+      "unread": {},
+      "browser": {
+        "declared": false,
+        "probed": false,
+        "reason": "no case or --need declares a browser"
+      }
+    },
+    "end": {
+      "observed": true,
+      "at": "2026-12-07T05:31:16Z",
+      "cpus": 18,
+      "loadavg": [
+        7.52,
+        7.88,
+        7.92
+      ],
+      "unread": {}
+    },
+    "hosts_used": [
+      "antigravity"
+    ],
+    "mixed_host": false,
+    "launches_unreadable": [],
+    "environments": [
+      {
+        "launch": "invocation.json",
+        "host": "antigravity",
+        "model": "gemini-pro-orchestrator-neon",
+        "effort": null,
+        "host_build": "1.5.24",
+        "identity_unmeasured": {},
+        "environment": {
+          "observed": true,
+          "at": "2026-12-07T05:10:25Z",
+          "tools": {
+            "node": "v26.12.1",
+            "python3": "Python 3.15.1",
+            "git": "git version 2.54.0 (Apple Git-157)"
+          },
+          "cpus": 18,
+          "loadavg": [
+            10.28,
+            8.28,
+            7.67
+          ],
+          "display_hold": true,
+          "unread": {},
+          "browser": {
+            "declared": false,
+            "probed": false,
+            "reason": "no case or --need declares a browser"
+          }
+        },
+        "environment_reason": null
+      }
+    ],
+    "overlap": {
+      "observed": true,
+      "basis": "the first and last host event of this run and of each run folder under the runs root (timeline.jsonl holds host events only): it counts a pause between sessions, and misses the setup before the first event and the checks and reap after the last, so the seconds are neither an upper nor a lower bound; a run outside the root is not seen",
+      "root": "~/e2e-runs/sail-first2-20261206-2110",
+      "span": {
+        "first": 1796620230.416,
+        "last": 1796621474.769
+      },
+      "siblings_read": 0,
+      "siblings_unreadable": [],
+      "ended_before": 0,
+      "runs": []
+    }
+  },
+  "left_behind": {
+    "observed": true,
+    "reaped": [],
+    "survived": []
+  },
+  "resources": {
+    "ledger": "resources.jsonl",
+    "leases": [],
+    "contention": {
+      "observed": true,
+      "root": "~/e2e-runs/sail-first2-20261206-2110",
+      "live_runs": [],
+      "same_host": [],
+      "same_model": []
+    },
+    "disk": {
+      "path": "~/e2e-runs/sail-first2-20261206-2110/live",
+      "free_bytes": 2421569232896,
+      "need_bytes": 2147483648,
+      "ok": true
+    },
+    "cleanup": {
+      "end": {
+        "observed": true,
+        "stopped": [],
+        "survived": [],
+        "gone": [],
+        "reused": [],
+        "unverified": [],
+        "protected": []
+      }
+    }
+  },
+  "keepalive": {
+    "installed": true,
+    "output": "the plugin's native hooks.json",
+    "decisions": {
+      "allow": 1
+    }
+  },
+  "preempt": null,
+  "shiploop": {
+    "pass": true,
+    "run_dir": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/.shiploop-runs/work-20261207-051202-64002a/run",
+    "status": "done",
+    "stage": "done",
+    "revision": 30,
+    "report_html": true,
+    "runs": 1,
+    "identity": "recorded",
+    "worktree": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/.shiploop-runs/work-20261207-051202-64002a/worktree",
+    "knowledge": {
+      "spec": true,
+      "head": "385e82cc58da4657c3b83298341fa84f621df775",
+      "uncommitted": [],
+      "spec_tracked": true,
+      "requirement_ids": [
+        "R-1",
+        "R-2"
+      ],
+      "head_commits": 11,
+      "head_files": 6,
+      "untracked_files": 0,
+      "branches": [
+        "main",
+        "shiploop/run-d9798f2e45c412c0"
+      ]
+    },
+    "planning_review": "stage",
+    "delegation": "inline",
+    "summary_facts": {
+      "planning_review": "stage",
+      "delegation": "inline",
+      "steps_per_item": null,
+      "criteria_per_step": null,
+      "defaults_count": 3,
+      "release_verify_added": [],
+      "return_kind": "fast-forward-merge"
+    }
+  },
+  "committed": {
+    "pass": true,
+    "start_head": null,
+    "head": "385e82cc58da4657c3b83298341fa84f621df775",
+    "head_files": 6,
+    "uncommitted": []
+  },
+  "checks": [
+    {
+      "command": "test \"$(python3 hello.py)\" = 'Hello, world!'",
+      "pass": true,
+      "returncode": 0,
+      "output": ""
+    },
+    {
+      "command": "python3 -c \"import sys, unittest; suite = unittest.defaultTestLoader.discover('.'); result = unittest.TextTestRunner(verbosity=0).run(suite); executed = result.testsRun - len(result.skipped); print(f'ran={result.testsRun} executed={executed} skipped={len(result.skipped)}'); sys.exit(0 if executed >= 1 and result.wasSuccessful() else 1)\"",
+      "pass": true,
+      "returncode": 0,
+      "output": "ran=3 executed=3 skipped=0\n----------------------------------------------------------------------\nRan 3 tests in 0.035s\n\nOK\n"
+    }
+  ],
+  "cli": {
+    "sessions": [
+      {
+        "num_turns": 178,
+        "cost_usd": null,
+        "stop": "end_turn"
+      }
+    ],
+    "stop": "end_turn",
+    "num_turns": 178,
+    "cost_usd": null,
+    "truncated_outputs": [
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "y next --state /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/.shiploop-runs/work-20261207-051202-64002a/run/until-loop/innerloop-4j687zzw.json"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10237,
+        "call": "oop/innerloop-4j687zzw.json --action=GlvnWCqCd-i5kdlsNircrsc0:1 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/.shiploop-runs/work-20261207-\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "kbtn.json && git -C /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/.shiploop-runs/work-20261207-051202-64002a/worktree log -n 7 --format=fuller"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10239,
+        "call": "oop/innerloop-durrkbtn.json --action=kq87yBz4Chocnst0aXNQze2l:1 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/.shiploop-runs/work-20261207-\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10239,
+        "call": "d-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/.shiploop-runs/work-20261207-051202-64002a/run/loops < /Users/dadle\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10239,
+        "call": "3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/home/.antigravity-e2e/.agents/plugins/shiploop/skills/improve/runtime/until\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10239,
+        "call": "iovn.json && git -C /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/.shiploop-runs/work-20261207-051202-64002a/worktree log -n 7 --format=fuller"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10239,
+        "call": "oop/innerloop-0i22iovn.json --action=Q6jXfs_hu0tYnB5a4WZQ2Zxw:1 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/.shiploop-runs/work-20261207-\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10239,
+        "call": "f-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/.shiploop-runs/work-20261207-051202-64002a/run/loops < /Users/dadle\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10239,
+        "call": "3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/home/.antigravity-e2e/.agents/plugins/shiploop/skills/improve/runtime/until\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10239,
+        "call": "5zm_.json && git -C /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/.shiploop-runs/work-20261207-051202-64002a/worktree log -n 7 --format=fuller"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10239,
+        "call": "oop/innerloop-n5ak5zm_.json --action=jnGCBgYcLOM6nF_IyyDcQHGs:1 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/.shiploop-runs/work-20261207-\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10239,
+        "call": "8-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/.shiploop-runs/work-20261207-051202-64002a/run/loops < /Users/dadle\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10239,
+        "call": "3-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/.shiploop-runs/work-20261207-051202-64002a/run/loops < /Users/dadle\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10239,
+        "call": "4-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/.shiploop-runs/work-20261207-051202-64002a/run/loops < /Users/dadle\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "3.15/bin/python3.15 /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/home/.antigravity-e2e/.agents/plugins/shiploop/skills/improve/runtime/until\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10239,
+        "call": "b-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/.shiploop-runs/work-20261207-051202-64002a/run/loops < /Users/dadle\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10239,
+        "call": "8ax7.json && git -C /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/.shiploop-runs/work-20261207-051202-64002a/worktree log -n 7 --format=fuller"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10239,
+        "call": "oop/innerloop-7_jp8ax7.json --action=CptGKRr_7Ku4kOCY8FoF6_yt:1 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/.shiploop-runs/work-20261207-\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10239,
+        "call": "0-terminal.json --directory /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/.shiploop-runs/work-20261207-051202-64002a/run/loops < /Users/dadle\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10240,
+        "call": "w5ge.json && git -C /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/.shiploop-runs/work-20261207-051202-64002a/worktree log -n 7 --format=fuller"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10239,
+        "call": "oop/innerloop-qgjyw5ge.json --action=PVWnsJ62ngYMQaQOBFv9mKNd:1 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/.shiploop-runs/work-20261207-\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10239,
+        "call": "ogbi.json && git -C /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/.shiploop-runs/work-20261207-051202-64002a/worktree log -n 7 --format=fuller"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10238,
+        "call": "oop/innerloop-lmqhogbi.json --action=ezV8BxRQu6VXWaT-30xlgb2-:1 < /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/.shiploop-runs/work-20261207-\u2026"
+      },
+      {
+        "total_bytes": null,
+        "shown_chars": 10239,
+        "call": "lz8j.json && git -C /Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1/.shiploop-runs/work-20261207-051202-64002a/worktree log -n 7 --format=fuller"
+      }
+    ]
+  },
+  "follow_on": null,
+  "base": null,
+  "delivery": {
+    "before": {
+      "observed": true,
+      "head": "385e82cc58da4657c3b83298341fa84f621df775",
+      "tree": "53cb19bad7e019fa79be76d23c2374fb48ccd98a",
+      "status": [],
+      "bundle": "delivery/work.bundle",
+      "bundle_bytes": 12759
+    },
+    "after": {
+      "observed": true,
+      "head": "385e82cc58da4657c3b83298341fa84f621df775",
+      "tree": "53cb19bad7e019fa79be76d23c2374fb48ccd98a",
+      "status": []
+    }
+  },
+  "resumed_run": null,
+  "seeded": null,
+  "budget": null,
+  "expectations": {
+    "checks": "the request: each check tests a sentence of the prompt"
+  },
+  "metrics": {
+    "claude_code_version": null,
+    "turns": 178,
+    "model_calls": 178,
+    "window_tokens": null,
+    "cost_usd": null,
+    "unreported_sessions": 0,
+    "compactions": null,
+    "truncated_outputs": 25,
+    "improve_children": 8,
+    "stages": [
+      {
+        "stage": "intake",
+        "outcome": "done",
+        "seconds": 125.6,
+        "turns": 10,
+        "tool_calls": 13,
+        "context": {
+          "calls": 10,
+          "peak": 44268,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "discovery",
+        "outcome": "done",
+        "seconds": 31.0,
+        "turns": 7,
+        "tool_calls": 9,
+        "context": {
+          "calls": 7,
+          "peak": 57804,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "research",
+        "outcome": "done",
+        "seconds": 15.0,
+        "turns": 3,
+        "tool_calls": 4,
+        "context": {
+          "calls": 3,
+          "peak": 65384,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "spec",
+        "outcome": "done",
+        "seconds": 70.0,
+        "turns": 12,
+        "tool_calls": 14,
+        "context": {
+          "calls": 12,
+          "peak": 105262,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "test-strategy",
+        "outcome": "done",
+        "seconds": 93.0,
+        "turns": 12,
+        "tool_calls": 14,
+        "context": {
+          "calls": 12,
+          "peak": 140723,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "plan",
+        "outcome": "done",
+        "seconds": 90.0,
+        "turns": 12,
+        "tool_calls": 14,
+        "context": {
+          "calls": 12,
+          "peak": 190996,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "prepare",
+        "outcome": "done",
+        "seconds": 21.0,
+        "turns": 5,
+        "tool_calls": 6,
+        "context": {
+          "calls": 5,
+          "peak": 203253,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "step-plan",
+        "outcome": "done",
+        "seconds": 85.0,
+        "turns": 11,
+        "tool_calls": 12,
+        "context": {
+          "calls": 11,
+          "peak": 250962,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "test-spec",
+        "outcome": "done",
+        "seconds": 33.0,
+        "turns": 5,
+        "tool_calls": 5,
+        "context": {
+          "calls": 5,
+          "peak": 271319,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "validate-existing",
+        "outcome": "done",
+        "seconds": 0.0,
+        "turns": 0,
+        "tool_calls": 0
+      },
+      {
+        "stage": "implement",
+        "outcome": "done",
+        "seconds": 42.0,
+        "turns": 9,
+        "tool_calls": 11,
+        "context": {
+          "calls": 9,
+          "peak": 299728,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "test",
+        "outcome": "done",
+        "seconds": 64.0,
+        "turns": 10,
+        "tool_calls": 12,
+        "context": {
+          "calls": 10,
+          "peak": 325869,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "document",
+        "outcome": "done",
+        "seconds": 88.0,
+        "turns": 13,
+        "tool_calls": 16,
+        "context": {
+          "calls": 13,
+          "peak": 380030,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "reflect-and-revise",
+        "outcome": "done",
+        "seconds": 76.0,
+        "turns": 10,
+        "tool_calls": 12,
+        "context": {
+          "calls": 10,
+          "peak": 423406,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "system-test-author",
+        "outcome": "done",
+        "seconds": 58.0,
+        "turns": 10,
+        "tool_calls": 12,
+        "context": {
+          "calls": 10,
+          "peak": 460711,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "system-test",
+        "outcome": "done",
+        "seconds": 45.0,
+        "turns": 7,
+        "tool_calls": 7,
+        "context": {
+          "calls": 7,
+          "peak": 478993,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "product-acceptance",
+        "outcome": "done",
+        "seconds": 17.0,
+        "turns": 3,
+        "tool_calls": 3,
+        "context": {
+          "calls": 3,
+          "peak": 488415,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "release-plan",
+        "outcome": "done",
+        "seconds": 77.0,
+        "turns": 7,
+        "tool_calls": 10,
+        "context": {
+          "calls": 7,
+          "peak": 503465,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "release-check",
+        "outcome": "done",
+        "seconds": 49.0,
+        "turns": 9,
+        "tool_calls": 12,
+        "context": {
+          "calls": 9,
+          "peak": 46141,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "release",
+        "outcome": "done",
+        "seconds": 41.0,
+        "turns": 7,
+        "tool_calls": 9,
+        "context": {
+          "calls": 7,
+          "peak": 62636,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "release-verify",
+        "outcome": "done",
+        "seconds": 53.0,
+        "turns": 5,
+        "tool_calls": 6,
+        "context": {
+          "calls": 5,
+          "peak": 80455,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "operations",
+        "outcome": "done",
+        "seconds": 23.0,
+        "turns": 5,
+        "tool_calls": 7,
+        "context": {
+          "calls": 5,
+          "peak": 95096,
+          "peakPct": null
+        }
+      },
+      {
+        "stage": "handoff",
+        "outcome": "done",
+        "seconds": 34.0,
+        "turns": 4,
+        "tool_calls": 8,
+        "context": {
+          "calls": 4,
+          "peak": 114680,
+          "peakPct": null
+        }
+      }
+    ],
+    "unmeasured": {
+      "compactions": "antigravity emits no auto_compact_completed event; a count of 0 is a missing signal and not a measurement (see inferred_context_resets)",
+      "window_tokens": "no result event named one context window in its modelUsage (the host reports none, the session ended before it reported, or several models reported different windows)"
+    },
+    "script_verifications": {
+      "records": 3,
+      "passed": 3,
+      "could_not_run": 0,
+      "commands": 10,
+      "red": 0
+    },
+    "planning_seconds": 471.0,
+    "model_glue": 0,
+    "tmp_writes": 0,
+    "asked_user": 0,
+    "narrative": {
+      "emitted": 6,
+      "shown": 1,
+      "verbatim": 1,
+      "raw_emissions": 6,
+      "repeated": 0,
+      "composed": 0,
+      "results": 23,
+      "with_headline": 22,
+      "run_level": {
+        "achieved": 1,
+        "phase": 0,
+        "pace": 0
+      }
+    },
+    "shiploop_failures": 1,
+    "cancelled_tool_calls": 0
+  },
+  "output": "/Users/dadleet/e2e-runs/sail-first2-20261206-2110/live/hello-c1",
+  "quality": {
+    "observed": false,
+    "declared": [],
+    "hosts_used": [
+      "antigravity"
+    ],
+    "mixed_host": false,
+    "reason": "the case declares no quality measures (no mutation command, no held-out acceptance)",
+    "memory_writes": null,
+    "held_out_seen": null,
+    "unmeasured": {
+      "memory_writes": "the detector reads Claude's file-write calls and this run's launch records show antigravity",
+      "held_out_seen": "the case declares no held-out acceptance, so nothing is held out"
+    },
+    "seconds": 0.0
+  }
+}
