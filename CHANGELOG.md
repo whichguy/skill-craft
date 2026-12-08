@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-07
 
+### internal skills
+
+- Skills: sail-shiploop 1.3.1
+
+### sail-shiploop 1.3.1
+
+- Sail requires a measured mutation kill ratio or full trace coverage with an explicit zero crash count to verify the corresponding fix. The voyage reports explain unavailable counts that keep findings open.
+
 ### shiploop 1.2.6
 
 - Skills: shiploop 2.27.6
