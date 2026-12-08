@@ -1,0 +1,10 @@
+FAIL: test_a_send_back_that_plans_the_item_again_is_counted (__main__.ReworkLoopsTest.test_a_send_back_that_plans_the_item_again_is_counted)
+AssertionError: Lists differ: [] != [{'workitem': 'W1', 'stage': 'implement', [217 chars]: 2}]
+FAIL: test_a_step_redone_under_a_new_step_plan_is_counted (__main__.ReworkLoopsTest.test_a_step_redone_under_a_new_step_plan_is_counted)
+AssertionError: {} != {('W1', 'step-plan'): 2, ('W1', 'test-spec[99 chars]): 2}
+FAIL: test_an_outer_stage_accepted_again_after_add_work_is_counted_under_outer (__main__.ReworkLoopsTest.test_an_outer_stage_accepted_again_after_add_work_is_counted_under_outer)
+AssertionError: Lists differ: [] != [{'workitem': 'outer', 'stage': 'system-test-author', 'accepted_visits': 2}]
+FAIL: test_the_sample_names_the_tool_beside_its_form (__main__.ScriptOwnedEditSampleTest.test_the_sample_names_the_tool_beside_its_form)
+AssertionError: Lists differ: ['event=612 edit tool: <run>/.shiploop-runs/work-1/ru[87 chars].md'] != ['event=612 write_file (edit tool): <run>/.shiploop-r[123 chars].md']
+Ran 7 tests in 0.016s
+FAILED (failures=4)

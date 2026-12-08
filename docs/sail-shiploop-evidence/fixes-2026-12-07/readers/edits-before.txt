@@ -1,0 +1,4 @@
+script_owned by (tool, form): {('write_file', 'edit tool'): 1}
+every write-tool call by tool: {'write_file': 63, 'edit_file': 18}
+SIG-OWNERSHIP-SCRIPT-EDIT | 1 confirmed script-owned file edit(s) | ['event=612 edit tool: <run>/.shiploop-runs/work-20261207-061626-ff903b/run/loops/nav-11b717de31094051af245f035ab86fe5-done.json']
+SIG-EFFICIENCY-COSTLY-STAGES | Top stage cost (test:27t, system-test-author:20t, step-plan:18t); rework_loops=0 | []

@@ -1,0 +1,6 @@
+FAIL: test_spilled_reply_is_not_counted_when_the_runtime_that_printed_it_is_gone (__main__.StrictTraceTest.test_spilled_reply_is_not_counted_when_the_runtime_that_printed_it_is_gone)
+    self.assertEqual(got["status"], "incomplete", got)
+AssertionError: 'established' != 'incomplete'
+ : {'schema': 'shiploop-planning-boundary/v1', 'status': 'established', 'reasons': [], 'sources': {'out': '/private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/tmpo7c2jb53', 'run_dir': '/private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/tmpo7c2jb53/.shiploop-runs/seed/run', 'cli': '/privat
+Ran 5 tests in 0.049s
+FAILED (failures=1)

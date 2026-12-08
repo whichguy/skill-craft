@@ -1,0 +1,194 @@
+test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one (__main__.MockedVoyageFlowTests.test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one) ... 
+  test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one (__main__.MockedVoyageFlowTests.test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one) [kept trivial fix, killed before its rung advances] ... FAIL
+  test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one (__main__.MockedVoyageFlowTests.test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one) [kept trivial fix, killed before the next launch] ... FAIL
+  test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one (__main__.MockedVoyageFlowTests.test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one) [clean pass, killed before the next launch] ... FAIL
+  test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one (__main__.MockedVoyageFlowTests.test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one) [rejected trivial fix, killed at its halt] ... FAIL
+  test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one (__main__.MockedVoyageFlowTests.test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one) [rejected material fix, killed at its halt] ... FAIL
+test_resume_after_a_rejected_fix_advances_a_trivial_one_and_runs_a_material_cycle_again (__main__.MockedVoyageFlowTests.test_resume_after_a_rejected_fix_advances_a_trivial_one_and_runs_a_material_cycle_again) ... 
+  test_resume_after_a_rejected_fix_advances_a_trivial_one_and_runs_a_material_cycle_again (__main__.MockedVoyageFlowTests.test_resume_after_a_rejected_fix_advances_a_trivial_one_and_runs_a_material_cycle_again) [trivial] ... FAIL
+test_fix_record_keeps_every_verification_and_session_and_says_when_it_needed_a_repair (__main__.MockedVoyageFlowTests.test_fix_record_keeps_every_verification_and_session_and_says_when_it_needed_a_repair) ... 
+  test_fix_record_keeps_every_verification_and_session_and_says_when_it_needed_a_repair (__main__.MockedVoyageFlowTests.test_fix_record_keeps_every_verification_and_session_and_says_when_it_needed_a_repair) [repaired and kept] ... FAIL
+  test_fix_record_keeps_every_verification_and_session_and_says_when_it_needed_a_repair (__main__.MockedVoyageFlowTests.test_fix_record_keeps_every_verification_and_session_and_says_when_it_needed_a_repair) [repaired and still red] ... FAIL
+test_failure_digest_names_every_failing_suite_of_eight (__main__.ForensicAndHolisticTests.test_failure_digest_names_every_failing_suite_of_eight) ... FAIL
+
+======================================================================
+FAIL: test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one (__main__.MockedVoyageFlowTests.test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one) [kept trivial fix, killed before its rung advances]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf-engine-40e954/test/shiploop-e2e-sail.test.py", line 1243, in test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one
+    self.assertEqual(len(got["fixes_after"]), scenario["fixes_on_resume"],
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                     "the resume ran the improver again for a fix that had already ended")
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0 : the resume ran the improver again for a fix that had already ended
+
+======================================================================
+FAIL: test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one (__main__.MockedVoyageFlowTests.test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one) [kept trivial fix, killed before the next launch]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf-engine-40e954/test/shiploop-e2e-sail.test.py", line 1243, in test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one
+    self.assertEqual(len(got["fixes_after"]), scenario["fixes_on_resume"],
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                     "the resume ran the improver again for a fix that had already ended")
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0 : the resume ran the improver again for a fix that had already ended
+
+======================================================================
+FAIL: test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one (__main__.MockedVoyageFlowTests.test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one) [clean pass, killed before the next launch]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf-engine-40e954/test/shiploop-e2e-sail.test.py", line 1242, in test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one
+    self.assertEqual(got["launches"], scenario["launches"], "a finished cycle was launched again")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['hello-c1', 'hello-c1', 'csv-report-c1'] != ['hello-c1', 'csv-report-c1']
+
+First differing element 1:
+'hello-c1'
+'csv-report-c1'
+
+First list contains 1 additional elements.
+First extra element 2:
+'csv-report-c1'
+
+- ['hello-c1', 'hello-c1', 'csv-report-c1']
+?             ------------
+
++ ['hello-c1', 'csv-report-c1'] : a finished cycle was launched again
+
+======================================================================
+FAIL: test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one (__main__.MockedVoyageFlowTests.test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one) [rejected trivial fix, killed at its halt]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf-engine-40e954/test/shiploop-e2e-sail.test.py", line 1243, in test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one
+    self.assertEqual(len(got["fixes_after"]), scenario["fixes_on_resume"],
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                     "the resume ran the improver again for a fix that had already ended")
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0 : the resume ran the improver again for a fix that had already ended
+
+======================================================================
+FAIL: test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one (__main__.MockedVoyageFlowTests.test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one) [rejected material fix, killed at its halt]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf-engine-40e954/test/shiploop-e2e-sail.test.py", line 1242, in test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one
+    self.assertEqual(got["launches"], scenario["launches"], "a finished cycle was launched again")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['hello-c1', 'hello-c2'] != ['hello-c1', 'hello-c1', 'hello-c2']
+
+First differing element 1:
+'hello-c2'
+'hello-c1'
+
+Second list contains 1 additional elements.
+First extra element 2:
+'hello-c2'
+
+- ['hello-c1', 'hello-c2']
++ ['hello-c1', 'hello-c1', 'hello-c2']
+?              ++++++++++++
+ : a finished cycle was launched again
+
+======================================================================
+FAIL: test_resume_after_a_rejected_fix_advances_a_trivial_one_and_runs_a_material_cycle_again (__main__.MockedVoyageFlowTests.test_resume_after_a_rejected_fix_advances_a_trivial_one_and_runs_a_material_cycle_again) [trivial]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf-engine-40e954/test/shiploop-e2e-sail.test.py", line 1269, in test_resume_after_a_rejected_fix_advances_a_trivial_one_and_runs_a_material_cycle_again
+    self.assertEqual(got["launches"], scenario["launches"])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['hello-c1', 'hello-c1', 'csv-report-c1'] != ['hello-c1', 'csv-report-c1']
+
+First differing element 1:
+'hello-c1'
+'csv-report-c1'
+
+First list contains 1 additional elements.
+First extra element 2:
+'csv-report-c1'
+
+- ['hello-c1', 'hello-c1', 'csv-report-c1']
+?             ------------
+
++ ['hello-c1', 'csv-report-c1']
+
+======================================================================
+FAIL: test_fix_record_keeps_every_verification_and_session_and_says_when_it_needed_a_repair (__main__.MockedVoyageFlowTests.test_fix_record_keeps_every_verification_and_session_and_says_when_it_needed_a_repair) [repaired and kept]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf-engine-40e954/test/shiploop-e2e-sail.test.py", line 1331, in test_fix_record_keeps_every_verification_and_session_and_says_when_it_needed_a_repair
+    self.assertEqual(
+    ~~~~~~~~~~~~~~~~^
+        [(v["attempt"], v["pass"], v["failed_step"], v["logs"]["quick_tier"]) for v in fix.get("verifications") or []],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        [(1, False, "quick_tier", str(stage / "verify-1" / "quick_tier.log")),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+         (2, results[1], None if results[1] else "quick_tier", str(stage / "verify-2" / "quick_tier.log"))],
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        "the fix record does not keep each verification")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [] != [(1, False, 'quick_tier', '/private/var/fo[268 chars]og')]
+
+Second list contains 2 additional elements.
+First extra element 0:
+(1, False, 'quick_tier', '/private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/tmp9phr2ob2/campaign/stages/hello-c1/nontrivial-fix/verify-1/quick_tier.log')
+
+- []
++ [(1,
++   False,
++   'quick_tier',
++   '/private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/tmp9phr2ob2/campaign/stages/hello-c1/nontrivial-fix/verify-1/quick_tier.log'),
++  (2,
++   True,
++   None,
++   '/private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/tmp9phr2ob2/campaign/stages/hello-c1/nontrivial-fix/verify-2/quick_tier.log')] : the fix record does not keep each verification
+
+======================================================================
+FAIL: test_fix_record_keeps_every_verification_and_session_and_says_when_it_needed_a_repair (__main__.MockedVoyageFlowTests.test_fix_record_keeps_every_verification_and_session_and_says_when_it_needed_a_repair) [repaired and still red]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf-engine-40e954/test/shiploop-e2e-sail.test.py", line 1331, in test_fix_record_keeps_every_verification_and_session_and_says_when_it_needed_a_repair
+    self.assertEqual(
+    ~~~~~~~~~~~~~~~~^
+        [(v["attempt"], v["pass"], v["failed_step"], v["logs"]["quick_tier"]) for v in fix.get("verifications") or []],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        [(1, False, "quick_tier", str(stage / "verify-1" / "quick_tier.log")),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+         (2, results[1], None if results[1] else "quick_tier", str(stage / "verify-2" / "quick_tier.log"))],
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        "the fix record does not keep each verification")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [] != [(1, False, 'quick_tier', '/private/var/fo[277 chars]og')]
+
+Second list contains 2 additional elements.
+First extra element 0:
+(1, False, 'quick_tier', '/private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/tmpjfon1cfz/campaign/stages/hello-c1/nontrivial-fix/verify-1/quick_tier.log')
+
+- []
++ [(1,
++   False,
++   'quick_tier',
++   '/private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/tmpjfon1cfz/campaign/stages/hello-c1/nontrivial-fix/verify-1/quick_tier.log'),
++  (2,
++   False,
++   'quick_tier',
++   '/private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/tmpjfon1cfz/campaign/stages/hello-c1/nontrivial-fix/verify-2/quick_tier.log')] : the fix record does not keep each verification
+
+======================================================================
+FAIL: test_failure_digest_names_every_failing_suite_of_eight (__main__.ForensicAndHolisticTests.test_failure_digest_names_every_failing_suite_of_eight)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf-engine-40e954/test/shiploop-e2e-sail.test.py", line 2484, in test_failure_digest_names_every_failing_suite_of_eight
+    self.assertEqual(dropped, [], "the digest left failing suites out without a word")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [3, 4, 5, 6, 7] != []
+
+First list contains 5 additional elements.
+First extra element 0:
+3
+
+- [3, 4, 5, 6, 7]
++ [] : the digest left failing suites out without a word
+
+----------------------------------------------------------------------
+Ran 4 tests in 7.529s
+
+FAILED (failures=9)

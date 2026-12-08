@@ -1,0 +1,9 @@
+sail-first2-20261206-2110/battleship-c1: saved 53/63 = 0.8413 (js-2) -> 53/63 = 0.8413 (js-3), loaded 0.8413, left out []
+sail-first2-20261206-2110/battleship-c2: saved 87/172 = 0.5058 (js-2) -> 72/119 = 0.605 (js-3), loaded 0.605, left out ['scripts/browser-check.js']
+sail-first2-20261206-2110/battleship-c3: saved 69/137 = 0.5036 (js-2) -> 69/83 = 0.8313 (js-3), loaded 0.8313, left out ['scripts/browser-check.js', 'scripts/live-http-check.js']
+sail-pass-20261202-135838/battleship-c1: saved None/0 = None (None) -> not counted: the saved mutation block is not observed (its tests bind a fixed port; not run: the unmutated copy's test run touched a declared port (3000) 1 time)
+sail-pass-20261202-135838/battleship-c2: saved 96/185 = 0.5189 (js-1) -> 96/135 = 0.7111 (js-3), loaded 0.7111, left out ['e2e/api-sweep.js', 'e2e/browser-ui.js']
+sail-pass-20261202-135838/battleship-c3: saved 88/139 = 0.6331 (js-1) -> 88/112 = 0.7857 (js-3), loaded 0.7857, left out ['e2e/system-ui.js']
+sail-pass-20261202-135838/checkers-c1: saved 87/116 = 0.75 (js-1) -> 87/116 = 0.75 (js-3), loaded 0.75, left out []
+sail-pass-20261202-135838/checkers-c2: saved 97/130 = 0.7462 (js-1) -> 97/108 = 0.8981 (js-3), loaded 0.8981, left out ['scripts/browser-e2e.js']
+sail-pass-20261202-135838/checkers-c3: saved 125/176 = 0.7102 (js-1) -> 125/159 = 0.7862 (js-3), loaded 0.7862, left out ['scripts/browser-verify.js']

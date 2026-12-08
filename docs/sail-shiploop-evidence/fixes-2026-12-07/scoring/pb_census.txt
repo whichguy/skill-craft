@@ -1,0 +1,207 @@
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-m/m07/slice-result.json 
+    cli= None
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-m/m08/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122-m/m08/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-m/m06/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122-m/m06/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-m/m01/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122-m/m01/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-m/m04/slice-result.json 
+    cli= None
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-m/m03/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122-m/m03/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-m/m02/slice-result.json 
+    cli= None
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-m/m05/slice-result.json 
+    cli= None
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-k/k05/slice-result.json 
+    cli= None
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-k/k02/slice-result.json 
+    cli= None
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-k/k04/slice-result.json 
+    cli= None
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-g/g03/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122-g/g03/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-g/g04/slice-result.json 
+    cli= None
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-g/g02/slice-result.json 
+    cli= None
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-k/k03/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122-k/k03/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-g/g05/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122-g/g05/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-k/k08/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122-k/k08/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-k/k01/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122-k/k01/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-k/k06/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122-k/k06/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-k/k07/slice-result.json 
+    cli= None
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f20/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122-f/f20/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f18/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122-f/f18/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f27/slice-result.json 
+    cli= None
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f11/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122-f/f11/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f29/slice-result.json 
+    cli= None
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f16/slice-result.json 
+    cli= None
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f17/slice-result.json 
+    cli= None
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f10/slice-result.json 
+    cli= None
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f19/slice-result.json 
+    cli= None
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f28/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122-f/f28/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f26/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122-f/f26/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f21/slice-result.json 
+    cli= None
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f04/slice-result.json 
+    cli= None
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f03/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122-f/f03/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f32/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122-f/f32/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-g/g07/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122-g/g07/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-g/g06/slice-result.json 
+    cli= None
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-g/g01/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122-g/g01/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-g/g08/slice-result.json 
+    cli= None
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f02/slice-result.json 
+    cli= None
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f05/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122-f/f05/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f23/slice-result.json 
+    cli= None
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f24/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122-f/f24/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f15/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122-f/f15/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f09/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122-f/f09/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f12/slice-result.json 
+    cli= None
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f07/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122-f/f07/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f08/slice-result.json 
+    cli= None
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f31/slice-result.json 
+    cli= None
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f22/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122-f/f22/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f30/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122-f/f30/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f01/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122-f/f01/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f25/slice-result.json 
+    cli= None
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f14/slice-result.json 
+    cli= None
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f13/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122-f/f13/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122-f/f06/slice-result.json 
+    cli= None
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122/s10/slice-result.json 
+    cli= None
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122/s11/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122/s11/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122/s06/slice-result.json 
+    cli= None
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122/s08/slice-result.json 
+    cli= None
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122/s09/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122/s09/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122/s01/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122/s01/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122/s07/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122/s07/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122/s12/slice-result.json 
+    cli= None
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122/s05/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122/s05/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122/s02/slice-result.json 
+    cli= None
+incomplete step-slice codex runtime_now= True kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122/s03/slice-result.json 
+    cli= /Users/dadleet/e2e-runs-pk/20261122/s03/home/.codex/plugins/cache/whichguy/skill-craft/4.4.0/skills/shiploop/scripts/shiploop
+incomplete step-slice claude runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/e2e-runs-pk/20261122/s04/slice-result.json 
+    cli= None
+None None None runtime_now= None kinds= [] child_unproved= False 
+    /Users/dadleet/Documents/Codex/experiments/shiploop-harness-repairs-20261108-gqxtgjdj/operator/replay-package-02/sample01-comparison/planning-comparison.json 
+    cli= None

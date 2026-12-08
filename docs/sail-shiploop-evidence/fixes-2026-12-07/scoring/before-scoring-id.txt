@@ -1,0 +1,30 @@
+ERROR: test_each_rung_keeps_the_rule_of_its_ratio (__main__.HolisticAuditKeepsTheRuleTest.test_each_rung_keeps_the_rule_of_its_ratio)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf-scoring-40e954/test/shiploop-e2e-scoring-id.test.py", line 64, in test_each_rung_keeps_the_rule_of_its_ratio
+    rows["battleship"]["mutation_operator_id"]), (0.5036, 0.8313, "js-2"))
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'mutation_operator_id'
+
+======================================================================
+ERROR: test_a_row_without_a_measured_ratio_names_no_rule (__main__.LadderRowKeepsTheRuleTest.test_a_row_without_a_measured_ratio_names_no_rule)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf-scoring-40e954/test/shiploop-e2e-scoring-id.test.py", line 92, in test_a_row_without_a_measured_ratio_names_no_rule
+    self.assertEqual((summary["mutation_ratio"], summary["mutation_operator_id"]), (None, None))
+                                                 ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'mutation_operator_id'
+
+======================================================================
+ERROR: test_the_row_keeps_the_rule_beside_the_ratio_and_the_page_shows_it (__main__.LadderRowKeepsTheRuleTest.test_the_row_keeps_the_rule_beside_the_ratio_and_the_page_shows_it)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf-scoring-40e954/test/shiploop-e2e-scoring-id.test.py", line 85, in test_the_row_keeps_the_rule_beside_the_ratio_and_the_page_shows_it
+    self.assertEqual((summary["mutation_ratio"], summary["mutation_operator_id"]), (0.5036, "js-2"))
+                                                 ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'mutation_operator_id'
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.004s
+
+FAILED (errors=3)

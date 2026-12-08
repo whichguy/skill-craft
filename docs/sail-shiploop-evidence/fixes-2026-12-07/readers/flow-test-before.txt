@@ -1,0 +1,12 @@
+
+Second list contains 1 additional elements.
+First extra element 0:
+'read tool, whole file'
+
+- []
++ ['read tool, whole file']
+
+----------------------------------------------------------------------
+Ran 1 test in 3.024s
+
+FAILED (failures=1)

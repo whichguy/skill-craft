@@ -1574,3 +1574,149 @@ you: the `SPEC.md` sentence, the rule's id with every stored ratio, and a recoun
 comparison (journal on branch `sail-review-111336`, last entry, 'The owner accepts the scoring rule')."
 
 Open decisions now: D2 to D7 and D9 to D16.
+
+## 2026-12-07: the owner asks this session to decide, change and merge; the list of what is still to change
+
+### The request
+
+The owner, about 16:15 PST: "Help me identify what still needs to be modified based on all the reviews and
+improved. Want to decide on what needs to be changed or improved, make the changes, and do any side experiments
+if needed. You can run those in a subagent running Sonnet, if need be, to validate if you need it, and then
+merge to main."
+
+My reading: this replaces "review only" (15:05) for this session. It now decides the routine items, builds
+them, checks them and merges. The items that set direction are still the owner's (the list in `AGENTS.md`:
+another session's data, a default that breaks comparison with earlier evidence, a ShipLoop product trade-off,
+a limit on ShipLoop's loops), and are put to the owner as questions, not built.
+
+One line the owner can pass to the session in the canonical checkout: "The review session is now building the
+review's fixes on branch `sail-fixes-40e954` (Sail resume defects M3 and M4, the reader defects R9 and R10, the
+`js-3` corrections, the planning-boundary skip R11, the two red CI tests, the host transcript copy 8a). Do not
+build the same items; pull `main` after it merges."
+
+### State at 16:22 PST (one look, taken that minute)
+
+- Canonical `main` equals `origin/main` at the release commit `53ce0ee63aac9864fcfb25447d2ab7e7d3e7c127`. No
+  uncommitted change there (two untracked folders of another session, untouched). No `sail.py` or `ladder.py`
+  process.
+- CI's last five runs on `main` are red; the newest is run 47948032812 on the release commit.
+- No pending change note under `changes/`.
+
+### Everything still open, with a decision for each
+
+**A. Changed now, in this round** (apparatus, engine documents and tests; no direction decision in any of them):
+
+| # | What | From | Check |
+| --- | --- | --- | --- |
+| 1 | A kill between a kept trivial fix and the next launch loses and repeats nothing: the state is saved after each finished unit | M3, Step 1c | a test that stops the engine there and resumes |
+| 2 | Resume after a rejected trivial fix goes on to the next rung, as `VOYAGE.md` says and 1.1.0 did | M4 | a test; the probe's scenario f |
+| 3 | `VOYAGE.md` and `SKILL.md` say what the code does (who gets the dossier; the resume row) | M6 | each sentence read against the code |
+| 4 | The repair digest names every failing suite | R7 | a log with eight failing suites |
+| 5 | The voyage record keeps every attempt of a fix | 8c | the saved voyage's fix that needed a repair |
+| 6 | The dossier counts stages done twice | R9, 8f | 3, 4 and 4 on the saved voyage's three runs |
+| 7 | The flow page's `reads` is filled, or the missing source is named | R10, 8f | the saved voyage (35 stages) |
+| 8 | The dossier shows a tool's real name | R10, 8f | counts by tool on a saved run |
+| 9 | The ledger view handed to the reviewer is not cut silently | R10 | the view on the repository's ledger, before and after |
+| 10 | `SPEC.md` states the `js-3` decision as it was made | D17, first correction | the sentence |
+| 11 | The rule's id is stored with every ratio | D17, second correction; R8 | the closing audit and the ladder row |
+| 12 | An older ratio is counted again under the current rule before a comparison | D17, third correction | the three recounts of R8 |
+| 13 | The planning-boundary proof does not skip its stdout check silently | R11 | both branches tested |
+| 14 | `shiploop-head-order` passes on any machine | Step 1a | CI |
+| 15 | `shiploop-progress`: the cause of the cleanup error found, and fixed if it is the test's | new on 12-07 | CI; a loop of 20 local runs |
+| 16 | A session on the Antigravity host keeps the host's full transcript in its own folder | 8a | fakes now; the next real run's folder |
+
+D13 (make a run auditable from its own folder) was listed for the owner on 12-07. I take its parts 8a, 8c and
+8f as routine under the owner's request above: they add records to the harness and the engine, change no
+default, no model, no prompt of ShipLoop and no earlier number. Parts 8b (one time-ordered file per run) and
+8e (ids on each learning entry) are the next round: 8b reads the copy that 8a makes.
+
+**B. Waits for a measurement** (changing it now would mix two changes, or the number that decides it does not
+exist yet):
+
+| What | Waits for |
+| --- | --- |
+| The small defects in ShipLoop's page-script scan (R6: a `str.format` index mutated, shapes not reached, a stale docstring, the `undisposed` list on reuse) | the first live run on 2.27.5, which gives the page-item counts of R3; the gate has not run live since it changed |
+| Until Loop's shortened replies, live (Step 4a; 25 to 48 cut outputs a run before, 0 the target) and the two wording changes of C4 | the same run |
+| Step 3: `hello` and `battleship`, three runs each, on Sonnet at medium and on Sol at medium | the first live run reading clean; then routine. It decides D4, C1 to C6 and the first reading of 9c |
+| Page defects planted by ShipLoop's gate (9d, D15) | 9c's numbers from Step 3 |
+| Builds with a fixed port or a browser in the default run get scored; held-out acceptance for Battleship (9b) | the next round, apparatus |
+
+**C. The owner's word first** (direction; nothing is built):
+
+| Decision | Recommended |
+| --- | --- |
+| D2. `defer` means record; a material fix is admitted only with a count a script can take, and the count is taken again after it | yes |
+| D3. Delivery off unless asked for | yes |
+| D5. Roles: the subject is Sonnet at medium and Sol at medium; the judge and the improver come from another family | yes |
+| D6. A rejected fix on a passing rung is recorded and the voyage sails on; Ctrl-C stops the running session | yes |
+| D4. Cut ShipLoop's fixed cost | decide on Step 3's numbers |
+| D7. Stop the 60 fixture servers and 17 Hubs left by earlier runs (not this session's) | yes, by pid, listed first |
+| D9 to D12. The E2E judges what was built; points for the interface list; the look; the README lists the choices made | D9 and D12 yes; D10 after Step 3; D11 is the owner's taste |
+| D14. Until Loop keeps one line per pass (its runtime is frozen by SPEC S-10) | yes |
+| D15, D16. Planted page defects in the gate; a level on each planned case | D15 on 9c's numbers; D16 yes |
+| A scoring rule that goes by what a file is, not by a word in its name (a new rule id) | not now; one known file is misfiled |
+
+**D. Not doing**, each for a reason already recorded: mutants in style rules (removed on purpose on 11-25 and
+12-02, R5); more words in the test packets on kinds of test (T1); mutants sampled at limits first (the owner's
+skip of 10-30); browser cases in the default run (the rule of 10-08); recording the model's own tool calls in
+ShipLoop's trace (left to the host on 10-25).
+
+### Round 1, registered at 16:29 PST
+
+The workers were started at about 16:27; this section was written two minutes later, before any of them had
+reported. The briefs they were given say the same as the table above.
+
+Six branches cut from `origin/main` at `53ce0ee63aac9864fcfb25447d2ab7e7d3e7c127`, each in its own worktree
+with suffix `40e954`: `sail-fixes` (the line that is merged to `main`; it holds this journal), and one per
+group of files, so that no two workers edit one file: `sf-engine` (rows 1 to 5), `sf-readers` (6 to 9),
+`sf-scoring` (10 to 13), `sf-ci` (14, 15), `sf-transcript` (16). Each worker is an Opus session at extra-high
+effort with the same written rules (`sail-fixes-40e954-worker-rules.md`, kept with this round's evidence):
+a test that fails first, the smallest fix, the named test files, saved runs where the row names them, no
+model session, no commit. This session reads each report and the diff, checks the sharpest claim of each
+itself, and has each group committed apart with its own message.
+
+Decision each check serves: a row whose test does not fail before the fix, or whose saved-run number does not
+come out, is not merged; the rest are. Nothing here needs a model run.
+
+One side experiment is planned after the merge and is registered in its own section before it starts: a single
+live run of a case with page work on the latest Sonnet at medium, on released ShipLoop, to take R3's counts.
+
+### The owner takes D2, D3, D5 and D6 (about 16:32 PST)
+
+Asked, at the end of the list above: "Take the recommended answers for Sail's fix rule and defaults (D2, D3,
+D5, D6)?" The owner: "Yes, take them".
+
+What that settles, in the words the recommendations had:
+
+- **D2, the fix rule** (Step 2). A `defer` is recorded and starts no improver; the small-fix path
+  (`TRIVIAL_DIRECT_FIX`) goes away. A material finding is admitted to a fix only when it names its symptom as a
+  count a script can take from the run's records. After the fix the next run of the same case takes the count
+  again, and the engine appends a ledger event with the fix commit and the result (`gone`, `came back`,
+  `not reached`). `verified` is set from that count; the voyage report shows before and after for each fix.
+- **D3.** Delivery is off unless asked for.
+- **D5, roles.** The subject is the driver under test, Sonnet at medium or Sol at medium; the judge and the
+  improver are not the subject's model.
+- **D6.** A rejected fix on a passing rung is rolled back and recorded, and the voyage sails on. Ctrl-C stops
+  the session that is running.
+
+Two readings of mine, recorded because the answer did not spell them out:
+
+1. D5 as written in the journal on 12-06 says "judge and improver on Opus"; the question's summary line said
+   "from another model family". With Sol as subject the two agree. With Sonnet as subject, Opus is another
+   model of the same maker. I build the journal's wording (Opus for reviewer, judge and improver; a voyage
+   whose judge or improver is the subject's own model is refused at the start) and ask the owner only if they
+   want another maker's judge for a Sonnet subject.
+2. D2's "count a script can take" is built in its smallest form: the finding names a dossier signal, or a
+   literal string whose matching lines in ShipLoop's own trace are counted. All three fixes of the last voyage
+   had such a count (entry "the voyage finished", 12-07). A finding with its own script is not built now.
+
+What it changes in round 1: rows 1 and 2 of table A mend the small-fix path of the released engine, and D2
+then removes that path. Both are kept as separate commits: round 1 is the defect fix to 1.2.0 with its tests,
+round 2 is the change of behaviour by the owner's decision. Round 2 starts from the merged round 1 and is one
+worker, because D2, D3, D5 and D6 all live in `sail_lib/voyage.py`.
+
+Check for round 2, as Step 2 registered it: tests with fake sessions first; then one live voyage on `hello`
+and `battleship`, delivery off, whose report has a before and an after count for each fix it made. That
+voyage replaces the single live run planned above and gives R3's counts as well.
+
+Open decisions now: D4, D7, D9 to D16.

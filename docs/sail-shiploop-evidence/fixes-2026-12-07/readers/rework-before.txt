@@ -1,0 +1,4 @@
+{"run": "battleship-c1", "hand_rule": {"W1/document": 2, "W1/implement": 2, "W1/test": 2}, "rework_loops": [], "count": 0}
+{"run": "battleship-c2", "hand_rule": {"W1/implement": 2, "W1/step-plan": 2, "W1/test-spec": 2, "W1/validate-existing": 2}, "rework_loops": [], "count": 0}
+{"run": "battleship-c3", "hand_rule": {"W1/document": 2, "W1/implement": 2, "W1/test": 2, "outer/system-test-author": 2}, "rework_loops": [], "count": 0}
+{"run": "hello-c1", "hand_rule": {}, "rework_loops": [], "count": 0}

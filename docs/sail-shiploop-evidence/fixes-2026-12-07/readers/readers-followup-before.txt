@@ -1,0 +1,54 @@
+FF.F.....
+======================================================================
+FAIL: test_a_document_that_replans_the_remaining_steps_starts_new_work (__main__.ReworkLoopsTest.test_a_document_that_replans_the_remaining_steps_starts_new_work)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf-readers-40e954/test/shiploop-e2e-sail-readers.test.py", line 125, in test_a_document_that_replans_the_remaining_steps_starts_new_work
+    self.assertEqual(found, {("W1", "step-plan"): 2, ("W1", "test-spec"): 2, ("W1", "validate-existing"): 2})
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {('W1', 'document'): 2, ('W1', 'implement'): 2, ('[91 chars]): 2} != {('W1', 'step-plan'): 2, ('W1', 'test-spec'): 2, ([25 chars]): 2}
++ {('W1', 'step-plan'): 2, ('W1', 'test-spec'): 2, ('W1', 'validate-existing'): 2}
+- {('W1', 'document'): 2,
+-  ('W1', 'implement'): 2,
+-  ('W1', 'step-plan'): 2,
+-  ('W1', 'test'): 2,
+-  ('W1', 'test-spec'): 2,
+-  ('W1', 'validate-existing'): 2}
+
+======================================================================
+FAIL: test_a_send_back_keeps_the_documented_steps_and_counts_only_the_interrupted_one (__main__.ReworkLoopsTest.test_a_send_back_keeps_the_documented_steps_and_counts_only_the_interrupted_one)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf-readers-40e954/test/shiploop-e2e-sail-readers.test.py", line 116, in test_a_send_back_keeps_the_documented_steps_and_counts_only_the_interrupted_one
+    self.assertEqual(found, {("W1", "step-plan"): 2, ("W1", "test-spec"): 2, ("W1", "validate-existing"): 2,
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                             ("W1", "implement"): 2, ("W1", "test"): 2})
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {('W1', 'document'): 2, ('W1', 'implement'): 2, ('[91 chars]): 2} != {('W1', 'step-plan'): 2, ('W1', 'test-spec'): 2, ([68 chars]): 2}
+- {('W1', 'document'): 2,
+-  ('W1', 'implement'): 2,
+? ^
+
++ {('W1', 'implement'): 2,
+? ^
+
+   ('W1', 'step-plan'): 2,
+   ('W1', 'test'): 2,
+   ('W1', 'test-spec'): 2,
+   ('W1', 'validate-existing'): 2}
+
+======================================================================
+FAIL: test_a_step_accepted_again_with_no_new_step_plan_is_counted (__main__.ReworkLoopsTest.test_a_step_accepted_again_with_no_new_step_plan_is_counted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf-readers-40e954/test/shiploop-e2e-sail-readers.test.py", line 135, in test_a_step_accepted_again_with_no_new_step_plan_is_counted
+    self.assertEqual(found, {("W1", "implement"): 2, ("W1", "test"): 2})
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {} != {('W1', 'implement'): 2, ('W1', 'test'): 2}
+- {}
++ {('W1', 'implement'): 2, ('W1', 'test'): 2}
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.006s
+
+FAILED (failures=3)

@@ -1,0 +1,43 @@
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2131515Z test_compatibility_output_requires_exact_json_types (__main__.LocalSkillApparatusTests.test_compatibility_output_requires_exact_json_types) ... ok
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2132602Z test_fresh_trial_preparation_keeps_local_skill_but_removes_previous_outputs (__main__.LocalSkillApparatusTests.test_fresh_trial_preparation_keeps_local_skill_but_removes_previous_outputs) ... ok
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2133689Z test_index_and_local_reference_failures_are_rejected (__main__.LocalSkillApparatusTests.test_index_and_local_reference_failures_are_rejected) ... ok
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2134681Z test_missing_malformed_and_wrong_decisions_are_rejected (__main__.LocalSkillApparatusTests.test_missing_malformed_and_wrong_decisions_are_rejected) ... ok
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2135735Z test_relocated_authority_must_be_preserved_and_old_path_retired (__main__.LocalSkillApparatusTests.test_relocated_authority_must_be_preserved_and_old_path_retired) ... ok
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2136912Z test_retained_contract_and_compatibility_output_are_independently_required (__main__.LocalSkillApparatusTests.test_retained_contract_and_compatibility_output_are_independently_required) ... ok
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2137987Z test_reuse_and_noop_detect_changes_outside_skill_card (__main__.LocalSkillApparatusTests.test_reuse_and_noop_detect_changes_outside_skill_card) ... ok
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2138549Z 
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2138743Z ----------------------------------------------------------------------
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2139045Z Ran 8 tests in 2.959s
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2139162Z 
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2139237Z OK
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2139493Z E..............................................................
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2139846Z ======================================================================
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2140785Z ERROR: test_auto_viewer_survives_first_run_halt_while_second_active_then_stops (__main__.AutoManagedViewerTests.test_auto_viewer_survives_first_run_halt_while_second_active_then_stops)
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2141517Z ----------------------------------------------------------------------
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2141843Z Traceback (most recent call last):
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2142299Z   File "/opt/hostedtoolcache/Python/3.15.2/x64/lib/python3.15/tempfile.py", line 1055, in cleanup
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2142834Z     self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2143197Z     ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2143673Z   File "/opt/hostedtoolcache/Python/3.15.2/x64/lib/python3.15/tempfile.py", line 1035, in _rmtree
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2144170Z     _shutil.rmtree(name, onexc=onexc, dir_fd=dir_fd, _onexc_kwargs=True)
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2144661Z     ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2145119Z   File "/opt/hostedtoolcache/Python/3.15.2/x64/lib/python3.15/shutil.py", line 859, in rmtree
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2145517Z     _rmtree_impl(path, dir_fd, onexc)
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2145768Z     ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2146215Z   File "/opt/hostedtoolcache/Python/3.15.2/x64/lib/python3.15/shutil.py", line 721, in _rmtree_safe_fd
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2146629Z     _rmtree_safe_fd_step(stack, onexc)
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2146874Z     ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2147329Z   File "/opt/hostedtoolcache/Python/3.15.2/x64/lib/python3.15/shutil.py", line 803, in _rmtree_safe_fd_step
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2147819Z     onexc(func, path, err, direntry=orig_entry, dir_fd=parent_fd)
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2148175Z     ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2148766Z   File "/opt/hostedtoolcache/Python/3.15.2/x64/lib/python3.15/shutil.py", line 754, in _rmtree_safe_fd_step
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2149202Z     os.rmdir(name, dir_fd=dirfd)
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2149435Z     ~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2149859Z OSError: [Errno 39] Directory not empty: '/tmp/shiploop-progress-runtime-zmx9kjk3/auto-r2'
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2150145Z 
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2150340Z ----------------------------------------------------------------------
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2150640Z Ran 63 tests in 70.354s
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2150769Z 
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2150858Z FAILED (errors=1)
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2151069Z FAIL shiploop-progress
+full / shiploop-2	UNKNOWN STEP	2026-12-07T23:56:25.2151342Z ...............................................
