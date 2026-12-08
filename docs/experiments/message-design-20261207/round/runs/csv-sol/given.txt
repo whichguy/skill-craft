@@ -1,0 +1,25 @@
+What the model of csv-sol printed to itself of its plan packet (Codex rollout under <run>/home/.codex/sessions/).
+Method: <scratch>/round-read/given.py over <scratch>/round-read/reader/reader2.py (the reader of 2026-12-08, copied
+unchanged): "given" = text of the rollout's tool-call outputs (custom_tool_call_output), never the raw command output.
+Times are the rollout timestamps of those outputs (UTC).
+
+Plan packet: 44940 characters, 371 lines.
+Given while the plan stage was current: 14099 characters (31%), packet lines 1-21, 24, 45, 54, 59, 85, 93, 96, 98, 115-116, 135, 137, 141-142, 144, 150, 153, 156-157, 176, 179, 194, 196, 198, 201, 215, 221, 226, 229, 232, 259-282, 305-309, 313, 319, 329, 331, 345, 348.
+Of that, given by packet text alone (not only through a refusal or a source read): 14063 characters.
+
+[result-form line 1] "`concerns`: a `messaging` row that applies anchors KNOWLEDGE/architecture.md"
+   given in outputs: #154 at 2026-12-08T15:30:50.148Z
+[result-form line 2] "`concerns`: an `observability` row that applies anchors an AD-<n>"
+   given in outputs: #154 at 2026-12-08T15:30:50.148Z
+[duty 3: a row for every concern] "per item a row for each of ui, api, messaging, state"
+   given in outputs: none
+[duty 3: the shape of a row that does not apply] "`{id, applies: "no", reason}`"
+   given in outputs: none
+[template: the one example concerns row] ""concerns": {"W1": [{"anchor": "...", "applies": "yes", "decision": "...", "id": "ui""
+   given in outputs: #154 at 2026-12-08T15:30:50.148Z
+
+ShipLoop check/complete commands of the plan action, in order (from the rollout's command records):
+   #164 2026-12-08T15:31:11.222Z shiploop check exit 2: ShipLoop check: the check says no. W1: a concern that does not apply is {id, applies: no, reason} (messaging)
+   #171 2026-12-08T15:31:17.194Z shiploop check exit 2: ShipLoop check: the check says no. W1: every concern needs a row (applies yes or no); missing: ui, api, state, migrate-before, migrate-after, switchover, concur
+   #178 2026-12-08T15:31:25.381Z shiploop check exit 0: ShipLoop check: the check says yes for plan: every script gate accepts this result now. Nothing was accepted, counted or committed; the Until Loop receipt is ch
+   #179 2026-12-08T15:31:26.772Z shiploop complete exit 0: ShipLoop navigator | improve | revision 8 | the plan result

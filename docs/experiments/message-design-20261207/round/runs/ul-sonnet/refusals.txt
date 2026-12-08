@@ -1,0 +1,20 @@
+Refused commands of ul-sonnet, in order, from <run>/.shiploop-runs/<id>/run/trace.jsonl: every row with a non-zero exit or an error.
+Total: 3 (of 83 trace rows). Of these, message-design gate refusals (test/shiploop_e2e/metrics.py GATE_SIGNATURES["message_design_gate"]): 0.
+Error text whole up to 2,000 characters, paths masked. 'kind' is this reader's short label.
+
+1. stage=step-plan command=a --check-only check (nothing accepted) exit=2 at=2026-12-08T15:46:08Z kind=other: these step paths have no expectation listing them in paths: 
+   these step paths have no expectation listing them in paths: README.md (item paths, needs works or broken). Every path a step changes that exists on the item's lint base needs a works or broken expectation, and every new path an absent one.
+2. stage=test-spec command=a --check-only check (nothing accepted) exit=2 at=2026-12-08T15:46:47Z kind=other: test_cases[0].mock needs exactly simulates and plays, each n
+   test_cases[0].mock needs exactly simulates and plays, each nonblank text: "mock": {"simulates": "<the dependency the mock stands in for>", "plays": "<the slow, failing or out-of-order behaviour it plays>"}; then run the same command again.
+3. stage=release-check command=shiploop complete exit=2 at=2026-12-08T15:50:47Z kind=release-check: return plan missing
+   release-check requires a current decided return plan (missing return-plan.md): run python3 <run>/build/plugins/shiploop/skills/shiploop/scripts/shiploop workspace plan-return --workspace-root <run>/.shiploop-runs/work-20261208-154203-f913cb, decide every undecided path with python3 <run>/build/plugins/shiploop/skills/shiploop/scripts/shiploop workspace review-return --workspace-root <run>/.shiploop-runs/work-20261208-154203-f913cb --keep <paths> --exclude <paths>
+
+Count by stage:
+  step-plan: 1
+  test-spec: 1
+  release-check: 1
+Count by kind:
+  other: these step paths have no expectation listing them in paths: : 1
+  other: test_cases[0].mock needs exactly simulates and plays, each n: 1
+  release-check: return plan missing: 1
+metrics.json gate_counts: {"expectations_gate": {"fired": 1, "caught": 1}, "other": {"fired": 2, "caught": 2}}

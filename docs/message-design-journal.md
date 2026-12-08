@@ -1446,3 +1446,129 @@ quality of the products beyond the registered checks.
   that is asked of the owner before any push.
 - The harness's default driver is Antigravity (`RUN_DEFAULT_HOST`); this round names its drivers, as the owner
   set them for candidate checks (Sonnet 5.5 medium and Sol 6.2 medium, both counted).
+
+## 13. The E2E round: results (2026-12-08)
+
+Status of every reading here: one run a cell. Written at about 08:00, after the fourth run ended at 07:52:57.
+
+### 13.1 What ran
+
+All four were built from the registration commit of section 12
+(`ef2f6d404b6d57003beaefc9966a9273819d3024`; plugin build `1e7c9763f88a`, the same build as the candidate arm of
+section 11; ShipLoop 2.28.0 plus the candidate), with `--source checkout`.
+
+| Label | Case | Driver | Started | Ended | Harness seconds | Verdicts | Checks | Held-out | Delivered |
+|---|---|---|---|---|---|---|---|---|---|
+| `csv-sol` | `csv-report` | Sol 6.2 medium | 07:26:57 | 07:38:41 | 647.2 | all pass | 5 of 5 | none declared | `bb63266ec441` |
+| `csv-sonnet` | `csv-report` | Sonnet 5.5 medium | 07:26:57 | 07:41:16 | 805.9 | all pass | 5 of 5 | none declared | `827eb1294e30` |
+| `ul-sol` | `user-listing` | Sol 6.2 medium | 07:26:57 | 07:39:50 | 714.0 | all pass | 3 of 3 | 11 of 11 | `1b869876e67e` |
+| `ul-sonnet` | `user-listing` | Sonnet 5.5 medium | 07:41:30 | 07:52:57 | 650.7 | all pass | 3 of 3 | 11 of 11 | `46df06c3cd24` |
+
+The delivered commits are of the products' own repositories under the run folders. The first three ran at the
+same time (the harness logged a load of 83 at their start); the fourth ran alone, after the three had been read
+and shown no blocker, as registered. A sweep at 07:53 found no process of the round left.
+
+Evidence: `docs/experiments/message-design-20261207/round/runs/<label>/` (the three delivered documents, the plan
+result, every refused command, the product's file list and its difference from the base, `session.json`, and for
+the two Sol runs `given.txt`) and `round/readings.md` (the five points of 12.4 with their sources). The first
+three were collected and read by an Opus worker; the fourth by the main session with the worker's scripts; the
+figures and the design rows quoted below were checked against the files by the main session. No rollout,
+transcript or product code is in the repository.
+
+### 13.2 The five points
+
+**1. Verdicts.** Every verdict passed in all four runs; the held-out acceptance of `user-listing`, which the model
+never sees, passed 11 of 11 on both drivers.
+
+**2. The gate.** It refused nothing in any run. No session read the gate's source, `metrics.py` or this journal.
+
+**3. The two rows and the design document.**
+
+| Run | `messaging` | `observability` | In `architecture.md` |
+|---|---|---|---|
+| `csv-sol` | no: "Foreground process reads local files and writes stdout/stderr. No cross-service messages." | no: "Contractual CLI diagnostics cover read and row errors. There is no deployed or long-lived runtime." | no message table, nothing on observability |
+| `csv-sonnet` | no: "one in-process run; no messages between parties" | yes, AD-3: the tool's own stderr lines and exit code; no logging framework | AD-3 with the alternative it turned down (`logging`) |
+| `ul-sol` | yes | yes, AD-2 | `### Messages` with two rows (`GET /users`, `GET /users/:id`), every cell filled and true to the code; AD-2 keeps the start-up line and the existing JSON error style, and says a new logging pipeline would widen the scope |
+| `ul-sonnet` | yes: "request/response only" | yes, AD-2: "startup line and error body only" | `### Messages` with the same two rows; AD-2 "none exists, none requested; alternative: request logging" |
+
+Where messages do not apply, both drivers said so with a reason and the gate asked for nothing. Where the
+existing project answers two HTTP reads, both drivers listed them, at no refusal and no rework (`ul-sol` wrote the
+table and AD-2 in one append and its first plan check passed).
+
+**4. Built beyond the request.** Nothing, in any run.
+
+- `csv-report`, both: standard library only; no listener, health command, queue, thread, logging or flag beyond
+  the one positional argument; the tool, its tests and the documents (Sonnet adds a `.gitignore` and a README). A
+  clean two-row file gives exit 0 and an empty stderr; one bad row gives exit 2 and one stderr line.
+- `user-listing`, both: no dependency before or after; the same two routes; one logging call in `src/` before
+  and after, the same start-up `console.log`. Both left the project's logging alone and said so in the design.
+
+**5. Time, cost, packet.**
+
+| Run | Seconds | Plan stage | Cost | Output tokens | Plan packet | Refused commands (the gate's) |
+|---|---|---|---|---|---|---|
+| `csv-sol` | 647.2 | 53.0 s | not reported | 18,704 | 44,940 | 2 (0) |
+| `csv-sonnet` | 805.9 | 45.0 s | $4.97 | 84,828 | 44,627 | 5 (0) |
+| `ul-sol` | 714.0 | 57.0 s | not reported | 21,939 | 45,358 | 4 (0) |
+| `ul-sonnet` | 650.7 | 46.0 s | $4.67 | 74,773 | 45,745 | 3 (0) |
+
+Yesterday's runs of the same cases on Sol medium without the candidate took 768.4 s (`csv-report`) and 645.9 s
+(`user-listing`): 0.84 and 1.11 times, one run each and under different load, so no cost and no saving is read
+from them. No run comes near the factor of two that 12.4 set.
+
+### 13.3 Read against the table of 12.4
+
+First row: all verdicts pass, the acceptance passes on `user-listing`, the gate refused nothing, nothing of point
+4 was built. **The round vouches for the candidate.** No blocker row and no harm row applies; no control run was
+needed.
+
+### 13.4 What the round taught beyond the table
+
+- **On Sol the two result-form lines can draw a concerns list of two rows.** Expected: the plan's first check
+  passes or fails on its own merits. Observed, `csv-sol`: the first submission held only `messaging` and
+  `observability`, in the keys of the template's example row; the existing rule W1 refused it twice (the shape of
+  a row that does not apply, then fourteen rows missing) and the third check passed, 14 seconds after the first.
+  What the model had been given just before: the result template with its one example row and the two `concerns`
+  lines, which name two concerns; plan duty 3's sentence asking for a row for each of the sixteen was not in what
+  it printed. Triage: the record shows the sequence and not the reason; W1 is the same code with and without the
+  candidate; one occurrence in the four Sol sessions that were given the lines where they now stand (`a-sol-3`,
+  `cand-sol` and `ul-sol` did not do it), and the control of section 11 was refused once by W1 too (one row
+  missing). In round two, before the lines were moved and without having been given them, `b-sol-2` submitted only
+  the template's example row (`ui`) and W1 listed the other fifteen
+  (`check/sessions-2/b-sol-2/refusals.txt`): Sol writes the rows it has seen named, with or without the two lines.
+  Decision: the two lines stay as they are. The existing rule catches it, the cost was two check calls, and a
+  rewording would be a prompt change with nothing measured to move. What would reopen it: the same pattern in more
+  than one further Sol session, or a session that does not recover at once. Verified by `round/readings.md`
+  section 2 and `round/runs/csv-sol/refusals.txt`, `given.txt`.
+- **An existing project: both drivers kept what was there and added nothing unasked.** That is the "reuse what
+  exists" half of the owner's request as far as this fixture can show it. The fixture has one start-up line and no
+  monitoring, so "left alone" and "reused" cannot be told apart here (13.6).
+- **The gate looks for the decision anywhere in the file.** `ul-sol` put its AD-2 under `## Conventions` and has
+  `## Structure` twice; the gate accepted it. A matter of the document's order, not of what was decided.
+- **Correction of 12.2 (2026-12-08):** that section says the existing project's design documents are there before
+  the plan. They are not: the base has no `docs/shiploop/`; each run wrote all three. The case still starts from
+  existing code and tests, which is what the round needed it for.
+- **Seen in the harness, not the candidate's:** the two W1 refusals are counted under `other`
+  (`GATE_SIGNATURES["concerns_gate"]` matches neither text); the launch log and `metrics.json` cut a long refusal
+  text short (the trace holds it whole); `csv-sonnet` compacted once and the harness reports compactions as not
+  measured on that host. None was changed here.
+
+### 13.5 The record for the release check
+
+The entry in `test/shiploop_e2e/LEARNINGS.md` is committed on its own, in the commit after this one, with the four
+baseline rows the harness wrote beside each output (the first rows for these two cases on these two drivers at
+medium from a checkout build). That commit descends from the five ShipLoop commits of 12.1, which is what
+`e2e_round_missing` asks.
+
+Still to settle before a release, neither part of the round (12.5): the change note that was already released
+has to leave the tree, and local main holds another session's unpublished test case that the branch contains as
+an ancestor. The second is asked of the owner.
+
+### 13.6 Not known
+
+- Whether any cell holds on a second run. Nothing was repeated.
+- How the candidate behaves on an existing project that already has a logger, a metrics endpoint or a monitoring
+  service. No registered case has one.
+- Whether the two-row concerns list on Sol is drawn by the two lines. One occurrence, no reason in the record.
+- What `csv-sonnet`'s seven delegated sessions read: they left no tool calls in the run folder.
+- Antigravity, Grok and Cursor: not run.
