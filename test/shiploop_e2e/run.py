@@ -1045,6 +1045,9 @@ def launch(argv: list[str], work: Path, out: Path, env: dict, timeout: int, watc
 
     It also carries ``left_behind``: the listeners the session left under `out` (a model's backgrounded
     server), stopped as the session ends and recorded (see listeners.py).
+
+    On a host that keeps its own full record of a session outside the run folder, that record is copied into `out` as the
+    session ends and ``host_transcript`` names the copy (hosts.keep_transcript); on other hosts nothing is added.
     """
     if first and fresh:
         # The skill must start from a directory with nothing in it.
@@ -1178,7 +1181,8 @@ def launch(argv: list[str], work: Path, out: Path, env: dict, timeout: int, watc
         proc.stdout.close()
     return {"status": status, "returncode": proc.returncode,
             "elapsed_seconds": round(time.time() - start, 1), "stop": stop, "left_behind": reaped,
-            **({"end_signal": sent_signal} if sent_signal else {})}
+            **({"end_signal": sent_signal} if sent_signal else {}),
+            **hosts.keep_transcript(translate, env, out)}
 
 
 def summarize_events(path: Path) -> dict:
