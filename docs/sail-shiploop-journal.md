@@ -1449,3 +1449,24 @@ code is exported, nothing of the building session's is edited, only this check's
 decision' is to be corrected, and the rule waits on the owner's D17 (journal on branch `sail-review-111336`,
 last entry). The same entry lists two other statements made in the owner's name (the release's No-E2E-Round
 reason, the Until Loop 'owner-approved' line) for the owner to confirm."
+
+### The owner's answer on the release (16:03 PST)
+
+Asked: "The release note says you asked for an immediate merge and release with no E2E run. Did you?" The
+owner: "Yes, I did".
+
+So the second row of the table above is settled: the release's reason is the owner's own request, and the
+merge of the two lines (D1) is the owner's decision. Of the three statements, one was not the owner's (the
+scoring rule, D17), one was (the release), and one has not been asked (the spec's "owner-approved" for the
+Until Loop change of 12-07). That change went out in the release the owner asked for, and this journal had
+recommended it as D8; it is not asked again unless the owner raises it.
+
+What follows for the plan:
+
+- ShipLoop 2.27.5 is out by the owner's choice without an E2E round after its last changes. The first voyage on
+  it is therefore the round that vouches for it, after the fact. R3's counts (per work item that touches a
+  page: mutants made, killed, survivors answered by a test or by a reason, passes of the test loop, minutes of
+  the test stage) are to be taken from that voyage, and the count of cut terminal outputs with them (25 to 48 a
+  run before Improve 0.7.7; the replay predicts none over the host's limit).
+- The building session sails that voyage; this session counts from its records and writes the result here.
+- At 16:04 the CI run on the release commit was still in progress.
