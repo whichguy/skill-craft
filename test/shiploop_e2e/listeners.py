@@ -280,11 +280,12 @@ def end_group(leader: int) -> bool:
 
 
 def signal_adopted_group(pgid: int, number: int) -> bool:
-    """Send ``number`` to a group this process did not start: an earlier invocation's host, or ShipLoop's progress observer, that
-    the run's ledger owns (SPEC "The resource lifecycle"). The harness's second group signal beside ``end_group``, which covers
-    this process's own unreaped children only. The caller (``lifecycle.stop``, the only one) must just have seen the group's
-    leader with its recorded creation identity, or the group holding members ever since; this refuses what no caller may ask,
-    pid 1 or below and this process's own group. True when the signal was delivered."""
+    """Send ``number`` to a group, mostly one this process did not start: an earlier invocation's host, or ShipLoop's
+    progress observer, that the run's ledger owns (SPEC "The resource lifecycle"). The harness's second group signal beside
+    ``end_group``, which covers this process's own unreaped children only. A caller must just have seen the group's leader
+    with its recorded creation identity, or the group holding members ever since (``lifecycle.stop``), or hold the leader
+    as its own unreaped child (Sail's ``voyage.Stopper``, passing a stop signal on before ``end_group``); this refuses what
+    no caller may ask, pid 1 or below and this process's own group. True when the signal was delivered."""
     if pgid <= 1 or pgid == os.getpgrp():
         return False
     try:

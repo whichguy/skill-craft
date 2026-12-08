@@ -42,6 +42,59 @@ def emit_banner(phase: str, detail: str = "", *, stream=None) -> None:
     target.flush()
 
 
+ROLE_LABELS = (("subject", "Subject"), ("reviewer", "Reviewer"), ("judge", "Judge"), ("improver", "Improver and repair"))
+
+
+def role_rows(state: Mapping[str, Any]) -> list[tuple[str, Mapping[str, Any]]]:
+    """The host, model and effort each role of the voyage runs on, as its state records them."""
+    roles = state.get("roles") if isinstance(state.get("roles"), Mapping) else {}
+    return [(label, roles[key]) for key, label in ROLE_LABELS if isinstance(roles.get(key), Mapping)]
+
+
+def fix_attempts(fix: Mapping[str, Any] | None) -> str:
+    """How a fix got through verification, e.g. "needed a repair, 2 verifications"; "" if its record has none."""
+    verifications = (fix or {}).get("verifications") or []
+    if not verifications:
+        return ""
+    line = f"{len(verifications)} verification{'' if len(verifications) == 1 else 's'}"
+    if any(session.get("role") == "repair" for session in (fix or {}).get("sessions") or []):
+        line = f"needed a repair, {line}"
+    rerun = [r.get("step") for v in verifications for r in v.get("reruns") or [] if r.get("pass")]
+    if rerun:
+        line += f", {', '.join(str(step) for step in rerun)} passed when run again"
+    return line
+
+
+def symptom_pairs(attempt: Mapping[str, Any]) -> list[str]:
+    """Each fixed finding's symptom count before the fix and on the next run of its case, with the result, e.g.
+    "D-A: 2 -> 0, gone"; "D-A: 2 -> not yet counted" until that run is assessed. None for a fix that was not kept."""
+    fix = attempt.get("fix") or {}
+    if fix.get("symptoms") is not None:
+        return [f"{m.get('finding')}: {_count(m.get('before'))} -> {_count(m.get('after'))}, {m.get('result')}"
+                for m in fix["symptoms"]]
+    if fix.get("status") not in ("applied", "resolved_by_sync"):
+        return []
+    return [f"{f.get('id')}: {_count(f.get('symptom_count'))} -> not yet counted"
+            for f in (attempt.get("triage") or {}).get("non_trivial") or []]
+
+
+def _count(value: Any) -> str:
+    return "-" if value is None else str(value)
+
+
+def ratio_with_rule(ratio: Any, rule: Any) -> str:
+    """A mutation ratio with the scoring rule it was counted under beside it, e.g. "0.8313 (js-3)"."""
+    if not isinstance(ratio, (int, float)):
+        return "-"
+    return f"{ratio:.4f} ({rule})" if rule else f"{ratio:.4f}"
+
+
+def _recorded_notes(triage: Mapping[str, Any]) -> list[str]:
+    """The findings a run recorded that start no fix: minor ones, and material ones with no count."""
+    return ([f"minor, recorded: {m.get('title')}" for m in triage.get("deferred_minor") or []]
+            + [f"material, recorded with no count ({u.get('reason')}): {u.get('title')}" for u in triage.get("uncounted") or []])
+
+
 def render_voyage_markdown(state: Mapping[str, Any]) -> str:
     lines = [
         f"# ShipLoop Sea-Trial Voyage ({state.get('campaign_id', 'unknown')})",
@@ -50,6 +103,7 @@ def render_voyage_markdown(state: Mapping[str, Any]) -> str:
         f"- **Plan:** {state.get('source_label', '-')}",
         f"- **Source mode:** {state.get('source_mode', '-')}",
         f"- **Worktree:** `{state.get('worktree', '-')}` (`{state.get('branch', '-')}`)",
+        *(f"- **{label}:** {p.get('host')} `{p.get('model')}`, effort {p.get('effort') or '-'}" for label, p in role_rows(state)),
         f"- **Started:** {state.get('started_at', '-')}",
         f"- **Updated:** {state.get('updated_at', '-')}",
     ]
@@ -76,10 +130,14 @@ def render_voyage_markdown(state: Mapping[str, Any]) -> str:
                 )
             if attempt.get("fix"):
                 fix = attempt["fix"]
+                attempts_line = fix_attempts(fix)
                 lines.append(
                     f"  - Fix ({fix.get('mode')}): {fix.get('status')} "
-                    f"commit=`{fix.get('commit', '-')}`"
+                    f"commit=`{fix.get('commit', '-')}`" + (f" ({attempts_line})" if attempts_line else "")
                 )
+                lines += [f"    - {pair}" for pair in symptom_pairs(attempt)]
+            for note in _recorded_notes(triage):
+                lines.append(f"  - {note[0].upper()}{note[1:]}")
             for challenge in triage.get("owner_challenges") or []:
                 lines.append(f"  - Owner challenge ({challenge.get('routing')}): {challenge.get('title')}")
             for harness_item in triage.get("harness") or []:
@@ -107,10 +165,10 @@ def render_voyage_markdown(state: Mapping[str, Any]) -> str:
             "",
         ]
         for row in ha.get("rung_health") or []:
-            mr = f"{row['mutation_ratio']:.4f}" if isinstance(row.get("mutation_ratio"), (int, float)) else "-"
-            lr = f"{row['loaded_mutation_ratio']:.4f}" if isinstance(row.get("loaded_mutation_ratio"), (int, float)) else "-"
+            mr = ratio_with_rule(row.get("mutation_ratio"), row.get("mutation_operator_id"))
+            lr = ratio_with_rule(row.get("loaded_mutation_ratio"), row.get("mutation_operator_id"))
             lines.append(
-                f"- `{row.get('case')}`: status={row.get('status')}, cycles={row.get('cycles')}, "
+                f"- `{row.get('case')}` c{row.get('cycle')}: status={row.get('status')}, cycles={row.get('cycles')}, "
                 f"turns={row.get('turns')}, cli_failures={row.get('cli_failures')}, truncs={row.get('truncations')}, "
                 f"script_edits={row.get('script_edits')}, resets={row.get('silent_resets')}, "
                 f"mut={mr}, loaded_mut={lr}, uncov_js={row.get('uncovered_client_js_lines')}"
@@ -177,18 +235,19 @@ def render_voyage_html(state: Mapping[str, Any]) -> str:
                 notes.append(f"harness: {hi.get('title')}")
             for disp in triage.get("disputed") or []:
                 notes.append(f"{disp.get('status')}: {disp.get('title')}")
+            notes += _recorded_notes(triage)
             notes_html = "<br/>".join(html.escape(n) for n in notes) if notes else "<span class='muted'>-</span>"
-            fix_str = (
-                f"{fix.get('mode')}: {fix.get('status')} ({fix.get('commit') or '-'})"
-                if fix else "-"
-            )
+            fix_lines = [f"{fix.get('mode')}: {fix.get('status')} ({fix.get('commit') or '-'})"] if fix else ["-"]
+            if fix and fix_attempts(fix):
+                fix_lines.append(fix_attempts(fix))
+            fix_lines += symptom_pairs(attempt)
             run_str = "PASS" if attempt.get("pass") else "FAIL"
             rows.append(
                 f"<tr><td><strong>{html.escape(str(rung.get('case')))}</strong>"
                 f"<div class='sub'>c{html.escape(str(attempt.get('cycle')))} · {html.escape(str(rung.get('role', 'case')))}</div></td>"
                 f"<td>{html.escape(run_str)} ({html.escape(str(rung.get('status', '-')))})</td>"
                 f"<td>{html.escape(str(triage.get('action', '-')))}</td>"
-                f"<td>{html.escape(fix_str)}</td>"
+                f"<td>{'<br/>'.join(html.escape(line) for line in fix_lines)}</td>"
                 f"<td><code>{html.escape(str(attempt.get('learnings_commit') or '-'))}</code></td>"
                 f"<td>{notes_html}</td></tr>"
             )
@@ -200,6 +259,14 @@ def render_voyage_html(state: Mapping[str, Any]) -> str:
     stop_html = (
         f"<div class='meta'>Detail: {html.escape(str(state['stop_reason']))}</div>"
         if state.get("stop_reason") else ""
+    )
+    roles_html = (
+        "<div class='meta'>Roles: " + " · ".join(
+            f"{html.escape(label.lower())} <code>{html.escape(str(p.get('host')))}</code> "
+            f"<code>{html.escape(str(p.get('model')))}</code> {html.escape(str(p.get('effort') or '-'))}"
+            for label, p in role_rows(state)
+        ) + "</div>"
+        if role_rows(state) else ""
     )
     confirmation_html = ""
     if state.get("confirmation_smoke"):
@@ -228,10 +295,10 @@ def render_voyage_html(state: Mapping[str, Any]) -> str:
         ha = state["holistic_audit"]
         h_rows = []
         for row in ha.get("rung_health") or []:
-            mr = f"{row['mutation_ratio']:.4f}" if isinstance(row.get("mutation_ratio"), (int, float)) else "-"
-            lr = f"{row['loaded_mutation_ratio']:.4f}" if isinstance(row.get("loaded_mutation_ratio"), (int, float)) else "-"
+            mr = ratio_with_rule(row.get("mutation_ratio"), row.get("mutation_operator_id"))
+            lr = ratio_with_rule(row.get("loaded_mutation_ratio"), row.get("mutation_operator_id"))
             h_rows.append(
-                f"<tr><td><code>{html.escape(str(row.get('case')))}</code></td>"
+                f"<tr><td><code>{html.escape(str(row.get('case')))}</code> c{html.escape(str(row.get('cycle')))}</td>"
                 f"<td>{html.escape(str(row.get('status')))}</td>"
                 f"<td>{html.escape(str(row.get('cycles')))}</td>"
                 f"<td>{html.escape(str(row.get('turns') if row.get('turns') is not None else '-'))}</td>"
@@ -275,7 +342,7 @@ def render_voyage_html(state: Mapping[str, Any]) -> str:
         f"<div class='meta'>Plan: <code>{html.escape(str(state.get('source_label', '')))}</code> · "
         f"Branch: <code>{html.escape(str(state.get('branch', '')))}</code> · "
         f"Hub: {hub_html} · Updated: {html.escape(str(state.get('updated_at', '')))}</div>"
-        f"{stop_html}"
+        f"{roles_html}{stop_html}"
         "<table><thead><tr><th>Rung / Cycle</th><th>Run</th><th>Triage</th><th>Fix</th>"
         "<th>Learnings Commit</th><th>Preserved Notes</th></tr></thead>"
         f"<tbody>{''.join(rows)}</tbody></table>"

@@ -1,4 +1,4 @@
-"""Bounded trivial and non-trivial fix application, worktree verification, strict qualification, and rollback."""
+"""Bounded fix application, worktree verification, strict qualification, and rollback."""
 from __future__ import annotations
 
 import argparse
@@ -39,39 +39,6 @@ def _withheld_test_instruction(base_sha: str) -> str:
         f"parallel `bash test/run-all.sh --group quick --changed-from {base_sha}` plus `stage_suite` verify/render "
         f"automatically right after restoring withheld files."
     )
-
-
-def trivial_fix_prompt(
-    worktree: Path,
-    findings: Sequence[Mapping[str, Any]],
-    base_sha: str,
-    prior_learnings: str = "",
-) -> str:
-    prior = (
-        f"\nGit learning context in this worktree:\n\n{prior_learnings.strip()}\n"
-        if prior_learnings.strip() else ""
-    )
-    return f"""You are applying supported minor ShipLoop refinements in git worktree {worktree} (your working directory).
-
-{reviewer.PREMISE}
-{prior}
-These minor, aligned ShipLoop findings were judged supported on a passing E2E rung:
-
-```json
-{json.dumps(list(findings), indent=2)}
-```
-
-Rules:
-- Keep changes minimal, clean, and strictly scoped to the minor fixes above under `skills/shiploop/` and ShipLoop's own tests (`test/shiploop-*.test.py`, `test/shiploop_*.py`, `test/fixtures/shiploop-*`).
-- Add one patch change note `changes/shiploop/<short-slug>.md` with front matter `bump: patch` and a concise user-facing line. Never edit `plugins/`, catalogs, `CHANGELOG.md`, or any `version:` field.
-- Never touch `test/shiploop_e2e/`, `test/shiploop-e2e*`, or withheld held-out checks.
-- {_withheld_test_instruction(base_sha)}
-- Commit with `git -C {worktree} add <explicit paths>` and a message whose final paragraph is `Co-Authored-By: ShipLoop E2E improver <shiploop-e2e@example.invalid>`.
-- Do not push, release, or touch other branches.
-
-End with exactly one ```json fenced block:
-{{"applied": [{{"title": "...", "anchor": ["S-n"]}}], "skipped": [], "tests": "quick tier summary"}}
-"""
 
 
 def nontrivial_fix_prompt(
@@ -211,8 +178,15 @@ def _extract_failure_digest(combined: str, max_chars: int = 4000, log_path: Path
     return "\n".join(kept) + sep + footer
 
 
-def run_worktree_verification(worktree: Path, base_sha: str, stage: Path) -> dict[str, Any]:
-    """Run quick tier + offline stage_suite verify & render strictly from <worktree>."""
+def run_worktree_verification(worktree: Path, base_sha: str, stage: Path, *, stop_event=None) -> dict[str, Any]:
+    """Run quick tier + offline stage_suite verify & render strictly from <worktree>.
+
+    A step that fails is run once more before the verification is called red, so a step that fails only some of the
+    time does not start a repair session; ``reruns`` records each step run again and whether it passed then. No step is
+    run again once ``stop_event`` is set (the voyage was told to stop, and the step was cut short).
+
+    Each step leads a process group of its own, so a stop of the voyage (Ctrl-C) reaches the whole step through the
+    engine (voyage.Stopper), as it reaches a run or a model session."""
     stage.mkdir(parents=True, exist_ok=True)
     env = git_ops.clean_git_env()
     steps = [
@@ -221,8 +195,9 @@ def run_worktree_verification(worktree: Path, base_sha: str, stage: Path) -> dic
         ("stage_render", [sys.executable, "-B", "test/shiploop_e2e/stage_suite/stages.py", "render"]),
     ]
     logs: dict[str, str] = {}
-    for name, argv in steps:
-        log_file = stage / f"{name}.log"
+    reruns: list[dict[str, Any]] = []
+
+    def run_step(argv: list[str], log_file: Path) -> tuple[int, str]:
         done = subprocess.run(
             argv,
             cwd=str(worktree),
@@ -231,19 +206,32 @@ def run_worktree_verification(worktree: Path, base_sha: str, stage: Path) -> dic
             text=True,
             check=False,
             stdin=subprocess.DEVNULL,
+            start_new_session=True,
         )
         combined = (done.stdout or "") + (done.stderr or "")
         log_file.write_text(combined, encoding="utf-8")
+        return done.returncode, combined
+
+    for name, argv in steps:
+        log_file = stage / f"{name}.log"
+        returncode, combined = run_step(argv, log_file)
         logs[name] = str(log_file)
-        if done.returncode != 0:
+        if returncode != 0 and not (stop_event is not None and stop_event.is_set()):
+            first = returncode
+            log_file = stage / f"{name}-rerun.log"
+            returncode, combined = run_step(argv, log_file)
+            logs[f"{name}-rerun"] = str(log_file)
+            reruns.append({"step": name, "first_returncode": first, "pass": returncode == 0, "log": str(log_file)})
+        if returncode != 0:
             return {
                 "pass": False,
                 "failed_step": name,
-                "returncode": done.returncode,
+                "returncode": returncode,
                 "logs": logs,
+                "reruns": reruns,
                 "tail": _extract_failure_digest(combined, log_path=log_file),
             }
-    return {"pass": True, "failed_step": None, "returncode": 0, "logs": logs, "tail": ""}
+    return {"pass": True, "failed_step": None, "returncode": 0, "logs": logs, "reruns": reruns, "tail": ""}
 
 
 def _run_improver_session(
@@ -347,6 +335,7 @@ def _verification_record(attempt: int, folder: Path, verification: Mapping[str, 
         "pass": bool(verification.get("pass")),
         "failed_step": verification.get("failed_step"),
         "logs": dict(verification.get("logs") or {}),
+        "reruns": list(verification.get("reruns") or []),
     }
 
 
@@ -411,37 +400,42 @@ def apply_fix_cycle(
     verify_fn=run_worktree_verification,
     improver_fn=_run_improver_session,
     strict_qualify_fn=cycle_mod.qualify_built,
+    stop_event=None,
 ) -> dict[str, Any]:
-    """Apply a trivial or non-trivial fix in <worktree>, verify, optionally strict-qualify, or rollback.
+    """Apply a fix in <worktree>, verify, optionally strict-qualify, or rollback.
 
     Every result carries ``sessions`` (each improver and repair session) and ``verifications`` (each one run).
+    Once ``stop_event`` is set (the voyage was told to stop), the step that was running is taken as cut short: the
+    result is ``interrupted``, nothing is judged or rolled back, and no further session or step starts.
     """
     stage.mkdir(parents=True, exist_ok=True)
     pre_fix_sha = git_ops.git(worktree, "rev-parse", "HEAD")
     prior_learnings = reviewer.last_commit_messages(worktree)
     profile = iterate.role_profile(args, "improver")
-    strict = bool(getattr(args, "strict", False)) and mode == "nontrivial"
+    strict = bool(getattr(args, "strict", False))
     attempt_records: dict[str, list[dict[str, Any]]] = {"sessions": [], "verifications": []}
+
+    def interrupted() -> dict[str, Any] | None:
+        if stop_event is None or not stop_event.is_set():
+            return None
+        return {"status": "interrupted", "mode": mode, "commit": None, "pre_fix_sha": pre_fix_sha, **attempt_records}
 
     control_plugin: Path | None = None
     if strict:
         control_plugin = _build_plugin(worktree, stage / "control-build")
 
     fix_plan_path = stage / "fix-plan.md"
-    if mode == "trivial":
-        prompt_text = trivial_fix_prompt(worktree, findings, pre_fix_sha, prior_learnings)
-    else:
-        prompt_text = nontrivial_fix_prompt(
-            worktree,
-            findings,
-            pre_fix_sha,
-            fix_plan_path,
-            prior_learnings,
-            strict_record=record_ids[0] if (strict and record_ids) else None,
-            strict_cases=[case],
-            strict_tolerance=getattr(args, "tolerance", None),
-            strict_attempts=getattr(args, "attempts", None),
-        )
+    prompt_text = nontrivial_fix_prompt(
+        worktree,
+        findings,
+        pre_fix_sha,
+        fix_plan_path,
+        prior_learnings,
+        strict_record=record_ids[0] if (strict and record_ids) else None,
+        strict_cases=[case],
+        strict_tolerance=getattr(args, "tolerance", None),
+        strict_attempts=getattr(args, "attempts", None),
+    )
 
     change = improver_fn(
         worktree,
@@ -456,6 +450,8 @@ def apply_fix_cycle(
         timeout=getattr(args, "improve_timeout", 2700),
     )
     attempt_records["sessions"].append(_session_record("improver", stage / "improve", profile, change))
+    if stopped := interrupted():
+        return stopped
 
     crossed = iterate.boundary_crossing(change)
     if crossed:
@@ -489,7 +485,7 @@ def apply_fix_cycle(
         }
 
     total_changed = git_ops.git(worktree, "diff", "--name-only", pre_fix_sha, "HEAD").split()
-    if mode == "nontrivial" and (not fix_plan_path.is_file() or not fix_plan_path.read_text(encoding="utf-8").strip()):
+    if not fix_plan_path.is_file() or not fix_plan_path.read_text(encoding="utf-8").strip():
         rb = _reject_and_rollback(
             worktree, campaign_id=campaign_id, case=case, cycle_num=cycle_num,
             pre_fix_sha=pre_fix_sha, stage=stage,
@@ -507,9 +503,11 @@ def apply_fix_cycle(
         )
         return {**rb, "mode": mode, "change": change, **attempt_records}
 
-    verification = verify_fn(worktree, pre_fix_sha, stage / "verify-1")
+    verification = verify_fn(worktree, pre_fix_sha, stage / "verify-1", stop_event=stop_event)
     attempt_records["verifications"].append(_verification_record(1, stage / "verify-1", verification))
-    if not verification["pass"] and mode == "nontrivial":
+    if stopped := interrupted():
+        return stopped
+    if not verification["pass"]:
         rep_prompt = repair_prompt(worktree, pre_fix_sha, str(verification["failed_step"]), str(verification["tail"]))
         rep = improver_fn(
             worktree,
@@ -524,6 +522,8 @@ def apply_fix_cycle(
             timeout=getattr(args, "improve_timeout", 2700),
         )
         attempt_records["sessions"].append(_session_record("repair", stage / "repair", profile, rep))
+        if stopped := interrupted():
+            return stopped
         rep_crossed = iterate.boundary_crossing(rep)
         if rep_crossed or rep.get("out_of_scope") or rep.get("uncommitted"):
             reason = rep_crossed or (
@@ -550,8 +550,10 @@ def apply_fix_cycle(
                 pre_fix_sha=pre_fix_sha, stage=stage, reason=reason, record_ids=record_ids,
             )
             return {**rb, "mode": mode, "verification": verification, **attempt_records}
-        verification = verify_fn(worktree, pre_fix_sha, stage / "verify-2")
+        verification = verify_fn(worktree, pre_fix_sha, stage / "verify-2", stop_event=stop_event)
         attempt_records["verifications"].append(_verification_record(2, stage / "verify-2", verification))
+        if stopped := interrupted():
+            return stopped
 
     if not verification["pass"]:
         rb = _reject_and_rollback(
@@ -630,6 +632,8 @@ def apply_fix_cycle(
             ledger,
             candidate_ref=git_ops.git(worktree, "rev-parse", "HEAD"),
         )
+        if stopped := interrupted():
+            return stopped
         if strict_result.get("decision") != "PROMOTE":
             rb = _reject_and_rollback(
                 worktree, campaign_id=campaign_id, case=case, cycle_num=cycle_num,

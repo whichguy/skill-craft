@@ -3,15 +3,20 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import redirect_stdout
+import contextlib
+from contextlib import redirect_stderr, redirect_stdout
+import functools
 import io
 import json
+import os
 from pathlib import Path
+import shlex
 import signal
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from unittest import mock
 
@@ -22,6 +27,8 @@ HARNESS = ROOT / "test" / "shiploop_e2e"
 if str(HARNESS) not in sys.path:
     sys.path.insert(0, str(HARNESS))
 
+import hosts  # noqa: E402
+import iterate  # noqa: E402
 import judge  # noqa: E402
 import ladder  # noqa: E402
 import learning_records  # noqa: E402
@@ -148,7 +155,7 @@ def _sample_args(**overrides) -> argparse.Namespace:
         tolerance=None,
         generality_case=None,
         autopilot=False,
-        host="antigravity",
+        host=None,  # Sail's own subject: an Antigravity one alone would share the judge's default host and model
         model=None,
         effort=None,
         reviewer_host=None,
@@ -291,57 +298,108 @@ class TriageTests(unittest.TestCase):
             "proposed_disposition": disposition,
         }
 
-    def test_four_way_triage_and_minor_disposition_rule(self) -> None:
-        # 1. CLEAN -> PASS_ADVANCE
-        clean_rev = _make_v2_review([])
-        clean_verdict = _make_verdict(clean_rev, [])
-        t1 = triage.triage_run({"pass": True}, clean_rev, clean_verdict)
-        self.assertEqual(t1["action"], triage.PASS_ADVANCE)
+    @staticmethod
+    def _dossier(folder: Path, trace_lines: list[str], signals: list[dict] | None = None) -> dict:
+        """A dossier whose run has ShipLoop's own trace (`trace.jsonl`) holding `trace_lines`."""
+        engine = folder / "engine"
+        engine.mkdir(parents=True, exist_ok=True)
+        (engine / "trace.jsonl").write_text("".join(line + "\n" for line in trace_lines), encoding="utf-8")
+        return {"engine_run_dir": str(engine), "signals": list(signals or []), "hard_invariant_ids": [],
+                "required_accounting_ids": []}
 
-        # 2. TRIVIAL_DIRECT_FIX (minor + supported + defer + owner/harness preserved)
-        minor_d = self._discovery("D1", materiality="minor", disposition="implement")
-        harness_d = self._discovery("D2", materiality="material", disposition="investigate", target="harness", eligible=False, files=[])
-        owner_d = self._discovery("D3", materiality="material", disposition="owner_review", eligible=False, files=[], clause=None, rel="novel")
-        triv_rev = _make_v2_review([minor_d, harness_d, owner_d])
-        triv_verdict = _make_verdict(triv_rev, [
-            {"id": "D1", "status": "supported", "reason": "minor polish", "evidence": ["transcript.md"], "disposition": "defer"},
-            {"id": "D2", "status": "supported", "reason": "harness", "evidence": ["metrics.json"], "disposition": "investigate"},
-            {"id": "D3", "status": "disputed", "reason": "novel", "evidence": ["result.json"], "disposition": "owner_review"},
-        ])
-        self.assertEqual(triv_verdict["validity"]["status"], "valid")
-        t2 = triage.triage_run({"pass": True}, triv_rev, triv_verdict)
-        self.assertEqual(t2["action"], triage.TRIVIAL_DIRECT_FIX)
-        self.assertEqual([x["id"] for x in t2["trivial"]], ["D1"])
-        self.assertEqual([x["id"] for x in t2["harness"]], ["D2"])
-        self.assertEqual([x["id"] for x in t2["owner_challenges"]], ["D3"])
-        self.assertEqual([x["id"] for x in t2["disputed"]], ["D3"])
+    REFUSAL = '{"verb": "check", "exit": 2, "error": "step-plan concern row refused"}'
 
-        # 3. NON_TRIVIAL_REITERATE
-        mat_d = self._discovery("D4", materiality="material", disposition="implement")
-        mat_rev = _make_v2_review([mat_d, minor_d])
-        mat_verdict = _make_verdict(mat_rev, [
-            {"id": "D4", "status": "supported", "reason": "material", "evidence": ["result.json"], "disposition": "implement"},
-            {"id": "D1", "status": "supported", "reason": "minor", "evidence": ["result.json"], "disposition": "defer"},
-        ])
-        t3 = triage.triage_run({"pass": False}, mat_rev, mat_verdict)
-        self.assertEqual(t3["action"], triage.NON_TRIVIAL_REITERATE)
-        self.assertEqual([x["id"] for x in t3["non_trivial"]], ["D4"])
+    def test_a_symptom_is_counted_from_a_dossier_signal_or_shiploops_own_trace(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            dossier = self._dossier(Path(tmp), [self.REFUSAL, '{"verb": "next", "exit": 0}', self.REFUSAL],
+                                    [{"signal_id": "SIG-CONTEXT-SILENT-RESET", "tier": "medium", "count": 3}])
+            self.assertEqual(triage.symptom_count({"trace": "concern row refused"}, dossier), (2, None))
+            self.assertEqual(triage.symptom_count({"trace": "never printed"}, dossier), (0, None))
+            self.assertEqual(triage.symptom_count({"signal": "SIG-CONTEXT-SILENT-RESET"}, dossier), (3, None))
+            self.assertEqual(triage.symptom_count({"signal": "SIG-TRACE-CRASH"}, dossier), (0, None),
+                             "a signal the dossier can raise but did not counts zero")
+            for symptom, reason in ((None, "names no symptom"), ({}, "names no symptom"), ({"trace": ""}, "names no symptom"),
+                                    ({"signal": "SIG-TRACE-CRASH", "trace": "x"}, "names both"),
+                                    ({"signal": "SIG-NO-SUCH"}, "unknown signal SIG-NO-SUCH")):
+                with self.subTest(symptom=symptom):
+                    count, why = triage.symptom_count(symptom, dossier)
+                    self.assertIsNone(count)
+                    self.assertIn(reason, why)
+            count, why = triage.symptom_count({"trace": "concern"}, {"engine_run_dir": None, "signals": []})
+            self.assertIsNone(count)
+            self.assertIn("no trace", why)
 
-        # 4. HALT_FAILED when failed with 0 admitted fixes (e.g. disputed minor/material)
-        disp_rev = _make_v2_review([minor_d])
-        disp_verdict = _make_verdict(disp_rev, [
-            {"id": "D1", "status": "disputed", "reason": "disputed", "evidence": ["result.json"], "disposition": "defer"},
-        ])
-        t4 = triage.triage_run({"pass": False}, disp_rev, disp_verdict)
-        self.assertEqual(t4["action"], triage.HALT_FAILED)
+    def test_three_way_triage_records_minor_findings_and_admits_only_a_counted_material_one(self) -> None:
+        # Replaces test_four_way_triage_and_minor_disposition_rule. Given up: TRIVIAL_DIRECT_FIX and admitted_trivial (a
+        # supported minor finding on a passing rung started an improver); and a material finding admitted with no count.
+        self.assertFalse(hasattr(triage, "TRIVIAL_DIRECT_FIX"))
+        self.assertFalse(hasattr(triage, "admitted_trivial"))
+        with tempfile.TemporaryDirectory() as tmp:
+            dossier = self._dossier(Path(tmp), [self.REFUSAL])
 
-        # Out-of-scope trivial path rejected
-        bad_path_d = self._discovery("D5", materiality="minor", disposition="implement", files=["test/shiploop_e2e/run.py"])
-        bad_rev = _make_v2_review([bad_path_d])
-        bad_verdict = _make_verdict(bad_rev, [
-            {"id": "D5", "status": "supported", "reason": "ok", "evidence": ["result.json"], "disposition": "defer"},
-        ])
-        self.assertEqual(triage.admitted_trivial(bad_rev, bad_verdict), [])
+            # 1. CLEAN -> PASS_ADVANCE
+            clean_rev = _make_v2_review([])
+            t1 = triage.triage_run({"pass": True}, clean_rev, _make_verdict(clean_rev, []), dossier=dossier)
+            self.assertEqual(t1["action"], triage.PASS_ADVANCE)
+
+            # 2. A supported minor finding on a passing rung is recorded, and the rung advances; owner and harness kept
+            minor_d = self._discovery("D1", materiality="minor", disposition="implement")
+            harness_d = self._discovery("D2", materiality="material", disposition="investigate", target="harness", eligible=False, files=[])
+            owner_d = self._discovery("D3", materiality="material", disposition="owner_review", eligible=False, files=[], clause=None, rel="novel")
+            minor_rev = _make_v2_review([minor_d, harness_d, owner_d])
+            minor_verdict = _make_verdict(minor_rev, [
+                {"id": "D1", "status": "supported", "reason": "minor polish", "evidence": ["transcript.md"], "disposition": "defer"},
+                {"id": "D2", "status": "supported", "reason": "harness", "evidence": ["metrics.json"], "disposition": "investigate"},
+                {"id": "D3", "status": "disputed", "reason": "novel", "evidence": ["result.json"], "disposition": "owner_review"},
+            ])
+            self.assertEqual(minor_verdict["validity"]["status"], "valid")
+            t2 = triage.triage_run({"pass": True}, minor_rev, minor_verdict, dossier=dossier)
+            self.assertEqual(t2["action"], triage.PASS_ADVANCE)
+            self.assertNotIn("trivial", t2)
+            self.assertEqual([x["id"] for x in t2["deferred_minor"]], ["D1"])
+            self.assertIn("minor", t2["deferred_minor"][0]["reason"])
+            self.assertEqual([x["id"] for x in t2["harness"]], ["D2"])
+            self.assertEqual([x["id"] for x in t2["owner_challenges"]], ["D3"])
+            self.assertEqual([x["id"] for x in t2["disputed"]], ["D3"])
+
+            # 3. A material finding whose symptom counts above zero on this run -> NON_TRIVIAL_REITERATE, with the count
+            mat_d = dict(self._discovery("D4", materiality="material", disposition="implement"),
+                         symptom={"trace": "concern row refused"})
+            mat_rev = _make_v2_review([mat_d, minor_d])
+            mat_verdict = _make_verdict(mat_rev, [
+                {"id": "D4", "status": "supported", "reason": "material", "evidence": ["result.json"], "disposition": "implement"},
+                {"id": "D1", "status": "supported", "reason": "minor", "evidence": ["result.json"], "disposition": "defer"},
+            ])
+            t3 = triage.triage_run({"pass": False}, mat_rev, mat_verdict, dossier=dossier)
+            self.assertEqual(t3["action"], triage.NON_TRIVIAL_REITERATE)
+            self.assertEqual([(x["id"], x["symptom_count"]) for x in t3["non_trivial"]], [("D4", 1)])
+            self.assertEqual(t3["uncounted"], [])
+
+            # 4. A material finding with no count is recorded with the reason, and starts no fix
+            for name, symptom, reason in (("no symptom", None, "names no symptom"),
+                                          ("unknown signal", {"signal": "SIG-NO-SUCH"}, "unknown signal"),
+                                          ("zero at admission", {"trace": "never printed"}, "counts 0")):
+                with self.subTest(name):
+                    found = self._discovery("D6", materiality="material", disposition="implement")
+                    if symptom is not None:
+                        found["symptom"] = symptom
+                    rev = _make_v2_review([found])
+                    verdict = _make_verdict(rev, [{"id": "D6", "status": "supported", "reason": "material",
+                                                   "evidence": ["result.json"], "disposition": "implement"}])
+                    passed = triage.triage_run({"pass": True}, rev, verdict, dossier=dossier)
+                    self.assertEqual((passed["action"], passed["non_trivial"]), (triage.PASS_ADVANCE, []))
+                    self.assertEqual([x["id"] for x in passed["uncounted"]], ["D6"])
+                    self.assertIn(reason, passed["uncounted"][0]["reason"])
+                    failed = triage.triage_run({"pass": False}, rev, verdict, dossier=dossier)
+                    self.assertEqual(failed["action"], triage.HALT_FAILED)
+
+            # 5. HALT_FAILED when failed with 0 admitted fixes (e.g. disputed minor/material)
+            disp_rev = _make_v2_review([minor_d])
+            disp_verdict = _make_verdict(disp_rev, [
+                {"id": "D1", "status": "disputed", "reason": "disputed", "evidence": ["result.json"], "disposition": "defer"},
+            ])
+            t5 = triage.triage_run({"pass": False}, disp_rev, disp_verdict, dossier=dossier)
+            self.assertEqual(t5["action"], triage.HALT_FAILED)
 
 
 class MockedVoyageFlowTests(unittest.TestCase):
@@ -350,9 +408,22 @@ class MockedVoyageFlowTests(unittest.TestCase):
         exp_dir.mkdir(parents=True, exist_ok=True)
         (exp_dir / "review-export.json").write_text(json.dumps({"docs": {"runs": {run_key: {"ok": True}}}}), encoding="utf-8")
 
-    def _write_fake_run_result(self, rung_dir: Path, case: str, *, passed: bool, invoked: bool = True, plugin: bool = True) -> None:
+    # A line of ShipLoop's own trace that a fake cycle-1 run holds and later cycles do not, so a fix made after cycle 1
+    # reads `gone` on cycle 2. A finding names it as its symptom (`_material_discovery`).
+    FAKE_SYMPTOM = "check refused: the fake symptom"
+
+    def _write_fake_run_result(self, rung_dir: Path, case: str, *, passed: bool, invoked: bool = True, plugin: bool = True,
+                               trace: list[str] | None = None, status: str = "done") -> None:
+        """A finished fake run. Its ShipLoop trace is `trace`, or by default one refusal naming FAKE_SYMPTOM in a cycle-1
+        run and nothing after."""
         rung_dir.mkdir(parents=True, exist_ok=True)
         (rung_dir / "work" / ".git").mkdir(parents=True, exist_ok=True)
+        engine = rung_dir / "engine"
+        engine.mkdir(exist_ok=True)
+        if trace is None:
+            refusal = json.dumps({"verb": "check", "exit": 2, "error": self.FAKE_SYMPTOM})
+            trace = [refusal] if rung_dir.name.endswith("-c1") else []
+        (engine / "trace.jsonl").write_text("".join(line + "\n" for line in trace), encoding="utf-8")
         res = {
             "case": case,
             "pass": passed,
@@ -362,14 +433,16 @@ class MockedVoyageFlowTests(unittest.TestCase):
             "invoked": {"pass": invoked},
             "plugin": {"pass": plugin},
             "process": {"status": "exited", "returncode": 0, "elapsed_seconds": 1.2},
-            "shiploop": {"status": "done", "stage": "handoff", "report_html": "report.html"},
+            "shiploop": {"status": status, "stage": "handoff", "report_html": "report.html", "run_dir": str(engine)},
             "cli": {"num_turns": 3, "cost_usd": 0.01},
             "checks": [{"command": "true", "pass": passed}],
         }
         (rung_dir / "result.json").write_text(json.dumps(res), encoding="utf-8")
         self._fake_review_export(rung_dir, f"{case}-key")
 
-    def test_trivial_advance_and_final_rung_confirmation_smoke(self) -> None:
+    def test_a_minor_finding_on_a_passing_rung_is_recorded_and_starts_no_improver(self) -> None:
+        # Replaces test_trivial_advance_and_final_rung_confirmation_smoke. Given up: the trivial direct fix of a minor
+        # finding on a passing rung, and the `hello` confirmation smoke that such a fix on the last rung started.
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             repo, _ = _init_temp_repo(tmp_path)
@@ -385,7 +458,7 @@ class MockedVoyageFlowTests(unittest.TestCase):
 
             def fake_rev(run_dir, **_kwargs):
                 case = json.loads((run_dir / "result.json").read_text())["case"]
-                if case in ("csv-report", "battleship") and run_dir.name != "hello-confirm-c1":
+                if case in ("csv-report", "battleship"):
                     d = {
                         "id": f"D-{case}",
                         "title": f"Minor fix on {case}",
@@ -437,15 +510,25 @@ class MockedVoyageFlowTests(unittest.TestCase):
                     open_url_fn=lambda *a, **k: (True, ""),
                 )
             self.assertEqual(rc, 0)
-            # csv-report trivial fix did NOT re-run csv-report; final rung battleship trivial fix triggered hello confirmation smoke
-            self.assertEqual(ran_cases, ["hello:hello-c1", "csv-report:csv-report-c1", "battleship:battleship-c1", "hello:hello-confirm-c1"])
-            self.assertEqual(fix_calls, [("csv-report", "trivial"), ("battleship", "trivial")])
+            # No improver started, so no ShipLoop change waits on a run and no confirmation smoke runs.
+            self.assertEqual(ran_cases, ["hello:hello-c1", "csv-report:csv-report-c1", "battleship:battleship-c1"])
+            self.assertEqual(fix_calls, [])
             self.assertEqual(len(delivered), 1)
             state = json.loads((out / "voyage-state.json").read_text())
             self.assertEqual(state["status"], "DELIVERED")
-            self.assertTrue(state["confirmation_smoke"]["pass"])
-            self.assertTrue((out / "voyage-summary.html").is_file())
-            self.assertTrue((out / "voyage-log.md").is_file())
+            self.assertIsNone(state["confirmation_smoke"])
+            self.assertEqual(state["total_fixes"], 0)
+            # Each minor finding is in the ledger, deferred with the reason it starts no fix, and in the voyage report.
+            ledger = Path(state["worktree"]) / "test" / "shiploop_e2e" / "learning-records.jsonl"
+            recorded = {s["title"]: s for s in learning_records.current(ledger).values()}
+            for case in ("csv-report", "battleship"):
+                self.assertEqual(recorded[f"Minor fix on {case}"]["status"], "deferred")
+                self.assertIn("minor", recorded[f"Minor fix on {case}"]["reason"])
+            log_md = (out / "voyage-log.md").read_text(encoding="utf-8")
+            summary_html = (out / "voyage-summary.html").read_text(encoding="utf-8")
+            for case in ("csv-report", "battleship"):
+                self.assertIn(f"Minor, recorded: Minor fix on {case}", log_md)
+                self.assertIn(f"minor, recorded: Minor fix on {case}", summary_html)
 
     def test_nontrivial_reiterate_flat_hub_and_unique_evidence(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -477,6 +560,7 @@ class MockedVoyageFlowTests(unittest.TestCase):
                         "proposal": "fix it",
                         "implementation_eligible": True,
                         "proposed_disposition": "implement",
+                        "symptom": {"trace": self.FAKE_SYMPTOM},
                     }
                     return _make_v2_review([d])
                 return _make_v2_review([])
@@ -944,6 +1028,7 @@ class MockedVoyageFlowTests(unittest.TestCase):
             "proposal": "fix it",
             "implementation_eligible": True,
             "proposed_disposition": "implement",
+            "symptom": {"trace": self.FAKE_SYMPTOM},
         }
 
     def _findings_on_c1_review(self, run_dir, **_kwargs):
@@ -951,12 +1036,16 @@ class MockedVoyageFlowTests(unittest.TestCase):
         return _make_v2_review([self._material_discovery(d) for d in ids])
 
     def _run_hello_voyage(self, repo: Path, out: Path, launches: list[str], *, fix_fn, review_fn=None,
-                          resume: bool = False, **arg_overrides) -> int:
-        """Run a passing one-rung `hello` voyage whose launches are counted by live directory name."""
+                          resume: bool = False, write_run=None, **arg_overrides) -> int:
+        """Run a passing one-rung `hello` voyage whose launches are counted by live directory name; `write_run(folder)`,
+        if given, writes each run's result in place of a passing one."""
         def counting_sub(cmd, *, cwd, env, log_path, quiet, active_holder):
             rdir = Path(cmd[cmd.index("--output") + 1])
             launches.append(rdir.name)
-            self._write_fake_run_result(rdir, "hello", passed=True)
+            if write_run is not None:
+                write_run(rdir)
+            else:
+                self._write_fake_run_result(rdir, "hello", passed=True)
             return 0
 
         def supporting_judge(_run_dir, rev, **_kwargs):
@@ -1114,12 +1203,71 @@ class MockedVoyageFlowTests(unittest.TestCase):
             self.assertEqual(rc, 1)
             halted = json.loads((out / "voyage-state.json").read_text(encoding="utf-8"))
             self.assertEqual((halted["status"], halted["stop_reason"]), ("HALT_INTERRUPTED", "interrupted by signal"))
-            self.assertIsNone(halted["rungs"][0]["attempts"][0]["fix"])
+            # The assessment the signal came in is cut short (Ctrl-C stops the running session): no attempt is recorded,
+            # and the finished run waits to be assessed on resume, without being launched again.
+            self.assertEqual(halted["rungs"][0]["attempts"], [])
+            self.assertEqual(halted["rungs"][0]["unassessed_run"]["cycle"], 1)
 
             rc = self._run_hello_voyage(repo, out, launches, fix_fn=self._recording_fix(fix_calls), resume=True)
             self.assertEqual(rc, 0)
             self.assertEqual(launches, ["hello-c1", "hello-c2"])
             self.assertEqual([(c["cycle"], c["ids"]) for c in fix_calls], [(1, self.RECORDED_FINDING_IDS)])
+
+    def test_the_next_run_of_the_case_counts_the_symptom_again_and_sets_verified_from_it(self) -> None:
+        """The fix's symptom is counted on the run that raised it and again on the next run of that case: `gone` (the run
+        finished, count 0) verifies the defect and its record; `came back` (count above 0) and `not reached` (the run did
+        not finish) leave both open, and the closing audit does not pass a voyage over them."""
+        refusal = json.dumps({"verb": "check", "exit": 2, "error": self.FAKE_SYMPTOM})
+        scenarios = {
+            "gone": dict(c2=dict(trace=[], status="done", passed=True), result="gone", after=0,
+                         defect="verified", record="verified", rc=0, status="PASS"),
+            "came back": dict(c2=dict(trace=[refusal], status="done", passed=True), result="came back", after=1,
+                              defect="came back", record="admitted", rc=1, status="HALT_HOLISTIC_FINDINGS"),
+            "not reached": dict(c2=dict(trace=[], status="stopped", passed=False), result="not reached", after=0,
+                                defect="not reached", record="admitted", rc=1, status="HALT_FAILED"),
+        }
+        for name, scenario in scenarios.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
+                tmp_path = Path(tmp).resolve()
+                repo, _ = _init_temp_repo(tmp_path)
+                out = tmp_path / "campaign"
+                launches: list[str] = []
+                fix_calls: list[dict] = []
+
+                def write_run(rdir: Path, c2: dict = scenario["c2"]) -> None:
+                    if rdir.name == "hello-c1":
+                        self._write_fake_run_result(rdir, "hello", passed=True, trace=[refusal, refusal])
+                    else:
+                        self._write_fake_run_result(rdir, "hello", **c2)
+
+                rc = self._run_hello_voyage(
+                    repo, out, launches, fix_fn=self._recording_fix(fix_calls), write_run=write_run,
+                    review_fn=lambda run_dir, **_k: _make_v2_review(
+                        [self._material_discovery("D-A")] if run_dir.name == "hello-c1" else []))
+                state = json.loads((out / "voyage-state.json").read_text(encoding="utf-8"))
+                self.assertEqual((rc, state["status"]), (scenario["rc"], scenario["status"]))
+                self.assertEqual(launches, ["hello-c1", "hello-c2"])
+                first = state["rungs"][0]["attempts"][0]
+                self.assertEqual([(f["id"], f["symptom_count"]) for f in first["triage"]["non_trivial"]], [("D-A", 2)])
+                fix = first["fix"]
+                record = first["triage"]["non_trivial"][0]["record"]
+                self.assertEqual(
+                    [(s["finding"], s["record"], s["before"], s["after"], s["result"], s["cycle"]) for s in fix["symptoms"]],
+                    [("D-A", record, 2, scenario["after"], scenario["result"], 2)])
+                defect = state["open_defects"][0]
+                self.assertEqual((defect["id"], defect["status"], defect["fix_commit"]), ("D-A", scenario["defect"], fix["commit"]))
+                self.assertEqual(defect["verified_cycle"], 2 if scenario["result"] == "gone" else None)
+                ledger = Path(state["worktree"]) / "test" / "shiploop_e2e" / "learning-records.jsonl"
+                measured = [row for row in learning_records.rows(ledger) if row["event"] == "measured"]
+                self.assertEqual([(row["record"], row["fix_commit"], row["result"], row["before"], row["after"])
+                                  for row in measured], [(record, fix["commit"], scenario["result"], 2, scenario["after"])])
+                self.assertEqual(learning_records.current(ledger)[record]["status"], scenario["record"])
+                live = learning_records.reviewer_view(ledger).split("Recently settled")[0]
+                self.assertEqual(record in live, scenario["result"] != "gone",
+                                 "the reviewer lists a fixed record until its result is gone")
+                pair = f"D-A: 2 -> {scenario['after']}, {scenario['result']}"
+                self.assertIn(pair, (out / "voyage-log.md").read_text(encoding="utf-8"))
+                self.assertIn(pair.replace(">", "&gt;"), (out / "voyage-summary.html").read_text(encoding="utf-8"))
 
     def _minor_discovery(self, did: str) -> dict:
         found = self._material_discovery(did)
@@ -1128,8 +1276,9 @@ class MockedVoyageFlowTests(unittest.TestCase):
 
     def _sail(self, repo: Path, out: Path, launches: list[str], *, cases: str, findings: dict[str, list[dict]],
               fix_fn, resume: bool = False, kill_at: tuple[str, str] | None = None,
-              banners: list[tuple[str, str]] | None = None):
-        """Sail a voyage whose runs all pass; the reviewer reports `findings[<run folder>]`, the judge supports them.
+              banners: list[tuple[str, str]] | None = None, failing: tuple[str, ...] = ()):
+        """Sail a voyage whose runs pass, but for the run folders named in `failing`; the reviewer reports
+        `findings[<run folder>]`, the judge supports them.
 
         With `kill_at` (a banner's phase and the start of its detail) the engine stops there as a SIGKILL would stop
         it: no handler's save counts, so the state file is put back as it was on disk at that banner. Returns the
@@ -1141,7 +1290,7 @@ class MockedVoyageFlowTests(unittest.TestCase):
         def sub(cmd, *, cwd, env, log_path, quiet, active_holder):
             rdir = Path(cmd[cmd.index("--output") + 1])
             launches.append(rdir.name)
-            self._write_fake_run_result(rdir, cmd[cmd.index("--case") + 1], passed=True)
+            self._write_fake_run_result(rdir, cmd[cmd.index("--case") + 1], passed=rdir.name not in failing)
             return 0
 
         def judge_fn(_run_dir, rev, **_kwargs):
@@ -1203,36 +1352,42 @@ class MockedVoyageFlowTests(unittest.TestCase):
         launches: list[str] = []
         before: list[dict] = []
         after: list[dict] = []
-        first_fix = self._committing_fix(before) if scenario["fix"] == "kept" else self._rejecting_fix(before)
+        first_fix = self._rejecting_fix(before) if scenario["fix"] == "rejected" else self._committing_fix(before)
+        failing = tuple(scenario.get("failing") or ())
+        banners: list[tuple[str, str]] = []
         first = self._sail(repo, out, launches, cases=scenario["cases"], findings=scenario["findings"],
-                           fix_fn=first_fix, kill_at=scenario.get("kill_at"))
+                           fix_fn=first_fix, kill_at=scenario.get("kill_at"), failing=failing, banners=banners)
         stopped = json.loads((out / "voyage-state.json").read_text(encoding="utf-8"))
         rc = self._sail(repo, out, launches, cases=scenario["cases"], findings=scenario["findings"],
-                        fix_fn=self._committing_fix(after), resume=True)
+                        fix_fn=self._committing_fix(after), resume=True, failing=failing)
         state = json.loads((out / "voyage-state.json").read_text(encoding="utf-8"))
         return {"first": first, "stopped": stopped, "rc": rc, "state": state, "launches": launches,
-                "fixes_before": before, "fixes_after": after, "worktree": Path(state["worktree"]), "out": out}
+                "fixes_before": before, "fixes_after": after, "worktree": Path(state["worktree"]), "out": out,
+                "banners": banners}
 
     def test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one(self) -> None:
+        # The three trivial-fix scenarios are gone with the trivial fix (a minor finding starts no improver); in their
+        # place: a recorded minor finding, a rejected fix on a passing rung, and a kept material fix, each killed between
+        # units. The rejected material fix killed at its halt now has a run that failed: only that one halts.
         minor = {"hello-c1": [self._minor_discovery("D-minor-hello")]}
         material = {"hello-c1": [self._material_discovery("D-A")]}
         both = "hello,csv-report"
         scenarios = {
-            "kept trivial fix, killed before its rung advances": dict(
-                cases=both, findings=minor, fix="kept", kill_at=("ADVANCING", "hello"),
+            "minor finding recorded, killed before its rung advances": dict(
+                cases=both, findings=minor, fix="none", kill_at=("ADVANCING", "hello"),
                 launches=["hello-c1", "csv-report-c1"], fixes_on_resume=0),
-            "kept trivial fix, killed before the next launch": dict(
-                cases=both, findings=minor, fix="kept", kill_at=("LAUNCHING", "csv-report"),
-                launches=["hello-c1", "csv-report-c1"], fixes_on_resume=0),
+            "kept material fix, killed before the next launch": dict(
+                cases="hello", findings=material, fix="kept", kill_at=("LAUNCHING", "hello cycle 2"),
+                launches=["hello-c1", "hello-c2"], fixes_on_resume=0),
             "clean pass, killed before the next launch": dict(
-                cases=both, findings={}, fix="kept", kill_at=("LAUNCHING", "csv-report"),
+                cases=both, findings={}, fix="none", kill_at=("LAUNCHING", "csv-report"),
                 launches=["hello-c1", "csv-report-c1"], fixes_on_resume=0),
-            "rejected trivial fix, killed at its halt": dict(
-                cases=both, findings=minor, fix="rejected", kill_at=("HALT_VERIFICATION_RED", ""),
+            "rejected fix on a passing rung, killed before the next launch": dict(
+                cases=both, findings=material, fix="rejected", kill_at=("LAUNCHING", "csv-report"),
                 launches=["hello-c1", "csv-report-c1"], fixes_on_resume=0),
             "rejected material fix, killed at its halt": dict(
                 cases="hello", findings=material, fix="rejected", kill_at=("HALT_VERIFICATION_RED", ""),
-                launches=["hello-c1", "hello-c1", "hello-c2"], fixes_on_resume=1),
+                failing=("hello-c1",), launches=["hello-c1", "hello-c1", "hello-c2"], fixes_on_resume=1),
         }
         for name, scenario in scenarios.items():
             with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
@@ -1250,35 +1405,52 @@ class MockedVoyageFlowTests(unittest.TestCase):
                     self.assertEqual(got["state"]["total_fixes"], 1)
                     self.assertEqual(got["state"]["rungs"][0]["attempts"][0]["fix"]["status"], "applied")
 
-    def test_resume_after_a_rejected_fix_advances_a_trivial_one_and_runs_a_material_cycle_again(self) -> None:
-        scenarios = {
-            # The run had passed, so the rung passes; the rejected fix is kept as rejected and not tried again.
-            "trivial": dict(cases="hello,csv-report", findings={"hello-c1": [self._minor_discovery("D-minor-hello")]},
-                            fix="rejected", launches=["hello-c1", "csv-report-c1"], fixes_on_resume=0,
-                            hello_attempts=[(1, "rejected")]),
-            # As VOYAGE.md says: the same cycle runs again.
-            "material": dict(cases="hello", findings={"hello-c1": [self._material_discovery("D-A")]},
-                             fix="rejected", launches=["hello-c1", "hello-c1", "hello-c2"], fixes_on_resume=1,
-                             hello_attempts=[(1, "rejected"), (1, "applied"), (2, None)]),
-        }
-        for name, scenario in scenarios.items():
-            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
-                got = self._stop_then_resume(Path(tmp).resolve(), scenario)
-                self.assertEqual((got["first"], got["stopped"]["status"]), (1, "HALT_VERIFICATION_RED"))
-                self.assertEqual((got["rc"], got["state"]["status"]), (0, "PASS"))
-                self.assertEqual(got["launches"], scenario["launches"])
-                self.assertEqual(len(got["fixes_after"]), scenario["fixes_on_resume"])
-                hello = got["state"]["rungs"][0]
-                self.assertEqual([(a["cycle"], (a.get("fix") or {}).get("status")) for a in hello["attempts"]],
-                                 scenario["hello_attempts"])
-                self.assertEqual(hello["status"], "PASS")
-                if name == "material":
-                    self.assertTrue(any(p.name.startswith("hello-c1.failed-") for p in (got["out"] / "live").iterdir()))
+    def test_a_rejected_fix_sails_on_from_a_passing_rung_and_halts_on_a_failing_one(self) -> None:
+        # Replaces test_resume_after_a_rejected_fix_advances_a_trivial_one_and_runs_a_material_cycle_again. Given up: the
+        # rejected trivial fix (gone), and HALT_VERIFICATION_RED for a rejected fix on a rung whose run passed; that
+        # fix is rolled back and recorded, and the voyage sails on in the same process.
+        material = {"hello-c1": [self._material_discovery("D-A")]}
+        with self.subTest("passing rung"), tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp).resolve()
+            repo, _ = _init_temp_repo(tmp_path)
+            out = tmp_path / "campaign"
+            launches: list[str] = []
+            calls: list[dict] = []
+            banners: list[tuple[str, str]] = []
+            rc = self._sail(repo, out, launches, cases="hello,csv-report", findings=material,
+                            fix_fn=self._rejecting_fix(calls), banners=banners)
+            state = json.loads((out / "voyage-state.json").read_text(encoding="utf-8"))
+            self.assertEqual((rc, state["status"]), (0, "PASS"))
+            self.assertEqual(launches, ["hello-c1", "csv-report-c1"])
+            self.assertEqual(len(calls), 1)
+            hello = state["rungs"][0]
+            self.assertEqual(hello["status"], "PASS")
+            self.assertEqual([(a["cycle"], (a.get("fix") or {}).get("status")) for a in hello["attempts"]], [(1, "rejected")])
+            self.assertEqual([(d["id"], d["status"]) for d in state["open_defects"]], [("D-A", "fix_rejected")])
+            self.assertTrue(state["holistic_audit"]["gate_pass"])
+            self.assertIn(("FIX_REJECTED", "hello passed; fix rolled back (verification failed at quick_tier) -> advancing"),
+                          banners)
+            self.assertFalse(any(phase.startswith("HALT") for phase, _ in banners))
+            learnings = (Path(state["worktree"]) / "test" / "shiploop_e2e" / "LEARNINGS.md").read_text(encoding="utf-8")
+            self.assertIn("## E2E sail hello-c1 fix rolled back (verification rollback; the run passed, the voyage sails on)",
+                          learnings)
+            self.assertNotIn("halted", learnings)
+
+        with self.subTest("failing rung"), tempfile.TemporaryDirectory() as tmp:
+            # As VOYAGE.md says: the voyage halts, and on resume the same cycle runs again.
+            got = self._stop_then_resume(Path(tmp).resolve(), dict(
+                cases="hello", findings=material, fix="rejected", failing=("hello-c1",)))
+            self.assertEqual((got["first"], got["stopped"]["status"]), (1, "HALT_VERIFICATION_RED"))
+            self.assertEqual((got["rc"], got["state"]["status"]), (0, "PASS"))
+            self.assertEqual(got["launches"], ["hello-c1", "hello-c1", "hello-c2"])
+            self.assertEqual(len(got["fixes_after"]), 1)
+            hello = got["state"]["rungs"][0]
+            self.assertEqual([(a["cycle"], (a.get("fix") or {}).get("status")) for a in hello["attempts"]],
+                             [(1, "rejected"), (1, "applied"), (2, None)])
+            self.assertEqual(hello["status"], "PASS")
+            self.assertTrue(any(p.name.startswith("hello-c1.failed-") for p in (got["out"] / "live").iterdir()))
 
     def test_fix_record_keeps_every_verification_and_session_and_says_when_it_needed_a_repair(self) -> None:
-        import functools  # noqa: PLC0415
-        import iterate as iterate_mod  # noqa: PLC0415
-
         def improver(worktree, prompt_text, stage_dir, case, profile, **_kw):
             stage_dir.mkdir(parents=True, exist_ok=True)
             base = _git(worktree, "rev-parse", "HEAD")
@@ -1305,7 +1477,7 @@ class MockedVoyageFlowTests(unittest.TestCase):
             }
 
         def verifier(results: list[bool]):
-            def verify(_worktree, _base_sha, stage_dir):
+            def verify(_worktree, _base_sha, stage_dir, **_kw):
                 stage_dir.mkdir(parents=True, exist_ok=True)
                 passed = results.pop(0)
                 log = stage_dir / "quick_tier.log"
@@ -1314,7 +1486,7 @@ class MockedVoyageFlowTests(unittest.TestCase):
                         "logs": {"quick_tier": str(log)}, "tail": "" if passed else "FAIL shiploop-lint"}
             return verify
 
-        profile = iterate_mod.role_profile(_sample_args(), "improver")
+        profile = voyage.sail_roles(_sample_args())["improver"]  # Sail's improver, which its repair session shares
         for name, results in (("repaired and kept", [False, True]), ("repaired and still red", [False, False])):
             with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
                 tmp_path = Path(tmp).resolve()
@@ -1323,8 +1495,9 @@ class MockedVoyageFlowTests(unittest.TestCase):
                 launches: list[str] = []
                 banners: list[tuple[str, str]] = []
                 fix_fn = functools.partial(fixer.apply_fix_cycle, verify_fn=verifier(list(results)), improver_fn=improver)
+                # The run fails: a rejected fix halts only a rung whose run did not pass.
                 rc = self._sail(repo, out, launches, cases="hello", findings={"hello-c1": [self._material_discovery("D-A")]},
-                                fix_fn=fix_fn, banners=banners)
+                                fix_fn=fix_fn, banners=banners, failing=("hello-c1",))
                 state = json.loads((out / "voyage-state.json").read_text(encoding="utf-8"))
                 fix = state["rungs"][0]["attempts"][0]["fix"]
                 stage = out / "stages" / "hello-c1" / "nontrivial-fix"
@@ -1644,8 +1817,9 @@ class Cycle1RegressionTests(unittest.TestCase):
     def test_improver_and_repair_prompts_use_list_instead_of_bare_run_all_while_withheld(self) -> None:
         import iterate as iterate_mod  # noqa: PLC0415
 
+        # The trivial fix's prompt is gone with the trivial fix; the three prompts left keep the rule.
+        self.assertFalse(hasattr(fixer, "trivial_fix_prompt"))
         prompts = [
-            fixer.trivial_fix_prompt(Path("/wt"), [], "deadbeef"),
             fixer.nontrivial_fix_prompt(Path("/wt"), [], "deadbeef", Path("/stage/fix-plan.md")),
             fixer.repair_prompt(Path("/wt"), "deadbeef", "quick_tier", "tail"),
             iterate_mod.improver_prompt(Path("/wt"), [], "deadbeef"),
@@ -1669,7 +1843,10 @@ class Cycle1RegressionTests(unittest.TestCase):
 
 
 class ForensicAndHolisticTests(unittest.TestCase):
+    FAKE_SYMPTOM = MockedVoyageFlowTests.FAKE_SYMPTOM
+
     def _write_fake_run_result(self, rung_dir: Path, case: str, *, passed: bool, invoked: bool = True, plugin: bool = True) -> None:
+        """A finished fake run whose ShipLoop trace names FAKE_SYMPTOM once in a cycle-1 run and not after."""
         rung_dir.mkdir(parents=True, exist_ok=True)
         (rung_dir / "work" / ".git").mkdir(parents=True, exist_ok=True)
         (rung_dir / "review-export").mkdir(parents=True, exist_ok=True)
@@ -1677,6 +1854,10 @@ class ForensicAndHolisticTests(unittest.TestCase):
             json.dumps({"docs": {"runs": {f"{case}-key": {"ok": True}}}}),
             encoding="utf-8",
         )
+        engine = rung_dir / "engine"
+        engine.mkdir(exist_ok=True)
+        refusal = json.dumps({"verb": "check", "exit": 2, "error": self.FAKE_SYMPTOM})
+        (engine / "trace.jsonl").write_text(refusal + "\n" if rung_dir.name.endswith("-c1") else "", encoding="utf-8")
         res = {
             "case": case,
             "pass": passed,
@@ -1686,7 +1867,7 @@ class ForensicAndHolisticTests(unittest.TestCase):
             "invoked": {"pass": invoked},
             "plugin": {"pass": plugin},
             "process": {"status": "exited", "returncode": 0, "elapsed_seconds": 1.2},
-            "shiploop": {"status": "done", "stage": "handoff", "report_html": "report.html"},
+            "shiploop": {"status": "done", "stage": "handoff", "report_html": "report.html", "run_dir": str(engine)},
             "cli": {"num_turns": 3, "cost_usd": 0.01},
             "checks": [{"command": "true", "pass": passed}],
         }
@@ -1722,6 +1903,7 @@ class ForensicAndHolisticTests(unittest.TestCase):
             "proposal": "patch",
             "implementation_eligible": implementation_eligible,
             "proposed_disposition": disposition,
+            "symptom": {"trace": self.FAKE_SYMPTOM},
         }
 
     def test_dossier_3_tier_signals_and_zero_false_positives(self) -> None:
@@ -1944,7 +2126,9 @@ class ForensicAndHolisticTests(unittest.TestCase):
             (out_a / "stages").mkdir()
             wt_a, branch_a = git_ops.create_worktree(repo, "pending-nt")
             pre_sha_a = _git(wt_a, "rev-parse", "HEAD")
-            mat_d = self._discovery("D-pend", materiality="material", disposition="implement")
+            # As triage records an admitted finding: its count on the run that raised it, and its ledger record.
+            mat_d = dict(self._discovery("D-pend", materiality="material", disposition="implement"),
+                         symptom_count=1, record="rec-123")
             mat_ch = self._discovery(
                 "D-chal",
                 materiality="material",
@@ -1958,7 +2142,7 @@ class ForensicAndHolisticTests(unittest.TestCase):
                 "pass": False,
                 "assessment_valid": True,
                 "non_trivial": [mat_d],
-                "trivial": [],
+                "uncounted": [],
                 "deferred_minor": [],
                 "owner_challenges": [mat_ch],
                 "harness": [],
@@ -2177,71 +2361,11 @@ class ForensicAndHolisticTests(unittest.TestCase):
             self.assertEqual(rc_c, 1)
             self.assertEqual(json.loads((out_c / "voyage-state.json").read_text())["status"], "HALT_DIRTY_WORKTREE_RESUME")
 
-            # Case D: TRIVIAL_DIRECT_FIX crash recovery -> applies fix, marks open_defects verified, sets PASS
-            out_d = tmp_path / "camp-pending-triv"
-            (out_d / "live" / "hello-c1" / "work").mkdir(parents=True)
-            (out_d / "logs").mkdir()
-            (out_d / "stages").mkdir()
-            self._write_fake_run_result(out_d / "live" / "hello-c1", "hello", passed=True)
-            wt_d, branch_d = git_ops.create_worktree(repo, "pending-triv")
-            pre_sha_d = _git(wt_d, "rev-parse", "HEAD")
-            triv_d = self._discovery("D-triv", materiality="minor", disposition="implement")
-            triv_triage = {
-                "action": triage.TRIVIAL_DIRECT_FIX,
-                "pass": True,
-                "assessment_valid": True,
-                "non_trivial": [],
-                "trivial": [triv_d],
-                "deferred_minor": [],
-                "owner_challenges": [],
-                "harness": [],
-                "disputed": [],
-            }
-            (out_d / "voyage-state.json").write_text(json.dumps({
-                "schema": "sail-shiploop/v1",
-                "campaign_id": "pending-triv",
-                "status": "HALT_INTERRUPTED",
-                "source_label": "cases",
-                "source_mode": "checkout",
-                "worktree": str(wt_d),
-                "branch": branch_d,
-                "started_at": "2026-12-01T00:00:00Z",
-                "updated_at": "2026-12-01T00:00:00Z",
-                "hub_url": None,
-                "total_fixes": 0,
-                "dirty_fix_since_last_e2e": False,
-                "stop_reason": "killed",
-                "passed_run_dirs": {},
-                "open_defects": [{
-                    "id": "D-old",
-                    "case": "hello",
-                    "discovered_cycle": 1,
-                    "status": "fixed",
-                    "fix_commit": "111111",
-                    "verified_cycle": None,
-                }],
-                "holistic_audit": None,
-                "confirmation_smoke": None,
-                "delivery": None,
-                "rungs": [{
-                    "case": "hello",
-                    "role": "gate",
-                    "follows": None,
-                    "verify_auto_hub": False,
-                    "status": "pending",
-                    "attempts": [{
-                        "cycle": 2,
-                        "pass": True,
-                        "run_dir": str(out_d / "live" / "hello-c2"),
-                        "learning_records": [],
-                        "pre_fix_sha": pre_sha_d,
-                        "dossier": {"signals": [], "hard_invariant_ids": [], "required_accounting_ids": []},
-                        "triage": triv_triage,
-                        "fix": None,
-                    }],
-                }],
-            }), encoding="utf-8")
-            # Confirmation smoke must run after dirty_fix_since_last_e2e becomes True!
+            # Case D replaces the recovery of a pending TRIVIAL_DIRECT_FIX (gone with the trivial fix). A voyage stopped
+            # after its last rung passed while a ShipLoop change no run has tested waits (a resume merged one, and the
+            # rung's fix was then rejected) runs the confirmation smoke on resume; a rejected fix's defect stays recorded.
+            out_d, _wt_d = self._passed_voyage_waiting_on_a_smoke(repo, tmp_path / "camp-untested-change")
+            ran_dirs.clear()
             with mock.patch.object(voyage, "_build_worktree_plugin", return_value=repo / "plugins" / "shiploop"):
                 rc_d = voyage.run_voyage(
                     _sample_args(cases="hello", output=out_d, resume=True),
@@ -2254,18 +2378,61 @@ class ForensicAndHolisticTests(unittest.TestCase):
                     hub_stop_fn=lambda *a, **k: True,
                 )
             self.assertEqual(rc_d, 0)
+            self.assertEqual(ran_dirs, ["hello-confirm-c1"])
             st_d = json.loads((out_d / "voyage-state.json").read_text())
             self.assertEqual(st_d["status"], "PASS")
-            self.assertEqual(st_d["open_defects"][0]["status"], "verified")
+            self.assertEqual(st_d["open_defects"][0]["status"], "fix_rejected")
             self.assertTrue(st_d["confirmation_smoke"]["pass"])
+            self.assertFalse(st_d["dirty_fix_since_last_e2e"])
+
+    def _passed_voyage_waiting_on_a_smoke(self, repo: Path, out: Path) -> tuple[Path, Path]:
+        """The state a voyage leaves when its last rung passed, its fix was rejected after a resume merged a ShipLoop
+        change, and it stopped before the confirmation smoke that change waits on."""
+        (out / "live").mkdir(parents=True)
+        (out / "logs").mkdir()
+        (out / "stages").mkdir()
+        passed_dir = out / "live" / "hello-c1"
+        self._write_fake_run_result(passed_dir, "hello", passed=True)
+        wt, branch = git_ops.create_worktree(repo, out.name)
+        (out / "voyage-state.json").write_text(json.dumps({
+            "schema": "sail-shiploop/v1",
+            "campaign_id": out.name,
+            "status": "HALT_INTERRUPTED",
+            "source_label": "cases",
+            "source_mode": "checkout",
+            "worktree": str(wt),
+            "branch": branch,
+            "started_at": "2026-12-01T00:00:00Z",
+            "updated_at": "2026-12-01T00:00:00Z",
+            "hub_url": None,
+            "total_fixes": 0,
+            "dirty_fix_since_last_e2e": True,
+            "stop_reason": "killed",
+            "passed_run_dirs": {"hello": str(passed_dir)},
+            "open_defects": [{"id": "D-old", "case": "hello", "discovered_cycle": 1, "status": "fix_rejected",
+                              "fix_commit": None, "verified_cycle": None}],
+            "holistic_audit": None,
+            "confirmation_smoke": None,
+            "delivery": None,
+            "rungs": [{
+                "case": "hello", "role": "gate", "follows": None, "verify_auto_hub": False, "status": "PASS",
+                "attempts": [{"cycle": 1, "pass": True, "run_dir": str(passed_dir), "learning_records": [],
+                              "dossier": {"signals": [], "hard_invariant_ids": [], "required_accounting_ids": []},
+                              "triage": {"action": triage.NON_TRIVIAL_REITERATE, "pass": True, "assessment_valid": True,
+                                         "non_trivial": [], "uncounted": [], "deferred_minor": [],
+                                         "owner_challenges": [], "harness": [], "disputed": []},
+                              "fix": {"status": "rejected", "mode": "nontrivial", "reason": "verification failed"}}],
+            }],
+        }), encoding="utf-8")
+        return out, wt
 
     def test_confirmation_smoke_triage_failure_and_holistic_scorecard_and_seal(self) -> None:
+        # Part 1 reached the smoke through a trivial fix on the last rung, which is gone. Given up: that route; the smoke
+        # now waits only on a ShipLoop change a resume merged, and a counted material finding on it halts the voyage.
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             repo, _ = _init_temp_repo(tmp_path)
-            out = tmp_path / "camp-confirm-fail"
-
-            triv_d = self._discovery("D-triv", materiality="minor", disposition="implement")
+            out, _wt = self._passed_voyage_waiting_on_a_smoke(repo, tmp_path / "camp-confirm-fail")
 
             def fake_sub(cmd, *, cwd, env, log_path, quiet, active_holder):
                 case = cmd[cmd.index("--case") + 1]
@@ -2277,10 +2444,8 @@ class ForensicAndHolisticTests(unittest.TestCase):
             returned_revs: list[dict] = []
 
             def fake_rev(run_dir, **_k):
-                if run_dir.name == "hello-c1":
-                    r = _make_v2_review([triv_d])
-                elif run_dir.name == "hello-confirm-c1":
-                    r = _make_v2_review([self._discovery("D-conf-triv", materiality="minor", disposition="implement")])
+                if run_dir.name == "hello-confirm-c1":
+                    r = _make_v2_review([self._discovery("D-conf", materiality="material", disposition="implement")])
                 else:
                     r = _make_v2_review([])
                 seals_before.append(judge.review_sha256(run_dir, r))
@@ -2295,25 +2460,26 @@ class ForensicAndHolisticTests(unittest.TestCase):
                         "status": "supported",
                         "reason": "ok",
                         "evidence": ["metrics.json"],
-                        "disposition": "defer",
+                        "disposition": "implement",
                     }])
                 return _make_verdict(rev, [])
 
             with mock.patch.object(voyage, "_build_worktree_plugin", return_value=repo / "plugins" / "shiploop"):
                 rc = voyage.run_voyage(
-                    _sample_args(cases="hello", output=out),
+                    _sample_args(cases="hello", output=out, resume=True),
                     repo_root=repo,
                     run_subprocess_fn=fake_sub,
                     review_fn=fake_rev,
                     judge_fn=fake_judge,
-                    fix_fn=lambda *_a, **_k: {"status": "applied", "mode": "trivial", "commit": "def5678"},
-                    hub_start_fn=lambda *a, **k: None,
+                    fix_fn=lambda *_a, **_k: self.fail("an improver started on the confirmation smoke"),
+                    hub_ensure_fn=lambda *a, **k: None,
                     hub_stop_fn=lambda *a, **k: True,
                 )
             self.assertEqual(rc, 1)
             st = json.loads((out / "voyage-state.json").read_text())
             self.assertEqual(st["status"], "HALT_CONFIRMATION_FAILED")
-            self.assertEqual(st["confirmation_smoke"]["action"], triage.TRIVIAL_DIRECT_FIX)
+            self.assertEqual(st["confirmation_smoke"]["action"], triage.NON_TRIVIAL_REITERATE)
+            self.assertEqual(len(returned_revs), 1)
             for rev_obj, expected_seal in zip(returned_revs, seals_before):
                 self.assertEqual(judge.review_sha256(Path("."), rev_obj), expected_seal)
 
@@ -2491,6 +2657,530 @@ class ForensicAndHolisticTests(unittest.TestCase):
         # The repair prompt carries the digest whole: only failing names take it past 4,000 characters.
         names = "".join(f"FAIL suite-{n}\n" for n in range(500))
         self.assertIn(names, fixer.repair_prompt(Path("/wt"), "deadbeef", "quick_tier", names))
+
+
+class FixRuleRecordTests(unittest.TestCase):
+    """What the fix rule's records say: the closing audit's rows, a fix's attempts and reruns, the dossier's low-mutation
+    title, and the symptom the reviewer and the judge are asked for."""
+
+    @staticmethod
+    def _cycle(campaign: Path, name: str, *, script_edits: int, mutation: dict | None = None) -> dict:
+        run_dir = campaign / "live" / name
+        run_dir.mkdir(parents=True)
+        result = {"case": "battleship", "pass": True, "quality": {"mutation": mutation or {"observed": False}}}
+        (run_dir / "result.json").write_text(json.dumps(result), encoding="utf-8")
+        edits = [{"event": 7, "tool": "Edit", "form": "edit", "target": ".shiploop-runs/run/state.json"}] * script_edits
+        (run_dir / "metrics.json").write_text(json.dumps({"fidelity": {"edits": {"script_owned": edits}}}), encoding="utf-8")
+        return {"cycle": int(name.rsplit("-c", 1)[1]), "run_dir": str(run_dir)}
+
+    def test_the_closing_audit_reads_every_cycle_and_names_the_scoring_rule_beside_each_ratio(self) -> None:
+        mutation = {"observed": True, "operator_id": "js-3", "ratio": 0.5036, "loaded_ratio": 0.8313}
+        with tempfile.TemporaryDirectory() as tmp:
+            campaign = Path(tmp)
+            state = {"campaign_id": "c", "open_defects": [], "rungs": [{
+                "case": "battleship", "status": "PASS",
+                "attempts": [self._cycle(campaign, "battleship-c1", script_edits=1),
+                             self._cycle(campaign, "battleship-c2", script_edits=0, mutation=mutation)]}]}
+            audit = holistic.build_holistic_audit(campaign, state)
+            # Before: one row per rung, from its last cycle, so the first cycle's script edit was not in the audit.
+            self.assertEqual([(r["case"], r["cycle"], r["script_edits"], r["mutation_operator_id"]) for r in audit["rung_health"]],
+                             [("battleship", 1, 1, None), ("battleship", 2, 0, "js-3")])
+            state["holistic_audit"] = audit
+            log_md = report.render_voyage_markdown(state)
+            summary_html = report.render_voyage_html(state)
+            for text in (log_md, summary_html):
+                self.assertIn("0.5036 (js-3)", text)
+                self.assertIn("0.8313 (js-3)", text)
+            self.assertIn("`battleship` c1: status=PASS", log_md)
+            self.assertIn("script_edits=1", log_md)
+
+    @staticmethod
+    def _worktree_whose_quick_tier_fails(root: Path, times: int) -> tuple[Path, Path]:
+        """A worktree whose quick tier fails its first ``times`` runs (counted in a file) and whose stage suite passes."""
+        worktree = root / "wt"
+        (worktree / "test" / "shiploop_e2e" / "stage_suite").mkdir(parents=True)
+        runs = root / "quick-tier-runs"
+        (worktree / "test" / "run-all.sh").write_text(
+            "#!/usr/bin/env bash\n"
+            f"n=$(( $(cat {shlex.quote(str(runs))} 2>/dev/null || echo 0) + 1 ))\n"
+            f"echo \"$n\" > {shlex.quote(str(runs))}\n"
+            f"if [ \"$n\" -le {times} ]; then echo 'FAIL shiploop-flaky'; exit 1; fi\n"
+            "echo OK\n",
+            encoding="utf-8",
+        )
+        (worktree / "test" / "shiploop_e2e" / "stage_suite" / "stages.py").write_text(
+            "import sys\nprint(sys.argv[1], 'ok')\n", encoding="utf-8")
+        return worktree, runs
+
+    def test_a_red_step_runs_once_more_before_a_repair_starts_and_the_record_says_so(self) -> None:
+        scenarios = {
+            "red once": dict(times=1, stop=False, passed=True, runs=2, reruns=[("quick_tier", True)]),
+            "red twice": dict(times=9, stop=False, passed=False, runs=2, reruns=[("quick_tier", False)]),
+            "told to stop": dict(times=9, stop=True, passed=False, runs=1, reruns=[]),
+        }
+        for name, scenario in scenarios.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                worktree, runs = self._worktree_whose_quick_tier_fails(root, scenario["times"])
+                stop_event = threading.Event()
+                if scenario["stop"]:
+                    stop_event.set()
+                stage = root / "verify-1"
+                got = fixer.run_worktree_verification(worktree, "deadbeef", stage, stop_event=stop_event)
+                self.assertEqual(got["pass"], scenario["passed"])
+                self.assertEqual(int(runs.read_text(encoding="utf-8")), scenario["runs"])
+                self.assertEqual([(r["step"], r["pass"]) for r in got["reruns"]], scenario["reruns"])
+                if got["reruns"]:
+                    self.assertEqual(got["logs"]["quick_tier-rerun"], str(stage / "quick_tier-rerun.log"))
+                    self.assertEqual(got["reruns"][0]["first_returncode"], 1)
+                if scenario["passed"]:
+                    self.assertEqual(sorted(got["logs"]), ["quick_tier", "quick_tier-rerun", "stage_render", "stage_verify"])
+                else:
+                    self.assertEqual(got["failed_step"], "quick_tier")
+                    self.assertIn("FAIL shiploop-flaky", got["tail"])
+
+    def test_fix_attempts_says_how_a_fix_got_through_and_its_record_keeps_the_reruns(self) -> None:
+        self.assertFalse(hasattr(voyage, "_fix_attempts"), "the attempts line lives in report.py now")
+        rerun = [{"step": "quick_tier", "first_returncode": 1, "pass": True, "log": "verify-1/quick_tier-rerun.log"}]
+        record = fixer._verification_record(1, Path("/stage/verify-1"), {"pass": True, "failed_step": None, "logs": {},
+                                                                         "reruns": rerun})
+        self.assertEqual(record["reruns"], rerun)
+        green = {"attempt": 1, "pass": True, "reruns": []}
+        for fix, line in (
+            (None, ""),
+            ({"verifications": []}, ""),
+            ({"verifications": [green]}, "1 verification"),
+            ({"verifications": [{**green, "pass": False}, {**green, "attempt": 2}], "sessions": [{"role": "improver"}, {"role": "repair"}]},
+             "needed a repair, 2 verifications"),
+            ({"verifications": [{**green, "reruns": rerun}]}, "1 verification, quick_tier passed when run again"),
+        ):
+            with self.subTest(line or "none"):
+                self.assertEqual(report.fix_attempts(fix), line)
+
+    def test_the_low_mutation_title_names_the_scoring_rule_and_which_ratio_it_is(self) -> None:
+        for name, mutation, words in (
+            ("loaded", {"ratio": 0.3, "loaded_ratio": 0.45}, "0.4500 on the files its tests load, rule js-3"),
+            ("all files", {"ratio": 0.3, "loaded_ratio": None}, "0.3000 on all files, rule js-3"),
+        ):
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
+                result = {"pass": True, "quality": {"observed": True, "mutation": {
+                    "observed": True, "operator_id": "js-3", "killed": 3, "sites": 10, **mutation}}}
+                built = dossier_mod.build_dossier(Path(tmp), result, {})
+                titles = [s["title"] for s in built["signals"] if s["signal_id"] == "SIG-QUALITY-LOW-MUTATION"]
+                self.assertEqual(len(titles), 1)
+                self.assertIn(words, titles[0])
+        self.assertIn("SIG-QUALITY-LOW-MUTATION", dossier_mod.SIGNAL_IDS)
+        with self.assertRaisesRegex(ValueError, "SIG-NO-SUCH"):
+            dossier_mod._signal("SIG-NO-SUCH", "high", "t", "s")
+
+    def test_the_reviewer_and_the_judge_are_asked_for_the_symptom_as_a_count(self) -> None:
+        self.assertIn('"symptom":', review_module.SCHEMA)
+        with tempfile.TemporaryDirectory() as tmp:
+            prompt = judge.judge_prompt(Path(tmp), _make_v2_review([]), "c1-a1")
+        self.assertIn("symptom", prompt)
+
+
+class SailDefaultsTests(unittest.TestCase):
+    """Sail's own defaults (the owner's decisions D3 and D5 of 2026-12-07): delivery only when asked for; the subject
+    on Sonnet, the improver on Opus; the reviewer and the judge on the harness's own defaults, which have the read-only
+    sandbox the judge needs."""
+
+    SONNET = {"host": "claude", "model": "claude-sonnet-5-5", "effort": "medium"}
+    OPUS_XHIGH = {"host": "claude", "model": "claude-opus-5-5", "effort": "xhigh"}
+
+    @staticmethod
+    def harness(role: str, **given) -> dict:
+        """The profile the harness itself resolves for ``role`` (its environment override included)."""
+        return hosts.resolve_role(role, given)
+
+    def test_delivery_is_off_unless_autopilot_is_given(self) -> None:
+        self.assertFalse(voyage.parse_args([]).autopilot, "a voyage delivers unless told not to")
+        self.assertTrue(voyage.parse_args(["--autopilot"]).autopilot)
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            voyage.parse_args(["--worktree-only"])
+
+    def _sail(self, repo: Path, out: Path, seen: dict, *, resume: bool = False, max_cycles_per_rung: int = 100,
+              **role_flags) -> int:
+        """A one-rung `hello` voyage: c1 draws one material finding, c2 none. `seen` collects the host, model and effort
+        each role was given: the subject from run.py's command line, the others from what the engine hands them."""
+        helper = MockedVoyageFlowTests()
+
+        def flag(cmd, name):
+            return cmd[cmd.index(name) + 1] if name in cmd else None
+
+        def sub(cmd, *, cwd, env, log_path, quiet, active_holder):
+            seen.setdefault("subject", []).append({key: flag(cmd, f"--{key}") for key in ("host", "model", "effort")})
+            helper._write_fake_run_result(Path(cmd[cmd.index("--output") + 1]), "hello", passed=True)
+            return 0
+
+        def review_fn(run_dir, **kwargs):
+            seen.setdefault("reviewer", []).append({key: kwargs.get(key) for key in ("host", "model", "effort")})
+            return _make_v2_review([helper._material_discovery("D-A")] if run_dir.name.endswith("-c1") else [])
+
+        def judge_fn(_run_dir, rev, **kwargs):
+            seen.setdefault("judge", []).append({key: kwargs.get(key) for key in ("host", "model", "effort")})
+            return _make_verdict(rev, [{"id": d["id"], "status": "supported", "reason": "ok", "evidence": ["result.json"],
+                                        "disposition": "implement"} for d in rev.get("discoveries") or []])
+
+        def fix_fn(worktree, *, args, cycle_num, mode, **_kwargs):
+            seen.setdefault("improver", []).append(dict(iterate.role_profile(args, "improver")))
+            (worktree / "skills" / "shiploop" / "SKILL.md").write_text(f"# fixed c{cycle_num}\n", encoding="utf-8")
+            _git(worktree, "add", "skills/shiploop/SKILL.md")
+            _git(worktree, "commit", "-q", "-m", f"fix: c{cycle_num}")
+            return {"status": "applied", "mode": mode, "commit": _git(worktree, "rev-parse", "--short", "HEAD")}
+
+        flags = {"host": None, **role_flags}
+        with mock.patch.object(voyage, "_build_worktree_plugin", return_value=repo / "plugins" / "shiploop"):
+            return voyage.run_voyage(
+                _sample_args(cases="hello", output=out, resume=resume, max_cycles_per_rung=max_cycles_per_rung, **flags),
+                repo_root=repo,
+                run_subprocess_fn=sub,
+                review_fn=review_fn,
+                judge_fn=judge_fn,
+                fix_fn=fix_fn,
+                hub_start_fn=lambda *a, **k: None,
+                hub_ensure_fn=lambda *a, **k: None,
+                hub_stop_fn=lambda *a, **k: True,
+            )
+
+    def test_a_voyage_runs_sonnet_as_subject_the_harness_reviewer_and_judge_and_opus_as_improver(self) -> None:
+        reviewer, judge_role = self.harness("reviewer"), self.harness("judge")
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp).resolve()
+            repo, _ = _init_temp_repo(tmp_path)
+            out = tmp_path / "campaign"
+            seen: dict = {}
+            self.assertEqual(self._sail(repo, out, seen), 0)
+            self.assertEqual(seen["subject"], [self.SONNET, self.SONNET], "the subject is not Sonnet at medium")
+            self.assertEqual(seen["reviewer"][0], reviewer, "the reviewer is not the harness's reviewer")
+            self.assertEqual(seen["judge"][0], judge_role, "the judge is not the harness's judge")
+            self.assertIn(judge_role["host"], judge.JUDGE_HOSTS)
+            self.assertEqual(seen["improver"], [self.OPUS_XHIGH], "the improver is not Opus at extra high")
+            state = json.loads((out / "voyage-state.json").read_text(encoding="utf-8"))
+            self.assertEqual(state.get("roles"), {"subject": self.SONNET, "reviewer": reviewer, "judge": judge_role,
+                                                  "improver": self.OPUS_XHIGH}, "the state does not hold the roles")
+            log = (out / "voyage-log.md").read_text(encoding="utf-8")
+            self.assertIn("- **Subject:** claude `claude-sonnet-5-5`, effort medium", log)
+            for label, profile in (("Reviewer", reviewer), ("Judge", judge_role)):
+                self.assertIn(f"- **{label}:** {profile['host']} `{profile['model']}`, effort {profile['effort'] or '-'}",
+                              log)
+            self.assertIn("- **Improver and repair:** claude `claude-opus-5-5`, effort xhigh", log)
+            self.assertIn("improver and repair <code>claude</code> <code>claude-opus-5-5</code> xhigh",
+                          (out / "voyage-summary.html").read_text(encoding="utf-8"))
+        # The reviewer and judge follow the harness by reference: its Antigravity orchestrator override reaches them, and
+        # the alias resolves for any Antigravity role.
+        with mock.patch.dict(os.environ, {hosts.ANTIGRAVITY_ORCHESTRATOR_ENV: "gemini-pro-orchestrator-argon"}):
+            roles = voyage.sail_roles(_sample_args())
+            self.assertEqual({roles[r]["model"] for r in ("reviewer", "judge")}, {"gemini-pro-orchestrator-argon"})
+            roles = voyage.sail_roles(_sample_args(improver_host="antigravity", improver_model="orchestrator",
+                                                   reviewer_model="orchestrator"))
+            self.assertEqual({roles[r]["model"] for r in ("reviewer", "improver")}, {"gemini-pro-orchestrator-argon"})
+            neon = {"host": "antigravity", "model": "gemini-pro-orchestrator-neon", "effort": None}
+            roles = voyage.sail_roles(_sample_args(reviewer_model="orchestrator"),
+                                      {**voyage.SAIL_ROLE_DEFAULTS, "reviewer": neon, "judge": neon})
+            self.assertEqual(roles["judge"]["model"], "gemini-pro-orchestrator-neon",
+                             "a resumed voyage's recorded judge gave way to the environment")
+            self.assertEqual(roles["reviewer"]["model"], "gemini-pro-orchestrator-argon",
+                             "the orchestrator alias given at resume was not resolved")
+        # Every other E2E driver keeps the harness's defaults.
+        self.assertEqual(hosts.ROLE_DEFAULTS["subject"]["host"], hosts.RUN_DEFAULT_HOST)
+        self.assertEqual(hosts.RUN_DEFAULT_HOST, "antigravity")
+
+    def test_flags_win_over_sails_defaults(self) -> None:
+        sol = {"host": "codex", "model": hosts.CODEX_DEFAULT_MODEL, "effort": "medium"}
+        other = "gemini-pro-orchestrator"
+        scenarios = {
+            # The other driver the owner named: the same command with --host codex at medium.
+            "Sol subject": (dict(host="codex", effort="medium"),
+                            {"subject": sol, "reviewer": self.harness("reviewer"), "judge": self.harness("judge"),
+                             "improver": self.OPUS_XHIGH}),
+            # A changed host takes the harness's defaults for that host; an explicit model or effort then wins.
+            "per-role flags": (dict(reviewer_host="codex", judge_effort="high", improver_effort="max"),
+                               {"subject": self.SONNET,
+                                "reviewer": self.harness("reviewer", host="codex"),
+                                "judge": self.harness("judge", effort="high"),
+                                "improver": {**self.OPUS_XHIGH, "effort": "max"}}),
+            # The voyages of 2026-12-02 to 12-06 ran every role on Antigravity: now the judge and the improver take
+            # another Antigravity model than the subject's.
+            "all-Antigravity reproduction": (
+                dict(host="antigravity", judge_model=other, improver_host="antigravity", improver_model=other),
+                {"subject": hosts.resolve_role("subject", {"host": "antigravity"}),
+                 "reviewer": self.harness("reviewer"),
+                 "judge": self.harness("judge", model=other),
+                 "improver": self.harness("improver", host="antigravity", model=other)}),
+        }
+        for name, (flags, roles) in scenarios.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
+                tmp_path = Path(tmp).resolve()
+                repo, _ = _init_temp_repo(tmp_path)
+                out = tmp_path / "campaign"
+                seen: dict = {}
+                self.assertEqual(self._sail(repo, out, seen, **flags), 0)
+                subject = {key: roles["subject"][key] for key in ("host", "model")}
+                self.assertEqual([{k: v for k, v in s.items() if k != "effort"} for s in seen["subject"]], [subject] * 2)
+                self.assertEqual({s["effort"] for s in seen["subject"]}, {roles["subject"]["effort"]})
+                self.assertEqual(seen["reviewer"][0], roles["reviewer"])
+                self.assertEqual(seen["judge"][0], roles["judge"])
+                self.assertEqual(seen["improver"], [roles["improver"]])
+                self.assertEqual(json.loads((out / "voyage-state.json").read_text(encoding="utf-8"))["roles"], roles)
+
+    def test_a_judge_or_improver_on_the_subjects_own_model_is_refused_before_anything_starts(self) -> None:
+        scenarios = {
+            # --host antigravity alone: the judge's default is the Antigravity subject's own host and model.
+            "judge on the Antigravity subject's default": (dict(host="antigravity"),
+                                                           ["the judge", "subject", "--judge-model"]),
+            "judge on the Sol subject's host and model": (dict(host="codex", effort="medium", judge_host="codex"),
+                                                          ["the judge", "subject", "--judge-model"]),
+            "improver on the Sol subject's host and model": (dict(host="codex", effort="medium", improver_host="codex"),
+                                                             ["the improver", "subject", "--improver-model"]),
+            # A host judge.py cannot judge on: refused before anything starts, not at the first assessment.
+            "judge on a host without the read-only sandbox": (dict(judge_host="claude"),
+                                                              ["the judge cannot run on claude", "--judge-host"]),
+        }
+        for name, (flags, expected) in scenarios.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
+                tmp_path = Path(tmp).resolve()
+                repo, _ = _init_temp_repo(tmp_path)
+                out = tmp_path / "campaign"
+                seen: dict = {}
+                with self.assertRaises(SystemExit) as refused:
+                    self._sail(repo, out, seen, **flags)
+                message = str(refused.exception)
+                for words in expected:
+                    self.assertIn(words, message)
+                self.assertEqual(seen, {}, "a session started before the refusal")
+                self.assertFalse(out.exists(), "the campaign folder was made before the refusal")
+                self.assertEqual(len(_git(repo, "worktree", "list").splitlines()), 1, "a worktree was made")
+
+    def test_resume_keeps_the_roles_the_voyage_recorded(self) -> None:
+        sol = {"host": "codex", "model": hosts.CODEX_DEFAULT_MODEL, "effort": "medium"}
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp).resolve()
+            repo, _ = _init_temp_repo(tmp_path)
+            out = tmp_path / "campaign"
+            seen: dict = {}
+            self.assertEqual(self._sail(repo, out, seen, host="codex", effort="medium", max_cycles_per_rung=1), 1)
+            # Resumed with no role flag: the voyage stays on the roles it began with, not Sail's defaults.
+            self.assertEqual(self._sail(repo, out, seen, resume=True), 0)
+            self.assertEqual(seen["subject"], [sol, sol], "the resume moved the half-done voyage to another subject")
+            self.assertEqual(json.loads((out / "voyage-state.json").read_text(encoding="utf-8"))["roles"]["subject"], sol)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp).resolve()
+            repo, _ = _init_temp_repo(tmp_path)
+            out = tmp_path / "campaign"
+            seen = {}
+            self.assertEqual(self._sail(repo, out, seen, host="codex", effort="medium", max_cycles_per_rung=1), 1)
+            # A state written before roles were recorded: the resume takes Sail's defaults (and records them).
+            state = json.loads((out / "voyage-state.json").read_text(encoding="utf-8"))
+            state.pop("roles", None)
+            (out / "voyage-state.json").write_text(json.dumps(state), encoding="utf-8")
+            self.assertEqual(self._sail(repo, out, seen, resume=True), 0)
+            self.assertEqual(seen["subject"], [sol, self.SONNET])
+            self.assertEqual(json.loads((out / "voyage-state.json").read_text(encoding="utf-8"))["roles"]["subject"],
+                             self.SONNET)
+
+
+# A session that sleeps: it writes its pid and the pid of a child in its own process group to argv[1], then sleeps
+# argv[3] seconds. With argv[2] == "ignore" it and its child ignore SIGINT and SIGTERM, so only a kill of the group ends it.
+SLEEPING_SESSION = """\
+import os, signal, subprocess, sys, time
+if sys.argv[2] == "ignore":
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+child = subprocess.Popen([sys.executable, "-c", f"import time; time.sleep({sys.argv[3]})"])
+with open(sys.argv[1] + ".tmp", "w") as handle:
+    handle.write(f"{os.getpid()} {child.pid}")
+os.replace(sys.argv[1] + ".tmp", sys.argv[1])
+time.sleep(float(sys.argv[3]))
+"""
+
+
+def _gone(pid: int, within: float = 5.0) -> bool:
+    deadline = time.monotonic() + within
+    while True:
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.05)
+
+
+def _kill_left(pid: int) -> None:
+    """SIGKILL a process this test started, should a stop under test have left it."""
+    with contextlib.suppress(ProcessLookupError):
+        os.kill(pid, signal.SIGKILL)
+
+
+@unittest.skipUnless(threading.current_thread() is threading.main_thread(),
+                     "run_voyage installs its signal handlers only on the main thread")
+class StopOnSignalTests(unittest.TestCase):
+    """Ctrl-C stops the session the voyage is waiting on (the owner's decision D6 of 2026-12-07)."""
+
+    KINDS = ("case run", "review session", "judge session", "improver session", "verification step")
+
+    def _signal_once_started(self, pidfile: Path) -> dict:
+        """Send SIGINT once the sleeping session has written its pids, as Ctrl-C does: to the voyage's main thread, the
+        one thread a voyage has while it waits on a run or a verification step (a model session adds a reader thread)."""
+        sent: dict = {}
+
+        def watch() -> None:
+            deadline = time.monotonic() + 60
+            while time.monotonic() < deadline and not pidfile.is_file():
+                time.sleep(0.05)
+            if pidfile.is_file():
+                sent["pids"] = [int(p) for p in pidfile.read_text(encoding="utf-8").split()]
+                sent["at"] = time.monotonic()
+                signal.pthread_kill(threading.main_thread().ident, signal.SIGINT)
+
+        threading.Thread(target=watch, daemon=True).start()
+        return sent
+
+    def _stop_then_resume(self, tmp_path: Path, kind: str) -> dict:
+        repo, _ = _init_temp_repo(tmp_path)
+        out = tmp_path / "campaign"
+        pidfile = tmp_path / "session.pids"
+        sleeper = tmp_path / "sleeping_session.py"
+        sleeper.write_text(SLEEPING_SESSION, encoding="utf-8")
+        # The case run ignores the signal, so its group must be killed after the grace; the others end on it.
+        session = [sys.executable, str(sleeper), str(pidfile), "ignore" if kind == "case run" else "die", "30"]
+        if kind == "verification step":
+            (repo / "test" / "run-all.sh").write_text(f"#!/usr/bin/env bash\nexec {shlex.join(session)}\n", encoding="utf-8")
+            _git(repo, "commit", "-q", "-am", "the quick tier sleeps")
+        helper = MockedVoyageFlowTests()
+        cases = "hello,csv-report" if kind == "case run" else "hello"
+        material = kind in ("improver session", "verification step")
+        first = {"voyage": True}
+        launches: list[str] = []
+        calls = {"review": 0, "judge": 0, "improver": 0}
+
+        def session_of(stage: Path) -> dict:
+            stage.mkdir(parents=True, exist_ok=True)
+            return hosts.run_agent(list(session), tmp_path, dict(os.environ), stage / "events.jsonl",
+                                   stage / "stderr.txt", 120)
+
+        def sub(cmd, *, cwd, env, log_path, quiet, active_holder):
+            rdir = Path(cmd[cmd.index("--output") + 1])
+            launches.append(rdir.name)
+            if kind == "case run" and first["voyage"] and rdir.name == "csv-report-c1":
+                return voyage._run_streaming_subprocess(session, cwd=cwd, env=env, log_path=log_path, quiet=True,
+                                                        active_holder=active_holder)
+            helper._write_fake_run_result(rdir, cmd[cmd.index("--case") + 1], passed=True)
+            return 0
+
+        def review_fn(run_dir, **_kwargs):
+            calls["review"] += 1
+            if kind == "review session" and first["voyage"]:
+                session_of(tmp_path / "review-session")
+                return {"validity": {"status": "invalid", "reasons": ["the session was stopped"]}}
+            found = [helper._material_discovery("D-A")] if material and run_dir.name.endswith("-c1") else []
+            return _make_v2_review(found)
+
+        def judge_fn(_run_dir, rev, **_kwargs):
+            calls["judge"] += 1
+            if kind == "judge session" and first["voyage"]:
+                session_of(tmp_path / "judge-session")
+                return {"validity": {"status": "invalid", "reasons": ["the session was stopped"]}}
+            return _make_verdict(rev, [{"id": d["id"], "status": "supported", "reason": "ok",
+                                        "evidence": ["result.json"], "disposition": "implement"}
+                                       for d in rev.get("discoveries") or []])
+
+        def improver(worktree, _prompt, stage_dir, _case, _profile, **_kw):
+            calls["improver"] += 1
+            base = _git(worktree, "rev-parse", "HEAD")
+            change = {"process": {"status": "exited", "returncode": 0, "elapsed_seconds": 1.0}, "report": {},
+                      "base": base, "commits": [], "changed": [], "out_of_scope": [], "uncommitted": [],
+                      "withheld": [], "held_out_named": 0, "grading": {"changed": []}}
+            if kind == "improver session" and first["voyage"]:
+                return {**change, "process": session_of(stage_dir)}
+            stage_dir.mkdir(parents=True, exist_ok=True)
+            (stage_dir.parent / "fix-plan.md").write_text("# Plan\n", encoding="utf-8")
+            (worktree / "changes" / "shiploop").mkdir(parents=True, exist_ok=True)
+            (worktree / "changes" / "shiploop" / "fix.md").write_text("---\nbump: patch\n---\nFix.\n", encoding="utf-8")
+            skill = worktree / "skills" / "shiploop" / "SKILL.md"
+            skill.write_text(skill.read_text(encoding="utf-8") + f"fix {calls['improver']}\n", encoding="utf-8")
+            _git(worktree, "add", "skills/shiploop", "changes/shiploop")
+            _git(worktree, "commit", "-q", "-m", f"fix {calls['improver']}")
+            return {**change, "commits": [_git(worktree, "rev-parse", "HEAD")],
+                    "changed": ["skills/shiploop/SKILL.md", "changes/shiploop/fix.md"]}
+
+        def passing_verify(_worktree, _base, stage_dir, **_kw):
+            stage_dir.mkdir(parents=True, exist_ok=True)
+            return {"pass": True, "failed_step": None, "returncode": 0, "logs": {}, "tail": ""}
+
+        def sail(resume: bool) -> int:
+            verify = fixer.run_worktree_verification if (kind == "verification step" and first["voyage"]) else passing_verify
+            with mock.patch.object(voyage, "_build_worktree_plugin", return_value=repo / "plugins" / "shiploop"):
+                return voyage.run_voyage(
+                    _sample_args(cases=cases, output=out, resume=resume),
+                    repo_root=repo,
+                    run_subprocess_fn=sub,
+                    review_fn=review_fn,
+                    judge_fn=judge_fn,
+                    fix_fn=functools.partial(fixer.apply_fix_cycle, improver_fn=improver, verify_fn=verify),
+                    hub_start_fn=lambda *a, **k: None,
+                    hub_ensure_fn=lambda *a, **k: None,
+                    hub_stop_fn=lambda *a, **k: True,
+                )
+
+        sent = self._signal_once_started(pidfile)
+        try:
+            with mock.patch.object(voyage, "STOP_GRACE_SECONDS", 1.0, create=True):
+                rc = sail(resume=False)
+            returned = time.monotonic()
+            gone = {pid: _gone(pid) for pid in sent.get("pids") or []}
+        finally:
+            for pid in sent.get("pids") or []:  # a process this test started that a stop missed: still alive, so still ours
+                if not _gone(pid, within=0.0):
+                    _kill_left(pid)
+        stopped = json.loads((out / "voyage-state.json").read_text(encoding="utf-8"))
+        before = {"launches": list(launches), "calls": dict(calls)}
+        first["voyage"] = False
+        resumed_rc = sail(resume=True)
+        return {"rc": rc, "seconds": returned - sent["at"] if "at" in sent else None, "stopped": stopped,
+                "gone": gone, "before": before, "resumed_rc": resumed_rc, "launches": launches, "calls": calls,
+                "state": json.loads((out / "voyage-state.json").read_text(encoding="utf-8"))}
+
+    def test_ctrl_c_stops_the_running_session_and_resume_repeats_no_finished_unit(self) -> None:
+        # What ran before the stop, and in all, for each kind; the unit the signal cut short is the one run again.
+        expected = {
+            "case run": dict(before=["hello-c1", "csv-report-c1"],
+                             launches=["hello-c1", "csv-report-c1", "csv-report-c1"],
+                             calls={"review": 2, "judge": 2, "improver": 0}),
+            "review session": dict(before=["hello-c1"], launches=["hello-c1"],
+                                   calls={"review": 2, "judge": 1, "improver": 0}),
+            "judge session": dict(before=["hello-c1"], launches=["hello-c1"],
+                                  calls={"review": 2, "judge": 2, "improver": 0}),
+            "improver session": dict(before=["hello-c1"], launches=["hello-c1", "hello-c2"],
+                                     calls={"review": 2, "judge": 2, "improver": 2}),
+            "verification step": dict(before=["hello-c1"], launches=["hello-c1", "hello-c2"],
+                                      calls={"review": 2, "judge": 2, "improver": 2}),
+        }
+        for kind in self.KINDS:
+            with self.subTest(kind), tempfile.TemporaryDirectory() as tmp:
+                got = self._stop_then_resume(Path(tmp).resolve(), kind)
+                self.assertIsNotNone(got["seconds"], "the session never started")
+                # The case run ignores the signal: its group is killed after the grace (1 s here).
+                self.assertLess(got["seconds"], 6.0 if kind == "case run" else 5.0,
+                                "the voyage waited for the session to end by itself")
+                self.assertTrue(all(got["gone"].values()), f"a process of the stopped session is still there: {got['gone']}")
+                self.assertEqual((got["rc"], got["stopped"]["status"]), (1, "HALT_INTERRUPTED"))
+                self.assertEqual(got["before"]["launches"], expected[kind]["before"])
+                self.assertEqual((got["resumed_rc"], got["state"]["status"]), (0, "PASS"))
+                self.assertEqual(got["launches"], expected[kind]["launches"], "a finished run was launched again")
+                self.assertEqual(got["calls"], expected[kind]["calls"])
+                hello = got["state"]["rungs"][0]
+                self.assertEqual(hello["status"], "PASS")
+                if kind in ("improver session", "verification step"):
+                    self.assertEqual(got["stopped"]["rungs"][0]["attempts"][0]["fix"]["status"], "in_progress")
+                    self.assertIn("interrupted_fix", hello["attempts"][0])
+                    self.assertEqual([a["cycle"] for a in hello["attempts"]], [1, 2])
+                if kind in ("review session", "judge session"):
+                    self.assertEqual(got["stopped"]["rungs"][0]["attempts"], [])
+                    self.assertEqual(got["stopped"]["rungs"][0]["unassessed_run"]["cycle"], 1)
+                    self.assertNotIn("unassessed_run", hello)
 
 
 if __name__ == "__main__":
