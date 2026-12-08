@@ -501,6 +501,8 @@ def _collect_rung_artifacts(
             "mutation_killed": mut.get("killed"),
             "mutation_sites": mut.get("sites"),
             "mutation_ratio": mut.get("ratio"),
+            # The scoring rule the ratio belongs to; ratios of two rules are not compared as saved (SPEC, Comparability).
+            "mutation_operator_id": mut.get("operator_id"),
             "loaded_mutation_killed": loaded_killed if loaded_sites > 0 else None,
             "loaded_mutation_sites": loaded_sites if loaded_sites > 0 else None,
             "loaded_mutation_ratio": loaded_ratio,
@@ -596,6 +598,8 @@ def render_summary_html(record: Mapping[str, Any]) -> str:
             mut_str = f"{summary.get('mutation_killed')}/{summary.get('mutation_sites')} ({summary.get('mutation_ratio', 0):.1%})"
         else:
             mut_str = "-"
+        if summary.get("mutation_operator_id"):
+            mut_str += f"<div class='sub'>rule {html.escape(str(summary['mutation_operator_id']))}</div>"
 
         health_parts: list[str] = []
         reaped = summary.get("left_behind_reaped")

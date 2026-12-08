@@ -539,6 +539,55 @@ class StrictTraceTest(unittest.TestCase):
             os.mkfifo(fifo)
             self.assertEqual(boundary.planning_trace.read_trace(fifo)["status"], "invalid")
 
+    def spilled(self, fx: PlanningFixture, *, keep_runtime: bool = True, printed_extra: dict | None = None) -> None:
+        """Make the child's done reply a shortened one whose full packet is on disk, as the runtime prints it; with
+        `keep_runtime` False the runtime file is gone again before grading, and `printed_extra` changes the printed reply
+        in a field the five compared keys do not hold."""
+        source = ROOT / "skills/improve/runtime/until-loop/scripts/until_loop_ephemeral.py"
+        rt_spec = importlib.util.spec_from_file_location("ul_pb_test_helper", source)
+        rt = importlib.util.module_from_spec(rt_spec)
+        rt_spec.loader.exec_module(rt)
+        full_pkt = {
+            "status": "complete", "state_file": str(fx.child_state), "workspace": str(fx.workspace), "work": "Review the plan.",
+            "conditions": {"exit": "E", "repeat": "R"},
+            "progress": {"action_number": 2, "trivial_streak": 1, "required_trivial_reviews": 1},
+            "context": {"request": f"ShipLoop standalone Improve binding: {RUN}/{PLAN}\n" + ("X" * 12000),
+                        "scope": "S" * 1000, "authority": "A", "environment": "E", "resources": []},
+            "status_semantics": {"complete": "Done"}, "last_report": fx.report_data, "instruction": "Report done.",
+            "next_argv": None, "done_argv": None, "report_schema": None, "receipt": str(fx.child_dir / "packet.json"),
+            "exit_checks": [], "last_check_results": None, "check_repairs": [], "verify_script": None,
+        }
+        full_text = json.dumps(full_pkt, separators=(",", ":"), ensure_ascii=True) + "\n"
+        (fx.child_dir / "packet.json").write_text(full_text, encoding="utf-8")
+        fx.receipt["identities"]["terminal_packet_sha256"] = digest(full_text.encode("utf-8"))
+        printed = {**rt._stdout_packet(full_pkt), **(printed_extra or {})}
+        fx.event("child", "tool_call_update")["rawOutput"]["output_for_prompt"] = (
+            json.dumps(printed, separators=(",", ":"), ensure_ascii=True) + "\n")
+        if keep_runtime:
+            fx.runtime.parent.mkdir(parents=True, exist_ok=True)
+            fx.runtime.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+
+    def test_spilled_reply_is_not_counted_when_the_runtime_that_printed_it_is_gone(self):
+        with tempfile.TemporaryDirectory() as folder:
+            fx = PlanningFixture(Path(folder).resolve())
+            self.spilled(fx, keep_runtime=False)
+            self.assertFalse(fx.runtime.exists())
+            got = fx.read(run_id=RUN)
+            self.assertEqual(got["status"], "incomplete", got)
+            self.assertEqual([row["kind"] for row in got["corrections"]], ["parent-complete"])
+            self.assertIn(f"a shortened Until Loop reply could not be checked against what its runtime prints: "
+                          f"{fx.runtime} is absent", got["reasons"])
+
+    def test_spilled_reply_that_differs_from_what_the_runtime_prints_is_not_counted(self):
+        with tempfile.TemporaryDirectory() as folder:
+            fx = PlanningFixture(Path(folder).resolve())
+            self.spilled(fx, printed_extra={"instruction": "Something the runtime never printed."})
+            got = fx.read(run_id=RUN)
+            self.assertEqual(got["status"], "incomplete", got)
+            self.assertEqual([row["kind"] for row in got["corrections"]], ["parent-complete"])
+            self.assertIn("the bound Until Loop completion has no unique exact report and terminal receipt proof",
+                          got["reasons"])
+
     def test_spilled_terminal_stdout_corroborates_full_receipt_on_disk(self):
         with tempfile.TemporaryDirectory() as folder:
             out = Path(folder).resolve()

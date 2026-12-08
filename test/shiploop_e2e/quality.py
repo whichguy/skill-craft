@@ -3,7 +3,8 @@
 Three measures, each optional, each `{observed: false, reason}` when it could not be taken (never 0, never a pass):
 
 * ``mutation``: small text mutations of the delivered source, run against the delivered tests on a copy. The ratio is the share
-  of confirmed mutants the tests catch. It belongs to one operator catalog (``operator_id``) and is compared only within that id.
+  of confirmed mutants the tests catch. It belongs to one operator catalog (``operator_id``) and is compared only within that id;
+  a ratio of an earlier id is first counted again under the current one (``recount``).
 * ``acceptance``: held-out checks, written by hand from the case's prompt and never shown to the model, run against the
   delivered product's server. They run inside the harness process, so no check text or id reaches an argv. A check that
   needs more than the running server (another server with an environment of its own, a restart, the product's own command
@@ -27,7 +28,7 @@ import importlib.util
 import inspect
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import shlex
 import shutil
@@ -60,9 +61,13 @@ POLL_SECONDS = 0.01  # how often a running child is looked at
 TAIL_BYTES = 200_000  # how much of the end of a test run's output is read back: the summary is last
 NOTE_CHARS = 300  # display only: a held-out check's note is cut here
 EVIDENCE_CHARS = 200  # display only: the failing line kept for a caught mutant is cut here
-# The operator catalog a ratio belongs to. Any change to the operators or to the masking is a new id: ratios of two ids
-# are never compared.
+# The operator catalog a ratio belongs to. Any change to the operators, to the masking or to which files count is a new
+# id: ratios of two ids are never compared as they were saved.
 OPERATOR_ID = "js-3"
+# The ids whose operators and masking are this catalog's, so that each differs from OPERATOR_ID only in which files count:
+# a ratio of one of them is counted again under OPERATOR_ID from its run's per-file rows (`recount`) before it is set beside
+# a ratio of OPERATOR_ID. An id that changes an operator or the masking starts this list again.
+RECOUNTABLE_IDS = ("js-1", "js-2", "js-3")
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -349,21 +354,29 @@ def extension_census(copy: Path) -> str:
 # --------------------------------------------------------------------------------------------------------------------
 # Mutation
 
+def counted(relative: str, exclude: list[str]) -> Catalog | None:
+    """The catalog that counts a delivered file (its path relative to the delivery) as source, or None: the rule an
+    ``operator_id`` names. Not a test file, not under a test or dependency folder, not under a path the case excludes."""
+    catalog = CATALOGS.get(PurePosixPath(relative).suffix)
+    if catalog is None:
+        return None
+    if any(part in catalog.not_source for part in PurePosixPath(relative).parts[:-1]) or catalog.test_file(relative):
+        return None
+    if any(relative == prefix or relative.startswith(prefix.rstrip("/") + "/") for prefix in exclude):
+        return None
+    return catalog
+
+
 def targets(copy: Path, exclude: list[str]) -> dict[str, Catalog]:
-    """The delivered source files an operator catalog covers: relative path -> catalog. Not a test file, not under a test or
-    dependency folder, not under a path the case excludes."""
+    """The delivered source files an operator catalog covers: relative path -> catalog (``counted``), regular files only."""
     chosen: dict[str, Catalog] = {}
     for path in sorted(copy.rglob("*")):
-        catalog = CATALOGS.get(path.suffix)
-        relative = path.relative_to(copy)
-        if catalog is None or not path.is_file() or path.is_symlink():
+        if not path.is_file() or path.is_symlink():
             continue
-        parts = relative.parts
-        if any(part in catalog.not_source for part in parts[:-1]) or catalog.test_file(relative.as_posix()):
-            continue
-        if any(relative.as_posix() == prefix or relative.as_posix().startswith(prefix.rstrip("/") + "/") for prefix in exclude):
-            continue
-        chosen[relative.as_posix()] = catalog
+        relative = path.relative_to(copy).as_posix()
+        catalog = counted(relative, exclude)
+        if catalog is not None:
+            chosen[relative] = catalog
     return chosen
 
 
@@ -378,6 +391,37 @@ def round_robin(per_file: dict[str, list]) -> list[tuple[str, dict]]:
 
 def ratio(killed: int, survived: int) -> float | None:
     return round(killed / (killed + survived), 4) if killed + survived else None
+
+
+def recount(block: dict, exclude: list[str]) -> dict:
+    """A saved mutation block's ratio counted again under the current rule (OPERATOR_ID) from its ``per_file`` rows:
+    ``{observed: true, operator_id, counted_from, sites, killed, survived, ratio, loaded_ratio, files, left_out}``, or
+    ``{observed: false, reason}`` with no ratio. `exclude` is the case's ``quality.mutation.exclude``.
+
+    A comparison of ratios of two ids uses this first (SPEC, Comparability). A file's row is the same mutants under every id
+    of RECOUNTABLE_IDS, so the count is exact for the files the current rule keeps; a file the current rule keeps that the
+    saved rule left out has no row and is not seen (each of js-1 to js-3 only leaves more files out than the one before)."""
+    if not isinstance(block, dict) or block.get("observed") is not True:
+        why = block.get("reason") if isinstance(block, dict) else None
+        return {"observed": False, "reason": f"the saved mutation block is not observed ({why or 'no reason recorded'})"}
+    saved_id = block.get("operator_id")
+    if saved_id not in RECOUNTABLE_IDS:
+        return {"observed": False, "reason": f"its rule {saved_id!r} does not mutate as {OPERATOR_ID} does: its per-file rows "
+                f"are other mutants, so it cannot be counted again under {OPERATOR_ID}"}
+    rows = block.get("per_file")
+    if not isinstance(rows, dict) or not rows:
+        return {"observed": False, "reason": f"the saved {saved_id} block keeps no per-file rows to count again"}
+    files = sorted(name for name in rows if counted(name, exclude) is not None)
+    if not files:
+        return {"observed": False, "reason": f"{OPERATOR_ID} keeps none of the saved files: {', '.join(sorted(rows))}"}
+    kept = [rows[name] for name in files]
+    loaded = [row for row in kept if row.get("loaded_by_tests") is True]
+    killed, survived = sum(row["killed"] for row in kept), sum(row["survived"] for row in kept)
+    return {"observed": True, "operator_id": OPERATOR_ID, "counted_from": saved_id,
+            "sites": sum(row["sites"] for row in kept), "killed": killed, "survived": survived,
+            "ratio": ratio(killed, survived),
+            "loaded_ratio": ratio(sum(row["killed"] for row in loaded), sum(row["survived"] for row in loaded)),
+            "files": files, "left_out": sorted(name for name in rows if name not in files)}
 
 
 def mutation(copy: Path, spec: dict, *, groups: set, stop: Callable[[], str | None], logs: Path,
