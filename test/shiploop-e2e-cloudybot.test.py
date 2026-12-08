@@ -461,6 +461,10 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "free of internal Salesforce implementation jargon",
             "live model-list discovery",
             "Refresh Models",
+            "sf_get_environment",
+            "clock_and_user",
+            "apps_and_automation",
+            "current date, day of week, and local time",
         ):
             self.assertIn(clause, prompt)
 
