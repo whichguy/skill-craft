@@ -8,7 +8,7 @@ description: >-
   material finding whose symptom counts, bounded in-worktree
   fix/verify/re-iterate cycles that count the symptom again, and opt-in autopilot
   delivery (`--autopilot`).
-version: 1.2.0
+version: 1.3.0
 license: MIT
 platforms:
   - linux
