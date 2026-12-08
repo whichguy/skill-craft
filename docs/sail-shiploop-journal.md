@@ -2743,3 +2743,82 @@ focused runs of hand-written checks with no count stay at 0.
 null` in the test-spec packet; a refused check telling the model to start a loop that is still active); the two Sail
 points (say "gone" only when the situation was reached; run a failed step on the commit before the fix before a
 repair starts); and the list in the 23:02 entry and the entries before it.
+
+### The owner says "Yes, fix both": the two ShipLoop defects from the voyage's second run; the fixes and their checks, registered before anything runs (2026-12-08, 15:16 PST). Status: registered
+
+**The owner's words** (about 15:12 PST), answering "Fix the two ShipLoop defects the voyage's second run found?":
+"Yes, fix both".
+
+**What the two are, read again today on main** (9663a5287ce7944efb480d914fb52b7e1c6a9fe9). Both were found by the
+voyage's second `hello` run and judged "implement" there (`test/shiploop_e2e/LEARNINGS.md`, the entry of the second
+run; records LR-20261208-07eabb and LR-20261208-2127d8 in `test/shiploop_e2e/learning-records.jsonl`).
+
+1. *The packet says one thing and the checker another.* The test-spec packet's duty 6
+   (`shiploop_prompts.py`) ends "Shape: `{"simulates": "<dependency>", "plays": "<behaviour>"}` (or `null` when
+   none)". `shiploop_expectations.normalise_test_cases` refuses `"mock": null`: any `mock` key must hold the two
+   texts. In the run the model wrote `"mock": null` on all three cases, as told; `shiploop check` refused, and a
+   `complete` sent beside it was refused too (2 of that run's 5 refused commands).
+2. *A refused check tells the model to start a loop that is still running.* An inner stage's check is asked inside
+   the stage's Until Loop, before the loop's own done, so the loop is still active when the check answers. Two
+   replies on that path end "start the Until Loop again ... then submit done again": `shiploop_test_loop.verify`
+   (the candidate run of an inner stage) and `shiploop_mutation.mutation_check` (no mutant killed). In the run the
+   model did as told, the start was refused on the active receipt, and it took an extra turn to recover. The base
+   run's reply already has the right form for a check: "Fix the tests ... and check again."
+
+**A third place with the second defect, found today by reading, not by the voyage.**
+`shiploop_navigator._step_proof_gate` (a step's Proof did not pass) builds "Start the Until Loop again with:
+<start command>  (it replaces the receipt), then either ..." whatever `count` is, and `count` is False on a check.
+It is the same defect on the same path, so it is fixed with the other two. Whether a check reaches it with the
+restart text is the first thing the failing-first test shows; if it does not, this site is left as it is.
+
+**History read first.**
+- d72cb2128e84f1bc3a7d7027758c634cea9362e6 (2026-12-07 13:40, another session) appended the "Shape: ... (or `null`
+  when none)" sentence as a two-line polish, for a finding that the packet named the mock's fields in prose only.
+  Its message does not mention the checker. The contradiction is one day old and was released in 2.27.5.
+- 3c904e64c2212d6d809c53aacaf34ded9fbd7d5a (2026-10-29) wrote the checker's rule: a case "may add mock", exactly the
+  two texts. It has not changed since.
+- d738804388a68a100a2dc9b4b0bba246fa44df22 (2026-10-10) wrote "start the Until Loop again with the packet's start
+  command" for a refused done, when there was no separate check. 2403ee29d98626812d0646400b1525df4a71d55c
+  (2026-10-10) wrote the mutation reply the same way.
+- 5086baf688a611172003e0fac4417dba06bb4e0c (2026-10-28) and 8bf10c649711635fdcacd0bfad48ff5a39d1fc89 (2026-10-29)
+  made the check its own verb, asked inside the loop ("an inner stage's loop must ask before its own done"), and
+  gave the gates `count`. They changed the tail sentence ("This check does not count toward the refused runs") and
+  gave the base run its own check wording; the candidate run's and the mutation check's instruction kept the
+  restart. So the restart on a check is a leftover of that change, not a decision.
+
+**Decisions** (routine: a choice between equivalent fixes; AGENTS.md).
+- *Defect 1: the checker takes `"mock": null` as no mock.* A `null` is read exactly as a case with no `mock` key; a
+  `mock` that is present and not `null` is held to the two texts as before. The packet's text is not changed.
+  The other fix, taking "(or `null` when none)" out of the packet and saying "leave `mock` out", was weighed and
+  not taken: it changes packet text again one day after it shipped, and a model that writes `null` from habit
+  would still meet a refusal that does not say "leave it out". `null` carries no information, so accepting it
+  loses nothing; the one reader of a stored case's mock (`shiploop_navigator`, where the cases are printed) already
+  skips a mock that is not an object.
+- *Defect 2: on a check, the reply never tells the model to start the loop.* When `count` is False, `verify` says
+  "Fix the code (or a test, for an independent reason you record) and check again.", the mutation reply ends
+  "... and check again.", each followed by the existing "This check does not count toward the refused runs."; the
+  step-Proof reply uses its existing in-loop wording ("In the stage's Until Loop, either ...") with no start
+  command. A refused `complete` (`count` True) keeps every reply byte for byte: there the loop has ended and the
+  restart is right.
+- *Not touched.* The Until Loop runtime under `skills/improve/runtime/until-loop/`. The run's start on the active
+  receipt ended in `KeyError: 'done_argv'`; whether that came from the runtime or from the model's own reading of
+  the receipt was not looked into, and it is listed for the owner, not fixed.
+
+**Checks, registered per run; the deciding one first.**
+1. *Failing first.* New hermetic tests are written before the fix and run on the tree as it is: (a) a done
+   test-spec result whose cases carry `"mock": null` is refused today with "mock needs exactly simulates and
+   plays"; (b) a refused `shiploop check` at an inner stage, a refused mutation check and (if reached) a refused
+   step Proof on a check contain "the Until Loop again" today. Then the fix, and the same tests pass: `null`
+   gives the same rows as no key, a malformed `mock` that is not `null` is still refused, no check reply names a
+   loop start, and every `complete` reply is unchanged. This run decides whether there is a fix to ship.
+2. *Only if 1 holds:* the quick tier once on the fixed tree (`test/run-all.sh --group quick --changed-from
+   origin/main`). It decides whether the release is cut. A red suite is read against the tree before the change
+   before any cause is written.
+3. *No live build before the release.* Both defects are a script's reply to a given input; the hermetic tests give
+   that input to the real checker and the real gates. A live run could only show that a model no longer meets
+   them, and no result of it would change the decision to ship. The release therefore carries a `No-E2E-Round:`
+   trailer on the fix's commit with this reason.
+
+**Predictions for the first E2E round on the new version** (whoever runs it): refused commands whose reply holds
+"mock needs exactly simulates and plays" for a `null` mock: 0 (1 check and 1 cascaded complete in the voyage's
+second run); replies to `shiploop check` that hold "the Until Loop again": 0 (1 there).
