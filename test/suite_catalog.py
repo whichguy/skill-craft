@@ -205,6 +205,7 @@ _SHIPLOOP_PATHS = (
     "test/shiploop-e2e-recovery.test.py",
     "test/shiploop-e2e-lifecycle.test.py",
     "test/shiploop-e2e-sail.test.py",
+    "test/shiploop-e2e-sail-readers.test.py",
     "test/shiploop-packet-obligations.test.py",
     "test/shiploop-efficiency-journal.test.py",
     "test/shiploop-run-review.test.py",

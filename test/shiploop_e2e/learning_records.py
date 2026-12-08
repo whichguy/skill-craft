@@ -196,29 +196,25 @@ def _line(state: dict) -> str:
             f"{tail}")
 
 
-def reviewer_view(path: Path = LEDGER, max_chars: int = 6000, settled: int = 10) -> str:
-    """What a reviewer reads: the live records, then the most recent settled ones, as titles, anchors and statuses.
-
-    Capped at ``max_chars``; what does not fit is counted, never silently dropped."""
+def reviewer_view(path: Path = LEDGER, settled: int = 10) -> str:
+    """What a reviewer reads: every live record, then the ``settled`` most recent settled ones, as titles, anchors and
+    statuses. The older settled records are counted, with the path of the ledger that holds every record."""
     states = list(current(path).values())
     live = sorted((s for s in states if s["status"] in LIVE),
                   key=lambda s: (LIVE.index(s["status"]), s["first_at"]))
-    done = sorted((s for s in states if s["status"] in SETTLED), key=lambda s: s["last_at"], reverse=True)[:settled]
+    closed = sorted((s for s in states if s["status"] in SETTLED), key=lambda s: s["last_at"], reverse=True)
+    done = closed[:settled]
     if not live and not done:
         return ""
     lines = ["Live learning records (open, admitted, in a candidate, or with the owner):"]
     lines += [_line(s) for s in live] or ["- none"]
     lines += ["", "Recently settled (do not propose again unless this run shows new evidence; then set same_as):"]
     lines += [_line(s) for s in done] or ["- none"]
-    text, shown = "", 0
-    for line in lines:
-        if len(text) + len(line) + 1 > max_chars:
-            break
-        text += line + "\n"
-        shown += 1
-    if shown < len(lines):
-        text += f"... {len(lines) - shown} more lines not shown ({path.name})\n"
-    return text
+    if len(closed) > len(done):
+        left = len(closed) - len(done)
+        lines.append(f"... {left} older settled record{'s' if left != 1 else ''} not shown; "
+                     f"every record is in {Path(path).resolve()}")
+    return "\n".join(lines) + "\n"
 
 
 def improver_view(record: str, path: Path = LEDGER) -> dict:
