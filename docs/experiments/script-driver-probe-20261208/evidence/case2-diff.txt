@@ -1,0 +1,7 @@
+== packet diff case2 pre -> post (paths and action ids normalized)
+127a128,130
+>    - A focused row whose cases need a host tool (browser, device, account, service) gets `"host_dependent": true`:
+>      ShipLoop refuses at `test` (and reruns) if any of that row's `ids` appears in a local regression command's
+>      output, as the default suite must pass without the host tool.
+== result diff case2 pre -> post
+(identical)

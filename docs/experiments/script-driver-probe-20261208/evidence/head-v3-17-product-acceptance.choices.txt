@@ -1,0 +1,9 @@
+T5 abs path  'evidence_refs': '<absolute path of each file this stage wrote, or of the check output it recorded>' -> pass log '/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-pzn8747k/run/notes/nav-515801fa56f742bf992b4f3eade8409b.md' created (packet line 143)
+T7 generic   'headline': '<one line for the user: what this step established>' -> 'x-headline'
+T7 generic   'summary': '<decisions, defaults, open questions and owners only this result records; no restatement>' -> 'x-summary'
+T4 enum      'lower_layer_check': '<ID of a unit or component test of its logic that ShipLoop ran and saw pass; for a requirement not in primary, that or why none exists>' -> 'test' (named in the placeholder)
+T7 generic   'outcome': '<request outcome no executed check observed>' -> 'x-outcome'
+T7 generic   'owner': '<who>' -> 'x-owner'
+T7 generic   'reason': '<why not observed here, or not due yet>' -> 'x-reason'
+T3b id (v3)  'requirement': '<the R-<n> or NFR-<n> it maps to>' -> R-1
+T7 generic   'settle': '<what the owner does and reports>' -> 'x-settle'

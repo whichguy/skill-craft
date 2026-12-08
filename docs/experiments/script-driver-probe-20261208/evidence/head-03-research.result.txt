@@ -1,0 +1,10 @@
+```shiploop-state
+{
+  "evidence_refs": [
+    "/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-vm6bgrx8/repo/docs/shiploop/environment.md"
+  ],
+  "headline": "x-headline",
+  "outcome": "done",
+  "summary": "x-summary"
+}
+```

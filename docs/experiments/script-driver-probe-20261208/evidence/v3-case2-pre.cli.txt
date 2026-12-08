@@ -1,0 +1,17 @@
+callback (packet line 8): python3 /private/tmp/claude-501/s/682702777790/scratchpad/probe-wt/2cf6cf7b/skills/shiploop/scripts/shiploop complete --run-dir=/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-ntialp4x/run --action=nav-61c0b4bcf7f941c9adc95742f810116b
+exit: 0
+seconds: 0.5
+--- stderr ---
+
+--- stdout (first 4000 chars) ---
+ShipLoop navigator | improve | revision 11 | the step-plan result
+1. Run the improve skill on the step-plan result with this argument, at every Improve stage and not from memory of an earlier one:
+       ShipLoop Improve: /private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-ntialp4x/repo/.shiploop-improve/step-plan-f810116b/handoff.md
+   (through the host's skill call for skill "improve": the Skill tool, or /improve, where the host has one; otherwise open /private/tmp/claude-501/s/682702777790/scratchpad/probe-wt/2cf6cf7b/skills/improve/SKILL.md and follow it with the argument)
+   Continue the already-started review once (run directly; do not parse packet.json): python3 /private/tmp/claude-501/s/682702777790/scratchpad/probe-wt/2cf6cf7b/skills/improve/runtime/until-loop/scripts/until_loop_ephemeral.py next --state /private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-ntialp4x/run/until-loop/innerloop-s6pjnale.json
+   After each review pass, write its review-<n>.md (form: the handoff's Evidence line), then run: python3 /private/tmp/claude-501/s/682702777790/scratchpad/probe-wt/2cf6cf7b/skills/shiploop/scripts/shiploop improve-pass --run-dir=/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-ntialp4x/run --action=nav-61cfdcc97a4f49779e8fcefccd97f094
+2. When the improve skill has completed, run: python3 /private/tmp/claude-501/s/682702777790/scratchpad/probe-wt/2cf6cf7b/skills/shiploop/scripts/shiploop complete --run-dir=/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-ntialp4x/run --action=nav-61cfdcc97a4f49779e8fcefccd97f094
+Where: Work items > W1 "Test loop fixture." (1 of 1) > Plan > step-plan > improve · Next: improve: run the improve skill on the step-plan result · Goal: Test loop fixture.
+Keepalive marker: SHIPLOOP-RUN run=nav-b967d6e25bfe44d3b7cd4fde2c9c34d6 rev=11 dir=/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-ntialp4x/run
+=== end ShipLoop print ===
+

@@ -1,0 +1,10 @@
+T7 generic   'assumption': '...' -> 'x-assumption'
+T4 enum      'due_stage': '<a later outer stage, or reflect-and-revise from test-spec or document>' -> 'reflect-and-revise' (named in the placeholder)
+T7 generic   'owner': '<who must act, when a person must>' -> 'x-owner'
+T7 generic   'reason': '...' -> 'x-reason'
+T7 generic   'settle': '...' -> 'x-settle'
+T7 generic   'headline': '<one line for the user: what this step established>' -> 'x-headline'
+T7 generic   'architecture': '<the AD-<n> this step added or refined, or why none>' -> 'x-architecture'
+T7 generic   'environment': '<the commands, harnesses and facts this step proved, or why none>' -> 'x-environment'
+T7 generic   'spec': '<the lines this step added inside its R-<n> entries, or why none>' -> 'x-spec'
+T7 generic   'summary': '<decisions, defaults, open questions and owners only this result records; no restatement>' -> 'x-summary'

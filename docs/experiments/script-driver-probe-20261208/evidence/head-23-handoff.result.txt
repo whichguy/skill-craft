@@ -1,0 +1,21 @@
+```shiploop-state
+{
+  "evidence_refs": [
+    "/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-kqx40f2a/run/notes/nav-847f983241714f3b8cc39c772cb2ed8a.md"
+  ],
+  "follow_on": [
+    {
+      "class": "x-class",
+      "needs": "x-needs",
+      "request_sentence": "x-request_sentence",
+      "source": "x-source",
+      "statement": "x-statement"
+    }
+  ],
+  "headline": "x-headline",
+  "outcome": "done",
+  "settled": [],
+  "summary": "x-summary",
+  "unverified": []
+}
+```

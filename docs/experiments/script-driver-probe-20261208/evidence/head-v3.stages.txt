@@ -1,0 +1,25 @@
+[
+  {
+    "label": "head-v3-17-product-acceptance",
+    "stage": "product-acceptance",
+    "exit": 2,
+    "seconds": 0.33,
+    "stage_after": "product-acceptance",
+    "outcome": "refused",
+    "refusal": "ShipLoop navigator: unverified[0] is an outcome of R-1, a primary requirement (spec primary), and its lower_layer_check names no test that ShipLoop's test runs passed in a case for R-1 (passed: TC-1). Set lower_layer_check to one of those IDs; when no unit or component test shows R-1's logic, report add-work with one corrective work item that adds it: {\"outcome\": \"add-work\", \"summary\": \"<what the corrective items fix>\", \"work_items\": [{\"id\": \"<new id>\", \"title\": \"...\", \"context\": \"...\"}]}\nRead the current packet with next; the rejected request did not advance the graph.\nThe run is still active: fix the result and resubmit in this turn; do not end the turn over a refused callback.",
+    "total_seconds": 7.15
+  },
+  {
+    "label": "head-v3-23-handoff",
+    "stage": "handoff",
+    "exit": 2,
+    "seconds": 0.32,
+    "stage_after": "handoff",
+    "outcome": "refused",
+    "refusal": "ShipLoop navigator: follow_on[0].source 'R-1' resolves to no record of this run; name one of unverified:R-<n> or unverified:NFR-<n> (a row of the unverified list), assumption:<id> (an assumption the run recorded), lessons.<learned|considerations|open_next> (release-verify's lessons), result:<stage> (a stage's accepted done result) or commit:<hash> (a commit of the repository)\nRead the current packet with next; the rejected request did not advance the graph.\nThe run is still active: fix the result and resubmit in this turn; do not end the turn over a refused callback.",
+    "total_seconds": 7.95
+  },
+  {
+    "total_seconds": 15.12
+  }
+]

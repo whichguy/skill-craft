@@ -1,0 +1,9 @@
+T5 abs path  'evidence_refs': '<absolute path of each file this stage wrote, or of the check output it recorded>' -> pass log '/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-3on54wkz/run/notes/nav-33d78caa9f9a47a690edf588e4d4f915.md' created (packet line 143)
+T7 generic   'headline': '<one line for the user: what this step established>' -> 'x-headline'
+T7 generic   'reason': '...' -> 'x-reason'
+T7 generic   'blocks': '...' -> 'x-blocks'
+T7 generic   'category': '...' -> 'x-category'
+T7 generic   'changes': '...' -> 'x-changes'
+T7 generic   'default': '...' -> 'x-default'
+T7 generic   'question': '...' -> 'x-question'
+T7 generic   'summary': '<one clause per request sentence or range (S<n>, S<a>-S<b>, as the sentence index numbers them): the outcome, boundary, default or open question it maps to>' -> 'x-summary'

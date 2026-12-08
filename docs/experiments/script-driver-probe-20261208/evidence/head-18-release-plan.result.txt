@@ -1,0 +1,23 @@
+```shiploop-state
+{
+  "assumptions": [],
+  "consumer_checks": [
+    {
+      "command": "x-command",
+      "suite": "check"
+    }
+  ],
+  "consumer_entry": {
+    "how": "x-how",
+    "sources": [
+      "a.py"
+    ]
+  },
+  "evidence_refs": [
+    "/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-dgdkxo8n/repo/docs/shiploop/environment.md"
+  ],
+  "headline": "x-headline",
+  "outcome": "done",
+  "summary": "x-summary"
+}
+```

@@ -1,0 +1,59 @@
+```shiploop-state
+{
+  "assumptions": [
+    {
+      "assumption": "x-assumption",
+      "disposition": "evidenced",
+      "evidence": [
+        "/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-0eihskyn/repo/docs/shiploop/architecture.md"
+      ],
+      "id": "A1"
+    },
+    {
+      "assumption": "x-assumption",
+      "check": "x-check",
+      "disposition": "probed",
+      "effect": "plan",
+      "evidence": [
+        "/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-0eihskyn/repo/docs/shiploop/architecture.md"
+      ],
+      "id": "A2"
+    },
+    {
+      "assumption": "x-assumption",
+      "disposition": "open",
+      "due_item": "W1",
+      "id": "A3",
+      "reason": "x-reason",
+      "settle": "x-settle"
+    }
+  ],
+  "concerns": {
+    "W1": [
+      {
+        "anchor": "x-anchor",
+        "applies": "yes",
+        "decision": "x-decision",
+        "id": "ui",
+        "owner_stage": "step-plan"
+      }
+    ]
+  },
+  "evidence_refs": [
+    "/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-0eihskyn/run/loops/nav-826dd35493da46f7b2b2f410a5e70b3d-terminal.json"
+  ],
+  "headline": "x-headline",
+  "outcome": "done",
+  "summary": "x-summary",
+  "work_items": [
+    {
+      "context": "x-context",
+      "follows": [
+        "R-1"
+      ],
+      "id": "W1",
+      "title": "x-title"
+    }
+  ]
+}
+```

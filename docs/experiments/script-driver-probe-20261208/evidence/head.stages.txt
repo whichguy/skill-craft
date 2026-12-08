@@ -1,0 +1,230 @@
+[
+  {
+    "label": "head-01-intake",
+    "stage": "intake",
+    "exit": 2,
+    "seconds": 1.36,
+    "stage_after": "intake",
+    "outcome": "refused",
+    "refusal": "ShipLoop navigator: question_categories names each of K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12 exactly once (found: K1, K10); the shape is [{\"id\": \"K1\", \"applies\": \"yes\"}, {\"id\": \"K10\", \"applies\": \"no\", \"reason\": \"<why not, in a few words>\"}] with each of K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12 once\nRead the current packet with next; the rejected request did not advance the graph.\nThe run is still active: fix the result and resubmit in this turn; do not end the turn over a refused callback.",
+    "total_seconds": 4.62
+  },
+  {
+    "label": "head-02-discovery",
+    "stage": "discovery",
+    "exit": 0,
+    "seconds": 1.87,
+    "stage_after": "research",
+    "outcome": "accepted",
+    "refusal": "",
+    "total_seconds": 4.47
+  },
+  {
+    "label": "head-03-research",
+    "stage": "research",
+    "exit": 0,
+    "seconds": 1.91,
+    "stage_after": "spec",
+    "outcome": "accepted",
+    "refusal": "",
+    "total_seconds": 4.56
+  },
+  {
+    "label": "head-04-spec",
+    "stage": "spec",
+    "exit": 0,
+    "seconds": 1.73,
+    "stage_after": "spec",
+    "outcome": "accepted",
+    "refusal": "",
+    "total_seconds": 4.48
+  },
+  {
+    "label": "head-05-test-strategy",
+    "stage": "test-strategy",
+    "exit": 0,
+    "seconds": 1.87,
+    "stage_after": "test-strategy",
+    "outcome": "accepted",
+    "refusal": "",
+    "total_seconds": 5.13
+  },
+  {
+    "label": "head-06-plan",
+    "stage": "plan",
+    "exit": 2,
+    "seconds": 0.82,
+    "stage_after": "plan",
+    "outcome": "refused",
+    "refusal": "ShipLoop navigator: W1: every concern needs a row (applies yes or no); missing: api, messaging, state, migrate-before, migrate-after, switchover, concurrency, platform-services, scale, security, observability, config, setup-interception, performance, accessibility\nRead the current packet with next; the rejected request did not advance the graph.\nThe run is still active: fix the result and resubmit in this turn; do not end the turn over a refused callback.",
+    "total_seconds": 3.55
+  },
+  {
+    "label": "head-07-prepare",
+    "stage": "prepare",
+    "exit": 0,
+    "seconds": 1.01,
+    "stage_after": "step-plan",
+    "outcome": "accepted",
+    "refusal": "",
+    "total_seconds": 4.06
+  },
+  {
+    "label": "head-08-step-plan",
+    "stage": "step-plan",
+    "exit": 0,
+    "seconds": 0.62,
+    "stage_after": "step-plan",
+    "outcome": "accepted",
+    "refusal": "",
+    "total_seconds": 4.31
+  },
+  {
+    "label": "head-09-test-spec",
+    "stage": "test-spec",
+    "exit": 0,
+    "seconds": 0.84,
+    "stage_after": "implement",
+    "outcome": "accepted",
+    "refusal": "",
+    "total_seconds": 4.4
+  },
+  {
+    "stage": "validate-existing",
+    "outcome": "not measurable",
+    "reason": "helper walk failed: NavigatorError: a done handoff result restates unverified alongside settled, the list product-acceptance left: record removed rows in settled; carry pending rows, [] when none stays open"
+  },
+  {
+    "label": "head-11-implement",
+    "stage": "implement",
+    "exit": 0,
+    "seconds": 6.76,
+    "stage_after": "test",
+    "outcome": "accepted",
+    "refusal": "",
+    "total_seconds": 11.1
+  },
+  {
+    "label": "head-12-test",
+    "stage": "test",
+    "exit": 0,
+    "seconds": 7.69,
+    "stage_after": "document",
+    "outcome": "accepted",
+    "refusal": "",
+    "total_seconds": 29.36
+  },
+  {
+    "label": "head-13-document",
+    "stage": "document",
+    "exit": 0,
+    "seconds": 1.03,
+    "stage_after": "document",
+    "outcome": "accepted",
+    "refusal": "",
+    "total_seconds": 9.59
+  },
+  {
+    "label": "head-14-reflect-and-revise",
+    "stage": "reflect-and-revise",
+    "exit": 2,
+    "seconds": 0.59,
+    "stage_after": "reflect-and-revise",
+    "outcome": "refused",
+    "refusal": "ShipLoop navigator: Fix the due stages in /private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-_upvg1n8/run/inbox/nav-29fbde6eb555481a9fab70a0dc9dbb6d.md, then run the same callback again.\nName an allowed due stage (such as reflect-and-revise, from test-spec, test or document, or a later outer stage; plan/prepare at test-strategy) as each open item's due_stage; work for a later item goes in reflect-and-revise's work_items.\nA1 names 'reflect-and-revise'; the allowed due stages are system-test-author, system-test, product-acceptance, release-plan, release-check, release, release-verify, operations, handoff.\nRead the current packet with next; the rejected request did not advance the graph.\nThe run is still active: fix the result and resubmit in this turn; do not end the turn over a refused callback.",
+    "total_seconds": 9.12
+  },
+  {
+    "label": "head-15-system-test-author",
+    "stage": "system-test-author",
+    "exit": 0,
+    "seconds": 0.83,
+    "stage_after": "system-test-author",
+    "outcome": "accepted",
+    "refusal": "",
+    "total_seconds": 11.03
+  },
+  {
+    "label": "head-16-system-test",
+    "stage": "system-test",
+    "exit": 0,
+    "seconds": 0.66,
+    "stage_after": "product-acceptance",
+    "outcome": "accepted",
+    "refusal": "",
+    "total_seconds": 8.94
+  },
+  {
+    "label": "head-17-product-acceptance",
+    "stage": "product-acceptance",
+    "exit": 2,
+    "seconds": 0.4,
+    "stage_after": "product-acceptance",
+    "outcome": "refused",
+    "refusal": "ShipLoop navigator: unverified[0].requirement 'x-requirement' is not one requirement ID: name the R-<n> or NFR-<n> whose acceptance lines the outcome maps to\nRead the current packet with next; the rejected request did not advance the graph.\nThe run is still active: fix the result and resubmit in this turn; do not end the turn over a refused callback.",
+    "total_seconds": 9.57
+  },
+  {
+    "label": "head-18-release-plan",
+    "stage": "release-plan",
+    "exit": 0,
+    "seconds": 0.7,
+    "stage_after": "release-plan",
+    "outcome": "accepted",
+    "refusal": "",
+    "total_seconds": 8.59
+  },
+  {
+    "label": "head-19-release-check",
+    "stage": "release-check",
+    "exit": 0,
+    "seconds": 0.59,
+    "stage_after": "release",
+    "outcome": "accepted",
+    "refusal": "",
+    "total_seconds": 9.99
+  },
+  {
+    "label": "head-20-release",
+    "stage": "release",
+    "exit": 0,
+    "seconds": 0.55,
+    "stage_after": "release-verify",
+    "outcome": "accepted",
+    "refusal": "",
+    "total_seconds": 8.74
+  },
+  {
+    "label": "head-21-release-verify",
+    "stage": "release-verify",
+    "exit": 0,
+    "seconds": 0.71,
+    "stage_after": "operations",
+    "outcome": "accepted",
+    "refusal": "",
+    "total_seconds": 9.6
+  },
+  {
+    "label": "head-22-operations",
+    "stage": "operations",
+    "exit": 0,
+    "seconds": 0.53,
+    "stage_after": "handoff",
+    "outcome": "accepted",
+    "refusal": "",
+    "total_seconds": 11.83
+  },
+  {
+    "label": "head-23-handoff",
+    "stage": "handoff",
+    "exit": 2,
+    "seconds": 0.52,
+    "stage_after": "handoff",
+    "outcome": "refused",
+    "refusal": "ShipLoop navigator: follow_on[0].class 'x-class' is not one of gap, decision, person, capability, extension, debt, note\nRead the current packet with next; the rejected request did not advance the graph.\nThe run is still active: fix the result and resubmit in this turn; do not end the turn over a refused callback.",
+    "total_seconds": 9.56
+  },
+  {
+    "total_seconds": 195.97
+  }
+]

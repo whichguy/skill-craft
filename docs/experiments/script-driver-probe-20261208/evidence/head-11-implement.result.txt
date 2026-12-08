@@ -1,0 +1,16 @@
+```shiploop-state
+{
+  "decisions": [
+    "x-decisions"
+  ],
+  "evidence_refs": [
+    "/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-j2sldj1t/run/loops/nav-c3290929eced49c39b3314e6b1b85514-terminal.json"
+  ],
+  "headline": "x-headline",
+  "learned": [
+    "x-learned"
+  ],
+  "outcome": "done",
+  "summary": "x-summary"
+}
+```

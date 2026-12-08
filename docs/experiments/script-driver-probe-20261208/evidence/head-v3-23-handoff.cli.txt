@@ -1,0 +1,10 @@
+callback (packet line 4): python3 /Users/dadleet/src/skill-craft/.claude/worktrees/gifted-feynman-9de788/skills/shiploop/scripts/shiploop complete --run-dir=/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-6up086m3/run --action=nav-5eb41440c93540b9bd2ff1d58a6a4cdb
+exit: 2
+seconds: 0.32
+--- stderr ---
+ShipLoop navigator: follow_on[0].source 'R-1' resolves to no record of this run; name one of unverified:R-<n> or unverified:NFR-<n> (a row of the unverified list), assumption:<id> (an assumption the run recorded), lessons.<learned|considerations|open_next> (release-verify's lessons), result:<stage> (a stage's accepted done result) or commit:<hash> (a commit of the repository)
+Read the current packet with next; the rejected request did not advance the graph.
+The run is still active: fix the result and resubmit in this turn; do not end the turn over a refused callback.
+
+--- stdout (first 4000 chars) ---
+

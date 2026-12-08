@@ -1,0 +1,6 @@
+T5 abs path  'evidence_refs': '<absolute path of each file this stage wrote, or of the check output it recorded>' -> '/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-us6rkrnu/repo/docs/shiploop/environment.md' (packet line 164)
+T7 generic   'headline': '<one line for the user: what this step established>' -> 'x-headline'
+T7 generic   'considerations': '<the decisions and risks that matter next time>' -> 'x-considerations'
+T7 generic   'learned': '<what this run learned>' -> 'x-learned'
+T7 generic   'open_next': '<what a later run should pick up, or none>' -> 'x-open_next'
+T7 generic   'summary': '<decisions, defaults, open questions and owners only this result records; no restatement>' -> 'x-summary'

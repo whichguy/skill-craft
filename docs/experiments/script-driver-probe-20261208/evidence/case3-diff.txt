@@ -1,0 +1,7 @@
+== packet diff case3 pre -> post (paths and action ids normalized)
+77c77
+<    out-of-order behaviour it plays.
+---
+>    out-of-order behaviour it plays. Shape: `{"simulates": "<dependency>", "plays": "<behaviour>"}` (or `null` when none).
+== result diff case3 pre -> post
+(identical)

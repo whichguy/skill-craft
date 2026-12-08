@@ -995,3 +995,71 @@ environment of every suite that calls `isolate()`, so it is offered to the owner
 set through the runner. Why the hub processes of focused runs exit after about half a minute (the earlier session's record)
 was not looked into: they are not the writer. The empty `skill-craft-suite-state-*` folder dated 07:15 in the temporary
 directory could be this session's or another's, and was left alone.
+
+## Round 9 (2026-12-08): a scripted driver standing in for the model before E2E runs, measured and dropped (F33 to F35)
+
+**Question (the owner's, 2026-12-08).** "Determine if there's actually a script driver test that we should run that will
+basically simulate what the LLM would do when calling the scripts ... If this is not useful, then don't use this going
+forward, but the idea is I was trying to mock out basically what the LLM would do before actually running fully
+end-to-end tests." The decision it changes: whether a no-model driver becomes a step before real ShipLoop E2E runs.
+
+**What exists already** (a census by an Opus agent, then run here at e9bbdb2cab9471764f344c2f9d9bf90784d98fbb with
+`SHIPLOOP_PROGRESS=off`). Two drivers already play the model's part with canned results. `shiploop graph-dry-run
+--scenario delivery` renders every stage packet through the navigator without running the `complete` gates: PASS, 31
+events, under a second (`docs/experiments/script-driver-probe-20261208/evidence/existing-graph-dry-run.txt`).
+`test/shiploop-full-runtime.test.py` walks all 23 stages through the real CLI and gates with synthetic results: 2 tests
+OK in 77.2 s alone (`evidence/existing-full-runtime.txt`). Both are in the test tiers (`test/suite_durations.json`), with
+`test/shiploop-packet-completeness.test.py` (each packet has its goal, Done when, Checked by, Result template and callback)
+and `test/shiploop-callback-contract.test.py` (the printed callback, one stage per test). Their results are written by
+the tests' authors, who know what each gate wants, so they cannot see a packet that fails to tell a model what the gate
+wants.
+
+**Which recent findings a model-free run could reach** (the same agent's classification of 43 findings from E2E and Sail
+runs between 2026-12-02 and 12-07, every class its judgment: `findings-classification.md`). A, script or packet defects
+canned results could show: 10. B, needing saved real results replayed: 6. C, needing a real model: 15. D, the harness,
+Sail or the host: 12.
+
+**The probe** (an Opus worker, about 18 minutes, scripts only, no model or host launched; `README.md`,
+`PREREGISTRATION.md`, `probe.py` and `evidence/` in that folder). The only form of driver the existing two are not: one
+that builds every result from the packet's text alone, never from the validator or the tests (the fill rule, written
+down before any submission). Three class-A findings with known fix commits, each at the fix's first parent and at the
+fix, on the real CLI: the run walked to the stage with that commit's own `TestLoopTests` helpers, the packet read from
+`next`, the result written to the inbox path it names, the printed callback run once.
+- #39, release-plan did not list the `consumer_checks` `suite` values (fixed by
+  658b5b237e5c37904f5cdc01b898dc1e3e13ac87): accepted before, accepted after.
+- #32, step-plan did not name `host_dependent` (fixed by ec2288f8f78569854a4764c135267087dd4f7492): accepted before,
+  accepted after.
+- #6, test-spec did not show the `mock` shape (fixed by d72cb2128e84f1bc3a7d7027758c634cea9362e6): accepted before,
+  accepted after, with a `TC-1` row in the template, so the case was measurable.
+In all three the driver's result was byte-identical before and after (paths and ids normalised; `evidence/case<n>-diff.txt`,
+checked here): each fix changed only duty prose, and each template's own literal values (`"suite": "check"`, no `mock`
+key, no `host_dependent` key) were valid before the fix too.
+- *Today's code.* The same rule at every one of the 23 producer stages, each on a fresh helper-walked run (196 s): 17
+  accepted, 5 refused, 1 not measurable (validate-existing prints no packet when the checks pass). All five refusals
+  enforce a rule their packet states (intake's K1 to K12, plan's 16 concern rows, a placeholder's enumeration or id form),
+  so they are noise from the rule, not live defects (`evidence/head.stages.txt`). A chained walk that kept the driver's
+  own results stopped at validate-existing, where ShipLoop ran the step plan's invented `x-check` (exit 127): no later
+  result can repair it (`evidence/chain.walk.txt`).
+- *Harness change.* The worker's first version created knowledge files only where the helpers do, which its
+  pre-registration had not said; it fixed that and re-ran everything, kept the first version's evidence (`head-v1-*`,
+  `v1-case*`), and the three cases came out the same.
+
+**Findings**
+- F33 (firm for the three cases measured): a driver that fills each stage's printed Result template missed all three
+  packet defects it was tried on. Each defect showed in a real run only because the model wrote something the template
+  does not show (another `suite`, a `mock` key, a `host_dependent` option); a driver that writes exactly the template
+  never goes there.
+- F34 (firm, one fixture run shape): at today's code the template-filling driver finds no live packet defect, makes 5
+  refusals of noise in 23 stages, and cannot walk a whole delivery, because commands it must invent are run later.
+- F35 (interim, inferred): the estimate that canned results through the real scripts would catch the class-A findings,
+  about a quarter of the 43, does not hold for the one form the existing drivers do not already cover. 0 of the 3 class-A
+  findings tried were caught. The other seven class-A findings (#4, #17, #20, #29, #35, #37, #40) were not tried; by their
+  descriptions they need an assertion on packet text or receipts written for that one defect, not a driver.
+
+**Decision (2026-12-08, under the owner's condition quoted above).** No scripted driver standing in for the model before
+E2E runs, now or going forward. The existing drivers stay where they are, in the test tiers: running them again before an
+E2E run adds nothing the tiers do not already run. A packet defect found in a real run gets its fix with tests in the same
+commit, as the fixes for #39, #32 and #6 did (each changed `test/` files beside `shiploop_prompts.py`). Not built: a driver that writes every optional key the prose names
+(a different rule; in case 3 the prose before the fix already named `simulates` and `plays`, so it would most likely have
+been accepted there too, inferred). Not measured: Improve child stages, the Until Loop's own reports, blocked, send-back
+and add-work outcomes, other run shapes, and case 2's test-stage drift check.

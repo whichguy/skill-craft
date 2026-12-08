@@ -1,0 +1,24 @@
+```shiploop-state
+{
+  "assumptions": [],
+  "evidence_refs": [
+    "/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-k8xsdcr7/repo/docs/shiploop/environment.md"
+  ],
+  "headline": "x-headline",
+  "outcome": "done",
+  "summary": "x-summary",
+  "system_commands": [
+    {
+      "command": "x-command",
+      "ids": [
+        "ST-1"
+      ],
+      "suite": "focused"
+    },
+    {
+      "command": "x-command",
+      "suite": "check"
+    }
+  ]
+}
+```

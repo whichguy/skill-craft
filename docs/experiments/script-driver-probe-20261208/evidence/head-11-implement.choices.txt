@@ -1,0 +1,4 @@
+T7 generic   'decisions': '<choice made and why, or none>' -> 'x-decisions'
+T7 generic   'headline': '<one line for the user: what this step established>' -> 'x-headline'
+T7 generic   'learned': '<lesson for later steps, or none>' -> 'x-learned'
+T7 generic   'summary': '<decisions, defaults, open questions and owners only this result records; no restatement>' -> 'x-summary'

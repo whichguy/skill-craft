@@ -1,0 +1,26 @@
+```shiploop-state
+{
+  "evidence_refs": [
+    "/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-x_ehs3uv/repo/docs/shiploop/environment.md"
+  ],
+  "headline": "x-headline",
+  "outcome": "done",
+  "summary": "x-summary",
+  "targets": [
+    {
+      "base_state_route": "test",
+      "keeps_state": "no",
+      "target": "x-target"
+    }
+  ],
+  "test_layers": [
+    {
+      "code": "x-code",
+      "harness": "x-harness",
+      "layer": "unit",
+      "reason": "x-reason",
+      "status": "available"
+    }
+  ]
+}
+```

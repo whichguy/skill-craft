@@ -1,0 +1,12 @@
+{
+  "label": "v3-case1-pre",
+  "stage": "release-plan",
+  "exit": 0,
+  "seconds": 0.54,
+  "stage_after": "release-plan",
+  "outcome": "accepted",
+  "refusal": "",
+  "walk_seconds": 6.1,
+  "total_seconds": 6.95,
+  "commit": "7923e66a7c4054197f37fb4abe12c807b5571802"
+}

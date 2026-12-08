@@ -1,0 +1,32 @@
+```shiploop-state
+{
+  "evidence_refs": [
+    "/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-qotjl32f/run/notes/nav-c96a9981fefe46f9a8c5123becdb0366.md"
+  ],
+  "headline": "x-headline",
+  "outcome": "done",
+  "question_categories": [
+    {
+      "applies": "yes",
+      "id": "K1"
+    },
+    {
+      "applies": "no",
+      "id": "K10",
+      "reason": "x-reason"
+    }
+  ],
+  "questions": [
+    {
+      "blocks": "x-blocks",
+      "category": "x-category",
+      "changes": "x-changes",
+      "default": "x-default",
+      "id": "Q1",
+      "question": "x-question",
+      "route": "inspect|research|experiment|default|person"
+    }
+  ],
+  "summary": "x-summary"
+}
+```

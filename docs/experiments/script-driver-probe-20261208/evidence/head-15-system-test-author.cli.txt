@@ -1,0 +1,17 @@
+callback (packet line 4): python3 /Users/dadleet/src/skill-craft/.claude/worktrees/gifted-feynman-9de788/skills/shiploop/scripts/shiploop complete --run-dir=/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-k8xsdcr7/run --action=nav-e1a03778f09a4f1cb018c1355b7be475
+exit: 0
+seconds: 0.83
+--- stderr ---
+
+--- stdout (first 4000 chars) ---
+ShipLoop navigator | improve | revision 20 | the system-test-author result
+1. Run the improve skill on the system-test-author result with this argument, at every Improve stage and not from memory of an earlier one:
+       ShipLoop Improve: /private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-k8xsdcr7/repo/.shiploop-improve/system-test-author-5b7be475/handoff.md
+   (through the host's skill call for skill "improve": the Skill tool, or /improve, where the host has one; otherwise open /Users/dadleet/src/skill-craft/.claude/worktrees/gifted-feynman-9de788/skills/improve/SKILL.md and follow it with the argument)
+   Continue the already-started review once (run directly; do not parse packet.json): python3 /Users/dadleet/src/skill-craft/.claude/worktrees/gifted-feynman-9de788/skills/improve/runtime/until-loop/scripts/until_loop_ephemeral.py next --state /private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-k8xsdcr7/run/until-loop/innerloop-spicmjtm.json
+   After each review pass, write its review-<n>.md (form: the handoff's Evidence line), then run: python3 /Users/dadleet/src/skill-craft/.claude/worktrees/gifted-feynman-9de788/skills/shiploop/scripts/shiploop improve-pass --run-dir=/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-k8xsdcr7/run --action=nav-930771c2224a495bb60b08da009572a8
+2. When the improve skill has completed, run: python3 /Users/dadleet/src/skill-craft/.claude/worktrees/gifted-feynman-9de788/skills/shiploop/scripts/shiploop complete --run-dir=/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-k8xsdcr7/run --action=nav-930771c2224a495bb60b08da009572a8
+Where: Release > system-test-author (1 of 9) > improve · Next: improve: run the improve skill on the system-test-author result · Goal: Test loop fixture.
+Keepalive marker: SHIPLOOP-RUN run=nav-97982933e6924643991be451e6ad85a1 rev=20 dir=/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-k8xsdcr7/run
+=== end ShipLoop print ===
+
