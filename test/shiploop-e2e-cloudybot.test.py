@@ -341,6 +341,8 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "composer DOM `.value` clear after send",
             "keyboard prompt-history recall",
             "clean jargon-free composer chrome",
+            "live model-list discovery",
+            "Refresh Models",
         ):
             self.assertIn(clause, prompt)
 
@@ -457,6 +459,8 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "clear the rendered composer DOM `.value` immediately after submit",
             "keyboard prompt-history recall",
             "free of internal Salesforce implementation jargon",
+            "live model-list discovery",
+            "Refresh Models",
         ):
             self.assertIn(clause, prompt)
 
