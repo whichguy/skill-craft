@@ -1,0 +1,61 @@
+test_delivery_boundary_failure_leaves_root_main_unchanged (__main__.AutopilotDeliveryTests.test_delivery_boundary_failure_leaves_root_main_unchanged) ... ok
+test_delivery_dirty_main_foreign_change_merge_and_host_refresh_split (__main__.AutopilotDeliveryTests.test_delivery_dirty_main_foreign_change_merge_and_host_refresh_split) ... ok
+test_default_cycle_and_fix_caps_are_infinite_loop_guards (__main__.Cycle1RegressionTests.test_default_cycle_and_fix_caps_are_infinite_loop_guards) ... ok
+test_git_ops_unique_evidence_collision_and_dirty_on_commit_rejected_patch (__main__.Cycle1RegressionTests.test_git_ops_unique_evidence_collision_and_dirty_on_commit_rejected_patch) ... ok
+test_improver_and_repair_prompts_use_list_instead_of_bare_run_all_while_withheld (__main__.Cycle1RegressionTests.test_improver_and_repair_prompts_use_list_instead_of_bare_run_all_while_withheld) ... ok
+test_invalid_assessment_halts_instead_of_advancing (__main__.Cycle1RegressionTests.test_invalid_assessment_halts_instead_of_advancing) ... ok
+test_report_shows_interrupted_fix_rollback (__main__.Cycle1RegressionTests.test_report_shows_interrupted_fix_rollback) ... ok
+test_unexpected_exception_persists_halt_error_in_voyage_state (__main__.Cycle1RegressionTests.test_unexpected_exception_persists_halt_error_in_voyage_state) ... ok
+test_unmocked_package_build_helpers_handle_absent_and_existing_dest (__main__.Cycle1RegressionTests.test_unmocked_package_build_helpers_handle_absent_and_existing_dest) ... ERROR
+test_write_voyage_artifacts_scrubs_safely_and_renders_html_sections (__main__.Cycle1RegressionTests.test_write_voyage_artifacts_scrubs_safely_and_renders_html_sections) ... ok
+test_confirmation_smoke_triage_failure_and_holistic_scorecard_and_seal (__main__.ForensicAndHolisticTests.test_confirmation_smoke_triage_failure_and_holistic_scorecard_and_seal) ... ok
+test_dossier_3_tier_signals_and_zero_false_positives (__main__.ForensicAndHolisticTests.test_dossier_3_tier_signals_and_zero_false_positives) ... ok
+test_dossier_classifies_clipped_until_loop_and_fixer_extracts_early_failures (__main__.ForensicAndHolisticTests.test_dossier_classifies_clipped_until_loop_and_fixer_extracts_early_failures) ... ok
+test_prejudge_retry_blocks_incomplete_accounting_and_halts_on_exhaustion (__main__.ForensicAndHolisticTests.test_prejudge_retry_blocks_incomplete_accounting_and_halts_on_exhaustion) ... ok
+test_resume_pending_fix_recovery_sync_resolution_and_dirty_halt (__main__.ForensicAndHolisticTests.test_resume_pending_fix_recovery_sync_resolution_and_dirty_halt) ... ok
+test_verify_auto_hub_gate_with_cases_and_hosted_only_metadata (__main__.ForensicAndHolisticTests.test_verify_auto_hub_gate_with_cases_and_hosted_only_metadata) ... ok
+test_should_auto_open_matrix (__main__.HubTests.test_should_auto_open_matrix) ... ok
+test_start_hub_uses_repo_root_cwd_and_ensure_hub_probes (__main__.HubTests.test_start_hub_uses_repo_root_cwd_and_ensure_hub_probes) ... ok
+test_nontrivial_reiterate_flat_hub_and_unique_evidence (__main__.MockedVoyageFlowTests.test_nontrivial_reiterate_flat_hub_and_unique_evidence) ... ok
+test_output_dir_with_spaces_sanitizes_branch_name (__main__.MockedVoyageFlowTests.test_output_dir_with_spaces_sanitizes_branch_name) ... ok
+test_red_verification_rollback_pins_ref_and_records_learning (__main__.MockedVoyageFlowTests.test_red_verification_rollback_pins_ref_and_records_learning) ... ok
+test_resume_after_halt_resets_status_and_completes_remaining_rungs (__main__.MockedVoyageFlowTests.test_resume_after_halt_resets_status_and_completes_remaining_rungs) ... ok
+test_resume_applies_recorded_nontrivial_triage_without_rerunning_cycle (__main__.MockedVoyageFlowTests.test_resume_applies_recorded_nontrivial_triage_without_rerunning_cycle) ... ok
+test_resume_rolls_back_interrupted_fix_before_sync_and_reapplies_it (__main__.MockedVoyageFlowTests.test_resume_rolls_back_interrupted_fix_before_sync_and_reapplies_it) ... ok
+test_resume_syncs_worktree_from_repo_head_and_halts_on_conflict (__main__.MockedVoyageFlowTests.test_resume_syncs_worktree_from_repo_head_and_halts_on_conflict) ... ok
+test_signal_during_assessment_halts_before_starting_fix (__main__.MockedVoyageFlowTests.test_signal_during_assessment_halts_before_starting_fix) ... ok
+test_strict_nontrivial_fix_passes_parallel_and_rolls_back_on_drop (__main__.MockedVoyageFlowTests.test_strict_nontrivial_fix_passes_parallel_and_rolls_back_on_drop) ... ok
+test_trivial_advance_and_final_rung_confirmation_smoke (__main__.MockedVoyageFlowTests.test_trivial_advance_and_final_rung_confirmation_smoke) ... ok
+test_withheld_crash_recovery_wiring_halt_and_hosted_preflight (__main__.MockedVoyageFlowTests.test_withheld_crash_recovery_wiring_halt_and_hosted_preflight) ... ok
+test_four_way_triage_and_minor_disposition_rule (__main__.TriageTests.test_four_way_triage_and_minor_disposition_rule) ... ok
+test_voyage_plan_resolution_and_validation (__main__.VoyagePlanTests.test_voyage_plan_resolution_and_validation) ... ok
+
+======================================================================
+ERROR: test_unmocked_package_build_helpers_handle_absent_and_existing_dest (__main__.Cycle1RegressionTests.test_unmocked_package_build_helpers_handle_absent_and_existing_dest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/574173668006/scratchpad/mreview-fdd2bb/merged/test/shiploop-e2e-sail.test.py", line 1391, in test_unmocked_package_build_helpers_handle_absent_and_existing_dest
+    v_plugin = voyage._build_worktree_plugin(ROOT, v_build)
+  File "/private/tmp/claude-501/s/574173668006/scratchpad/mreview-fdd2bb/merged/test/shiploop_e2e/sail_lib/voyage.py", line 156, in _build_worktree_plugin
+    subprocess.run(
+    ~~~~~~~~~~~~~~^
+        [sys.executable, "-B", str(worktree / "scripts" / "build-packages.py"), str(build_dir)],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+        text=True,
+        ^^^^^^^^^^
+    )
+    ^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.1/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 692, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command ['/opt/homebrew/opt/python@3.15/bin/python3.15', '-B', '/private/tmp/claude-501/s/574173668006/scratchpad/mreview-fdd2bb/merged/scripts/build-packages.py', '/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/tmp_dgqdf0g/nested/v-build'] returned non-zero exit status 1.
+
+----------------------------------------------------------------------
+Ran 31 tests in 11.889s
+
+FAILED (errors=1)
+real 12.45
+user 4.53
+sys 6.29
+exit=1

@@ -1470,3 +1470,82 @@ What follows for the plan:
   run before Improve 0.7.7; the replay predicts none over the host's limit).
 - The building session sails that voyage; this session counts from its records and writes the result here.
 - At 16:04 the CI run on the release commit was still in progress.
+
+### Result of the merge review (ran 15:57 to 16:08 PST), and of CI
+
+An Opus worker ran the check registered above; its report, probe and raw outputs are in
+`docs/sail-shiploop-evidence/merge-review-2026-12-07/`. No model was run: the engine of `53ce0ee63` and of both
+parents was exported and driven with the Sail test file's own fakes. Read again by the reviewing session: the
+order of the three resume steps in the merged `run_voyage`, the probe's output for the two defects on the
+merged engine and on 1.1.0, the row of `VOYAGE.md` they contradict, and the test file's third run.
+
+**Verdict: sail-shiploop 1.2.0 can sail the next voyage as it is.** It keeps the three behaviours of 1.1.0, and
+one interrupted fix is rolled back once and applied once.
+
+**M1. The order is right.** On a resume the merged engine recovers withheld files, rolls back a fix that was
+cut short (`_roll_back_interrupted_fix`), syncs the worktree, and only then reaches the local line's recovery
+of a pending fix (`_apply_pending_fix`) and its halt on a dirty worktree. So that halt cannot stop a resume the
+rollback has cleaned. Exercised for a trivial and a material fix, with `main` unchanged and moved: one fix from
+the commit before the fix, the partial commit not reachable, no stale plan, PASS. The local line alone halted
+on the same input.
+
+**M2. The three behaviours of 1.1.0 are kept.** A halt after a recorded triage resumes with the recorded triage
+and launches and reviews nothing again. A stop signal between triage and fix starts no improver. The two
+real-case checks of 12-04 were rebuilt and repeated: the third voyage cut back to its halt gives the same
+banners, launch and fix call as on 12-04, and the interrupted-fix case no longer keeps the partial commit. The
+Sail test file passes 31 of 31 (from a copy made into a git repository; one test needs `git ls-files`, so a
+bare export shows one error that the merge does not cause).
+
+**M3. Defect: no state is saved between a trivial fix and the next launch (the 12-06 finding, still there).**
+Input: a trivial fix is applied on the first rung, the process is killed while the next rung runs. On disk the
+fix still reads "in progress" and the rung "pending". On resume the finished and checked fix is rolled back and
+the improver runs a second time. The voyage still ends PASS. The cost is one improver session and a fix made
+twice. 1.1.0 dropped such a fix; the local line alone stayed in its halt.
+
+**M4. Defect: after a rejected trivial fix, a resume runs the whole cycle again.** Input: the trivial fix
+comes back rejected, the voyage halts, then `--resume`. The merged engine launches, reviews and judges the same
+rung again (the rung is left "pending"); 1.1.0 reused the passed run and advanced. `VOYAGE.md` still says, in
+its row for that halt, "the rung is already `PASS`, so it advances". On a Battleship rung that is one more full
+run.
+
+**M5. Changes for someone coming from 1.1.0, none recorded as a decision in the merge's message.** A trivial
+fix that was cut short is now applied again on resume, where 1.1.0 dropped it. Three new halts can end a voyage:
+the review does not account for the dossier's signals, the closing smoke does not pass, the closing audit has
+findings. Each attempt stores its whole dossier in the voyage state. No state key that is missing raises: a
+state written by 1.1.0 and the state of the 12-02 voyage both resume.
+
+**M6. Unchanged from the 12-06 review.** The judge's `defer` on a finding still starts a trivial fix (Step 2,
+D2). `VOYAGE.md` says the dossier goes to the judge; the code hands it to the reviewer only. A state file left
+by the local line before the merge, with an improver's work and no marker, still has the old problem; no saved
+voyage is in that state and none is running.
+
+**CI on the release commit: failed (the run ended between 16:04 and 16:09).** Two groups are red. One is the test that has
+failed on every run on `main` since 11-30 (`shiploop-head-order`, a host name only this Mac accepts). The other
+is new in this run: `shiploop-progress`, test
+`test_auto_viewer_survives_first_run_halt_while_second_active_then_stops`, "Directory not empty" while a
+temporary folder is removed. It did not fail in the four runs before. Whether it is a race that passes on a
+second run or something the release changed is not determined here; running the failed jobs again would tell.
+Step 1's "CI green" is not reached.
+
+Limits: everything ran with fakes; a kill was imitated by putting the state file back as it stood before the
+engine's closing save. Not exercised: a second interruption of the same fix, a crash between the rollback and
+the save, hosted rungs, `--strict`. The worker made two slips against its brief, both without effect: one
+`rm -rf` on a path in a variable (an empty folder of its own scratch), and a `git add -N` followed by a reset on
+its evidence folder in the journal worktree, which left the folder untracked as before.
+
+### Lines the owner can pass to the building session, after the merge review
+
+"Merge reviewed on branch `sail-review-111336`, journal's last entry, M1 to M6, probe in
+`docs/sail-shiploop-evidence/merge-review-2026-12-07/probe_merge.py`: the order of rollback, sync and pending-fix
+recovery is right and 1.2.0 can sail. Two defects: no state save between a trivial fix and the next launch (a
+kill there makes the fix twice, M3); after a rejected trivial fix a resume runs the cycle again, and
+`VOYAGE.md`'s `HALT_VERIFICATION_RED` row still says it advances (M4). `VOYAGE.md` also says the dossier goes to
+the judge; the code gives it to the reviewer only. CI on the release commit is red on `shiploop-head-order`
+(old) and on `shiploop-progress` `test_auto_viewer_survives_first_run_halt_while_second_active_then_stops` (new
+in this run)."
+
+### The pending list, as of 16:12 PST
+
+Unchanged from the table of 15:55 above except Step 1: the merge is made, by the owner's decision, and
+reviewed (M1 to M6: it can sail; two defects named); CI is red on one old and one new test. Open decisions: D2
+to D7, D9 to D17.

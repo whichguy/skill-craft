@@ -1,0 +1,30 @@
+........E......................
+======================================================================
+ERROR: test_unmocked_package_build_helpers_handle_absent_and_existing_dest (__main__.Cycle1RegressionTests.test_unmocked_package_build_helpers_handle_absent_and_existing_dest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/s/574173668006/scratchpad/mreview-fdd2bb/merged/test/shiploop-e2e-sail.test.py", line 1391, in test_unmocked_package_build_helpers_handle_absent_and_existing_dest
+    v_plugin = voyage._build_worktree_plugin(ROOT, v_build)
+  File "/private/tmp/claude-501/s/574173668006/scratchpad/mreview-fdd2bb/merged/test/shiploop_e2e/sail_lib/voyage.py", line 156, in _build_worktree_plugin
+    subprocess.run(
+    ~~~~~~~~~~~~~~^
+        [sys.executable, "-B", str(worktree / "scripts" / "build-packages.py"), str(build_dir)],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+        text=True,
+        ^^^^^^^^^^
+    )
+    ^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.1/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 692, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command ['/opt/homebrew/opt/python@3.15/bin/python3.15', '-B', '/private/tmp/claude-501/s/574173668006/scratchpad/mreview-fdd2bb/merged/scripts/build-packages.py', '/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/tmpm29s4djj/nested/v-build'] returned non-zero exit status 1.
+
+----------------------------------------------------------------------
+Ran 31 tests in 11.377s
+
+FAILED (errors=1)
+real 11.93
+user 4.42
+sys 5.94
+exit=1
