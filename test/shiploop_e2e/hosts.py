@@ -294,6 +294,42 @@ def pump_nonblocking(stream, on_line, stop_event: threading.Event, on_finish=Non
         sel.close()
 
 
+# A plain session id: the one form followed into a host's own folders (a UUID matches; a path does not).
+SESSION_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
+
+
+def keep_transcript(translate, env: dict, folder: Path) -> dict:
+    """At the end of a session, copy the host's own full record of it into ``folder`` and return what the session's record
+    says about the copy.
+
+    ``translate`` is the translator that read the session's stream: it carries the host and the session id the stream
+    printed, so the session is found by its own id, never by the age of a folder (other sessions, the harness's and the
+    user's own, run beside it). A host whose ``transcript_path`` is None keeps nothing outside the run folder, and nothing new is
+    written or returned. Otherwise ``host_transcript`` is the copy's path (``host-transcript-<session>.jsonl`` beside
+    the session's events), or None with ``host_transcript_error`` saying why; a missing transcript never fails the session.
+    The host's file is copied, never moved.
+    """
+    host = getattr(translate, "host", None)
+    hook = getattr(host, "transcript_path", None)
+    if hook is None:
+        return {}
+    session = getattr(translate, "session", None)
+    if not isinstance(session, str) or not session:
+        return {"host_transcript": None, "host_transcript_error": "the session's stream named no session id"}
+    if not SESSION_ID.fullmatch(session):
+        return {"host_transcript": None, "host_transcript_error": f"the session id {session!r} is not a plain name"}
+    copy = Path(folder) / f"host-transcript-{session}.jsonl"
+    try:
+        source = hook(env, session)
+        if not source.is_file():
+            return {"host_transcript": None, "host_transcript_error": f"the host kept no transcript for session {session}"}
+        shutil.copyfile(source, copy)
+    except (OSError, KeyError) as error:  # KeyError: an environment with no HOME
+        return {"host_transcript": None,
+                "host_transcript_error": f"the transcript of session {session} could not be copied: {error!r}"}
+    return {"host_transcript": str(copy)}
+
+
 def run_agent(argv: list[str], cwd: Path, env: dict, events_path: Path, stderr_path: Path,
               timeout: int, translate=None, *, stdin_payload: bytes | None = None) -> dict:
     """Run one headless host process to completion (or kill it at `timeout`).
@@ -301,8 +337,10 @@ def run_agent(argv: list[str], cwd: Path, env: dict, events_path: Path, stderr_p
     ``translate`` (a host's ``translator()``) rewrites each stdout line into the
     shared event shape as it is written. A non-None ``stdin_payload`` is buffered
     in a scoped binary regular file, including when empty; None keeps DEVNULL.
+    At the end the host's own record of the session is kept beside its events (keep_transcript).
     """
     start = time.time()
+    reader_of_stream = translate
     translate = translate or (lambda raw: [raw])
     with ExitStack() as stack:
         out = stack.enter_context(events_path.open("wb"))
@@ -338,7 +376,8 @@ def run_agent(argv: list[str], cwd: Path, env: dict, events_path: Path, stderr_p
             stop_reading.set()
             reader.join(timeout=2.0)
         proc.stdout.close()
-    return {"status": status, "returncode": proc.returncode, "elapsed_seconds": round(time.time() - start, 1)}
+    return {"status": status, "returncode": proc.returncode, "elapsed_seconds": round(time.time() - start, 1),
+            **keep_transcript(reader_of_stream, env, events_path.parent)}
 
 
 # ---------------------------------------------------------------- hosts
@@ -453,6 +492,10 @@ class Host:
     # A shell call the host's permission check refuses ends the session (Grok headless, --permission-mode auto), so the
     # prompt that resumes it says so (run.refusal_note).
     refusal_ends_session = False
+    # Optional hook ``transcript_path(env, session_id) -> Path``: where the host itself keeps its full record of a session,
+    # outside the run folder, copied there when the session ends (keep_transcript). None: the run folder already holds the
+    # host's record (Claude's stream; Codex and Grok keep theirs in the throwaway HOME inside the run folder).
+    transcript_path = None
 
     def env(self, home: Path, git_config: Path | None = None) -> dict:
         return dict(os.environ, GIT_TERMINAL_PROMPT="0", NO_COLOR="1")
@@ -939,16 +982,27 @@ class AntigravityHost(Host):
     def cli_version(self, env):
         return probe_version(self.binary, env)
 
+    def transcript_path(self, env, session_id):
+        """The host's own transcript of one conversation: whole tool arguments, a time on every step and the summary it
+        writes when it compacts the context, none of which its stream carries. It lives under the HOME's ``.gemini``
+        (in a throwaway HOME, a link to the user's), one folder per conversation id."""
+        return (Path(env["HOME"]) / ".gemini" / "antigravity-cli" / "brain" / session_id / ".system_generated" / "logs"
+                / "transcript_full.jsonl")
+
     def translator(self):
-        return AntigravityTranslator()
+        return AntigravityTranslator(self)
 
 
 class AntigravityTranslator:
-    """Rewrite ``agy --output-format stream-json`` lines into Grok's streaming JSON event shape."""
+    """Rewrite ``agy --output-format stream-json`` lines into Grok's streaming JSON event shape.
+
+    It keeps the session id the stream's ``init`` names, and the host it reads for, so the code that ends a session can
+    ask that host for its own record of exactly this session (keep_transcript)."""
 
     _EXIT_RE = re.compile(r"Command exited with code (\d+)\.")
 
-    def __init__(self):
+    def __init__(self, host: Host | None = None):
+        self.host = host
         self.session = None
         self.turns = 0
         self.called: set = set()
