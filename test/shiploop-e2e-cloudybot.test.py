@@ -343,6 +343,9 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "clean jargon-free composer chrome",
             "live model-list discovery",
             "Refresh Models",
+            "separate, isolated temporary compaction context",
+            "Compact Chat",
+            "feel infinite",
         ):
             self.assertIn(clause, prompt)
 
@@ -465,6 +468,9 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "clock_and_user",
             "apps_and_automation",
             "current date, day of week, and local time",
+            "separate, isolated temporary compaction context",
+            "Compact Chat",
+            "feel infinite",
         ):
             self.assertIn(clause, prompt)
 
