@@ -11513,3 +11513,11 @@ Built on the learnings of 59d22b19cc7f71528945aa39ed860e672a3ae276, 7458b858bb65
 Sail triage: PASS_ADVANCE
 Owner challenges: 2
 Harness notes: 1
+
+## 2026-12-07 — User listing with the original prompts (Codex)
+
+This control used the existing dependency-free Node service and the frozen user-listing request. The owner asked for case-insensitive name filtering and pagination while preserving the unpaged array, unknown query parameters and single-user lookup. ShipLoop reached `done` with a committed delivery. All three case checks and all 11 independent HTTP checks passed. The project suite ran 14 tests, including the seven pristine fixture tests. The host used gpt-6.2-sol at medium effort and returned after 645.9 seconds.
+
+Discovery recorded the first value as the default for a repeated query parameter. Spec named rejection with HTTP 400 as an alternative. A separate HTTP probe confirmed that the first value won for both name and page in either order. The request left repeated keys unspecified, so this observation carries no acceptance score. The probe also observed the legacy array, ignored query key, found and missing ID responses, filtered page and invalid-size error through the running server.
+
+The control used source `5b2bd512afd876369bfb0fa51ba82c649ec28176`, plugin digest `bc6b0beab27e`, and case/oracle digests `de5304d70fdb` / `acf9503613ee`. The delivered commit is `37a383a38b6b641737e5e605bd5caadf8aa20691`. The retained run is `work-20261208-023224-e6e215`. [Run result](/Users/dadleet/.codex/visualizations/2026/12/08/01a2533c-4819-7c43-84c3-16d87efe5411/applied-prompts/baseline/result.json) · [HTTP observations](/Users/dadleet/.codex/visualizations/2026/12/08/01a2533c-4819-7c43-84c3-16d87efe5411/applied-prompts/http-observations/baseline-observations.json)
