@@ -2662,3 +2662,37 @@ text would change no decision today; it is named above as not known.
 
 **Not part of this delivery.** The two defects the voyage's second run found (`"mock": null` in the test-spec
 packet; a refused check telling the model to start a loop that is still active) stay listed for the owner.
+
+### The quick tier on the merged tip passed; the release is cut (2026-12-08, 07:39 PST). Status: firm for the hermetic tier
+
+**The registered check.** `bash test/run-all.sh --group quick --changed-from origin/main` at
+6f88e68dfdbe6866385d7997369b92353984537c, from 07:15:21 to 07:38:34 PST: 87 suites selected, 87 passed, none failed, 1,386.6 s
+wall with 8 jobs. Slowest: `shiploop-test-loop` 1,370.5 s, `shiploop-e2e-stages` 553.5 s, `shiploop-e2e-slice`
+537.0 s. Receipt: `docs/sail-shiploop-evidence/delivery-2026-12-08/tier/quick-370ffb/receipt.json`.
+
+- The suites the fix touches all ran and passed: `shiploop-loops` (161.7 s), `shiploop-test-loop`,
+  `shiploop-packet-completeness`, `shiploop-guidance`, `shiploop-domain-words`, `shiploop-retired-terms`.
+- The size question left open at registration: `shiploop-packet-bounds` passed on ShipLoop 2.28.0 plus the fix, so
+  the longer result line and duty still fit the bounds that suite holds.
+- Of the three tests that can turn a good commit red (the 22:04 entry of 2026-12-07), only `shiploop-e2e-stages`
+  was in this selection, and it passed. `shiploop-navigator-contract` and `shiploop-trace` were not selected for
+  these 13 changed files, so this run says nothing about them; CI runs them on the pushed commit.
+- The selection was 87 suites for 13 changed files; last night's tier before the 2.28.0 release selected 47 for 92
+  changed files. Recorded as a number only; why the selector picks more here was not looked into.
+
+**The release preflight, read before the cut.** `scripts/release.py --dry-run` at the same tip: ShipLoop 2.28.0 to
+2.28.1 (one note), plugin shiploop 1.3.0 to 1.3.1, gemini-extension 6.3.0 to 6.3.1, exit 0. The rule that a
+ShipLoop change must come before an E2E round's journal entry is met this way: the one commit since the last
+release (298a2c332a3216f66fff86447024c68d93bb4278) that changes `skills/shiploop/` or `changes/shiploop/` is the fix
+5a35ea204a90a42e00cb2a445b149e8385b8312a, and it comes before the voyage's second-run entry
+(3c6d9668fd2b01958a50c08ac5152185a7923b53) and the merge that carries both sides' entries
+(7f99b1aa96dcedc7c220e307773a7011326091a3). What that round was, said plainly: one `hello` run on the fix over ShipLoop
+2.27.5. No round has run on 2.28.0 plus the fix.
+
+**Decision.** The release is cut and pushed now. This is the routine case in AGENTS.md (a release once the
+preflight and the tier pass on a commit that fast-forwards `main`), and the owner asked for this delivery in so
+many words.
+
+**Still not known, unchanged by this tier.** How the fix behaves in a build on the text as shipped; whether a
+model that has lost its earlier context now leaves `loops/` alone (not reached in the voyage's second run); Sol
+and Antigravity.
