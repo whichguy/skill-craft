@@ -1130,3 +1130,55 @@ repaired after the data, with the repair recorded; a pass condition may not be c
 One session a cell, one request. The request names most of the rules, so the C checks are expected to pass in both
 arms; the D checks are the only place a difference can show, and five checks are few. A null result here says the
 candidate did not move this product, not that it moves none.
+
+## 10. Both arms on ShipLoop 2.28.0 (2026-12-08, before any delivery ran)
+
+### 10.1 What was done
+
+- **Control.** In the detached temporary worktree, `23e13c76271bcda253dfb7e8a89f0e7499b74274` merged with
+  `origin/main` (`896dfa3bdd83083d757e8e79c201f0c9c4dab2e9`): commit `46ef5a2113838236b47976ee86cd31b15373a021`, no
+  conflict. It is on no branch and is removed with the worktree when the check is done.
+- **Candidate.** This branch merged with the same `origin/main`: commit
+  `3c57c6c4735dd43adcab900fe148487e9b824ddd`. One conflict, in spec duty 6 of `shiploop_prompts.py`: this branch's
+  operability sentence and 2.28.0's reworded user-interface sentence met in one paragraph. Both are kept word for
+  word, this branch's first. `shiploop_navigator.py` and the two contract test files merged without conflict.
+
+Done by an Opus worker; the commits, the trees and the outputs below were read by the main session.
+
+### 10.2 Checks of the merged tree
+
+Evidence: `docs/experiments/message-design-20261207/merge-2280/`.
+
+- **The arms differ in the candidate's files and in no other** (`tree-diff-vs-control.txt`). 128 paths differ
+  between the two commits, the same 128 this branch had changed before the merge; for each, the added and removed
+  lines are the same lines as before the merge. None is release output. The file also holds the candidate's whole
+  change to the prompts, the navigator and the gate as a diff against 2.28.0.
+- **Tests, one file at a time** (`tests-after-merge.txt`): 29 files, the 28 of 8.2 and loops (2.28.0 changed it),
+  2,103 tests. 28 files pass. navigator-contract fails in the one clock-dependent test of 8.2 and in nothing
+  else. Counts moved only by the ten tests 2.28.0 adds (navigator-contract 144 to 149, test-loop 249 to 254).
+- **The clock-dependent test** (`clock-test.txt`): alone, 1 failure in 3 on the merged candidate and 3 in 3 on the
+  merged control. With 8.2 that makes it a fault of the test on main, with and without 2.28.0, with and without
+  this candidate. Told to the owner; not repaired here.
+- **The gate on the eight saved plans** (`saved-sessions.txt`): the same eight answers; the output is byte for byte
+  that of `gate2/saved-sessions.txt` apart from its header lines.
+- **Sizes** (`sizes.txt`). The merge changed no character of the plan packet in the test render. The control has
+  none of the candidate, so this is the first measure of the candidate's whole cost in the plan packet:
+
+  | | Control (2.28.0) | Candidate |
+  |---|---|---|
+  | Plan packet, the tree's path masked | 35,514 | 39,984 (+4,470, 12.6%) |
+  | `Result template:` to `Allowed outcomes`, the range Sol printed | 1,091 | 2,842 |
+  | `Checked by:` | 877 | 1,173 |
+
+  The plan's result template is 1,073 characters in both arms. ShipLoop prints a shorter form above 6,000; the two
+  lines are added after the template and do not count toward that limit. A real run's template can be longer than
+  the test render's (owner-note rows add to it).
+- **Lint** (`lint.txt`): the same 14 findings in the prompts file on both arms.
+
+### 10.3 Seen on the way
+
+- The full test run left two `shiploop_progress.py --watch` processes without a parent, started by the test files
+  defaults and improve-schedule from this worktree's scripts. The worker stopped those two by process id. Seventeen
+  older ones on the machine, from other runs, were left alone. So a run of those two test files can leave a
+  watcher behind; the sweep after each batch stays necessary.
+- Local main and `origin/main` are still apart (9.3). Nothing here depends on it.

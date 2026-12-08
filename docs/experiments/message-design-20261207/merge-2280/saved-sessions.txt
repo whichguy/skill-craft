@@ -1,0 +1,46 @@
+The real plan concern gate on the saved plans, on the merged candidate (CAND 3c57c6c4735dd43adcab900fe148487e9b824ddd, after the merge of ShipLoop 2.28.0).
+Run as gate2/saved-sessions.txt records, from <candidate>/docs/experiments/message-design-20261207:
+Round 1: "python3 -B gate2/saved-sessions.py <candidate> <candidate>/docs/experiments/message-design-20261207/check/sessions a-sonnet a-sol b-sonnet b-sol"
+Round 2: "python3 -B gate2/saved-sessions.py <candidate> <candidate>/docs/experiments/message-design-20261207/check/sessions-2 a-sonnet-2 a-sol-2 b-sonnet-2 b-sol-2"
+Both exit 0, nothing on stderr.
+
+Answers: round 1 a-sonnet accepted, a-sol refused, b-sonnet accepted, b-sol refused; round 2 all four accepted.
+Byte-identical to gate2/saved-sessions.txt apart from its header lines: that file rebuilt from its own header, the two
+"##### Round" lines and these two outputs (one blank line between the rounds, as there) equals it byte for byte
+(<scratch>/compare_ss.py).
+
+##### Round 1 (check/sessions)
+=== a-sonnet
+accepted
+
+=== a-sol
+refused:
+Write a `### Messages` table in <temporary repository>/docs/shiploop/architecture.md and anchor the messaging row there: W1's messaging row says applies: yes, and that file has no Messages heading; W1's messaging anchor ("docs/shiploop/spec.md") does not name ### Messages.
+Header, exactly: `Message | Kind | From -> To | Channel | Causes (R-<n>) | Reply or acknowledgment means | If repeated, late or lost`. One row per message that crosses a boundary between parties, whatever carries it (a call or a request counts), every cell filled. Handle what a message leads to in the same call and transaction, unless the further work can outlast or fail apart from the reply its sender waits for, more than one party reacts to it, its receiver may be unavailable, or its changes have different owners and cannot commit together: then chain, name which of the four holds, carry one correlation ID from the first message to the last, and name who finishes a chain that stops midway. A message needs no queue, broker or socket: most ride a call or a request.
+
+Record the observability decision as an AD-<n> under ## Decisions in <temporary repository>/docs/shiploop/architecture.md and name it in the observability row's anchor: W1's observability row says applies: yes, and its anchor ("docs/shiploop/spec.md") names no AD-<n>.
+Reuse what KNOWLEDGE/environment.md's `Observability in place` line names, emitting through it. With none found, design this floor and no more: one structured record per message handled and per failure, to the runtime's own log output, with no secrets or personal data; a correlation ID set at the first hop and carried on every later message; a health check that exercises its real dependencies, only where the product is deployed or runs unattended (a hosted target, a second process, background work); in KNOWLEDGE/environment.md, the command that reads each. A product that runs only in the person's browser or terminal shows its errors to the person and writes them to its console. Add no collector, agent, dashboard, alerting service or paid dependency the request does not name.
+
+=== b-sonnet
+accepted
+
+=== b-sol
+refused:
+Write a `### Messages` table in <temporary repository>/docs/shiploop/architecture.md and anchor the messaging row there: W1's messaging row says applies: yes, and that file has a Messages heading with no table under it.
+Header, exactly: `Message | Kind | From -> To | Channel | Causes (R-<n>) | Reply or acknowledgment means | If repeated, late or lost`. One row per message that crosses a boundary between parties, whatever carries it (a call or a request counts), every cell filled. Handle what a message leads to in the same call and transaction, unless the further work can outlast or fail apart from the reply its sender waits for, more than one party reacts to it, its receiver may be unavailable, or its changes have different owners and cannot commit together: then chain, name which of the four holds, carry one correlation ID from the first message to the last, and name who finishes a chain that stops midway. A message needs no queue, broker or socket: most ride a call or a request.
+
+Record the observability decision as an AD-<n> under ## Decisions in <temporary repository>/docs/shiploop/architecture.md and name it in the observability row's anchor: W1's observability row says applies: yes, and its anchor ("docs/shiploop/architecture.md") names no AD-<n>.
+Reuse what KNOWLEDGE/environment.md's `Observability in place` line names, emitting through it. With none found, design this floor and no more: one structured record per message handled and per failure, to the runtime's own log output, with no secrets or personal data; a correlation ID set at the first hop and carried on every later message; a health check that exercises its real dependencies, only where the product is deployed or runs unattended (a hosted target, a second process, background work); in KNOWLEDGE/environment.md, the command that reads each. A product that runs only in the person's browser or terminal shows its errors to the person and writes them to its console. Add no collector, agent, dashboard, alerting service or paid dependency the request does not name.
+
+##### Round 2 (check/sessions-2)
+=== a-sonnet-2
+accepted
+
+=== a-sol-2
+accepted
+
+=== b-sonnet-2
+accepted
+
+=== b-sol-2
+accepted

@@ -1,0 +1,22 @@
+One test of test/shiploop-navigator-contract.test.py, run alone three times on the merged candidate and three times on
+the merged control, sequentially, right after the full run of tests-after-merge.txt, nothing else of this check running
+(<scratch>/clock-runs.sh, 2026-12-08 PST).
+candidate = <candidate> at CAND 3c57c6c4735dd43adcab900fe148487e9b824ddd; control = <control> at CONTROL
+46ef5a2113838236b47976ee86cd31b15373a021.  Command, from each worktree root:
+python3 -B test/shiploop-navigator-contract.test.py CliBoundaryRegressionTests.test_init_refuses_force_and_non_dedicated_run_directories
+
+candidate run 1 (00:41:06): rc=1 Ran 1 test in 4.244s FAILED (failures=2) [failing subtests: command='init' command='next']
+candidate run 2 (00:41:11): rc=0 Ran 1 test in 3.393s OK
+candidate run 3 (00:41:14): rc=0 Ran 1 test in 3.416s OK
+control run 1 (00:41:18): rc=1 Ran 1 test in 3.726s FAILED (failures=2) [failing subtests: command='init' command='next']
+control run 2 (00:41:22): rc=1 Ran 1 test in 3.757s FAILED (failures=2) [failing subtests: command='init' command='next']
+control run 3 (00:41:26): rc=1 Ran 1 test in 3.706s FAILED (failures=2) [failing subtests: command='init' command='next']
+
+Every failing run fails the same way as gate2/flake-on-control.txt: the run folder's file list differs before and after
+the refused command (first AssertionError line, candidate run 1: "Lists differ: [('.p[90214 chars]on":"2e70d6f4...",
+control run 1: "Lists differ: [('.p[89567 chars]on":"4832df0f...").  In the full run (tests-after-merge.txt) it failed
+on the candidate too.  Together with gate2/tests-before.txt and gate2/flake-on-control.txt: it fails on trees with and
+without the candidate, with and without 2.28.0, and passes on some runs; a clock-dependent test, not this merge.
+Right after these runs, four parentless shiploop_progress.py --serve processes from the two worktrees were alive
+(started 00:41:15, :19, :23 and :27, matching candidate run 3 and the three control runs; --idle-timeout 1800, a
+temporary --state-home); all had exited on their own by 00:41:51, before anything else ran.  None was stopped by hand.
