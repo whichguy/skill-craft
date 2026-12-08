@@ -1,0 +1,44 @@
+CI run 47993267322, attempt 1, job 'full / shiploop-3' (id 147230560514), commit 298a2c332a3216f66fff86447024c68d93bb4278
+Node on the runner: 26.14.0 (the same version as the green runs 47981853423 and 47991413561)
+
+...................................F..........................
+======================================================================
+FAIL: test_the_whole_page_renders_a_new_model_in_place_without_accumulating_anything (__main__.TraceLiveNodeProbeTests.test_the_whole_page_renders_a_new_model_in_place_without_accumulating_anything)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runner/work/skill-craft/skill-craft/test/shiploop-trace.test.py", line 1179, in test_the_whole_page_renders_a_new_model_in_place_without_accumulating_anything
+            self.node(self.FAKE_DOM + script + r"""
+            ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    const clone = (model, edits) => Object.assign(JSON.parse(JSON.stringify(model)), edits);
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<47 lines>...
+    setImmediate(() => { gc(); assert.equal(weak.deref(), undefined, 'the replaced model is still referenced'); });
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    """, gc=True)
+    ^^^^^^^^^^^^^
+  File "/home/runner/work/skill-craft/skill-craft/test/shiploop-trace.test.py", line 980, in node
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0 : node:internal/assert/utils:146
+  throw error;
+  ^
+
+AssertionError [ERR_ASSERTION]: the replaced model is still referenced
+    at Immediate._onImmediate (/tmp/trace-live-xbgvmlxv/probe.js:696:35)
+    at process.processImmediate (node:internal/timers:574:21) {
+  generatedMessage: false,
+FAILED (failures=1)
+FAIL shiploop-trace
+### Hermetic shiploop-3: FAILED / INCOMPLETE
+
+Source SHA: 298a2c332a3216f66fff86447024c68d93bb4278
+
+Job: failure; receipt: failed; selected/completed: 45/45.
+
+Scopes: selected: 45; executions: 45; smoke: 4; affected: UNAVAILABLE; other_selected: 41; deferred_targeted: UNAVAILABLE; deferred_policy: 0; not_in_this_shard: 0.
+
+Wall duration: 1015.423 seconds.
+
+Runtimes: {"bash": "GNU bash, version 5.3.9(1)-release (x86_64-pc-linux-gnu)\nCopyright (C) 2025 Free Software Foundation, Inc.\nLicense GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>\n\nThis is free software; you are free to change and redistribute it.\nThere is NO WARRANTY, to the extent permitted by law.", "node": "v26.14.0", "python3": "Pytho
+
+Failures: shiploop-trace (failed)

@@ -1,0 +1,880 @@
+..............................................................................
+----------------------------------------------------------------------
+Ran 78 tests in 74.447s
+
+OK
+............
+----------------------------------------------------------------------
+Ran 12 tests in 1.666s
+
+OK
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 51.217s
+
+OK
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 37.364s
+
+OK
+test_concurrent_init_keeps_one_run_and_original_prompt (__main__.CliBoundaryRegressionTests.test_concurrent_init_keeps_one_run_and_original_prompt) ... ok
+test_credential_looking_text_is_accepted_at_every_input_boundary (__main__.CliBoundaryRegressionTests.test_credential_looking_text_is_accepted_at_every_input_boundary)
+Owner decision 2026-10-16: no credential-pattern refusal. A prompt that tells the model not to print a token, ... ok
+test_improve_complete_is_gone_and_improve_start_only_restarts (__main__.CliBoundaryRegressionTests.test_improve_complete_is_gone_and_improve_start_only_restarts)
+Improve is its own stage (owner, 2026-10-11): `complete --action=<improve id>` imports the review, so the ... ok
+test_init_refuses_force_and_non_dedicated_run_directories (__main__.CliBoundaryRegressionTests.test_init_refuses_force_and_non_dedicated_run_directories) ... ok
+test_public_cli_recovery_locator_reopens_relocated_package_from_unrelated_cwd (__main__.CliBoundaryRegressionTests.test_public_cli_recovery_locator_reopens_relocated_package_from_unrelated_cwd)
+A cold handoff returns the saved action without trusting old packets. ... ok
+test_read_only_commands_never_create_a_run_directory (__main__.CliBoundaryRegressionTests.test_read_only_commands_never_create_a_run_directory) ... ok
+test_request_text_cannot_close_its_own_fence (__main__.CliBoundaryRegressionTests.test_request_text_cannot_close_its_own_fence) ... ok
+test_saved_pre_v4_runs_are_refused_with_a_clear_error_and_no_mutation (__main__.CliBoundaryRegressionTests.test_saved_pre_v4_runs_are_refused_with_a_clear_error_and_no_mutation) ... ok
+test_wrong_action_is_named_before_path_or_format_checks (__main__.CliBoundaryRegressionTests.test_wrong_action_is_named_before_path_or_format_checks) ... ok
+test_a_done_plan_maps_every_concern_for_every_work_item (__main__.ConcernMapTests.test_a_done_plan_maps_every_concern_for_every_work_item) ... ok
+test_a_step_plan_maps_each_owned_concern_to_its_steps (__main__.ConcernMapTests.test_a_step_plan_maps_each_owned_concern_to_its_steps) ... ok
+test_an_item_the_plan_gave_no_concerns_maps_none (__main__.ConcernMapTests.test_an_item_the_plan_gave_no_concerns_maps_none) ... ok
+test_setup_interception_is_the_sixteenth_concern_and_enforced_at_plan_and_step_plan (__main__.ConcernMapTests.test_setup_interception_is_the_sixteenth_concern_and_enforced_at_plan_and_step_plan) ... ok
+test_step_plan_unknown_concern_lists_valid_ids_and_deferred_packet_names_schema_and_ids (__main__.ConcernMapTests.test_step_plan_unknown_concern_lists_valid_ids_and_deferred_packet_names_schema_and_ids) ... ok
+test_a_changed_requirement_at_implement_is_refused_and_send_back_is_the_accepted_exit (__main__.EightStageInnerLoopCliTests.test_a_changed_requirement_at_implement_is_refused_and_send_back_is_the_accepted_exit) ... ok
+test_a_commit_made_inside_a_step_by_anything_but_the_commit_stage_is_refused (__main__.EightStageInnerLoopCliTests.test_a_commit_made_inside_a_step_by_anything_but_the_commit_stage_is_refused) ... ShipLoop committed step W1/S1 as ee290e9421aa.
+ok
+test_a_left_out_document_result_carries_what_a_done_document_result_must (__main__.EightStageInnerLoopCliTests.test_a_left_out_document_result_carries_what_a_done_document_result_must) ... ShipLoop committed step W1/S1 as 4b6e72a68687.
+ok
+test_a_printed_implement_head_carries_the_look_back (__main__.EightStageInnerLoopCliTests.test_a_printed_implement_head_carries_the_look_back) ... ok
+test_a_requirement_a_step_adds_is_refused_and_send_back_is_the_exit (__main__.EightStageInnerLoopCliTests.test_a_requirement_a_step_adds_is_refused_and_send_back_is_the_exit)
+Astra's review of 2026-10-28, a probe: a marked line counted as inside an R-<n> entry when that entry was new in ... ok
+test_a_save_cut_part_way_rolls_the_step_commit_forward_with_the_state_and_the_next_step_is_committed (__main__.EightStageInnerLoopCliTests.test_a_save_cut_part_way_rolls_the_step_commit_forward_with_the_state_and_the_next_step_is_committed) ... ShipLoop committed step W1/S1 as 0444521d41f8.
+ShipLoop committed step W1/S2 as d94efa940b84.
+ok
+test_a_step_commit_that_landed_before_shiploop_saved_it_is_recognised_on_retry_not_made_again (__main__.EightStageInnerLoopCliTests.test_a_step_commit_that_landed_before_shiploop_saved_it_is_recognised_on_retry_not_made_again) ... ShipLoop committed step W1/S1 as a411bfaa9015.
+ShipLoop committed step W1/S1 as a411bfaa9015.
+ok
+test_a_step_entered_by_a_call_that_stopped_before_recording_its_base_gets_one_from_the_next_call (__main__.EightStageInnerLoopCliTests.test_a_step_entered_by_a_call_that_stopped_before_recording_its_base_gets_one_from_the_next_call) ... ShipLoop committed step W1/S1 as f9f52f2ada45.
+ShipLoop committed step W1/S2 as 62e4629b27d0.
+ok
+test_a_step_that_changed_no_file_starts_no_review (__main__.EightStageInnerLoopCliTests.test_a_step_that_changed_no_file_starts_no_review) ... ShipLoop committed step W1/S1 as 5f47a6471477.
+ShipLoop committed step W1/S3 as 24329d0a686b.
+ok
+test_a_step_whose_commit_cannot_land_does_not_advance_and_the_same_call_commits_it_once_fixed (__main__.EightStageInnerLoopCliTests.test_a_step_whose_commit_cannot_land_does_not_advance_and_the_same_call_commits_it_once_fixed) ... ShipLoop committed step W1/S1 as 88d2d0f9e51f.
+ok
+test_a_steps_acceptance_line_in_the_spec_is_accepted_and_committed_with_the_step (__main__.EightStageInnerLoopCliTests.test_a_steps_acceptance_line_in_the_spec_is_accepted_and_committed_with_the_step) ... ShipLoop committed step W1/S1 as ce9e0cbe8481.
+ok
+test_a_steps_iteration_is_one_commit_made_after_its_document_stage_and_review (__main__.EightStageInnerLoopCliTests.test_a_steps_iteration_is_one_commit_made_after_its_document_stage_and_review) ... ShipLoop committed step W1/S1 as 1278f1e77bd8.
+ok
+test_a_test_spec_result_starts_no_improve_stage (__main__.EightStageInnerLoopCliTests.test_a_test_spec_result_starts_no_improve_stage) ... ok
+test_a_version_4_state_is_refused_with_the_current_stage_count (__main__.EightStageInnerLoopCliTests.test_a_version_4_state_is_refused_with_the_current_stage_count) ... ok
+test_an_ask_agent_run_builds_commits_and_advances_one_step_at_a_time_as_an_inline_run_does (__main__.EightStageInnerLoopCliTests.test_an_ask_agent_run_builds_commits_and_advances_one_step_at_a_time_as_an_inline_run_does) ... ShipLoop committed step W1/S1 as 3b77460fed52.
+ShipLoop committed step W1/S2 as 42850ce3077a.
+ShipLoop committed step W1/S3 as 0e12503b836b.
+ok
+test_complete_refuses_the_retired_outcomes_at_an_inner_stage (__main__.EightStageInnerLoopCliTests.test_complete_refuses_the_retired_outcomes_at_an_inner_stage) ... ok
+test_document_is_recorded_not_applicable_for_a_docs_only_diff (__main__.EightStageInnerLoopCliTests.test_document_is_recorded_not_applicable_for_a_docs_only_diff) ... ShipLoop committed step W1/S1 as 538f24b43604.
+ok
+test_each_step_is_built_tested_documented_and_reviewed_before_the_next_starts (__main__.EightStageInnerLoopCliTests.test_each_step_is_built_tested_documented_and_reviewed_before_the_next_starts) ... ShipLoop committed step W1/S1 as fd464135e74b.
+ShipLoop committed step W1/S2 as b8639063495e.
+ShipLoop committed step W1/S3 as 0f0fcf3a9cf1.
+ok
+test_each_step_is_committed_alone_and_the_next_step_starts_from_its_commit (__main__.EightStageInnerLoopCliTests.test_each_step_is_committed_alone_and_the_next_step_starts_from_its_commit) ... ShipLoop committed step W1/S1 as e367c5aed0fa.
+ShipLoop committed step W1/S2 as 29bc9bf556a7.
+ShipLoop committed step W1/S3 as fb83be76037b.
+ok
+test_each_step_records_its_iteration_and_starts_from_the_commit_its_entry_left (__main__.EightStageInnerLoopCliTests.test_each_step_records_its_iteration_and_starts_from_the_commit_its_entry_left) ... ShipLoop committed step W1/S1 as 451c525a741f.
+ShipLoop committed step W1/S2 as f196224d15ac.
+ShipLoop committed step W1/S3 as c189bd1f1384.
+ok
+test_each_steps_document_starts_its_review_in_both_planning_review_modes (__main__.EightStageInnerLoopCliTests.test_each_steps_document_starts_its_review_in_both_planning_review_modes) ... ShipLoop committed step W1/S1 as 3e9a3df0bfe9.
+ShipLoop committed step W1/S2 as 211521a3f933.
+ShipLoop committed step W1/S1 as 6bdbf3e22cf4.
+ShipLoop committed step W1/S2 as a8abc377bdd1.
+ok
+test_step_notes_are_required_and_learned_from_must_be_reachable (__main__.EightStageInnerLoopCliTests.test_step_notes_are_required_and_learned_from_must_be_reachable) ... ok
+test_the_check_runs_the_gates_and_accepts_nothing (__main__.EightStageInnerLoopCliTests.test_the_check_runs_the_gates_and_accepts_nothing) ... ok
+test_the_look_back_quotes_the_last_two_commits_that_are_not_shiploop_records (__main__.EightStageInnerLoopCliTests.test_the_look_back_quotes_the_last_two_commits_that_are_not_shiploop_records) ... ok
+test_validate_existing_is_recorded_by_script_when_every_expectation_matches (__main__.EightStageInnerLoopCliTests.test_validate_existing_is_recorded_by_script_when_every_expectation_matches) ... ok
+test_validate_existing_packet_lists_a_mismatch_and_its_preparatory_fix_is_committed_on_accept (__main__.EightStageInnerLoopCliTests.test_validate_existing_packet_lists_a_mismatch_and_its_preparatory_fix_is_committed_on_accept) ... ok
+test_wrapped_record_and_missing_outcome_surface_shape_diagnostics_before_loop_outcome_check (__main__.EightStageInnerLoopCliTests.test_wrapped_record_and_missing_outcome_surface_shape_diagnostics_before_loop_outcome_check) ... ok
+test_acceptable_improve_path_is_invariant_to_checkout_name (__main__.ImproveCheckoutRootNormalizationTests.test_acceptable_improve_path_is_invariant_to_checkout_name) ... ok
+test_backchain_prose_remains_forbidden (__main__.ImproveCheckoutRootNormalizationTests.test_backchain_prose_remains_forbidden) ... ok
+test_backchain_skill_reference_after_checkout_root_remains_forbidden (__main__.ImproveCheckoutRootNormalizationTests.test_backchain_skill_reference_after_checkout_root_remains_forbidden) ... ok
+test_near_prefix_path_is_not_normalized_away (__main__.ImproveCheckoutRootNormalizationTests.test_near_prefix_path_is_not_normalized_away) ... ok
+test_root_embedded_in_another_path_is_not_normalized (__main__.ImproveCheckoutRootNormalizationTests.test_root_embedded_in_another_path_is_not_normalized) ... ok
+test_no_ui_toolkit_or_stack_is_named_in_the_criteria (__main__.InterfaceCriteriaDutyTests.test_no_ui_toolkit_or_stack_is_named_in_the_criteria) ... ok
+test_test_spec_and_acceptance_close_a_ui_criterion_only_on_the_rendered_interface (__main__.InterfaceCriteriaDutyTests.test_test_spec_and_acceptance_close_a_ui_criterion_only_on_the_rendered_interface) ... ok
+test_the_spec_states_each_observable_ui_criterion (__main__.InterfaceCriteriaDutyTests.test_the_spec_states_each_observable_ui_criterion) ... ok
+test_the_step_plan_requires_visual_criteria_and_the_one_design_system_decision (__main__.InterfaceCriteriaDutyTests.test_the_step_plan_requires_visual_criteria_and_the_one_design_system_decision) ... ok
+test_active_looped_stage_check_refusal_prints_ownership_and_recovery_after_two_standard_lines (__main__.LoopedCheckRefusalFooterTests.test_active_looped_stage_check_refusal_prints_ownership_and_recovery_after_two_standard_lines) ... ok
+test_non_looped_paused_and_improve_check_refusals_omit_loop_ownership_footer (__main__.LoopedCheckRefusalFooterTests.test_non_looped_paused_and_improve_check_refusals_omit_loop_ownership_footer) ... ok
+test_a_run_saved_with_the_stage_name_select_work_is_refused_with_the_new_name (__main__.NavigatorContractTests.test_a_run_saved_with_the_stage_name_select_work_is_refused_with_the_new_name)
+Stage `select-work` became `get-next-work-item`; one supported version, so a saved run is refused by name. ... ok
+test_a_saved_run_that_records_the_retired_backchain_option_is_refused (__main__.NavigatorContractTests.test_a_saved_run_that_records_the_retired_backchain_option_is_refused)
+A new run records no `backchain_passes`; a saved one that does is refused with its own reason and the fresh-run ... ok
+test_backchain_planning_guidance_is_scoped_to_selected_stages (__main__.NavigatorContractTests.test_backchain_planning_guidance_is_scoped_to_selected_stages)
+Producer and actual Improve prompts use the guide only for planning decisions. ... ok
+test_bound_child_carries_requirement_and_test_locators_through_cold_recovery (__main__.NavigatorContractTests.test_bound_child_carries_requirement_and_test_locators_through_cold_recovery)
+Assert structural packet propagation, not that a model interpreted the sources. ... ok
+test_cold_next_retains_requirements_definition_child_context (__main__.NavigatorContractTests.test_cold_next_retains_requirements_definition_child_context)
+A recovered Improve packet retains the guide and an existing-spec locator. ... ok
+test_cold_producer_and_bound_reviewer_packets_keep_generic_access_boundary (__main__.NavigatorContractTests.test_cold_producer_and_bound_reviewer_packets_keep_generic_access_boundary)
+One generic policy reaches both current packet owners without new state. ... ok
+test_cold_recovery_preserves_the_pending_child_binding_without_advancing (__main__.NavigatorContractTests.test_cold_recovery_preserves_the_pending_child_binding_without_advancing) ... ok
+test_common_and_improve_prompts_preserve_requirements_review_cues (__main__.NavigatorContractTests.test_common_and_improve_prompts_preserve_requirements_review_cues)
+Keep concise review duties without inventing child state or counters. ... ok
+test_current_and_cold_child_packets_retain_review_note_recovery_context (__main__.NavigatorContractTests.test_current_and_cold_child_packets_retain_review_note_recovery_context)
+A selected child retains receipt-reference duties before and after recovery. ... ok
+test_declares_the_flat_sdlc_graph_independently (__main__.NavigatorContractTests.test_declares_the_flat_sdlc_graph_independently) ... ok
+test_duplicate_or_conflicting_producer_callback_cannot_create_another_child (__main__.NavigatorContractTests.test_duplicate_or_conflicting_producer_callback_cannot_create_another_child) ... ok
+test_every_stage_carries_generic_policy_content_in_both_packet_views (__main__.NavigatorContractTests.test_every_stage_carries_generic_policy_content_in_both_packet_views)
+Producer and Improve-pending packets keep the same policy routing. ... ok
+test_incomplete_child_and_blocked_producer_do_not_advance_parent (__main__.NavigatorContractTests.test_incomplete_child_and_blocked_producer_do_not_advance_parent) ... ok
+test_initial_baseline_guidance_survives_improve_and_cold_step_plan (__main__.NavigatorContractTests.test_initial_baseline_guidance_survives_improve_and_cold_step_plan)
+Initial-baseline evidence stays in ordinary records without new graph state. ... ok
+test_malformed_bound_skill_fails_with_controlled_recovery_error (__main__.NavigatorContractTests.test_malformed_bound_skill_fails_with_controlled_recovery_error) ... ok
+test_no_stage_offers_a_backchain_child (__main__.NavigatorContractTests.test_no_stage_offers_a_backchain_child)
+Backchain is retired (owner decision 2026-11-16): no producer packet, on either route, requests or describes a ... ok
+test_outer_add_work_adds_corrective_work_without_rewinding_completed_work (__main__.NavigatorContractTests.test_outer_add_work_adds_corrective_work_without_rewinding_completed_work) ... ok
+test_packets_keep_runtime_and_selected_case_evidence_visible (__main__.NavigatorContractTests.test_packets_keep_runtime_and_selected_case_evidence_visible)
+Synthetic prompt traversal keeps runtime and real-boundary gaps explicit. ... ok
+test_plan_final_result_keeps_multiple_items_through_cold_recovery (__main__.NavigatorContractTests.test_plan_final_result_keeps_multiple_items_through_cold_recovery)
+The actual Improve revision, rather than its draft, owns the durable queue. ... ok
+test_plan_omission_keeps_default_w1_compatibility (__main__.NavigatorContractTests.test_plan_omission_keeps_default_w1_compatibility)
+A current plan may omit work_items and retain its initial compatibility item. ... ok
+test_plan_packet_prints_only_the_guide_and_the_graph_check (__main__.NavigatorContractTests.test_plan_packet_prints_only_the_guide_and_the_graph_check)
+The plan packet names the planning guide and the record-only check, and no Backchain resource of any kind. ... ok
+test_platform_testing_contract_routes_to_every_test_stage (__main__.NavigatorContractTests.test_platform_testing_contract_routes_to_every_test_stage)
+The global choice and each testing checkpoint retain the same guide route. ... ok
+test_progress_snapshot_and_report_are_read_only_bounded_and_escaped (__main__.NavigatorContractTests.test_progress_snapshot_and_report_are_read_only_bounded_and_escaped)
+The projection reports graph facts only; reports escape host text. ... ok
+test_queue_packet_contracts_are_durable_and_serial (__main__.NavigatorContractTests.test_queue_packet_contracts_are_durable_and_serial)
+Packets expose the whole durable queue without inventing ready-item selection. ... ok
+test_reflect_and_revise_omission_retains_all_pending_items (__main__.NavigatorContractTests.test_reflect_and_revise_omission_retains_all_pending_items)
+Omitting work_items at reflect-and-revise completes only the current item. ... ok
+test_reflect_and_revise_rejects_legacy_skill_result_carriers_without_mutation (__main__.NavigatorContractTests.test_reflect_and_revise_rejects_legacy_skill_result_carriers_without_mutation)
+ShipLoop retains reusable-skill evidence in its generic envelope only. ... ok
+test_reflect_and_revise_replaces_only_future_queue_and_rejects_prior_ids (__main__.NavigatorContractTests.test_reflect_and_revise_replaces_only_future_queue_and_rejects_prior_ids)
+An explicit reflect-and-revise array replaces future work; it cannot reuse prior IDs. ... ok
+test_rejects_forged_results_and_corrupt_or_retired_state (__main__.NavigatorContractTests.test_rejects_forged_results_and_corrupt_or_retired_state) ... ok
+test_remote_test_routes_keep_local_and_remote_evidence_distinct (__main__.NavigatorContractTests.test_remote_test_routes_keep_local_and_remote_evidence_distinct)
+Route remote test assets without treating a local result as their evidence. ... ok
+test_requirements_definition_duties_stay_in_existing_stages (__main__.NavigatorContractTests.test_requirements_definition_duties_stay_in_existing_stages)
+Existing discovery, research, and spec nodes cover the new guide duties. ... ok
+test_requirements_policy_routes_through_unbound_and_bound_improve_recovery (__main__.NavigatorContractTests.test_requirements_policy_routes_through_unbound_and_bound_improve_recovery)
+Both child forms retain packet locators before and after cold recovery. ... ok
+test_research_duty_lists_assumptions_for_the_plan (__main__.NavigatorContractTests.test_research_duty_lists_assumptions_for_the_plan)
+Research records dispositions; the plan result is where they are enforced. ... ok
+test_results_are_opaque_and_navigation_never_inspects_git_or_evidence (__main__.NavigatorContractTests.test_results_are_opaque_and_navigation_never_inspects_git_or_evidence) ... ok
+test_run_report_guidance_and_improve_schedule_sentence_are_pinned (__main__.NavigatorContractTests.test_run_report_guidance_and_improve_schedule_sentence_are_pinned)
+Pin the run-report guidance fixes.  Since the 2026-10-11 dedupe the packet carries the rules once, as the ... ok
+test_save_is_transactional_recovers_via_cli_and_refuses_symlink_escape (__main__.NavigatorContractTests.test_save_is_transactional_recovers_via_cli_and_refuses_symlink_escape)
+Recover the receipt-before-state and after-state interruption seams. ... ok
+test_serial_inner_context_prefix_covers_each_item_and_owner (__main__.NavigatorContractTests.test_serial_inner_context_prefix_covers_each_item_and_owner) ... ok
+test_serial_inner_context_prefix_survives_recovery_but_not_stop_states (__main__.NavigatorContractTests.test_serial_inner_context_prefix_survives_recovery_but_not_stop_states) ... ok
+test_serial_queue_finishes_detached_audit_before_outer_work (__main__.NavigatorContractTests.test_serial_queue_finishes_detached_audit_before_outer_work)
+Every required queued item has a complete inner lifecycle before outer stages. ... ok
+test_step_duties_carry_exit_criteria_authoring_loop_and_parent_check (__main__.NavigatorContractTests.test_step_duties_carry_exit_criteria_authoring_loop_and_parent_check)
+Rule A, the worker loop W and parent check P live in the emitted duties. ... ok
+test_test_lifecycle_and_child_handoff_keep_repeatable_suite_boundaries (__main__.NavigatorContractTests.test_test_lifecycle_and_child_handoff_keep_repeatable_suite_boundaries)
+Check packet routing and boundaries, without claiming model compliance. ... ok
+test_test_strategy_requires_repeatable_harness_revalidation_and_suite_tiers (__main__.NavigatorContractTests.test_test_strategy_requires_repeatable_harness_revalidation_and_suite_tiers)
+The global strategy chooses rerunnable coverage before item work starts. ... ok
+test_the_retired_outcomes_are_refused_at_every_stage_and_name_the_four_outcomes (__main__.NavigatorContractTests.test_the_retired_outcomes_are_refused_at_every_stage_and_name_the_four_outcomes)
+revise, replan and repeat are retired (N5, owner decision 10); revise is send-back, replan is add-work. ... ok
+test_worktree_return_projection_escapes_reports_and_skips_direct_modes (__main__.NavigatorContractTests.test_worktree_return_projection_escapes_reports_and_skips_direct_modes)
+Packets derive current return facts without adding navigator state. ... ok
+test_every_sentence_that_promises_a_planning_review_names_the_option_or_is_listed (__main__.PlanningReviewDocumentsTest.test_every_sentence_that_promises_a_planning_review_names_the_option_or_is_listed) ... ok
+test_the_card_and_the_reference_say_whose_choice_a_run_option_is (__main__.PlanningReviewDocumentsTest.test_the_card_and_the_reference_say_whose_choice_a_run_option_is)
+The card and the run options reference make a run option the user's choice, with `stage` the default. ... ok
+test_the_requirements_guide_sends_the_spec_to_the_knowledge_home (__main__.PlanningReviewDocumentsTest.test_the_requirements_guide_sends_the_spec_to_the_knowledge_home)
+The spec stage stores the proposed product behavior in `KNOWLEDGE/spec.md`, not in the result body. ... ok
+test_the_scan_is_scoped_by_sentence_not_by_document (__main__.PlanningReviewDocumentsTest.test_the_scan_is_scoped_by_sentence_not_by_document)
+A document that names the option elsewhere does not excuse a sentence that does not. ... ok
+test_the_schedule_statements_say_what_none_does (__main__.PlanningReviewDocumentsTest.test_the_schedule_statements_say_what_none_does) ... ok
+test_each_swapped_sentence_is_in_the_stage_text_once_and_the_none_text_in_its_place (__main__.PlanningReviewNoneTest.test_each_swapped_sentence_is_in_the_stage_text_once_and_the_none_text_in_its_place) ... ok
+test_no_none_packet_promises_a_review_in_words_that_do_not_name_the_improve_child (__main__.PlanningReviewNoneTest.test_no_none_packet_promises_a_review_in_words_that_do_not_name_the_improve_child)
+E3 and the review's F1: two sentences promised a review at every stage, in a none run too, and the scan ... ok
+test_no_other_sentence_naming_improve_promises_a_child_the_run_will_not_start (__main__.PlanningReviewNoneTest.test_no_other_sentence_naming_improve_promises_a_child_the_run_will_not_start) ... ok
+test_the_backchain_plan_text_does_not_name_the_review_a_none_run_lacks (__main__.PlanningReviewNoneTest.test_the_backchain_plan_text_does_not_name_the_review_a_none_run_lacks) ... ok
+test_the_improve_line_promises_a_child_exactly_where_the_mode_starts_one (__main__.PlanningReviewNoneTest.test_the_improve_line_promises_a_child_exactly_where_the_mode_starts_one)
+Packet re-cut (2026-10-11): no producer packet mentions an Improve child in advance, in any mode or at any ... ok
+test_the_improve_schedule_is_stated_once_by_each_stage_line_and_not_in_a_shared_sentence (__main__.PlanningReviewNoneTest.test_the_improve_schedule_is_stated_once_by_each_stage_line_and_not_in_a_shared_sentence)
+The COMMON schedule sentence (planning results, each implement step, the last reflect-and-revise) went in the ... ok
+test_the_plan_experiment_locators_and_purpose_belong_to_the_plan_child (__main__.PlanningReviewNoneTest.test_the_plan_experiment_locators_and_purpose_belong_to_the_plan_child) ... ok
+test_the_registered_modes_are_the_ones_declared_here (__main__.PlanningReviewNoneTest.test_the_registered_modes_are_the_ones_declared_here) ... ok
+test_the_review_focus_lead_of_a_none_run_names_no_improve (__main__.PlanningReviewNoneTest.test_the_review_focus_lead_of_a_none_run_names_no_improve)
+Owner rule: a packet mentions Improve only where its stage runs an Improve child, as a directive.  Since the ... ok
+test_the_step_plan_duty_gates_through_complete_in_both_delegations (__main__.PlanningReviewNoneTest.test_the_step_plan_duty_gates_through_complete_in_both_delegations) ... ok
+test_the_swap_guard_refuses_an_edited_or_ambiguous_sentence (__main__.PlanningReviewNoneTest.test_the_swap_guard_refuses_an_edited_or_ambiguous_sentence) ... ok
+test_the_test_facility_sentence_drops_the_child_only_where_none_starts_none (__main__.PlanningReviewNoneTest.test_the_test_facility_sentence_drops_the_child_only_where_none_starts_none)
+The facility sentence named the Improve child in stage mode and dropped it in none.  Re-cut (2026-10-11): ... ok
+test_the_work_queue_rule_names_no_improve_result_a_none_run_cannot_have (__main__.PlanningReviewNoneTest.test_the_work_queue_rule_names_no_improve_result_a_none_run_cannot_have) ... ok
+test_a_retry_naming_another_value_is_refused_and_a_plain_retry_recovers (__main__.PlanningReviewOptionTest.test_a_retry_naming_another_value_is_refused_and_a_plain_retry_recovers) ... ok
+test_a_saved_run_without_the_key_is_refused_with_the_fresh_run_hint (__main__.PlanningReviewOptionTest.test_a_saved_run_without_the_key_is_refused_with_the_fresh_run_hint) ... ok
+test_an_unregistered_value_is_refused_by_the_cli_and_by_the_state_api (__main__.PlanningReviewOptionTest.test_an_unregistered_value_is_refused_by_the_cli_and_by_the_state_api) ... ok
+test_both_options_use_the_one_retry_helper (__main__.PlanningReviewOptionTest.test_both_options_use_the_one_retry_helper)
+S-12: one implementation of the fixed-option retry guard; the wrappers name their own flag and label. ... ok
+test_naming_stage_changes_no_packet_none_changes_the_duties_that_promised_a_child_and_an_unknown_value_is_refused (__main__.PlanningReviewOptionTest.test_naming_stage_changes_no_packet_none_changes_the_duties_that_promised_a_child_and_an_unknown_value_is_refused)
+`stage` renders what omitting the option renders; `none` differs in exactly the duties that promised a child. ... ok
+test_new_runs_record_stage_by_default_and_when_named (__main__.PlanningReviewOptionTest.test_new_runs_record_stage_by_default_and_when_named) ... ok
+test_the_documents_the_host_reads_name_the_option (__main__.PlanningReviewOptionTest.test_the_documents_the_host_reads_name_the_option) ... ok
+test_the_recorded_mode_reaches_the_guidance_the_packet_is_rendered_from (__main__.PlanningReviewOptionTest.test_the_recorded_mode_reaches_the_guidance_the_packet_is_rendered_from) ... ok
+test_the_spec_carve_out_names_the_option_the_code_defines (__main__.PlanningReviewOptionTest.test_the_spec_carve_out_names_the_option_the_code_defines)
+Parity, not prose: the carve-out names exactly the values the engine registers. ... ok
+test_workspace_start_records_the_value_and_refuses_a_changed_retry (__main__.PlanningReviewOptionTest.test_workspace_start_records_the_value_and_refuses_a_changed_retry) ... ok
+test_a_named_card_with_a_testing_section_is_pointed_to_at_the_test_deciding_stages (__main__.PlatformTestingGuideTests.test_a_named_card_with_a_testing_section_is_pointed_to_at_the_test_deciding_stages) ... ok
+test_discovery_records_the_platform_guide_each_target_follows (__main__.PlatformTestingGuideTests.test_discovery_records_the_platform_guide_each_target_follows) ... ok
+test_named_platform_cards_emit_full_guide_and_testing_section_across_stages (__main__.PlatformTestingGuideTests.test_named_platform_cards_emit_full_guide_and_testing_section_across_stages) ... ok
+test_no_card_or_a_card_without_a_testing_section_prints_no_pointer (__main__.PlatformTestingGuideTests.test_no_card_or_a_card_without_a_testing_section_prints_no_pointer) ... ok
+test_the_apps_script_card_is_pointed_to_for_its_deployed_code_testing_rules (__main__.PlatformTestingGuideTests.test_the_apps_script_card_is_pointed_to_for_its_deployed_code_testing_rules)
+The card's section on testing a deployed project says to name the deployment as a target that keeps state; ... ok
+test_prepare_commits_gitignore_in_worktree_mode_and_respects_exclusions (__main__.PrepareGitignoreCommitTests.test_prepare_commits_gitignore_in_worktree_mode_and_respects_exclusions) ... ok
+test_prepare_commits_modified_gitignore_without_unrelated_staged_and_preserves_uncited_direct (__main__.PrepareGitignoreCommitTests.test_prepare_commits_modified_gitignore_without_unrelated_staged_and_preserves_uncited_direct) ... ok
+test_prepare_commits_untracked_gitignore_before_w1_base_in_direct_mode (__main__.PrepareGitignoreCommitTests.test_prepare_commits_untracked_gitignore_before_w1_base_in_direct_mode) ... ShipLoop committed step W1/S1 as fb1258120b1e.
+ok
+test_skill_card_describes_the_context_prefix_each_packet_actually_carries (__main__.SkillCardContextBoundaryTests.test_skill_card_describes_the_context_prefix_each_packet_actually_carries) ... ok
+test_a_changed_requirement_at_document_is_refused_and_send_back_is_the_accepted_exit (__main__.StepReflectionCliTests.test_a_changed_requirement_at_document_is_refused_and_send_back_is_the_accepted_exit)
+Design of 2026-11-22 (Astra's review): the spec gate's refusal opened the send-back it names at document as at ... ok
+test_a_document_without_its_knowledge_record_is_refused_and_the_record_reaches_the_step_commit (__main__.StepReflectionCliTests.test_a_document_without_its_knowledge_record_is_refused_and_the_record_reaches_the_step_commit) ... ShipLoop committed step W1/S1 as 07d54b543c9c.
+ok
+test_a_spec_line_document_adds_is_held_to_the_steps_mark_and_committed_with_the_step (__main__.StepReflectionCliTests.test_a_spec_line_document_adds_is_held_to_the_steps_mark_and_committed_with_the_step) ... ShipLoop committed step W1/S1 as 85bb3926c652.
+ok
+test_the_document_packet_names_the_step_its_mark_and_the_reflection (__main__.StepReflectionCliTests.test_the_document_packet_names_the_step_its_mark_and_the_reflection) ... ok
+
+----------------------------------------------------------------------
+Ran 136 tests in 616.336s
+
+OK
+test_a_run_whose_improve_child_has_no_improve_stage_is_retired (__main__.NavigatorV4Tests.test_a_run_whose_improve_child_has_no_improve_stage_is_retired)
+Owner, 2026-10-11: a run saved before Improve became its own stage is refused, not migrated. ... ok
+test_a_saved_state_without_a_lint_option_is_refused (__main__.NavigatorV4Tests.test_a_saved_state_without_a_lint_option_is_refused) ... ok
+test_actual_stopped_cli_settlement_archives_and_replays_without_live_child_reads (__main__.NavigatorV4Tests.test_actual_stopped_cli_settlement_archives_and_replays_without_live_child_reads) ... ok
+test_archive_reader_rejects_post_open_substitution (__main__.NavigatorV4Tests.test_archive_reader_rejects_post_open_substitution) ... ok
+test_cli_creates_protocol_4_runs_and_refuses_a_protocol_selector (__main__.NavigatorV4Tests.test_cli_creates_protocol_4_runs_and_refuses_a_protocol_selector) ... ok
+test_cold_reconciled_v4_plan_packet_lists_current_sources_and_revalidates_queue (__main__.NavigatorV4Tests.test_cold_reconciled_v4_plan_packet_lists_current_sources_and_revalidates_queue) ... ok
+test_cold_v4_initial_plan_packet_declares_bounded_experiment_contract (__main__.NavigatorV4Tests.test_cold_v4_initial_plan_packet_declares_bounded_experiment_contract) ... ok
+test_planning_scratch_cannot_alias_runtime_action_directory (__main__.NavigatorV4Tests.test_planning_scratch_cannot_alias_runtime_action_directory) ... ok
+test_projection_keeps_latest_done_and_accepts_missing_synthetic_workitem (__main__.NavigatorV4Tests.test_projection_keeps_latest_done_and_accepts_missing_synthetic_workitem) ... ok
+test_reconcile_is_rejected_by_normal_success_paths_and_after_prepare (__main__.NavigatorV4Tests.test_reconcile_is_rejected_by_normal_success_paths_and_after_prepare) ... ok
+test_reconcile_matches_the_bound_workspace_by_canonical_identity (__main__.NavigatorV4Tests.test_reconcile_matches_the_bound_workspace_by_canonical_identity) ... ok
+test_saved_protocol_3_run_is_refused_without_mutation (__main__.NavigatorV4Tests.test_saved_protocol_3_run_is_refused_without_mutation) ... ok
+test_stopped_settlement_transaction_rolls_forward_as_one_batch (__main__.NavigatorV4Tests.test_stopped_settlement_transaction_rolls_forward_as_one_batch) ... ok
+test_terminal_in_place_handoff_commit_failure_keeps_pending_then_retries (__main__.NavigatorV4Tests.test_terminal_in_place_handoff_commit_failure_keeps_pending_then_retries) ... ok
+test_terminal_worktree_handoff_recovers_knowledge_before_guard_and_save (__main__.NavigatorV4Tests.test_terminal_worktree_handoff_recovers_knowledge_before_guard_and_save) ... ok
+test_two_reconciliations_follow_history_order_even_when_clocks_reverse (__main__.NavigatorV4Tests.test_two_reconciliations_follow_history_order_even_when_clocks_reverse) ... ok
+test_v4_experiment_contract_is_limited_to_the_initial_plan_child (__main__.NavigatorV4Tests.test_v4_experiment_contract_is_limited_to_the_initial_plan_child) ... ok
+test_v4_packet_uses_stable_planning_locators_and_history_shape_stays_exact (__main__.NavigatorV4Tests.test_v4_packet_uses_stable_planning_locators_and_history_shape_stays_exact) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 14.049s
+
+OK
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 4.860s
+
+OK
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 4.935s
+
+OK
+.....................................
+----------------------------------------------------------------------
+Ran 37 tests in 41.059s
+
+OK
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 51.163s
+
+OK
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 5.239s
+
+OK
+...............................................................
+----------------------------------------------------------------------
+Ran 63 tests in 89.824s
+
+OK
+...............................................
+----------------------------------------------------------------------
+Ran 47 tests in 0.780s
+
+OK
+.........................................
+----------------------------------------------------------------------
+Ran 41 tests in 1.418s
+
+OK
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 0.656s
+
+OK
+ShipLoop committed step W1/S1 as b01fe61804ad.
+..ShipLoop committed step W1/S1 as ce18e335d373.
+..ShipLoop committed step W1/S1 as 4517f6f03ca2.
+ShipLoop committed step W1/S2 as 953dad870360.
+.ShipLoop committed step W1/S1 as c61374dd72b1.
+.ShipLoop committed step W1/S1 as 22c184a80893.
+.
+----------------------------------------------------------------------
+Ran 7 tests in 154.334s
+
+OK
+..................................................................................................
+----------------------------------------------------------------------
+Ran 98 tests in 330.974s
+
+OK
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 70.871s
+
+OK
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 3.629s
+
+OK
+..........................................................................................................................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 314 tests in 221.918s
+
+OK
+.........................................................................................................................................
+----------------------------------------------------------------------
+Ran 137 tests in 177.011s
+
+OK
+...........................................................................................................................................................
+----------------------------------------------------------------------
+Ran 155 tests in 320.728s
+
+OK
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.055s
+
+OK
+...........................................
+----------------------------------------------------------------------
+Ran 43 tests in 79.072s
+
+OK
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.563s
+
+OK
+sss..........
+----------------------------------------------------------------------
+Ran 13 tests in 0.142s
+
+OK (skipped=3)
+...........................................
+----------------------------------------------------------------------
+Ran 43 tests in 58.147s
+
+OK
+test_fail_first_clean_restore_preserves_committed_history_and_excludes_ignored_files (__main__.PredecessorTest.test_fail_first_clean_restore_preserves_committed_history_and_excludes_ignored_files) ... ok
+test_linkage_accepts_a_descendant_and_rejects_tampering_and_nonancestor_product (__main__.PredecessorTest.test_linkage_accepts_a_descendant_and_rejects_tampering_and_nonancestor_product) ... ok
+test_ordinary_delivery_restore_without_git_env_remains_supported (__main__.PredecessorTest.test_ordinary_delivery_restore_without_git_env_remains_supported) ... ok
+test_registered_predecessor_requires_selector_bytes_in_its_receipt (__main__.PredecessorTest.test_registered_predecessor_requires_selector_bytes_in_its_receipt) ... ok
+test_repeat_restore_when_bundle_default_branch_is_already_fixed_name (__main__.PredecessorTest.test_repeat_restore_when_bundle_default_branch_is_already_fixed_name) ... ok
+test_restore_ignores_hostile_git_template_and_inherited_git_environment (__main__.PredecessorTest.test_restore_ignores_hostile_git_template_and_inherited_git_environment) ... ok
+test_restore_rechecks_source_receipt_after_copy_and_keeps_restored_product_on_drift (__main__.PredecessorTest.test_restore_rechecks_source_receipt_after_copy_and_keeps_restored_product_on_drift) ... ok
+test_restore_refuses_a_bundle_that_does_not_contain_the_pinned_head_and_keeps_partial_product (__main__.PredecessorTest.test_restore_refuses_a_bundle_that_does_not_contain_the_pinned_head_and_keeps_partial_product) ... ok
+test_run_receipt_binds_selected_run_tree_selector_and_adjacent_receipts (__main__.PredecessorTest.test_run_receipt_binds_selected_run_tree_selector_and_adjacent_receipts) ... ok
+test_run_receipt_does_not_walk_a_product_internal_selected_run_twice (__main__.PredecessorTest.test_run_receipt_does_not_walk_a_product_internal_selected_run_twice) ... ok
+test_run_receipt_keeps_absent_or_unchosen_selector_unbound_without_breaking_legacy (__main__.PredecessorTest.test_run_receipt_keeps_absent_or_unchosen_selector_unbound_without_breaking_legacy) ... ok
+test_run_receipt_refuses_malformed_missing_outside_and_symlink_selected_runs (__main__.PredecessorTest.test_run_receipt_refuses_malformed_missing_outside_and_symlink_selected_runs) ... ok
+test_validate_entry_rejects_noncanonical_run_and_source_drift (__main__.PredecessorTest.test_validate_entry_rejects_noncanonical_run_and_source_drift) ... ok
+test_validate_entry_rejects_wrong_case_nonpass_unobserved_receipt_dirty_status_and_bad_score (__main__.PredecessorTest.test_validate_entry_rejects_wrong_case_nonpass_unobserved_receipt_dirty_status_and_bad_score) ... ok
+test_validate_entry_requires_review_dimensions_to_be_complete_and_passing (__main__.PredecessorTest.test_validate_entry_requires_review_dimensions_to_be_complete_and_passing) ... ok
+test_validate_registration_enforces_follow_mapping_from_frozen_cases (__main__.PredecessorTest.test_validate_registration_enforces_follow_mapping_from_frozen_cases) ... ok
+test_validate_registration_rejects_mixed_invalid_entry_without_accepting_review_language (__main__.PredecessorTest.test_validate_registration_rejects_mixed_invalid_entry_without_accepting_review_language) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 25.475s
+
+OK
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 40.339s
+
+OK
+........................
+----------------------------------------------------------------------
+Ran 24 tests in 25.112s
+
+OK
+.................................................................
+----------------------------------------------------------------------
+Ran 65 tests in 11.582s
+
+OK
+............................................................................
+----------------------------------------------------------------------
+Ran 76 tests in 105.635s
+
+OK
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.012s
+
+OK
+..................................................................ShipLoop committed step W1/S1 as 261a9bc7392f.
+.ShipLoop committed step W1/S1 as 5777869d5d6d.
+.ShipLoop document: step W1/S1 is not committed: its changes cannot be read (no base snapshot was captured when it started).
+.....
+----------------------------------------------------------------------
+Ran 73 tests in 637.410s
+
+OK
+.......................................................................................................................................................
+----------------------------------------------------------------------
+Ran 151 tests in 28.025s
+
+OK
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.324s
+
+OK
+......................................................................................................................
+----------------------------------------------------------------------
+Ran 118 tests in 16.855s
+
+OK
+.........................................................................................................................................
+----------------------------------------------------------------------
+Ran 137 tests in 165.931s
+
+OK
+.....................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 165 tests in 130.501s
+
+OK
+............................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 172 tests in 129.958s
+
+OK
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.012s
+
+OK
+..............................
+----------------------------------------------------------------------
+Ran 30 tests in 1.061s
+
+OK
+...........................................
+----------------------------------------------------------------------
+Ran 43 tests in 3.570s
+
+OK
+.............................................................................................................
+----------------------------------------------------------------------
+Ran 109 tests in 91.367s
+
+OK
+....
+----------------------------------------------------------------------
+Ran 4 tests in 25.275s
+
+OK
+................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 176 tests in 334.234s
+
+OK
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 1.448s
+
+OK
+.....................................................................
+----------------------------------------------------------------------
+Ran 69 tests in 19.699s
+
+OK
+............
+----------------------------------------------------------------------
+Ran 12 tests in 0.007s
+
+OK
+............
+----------------------------------------------------------------------
+Ran 12 tests in 3.245s
+
+OK
+............................................................................................
+----------------------------------------------------------------------
+Ran 92 tests in 85.574s
+
+OK
+.............................
+----------------------------------------------------------------------
+Ran 29 tests in 8.985s
+
+OK
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 152.677s
+
+OK
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.002s
+
+OK
+test_allowed_scope_oracles_require_the_discovery_environment_artifact (__main__.ScopeDiscoveryCalibration.test_allowed_scope_oracles_require_the_discovery_environment_artifact) ... ok
+test_blocker_oracle_accepts_a_concise_documentation_permission_question (__main__.ScopeDiscoveryCalibration.test_blocker_oracle_accepts_a_concise_documentation_permission_question) ... ok
+test_builder_and_reference_seed_trees_match_for_both_home_modes (__main__.ScopeDiscoveryCalibration.test_builder_and_reference_seed_trees_match_for_both_home_modes) ... ok
+test_each_literal_request_reaches_the_discovery_run_and_packet (__main__.ScopeDiscoveryCalibration.test_each_literal_request_reaches_the_discovery_run_and_packet) ... ok
+test_live_path_gives_the_override_to_the_host_and_records_it (__main__.ScopeDiscoveryCalibration.test_live_path_gives_the_override_to_the_host_and_records_it) ... ok
+test_reference_oracles_distinguish_success_from_block_and_noop (__main__.ScopeDiscoveryCalibration.test_reference_oracles_distinguish_success_from_block_and_noop) ... ok
+test_request_text_must_be_nonempty_string (__main__.ScopeDiscoveryCalibration.test_request_text_must_be_nonempty_string) ... ok
+test_request_text_overrides_only_the_selected_case_prompt (__main__.ScopeDiscoveryCalibration.test_request_text_overrides_only_the_selected_case_prompt) ... ok
+test_seed_home_option_is_optional_and_strictly_boolean (__main__.ScopeDiscoveryCalibration.test_seed_home_option_is_optional_and_strictly_boolean) ... ok
+test_valid_blocked_discovery_is_a_live_terminal (__main__.ScopeDiscoveryCalibration.test_valid_blocked_discovery_is_a_live_terminal) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 39.199s
+
+OK
+.....................................................................................................................
+----------------------------------------------------------------------
+Ran 117 tests in 7.515s
+
+OK
+.................................................................
+----------------------------------------------------------------------
+Ran 65 tests in 547.490s
+
+OK
+................................................................................................E.................................
+======================================================================
+ERROR: test_every_shipped_scenario_renders (__main__.Shipped.test_every_shipped_scenario_renders)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/test/shiploop-e2e-stages.test.py", line 759, in test_every_shipped_scenario_renders
+    found = rows(json.dumps(self.run_json("render")))
+                            ~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/test/shiploop-e2e-stages.test.py", line 740, in run_json
+    done = process(*argv, "--json", cwd=Path(tempfile.gettempdir()))
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/test/shiploop-e2e-stages.test.py", line 621, in process
+    return subprocess.run([sys.executable, "-B", str(STAGES), *argv], cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True,
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                          text=True, timeout=CHILD_SECONDS, check=False, env={**os.environ, **GIT_ENV})
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.1/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 671, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.1/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 1395, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.1/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 2424, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        skip_check_and_raise=True)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.1/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 1434, in _check_timeout
+    raise TimeoutExpired(
+    ...<2 lines>...
+            stderr=b''.join(stderr_seq) if stderr_seq else None)
+subprocess.TimeoutExpired: Command '['/opt/homebrew/opt/python@3.15/bin/python3.15', '-B', '/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/test/shiploop_e2e/stage_suite/stages.py', 'render', '--json']' timed out after 300 seconds
+
+----------------------------------------------------------------------
+Ran 130 tests in 633.510s
+
+FAILED (errors=1)
+FAIL shiploop-e2e-stages
+........................................................s......................................
+----------------------------------------------------------------------
+Ran 95 tests in 428.823s
+
+OK (skipped=1)
+.............................................
+----------------------------------------------------------------------
+Ran 45 tests in 0.442s
+
+OK
+...............................
+----------------------------------------------------------------------
+Ran 31 tests in 29.905s
+
+OK
+...............................
+----------------------------------------------------------------------
+Ran 31 tests in 57.068s
+
+OK
+.....................................................
+----------------------------------------------------------------------
+Ran 53 tests in 320.701s
+
+OK
+..........................................................................................
+----------------------------------------------------------------------
+Ran 90 tests in 23.397s
+
+OK
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.393s
+
+OK
+..............................
+----------------------------------------------------------------------
+Ran 30 tests in 115.710s
+
+OK
+.....................
+----------------------------------------------------------------------
+Ran 21 tests in 213.524s
+
+OK
+.......................
+----------------------------------------------------------------------
+Ran 23 tests in 126.867s
+
+OK
+........
+----------------------------------------------------------------------
+Ran 8 tests in 120.248s
+
+OK
+.............................................
+----------------------------------------------------------------------
+Ran 45 tests in 41.590s
+
+OK
+............................................/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/test/shiploop-e2e-sail.test.py:3068: ResourceWarning: unclosed file <_io.TextIOWrapper name=5 encoding='utf-8'>
+  return voyage._run_streaming_subprocess(session, cwd=cwd, env=env, log_path=log_path, quiet=True,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+....
+----------------------------------------------------------------------
+Ran 48 tests in 81.252s
+
+OK
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.018s
+
+OK
+.................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 689 tests in 117.123s
+
+OK
+.............................
+----------------------------------------------------------------------
+Ran 29 tests in 1.040s
+
+OK
+...
+----------------------------------------------------------------------
+Ran 3 tests in 3.729s
+
+OK
+run-all.sh: FAILED
+==> [core] test-groups
+OK   test-groups
+==> [core] ci-summary
+OK   ci-summary
+==> [core] ci-policy
+diff --git a/code.py b/code.py
+index e79c5e8..21fb1ec 100644
+--- a/code.py
++++ b/code.py
+@@ -1 +1 @@
+-initial
++changed
+\ No newline at end of file
+diff --git a/code.py b/code.py
+index 21fb1ec..e79c5e8 100644
+--- a/code.py
++++ b/code.py
+@@ -1 +1 @@
+-changed
+\ No newline at end of file
++initial
+OK   ci-policy
+==> [core] skill-frontmatter
+skill-frontmatter.test.js: PASS 15 skills (name/version/license/platforms/kind; skill-interop extras)
+OK   skill-frontmatter
+==> [shiploop] shiploop-no-model-launch
+OK   shiploop-no-model-launch
+==> [shiploop] shiploop-navigator-contract
+OK   shiploop-navigator-contract
+==> [shiploop] shiploop-navigator-v4
+ShipLoop knowledge: returned the knowledge commit with the earlier work (working-tree-return).
+OK   shiploop-navigator-v4
+==> [shiploop] shiploop-stopped-improve
+OK   shiploop-stopped-improve
+==> [shiploop] shiploop-packet-bounds
+OK   shiploop-packet-bounds
+==> [shiploop] shiploop-head-order
+OK   shiploop-head-order
+==> [shiploop] shiploop-status-display
+OK   shiploop-status-display
+==> [shiploop] shiploop-narrative
+OK   shiploop-narrative
+==> [shiploop] shiploop-progress
+OK   shiploop-progress
+==> [shiploop] shiploop-progress-data
+OK   shiploop-progress-data
+==> [shiploop] shiploop-progress-render
+OK   shiploop-progress-render
+==> [shiploop] shiploop-stage-spec
+OK   shiploop-stage-spec
+==> [shiploop] shiploop-evidence-testing
+ShipLoop knowledge notice: /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/shiploop-ev-xsru2znn/repo/docs/shiploop/environment.md does not name 3 commands that passed at the test stage of its item under 'Commands' (this reflect-and-revise is accepted); a later stage that keeps environment.md writes each there, or records why it does not belong: `python3 -B -m unittest -v tests/test_mod.py`; `python3 -B -m unittest -v tests/test_reg.py`; `python3 -m py_compile mod.py`
+ShipLoop knowledge notice: /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/shiploop-ev-3ietec2e/repo/docs/shiploop/environment.md does not name 3 commands that passed at the test stage of its item under 'Commands' (this reflect-and-revise is accepted); a later stage that keeps environment.md writes each there, or records why it does not belong: `python3 -B -m unittest -v tests/test_mod.py`; `python3 -B -m unittest -v tests/test_reg.py`; `python3 -m py_compile mod.py`
+OK   shiploop-evidence-testing
+==> [shiploop] shiploop-keepalive
+OK   shiploop-keepalive
+==> [shiploop] shiploop-model-routing
+OK   shiploop-model-routing
+==> [shiploop] shiploop-planning-handoff
+OK   shiploop-planning-handoff
+==> [shiploop] shiploop-e2e-analysis
+OK   shiploop-e2e-analysis
+==> [shiploop] shiploop-e2e-hosts
+OK   shiploop-e2e-hosts
+==> [shiploop] shiploop-e2e-resources
+OK   shiploop-e2e-resources
+==> [shiploop] shiploop-e2e-discovery
+OK   shiploop-e2e-discovery
+==> [shiploop] shiploop-e2e-qualification
+OK   shiploop-e2e-qualification
+==> [shiploop] shiploop-e2e-roles
+OK   shiploop-e2e-roles
+==> [shiploop] shiploop-e2e-roundtable
+OK   shiploop-e2e-roundtable
+==> [shiploop] shiploop-e2e-epoch
+OK   shiploop-e2e-epoch
+==> [shiploop] shiploop-e2e-predecessor
+OK   shiploop-e2e-predecessor
+==> [shiploop] shiploop-e2e-predecessor-wiring
+OK   shiploop-e2e-predecessor-wiring
+==> [shiploop] shiploop-e2e-intent-continuity
+OK   shiploop-e2e-intent-continuity
+==> [shiploop] shiploop-e2e-learning-records
+OK   shiploop-e2e-learning-records
+==> [shiploop] shiploop-e2e-cycle
+cycle: no eligible record from the requested assessment
+  journal: /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/tmpp1hy8gdz/no-admission/LOOP.md
+  branch:  auto/test
+cycle: no admitted learning record after exploring
+  journal: /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/tmpyjb8ef2_/loop-out/LOOP.md
+  branch:  auto/test
+OK   shiploop-e2e-cycle
+==> [shiploop] shiploop-e2e-runrecord
+OK   shiploop-e2e-runrecord
+==> [shiploop] shiploop-e2e-slice
+Not committed (changed, but not in the step plan's paths and not documentation, or excluded from the return): fixed.txt, retained.txt. Any other changed file is left for the return: plan-return commits files left uncommitted, so commit nothing for the return. Delete generated output the product does not need.
+OK   shiploop-e2e-slice
+==> [shiploop] shiploop-e2e-fidelity
+OK   shiploop-e2e-fidelity
+==> [shiploop] shiploop-e2e-fork-completeness
+OK   shiploop-e2e-fork-completeness
+==> [shiploop] shiploop-e2e-reorientation
+OK   shiploop-e2e-reorientation
+==> [shiploop] shiploop-e2e-environment
+suite smoke: hello PASS
+suite smoke: hello PASS
+OK   shiploop-e2e-environment
+==> [shiploop] shiploop-e2e-baseline
+OK   shiploop-e2e-baseline
+==> [shiploop] shiploop-e2e-quality
+OK   shiploop-e2e-quality
+==> [shiploop] shiploop-e2e-scoring-id
+OK   shiploop-e2e-scoring-id
+==> [shiploop] shiploop-e2e-packet-anatomy
+OK   shiploop-e2e-packet-anatomy
+==> [shiploop] shiploop-e2e-render-diff
+OK   shiploop-e2e-render-diff
+==> [shiploop] shiploop-e2e-commit-counters
+OK   shiploop-e2e-commit-counters
+==> [shiploop] shiploop-e2e-cloudybot
+OK   shiploop-e2e-cloudybot
+==> [shiploop] shiploop-e2e-platform
+OK   shiploop-e2e-platform
+==> [shiploop] shiploop-e2e-status-card
+OK   shiploop-e2e-status-card
+==> [shiploop] shiploop-e2e-efficiency
+OK   shiploop-e2e-efficiency
+==> [shiploop] shiploop-e2e-dodges
+OK   shiploop-e2e-dodges
+==> [shiploop] shiploop-e2e-owner-page
+OK   shiploop-e2e-owner-page
+==> [shiploop] shiploop-e2e-experiments
+OK   shiploop-e2e-experiments
+==> [shiploop] shiploop-e2e-sdlc-probes
+OK   shiploop-e2e-sdlc-probes
+==> [shiploop] shiploop-e2e-review-attribution
+OK   shiploop-e2e-review-attribution
+==> [shiploop] shiploop-e2e-ticket-semantics
+OK   shiploop-e2e-ticket-semantics
+==> [shiploop] shiploop-e2e-scope-discovery
+OK   shiploop-e2e-scope-discovery
+==> [shiploop] shiploop-e2e-stage-oracle
+OK   shiploop-e2e-stage-oracle
+==> [shiploop] shiploop-e2e-stage-build
+OK   shiploop-e2e-stage-build
+==> [shiploop] shiploop-e2e-stages
+==> [shiploop] shiploop-e2e-stage-live
+operator-stop diagnostic: request-to-SampleStopped=1.681s; total wall=10.452s
+operator-stop diagnostic: request-to-SampleStopped=0.899s; total wall=7.649s
+OK   shiploop-e2e-stage-live
+==> [shiploop] shiploop-e2e-stage-report
+OK   shiploop-e2e-stage-report
+==> [shiploop] shiploop-e2e-run-trace
+OK   shiploop-e2e-run-trace
+==> [shiploop] shiploop-e2e-brownfield
+OK   shiploop-e2e-brownfield
+==> [shiploop] shiploop-e2e-brownfield-tickets
+OK   shiploop-e2e-brownfield-tickets
+==> [shiploop] shiploop-e2e-delta
+OK   shiploop-e2e-delta
+==> [shiploop] shiploop-e2e-corpus
+OK   shiploop-e2e-corpus
+==> [shiploop] shiploop-e2e-incremental-pilot
+launching trial-a:filter -> /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/shiploop-incremental-checkpoint-8x13szzw/runs/trial-a/filter
+{
+  "run_id": "trial-a:filter",
+  "status": "failed",
+  "output": "/private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/shiploop-incremental-checkpoint-8x13szzw/runs/trial-a/filter",
+  "post_run_problems": [
+    "terminal report artifact is missing: /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/shiploop-incremental-checkpoint-8x13szzw/runs/trial-a/filter/.shiploop-runs/interrupted/run/report.html",
+    "runner exited 1",
+    "result pass is not true"
+  ]
+}
+OK   shiploop-e2e-incremental-pilot
+==> [shiploop] shiploop-e2e-ticket-comments
+OK   shiploop-e2e-ticket-comments
+==> [shiploop] shiploop-e2e-user-chain
+OK   shiploop-e2e-user-chain
+==> [shiploop] shiploop-e2e-recovery
+OK   shiploop-e2e-recovery
+==> [shiploop] shiploop-e2e-lifecycle
+OK   shiploop-e2e-lifecycle
+==> [shiploop] shiploop-e2e-sail
+OK   shiploop-e2e-sail
+==> [shiploop] shiploop-e2e-sail-readers
+OK   shiploop-e2e-sail-readers
+==> [shiploop] shiploop-run-review
+OK   shiploop-run-review
+==> [e2e-apparatus] planning-boundary
+OK   planning-boundary
+==> [e2e-apparatus] planning-comparison
+OK   planning-comparison
+receipt: /private/tmp/claude-501/s/574173668006/scratchpad/tier/quick-2d4e4c/receipt.json
+run-all.sh: 76 suites in 1059.6 s wall (--jobs 8); slowest: shiploop-e2e-slice 638.3 s, shiploop-e2e-stages 634.3 s, shiploop-navigator-contract 617.7 s

@@ -1,0 +1,36 @@
+................................................................................................E.................................
+======================================================================
+ERROR: test_every_shipped_scenario_renders (__main__.Shipped.test_every_shipped_scenario_renders)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/test/shiploop-e2e-stages.test.py", line 759, in test_every_shipped_scenario_renders
+    found = rows(json.dumps(self.run_json("render")))
+                            ~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/test/shiploop-e2e-stages.test.py", line 740, in run_json
+    done = process(*argv, "--json", cwd=Path(tempfile.gettempdir()))
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/test/shiploop-e2e-stages.test.py", line 621, in process
+    return subprocess.run([sys.executable, "-B", str(STAGES), *argv], cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True,
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                          text=True, timeout=CHILD_SECONDS, check=False, env={**os.environ, **GIT_ENV})
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.1/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 671, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.1/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 1395, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.1/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 2424, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        skip_check_and_raise=True)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.1/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 1434, in _check_timeout
+    raise TimeoutExpired(
+    ...<2 lines>...
+            stderr=b''.join(stderr_seq) if stderr_seq else None)
+subprocess.TimeoutExpired: Command '['/opt/homebrew/opt/python@3.15/bin/python3.15', '-B', '/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/test/shiploop_e2e/stage_suite/stages.py', 'render', '--json']' timed out after 300 seconds
+
+----------------------------------------------------------------------
+Ran 130 tests in 633.510s
+
+FAILED (errors=1)

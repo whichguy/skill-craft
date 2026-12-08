@@ -2440,3 +2440,85 @@ question outside the five (does the page read as the light expressive look).
   report prints its count; if a fix starts, whether the next run counts the symptom again (gone, came back, not
   reached). A rung that passes with no material finding shows the first two only; the fix rule then stays shown
   by its tests and the replay alone, and no second voyage is run to force one.
+
+### The second release: ShipLoop 2.28.0 with the page-test wording, pushed (21:21 PST)
+
+- What shipped. `release: shiploop 1.3.0, shiploop 2.28.0`, commit 298a2c332a3216f66fff86447024c68d93bb4278
+  (`Skill-Craft-Release: plugin:shiploop@1.3.0, gemini@6.3.0, shiploop@2.28.0`). The wording is the candidate
+  e5d26b45421e6c9d9a1bd4097a21324c9715394d without its look sentence (taken out by
+  17f669a29678d136d5dccd3b083430eae2bd2aee, merged as d10c0cbc44bc8a60c71de4f2e4d26f21d025d4c2): E1, E2, E3, E4,
+  E7 and the optional `break_checks` result field. The E2E learnings entry and four baseline rows are
+  b52a931fdba285b6df91907921fef8c0a629a6e2.
+- The remote moved twice while this was prepared, both times another session's release on top of this branch's
+  Sail release: ShipLoop 2.27.6 at 20:02 (d3e1ec226135059cba1be2353411915170f76936, the Discovery duty and Sail's
+  reviewer prompt), merged here as 9cc967adba69ab860008fe89e6b1265a5eb1c6b7; and sail-shiploop 1.3.1 at 20:59
+  (2682aabc9e171258ab67728a9872fb51db59e409, a Sail fix that builds on this branch's fix rule: a count that could
+  not be measured no longer reads as zero), merged as 479c7b343b96f567a6775065d6ccc9a15e144acc. Neither touches a
+  sentence changed here; both merges were clean. The first was seen by chance (the Codex cache showed a plugin
+  version this session had not released), the second by the push worker's fresh look. Merged, never rebased: the
+  commits are cited in run records.
+- Gates. The quick tier at b52a931fdba285b6df91907921fef8c0a629a6e2 (after the first merge): 47 suites, 0 failed,
+  1,133.5 s. Not run again after the second merge: the other session's three commits had passed their own guarded
+  push and touch files this branch does not, and a second 19-minute tier would have left the same window open.
+  The guarded push ran 9 checks on the merged tree, all passing (the three release checks, release-preflight,
+  packet-bounds, the interface duty tests, head-order, the Sail suite with 51 tests, test-groups). CI on the
+  pushed commit is the full reading and is recorded below when it ends.
+- Published. GitHub Releases `shiploop-v1.3.0` and `gemini-v6.3.0` created. Hosts refreshed with no live run
+  refused: Claude Code, Codex, Antigravity and Grok show plugin shiploop 1.3.0 / ShipLoop 2.28.0, Cursor through
+  Claude Code's copy. Codex deleted its `1.2.6` folder on the refresh, as it does; it was put back from release
+  commit d3e1ec226135059cba1be2353411915170f76936 (225 files, the commit's count; `--help` answers from it).
+- What the shipped text was and was not built with. The Sol build ran on ShipLoop 2.27.5 plus the candidate; what
+  shipped is 2.27.6 plus the kept wording. No build ran on the combined text.
+- A correction to this branch's own record: the message of b49a6f82693358b7f5a0ba4584d76f98dd44ff2e says fifteen
+  log files were added under the name `.log.txt`. Thirteen were. The worker's scan held two tier logs back
+  (`tier/quick-2d4e4c.log.txt` and the stages suite's stderr) on a loose pattern for e-mail addresses; checked
+  again with a pattern that needs a real domain, neither holds one, and they are added with this entry.
+- The canonical checkout is not touched by this session. Its local `main` had merged the earlier pushed main by
+  itself (23e13c76271bcda253dfb7e8a89f0e7499b74274); it now needs the same for 298a2c33.
+
+### CI on the second release: green on the second attempt; one timing test failed once (22:04 PST)
+
+- Run 47993267322 on 298a2c332a3216f66fff86447024c68d93bb4278. First attempt (ended 21:36 PST): four of five jobs
+  green, `full / shiploop-3` red on one test of 45 suites: `shiploop-trace`,
+  `TraceLiveNodeProbeTests.test_the_whole_page_renders_a_new_model_in_place_without_accumulating_anything`, with
+  `the replaced model is still referenced`. Second attempt of that job (ended 22:01 PST): green. The run's
+  conclusion is success.
+- Reading: a test that fails some of the time, not this release. Status firm for "not caused by the release",
+  interim for the rate.
+  - The release changes four files (`shiploop_navigator.py`, `shiploop_prompts.py`, `shiploop_results.py`,
+    `shiploop_test_loop.py`); the test reads the trace page's script and a model the test builds itself. Neither
+    is touched.
+  - The test (added by c1e3f4659 on 11-19, unchanged since) calls `gc()` once and then asserts that a `WeakRef`
+    is empty. One forced collection is not promised to free an object that has just lost its last reference.
+  - The same test passed on the four CI runs before this one (28c0b5c7a, d3e1ec226, 243a2ecc0, 2682aabc9), on the
+    same Node (26.14.0), and 40 of 40 times here at this commit (Node 26.12.1). None of the seven earlier red runs
+    on main read for this (12-01 to 12-07) failed on `shiploop-trace`.
+- Decision: no change now. One failure in at least twelve CI runs, not reproduced here, so a changed test could not
+  be shown to fail less. It joins the two load-dependent tests already listed for the owner
+  (`shiploop-e2e-stages` child timeout, `shiploop-navigator-contract` late render) as the third test that can turn
+  a good commit red. If it fails again, the repair is to collect over several turns of the event loop before the
+  assertion.
+- Evidence: `docs/sail-shiploop-evidence/fixes-2026-12-07/ci/run-47993267322-attempt1-shiploop-trace.log.txt` (the
+  failure as the runner printed it). Also added with this entry: the two tier logs named in the entry above
+  (`tier/quick-2d4e4c.log.txt`, `tier/quick-2d4e4c/059-shiploop-e2e-stages.stderr.log.txt`) and the receipt of the
+  third quick tier (`tier/quick-d3c6f2/receipt.json`: 47 suites, status passed, 1,133.5 s).
+
+### The live voyage at 22:04 PST: the fix was made, and the engine's own check refused it once
+
+Not the voyage's result: it is still running, and its entry follows when it ends. Recorded now because the
+second part of the registered reading (is the symptom counted again after a fix) is still ahead.
+
+- Roles accepted and used: subject Claude Sonnet medium; reviewer and judge on Antigravity; fixer Claude Opus at
+  extra-high effort. Cycle 1: the run passed, triage `NON_TRIVIAL_REITERATE` on two countable findings
+  (`D-LOOP-DIR-OWNERSHIP-SPILLED-FROM-PACKET`, `D-HANDWRITTEN-FOCUSED-CHECK-FORMAT-UNSPECIFIED`); three smaller
+  findings were recorded and not fixed, which is the rule taken in D2.
+- The fixer worked from 21:02 to 21:35 PST and committed one change with its change note on the voyage's own
+  branch (5a35ea204a90a42e00cb2a445b149e8385b8312a on `sail/voyage-hello-4b84b5`, 8 files, 75 lines added).
+- The engine then ran the quick tier on it: red on a real failure, `shiploop-loops`
+  `test_rejected_done_stays_pending_then_names_only_the_stage_callback`. The fix made a result line longer, a
+  packet in that test passed the size at which ShipLoop writes it to a file, and the test expects it inline. By
+  the engine's rule a failed step is run once more before a repair session starts; that second tier was running
+  at 22:02.
+- What is ahead, all bounded by the flags (`--max-total-fixes 1`, `--max-cycles-per-rung 2`): a repair session, a
+  second verification, then either the fix is rolled back and recorded (D6) or the case is run again and the two
+  findings are counted again.
