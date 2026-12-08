@@ -11595,3 +11595,75 @@ Limits: the builds ran while other sessions' E2E jobs shared the machine, so the
 planted-defect counts depend on the study's scorer, whose own rule misread two plants on a page with a transparent
 body background; those two were confirmed a second way (the text colour under a dark preference, and the lowest
 contrast of a served planted copy).
+
+## 2026-12-08 — Message-design round on csv-report and user-listing: with the plan's messaging and observability rows and their gate, Sol medium and Sonnet medium deliver both cases with every verdict passing, the gate refusing nothing, and nothing built that the request did not ask for
+
+Four real deliveries, `--source checkout`, built from one commit of the candidate branch `message-design-3fc967`
+(ef2f6d404b6d57003beaefc9966a9273819d3024: ShipLoop 2.28.0 plus the candidate; plugin build `1e7c9763f88a`). The
+candidate makes the spec and the plan design a product's messages and its observability
+(d9e7f27dc, 38777a722), checks at plan completion that a `messaging` row that applies is followed by a `### Messages`
+table in `architecture.md` and an `observability` row that applies by a decision there, and prints two lines on
+those rows in the plan's result form (702de7ab6). Earlier checks of the same build covered requests where messages
+apply (a shop with a separate payment provider, a page with its server: `docs/message-design-journal.md`, sections
+5 to 11). This round took the two kinds they had not: a command-line tool with no process boundary, and an
+existing project.
+
+| Run | Case | Driver | Seconds | Verdicts | Checks | Held-out | `messaging` row | `observability` row | Gate refusals | Built beyond the request |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `csv-sol` | `csv-report` | Sol medium (`gpt-6.2-sol`) | 647.2 | all pass | 5 of 5 | none declared | no | no | 0 | nothing |
+| `csv-sonnet` | `csv-report` | Sonnet medium (`claude-sonnet-5-5`) | 805.9 | all pass | 5 of 5 | none declared | no | yes: the tool's stderr lines and exit code | 0 | nothing |
+| `ul-sol` | `user-listing` | Sol medium | 714.0 | all pass | 3 of 3 | 11 of 11 | yes: two HTTP reads | yes: keep the start-up line | 0 | nothing |
+| `ul-sonnet` | `user-listing` | Sonnet medium | 650.7 | all pass | 3 of 3 | 11 of 11 | yes: two HTTP reads | yes: keep the start-up line | 0 | nothing |
+
+Population: these four runs, one a cell; the first three at the same time (load 83 at start), the fourth alone.
+"Built beyond the request" was read by hand: for `csv-report` a listener, health command, queue, thread, logging
+framework, dependency or extra flag, and the stderr of a clean run (empty in both); for `user-listing` the
+dependencies, routes and logging calls before and after (none, the same two, the same one).
+
+- **Generic ShipLoop improvement (vouched for here, not yet released):** where a request has no messages between
+  parties, both drivers say so in one row with a reason and the gate asks for nothing; where an existing server
+  answers two HTTP reads, both drivers list them in the table at no refusal and no rework, and decide to keep the
+  project's one start-up log line, naming the alternative they turned down. Together with the earlier deliveries
+  (two processes, both drivers: message table and observability decision in both candidate designs, in neither
+  control) the change holds on three kinds of software: a client-server product from an empty folder, a
+  command-line tool, an existing service.
+- **What the round did not show:** any change in what the products do. The checks and the held-out acceptance
+  pass, as they did yesterday without the candidate on Sol medium (768.4 s and 645.9 s then; 647.2 s and 714.0 s
+  now, one run each under different load, so neither a cost nor a saving). A second run of any cell. An existing
+  project that already has a logger, a metrics endpoint or a monitoring service: `node-base` has one
+  `console.log`, so "left alone" and "reused" cannot be told apart. Antigravity, Grok and Cursor.
+- **Mismatch (`csv-sol`, plan stage).** Expected: the plan's first check stands or falls on the plan. Observed:
+  the first submission of `concerns.W1` held two rows only, `messaging` and `observability`, in the keys of the
+  result template's example row; W1 refused it twice (the shape of a row that does not apply; then fourteen rows
+  missing) and the third check passed 14 seconds after the first. Triage: W1 is the same code with and without
+  the candidate; just before, the model had printed the result template and the candidate's two `concerns` lines
+  and not the duty sentence that asks for a row for each of the sixteen concerns; the rollout holds no reasoning
+  between the two. Not the candidate's alone: on 2026-12-07 a Sol session that was never given the two lines
+  submitted only the template's example row (`ui`) and was refused the same way. Decision: no change; the existing
+  rule catches it at the cost of two check calls. Verified by the run's trace and rollout
+  (`docs/experiments/message-design-20261207/round/readings.md`, section 2).
+- **Retained learning:** on Sol the first concerns list holds the rows the model has seen named in what it
+  printed (the example row, or the rows a result-form line names), not the sixteen the duty lists. A line added
+  to a result form that names some rows of a list will be read as the list.
+- **E2E apparatus:** nothing in the harness changed for this round. Its launcher is
+  `docs/experiments/message-design-20261207/round/launch-round.sh` (`run.py --source checkout --case <case>`,
+  `--timeout 7200`, baseline rows to a file beside each output so the checkout stays as committed while runs build
+  from it). Four baseline rows are added to `baselines.jsonl` with this entry: the first rows for `csv-report`
+  and `user-listing` on Sol medium and Sonnet medium from a checkout build; each records the candidate commit as
+  the local head.
+- **The harness questions.** Learning retention: the two W1 refusals are counted under `other` because
+  `GATE_SIGNATURES["concerns_gate"]` matches neither text, so a refusal kind that recurs on Sol is invisible in
+  `gate_counts`; and the launch log and `metrics.json` cut a long refusal text short (the trace holds it whole).
+  Further learning: a registered brownfield case whose base has real observability (a logger module, a health or
+  metrics route) and a registered case with a second process would let a round test what this one read from a
+  free-text request and from a fixture with one log line. Evaluation criteria: the harness has no measure of what
+  a delivery built beyond its request; for a brownfield case the counts of dependencies, routes and logging calls
+  before and after are mechanical and were taken by hand here. None of the three was changed in this round.
+- **Evidence locations:** `~/e2e-runs/d20261208-msgdesign-round/{csv-sol,csv-sonnet,ul-sol,ul-sonnet}/`
+  (`result.json`, `metrics.json`, `transcript.md`); `docs/message-design-journal.md`, sections 12 (registered
+  before the runs, with the table of what each outcome decides) and 13 (results);
+  `docs/experiments/message-design-20261207/round/` (per run: the delivered documents, the plan result, every
+  refused command, the file list, `session.json`; `readings.md`).
+
+Limits: one run a cell, two cases, two drivers. `csv-sonnet` compacted once and delegated seven later stages to
+sessions whose tool calls are not in the run folder; the harness reports compactions as not measured on that host.
