@@ -1586,5 +1586,81 @@ class Wave2IntegrityTests(unittest.TestCase):
                 cycle.load_calibration(path, list(CASES), driver=driver, floors=["accuracy", "fidelity"])
 
 
+ABSENT = object()
+
+
+def mutation_card(ratio, operator_id=ABSENT, case="hello"):
+    """A card whose mutation ratio carries the scoring rule's id, a null id, or (ABSENT) no id key at all."""
+    one = card(case)
+    one["accuracy"] = {"mutation": {"ratio": ratio} if operator_id is ABSENT
+                       else {"ratio": ratio, "operator_id": operator_id}}
+    return one
+
+
+class MutationRuleIdPredictionTest(unittest.TestCase):
+    """A mutation ratio is averaged and compared only within one scoring rule id (SPEC, mutation testing:
+    Comparability); across ids, or with no id, the prediction's verdict is unknown and the reason says why."""
+
+    REG = {"cases": {"hello": {"role": "regression"}}, "tolerance": 0.10, "quality_tolerance": 0.0,
+           "floors": ["accuracy", "fidelity"]}
+    MEASURE = "accuracy.mutation.ratio"
+
+    def predicted(self, guards=()):
+        return {"contract": predictions.CONTRACT, "record": "LR-20261207-abcdef", "anchor": "S-7",
+                "because": "tests that check what the page shows catch more mutants",
+                "effects": [{"case": "hello", "measure": self.MEASURE, "direction": "up", "at_least": 0.10}],
+                "guards": list(guards)}
+
+    def test_an_arm_whose_attempts_carry_two_rule_ids_is_not_averaged(self):
+        control = [mutation_card(0.60, "js-3") for _ in range(3)]
+        candidate = [mutation_card(0.90, "js-3"), mutation_card(0.90, "js-3"), mutation_card(0.50, "js-2")]
+        value, why = predictions.observe(candidate, self.MEASURE, self.REG["floors"])
+        self.assertIsNone(value, "a mean of js-2 and js-3 ratios is no ratio of either rule")
+        self.assertIn("js-2, js-3", why)
+        judged = predictions.verdict(self.predicted(), self.REG, control, candidate)
+        row = judged["effects"][0]
+        self.assertEqual((row["verdict"], row["candidate"], judged["verdict"]), ("unknown", None, "unknown"))
+        self.assertNotIn("change", row)
+        self.assertIn("js-2, js-3", row["unknown"])
+
+    def test_two_arms_of_different_rule_ids_are_not_compared(self):
+        # The same tests of the same build can score far apart under two rules, so a change between the arms would
+        # measure the rule, not the candidate.
+        older = [mutation_card(0.5036, "js-2") for _ in range(3)]
+        newer = [mutation_card(0.8313, "js-3") for _ in range(3)]
+        judged = predictions.verdict(self.predicted(), self.REG, older, newer)
+        row = judged["effects"][0]
+        self.assertEqual((row["verdict"], judged["verdict"]), ("unknown", "unknown"))
+        self.assertNotIn("change", row)
+        self.assertIsNone(row["operator_id"])
+        self.assertIn("control js-2, candidate js-3", row["unknown"])
+        guard = {"case": "hello", "measure": self.MEASURE, "direction": "not_down"}
+        guarded = predictions.verdict(self.predicted(guards=[guard]), self.REG, newer, older)
+        self.assertIsNone(guarded["guards"][0]["held"], "a fall measured across two rules is not a broken guard")
+        self.assertEqual(guarded["verdict"], "unknown")
+
+    def test_one_rule_id_everywhere_is_compared_and_the_row_keeps_the_id(self):
+        control = [mutation_card(0.60, "js-3") for _ in range(3)]
+        candidate = [mutation_card(0.80, "js-3") for _ in range(3)]
+        judged = predictions.verdict(self.predicted(), self.REG, control, candidate)
+        row = judged["effects"][0]
+        self.assertEqual((row["verdict"], row["change"], row["operator_id"]), ("confirmed", 0.3333, "js-3"))
+        self.assertEqual(judged["verdict"], "confirmed")
+        tokens = predictions.verdict({**self.predicted(), "effects": [
+            {"case": "hello", "measure": "tokens", "direction": "down", "at_least": 0.10}]}, self.REG, control, candidate)
+        self.assertNotIn("operator_id", tokens["effects"][0], "only a mutation measure's row names a rule")
+
+    def test_ratios_whose_cards_carry_no_rule_id_are_not_compared(self):
+        for name, control in (("no id key", [mutation_card(0.60) for _ in range(3)]),
+                              ("a null id", [mutation_card(0.60, None) for _ in range(3)])):
+            with self.subTest(name):
+                candidate = [mutation_card(0.80, "js-3") for _ in range(3)]
+                for ctrl, cand in ((control, candidate), (control, control)):
+                    judged = predictions.verdict(self.predicted(), self.REG, ctrl, cand)
+                    row = judged["effects"][0]
+                    self.assertEqual((row["verdict"], judged["verdict"]), ("unknown", "unknown"))
+                    self.assertTrue(row["unknown"].startswith("no rule id"), row["unknown"])
+
+
 if __name__ == "__main__":
     unittest.main()
