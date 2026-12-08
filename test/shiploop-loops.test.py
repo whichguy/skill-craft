@@ -1007,7 +1007,9 @@ class NavigatorLoopTests(fx.RunDriver):
             refused = subprocess.run(packet["done_argv"], input="{}", text=True, capture_output=True)
             self.assertNotEqual(refused.returncode, 0)
             self.assertEqual(keepalive._decide("codex", "owner", binding)["decision"], "continue")
-            self.assertEqual(_runtime_module()._stdout_packet(json.loads(self.receipt().read_text())), packet)
+            # run_loop returns the full receipt (its stdout form is checked inside run_loop), so the refused done
+            # must leave that receipt the same JSON; a stdout form spills cold fields above 8,500 B.
+            self.assertEqual(json.loads(self.receipt().read_text()), packet)
             for _ in range(2):
                 with self.assertRaises(nav.NavigatorError):
                     self.submit(DOC_DONE)  # callback cannot skip the active loop

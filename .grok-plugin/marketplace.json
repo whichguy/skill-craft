@@ -7,7 +7,7 @@
   "plugins": [
     {
       "name": "shiploop",
-      "version": "1.2.6",
+      "version": "1.3.0",
       "description": "ShipLoop delivery suite: markdown-authoritative SDLC harness with bundled Improve, Ask-Agent, In-Parallel, Plan Dispatcher, CI Strategy, and Test Harness.",
       "category": "productivity",
       "source": {

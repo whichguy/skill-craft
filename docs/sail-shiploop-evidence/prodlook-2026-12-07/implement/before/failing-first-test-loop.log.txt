@@ -1,0 +1,262 @@
+EEFFFFFFFFFFFEEE
+======================================================================
+ERROR: test_break_checks_are_optional_evidence_at_test_and_system_test_author (__main__.TestLoopTests.test_break_checks_are_optional_evidence_at_test_and_system_test_author) (stage='test')
+A well-shaped break_checks is kept whole at both stages; a result without it, or with an empty list, is
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/test/shiploop-test-loop.test.py", line 1521, in test_break_checks_are_optional_evidence_at_test_and_system_test_author
+    self.assertEqual(nav._canonical_result(dict(DONE, break_checks=self.BREAK_CHECKS), stage=stage)
+                     ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/skills/shiploop/scripts/shiploop_results.py", line 548, in _canonical_result
+    _nav()._need(not unsupported,
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+          "result has unsupported fields: " + ", ".join(unsupported) + ". Delete them and run the same callback again; a "
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+          "result carries only: " + ", ".join(sorted(_nav()._RESULT_KEYS)))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/skills/shiploop/scripts/shiploop_navigator.py", line 645, in _need
+    raise NavigatorError(message)
+shiploop_navigator.NavigatorError: result has unsupported fields: break_checks. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, mutant_dispositions, not_covered, notes, outcome, paths, primary, question_categories, questions, reconciliation_target, red_na, replan_remaining, retired_tests, settled, skill, steps, summary, system_commands, system_commands_na, targets, test_cases, test_commands, test_commands_na, test_findings, test_layers, test_layers_na, unverified, work_items
+
+======================================================================
+ERROR: test_break_checks_are_optional_evidence_at_test_and_system_test_author (__main__.TestLoopTests.test_break_checks_are_optional_evidence_at_test_and_system_test_author) (stage='system-test-author')
+A well-shaped break_checks is kept whole at both stages; a result without it, or with an empty list, is
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/test/shiploop-test-loop.test.py", line 1521, in test_break_checks_are_optional_evidence_at_test_and_system_test_author
+    self.assertEqual(nav._canonical_result(dict(DONE, break_checks=self.BREAK_CHECKS), stage=stage)
+                     ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/skills/shiploop/scripts/shiploop_results.py", line 548, in _canonical_result
+    _nav()._need(not unsupported,
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+          "result has unsupported fields: " + ", ".join(unsupported) + ". Delete them and run the same callback again; a "
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+          "result carries only: " + ", ".join(sorted(_nav()._RESULT_KEYS)))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/skills/shiploop/scripts/shiploop_navigator.py", line 645, in _need
+    raise NavigatorError(message)
+shiploop_navigator.NavigatorError: result has unsupported fields: break_checks. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, mutant_dispositions, not_covered, notes, outcome, paths, primary, question_categories, questions, reconciliation_target, red_na, replan_remaining, retired_tests, settled, skill, steps, summary, system_commands, system_commands_na, targets, test_cases, test_commands, test_commands_na, test_findings, test_layers, test_layers_na, unverified, work_items
+
+======================================================================
+ERROR: test_the_test_stage_stores_its_break_checks_in_the_result_file (__main__.TestLoopTests.test_the_test_stage_stores_its_break_checks_in_the_result_file)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/test/shiploop-test-loop.test.py", line 1548, in test_the_test_stage_stores_its_break_checks_in_the_result_file
+    self.complete(dict(DONE, evidence_refs=[str(self.terminal())], break_checks=rows))
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/test/shiploop-test-loop.test.py", line 271, in complete
+    nav.dispatch(CORE, self.run_dir, state,
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                 types.SimpleNamespace(command="check" if check else "complete", action=action, result=str(path)))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/skills/shiploop/scripts/shiploop_navigator.py", line 8405, in dispatch
+    gate_lines, preparatory = _evaluate(core, root, state, action_id, cursor_stage, cursor_item,
+                              ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                        submitted, count=True)
+                                        ^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/skills/shiploop/scripts/shiploop_navigator.py", line 7903, in _evaluate
+    _lint_gate(core, root, state, action_id, stage, workitem, submitted, count=count)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/skills/shiploop/scripts/shiploop_navigator.py", line 4537, in _lint_gate
+    result = _canonical_result(submitted, stage=stage,
+                               delivery_contract="delivery_contract_version" in state)
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/skills/shiploop/scripts/shiploop_results.py", line 548, in _canonical_result
+    _nav()._need(not unsupported,
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+          "result has unsupported fields: " + ", ".join(unsupported) + ". Delete them and run the same callback again; a "
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+          "result carries only: " + ", ".join(sorted(_nav()._RESULT_KEYS)))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/skills/shiploop/scripts/shiploop_navigator.py", line 645, in _need
+    raise NavigatorError(message)
+shiploop_navigator.NavigatorError: result has unsupported fields: break_checks. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, mutant_dispositions, not_covered, notes, outcome, paths, primary, question_categories, questions, reconciliation_target, red_na, replan_remaining, retired_tests, settled, skill, steps, summary, system_commands, system_commands_na, targets, test_cases, test_commands, test_commands_na, test_findings, test_layers, test_layers_na, unverified, work_items
+
+======================================================================
+ERROR: test_system_test_author_notes_a_host_dependent_row_no_break_check_names (__main__.TestLoopTests.test_system_test_author_notes_a_host_dependent_row_no_break_check_names)
+A notice, never a refusal: a host-dependent row whose cases break_checks does not name is accepted, and the
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/test/shiploop-test-loop.test.py", line 1563, in test_system_test_author_notes_a_host_dependent_row_no_break_check_names
+    notices = [line for line in output.splitlines() if line.startswith(test_loop.BREAK_NOTICE_PREFIX)]
+                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'shiploop_test_loop' has no attribute 'BREAK_NOTICE_PREFIX'
+
+======================================================================
+ERROR: test_system_test_author_stores_its_break_checks_in_the_result_file (__main__.TestLoopTests.test_system_test_author_stores_its_break_checks_in_the_result_file)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/test/shiploop-test-loop.test.py", line 1581, in test_system_test_author_stores_its_break_checks_in_the_result_file
+    output = self.complete(dict(DONE, system_commands=[browser], break_checks=self.BREAK_CHECKS))
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/test/shiploop-test-loop.test.py", line 271, in complete
+    nav.dispatch(CORE, self.run_dir, state,
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                 types.SimpleNamespace(command="check" if check else "complete", action=action, result=str(path)))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/skills/shiploop/scripts/shiploop_navigator.py", line 8432, in dispatch
+    updated = apply(state_for_apply, action_id, submitted)
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/skills/shiploop/scripts/shiploop_navigator.py", line 3619, in apply
+    canonical = _canonical_result(result, stage=stage,
+        delivery_contract="delivery_contract_version" in state)
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/skills/shiploop/scripts/shiploop_results.py", line 548, in _canonical_result
+    _nav()._need(not unsupported,
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+          "result has unsupported fields: " + ", ".join(unsupported) + ". Delete them and run the same callback again; a "
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+          "result carries only: " + ", ".join(sorted(_nav()._RESULT_KEYS)))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/skills/shiploop/scripts/shiploop_navigator.py", line 645, in _need
+    raise NavigatorError(message)
+shiploop_navigator.NavigatorError: result has unsupported fields: break_checks. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, mutant_dispositions, not_covered, notes, outcome, paths, primary, question_categories, questions, reconciliation_target, red_na, replan_remaining, retired_tests, settled, skill, steps, summary, system_commands, system_commands_na, targets, test_cases, test_commands, test_commands_na, test_findings, test_layers, test_layers_na, unverified, work_items
+
+======================================================================
+FAIL: test_a_misshaped_break_checks_is_refused_naming_the_field (__main__.TestLoopTests.test_a_misshaped_break_checks_is_refused_naming_the_field) (bad={'id': 'ST-2 (a)', 'break': 'Removed the focus outline rule from app.css.', 'failure': 'ST-2 (a) failed: the focused button showed no outline, expected a 2px ring.'}, stage='test')
+----------------------------------------------------------------------
+shiploop_navigator.NavigatorError: result has unsupported fields: break_checks. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, mutant_dispositions, not_covered, notes, outcome, paths, primary, question_categories, questions, reconciliation_target, red_na, replan_remaining, retired_tests, settled, skill, steps, summary, system_commands, system_commands_na, targets, test_cases, test_commands, test_commands_na, test_findings, test_layers, test_layers_na, unverified, work_items
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/test/shiploop-test-loop.test.py", line 1531, in test_a_misshaped_break_checks_is_refused_naming_the_field
+    with self.subTest(bad=bad, stage=stage), self.assertRaisesRegex(nav.NavigatorError, r"^break_checks "):
+                                             ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "^break_checks " does not match "result has unsupported fields: break_checks. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, mutant_dispositions, not_covered, notes, outcome, paths, primary, question_categories, questions, reconciliation_target, red_na, replan_remaining, retired_tests, settled, skill, steps, summary, system_commands, system_commands_na, targets, test_cases, test_commands, test_commands_na, test_findings, test_layers, test_layers_na, unverified, work_items"
+
+======================================================================
+FAIL: test_a_misshaped_break_checks_is_refused_naming_the_field (__main__.TestLoopTests.test_a_misshaped_break_checks_is_refused_naming_the_field) (bad={'id': 'ST-2 (a)', 'break': 'Removed the focus outline rule from app.css.', 'failure': 'ST-2 (a) failed: the focused button showed no outline, expected a 2px ring.'}, stage='system-test-author')
+----------------------------------------------------------------------
+shiploop_navigator.NavigatorError: result has unsupported fields: break_checks. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, mutant_dispositions, not_covered, notes, outcome, paths, primary, question_categories, questions, reconciliation_target, red_na, replan_remaining, retired_tests, settled, skill, steps, summary, system_commands, system_commands_na, targets, test_cases, test_commands, test_commands_na, test_findings, test_layers, test_layers_na, unverified, work_items
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/test/shiploop-test-loop.test.py", line 1531, in test_a_misshaped_break_checks_is_refused_naming_the_field
+    with self.subTest(bad=bad, stage=stage), self.assertRaisesRegex(nav.NavigatorError, r"^break_checks "):
+                                             ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "^break_checks " does not match "result has unsupported fields: break_checks. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, mutant_dispositions, not_covered, notes, outcome, paths, primary, question_categories, questions, reconciliation_target, red_na, replan_remaining, retired_tests, settled, skill, steps, summary, system_commands, system_commands_na, targets, test_cases, test_commands, test_commands_na, test_findings, test_layers, test_layers_na, unverified, work_items"
+
+======================================================================
+FAIL: test_a_misshaped_break_checks_is_refused_naming_the_field (__main__.TestLoopTests.test_a_misshaped_break_checks_is_refused_naming_the_field) (bad='ST-2 (a) failed on its break', stage='test')
+----------------------------------------------------------------------
+shiploop_navigator.NavigatorError: result has unsupported fields: break_checks. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, mutant_dispositions, not_covered, notes, outcome, paths, primary, question_categories, questions, reconciliation_target, red_na, replan_remaining, retired_tests, settled, skill, steps, summary, system_commands, system_commands_na, targets, test_cases, test_commands, test_commands_na, test_findings, test_layers, test_layers_na, unverified, work_items
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/test/shiploop-test-loop.test.py", line 1531, in test_a_misshaped_break_checks_is_refused_naming_the_field
+    with self.subTest(bad=bad, stage=stage), self.assertRaisesRegex(nav.NavigatorError, r"^break_checks "):
+                                             ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "^break_checks " does not match "result has unsupported fields: break_checks. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, mutant_dispositions, not_covered, notes, outcome, paths, primary, question_categories, questions, reconciliation_target, red_na, replan_remaining, retired_tests, settled, skill, steps, summary, system_commands, system_commands_na, targets, test_cases, test_commands, test_commands_na, test_findings, test_layers, test_layers_na, unverified, work_items"
+
+======================================================================
+FAIL: test_a_misshaped_break_checks_is_refused_naming_the_field (__main__.TestLoopTests.test_a_misshaped_break_checks_is_refused_naming_the_field) (bad='ST-2 (a) failed on its break', stage='system-test-author')
+----------------------------------------------------------------------
+shiploop_navigator.NavigatorError: result has unsupported fields: break_checks. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, mutant_dispositions, not_covered, notes, outcome, paths, primary, question_categories, questions, reconciliation_target, red_na, replan_remaining, retired_tests, settled, skill, steps, summary, system_commands, system_commands_na, targets, test_cases, test_commands, test_commands_na, test_findings, test_layers, test_layers_na, unverified, work_items
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/test/shiploop-test-loop.test.py", line 1531, in test_a_misshaped_break_checks_is_refused_naming_the_field
+    with self.subTest(bad=bad, stage=stage), self.assertRaisesRegex(nav.NavigatorError, r"^break_checks "):
+                                             ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "^break_checks " does not match "result has unsupported fields: break_checks. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, mutant_dispositions, not_covered, notes, outcome, paths, primary, question_categories, questions, reconciliation_target, red_na, replan_remaining, retired_tests, settled, skill, steps, summary, system_commands, system_commands_na, targets, test_cases, test_commands, test_commands_na, test_findings, test_layers, test_layers_na, unverified, work_items"
+
+======================================================================
+FAIL: test_a_misshaped_break_checks_is_refused_naming_the_field (__main__.TestLoopTests.test_a_misshaped_break_checks_is_refused_naming_the_field) (bad=[{'id': 'ST-2 (a)', 'break': 'Removed the focus outline rule from app.css.'}], stage='test')
+----------------------------------------------------------------------
+shiploop_navigator.NavigatorError: result has unsupported fields: break_checks. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, mutant_dispositions, not_covered, notes, outcome, paths, primary, question_categories, questions, reconciliation_target, red_na, replan_remaining, retired_tests, settled, skill, steps, summary, system_commands, system_commands_na, targets, test_cases, test_commands, test_commands_na, test_findings, test_layers, test_layers_na, unverified, work_items
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/test/shiploop-test-loop.test.py", line 1531, in test_a_misshaped_break_checks_is_refused_naming_the_field
+    with self.subTest(bad=bad, stage=stage), self.assertRaisesRegex(nav.NavigatorError, r"^break_checks "):
+                                             ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "^break_checks " does not match "result has unsupported fields: break_checks. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, mutant_dispositions, not_covered, notes, outcome, paths, primary, question_categories, questions, reconciliation_target, red_na, replan_remaining, retired_tests, settled, skill, steps, summary, system_commands, system_commands_na, targets, test_cases, test_commands, test_commands_na, test_findings, test_layers, test_layers_na, unverified, work_items"
+
+======================================================================
+FAIL: test_a_misshaped_break_checks_is_refused_naming_the_field (__main__.TestLoopTests.test_a_misshaped_break_checks_is_refused_naming_the_field) (bad=[{'id': 'ST-2 (a)', 'break': 'Removed the focus outline rule from app.css.'}], stage='system-test-author')
+----------------------------------------------------------------------
+shiploop_navigator.NavigatorError: result has unsupported fields: break_checks. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, mutant_dispositions, not_covered, notes, outcome, paths, primary, question_categories, questions, reconciliation_target, red_na, replan_remaining, retired_tests, settled, skill, steps, summary, system_commands, system_commands_na, targets, test_cases, test_commands, test_commands_na, test_findings, test_layers, test_layers_na, unverified, work_items
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/test/shiploop-test-loop.test.py", line 1531, in test_a_misshaped_break_checks_is_refused_naming_the_field
+    with self.subTest(bad=bad, stage=stage), self.assertRaisesRegex(nav.NavigatorError, r"^break_checks "):
+                                             ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "^break_checks " does not match "result has unsupported fields: break_checks. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, mutant_dispositions, not_covered, notes, outcome, paths, primary, question_categories, questions, reconciliation_target, red_na, replan_remaining, retired_tests, settled, skill, steps, summary, system_commands, system_commands_na, targets, test_cases, test_commands, test_commands_na, test_findings, test_layers, test_layers_na, unverified, work_items"
+
+======================================================================
+FAIL: test_a_misshaped_break_checks_is_refused_naming_the_field (__main__.TestLoopTests.test_a_misshaped_break_checks_is_refused_naming_the_field) (bad=[{'id': 'ST-2 (a)', 'break': 'Removed the focus outline rule from app.css.', 'failure': ''}], stage='test')
+----------------------------------------------------------------------
+shiploop_navigator.NavigatorError: result has unsupported fields: break_checks. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, mutant_dispositions, not_covered, notes, outcome, paths, primary, question_categories, questions, reconciliation_target, red_na, replan_remaining, retired_tests, settled, skill, steps, summary, system_commands, system_commands_na, targets, test_cases, test_commands, test_commands_na, test_findings, test_layers, test_layers_na, unverified, work_items
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/test/shiploop-test-loop.test.py", line 1531, in test_a_misshaped_break_checks_is_refused_naming_the_field
+    with self.subTest(bad=bad, stage=stage), self.assertRaisesRegex(nav.NavigatorError, r"^break_checks "):
+                                             ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "^break_checks " does not match "result has unsupported fields: break_checks. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, mutant_dispositions, not_covered, notes, outcome, paths, primary, question_categories, questions, reconciliation_target, red_na, replan_remaining, retired_tests, settled, skill, steps, summary, system_commands, system_commands_na, targets, test_cases, test_commands, test_commands_na, test_findings, test_layers, test_layers_na, unverified, work_items"
+
+======================================================================
+FAIL: test_a_misshaped_break_checks_is_refused_naming_the_field (__main__.TestLoopTests.test_a_misshaped_break_checks_is_refused_naming_the_field) (bad=[{'id': 'ST-2 (a)', 'break': 'Removed the focus outline rule from app.css.', 'failure': ''}], stage='system-test-author')
+----------------------------------------------------------------------
+shiploop_navigator.NavigatorError: result has unsupported fields: break_checks. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, mutant_dispositions, not_covered, notes, outcome, paths, primary, question_categories, questions, reconciliation_target, red_na, replan_remaining, retired_tests, settled, skill, steps, summary, system_commands, system_commands_na, targets, test_cases, test_commands, test_commands_na, test_findings, test_layers, test_layers_na, unverified, work_items
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/test/shiploop-test-loop.test.py", line 1531, in test_a_misshaped_break_checks_is_refused_naming_the_field
+    with self.subTest(bad=bad, stage=stage), self.assertRaisesRegex(nav.NavigatorError, r"^break_checks "):
+                                             ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "^break_checks " does not match "result has unsupported fields: break_checks. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, mutant_dispositions, not_covered, notes, outcome, paths, primary, question_categories, questions, reconciliation_target, red_na, replan_remaining, retired_tests, settled, skill, steps, summary, system_commands, system_commands_na, targets, test_cases, test_commands, test_commands_na, test_findings, test_layers, test_layers_na, unverified, work_items"
+
+======================================================================
+FAIL: test_a_misshaped_break_checks_is_refused_naming_the_field (__main__.TestLoopTests.test_a_misshaped_break_checks_is_refused_naming_the_field) (bad=[{'id': '  ', 'break': 'Removed the focus outline rule from app.css.', 'failure': 'ST-2 (a) failed: the focused button showed no outline, expected a 2px ring.'}], stage='test')
+----------------------------------------------------------------------
+shiploop_navigator.NavigatorError: result has unsupported fields: break_checks. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, mutant_dispositions, not_covered, notes, outcome, paths, primary, question_categories, questions, reconciliation_target, red_na, replan_remaining, retired_tests, settled, skill, steps, summary, system_commands, system_commands_na, targets, test_cases, test_commands, test_commands_na, test_findings, test_layers, test_layers_na, unverified, work_items
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/test/shiploop-test-loop.test.py", line 1531, in test_a_misshaped_break_checks_is_refused_naming_the_field
+    with self.subTest(bad=bad, stage=stage), self.assertRaisesRegex(nav.NavigatorError, r"^break_checks "):
+                                             ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "^break_checks " does not match "result has unsupported fields: break_checks. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, mutant_dispositions, not_covered, notes, outcome, paths, primary, question_categories, questions, reconciliation_target, red_na, replan_remaining, retired_tests, settled, skill, steps, summary, system_commands, system_commands_na, targets, test_cases, test_commands, test_commands_na, test_findings, test_layers, test_layers_na, unverified, work_items"
+
+======================================================================
+FAIL: test_a_misshaped_break_checks_is_refused_naming_the_field (__main__.TestLoopTests.test_a_misshaped_break_checks_is_refused_naming_the_field) (bad=[{'id': '  ', 'break': 'Removed the focus outline rule from app.css.', 'failure': 'ST-2 (a) failed: the focused button showed no outline, expected a 2px ring.'}], stage='system-test-author')
+----------------------------------------------------------------------
+shiploop_navigator.NavigatorError: result has unsupported fields: break_checks. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, mutant_dispositions, not_covered, notes, outcome, paths, primary, question_categories, questions, reconciliation_target, red_na, replan_remaining, retired_tests, settled, skill, steps, summary, system_commands, system_commands_na, targets, test_cases, test_commands, test_commands_na, test_findings, test_layers, test_layers_na, unverified, work_items
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/test/shiploop-test-loop.test.py", line 1531, in test_a_misshaped_break_checks_is_refused_naming_the_field
+    with self.subTest(bad=bad, stage=stage), self.assertRaisesRegex(nav.NavigatorError, r"^break_checks "):
+                                             ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "^break_checks " does not match "result has unsupported fields: break_checks. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, mutant_dispositions, not_covered, notes, outcome, paths, primary, question_categories, questions, reconciliation_target, red_na, replan_remaining, retired_tests, settled, skill, steps, summary, system_commands, system_commands_na, targets, test_cases, test_commands, test_commands_na, test_findings, test_layers, test_layers_na, unverified, work_items"
+
+======================================================================
+FAIL: test_a_misshaped_break_checks_is_refused_naming_the_field (__main__.TestLoopTests.test_a_misshaped_break_checks_is_refused_naming_the_field)
+----------------------------------------------------------------------
+shiploop_navigator.NavigatorError: result has unsupported fields: break_checks. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, mutant_dispositions, not_covered, notes, outcome, paths, primary, question_categories, questions, reconciliation_target, red_na, replan_remaining, retired_tests, settled, skill, steps, summary, system_commands, system_commands_na, targets, test_cases, test_commands, test_commands_na, test_findings, test_layers, test_layers_na, unverified, work_items
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sf3-wording-40e954/test/shiploop-test-loop.test.py", line 1533, in test_a_misshaped_break_checks_is_refused_naming_the_field
+    with self.assertRaisesRegex(nav.NavigatorError,
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+                                "break_checks is allowed only on a done test or system-test-author result"):
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "break_checks is allowed only on a done test or system-test-author result" does not match "result has unsupported fields: break_checks. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, mutant_dispositions, not_covered, notes, outcome, paths, primary, question_categories, questions, reconciliation_target, red_na, replan_remaining, retired_tests, settled, skill, steps, summary, system_commands, system_commands_na, targets, test_cases, test_commands, test_commands_na, test_findings, test_layers, test_layers_na, unverified, work_items"
+
+----------------------------------------------------------------------
+Ran 5 tests in 16.679s
+
+FAILED (failures=11, errors=5)
+Not committed (changed, but not in the step plan's paths and not documentation): fixed.txt, retained.txt. ShipLoop commits no other changed file, and you commit nothing yourself: if the product needs one, report send-back so the step plan declares it; otherwise delete it.
+Not committed (changed, but not in the step plan's paths and not documentation): fixed.txt, retained.txt. ShipLoop commits no other changed file, and you commit nothing yourself: if the product needs one, report send-back so the step plan declares it; otherwise delete it.
+exit=1

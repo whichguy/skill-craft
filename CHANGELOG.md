@@ -4,6 +4,25 @@ Written by scripts/release.py.
 
 ## 2026-12-07
 
+### shiploop 1.3.0
+
+- Skills: shiploop 2.28.0
+
+### shiploop 2.28.0
+
+- A run with a user interface now writes each interface quality as its own acceptance line that a check reads from the rendered interface, and plans one rendered observation per line and per recorded visual choice at test-spec and system-test-author.
+  The test and system-test-author stages now show that a case on a rendered interface, or on a subject the mutation check does not sample (a stylesheet, markup, configuration, copy), can fail: they break the product, see the case fail, restore it, and record each in the new optional `break_checks` result field (`[{"id", "break", "failure"}]`).
+  System-test-author now writes its tests as files of the product's own repository, never in the run's scratch folder, so every recorded command reruns from a fresh checkout after the run folder is gone.
+  At system-test-author, a host-dependent system command whose cases no `break_checks` entry names gets a notice (never a refusal) that its cases were not shown to fail.
+
+### internal skills
+
+- Skills: sail-shiploop 1.3.1
+
+### sail-shiploop 1.3.1
+
+- Sail requires a measured mutation kill ratio or full trace coverage with an explicit zero crash count to verify the corresponding fix. The voyage reports explain unavailable counts that keep findings open.
+
 ### shiploop 1.2.6
 
 - Skills: shiploop 2.27.6

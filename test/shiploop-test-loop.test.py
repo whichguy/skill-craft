@@ -1509,6 +1509,81 @@ class TestLoopTests(unittest.TestCase):
         with self.assertRaisesRegex(nav.NavigatorError, r"red_na is a non-empty list of \{id, reason"):
             nav._canonical_result(dict(DONE, red_na={}), stage="test")
 
+    # A case shown to fail on a deliberate break of the product (test duty 6, system-test-author duty 5).
+    BREAK_CHECKS = [{"id": "ST-2 (a)", "break": "Removed the focus outline rule from app.css.",
+                     "failure": "ST-2 (a) failed: the focused button showed no outline, expected a 2px ring."}]
+
+    def test_break_checks_are_optional_evidence_at_test_and_system_test_author(self):
+        """A well-shaped break_checks is kept whole at both stages; a result without it, or with an empty list, is
+        accepted as before."""
+        for stage in ("test", "system-test-author"):
+            with self.subTest(stage=stage):
+                self.assertEqual(nav._canonical_result(dict(DONE, break_checks=self.BREAK_CHECKS), stage=stage)
+                                 ["break_checks"], self.BREAK_CHECKS)
+                self.assertNotIn("break_checks", nav._canonical_result(DONE, stage=stage))
+                self.assertNotIn("break_checks", nav._canonical_result(dict(DONE, break_checks=[]), stage=stage))
+
+    def test_a_misshaped_break_checks_is_refused_naming_the_field(self):
+        row = self.BREAK_CHECKS[0]
+        for bad in (dict(row), "ST-2 (a) failed on its break", [{"id": row["id"], "break": row["break"]}],
+                    [dict(row, failure="")], [dict(row, id="  ")]):
+            for stage in ("test", "system-test-author"):
+                with self.subTest(bad=bad, stage=stage), self.assertRaisesRegex(nav.NavigatorError, r"^break_checks "):
+                    nav._canonical_result(dict(DONE, break_checks=bad), stage=stage)
+        with self.assertRaisesRegex(nav.NavigatorError,
+                                    "break_checks is allowed only on a done test or system-test-author result"):
+            nav._canonical_result(dict(DONE, break_checks=self.BREAK_CHECKS), stage="document")
+        with self.assertRaisesRegex(nav.NavigatorError, "a blocked result does not carry break_checks"):
+            nav._canonical_result(dict(DONE, outcome="blocked", awaiting=SERVICE_WAIT, break_checks=self.BREAK_CHECKS),
+                                  stage="test")
+
+    def test_the_test_stage_stores_its_break_checks_in_the_result_file(self):
+        self.start()
+        self.drive_to("test")
+        action = self.action()
+        (self.repo / "fixed.txt").write_text("fixed\n")
+        (self.repo / "retained.txt").write_text("retained\n")
+        self.run_loop([TRIVIAL])
+        rows = [dict(self.BREAK_CHECKS[0], id="TC-1")]
+        self.complete(dict(DONE, evidence_refs=[str(self.terminal())], break_checks=rows))
+        self.assertNotEqual(nav.current_stage(self.state()), "test")
+        self.assertEqual(store.read_record(self.run_dir / "results" / (action + ".md"))["result"]["break_checks"], rows)
+
+    def test_system_test_author_notes_a_host_dependent_row_no_break_check_names(self):
+        """A notice, never a refusal: a host-dependent row whose cases break_checks does not name is accepted, and the
+        accepted result says its cases were not shown to fail; a row break_checks names, or a row that needs no host
+        tool, gets none.  The result file keeps break_checks."""
+        self.start()
+        self.drive_to("system-test-author")
+        action = self.action()
+        browser = {"command": "sh check.sh fixed.txt", "suite": "focused", "ids": ["ST-1", "ST-2"],
+                   "host_dependent": True}
+        plain = {"command": "test -f retained.txt", "suite": "focused", "ids": ["ST-3"]}
+        output = self.complete(dict(DONE, system_commands=[browser, plain]))
+        notices = [line for line in output.splitlines() if line.startswith(test_loop.BREAK_NOTICE_PREFIX)]
+        self.assertEqual(len(notices), 1, output)
+        self.assertIn("sh check.sh fixed.txt", notices[0])
+        self.assertIn("ST-1, ST-2", notices[0])
+        self.assertIn("not shown to fail", notices[0])
+        self.assertIn("this result is accepted", notices[0])
+        self.assertNotIn("ST-3", notices[0])
+        self.assertNotEqual(nav.current_action(self.settle())["id"], action)
+        # One sub-case of the row named in break_checks is enough: no notice.
+        self.assertEqual(test_loop.break_check_notices(dict(DONE, system_commands=[browser, plain],
+                                                            break_checks=self.BREAK_CHECKS)), [])
+        self.assertEqual(test_loop.break_check_notices(dict(DONE, system_commands=[plain])), [])
+
+    def test_system_test_author_stores_its_break_checks_in_the_result_file(self):
+        self.start()
+        self.drive_to("system-test-author")
+        action = self.action()
+        browser = {"command": "sh check.sh fixed.txt", "suite": "focused", "ids": ["ST-2"], "host_dependent": True}
+        output = self.complete(dict(DONE, system_commands=[browser], break_checks=self.BREAK_CHECKS))
+        self.assertNotIn(test_loop.BREAK_NOTICE_PREFIX, output)
+        self.settle()
+        self.assertEqual(store.read_record(self.run_dir / "results" / (action + ".md"))["result"]["break_checks"],
+                         self.BREAK_CHECKS)
+
     def test_a_new_test_that_fails_on_the_base_is_accepted_once_it_passes_on_the_candidate(self):
         self.start()
         self.drive_to("test", step_plan=self.id_item())

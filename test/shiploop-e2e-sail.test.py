@@ -316,7 +316,7 @@ class TriageTests(unittest.TestCase):
             self.assertEqual(triage.symptom_count({"trace": "concern row refused"}, dossier), (2, None))
             self.assertEqual(triage.symptom_count({"trace": "never printed"}, dossier), (0, None))
             self.assertEqual(triage.symptom_count({"signal": "SIG-CONTEXT-SILENT-RESET"}, dossier), (3, None))
-            self.assertEqual(triage.symptom_count({"signal": "SIG-TRACE-CRASH"}, dossier), (0, None),
+            self.assertEqual(triage.symptom_count({"signal": "SIG-TRUNC-SEVERE"}, dossier), (0, None),
                              "a signal the dossier can raise but did not counts zero")
             for symptom, reason in ((None, "names no symptom"), ({}, "names no symptom"), ({"trace": ""}, "names no symptom"),
                                     ({"signal": "SIG-TRACE-CRASH", "trace": "x"}, "names both"),
@@ -2772,6 +2772,98 @@ class FixRuleRecordTests(unittest.TestCase):
         self.assertIn("SIG-QUALITY-LOW-MUTATION", dossier_mod.SIGNAL_IDS)
         with self.assertRaisesRegex(ValueError, "SIG-NO-SUCH"):
             dossier_mod._signal("SIG-NO-SUCH", "high", "t", "s")
+
+    def _assert_fix_measurement(self, run_dir: Path, signal_id: str, count: int | None, *,
+                                quality: dict | None = None, metrics: dict | None = None) -> None:
+        result = {"pass": True, "shiploop": {"status": "done"}, "quality": quality or {}}
+        dossier_mod.build_dossier(run_dir, result, metrics or {})
+        dossier = json.loads((run_dir / "anomaly-dossier.json").read_text(encoding="utf-8"))
+        self.assertEqual(dossier["measured_zero_signals"], [signal_id] if count == 0 else [])
+        ledger = run_dir / "learning-records.jsonl"
+        record = "LR-20261207-123abc"
+        learning_records.append("admitted", record, ledger)
+        defect = {"id": "D-A", "case": "battleship", "status": "fixed"}
+        finding = {"id": "D-A", "record": record, "symptom": {"signal": signal_id}, "symptom_count": 1}
+        attempt = {"fix": {"status": "applied", "commit": "deadbeef"}, "triage": {"non_trivial": [finding]}}
+        rung = {"attempts": [attempt]}
+
+        measured = voyage._measure_fix({"open_defects": [defect]}, rung, case="battleship",
+                                      cycle_num=2, result=result, dossier=dossier, ledger=ledger)[0]
+        outcome, defect_status = {0: ("gone", "verified"), None: ("not reached", "not reached")}.get(
+            count, ("came back", "came back"))
+        self.assertEqual((measured["after"], measured["result"]), (count, outcome))
+        self.assertEqual((defect["status"], defect.get("verified_cycle")),
+                         (defect_status, 2 if count == 0 else None))
+        settled = learning_records.current(ledger)[record]
+        self.assertEqual(settled["status"], "verified" if count == 0 else "admitted")
+        self.assertEqual(settled["measured"],
+                         {"fix_commit": "deadbeef", "result": outcome, "before": 1, "after": count})
+        if count is None:
+            self.assertTrue(measured.get("reason"))
+            self.assertEqual(report.symptom_pairs(attempt), [f"D-A: 1 -> -, not reached ({measured['reason']})"])
+        else:
+            self.assertNotIn("reason", measured)
+            self.assertEqual(report.symptom_pairs(attempt), [f"D-A: 1 -> {count}, {outcome}"])
+
+    def test_low_mutation_fix_requires_a_measured_after_count(self) -> None:
+        scenarios = (
+            ("loaded ratio clears threshold", {"observed": True, "loaded_ratio": 0.75, "ratio": 0.4219}, 0),
+            ("exact threshold", {"observed": True, "ratio": 0.5}, 0),
+            ("loaded ratio still weak", {"observed": True, "loaded_ratio": 0.4, "ratio": 0.75}, 1),
+            ("global ratio still weak", {"observed": True, "ratio": 0.4219}, 1),
+            ("skipped", {}, None),
+            ("fixed port", {"observed": False, "reason": "tests bind a fixed port", "refuse_ports": [3000]}, None),
+            ("no comparable mutants", {"observed": True, "ratio": None, "loaded_ratio": None}, None),
+            ("boolean", {"observed": True, "ratio": False}, None),
+            ("NaN", {"observed": True, "ratio": float("nan")}, None),
+            ("infinite", {"observed": True, "ratio": float("inf")}, None),
+            ("out of range", {"observed": True, "ratio": -0.1}, None),
+            ("invalid loaded ratio", {"observed": True, "loaded_ratio": "0.8", "ratio": 0.75}, None),
+        )
+        for name, mutation, count in scenarios:
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
+                self._assert_fix_measurement(Path(tmp), "SIG-QUALITY-LOW-MUTATION", count,
+                                             quality={"mutation": mutation})
+
+    def test_trace_crash_fix_requires_a_complete_trace_to_count_zero(self) -> None:
+        scenarios = (
+            ("no trace aggregate", None, None),
+            ("missing count", {"covers": True}, None),
+            ("unreadable trace", {"covers": True, "crashed": 0, "error": "unreadable"}, None),
+            ("partial trace zero", {"covers": False, "crashed": 0}, None),
+            ("unknown coverage", {"crashed": 0}, None),
+            ("placeholder", {"covers": True, "crashed": "-"}, None),
+            ("boolean", {"covers": True, "crashed": False}, None),
+            ("negative", {"covers": True, "crashed": -1}, None),
+            ("fraction", {"covers": True, "crashed": 0.5}, None),
+            ("complete trace", {"covers": True, "crashed": 0}, 0),
+            ("partial trace crash", {"covers": False, "crashed": 2}, 2),
+        )
+        for name, trace, count in scenarios:
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
+                metrics = {} if trace is None else {"run_trace": trace}
+                self._assert_fix_measurement(Path(tmp), "SIG-TRACE-CRASH", count, metrics=metrics)
+
+    def test_historical_signals_require_a_valid_positive_count_when_measurement_is_required(self) -> None:
+        historical = {"schema": "shiploop-sail-dossier/v1", "signals": []}
+        for signal_id, evidence in (("SIG-QUALITY-LOW-MUTATION", "mutation"), ("SIG-TRACE-CRASH", "trace")):
+            with self.subTest(signal=signal_id):
+                symptom = {"signal": signal_id}
+                historical_positive = {**historical, "signals": [{"signal_id": signal_id, "count": 1}]}
+                self.assertEqual(triage.symptom_count(symptom, historical_positive), (1, None))
+                count, reason = triage.symptom_count(symptom, historical)
+                self.assertIsNone(count)
+                self.assertIn(evidence, reason)
+                for fields in ({}, {"count": 0}, {"count": False}, {"count": "unknown"}):
+                    bad_signal = {**historical, "signals": [{"signal_id": signal_id, **fields}]}
+                    count, reason = triage.symptom_count(symptom, bad_signal)
+                    self.assertIsNone(count)
+                    self.assertIn("no valid positive count", reason)
+        for missing in (None, {}):
+            with self.subTest(missing=missing):
+                count, reason = triage.symptom_count({"signal": "SIG-TRUNC-SEVERE"}, missing)
+                self.assertIsNone(count)
+                self.assertIn("dossier", reason)
 
     def test_the_reviewer_and_the_judge_are_asked_for_the_symptom_as_a_count(self) -> None:
         self.assertIn('"symptom":', review_module.SCHEMA)

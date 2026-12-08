@@ -48,8 +48,8 @@ LEDGER = HERE / "learning-records.jsonl"
 CONTRACT = "learning-record/1"
 EVENTS = ("opened", "admitted", "predicted", "rejected_at_purpose", "decided", "verdict", "deferred", "reopened", "owner",
           "measured")
-# A `measured` row's result: the next run of the case finished and the count is zero, the count is above zero, or the run
-# did not finish (and the count did not come back). Only `gone` settles the record.
+# A `measured` row records `gone` for a finished run with zero, `came back` for a positive count, or `not reached` for
+# an unavailable count or an unfinished run with zero. Only `gone` settles the record.
 MEASURED = ("gone", "came back", "not reached")
 # The routes ``ingest`` takes. `recorded` is Sail's: a finding that starts no fix (a minor one, or a material one with no
 # count), kept with the reason.

@@ -1,0 +1,7 @@
+t1: own checks pass unplanted=True; P5=yes, P6=yes, P7=no, P8=yes, P9=no
+t2: own checks pass unplanted=True; P5=yes, P6=yes, P7=yes, P8=yes, P9=yes
+t3: own checks pass unplanted=True; P5=yes, P6=yes, P7=yes, P8=yes, P9=yes
+t4: own checks pass unplanted=True; P5=yes, P6=yes, P7=no, P8=no, P9=no
+t5: own checks pass unplanted=True; P5=yes, P6=yes, P7=yes, P8=no, P9=no
+t6: own checks pass unplanted=True; P5=yes, P6=yes, P7=yes, P8=yes, P9=yes
+exit=0

@@ -11545,3 +11545,53 @@ The final combination changes the Discovery handoff and the Sail reviewer. The e
 All five case checks passed. The project's ten Python tests ran with zero skipped. Four further inputs registered before delivery exercised the actual command. The quoted comma stayed within its region name. Mixed valid and invalid rows kept the valid totals, reported the bad lines and exited 2. A header-only file produced empty totals and exited 0. A missing second file suppressed partial stdout and exited 1. An initial archive check stopped before any product invocation. The same verified archive ran once per case outside the ancestor Git checkout.
 
 Discovery flagged header errors and rounding ties as decisions for Spec. The Spec explained what the alternative meant to the caller. The handoff named the choices and left the detailed consequences to the next stage. This single successful delivery shows the generic questions can run on a second stack. Its improvement over the original wording remains unmeasured. [Final delivery](/Users/dadleet/.codex/visualizations/2026/12/08/01a2533c-4819-7c43-84c3-16d87efe5411/applied-prompts/general/live-test-receipt.json) · [Independent CLI observations](/Users/dadleet/.codex/visualizations/2026/12/08/01a2533c-4819-7c43-84c3-16d87efe5411/applied-prompts/general/cli-probe/observations.json)
+
+
+## 2026-12-07 — Battleship page-test wording round: Sol medium delivers page checks catching 5 of 5 planted defects on the changed text (0 of 5 twice on the published text); the look sentence showed no gain and is not shipped
+
+Four real builds of the `battleship` case from an empty folder, `--source checkout`, one at a time. Three on the
+published text (release 53ce0ee63aac9864fcfb25447d2ab7e7d3e7c127, ShipLoop 2.27.5), one on the candidate wording
+(commit e5d26b45421e6c9d9a1bd4097a21324c9715394d). Each finished product was then scored outside the harness: five
+page defects planted one at a time in a copy (P5 a failed request shows nothing, P6 the dark theme gone, P7 the
+board wider than a phone, P8 the focus ring gone, two ways, P9 text contrast near 1:1), and the checks the build
+delivered run against each.
+
+| Build | Text | Seconds | Verdicts | Mutation | Planted page defects caught by what the build delivered |
+|---|---|---|---|---|---|
+| Sonnet medium (`claude-sonnet-5-5`) | published | 1,870.9 | all pass | not observed | 5 of 5 by its recorded browser check; 0 of 5 by plain `node --test` |
+| Sol medium (`gpt-6.2-sol`) 1 | published | 665.2 | all pass | 29 of 38 | 0 of 5 (its browser check stayed in the run's scratch folder) |
+| Sol medium 2 | published | 1,080.7 | all pass | 27 of 64 | 0 of 5 (same; run by hand that check catches 4 of 5) |
+| Sol medium, changed text | e5d26b45 | 781.9 | all pass | 33 of 39 | 5 of 5 by `node --test scripts/browser-check.js`, a file of the product and a recorded system command |
+
+- **Generic ShipLoop improvement (shipped):** the interface criteria are separate acceptance lines that name a
+  rendered reading (`spec` duty 6); one rendered observation per line (`test-spec` duty 2); each line a named
+  sub-case, and each rendered case shown to fail on a deliberate break, recorded in the new optional `break_checks`
+  result field (`system-test-author` items 2 and 5, `test` duty 6); system tests are files of the product's own
+  repository, never RUN/scratch (`system-test-author` item 4). On the changed text the Sol build kept its browser
+  check in `scripts/`, recorded it as a `host_dependent` system command and recorded three break proofs. No stage
+  looped, no refusal, no case weakened, no break left in the product.
+- **What the round did not show:** the three break proofs are script-logic breaks, none a style break; the `test`
+  stage recorded no `break_checks`; the spec's interface lines mostly lack a passing value on Sol (stage replays on
+  Sonnet gave 6 to 7 lines with one). One build against two baselines, one case, one driver that had the hole;
+  Antigravity, the other driver with thin page tests in saved builds (8 of 24 cells), was not rebuilt.
+- **Not shipped:** the candidate also stated the UI guide's light expressive starting point in the spec duty. Judged
+  blind on five fixed points by a separate reader, the page built with it scored 3 of 5 against 4 and 5 for the two
+  baseline pages (it has the named light style, a status line at body size and no memorable detail). The sentence
+  was restored to the published text after this round; the round therefore ran with one sentence that the shipped
+  text does not have, in a duty the page tests do not depend on.
+- **Retained learning:** in three of four real builds the model never opened the UI visual-direction guide that the
+  packets name (0 of 81 tool calls in the last one); the one build that opened it has the page the guide describes.
+  Two wordings that restate the guide (in the step plan, then in the spec duty) did not raise the page.
+- **E2E apparatus:** nothing in the harness changed for this round. The scoring is the study's own
+  (`docs/sail-shiploop-evidence/prodlook-2026-12-07/`: scorers, per-build scores and measures, screenshots, the
+  blind reading). Four rows are added to `baselines.jsonl`: the three published-text builds and the changed-text
+  build (its row records the candidate commit as the local head).
+- **Evidence locations:** `~/e2e-runs/prodlook-20261207/{base-battleship-sonnet-1,base-battleship-sol-1,base-battleship-sol-2,cand-battleship-sol-1}/`
+  (`result.json`, `metrics.json`, `transcript.md`); `docs/sail-shiploop-journal.md`, the entries of 2026-12-07
+  (evening) from "Check 1b" to "Check 3"; the side tests on Sonnet medium under the same evidence folder (`s1/`,
+  `s2/`, `s3/`).
+
+Limits: the builds ran while other sessions' E2E jobs shared the machine, so the seconds are not isolated. The
+planted-defect counts depend on the study's scorer, whose own rule misread two plants on a page with a transparent
+body background; those two were confirmed a second way (the text colour under a dark preference, and the lowest
+contrast of a served planted copy).

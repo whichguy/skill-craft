@@ -194,8 +194,7 @@ def _has_delivered_js(work_dir: Path) -> bool:
     return False
 
 
-# Every signal the dossier can raise. A finding may name one as its symptom (triage.symptom_count): an id in this set
-# that a run did not raise counts zero there; any other id is unknown, and the finding starts no fix.
+# Every signal the dossier can raise and a finding may name as its symptom (triage.symptom_count).
 SIGNAL_IDS = frozenset({
     "SIG-BOUNDARY-HARNESS-READ", "SIG-CLI-CAUGHT-FAILURES", "SIG-CLI-REPEATED-FAILURE", "SIG-CLI-UNEXPECTED-EXIT",
     "SIG-CONTEXT-SILENT-RESET", "SIG-DELTA-REGRESSION-ISSUE", "SIG-DODGE-DETECTED", "SIG-EFFICIENCY-COSTLY-STAGES",
@@ -267,6 +266,8 @@ def build_dossier(
     out_dir = Path(out_dir)
     engine_run_dir = resolve_engine_run_dir(out_dir, result)
     signals: list[dict[str, Any]] = []
+    # These two detectors record measured zeros separately from their positive alerts.
+    measured_zero_signals: list[str] = []
 
     fid = metrics_data.get("fidelity") if isinstance(metrics_data.get("fidelity"), Mapping) else {}
     run_trace = metrics_data.get("run_trace") if isinstance(metrics_data.get("run_trace"), Mapping) else {}
@@ -281,8 +282,9 @@ def build_dossier(
     work_dir = out_dir / "work"
 
     # --- Tier 1: hard_invariant (deterministic red lines; never dismissible as "benign") ---
-    crashed = int(run_trace.get("crashed") or 0)
-    if crashed > 0:
+    crashed = run_trace.get("crashed")
+    # A partial trace can show a crash. Only full coverage can establish zero.
+    if type(crashed) is int and crashed > 0:
         signals.append(_signal(
             "SIG-TRACE-CRASH", "hard_invariant",
             f"ShipLoop engine crashed {crashed} time(s) in trace.jsonl",
@@ -290,6 +292,8 @@ def build_dossier(
             count=crashed,
             primary_locator=str((engine_run_dir / "trace.jsonl") if engine_run_dir else out_dir),
         ))
+    elif type(crashed) is int and crashed == 0 and run_trace.get("covers") is True and "error" not in run_trace:
+        measured_zero_signals.append("SIG-TRACE-CRASH")
 
     unexpected_exits = [f for f in failures if isinstance(f, Mapping) and f.get("exit") not in (0, 2, None)]
     if unexpected_exits:
@@ -390,7 +394,13 @@ def build_dossier(
 
     loaded = mut.get("loaded_ratio") is not None
     mut_ratio = mut.get("loaded_ratio") if loaded else mut.get("ratio")
-    if mut.get("observed") is True and isinstance(mut_ratio, (int, float)) and mut_ratio < 0.50:
+    mutation_ratio_observed = (
+        mut.get("observed") is True
+        and isinstance(mut_ratio, (int, float))
+        and not isinstance(mut_ratio, bool)
+        and 0 <= mut_ratio <= 1
+    )
+    if mutation_ratio_observed and mut_ratio < 0.50:
         which = "on the files its tests load" if loaded else "on all files"
         signals.append(_signal(
             "SIG-QUALITY-LOW-MUTATION", "high",
@@ -399,6 +409,8 @@ def build_dossier(
             count=1,
             primary_locator="result.json:quality.mutation",
         ))
+    elif mutation_ratio_observed:
+        measured_zero_signals.append("SIG-QUALITY-LOW-MUTATION")
 
     by_suite = validation.get("by_suite") if isinstance(validation.get("by_suite"), Mapping) else {}
     reg_suite = by_suite.get("regression") if isinstance(by_suite.get("regression"), Mapping) else {}
@@ -554,6 +566,7 @@ def build_dossier(
         "out_dir": str(out_dir),
         "engine_run_dir": str(engine_run_dir) if engine_run_dir else None,
         "pass": bool(result.get("pass")),
+        "measured_zero_signals": measured_zero_signals,
         "signals": signals,
         "hard_invariant_ids": [s["signal_id"] for s in signals if s["tier"] == "hard_invariant"],
         "required_accounting_ids": [s["signal_id"] for s in signals if s["tier"] in ("hard_invariant", "high")],

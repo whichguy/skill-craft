@@ -106,7 +106,7 @@ _RESULT_KEYS = frozenset((
     "red_na", "awaiting", "paths", "consumer_entry", "steps", "unverified", "settled", "follow_on",
     "expectations", "check_na", "minimum_na", "failed_expectations", "retired_tests", "skill",
     "follows", "test_cases", "lessons", "not_covered", "concerns", "learned", "decisions", "learned_from",
-    "test_layers", "test_layers_na", "targets", "harness_runs", "primary", "mutant_dispositions",
+    "test_layers", "test_layers_na", "targets", "harness_runs", "primary", "mutant_dispositions", "break_checks",
     "knowledge", "added_tests", "test_findings", "replan_remaining",
     "question_categories", "questions", "defaults", "notes",
 ))
@@ -156,7 +156,7 @@ _DONE_ONLY_FIELDS = (
     "system_commands", "system_commands_na", "consumer_checks", "consumer_checks_na", "consumer_entry",
     "red_na", "lint_waivers", "unverified", "settled", "follow_on", "follows", "test_cases", "lessons", "not_covered", "concerns",
     "learned", "decisions", "learned_from", "test_layers", "test_layers_na", "targets", "harness_runs", "primary",
-    "mutant_dispositions", "knowledge", "added_tests", "test_findings", "replan_remaining",
+    "mutant_dispositions", "break_checks", "knowledge", "added_tests", "test_findings", "replan_remaining",
     "question_categories", "questions", "defaults", "notes",
 )
 _STATE_KEYS = frozenset(
@@ -2772,10 +2772,11 @@ def _check_step_sizing(result: Mapping[str, Any]) -> None:
 # Fields a stage's send-back must carry (its gate refuses a send-back without them).
 _STAGE_SEND_BACK_FIELDS = {"validate-existing": ("failed_expectations",)}
 
-# Result fields that are lists of records: (key, stage, outcomes, required string fields).
+# Result fields that are lists of records: (key, stages, outcomes, required string fields).
 _RECORD_FIELDS = (
-    ("red_na", "test", ("done",), ("id", "reason")),
-    ("retired_tests", "test", ("done",), ("id", "reason")),
+    ("red_na", ("test",), ("done",), ("id", "reason")),
+    ("retired_tests", ("test",), ("done",), ("id", "reason")),
+    (test_loop.BREAK_CHECKS, ("test", "system-test-author"), ("done",), test_loop.BREAK_CHECK_KEYS),
 )
 _SKILL_DECISIONS = ("none", "reuse", "update", "create")
 
@@ -4804,6 +4805,8 @@ def _result_template(state: Mapping[str, Any], stage: str, receipt: Path | None 
     if stage == "system-test-author":
         result["system_commands"] = [{"command": "...", "suite": "focused", "ids": ["ST-1"]},
                                      {"command": "<exit-code check command>", "suite": "check"}]
+        # Duty 5's break proofs, shown so the model fills them; an empty list is the field left out (_RECORD_FIELDS).
+        result[test_loop.BREAK_CHECKS] = []
     if stage == "release-plan":
         result["consumer_checks"] = [{"command": "...", "suite": "check"}]
         result["consumer_entry"] = {"how": "<how a person reaches the result>",
@@ -7923,6 +7926,9 @@ def _evaluate(core: Any, root: Path, state: Mapping[str, Any], action_id: str, s
     if stage in test_loop.STEP_PROOF_STAGES:
         gate_lines = gate_lines + _step_proof_gate(core, root, state, action_id, workitem, submitted,
                                                    count=count)
+    if stage == "system-test-author" and isinstance(submitted, Mapping) and submitted.get("outcome") == "done":
+        # A notice, never a refusal: printed with the accepted result (and the check's yes) after the packet.
+        gate_lines = gate_lines + test_loop.break_check_notices(submitted)
     if (stage in ("implement", "test", "document") and workitem and isinstance(submitted, Mapping)
             and submitted.get("outcome") == "done"):
         refusal = item_scope.scope_refusal(root, state, workitem) if stage == "implement" else ""

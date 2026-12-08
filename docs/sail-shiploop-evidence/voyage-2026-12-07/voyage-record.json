@@ -1,0 +1,337 @@
+{
+ "campaign_id": "voyage-hello-4b84b5",
+ "status": "HALT_MAX_CYCLES",
+ "stop_reason": "hello exceeded --max-cycles-per-rung 2",
+ "roles": {
+  "subject": {
+   "host": "claude",
+   "model": "claude-sonnet-5-5",
+   "effort": "medium"
+  },
+  "reviewer": {
+   "host": "antigravity",
+   "model": "gemini-pro-orchestrator-neon",
+   "effort": null
+  },
+  "judge": {
+   "host": "antigravity",
+   "model": "gemini-pro-orchestrator-neon",
+   "effort": null
+  },
+  "improver": {
+   "host": "claude",
+   "model": "claude-opus-5-5",
+   "effort": "xhigh"
+  }
+ },
+ "started_at": "2026-12-08T04:34:50Z",
+ "updated_at": "2026-12-08T06:54:34Z",
+ "total_fixes": 1,
+ "flags": "--cases hello --source checkout --no-open --max-cycles-per-rung 2 --max-total-fixes 1 --quiet",
+ "engine_commit": "28c0b5c7a4ebde05f92de877d65fc522224ab1a2 (sail-shiploop 1.3.0, ShipLoop 2.27.5)",
+ "open_defects": [
+  {
+   "id": "D-LOOP-DIR-OWNERSHIP-SPILLED-FROM-PACKET",
+   "case": "hello",
+   "discovered_cycle": 1,
+   "status": "verified",
+   "fix_commit": "7a1b31c8f",
+   "verified_cycle": 2
+  },
+  {
+   "id": "D-HANDWRITTEN-FOCUSED-CHECK-FORMAT-UNSPECIFIED",
+   "case": "hello",
+   "discovered_cycle": 1,
+   "status": "verified",
+   "fix_commit": "7a1b31c8f",
+   "verified_cycle": 2
+  },
+  {
+   "id": "D-TEST-SPEC-MOCK-NULL-CONTRADICTION",
+   "case": "hello",
+   "discovered_cycle": 2,
+   "status": "open",
+   "fix_commit": null,
+   "verified_cycle": null
+  },
+  {
+   "id": "D-CHECK-REFUSAL-TELLS-RESTART-ACTIVE-LOOP",
+   "case": "hello",
+   "discovered_cycle": 2,
+   "status": "open",
+   "fix_commit": null,
+   "verified_cycle": null
+  }
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "pass": true,
+   "learnings_commit": "3d1740ad7",
+   "pre_fix_sha": "3d1740ad7a0835e11edc1df1b9d37ef27cb71779",
+   "turns": 288,
+   "events": 796,
+   "focused_runs": {
+    "runs": 5,
+    "counted": 1,
+    "counts_null": 4,
+    "zero_ran": 0
+   },
+   "script_owned_edits": [
+    {
+     "event": 534,
+     "tool": "Bash",
+     "form": ">",
+     "target": "<run>/.shiploop-runs/work-<id>/run/loops/nav-bbaee0d851464fc48e4463dcf80e4041-report.json"
+    }
+   ],
+   "compactions_counted_by_hand": [
+    {
+     "event_line": 498,
+     "trigger": "auto",
+     "pre_tokens": 372285
+    }
+   ],
+   "triage": {
+    "action": "NON_TRIVIAL_REITERATE",
+    "assessment_valid": true,
+    "non_trivial": [
+     {
+      "id": "D-LOOP-DIR-OWNERSHIP-SPILLED-FROM-PACKET",
+      "title": "Until Loop context spillover hides RUN/loops/ ownership rule, triggering post-compaction hand-written -report.json",
+      "materiality": "material",
+      "confidence": "high",
+      "target": "shiploop",
+      "files": [
+       "skills/shiploop/scripts/shiploop_loops.py",
+       "test/shiploop-loops.test.py",
+       "test/shiploop-navigator-contract.test.py"
+      ],
+      "proposal": "Put `LOOP_OWNERSHIP` directly into `_RESULT_HEAD` in `skills/shiploop/scripts/shiploop_loops.py:634-656`, state explicitly that for outcome `done` `shiploop check` writes `<Receipt dir>/<action>-done.json` and the model writes no done-report JSON file, and scope `REPORT_FIELDS` to `send-back`/`blocked` inline `<<'EOF' ... EOF` stdin.",
+      "symptom": {
+       "signal": "SIG-OWNERSHIP-SCRIPT-EDIT"
+      },
+      "symptom_count": 1,
+      "record": "LR-20261207-c358f4",
+      "same_as": "LR-20261207-c358f4",
+      "proposed_disposition": "implement",
+      "implementation_eligible": true,
+      "potential_impact": "Eliminates recurring hard-invariant `SIG-OWNERSHIP-SCRIPT-EDIT` violations and orphaned files in `RUN/loops/` after context compaction or cold resumes across all looped stages.",
+      "next_experiment": "Update `_RESULT_HEAD` and `REPORT_FIELDS` in `skills/shiploop/scripts/shiploop_loops.py`, verify via `test/shiploop-loops.test.py` and `test/shiploop-navigator-contract.test.py`, and rerun `hello` plus a contrasting multi-item/brownfield case verifying `SIG-OWNERSHIP-SCRIPT-EDIT` drops to 0.",
+      "judge": {
+       "status": "supported",
+       "reason": "Independently confirmed hard-invariant SIG-OWNERSHIP-SCRIPT-EDIT in reflect-and-revise immediately after Claude Code auto-compaction: until_loop_ephemeral.py spilled context (including context.authority where commit 68fbf068 placed LOOP_OWNERSHIP) to -terminal.json, while packet line 19 (_RESULT_HEAD + REPORT_FIELDS) forbade only <action>-done.json and innerloop-*.json and printed unscoped Done-report fields, leading the model to write an unused -report.json into RUN/loops/. Material, implementation-eligible ShipLoop fix aligned with S-1 and S-6 with a verified dossier symptom."
+      }
+     },
+     {
+      "id": "D-HANDWRITTEN-FOCUSED-CHECK-FORMAT-UNSPECIFIED",
+      "title": "step-plan duty 5 leaves hand-written focused check output format unspecified, causing a W1 send-back and 4 unmeasured focused counts",
+      "materiality": "material",
+      "confidence": "high",
+      "target": "shiploop",
+      "files": [
+       "skills/shiploop/scripts/shiploop_prompts.py",
+       "skills/shiploop/scripts/shiploop_test_loop.py",
+       "test/shiploop-test-loop.test.py",
+       "test/shiploop-navigator-contract.test.py"
+      ],
+      "proposal": "Specify plain TAP (`1..N` with `ok N - <ID>` / `not ok N - <ID>`) for hand-written focused checks in `step-plan` duty 5 (`shiploop_prompts.py:1711-1712`) and in `_explain_base`'s `unread` refusal (`shiploop_test_loop.py:2263-2265`).",
+      "symptom": {
+       "signal": "SIG-IMPROVE-TESTING-SUMMARY"
+      },
+      "symptom_count": 4,
+      "record": "LR-20261208-536277",
+      "proposed_disposition": "implement",
+      "implementation_eligible": true,
+      "potential_impact": "Prevents avoidable full-item send-backs (13.8% of wall time and 13.2% of turns on `hello-c1`) and eliminates `counts: null` on hand-written focused checks (`SIG-IMPROVE-TESTING-SUMMARY`).",
+      "next_experiment": "Update `skills/shiploop/scripts/shiploop_prompts.py:1711-1712` and `skills/shiploop/scripts/shiploop_test_loop.py:2263-2265` to specify plain TAP (`1..N` and `ok N - <ID>` / `not ok N - <ID>`) for hand-written focused checks, add hermetic tests verifying TAP parsing + packet text, and rerun `hello` plus a contrasting case to confirm `focused_null` drops from 4 to 0 and no `unread` send-back occurs.",
+      "judge": {
+       "status": "supported",
+       "reason": "Independently confirmed that step-plan duty 5 and _explain_base unread refusals omit a parser-accepted format for hand-written focused checks, causing TC_3 FAIL to fail base-run reading (status=unread), forcing a 106 s / 38-turn W1 send-back rework loop, and leaving all 4 focused wrapper runs unmeasured (counts=null, SIG-IMPROVE-TESTING-SUMMARY focused_null=4). Direct verification against shiploop_test_counts.py confirms plain TAP ('1..1' + 'ok 1 - TC_3' / 'not ok 1 - TC_3') satisfies both count() and outcomes(). Material, implementation-eligible ShipLoop fix aligned with S-6, S-8, and S-9."
+      }
+     }
+    ],
+    "deferred_minor": [
+     {
+      "id": "D-STATUS-HOOK-DROPS-PREFIXED-PACKETS",
+      "title": "shiploop_status_hook.py silently drops status/narrative output when ShipLoop prints commit or workspace lead-in lines"
+     },
+     {
+      "id": "D-SPEC-S7-VS-SHIPPED-COMPACT-ENVELOPE",
+      "title": "Shipped <= 8 KB compact stdout envelopes conflict with SPEC S-7's 2026-11-08 full-body print wording"
+     }
+    ],
+    "harness": [
+     {
+      "id": "D-HARNESS-CLAUDE-COMPACTION-AND-NARRATIVE-READ-DOUBLECOUNT",
+      "title": "Harness metrics.py misses Claude Code system/compact_boundary compaction and double-counts Read-tool packet narratives"
+     }
+    ],
+    "uncounted": [],
+    "disputed": []
+   },
+   "fix": {
+    "status": "applied",
+    "mode": "nontrivial",
+    "commit": "7a1b31c8f",
+    "pre_fix_sha": "3d1740ad7a0835e11edc1df1b9d37ef27cb71779",
+    "changed": [
+     "changes/shiploop/loop-dir-ownership-and-hand-check-tap.md",
+     "skills/shiploop/scripts/shiploop_loops.py",
+     "skills/shiploop/scripts/shiploop_prompts.py",
+     "skills/shiploop/scripts/shiploop_test_loop.py",
+     "test/shiploop-guidance.test.py",
+     "test/shiploop-loops.test.py",
+     "test/shiploop-packet-completeness.test.py",
+     "test/shiploop-test-loop.test.py"
+    ],
+    "sessions": [
+     {
+      "role": "improver",
+      "host": "claude",
+      "model": "claude-opus-5-5",
+      "effort": "xhigh",
+      "status": "exited",
+      "minutes": 33.3,
+      "reported_tests": "Quick tier not run here (sail.py runs it after restoring withheld files). Targeted: ruff E9,F,B023 passes and the default set finds nothing beyond 385 issues already in the base files; shiploop-test-loop 250 OK; shiploop-guidance OK; shiploop-packet-completeness OK; shiploop-domain-words OK; shiploop-retired-terms OK; shiploop-loops 75 tests with 1 failure that also occurs on the original scripts (test_rejected_done_stays_pending_then_names_only_the_stage_callback); the new tests in each suite pass."
+     },
+     {
+      "role": "repair",
+      "host": "claude",
+      "model": "claude-opus-5-5",
+      "effort": "xhigh",
+      "status": "exited",
+      "minutes": 3.3,
+      "reported_tests": "shiploop-loops 75 tests OK (the failing test now passes alone and in the suite); ruff check --select E9,F,B023 clean; stage_suite verify 30 passed, 0 failed, 3 skipped; render exit 0"
+     }
+    ],
+    "verifications": [
+     {
+      "attempt": 1,
+      "pass": false,
+      "failed_step": "quick_tier",
+      "reruns": [
+       {
+        "step": "quick_tier",
+        "first_returncode": 1,
+        "pass": false
+       }
+      ]
+     },
+     {
+      "attempt": 2,
+      "pass": true,
+      "failed_step": null,
+      "reruns": []
+     }
+    ],
+    "symptoms": [
+     {
+      "finding": "D-LOOP-DIR-OWNERSHIP-SPILLED-FROM-PACKET",
+      "record": "LR-20261207-c358f4",
+      "before": 1,
+      "after": 0,
+      "result": "gone",
+      "cycle": 2
+     },
+     {
+      "finding": "D-HANDWRITTEN-FOCUSED-CHECK-FORMAT-UNSPECIFIED",
+      "record": "LR-20261208-536277",
+      "before": 4,
+      "after": 0,
+      "result": "gone",
+      "cycle": 2
+     }
+    ]
+   }
+  },
+  {
+   "cycle": 2,
+   "pass": true,
+   "learnings_commit": "3c6d9668f",
+   "pre_fix_sha": "3c6d9668fd2b01958a50c08ac5152185a7923b53",
+   "turns": 226,
+   "events": 604,
+   "focused_runs": {
+    "runs": 3,
+    "counted": 3,
+    "counts_null": 0,
+    "zero_ran": 0
+   },
+   "script_owned_edits": [],
+   "compactions_counted_by_hand": [
+    {
+     "event_line": 568,
+     "trigger": "auto",
+     "pre_tokens": 367430
+    }
+   ],
+   "triage": {
+    "action": "NON_TRIVIAL_REITERATE",
+    "assessment_valid": true,
+    "non_trivial": [
+     {
+      "id": "D-TEST-SPEC-MOCK-NULL-CONTRADICTION",
+      "title": "test-spec duty 6 instructs '\"mock\": null' when unused while shiploop_expectations.py refuses null",
+      "materiality": "material",
+      "confidence": "high",
+      "target": "shiploop",
+      "files": [
+       "skills/shiploop/scripts/shiploop_expectations.py",
+       "test/shiploop-handoff.test.py"
+      ],
+      "proposal": "In `skills/shiploop/scripts/shiploop_expectations.py:507-512`, treat `entry[\"mock\"] is None` identically to omitting `\"mock\"` (matching `shiploop_prompts.py:1833`) while continuing to refuse any non-null malformed `mock` value, and cover both forms in `test/shiploop-handoff.test.py`.",
+      "symptom": {
+       "trace": "mock needs exactly simulates and plays"
+      },
+      "symptom_count": 1,
+      "record": "LR-20261208-07eabb",
+      "proposed_disposition": "implement",
+      "implementation_eligible": true,
+      "potential_impact": "Eliminates avoidable `test-spec` check refusals (and cascaded `complete` refusals) on any work item with dependency-free test cases across all stacks and hosts.",
+      "next_experiment": "Change `if \"mock\" in entry:` to `if \"mock\" in entry and entry[\"mock\"] is not None:` in `skills/shiploop/scripts/shiploop_expectations.py:507`, add unit tests in `test/shiploop-handoff.test.py` (omitted, `null`, valid dict, malformed non-null), and verify on `hello` plus a contrasting case that trace refusal `mock needs exactly simulates and plays` drops from 1 to 0.",
+      "judge": {
+       "status": "supported",
+       "reason": "Independently verified direct prompt-vs-validator contradiction (S-3, S-6): test-spec duty 6 explicitly allows `null` for `mock` when none is needed, yet `shiploop_expectations.py` rejects `\"mock\": null`, causing a check refusal, a cascaded parallel `complete` refusal, and 2 of the 5 failures behind `SIG-CLI-REPEATED-FAILURE`. The trace symptom matches `trace.jsonl:36` verbatim, downstream rendering already guards with `isinstance(mock, Mapping)`, and the fix is material and implementation-eligible."
+      }
+     },
+     {
+      "id": "D-CHECK-REFUSAL-TELLS-RESTART-ACTIVE-LOOP",
+      "title": "shiploop_test_loop.py and shiploop_mutation.py check refusals tell the model to restart an already-active Until Loop",
+      "materiality": "material",
+      "confidence": "high",
+      "target": "shiploop",
+      "files": [
+       "skills/shiploop/scripts/shiploop_test_loop.py",
+       "skills/shiploop/scripts/shiploop_mutation.py",
+       "test/shiploop-test-loop.test.py"
+      ],
+      "proposal": "In `skills/shiploop/scripts/shiploop_test_loop.py:1842-1845` and `skills/shiploop/scripts/shiploop_mutation.py:1107-1114`, emit `Fix ... and check again.` when `not count` (`shiploop check`) instead of `start the Until Loop again ... then submit done again.`, keeping the restart instruction strictly for `count=True` (`shiploop complete`).",
+      "symptom": {
+       "trace": "start the Until Loop again with the packet's start command (its receipt is replaced)"
+      },
+      "symptom_count": 1,
+      "record": "LR-20261208-2127d8",
+      "proposed_disposition": "implement",
+      "implementation_eligible": true,
+      "potential_impact": "Prevents guaranteed `until_loop_ephemeral.py start` active-receipt errors and wasted recovery turns on every `test`/`document` candidate-run or mutation `shiploop check` refusal across all cases and hosts.",
+      "next_experiment": "Branch on `if not count:` in `skills/shiploop/scripts/shiploop_test_loop.py:1842-1845` and `skills/shiploop/scripts/shiploop_mutation.py:1107-1114` to instruct `Fix ... and check again` (matching `_base_run` at `shiploop_test_loop.py:2410-2412`), add hermetic tests in `test/shiploop-test-loop.test.py` verifying `count=False` vs `count=True` refusal wording, and verify on a rerun with a triggered `check` refusal that `start the Until Loop again` is never emitted on `check`.",
+      "judge": {
+       "status": "supported",
+       "reason": "Independently verified script refusal contradiction (S-3, S-4): on `shiploop check` (`count=False`), `shiploop_test_loop.py:1842-1845` (and `shiploop_mutation.py:1107-1114`) instructs restarting the Until Loop even though the loop receipt remains active, unlike `_base_run` (`shiploop_test_loop.py:2410-2412`). Following that instruction hit `until_loop_ephemeral.py`'s active-receipt guard (`KeyError: 'done_argv'`) and cost an extra recovery turn. The trace symptom matches `trace.jsonl:44` verbatim, and the fix is material and implementation-eligible."
+      }
+     }
+    ],
+    "deferred_minor": [
+     {
+      "id": "D-PREPARE-GITIGNORE-COMMIT-OWNERSHIP-OMITTED",
+      "title": "prepare packet omits that ShipLoop commits .gitignore on done, prompting a model git commit"
+     }
+    ],
+    "harness": [],
+    "uncounted": [],
+    "disputed": []
+   }
+  }
+ ]
+}
