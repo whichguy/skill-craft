@@ -325,3 +325,67 @@ The plan packet grows most, and it is the one whose duty prose reached the model
 - The step-review handoff has no room left against its byte target (2.2). The next bullet added to the step review
   focus needs that target looked at first.
 - H1 (retire `INTERACTION_DESIGN`) is the next commit on this branch. It changes no printed packet.
+
+## 3. The plan-stage check: registered (2026-12-07, before any session ran)
+
+Status: registered. No session had run when this was written; results get their own section.
+
+The registration in full is `docs/experiments/message-design-20261207/check/registration.md`. In short:
+
+- **The decision it can change.** Release the candidate as it is; move the two tables into a gated field of the
+  plan result (if Sonnet writes them and Sol does not); trim a sentence (if a plan adds a queue, broker, socket,
+  collector or health service the request does not need, or the plan's other safeguards thin); or gate both or drop
+  (if neither driver writes the tables). Every outcome leads to a different next step.
+- **What changed from 1.4, and why.** Four sessions on two requests in place of six on `hive`. The `hive` request
+  (20,692 characters) dictates its own protocol, message names and state rules, so a design written from it would
+  copy the request and not show whether the prompt makes a design choose. The aim has two halves, chain where it
+  is needed and do not overbuild where it is not, and one request cannot show both. Smallest first: one session a
+  driver a request; two more a driver on request B only if the four leave the decision open.
+- **Request A, Roundtable** (`request-a-roundtable.txt`): the `roundtable` case's request word for word except its
+  default port (3000 changed to 4300). One person, one page, one local endpoint that answers at once. Right design:
+  request/response, no chain. An earlier reading of the same request on Sol 6.2 medium and an older ShipLoop
+  (`~/e2e-runs/d20261122-cc457a/roundtable-1`, not a control): architecture.md 1,283 characters, three sentences
+  under Interfaces and boundaries, no state list, no table, no word about logs.
+- **Request B, Corner Shop** (`request-b-corner-shop.txt`, written for this check): a shop server, a demonstration
+  payment provider in a second process, and a person's browser. The provider accepts a charge at once and reports
+  the outcome later by calling the shop back; an outcome can come twice, late or never; the person can cancel;
+  orders survive a restart. Right design: plain request/response for placing and cancelling; a chain for charge to
+  outcome and for expiry; a rule for an outcome that is repeated, late, or for a cancelled order; someone named to
+  finish orders a restart left awaiting payment.
+- **Sessions.** A and B on the Claude host with Sonnet 5.5 at medium effort, A and B on the Codex host with Sol 6.2
+  at medium effort; ShipLoop built from the candidate commit; planning review at the engine's default; each stopped
+  once its plan stage is accepted; each bounded at two hours of wall clock by the harness (`--timeout 7200`). No
+  control sessions in this round: the two tables' formats exist only in the candidate, and the census found no
+  state list, transition table or message table in any of eight built designs. A control pair on request B is run
+  only before a release decision.
+- **What is read in each**, by hand, recorded as found or not found with file and heading, nothing rescored after
+  the data: the spec table and its `Otherwise` cells; `### Messages` and its ties to requirements; the chain
+  decisions; the observability decision; whether the plan's other safeguards thinned; sizes; on Sol, whether the
+  candidate's phrases were in what the model was given (the rollout, not events.jsonl); the `messaging` concern row.
+
+### 3.1 The launcher
+
+`check/launch-one.sh <label> <host> <model> <effort> <request-file>` and `check/stop-watcher.py`, written by an Opus
+worker from the README's stop-file procedure ("The S-6 pair"). Checked with a stand-in `run.py`, no host started:
+a run that reaches plan is stopped ("stopped after plan"); one that ends early is reported as that (watcher exit 3);
+one that ends on the deadline is told apart by the harness's own "stopped" line. Not checked before the first real
+launch: the launcher against the real `run.py`, and its signal forwarding. Outputs go to
+`~/e2e-runs/d20261207-msgdesign/<label>`, with the harness log beside each.
+
+Harness facts read from the code while writing it (function names in the worker's report, kept here because they
+bear on how a check like this is run):
+
+- `--source checkout` builds the working tree's current files, uncommitted ones included (`scripts/build-packages.py`
+  copies what `git ls-files --cached --others` lists under `skills/`, `agents/`, `catalog/`, `scripts/`). The four
+  sessions are therefore launched from the committed candidate with nothing uncommitted in those folders, and their
+  builds are compared by the `plugin_sha256` each run records.
+- A `--prompt` run is the case "custom": it takes no port lease and needs no `--check`. The orphan check refuses a
+  launch only for a run whose harness has ended and left processes; other sessions' live runs do not refuse it.
+- `--timeout`, `--idle-timeout` and `--max-resumes` default to none, and Codex resumes are unlimited, so a probe is
+  given its own wall-clock bound. A stop-file stop needs no `--resume-run`; the records are written before exit.
+- The watcher fires on any history row whose stage is `plan`, whatever its outcome; the outcome is read in
+  `state.md`. A stop at the first accepted plan does not show a plan revised later in a whole delivery.
+- A run that ends by itself with ShipLoop not active appends a row to the tracked `test/shiploop_e2e/baselines.jsonl`
+  unless `--baseline <file>` names another; the launcher names one beside the output.
+- The Claude host copies the launching process's environment into the session; the Codex host removes `CLAUDE*`,
+  `CODEX*` and `XDG_*`.
