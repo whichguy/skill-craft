@@ -123,6 +123,10 @@ def _make_verdict(rev: dict, assessments: list[dict]) -> dict:
     }
 
 
+class _Killed(BaseException):
+    """Stands for SIGKILL in a test: it is raised past every handler, and the test undoes the save `finally` made."""
+
+
 def _sample_args(**overrides) -> argparse.Namespace:
     defaults = dict(
         voyage=None,
@@ -1116,6 +1120,240 @@ class MockedVoyageFlowTests(unittest.TestCase):
             self.assertEqual(rc, 0)
             self.assertEqual(launches, ["hello-c1", "hello-c2"])
             self.assertEqual([(c["cycle"], c["ids"]) for c in fix_calls], [(1, self.RECORDED_FINDING_IDS)])
+
+    def _minor_discovery(self, did: str) -> dict:
+        found = self._material_discovery(did)
+        found.update(materiality="minor", potential_impact="small", next_experiment="none", proposal="tweak wording")
+        return found
+
+    def _sail(self, repo: Path, out: Path, launches: list[str], *, cases: str, findings: dict[str, list[dict]],
+              fix_fn, resume: bool = False, kill_at: tuple[str, str] | None = None,
+              banners: list[tuple[str, str]] | None = None):
+        """Sail a voyage whose runs all pass; the reviewer reports `findings[<run folder>]`, the judge supports them.
+
+        With `kill_at` (a banner's phase and the start of its detail) the engine stops there as a SIGKILL would stop
+        it: no handler's save counts, so the state file is put back as it was on disk at that banner. Returns the
+        return code, or "killed".
+        """
+        state_file = out / "voyage-state.json"
+        on_disk: dict[str, str] = {}
+
+        def sub(cmd, *, cwd, env, log_path, quiet, active_holder):
+            rdir = Path(cmd[cmd.index("--output") + 1])
+            launches.append(rdir.name)
+            self._write_fake_run_result(rdir, cmd[cmd.index("--case") + 1], passed=True)
+            return 0
+
+        def judge_fn(_run_dir, rev, **_kwargs):
+            return _make_verdict(rev, [
+                {"id": d["id"], "status": "supported", "reason": "ok", "evidence": ["result.json"],
+                 "disposition": "implement" if d["materiality"] == "material" else "defer"}
+                for d in rev.get("discoveries") or []
+            ])
+
+        def banner(phase, detail=""):
+            if banners is not None:
+                banners.append((phase, detail))
+            if kill_at and phase == kill_at[0] and detail.startswith(kill_at[1]):
+                on_disk["state"] = state_file.read_text(encoding="utf-8")
+                raise _Killed(f"{phase}: {detail}")
+
+        with mock.patch.object(voyage, "_build_worktree_plugin", return_value=repo / "plugins" / "shiploop"), \
+                mock.patch.object(report, "emit_banner", side_effect=banner):
+            try:
+                return voyage.run_voyage(
+                    _sample_args(cases=cases, output=out, resume=resume, quiet=False),
+                    repo_root=repo,
+                    run_subprocess_fn=sub,
+                    review_fn=lambda run_dir, **_k: _make_v2_review(list(findings.get(run_dir.name, []))),
+                    judge_fn=judge_fn,
+                    fix_fn=fix_fn,
+                    hub_start_fn=lambda *a, **k: None,
+                    hub_ensure_fn=lambda *a, **k: None,
+                    hub_stop_fn=lambda *a, **k: True,
+                )
+            except _Killed:
+                state_file.write_text(on_disk["state"], encoding="utf-8")
+                return "killed"
+
+    @staticmethod
+    def _committing_fix(calls: list[dict]):
+        """A fix that commits a change no other call makes, so each kept fix has its own commit."""
+        def fake_fix(worktree, *, case, cycle_num, mode, **_kwargs):
+            n = len(calls) + 1
+            skill = worktree / "skills" / "shiploop" / "SKILL.md"
+            skill.write_text(skill.read_text(encoding="utf-8") + f"fix {n}: {case} c{cycle_num}\n", encoding="utf-8")
+            _git(worktree, "add", "skills/shiploop/SKILL.md")
+            _git(worktree, "commit", "-q", "-m", f"fix {n}: {case} c{cycle_num}")
+            calls.append({"case": case, "cycle": cycle_num, "mode": mode, "commit": _git(worktree, "rev-parse", "HEAD")})
+            return {"status": "applied", "mode": mode, "commit": calls[-1]["commit"][:9]}
+        return fake_fix
+
+    @staticmethod
+    def _rejecting_fix(calls: list[dict]):
+        def fake_fix(worktree, *, case, cycle_num, mode, **_kwargs):
+            calls.append({"case": case, "cycle": cycle_num, "mode": mode})
+            return {"status": "rejected", "mode": mode, "reason": "verification failed at quick_tier", "rejected_ref": None}
+        return fake_fix
+
+    def _stop_then_resume(self, tmp_path: Path, scenario: dict) -> dict:
+        """Sail until the first fix ends, stop there (its halt, or a kill at a banner), then `--resume`."""
+        repo, _ = _init_temp_repo(tmp_path)
+        out = tmp_path / "campaign"
+        launches: list[str] = []
+        before: list[dict] = []
+        after: list[dict] = []
+        first_fix = self._committing_fix(before) if scenario["fix"] == "kept" else self._rejecting_fix(before)
+        first = self._sail(repo, out, launches, cases=scenario["cases"], findings=scenario["findings"],
+                           fix_fn=first_fix, kill_at=scenario.get("kill_at"))
+        stopped = json.loads((out / "voyage-state.json").read_text(encoding="utf-8"))
+        rc = self._sail(repo, out, launches, cases=scenario["cases"], findings=scenario["findings"],
+                        fix_fn=self._committing_fix(after), resume=True)
+        state = json.loads((out / "voyage-state.json").read_text(encoding="utf-8"))
+        return {"first": first, "stopped": stopped, "rc": rc, "state": state, "launches": launches,
+                "fixes_before": before, "fixes_after": after, "worktree": Path(state["worktree"]), "out": out}
+
+    def test_a_kill_between_finished_units_resumes_without_repeating_or_losing_one(self) -> None:
+        minor = {"hello-c1": [self._minor_discovery("D-minor-hello")]}
+        material = {"hello-c1": [self._material_discovery("D-A")]}
+        both = "hello,csv-report"
+        scenarios = {
+            "kept trivial fix, killed before its rung advances": dict(
+                cases=both, findings=minor, fix="kept", kill_at=("ADVANCING", "hello"),
+                launches=["hello-c1", "csv-report-c1"], fixes_on_resume=0),
+            "kept trivial fix, killed before the next launch": dict(
+                cases=both, findings=minor, fix="kept", kill_at=("LAUNCHING", "csv-report"),
+                launches=["hello-c1", "csv-report-c1"], fixes_on_resume=0),
+            "clean pass, killed before the next launch": dict(
+                cases=both, findings={}, fix="kept", kill_at=("LAUNCHING", "csv-report"),
+                launches=["hello-c1", "csv-report-c1"], fixes_on_resume=0),
+            "rejected trivial fix, killed at its halt": dict(
+                cases=both, findings=minor, fix="rejected", kill_at=("HALT_VERIFICATION_RED", ""),
+                launches=["hello-c1", "csv-report-c1"], fixes_on_resume=0),
+            "rejected material fix, killed at its halt": dict(
+                cases="hello", findings=material, fix="rejected", kill_at=("HALT_VERIFICATION_RED", ""),
+                launches=["hello-c1", "hello-c1", "hello-c2"], fixes_on_resume=1),
+        }
+        for name, scenario in scenarios.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
+                got = self._stop_then_resume(Path(tmp).resolve(), scenario)
+                self.assertEqual(got["first"], "killed")
+                self.assertEqual((got["rc"], got["state"]["status"]), (0, "PASS"))
+                self.assertEqual(got["launches"], scenario["launches"], "a finished cycle was launched again")
+                self.assertEqual(len(got["fixes_after"]), scenario["fixes_on_resume"],
+                                 "the resume ran the improver again for a fix that had already ended")
+                if scenario["fix"] == "kept" and scenario["findings"]:
+                    self.assertEqual(len(got["fixes_before"]), 1)
+                    kept = got["fixes_before"][0]["commit"]
+                    self.assertEqual(git_ops.git_run(got["worktree"], "merge-base", "--is-ancestor", kept, "HEAD").returncode, 0,
+                                     "the kept fix's commit is no longer on the branch")
+                    self.assertEqual(got["state"]["total_fixes"], 1)
+                    self.assertEqual(got["state"]["rungs"][0]["attempts"][0]["fix"]["status"], "applied")
+
+    def test_resume_after_a_rejected_fix_advances_a_trivial_one_and_runs_a_material_cycle_again(self) -> None:
+        scenarios = {
+            # The run had passed, so the rung passes; the rejected fix is kept as rejected and not tried again.
+            "trivial": dict(cases="hello,csv-report", findings={"hello-c1": [self._minor_discovery("D-minor-hello")]},
+                            fix="rejected", launches=["hello-c1", "csv-report-c1"], fixes_on_resume=0,
+                            hello_attempts=[(1, "rejected")]),
+            # As VOYAGE.md says: the same cycle runs again.
+            "material": dict(cases="hello", findings={"hello-c1": [self._material_discovery("D-A")]},
+                             fix="rejected", launches=["hello-c1", "hello-c1", "hello-c2"], fixes_on_resume=1,
+                             hello_attempts=[(1, "rejected"), (1, "applied"), (2, None)]),
+        }
+        for name, scenario in scenarios.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
+                got = self._stop_then_resume(Path(tmp).resolve(), scenario)
+                self.assertEqual((got["first"], got["stopped"]["status"]), (1, "HALT_VERIFICATION_RED"))
+                self.assertEqual((got["rc"], got["state"]["status"]), (0, "PASS"))
+                self.assertEqual(got["launches"], scenario["launches"])
+                self.assertEqual(len(got["fixes_after"]), scenario["fixes_on_resume"])
+                hello = got["state"]["rungs"][0]
+                self.assertEqual([(a["cycle"], (a.get("fix") or {}).get("status")) for a in hello["attempts"]],
+                                 scenario["hello_attempts"])
+                self.assertEqual(hello["status"], "PASS")
+                if name == "material":
+                    self.assertTrue(any(p.name.startswith("hello-c1.failed-") for p in (got["out"] / "live").iterdir()))
+
+    def test_fix_record_keeps_every_verification_and_session_and_says_when_it_needed_a_repair(self) -> None:
+        import functools  # noqa: PLC0415
+        import iterate as iterate_mod  # noqa: PLC0415
+
+        def improver(worktree, prompt_text, stage_dir, case, profile, **_kw):
+            stage_dir.mkdir(parents=True, exist_ok=True)
+            base = _git(worktree, "rev-parse", "HEAD")
+            if stage_dir.name == "improve":
+                (stage_dir.parent / "fix-plan.md").write_text("# Plan\nHypothesis\n", encoding="utf-8")
+                (worktree / "changes" / "shiploop").mkdir(parents=True, exist_ok=True)
+                (worktree / "changes" / "shiploop" / "fix.md").write_text("---\nbump: patch\n---\nFix.\n", encoding="utf-8")
+            skill = worktree / "skills" / "shiploop" / "SKILL.md"
+            skill.write_text(skill.read_text(encoding="utf-8") + f"{stage_dir.name}\n", encoding="utf-8")
+            _git(worktree, "add", "skills/shiploop", "changes/shiploop")
+            _git(worktree, "commit", "-q", "-m", stage_dir.name)
+            return {
+                "process": {"status": "exited", "returncode": 0,
+                            "elapsed_seconds": 90.0 if stage_dir.name == "improve" else 30.0},
+                "report": {"tests": f"{stage_dir.name}: 2 suites OK"},
+                "base": base,
+                "commits": [_git(worktree, "rev-parse", "HEAD")],
+                "changed": ["skills/shiploop/SKILL.md", "changes/shiploop/fix.md"],
+                "out_of_scope": [],
+                "uncommitted": [],
+                "withheld": [],
+                "held_out_named": 0,
+                "grading": {"changed": []},
+            }
+
+        def verifier(results: list[bool]):
+            def verify(_worktree, _base_sha, stage_dir):
+                stage_dir.mkdir(parents=True, exist_ok=True)
+                passed = results.pop(0)
+                log = stage_dir / "quick_tier.log"
+                log.write_text("OK\n" if passed else "FAIL shiploop-lint\n", encoding="utf-8")
+                return {"pass": passed, "failed_step": None if passed else "quick_tier", "returncode": 0 if passed else 1,
+                        "logs": {"quick_tier": str(log)}, "tail": "" if passed else "FAIL shiploop-lint"}
+            return verify
+
+        profile = iterate_mod.role_profile(_sample_args(), "improver")
+        for name, results in (("repaired and kept", [False, True]), ("repaired and still red", [False, False])):
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
+                tmp_path = Path(tmp).resolve()
+                repo, _ = _init_temp_repo(tmp_path)
+                out = tmp_path / "campaign"
+                launches: list[str] = []
+                banners: list[tuple[str, str]] = []
+                fix_fn = functools.partial(fixer.apply_fix_cycle, verify_fn=verifier(list(results)), improver_fn=improver)
+                rc = self._sail(repo, out, launches, cases="hello", findings={"hello-c1": [self._material_discovery("D-A")]},
+                                fix_fn=fix_fn, banners=banners)
+                state = json.loads((out / "voyage-state.json").read_text(encoding="utf-8"))
+                fix = state["rungs"][0]["attempts"][0]["fix"]
+                stage = out / "stages" / "hello-c1" / "nontrivial-fix"
+                self.assertEqual(
+                    [(v["attempt"], v["pass"], v["failed_step"], v["logs"]["quick_tier"]) for v in fix.get("verifications") or []],
+                    [(1, False, "quick_tier", str(stage / "verify-1" / "quick_tier.log")),
+                     (2, results[1], None if results[1] else "quick_tier", str(stage / "verify-2" / "quick_tier.log"))],
+                    "the fix record does not keep each verification")
+                self.assertEqual(
+                    [(s["role"], s["folder"], s["host"], s["model"], s["minutes"], s["reported_tests"])
+                     for s in fix.get("sessions") or []],
+                    [("improver", str(stage / "improve"), profile["host"], profile["model"], 1.5, "improve: 2 suites OK"),
+                     ("repair", str(stage / "repair"), profile["host"], profile["model"], 0.5, "repair: 2 suites OK")],
+                    "the fix record does not keep each session")
+                self.assertEqual(fix["verification"]["pass"], results[1], "the last verification is still where it was")
+                wt = Path(state["worktree"])
+                if results[1]:
+                    self.assertEqual((rc, fix["status"]), (0, "applied"))
+                    self.assertIn(("RE_ITERATING", "hello -> cycle 2 (fix: needed a repair, 2 verifications)"), banners)
+                    entry = (out / "stages" / "hello-c2" / "learnings-commit.txt").read_text(encoding="utf-8")
+                    self.assertIn(f"hello-c1 nontrivial fix {fix['commit']}, needed a repair, 2 verifications", entry)
+                else:
+                    self.assertEqual((rc, fix["status"]), (1, "rejected"))
+                    self.assertIn(("HALT_VERIFICATION_RED",
+                                   "verification failed at quick_tier (fix: needed a repair, 2 verifications)"), banners)
+                    entry = (out / "stages" / "hello-c1" / "rollback-learnings-commit.txt").read_text(encoding="utf-8")
+                    self.assertIn("- Fix attempts: needed a repair, 2 verifications", entry)
+                self.assertIn("needed a repair, 2 verifications",
+                              (wt / "test" / "shiploop_e2e" / "LEARNINGS.md").read_text(encoding="utf-8"))
 
 
 class AutopilotDeliveryTests(unittest.TestCase):
@@ -2226,6 +2464,33 @@ class ForensicAndHolisticTests(unittest.TestCase):
         self.assertLessEqual(len(digest), 4000)
         self.assertIn("ERROR: test_socket_timeout", digest)
         self.assertIn("FAIL shiploop.lint", digest)
+
+    def test_failure_digest_names_every_failing_suite_of_eight(self):
+        def failing_suite(n: int) -> list[str]:
+            return ["." * 60, "=" * 70, f"ERROR: test_case_{n} (__main__.SuiteTests.test_case_{n})", "-" * 70,
+                    "Traceback (most recent call last):",
+                    *[f'  File "/work/test/suite-{n}.test.py", line {100 + k}, in helper_{k}' for k in range(8)],
+                    f"AssertionError: expected value {n} to equal something long " + "x" * 80, "",
+                    "-" * 70, "Ran 40 tests in 3.2s", "", "FAILED (errors=1)", f"FAIL suite-{n}"]
+
+        lines = [line for n in range(8) for line in failing_suite(n)]
+        for n in range(12):
+            lines += ["." * 20, "-" * 70, f"Ran {n + 3} tests in 1.0s", "", "OK"]
+        log = "\n".join([*lines, "run-all.sh: FAILED"]) + "\n"
+        self.assertGreater(len(log), 4000)
+
+        digest = fixer._extract_failure_digest(log)
+        dropped = [n for n in range(8) if f"FAIL suite-{n}\n" not in digest + "\n" or f"ERROR: test_case_{n} (" not in digest]
+        self.assertEqual(dropped, [], "the digest left failing suites out without a word")
+        self.assertLessEqual(len(digest), 4000, "the digest outgrew its old bound for eight names")
+        self.assertRegex(digest, r"\.\.\. \d+ more lines? of failure output (?:is|are) not shown")
+
+        log_path = Path("/campaign/stages/hello-c1/nontrivial-fix/verify-1/quick_tier.log")
+        self.assertIn(f"the whole log is {log_path}", fixer._extract_failure_digest(log, log_path=log_path))
+
+        # The repair prompt carries the digest whole: only failing names take it past 4,000 characters.
+        names = "".join(f"FAIL suite-{n}\n" for n in range(500))
+        self.assertIn(names, fixer.repair_prompt(Path("/wt"), "deadbeef", "quick_tier", names))
 
 
 if __name__ == "__main__":

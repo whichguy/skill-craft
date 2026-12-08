@@ -70,7 +70,8 @@ Useful campaign flags:
   `main`) without re-running the cycle. See [When a voyage halts](#when-a-voyage-halts).
 - Forensic anomaly dossier & holistic scorecard: every run generates
   `anomaly-dossier.{json,md}` (outside `work/` and `selected_run`) handed to the
-  reviewer/judge for explicit accounting, while voyage completion runs a
+  reviewer, whose accounting of each signal `sail.py` checks before the judge
+  runs, while voyage completion runs a
   deterministic holistic scorecard + open-defect gate (`voyage-holistic-audit.*`)
   before `--autopilot`.
 - `--delegation inline|agents|ask-agent`, `--planning-review stage|none`,
@@ -166,15 +167,18 @@ After any run, `$RUN/review-export/` holds `review-export.json` and
 
 ## When a voyage halts
 
-`voyage-state.json` holds the status and `stop_reason`; `voyage-log.md` and
-`voyage-summary.html` list every attempt. A cycle is one run of a rung
+`voyage-state.json` holds the status and `stop_reason`. It is written after each
+judged cycle, finished fix and passed rung, so a kill between them repeats none,
+and each fix keeps every verification and improver or repair session it took.
+`voyage-log.md` and `voyage-summary.html` list every attempt. A cycle is one run of a rung
 (`live/<case>-c<n>`) with its review, judgment and fix. When `--resume` runs a
 cycle again, it first moves the old folder to `live/<case>-c<n>.failed-<time>`.
 
 Rejected and interrupted work is kept, never deleted:
 - A rejected fix: commit pinned at `refs/shiploop-sail/<campaign>/<case>-c<n>`,
   diff in `stages/<case>-c<n>/<trivial|nontrivial>-fix/rejected.patch`, and a
-  rollback entry committed to `LEARNINGS.md`.
+  rollback entry committed to `LEARNINGS.md` that says whether the fix needed a
+  repair and how many verifications it took.
 - An interrupted fix: before each fix `sail.py` records it as in progress with
   its pre-fix commit. If the process dies or raises during the fix, the next
   `--resume` pins any improver commit at
@@ -188,7 +192,7 @@ Rejected and interrupted work is kept, never deleted:
 | `HALT_ERROR` | An unexpected exception; `stop_reason` names it. | Same as `HALT_INTERRUPTED`; a cycle the error cut short runs again. |
 | `HALT_MAX_CYCLES` | A cycle had material findings to fix, but the rung reached `--max-cycles-per-rung`. | Fixes those recorded findings without running the cycle again, if the cap is now higher; otherwise halts again. |
 | `HALT_MAX_TOTAL_FIXES` | The voyage reached `--max-total-fixes` before a fix. | Fixes the recorded pending findings without running the cycle again, if `--max-total-fixes` is now higher; otherwise halts again. |
-| `HALT_VERIFICATION_RED` | A fix was rejected (scope, boundary, missing plan or change note, red verification, or a `--strict` drop) and the worktree reset. | Rejected trivial fix: the rung is already `PASS`, so it advances. Rejected material fix: runs the same cycle again. |
+| `HALT_VERIFICATION_RED` | A fix was rejected (scope, boundary, missing plan or change note, red verification, or a `--strict` drop) and the worktree reset. | Rejected trivial fix: the rung is already `PASS`, so it advances and the fix is not tried again. Rejected material fix: runs the same cycle again. |
 | `HALT_NO_COMMIT` | The improver made no commit for a material fix. | Runs the same cycle again (unless a resume sync from `main` already updated `skills/shiploop/`, which records `resolved_by_sync` and re-runs the rung to confirm). |
 | `HALT_ASSESSMENT_INVALID` | Review or judgment stayed invalid after 3 tries. | Runs the same cycle again (run, review and judgment). |
 | `HALT_ENV_WIRING` | The run did not reach the skill or loaded the wrong plugin (`invoked` or `plugin` check failed); ShipLoop is not blamed. | Runs the same cycle again; fix the host or plugin wiring first. |
