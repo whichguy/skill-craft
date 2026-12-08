@@ -1544,8 +1544,33 @@ the judge; the code gives it to the reviewer only. CI on the release commit is r
 (old) and on `shiploop-progress` `test_auto_viewer_survives_first_run_halt_while_second_active_then_stops` (new
 in this run)."
 
-### The pending list, as of 16:12 PST
+### The pending list, as of 16:10 PST
 
 Unchanged from the table of 15:55 above except Step 1: the merge is made, by the owner's decision, and
 reviewed (M1 to M6: it can sail; two defects named); CI is red on one old and one new test. Open decisions: D2
 to D7, D9 to D17.
+
+(The heading above read "16:12" when it was committed at 16:11:25; the look it rests on was taken at 16:09.)
+
+### The owner accepts the scoring rule (16:11 PST)
+
+Asked: "Accept the new scoring rule, with the three corrections by the builder session?" The owner: "Yes,
+accept".
+
+D17 is taken. `js-3` is the harness's mutation scoring rule by the owner's decision of 2026-12-07, made after
+the rule was published. Three corrections are owed by the building session:
+
+1. `SPEC.md` states this decision and its date in place of "superseding `js-2` per owner decision".
+2. The rule's id is kept wherever a ratio is stored. Two places do not keep it yet: the voyage's closing audit
+   and the ladder row (R8).
+3. A ratio from before the change is counted again from the run's saved per-file rows before it is set beside
+   a new one (`builder-review-2026-12-07/harness/b2_scoring.py` shows how).
+
+Not part of the acceptance, and still open as a note for the building session: the rule goes by a word in a
+file's name, so one system test is still scored as product (R8).
+
+Line the owner can pass on: "The owner accepted `js-3` on 2026-12-07 at 16:11 with three corrections owed by
+you: the `SPEC.md` sentence, the rule's id with every stored ratio, and a recount of older ratios before a
+comparison (journal on branch `sail-review-111336`, last entry, 'The owner accepts the scoring rule')."
+
+Open decisions now: D2 to D7 and D9 to D16.
