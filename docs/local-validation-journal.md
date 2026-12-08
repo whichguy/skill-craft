@@ -906,3 +906,92 @@ test processes left over from 2026-11-18?"; the owner: "Yes, stop them".
   stopped in the morning (`docs/shiploop-sdlc-structure-journal.md`, R173) none of the six of F30 is left, and a listing of parentless `python` and `node` processes taken
   afterwards holds none of them.
 - *What the approval covered.* The five processes named in the question, and no others.
+
+## Round 8 (2026-12-08): a navigator-contract test that failed only when its file ran on its own (F31, F32)
+
+**Question.** Another session, checking an unrelated candidate, saw
+`CliBoundaryRegressionTests.test_init_refuses_force_and_non_dedicated_run_directories` in
+`test/shiploop-navigator-contract.test.py` fail on main's own code, with and without its candidate and with and without
+ShipLoop 2.28.0, and pass on other runs seconds apart (its record, on its local branch `message-design-3fc967`:
+`docs/experiments/message-design-20261207/merge-2280/clock-test.txt` and `gate2/flake-on-control.txt`). Every failure was
+the same: in the subtests `command='init'` and `command='next'` the run folder's byte-for-byte listing differed before
+and after a refused command. Its record called the test "clock-dependent", a guess. What writes into the run folder, and is
+the defect in the test or in ShipLoop's scripts?
+
+**What was run** (`docs/experiments/navigator-contract-flake-20261208/`, whose README has the commands; macOS, Darwin
+27.2.0, Python 3.15.1, on 5b3682b75cec220901d7eb6209e0e78841358c36, which carries ShipLoop 2.27.6 and not 2.28.0; local
+`main` and `origin/main` have diverged and were left as they are). The load average was 15 to 140 from other sessions' E2E
+runs and an Antigravity ShipLoop run, so one CLI call took from 0.3 s to 8 s.
+- *Reproduction.* The test alone 12 times in a row.
+- *An instrumented copy.* `diag_writer.py` runs the test's own method in a subclass that times every CLI call and listing,
+  and names the files that changed between the listings the test compares, with their modification times, whether they say
+  `observation unavailable`, and every process naming the test's temporary folders. `DIAG_DELAY` sleeps after `complete`
+  to move the test's steps against the observer's clock. Run at 7 delays with everything on, and at 3 to 6 delays with
+  `SHIPLOOP_VIEWER=off` (no hub; the per-run observer still starts).
+- *Ablation.* The unchanged test alone 10 times with `SHIPLOOP_VIEWER=off` and 10 times with `SHIPLOOP_PROGRESS=off`.
+- *After the fix.* The test alone 25 times; `diag_writer.py` at the 6 delays that had failed, twice each; the whole file once
+  before and once after; two mutants (`mutate.py`) that make a refused `next` or a refused `init` write `progress.html`
+  into the run folder, each run 3 times against the fixed test.
+
+**Results.**
+- *Before.* 10 of 12 alone failed, each in both subtests (`evidence/before-alone.txt`). The whole file failed this test once
+  (subtest `next`), 136 tests in 362.7 s (`evidence/wholefile-before.txt`).
+- *The writer.* The test's successful `init` starts ShipLoop's detached progress observer for the run folder
+  (`shiploop_progress.ensure`, from the `finally` of `shiploop_protocol`), `shiploop_progress.py --run-dir <run> --watch
+  --interval 2.0`, and a viewer hub. The observer samples every 2 seconds. The first sample after the test deletes
+  `state.md` publishes the error once: `progress.html`, `progress-content.js`, `progress-version.js`, `trace.html` and
+  `trace-content.js` are rewritten with `observation unavailable: [Errno 2] No such file or directory: 'state.md'`
+  (`observe`, its `except` branch). Of the 14 runs at 7 delays, 8 failed (`evidence/diag-sweep-default.txt`); 6 of them
+  show exactly those five files changed, written after the first listing and before the one that differs. The other 2
+  (delay 1.75 s) show six files without the error text, the status record among them: a sample that began just before
+  the unlink wrote the completed run's page just after the first listing. With the hub off, only the observer was alive and
+  the test failed 3 of 6 times, twice in the first comparison, when `init` took 6 to 8 s and stretched that window past
+  2 s (`evidence/diag-sweep-viewer-off.txt`; an earlier hub-off sweep of 12 runs, all failing, was overwritten and is not
+  kept). By its code (`_serve_run_page`) the hub writes into a run folder only when a browser asks it for a page.
+- *The refused commands write nothing.* `init` and `next` refuse through `need` or `die` before `progress_ready` is set, so
+  the `finally` that starts observers does nothing for them.
+- *Why the record looked random.* Whether the test fails depends only on where the observer's 2-second clock falls against
+  the test's own steps, and the machine's speed sets that. Five instrumented runs without a delay all passed (printed,
+  not saved), 10 of 12 plain runs failed, and the plain runs with the hub off passed 10 of 10 while taking about 0.3 s
+  longer each (`evidence/ablation-alone.txt`); the hub-off sweep above shows that pass was timing, not the hub. The date
+  and time of day play no part.
+- *Why CI never shows it.* `test/run_suites.py` sets `SHIPLOOP_PROGRESS=off` for every suite ("Ordinary hermetic fixtures
+  must not leave per-run observers", since 2148d213a3dfa513aba663d0acf0b92f687d987d), so under `test/run-all.sh` no observer
+  starts. With `SHIPLOOP_PROGRESS=off` the unchanged test passed 10 of 10 alone.
+- *After.* 25 of 25 alone (`evidence/after-alone.txt`), 12 of 12 at the delays that had failed, with no observer or hub
+  started (`evidence/diag-sweep-after-fix.txt`), the whole file 136 tests OK in 347.8 s (`evidence/wholefile-after.txt`).
+  The `next` mutant failed the fixed test 3 of 3 (subtest `next`) and the `init` mutant 3 of 3 (both subtests), each on the
+  mutant's write (`evidence/mutation.txt`): the test still catches a refused command writing the very file the observer
+  writes. A first `init` mutant never applied (its anchor line occurs twice), and its three passing runs are marked as
+  unmutated in that file. No `shiploop_progress.py` process from this worktree was left after the fixed runs.
+- *Lint.* `ruff check` (0.17.2, defaults) reports 55 findings on the test file before and after, 4 under
+  `--select E9,F,B023` before and after; the two evidence scripts are clean.
+
+**Findings**
+- F31 (firm): the test failed on its own because the progress observer its own `init` started rewrote the run folder's pages
+  on the observer's 2-second clock, between the two listings the test compares. The test was the defect, not ShipLoop: the
+  error publication is designed (`observe`: "One publication per distinct failure shows it"), and the refused commands write
+  nothing. Fixed by setting `SHIPLOOP_PROGRESS=off` in the test module, as the runner does; no file under `skills/` changed.
+  The same remedy as 55f312a504460c977ad59355599080d506babe83 (`test/shiploop-actual-improve-cli.test.py`, "fix the suite,
+  not shiploop_progress.py") and f48df6587d78cf3e958120382128e072cfa948f4 (`test/shiploop-literal-transport.test.py`). The
+  integration suite that needs observers stops each one and waits for its lock
+  (456b73ddff7d5fa49161ef6b68149e177e0bd33e, 06b0f3b30899024c0e403bd41867a6c368f4beb8); this file needs none.
+- F32 (firm, one case on record): an observer of a focused run can outlive its test by recreating the test's deleted
+  temporary run folder. The observer of one diagnostic run (pid 70355) wrote its error pages while the test's teardown
+  removed the folder, recreated it with those five pages and was still alive 8 minutes later; by the code of `observe` it
+  stays until its 30-minute idle timeout. It was this session's own; it was stopped by pid and the recreated folder removed.
+  55f312a504460c977ad59355599080d506babe83 recorded the same recreation ("the observer can also recreate a run directory
+  being deleted") and left it to the owner as product behaviour; untouched here too.
+
+**Decision (routine, this session's, 2026-12-08).** Switch the observer off in this one test file, not in
+`shiploop_progress.py` and not in `test/state_home.py`. The file has no test of the observer, and under the runner all 136
+of its tests already run with it off, so the focused run now runs what CI runs. Not built: a
+`SHIPLOOP_PROGRESS=off` in `state_home.isolate()`, which would give every isolated suite's focused run the runner's
+setting at once. 55f312a50 counted about 50 suites that start CLI runs without the variable; each still starts observers
+and hubs when run on its own, and any of them that compares a run folder can fail the same way. That changes the focused
+environment of every suite that calls `isolate()`, so it is offered to the owner as its own piece of work.
+
+**Not done, and unknown.** Linux was not run: the change sets one environment variable, which the Linux CI runners already
+set through the runner. Why the hub processes of focused runs exit after about half a minute (the earlier session's record)
+was not looked into: they are not the writer. The empty `skill-craft-suite-state-*` folder dated 07:15 in the temporary
+directory could be this session's or another's, and was left alone.

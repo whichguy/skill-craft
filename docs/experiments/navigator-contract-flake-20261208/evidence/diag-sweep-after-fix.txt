@@ -1,0 +1,63 @@
+diag_writer.py on the fixed tree, the delays that failed on the unchanged tree, 2 runs each (2026-12-08, ended 07:36:21 PST by the output file time).
+No observer or hub is listed: none started.
+
+=== fixed tree DIAG_DELAY=0.25 run 1
+[forced-init on the live run] window     513.5ms ..     815.0ms: changed files: []
+[refused init, deleted state.md] window    2907.0ms ..    3216.1ms: changed files: []
+[refused next, deleted state.md] window    2907.0ms ..    3526.7ms: changed files: []
+RESULT: pass
+=== fixed tree DIAG_DELAY=0.25 run 2
+[forced-init on the live run] window     599.7ms ..    1018.7ms: changed files: []
+[refused init, deleted state.md] window    3420.6ms ..    3752.1ms: changed files: []
+[refused next, deleted state.md] window    3420.6ms ..    4099.1ms: changed files: []
+RESULT: pass
+=== fixed tree DIAG_DELAY=0.75 run 1
+[forced-init on the live run] window     641.8ms ..     963.1ms: changed files: []
+[refused init, deleted state.md] window    3560.6ms ..    3911.8ms: changed files: []
+[refused next, deleted state.md] window    3560.6ms ..    4262.0ms: changed files: []
+RESULT: pass
+=== fixed tree DIAG_DELAY=0.75 run 2
+[forced-init on the live run] window     538.4ms ..     841.4ms: changed files: []
+[refused init, deleted state.md] window    3415.5ms ..    3733.9ms: changed files: []
+[refused next, deleted state.md] window    3415.5ms ..    4054.2ms: changed files: []
+RESULT: pass
+=== fixed tree DIAG_DELAY=1.0 run 1
+[forced-init on the live run] window     577.7ms ..     917.0ms: changed files: []
+[refused init, deleted state.md] window    3777.5ms ..    4088.6ms: changed files: []
+[refused next, deleted state.md] window    3777.5ms ..    4384.8ms: changed files: []
+RESULT: pass
+=== fixed tree DIAG_DELAY=1.0 run 2
+[forced-init on the live run] window     528.5ms ..     836.3ms: changed files: []
+[refused init, deleted state.md] window    3652.8ms ..    3977.2ms: changed files: []
+[refused next, deleted state.md] window    3652.8ms ..    4319.9ms: changed files: []
+RESULT: pass
+=== fixed tree DIAG_DELAY=1.25 run 1
+[forced-init on the live run] window     537.1ms ..     845.6ms: changed files: []
+[refused init, deleted state.md] window    4102.0ms ..    4467.9ms: changed files: []
+[refused next, deleted state.md] window    4102.0ms ..    4825.7ms: changed files: []
+RESULT: pass
+=== fixed tree DIAG_DELAY=1.25 run 2
+[forced-init on the live run] window     544.3ms ..     888.3ms: changed files: []
+[refused init, deleted state.md] window    4064.0ms ..    4379.5ms: changed files: []
+[refused next, deleted state.md] window    4064.0ms ..    4679.6ms: changed files: []
+RESULT: pass
+=== fixed tree DIAG_DELAY=1.5 run 1
+[forced-init on the live run] window     523.7ms ..     849.5ms: changed files: []
+[refused init, deleted state.md] window    4310.7ms ..    4629.1ms: changed files: []
+[refused next, deleted state.md] window    4310.7ms ..    4934.2ms: changed files: []
+RESULT: pass
+=== fixed tree DIAG_DELAY=1.5 run 2
+[forced-init on the live run] window     513.9ms ..     795.4ms: changed files: []
+[refused init, deleted state.md] window    4029.3ms ..    4331.6ms: changed files: []
+[refused next, deleted state.md] window    4029.3ms ..    4643.9ms: changed files: []
+RESULT: pass
+=== fixed tree DIAG_DELAY=1.75 run 1
+[forced-init on the live run] window     528.5ms ..     847.4ms: changed files: []
+[refused init, deleted state.md] window    4433.2ms ..    4767.5ms: changed files: []
+[refused next, deleted state.md] window    4433.2ms ..    5093.4ms: changed files: []
+RESULT: pass
+=== fixed tree DIAG_DELAY=1.75 run 2
+[forced-init on the live run] window     605.4ms ..     978.1ms: changed files: []
+[refused init, deleted state.md] window    4747.5ms ..    5059.3ms: changed files: []
+[refused next, deleted state.md] window    4747.5ms ..    5451.7ms: changed files: []
+RESULT: pass

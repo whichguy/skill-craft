@@ -1,0 +1,30 @@
+The test alone, 25 times in a row, on 5b3682b75cec220901d7eb6209e0e78841358c36 plus the fix (SHIPLOOP_PROGRESS=off in the test module),
+2026-12-08 07:33 to 07:35 PST, same command as before-alone.txt. Load average at the end: 15.24 28.64 30.83 (other sessions' E2E runs).
+
+run 1: Ran 1 test in 3.468s OK 
+run 2: Ran 1 test in 3.287s OK 
+run 3: Ran 1 test in 3.302s OK 
+run 4: Ran 1 test in 3.237s OK 
+run 5: Ran 1 test in 3.307s OK 
+run 6: Ran 1 test in 3.352s OK 
+run 7: Ran 1 test in 3.685s OK 
+run 8: Ran 1 test in 3.784s OK 
+run 9: Ran 1 test in 3.414s OK 
+run 10: Ran 1 test in 3.373s OK 
+run 11: Ran 1 test in 3.271s OK 
+run 12: Ran 1 test in 3.353s OK 
+run 13: Ran 1 test in 3.316s OK 
+run 14: Ran 1 test in 3.517s OK 
+run 15: Ran 1 test in 3.640s OK 
+run 16: Ran 1 test in 3.304s OK 
+run 17: Ran 1 test in 3.114s OK 
+run 18: Ran 1 test in 3.723s OK 
+run 19: Ran 1 test in 4.438s OK 
+run 20: Ran 1 test in 3.758s OK 
+run 21: Ran 1 test in 3.698s OK 
+run 22: Ran 1 test in 3.616s OK 
+run 23: Ran 1 test in 3.341s OK 
+run 24: Ran 1 test in 3.345s OK 
+run 25: Ran 1 test in 3.556s OK 
+
+Passed 25 of 25. No shiploop_progress.py process from this worktree was running afterwards.
