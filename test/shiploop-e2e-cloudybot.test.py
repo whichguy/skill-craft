@@ -383,6 +383,12 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "sortable",
             "How long is this table?",
             "Fetch Next Set",
+            "expandable tool interchange",
+            "Open in Artifact",
+            "Copy Interchange",
+            "write_diagnostics",
+            "STRING_TOO_LONG",
+            "State & Country Picklist",
         ):
             self.assertIn(clause, prompt)
 
@@ -547,6 +553,12 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "sortable",
             "How long is this table?",
             "Fetch Next Set",
+            "expandable tool interchange",
+            "Open in Artifact",
+            "Copy Interchange",
+            "write_diagnostics",
+            "STRING_TOO_LONG",
+            "State & Country Picklist",
         ):
             self.assertIn(clause, prompt)
 
