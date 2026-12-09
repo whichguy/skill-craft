@@ -356,6 +356,9 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "clock_and_user",
             "apps_and_automation",
             "current date, day of week, and local time",
+            "#prompt:",
+            "Claude-Artifact-style split-screen side pane",
+            "lightning-record-form",
         ):
             self.assertIn(clause, prompt)
 
@@ -487,6 +490,9 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "multiple concurrent chat sessions",
             "compact mini-rail focus mode",
             "hover/focus-to-peek floating chat-list overlay",
+            "#prompt:",
+            "Claude-Artifact-style split-screen side pane",
+            "lightning-record-form",
         ):
             self.assertIn(clause, prompt)
 
