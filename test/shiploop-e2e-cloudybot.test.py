@@ -423,6 +423,9 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "image_url",
             "inlineData",
             "Base64",
+            "6-card opening",
+            "Refresh Ideas",
+            "most recently inserted",
         ):
             self.assertIn(clause, prompt)
 
@@ -622,6 +625,9 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "image_url",
             "input_image",
             "Base64",
+            "6-card opening",
+            "Refresh Ideas",
+            "most recently inserted",
         ):
             self.assertIn(clause, prompt)
 
