@@ -1,8 +1,10 @@
 """The evaluator boundary (SPEC "The promotion contract", build step 3): what grades a run, what a candidate may change,
 and which files are held out from every model.
 
+* ``read_catalog`` is the one reader of the case catalog: a case whose request lives in a file (``request_file``) gets that
+  file's text as its ``prompt``, so every other reader sees a prompt on every case.
 * ``fingerprint`` digests what grades a run: the harness's code (``evaluator``), its checks and fixtures (``oracle``) and the case's
-  catalog entry and any referenced prompt and readiness bytes (``case``). ``run.py`` records it in result.json as ``boundary`` each time it grades, a regrade included; the
+  catalog entry as read (its request text included) and any referenced prompt and readiness bytes (``case``). ``run.py`` records it in result.json as ``boundary`` each time it grades, a regrade included; the
   candidate's digest is the plugin tree the host loaded (``versions.plugin_sha256``). ``promotion.py`` compares a case only
   across attempts with equal digests, so a harness or oracle change is an experiment of its own.
 * ``candidate_path`` is what the improver of ``iterate.py`` may change: the skill, its notes and ShipLoop's own tests, never
@@ -109,6 +111,35 @@ def source_file(harness: Path, relative: str | None) -> Path:
     return path
 
 
+class RequestRefused(ValueError):
+    """A case's ``request_file`` that ``read_catalog`` will not read; the message names the case and the file."""
+
+
+def read_catalog(path: Path) -> dict:
+    """The case catalog at `path`, each ``request_file`` read into its case's ``prompt``.
+
+    ``request_file`` is a path relative to the catalog's own folder (``source_file`` rules: inside it, a real file). The
+    prompt is the file's bytes decoded as strict UTF-8, nothing stripped or translated; the key stays in the entry. A file
+    beside an inline ``prompt`` or a pinned ``prompt_file``/``prompt_sha256``, or one that is unreadable, not UTF-8, blank
+    or holds a NUL, raises RequestRefused. Entries without ``request_file`` are returned as written."""
+    path = Path(path)
+    cases = json.loads(path.read_text(encoding="utf-8"))
+    for name, case in cases.items() if isinstance(cases, dict) else ():
+        if not isinstance(case, dict) or "request_file" not in case:
+            continue
+        relative = case["request_file"]
+        try:
+            if clash := [key for key in ("prompt", "prompt_file", "prompt_sha256") if key in case]:
+                raise ValueError("it cannot go with " + ", ".join(clash))
+            text = source_file(path.parent, relative).read_bytes().decode("utf-8")
+            if not text.strip() or "\0" in text:
+                raise ValueError("it must contain nonempty UTF-8 text without NULs")
+        except (OSError, ValueError) as error:
+            raise RequestRefused(f"case {name!r} request_file {relative!r} refused: {error}") from None
+        case["prompt"] = text
+    return cases
+
+
 def prompt_file(harness: Path, case: dict) -> Path | None:
     if "prompt_file" not in case and "prompt_sha256" not in case:
         return None
@@ -175,13 +206,13 @@ def qualification_snapshot(harness: Path, case_names=None) -> dict:
 
     ``cases`` and ``suites`` are snapshots, so an old run is scored with the registered requiredness even if the live
     catalogs later change. ``files`` binds the snapshot to the evaluator, recursive checks/fixtures/evaluators, SPEC, catalogs and
-    registered cases' prompt and readiness files and the scorecard's source modules; a comparison recomputes this record before it can
+    registered cases' request, prompt and readiness files and the scorecard's source modules; a comparison recomputes this record before it can
     qualify anything. Paths are relative to the repository root (the parent of ``test/``).
     """
     harness = Path(harness).resolve()
     repo = harness.parent.parent
     try:
-        cases = json.loads((harness / "cases.json").read_text())
+        cases = read_catalog(harness / "cases.json")
         suites = json.loads((harness / "suites.json").read_text())
     except (OSError, ValueError) as error:
         raise ValueError(f"qualification catalogs cannot be read: {error}") from None
@@ -201,6 +232,8 @@ def qualification_snapshot(harness: Path, case_names=None) -> dict:
     for name in names:
         if path := prompt_file(harness, cases[name]):
             files.append(path)
+        if "request_file" in cases[name]:
+            files.append(source_file(harness, cases[name]["request_file"]))
         if readiness := case_readiness(harness, cases[name], name):
             path, data, _ = readiness
             readiness_bytes[path] = data
@@ -251,7 +284,8 @@ def qualification_changes(frozen: dict, harness: Path, case_names=None) -> list[
 def fingerprint(harness: Path, case: dict | None) -> dict:
     """``{evaluator, oracle, case}`` (12 hex each) for the harness folder and the case's catalog entry, prompt and readiness files.
 
-    A part that could not be made is null with its reason under ``unmeasured``. A custom prompt has no entry.
+    `case` is the entry as ``read_catalog`` returns it, so a request file's text is in it as the prompt. A part that could not
+    be made is null with its reason under ``unmeasured``. A custom prompt has no entry.
     """
     harness = Path(harness)
     found: dict = {}

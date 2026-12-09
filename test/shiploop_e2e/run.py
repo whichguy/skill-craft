@@ -311,9 +311,18 @@ RUN_PREFIX: tuple[str, str] | None = None
 PLATFORM_PREFIX_SHAPE = re.compile(r"[A-Z][A-Za-z0-9]{3,19}")
 
 
+def written_catalog() -> dict:
+    """cases.json as written, each request_file read into its case's prompt (boundary.read_catalog). A refused request file
+    stops the run here, before any setup, naming the case and the file."""
+    try:
+        return boundary.read_catalog(CASES)
+    except boundary.RequestRefused as error:
+        raise SystemExit(str(error)) from None
+
+
 def catalog() -> dict:
-    """cases.json as this run reads it: with --platform-prefix, the run's case renamed (with_prefix)."""
-    cases = json.loads(CASES.read_text())
+    """cases.json as this run reads it (written_catalog): with --platform-prefix, the run's case renamed (with_prefix)."""
+    cases = written_catalog()
     if RUN_PREFIX and RUN_PREFIX[0] in cases:
         cases[RUN_PREFIX[0]] = with_prefix(cases[RUN_PREFIX[0]], RUN_PREFIX[1])
     return cases
@@ -3654,7 +3663,7 @@ def baseline_report(baseline: Path | None, runs: list[Path]) -> dict:
     """The report: every attempt once (a baseline row and a run folder that describe the same run are one record, keyed by
     the run's recorded output path), its class, and per cell the attempts, builds, measures and overlap. A record that
     cannot be read is an 'unreadable record' with the exception text, and never stops the report."""
-    cases = json.loads(CASES.read_text())
+    cases = written_catalog()
     notes: list[str] = []
     entries: dict[str, dict] = {}
     if baseline is not None:
@@ -3803,7 +3812,7 @@ def release_gate(baseline: Path | None, published: dict | None = None,
     from a coverage map"). Basis: the 2026-10-24 runner review (D1) found that no case had passed from the marketplace since
     2026-10-10, fourteen releases earlier, and nothing printed it. A record: it gates nothing. ``published`` and ``releases``
     default to the local origin/main ref; a ref that cannot be read is named, and the passes are still listed."""
-    cases = json.loads(CASES.read_text())
+    cases = written_catalog()
     styles = sorted({case["style"] for case in cases.values() if case.get("style")})
     rows = []
     if baseline is not None and baseline.is_file():
@@ -4257,7 +4266,7 @@ def _run_suite(args, argv: list[str]) -> int:
         gate, order = expand_suite(args.suite, suites)
     except ValueError as exc:
         raise SystemExit(str(exc)) from None
-    cases = json.loads(CASES.read_text())
+    cases = written_catalog()
     for name in [*gate, *order]:
         require_case_readiness(name, cases[name])
     # Once, up front (like the version gate): a refusal raised inside a case's worker thread would reach the suite only after
@@ -4394,12 +4403,12 @@ def cleanup_run_main(args, held: list) -> int:
     name = earlier["case"]
     prefix = None
     if name != "custom":
-        raw_cases = json.loads(CASES.read_text())
+        raw_cases = written_catalog()
         if name in raw_cases:
             prefix = run_prefix(args.platform_prefix, name, raw_cases, resuming=True, earlier=earlier.get("platform_prefix"))
             RUN_PREFIX = (name, prefix) if prefix else None
     spec = earlier.get("platform")
-    current_spec = None if name == "custom" or name not in json.loads(CASES.read_text()) else case_platform(name)
+    current_spec = None if name == "custom" or name not in written_catalog() else case_platform(name)
     if spec is None:
         spec = current_spec
     elif current_spec:
@@ -4461,7 +4470,7 @@ def cleanup_run_main(args, held: list) -> int:
 def cleanup_case_main(args, held: list) -> int:
     """Purge all test-owned platform state for a declared case (+ optional --platform-prefix) under lease."""
     global RUN_PREFIX
-    raw_cases = json.loads(CASES.read_text())
+    raw_cases = written_catalog()
     name = args.cleanup_case
     if name not in raw_cases or name.startswith("_"):
         raise SystemExit(f"--cleanup-case: unknown case {name!r}")
@@ -4573,7 +4582,7 @@ def _main(argv: list[str] | None, held: list, guard: "PlatformGuard | None" = No
         # Before a rerun, every host must get the latest release (SPEC: publish, refresh, then run).
         out = new_output_dir(args.output, "preflight")
         problems = stale_listener_lines(None) + lifecycle_problems(out, own=out)[0]
-        prefix = None if args.prompt else run_prefix(args.platform_prefix, args.case, json.loads(CASES.read_text()))
+        prefix = None if args.prompt else run_prefix(args.platform_prefix, args.case, written_catalog())
         RUN_PREFIX = (args.case, prefix) if prefix else None
         spec = None if args.prompt else case_platform(args.case)  # the case's platform checks run here too
         try:  # would the run get its leases now? Taken and given back at once
@@ -4643,7 +4652,7 @@ def _main(argv: list[str] | None, held: list, guard: "PlatformGuard | None" = No
         require_case_readiness(earlier["case"], catalog().get(earlier["case"], {}))
         name, checks, follow_on = earlier["case"], earlier["checks"], earlier.get("follow_on")
         based = earlier.get("base")  # the base the run started from (SPEC: A brownfield case)
-        prefix = run_prefix(args.platform_prefix, name, json.loads(CASES.read_text()), resuming=True,
+        prefix = run_prefix(args.platform_prefix, name, written_catalog(), resuming=True,
                             earlier=earlier.get("platform_prefix"))
         RUN_PREFIX = (name, prefix) if prefix else None  # the checks, prompt and platform it recorded are renamed already
         planning_review = planning_review_choice(args.planning_review, earlier)
@@ -4725,7 +4734,7 @@ def _main(argv: list[str] | None, held: list, guard: "PlatformGuard | None" = No
     else:
         if args.platform_prefix and args.prompt:
             raise SystemExit("--platform-prefix: a custom --prompt has no case prefix to rename")
-        prefix = run_prefix(args.platform_prefix, args.case, json.loads(CASES.read_text()))
+        prefix = run_prefix(args.platform_prefix, args.case, written_catalog())
         RUN_PREFIX = (args.case, prefix) if prefix else None
         cases = catalog()
         name, prompt, checks, follows = load_case(args, cases)

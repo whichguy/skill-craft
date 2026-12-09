@@ -17,6 +17,22 @@ available from a checkout without changing the installed skill. A plugin release
 is needed when packaged skill sources under `skills/` change, not merely because
 this harness changed.
 
+**Where a case's request lives.** A short request is inline in its `cases.json`
+entry (`prompt`). A long one that several people edit lives in its own markdown
+file, named by the entry's `request_file` (a path relative to `cases.json`:
+today `requests/cloudybot.md` and `requests/breezybot.md`), so Git merges
+concurrent edits line by line. To change such a request, edit the markdown file;
+`cases.json` only names it and must not hold the text too (an entry with both is
+refused). The file's bytes are the request exactly: nothing is stripped or
+reflowed, and its final newline is kept or absent as written. Every harness
+module reads the catalog through `boundary.read_catalog`, which puts the file's
+text in the case's `prompt`; a request file that is missing, outside this folder,
+not UTF-8, blank or holds a NUL stops a run before any setup, naming the case and
+the file. This differs from the pinned `prompt_file`: that is a literal opening
+whose first line must be the host's own invocation and whose bytes are pinned by
+`prompt_sha256` in `cases.json`; a `request_file` carries no hash and gets the
+host's invocation like an inline prompt.
+
 For independent builds of the Codybot Salesforce package, use the
 [manual Codybot test case](manual/codybot/README.md). The launcher prepares a
 fresh Git project from the complete brief by default. Use `--run` to start

@@ -43,7 +43,9 @@ def utc_now() -> str:
 
 
 def load_cases() -> dict[str, Any]:
-    raw = json.loads(CASES.read_text(encoding="utf-8"))
+    import boundary  # the one reader of the case catalog (request files read into prompts)
+
+    raw = boundary.read_catalog(CASES)
     return {k: v for k, v in raw.items() if not k.startswith("_") and isinstance(v, dict)}
 
 

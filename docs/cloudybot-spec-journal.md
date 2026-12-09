@@ -463,6 +463,8 @@ missing or ambiguous. Section numbers inside ported text were remapped to the ne
 commit costs a hand port. `test/shiploop_e2e/run.py` already reads a case's `prompt_file`; moving both requests into
 markdown files, one sentence or bullet per line, would let Git merge such edits. Not done here: it would itself
 collide with the other author's work in progress, and is the owner's call.
+(Superseded 2026-12-08 22:28, Round 3: the claim that `prompt_file` could carry the requests was wrong as stated; it
+is a pinned literal, see R3.1. The move was done with a new key.)
 
 ### R2.6 Measurements and checks
 
@@ -510,3 +512,114 @@ Final text on `78a27e2c2` (local `main` at 21:36), measured in the worktree at 2
 - Open wording point left to its author: the UI test tier says "sticky incoming message scroll" and the request does
   not otherwise say whether replies are streamed.
 - The GrokBot, MCP and protocol facts of Round 1 keep their limits (one research agent's reading each).
+
+## Round 3, 2026-12-08: both requests moved into their own files
+
+The owner's words. At 21:48, to "Move both requests into prompt files so two sessions can edit them without
+colliding?": "Yes, move them". At about 22:25, to "Let the other author's version land and drop mine?": "No, land mine".
+
+### R3.1 Finding F-file (firm): the catalog's existing `prompt_file` does not fit
+
+My closing message of Round 2 said the harness already supports a request stored in its own file. Read in the code,
+that support is something narrower. `boundary.load_case_prompt` reads a `prompt_file` only together with
+`prompt_sha256`, the full hash of the file, kept in `cases.json`; `run.case_opening` then requires the file's first
+line to be the host's own invocation, and `--seed-at` and `--planning-review none` are refused with it. Commit
+`ed1b57ab4` added it for one pinned literal opening, and no case uses it today (`2cd119d12` retired that case).
+
+Used for these two requests it would not end the collisions: every edit of the text would also change the hash line
+in `cases.json`, the one line both authors would then change. It would also bypass `host.invoke`.
+
+### R3.2 What was built (firm; an Opus worker wrote it, this session read the diff)
+
+- A new catalog key, `request_file`: a path relative to the catalog's folder, naming a UTF-8 text file. The request is
+  the file's text exactly; nothing is stripped or reflowed.
+- One reader, `boundary.read_catalog(path)`. For each entry with `request_file` it refuses an entry that also has
+  `prompt`, `prompt_file` or `prompt_sha256`; resolves the path with `boundary.source_file` (inside the folder, a real
+  file); decodes strict UTF-8; refuses blank text or a NUL; puts the text in the entry's `prompt` and keeps
+  `request_file`. A refusal is `boundary.RequestRefused`, whose message names the case and the file.
+- Every harness module reads the catalog through it: `run.written_catalog` (new; it turns a refusal into a
+  `SystemExit` before any setup) behind `run.catalog` and nine other reads in `run.py`; `iterate.improve`;
+  `scorecard.requires_acceptance`; `cycle._load_calibration` and `cycle._require_non_incremental_cases`;
+  `spread.calibrate`; `delta._may_change`; `ladder.load_cases`; `packet_anatomy.walk`;
+  `sail_lib/fixer._run_improver_session`; `boundary.qualification_snapshot`, which also hashes each named case's
+  request file. So a consumer sees `prompt` on every case as before: `run.load_case`, `run.with_prefix` (the prefix
+  rename), seeding, grading and `boundary.fingerprint` did not change.
+- `prompt_file` is untouched.
+
+Choice made here (routine, between equivalent forms): one reader that fills `prompt` at read time, instead of
+resolving the file at each place that uses a prompt. Reason: about twenty places read the catalog, and a place that
+was missed would fail only for these two cases.
+
+### R3.3 The move and its proof (firm)
+
+`move_requests.py` (kept as `docs/cloudybot-spec-evidence/move_requests.py.txt`) writes each request's UTF-8 bytes
+to `test/shiploop_e2e/requests/<case>.md` and replaces that case's one `"prompt": ...` line in `cases.json` with
+`"request_file": "requests/<case>.md",`; every other byte of the catalog stays. It checks its own result and can be
+run again on a newer catalog. It was run twice: on `2327fbe8e`, and again on `52c253f96` after the other author's
+commit of 22:11 changed both requests.
+
+On `52c253f96`:
+
+| | Characters | Bytes | Lines | Final newline |
+|---|---|---|---|---|
+| `requests/cloudybot.md` | 129,227 | 129,458 | 343 | no |
+| `requests/breezybot.md` | 66,360 | 66,469 | 184 | yes |
+
+A separate script compared against `git show 52c253f96:test/shiploop_e2e/cases.json`: each request equals its file as
+a string and as bytes; each moved entry equals the old one with `prompt` swapped for `request_file`; the other 32
+cases are equal; `cases.json` changed by two lines and went from 434,017 to 236,506 bytes.
+
+### R3.4 Checks
+
+- The quick tier the way CI runs it, on `2327fbe8e` (the worker's run): 80 suites in 787.6 s, PASS.
+- On `52c253f96` (this session's runs, 22:23): `test/shiploop-e2e-cloudybot.test.py` 9 tests OK;
+  `test/shiploop-e2e-qualification.test.py` 47 tests OK. The full tier was not rerun on `52c253f96`: that commit
+  changed the two request texts and six test lines.
+- `test/test-groups.test.py`: 79 tests OK (worker). A changed `requests/<case>.md` selects 66 suites through the
+  `test/shiploop_e2e/` prefix, `shiploop-e2e-cloudybot` and `shiploop-e2e-qualification` among them; no change to
+  `test/suite_catalog.py` was needed.
+- `ruff check --select E9,F`: two unused imports in `run.py` that are on the base too; nothing from this change.
+  `git diff --check`: clean.
+- New tests: `RequestFileTest` in the qualification suite (byte-exact reading with and without a final newline and
+  with non-ASCII text; eleven refusals; refusal before setup for a new run, `--preflight-only`, `--resume-run`,
+  `--suite` and the packet walk; an edit of the file changes the `case` digest and the qualification inputs) and
+  `test_requests_live_in_their_own_files` in the CloudyBot suite (both cases name their file and hold no inline
+  prompt; every file in `requests/` is named by exactly one case).
+- Result lines: `docs/cloudybot-spec-evidence/request-files-checks.txt`. The worker's brief:
+  `docs/cloudybot-spec-evidence/request-files-brief.md`.
+
+### R3.5 Finding F-twice (firm for what was seen): the same move was being made twice
+
+At 22:20, while this version waited for its last check, the other author had the same move uncommitted in the main
+checkout: key `spec_file`, folder `test/shiploop_e2e/specs/`, resolved inside `boundary.load_case_prompt`,
+`run.with_prefix` and `boundary.fingerprint`, together with a separate change that sends the prompt to the host on
+stdin (`hosts.py`, `run.launch`, the seed's `--prompt-file`). `cmp` showed its two files equal to this version's,
+byte for byte. That author is not a Claude session (no session transcript mentions its work), so it could not be
+messaged; it had cited the one-argument ceiling from commit `3ab9c18db` in its own commit message of 21:45.
+
+Only one key should exist. I recommended letting that version land, because it was already in the shared checkout
+and carried the stdin change; the owner chose this one. Git refuses a merge over that author's uncommitted edits, and
+this session does not overwrite another author's unsaved work, so this version was committed on its own branch first.
+How it reached `main` is in the commit that brought it there.
+
+Learning (firm): before starting a harness change, read the main checkout's uncommitted diff. An author who works
+there directly, and who acts on what a commit message flags, can be doing the same job.
+
+### R3.6 Limits, and what is not done
+
+- The `case` digest of these two cases changes with the move, because the entry gains `request_file` (the worker's
+  measurement on `2327fbe8e`: cloudybot `0719ff7f250b` to `48cb4104baee`, breezybot `e942c03d09ba` to
+  `7a160ac453d4`; `hello` unchanged). Their requests change several times an hour, so no earlier run of them was
+  comparable with a later one anyway.
+- A request file that is refused stops every catalog read, not only runs of its own case, as a broken `cases.json`
+  does today.
+- `sail_lib/fixer._run_improver_session` reads the catalog once and reuses the entry for the fingerprint before and
+  after, so it does not see an improver's edit to a request; that was already so for an inline prompt.
+- Three scripts wrote an inline prompt into `cases.json`: `test/experiments/sf_tooling/apply_prompt_patch_v3.py` and,
+  in this record, `port_delta.py.txt` and `write_case.py.txt`. They describe the request as one JSON line and must
+  now edit the markdown file instead. Writing a prompt back beside `request_file` makes every read refuse; replacing
+  `request_file` fails `test_requests_live_in_their_own_files`.
+- A file with unresolved merge markers is still text and would be read as the request; `git diff --check` flags them.
+- The launchers still pass the request as one command-line argument in this change. The CloudyBot request is 129,458
+  bytes, 1,614 short of the Linux limit of 131,072 (R2.2). The other author's stdin change addresses that.
+- No build has run from either request file. Not pushed, not released.

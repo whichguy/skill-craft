@@ -248,8 +248,8 @@ def _run_improver_session(
     timeout: int = 2700,
 ) -> dict[str, Any]:
     stage.mkdir(parents=True, exist_ok=True)
-    cases = json.loads((worktree / "test" / "shiploop_e2e" / "cases.json").read_text(encoding="utf-8"))
     harness_dir = worktree / "test" / "shiploop_e2e"
+    cases = boundary.read_catalog(harness_dir / "cases.json")
     graded_before = boundary.fingerprint(harness_dir, cases.get(case))
     agent = hosts.host(profile["host"], antigravity_bin if profile["host"] == "antigravity" else None)
     git_config = Path.home() / ".gitconfig"

@@ -753,7 +753,10 @@ def walk(out: Path, plugin_scripts: Path | None = None, case: str = "hello") -> 
     import boundary
 
     harness = Path(__file__).resolve().parent
-    cases = json.loads((harness / "cases.json").read_text(encoding="utf-8"))
+    try:
+        cases = boundary.read_catalog(harness / "cases.json")
+    except boundary.RequestRefused as error:
+        raise SystemExit(f"walk: {error}") from None
     if case not in cases:
         raise SystemExit(f"walk: no case {case!r} in cases.json (cases: {', '.join(sorted(cases))})")
     try:

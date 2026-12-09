@@ -687,7 +687,9 @@ class CloudyBotCatalogTests(unittest.TestCase):
         run.refuse_unmatched_keep_checks("breezybot", spec, checks)
 
         renamed = run.with_prefix(cases["breezybot"], "ZephyrBot")
-        dumped = json.dumps(renamed)
+        # request_file is the path of the case's own file (requests/breezybot.md), not text a run uses: the request read from
+        # it is the renamed prompt checked here.
+        dumped = json.dumps({key: value for key, value in renamed.items() if key != "request_file"})
         self.assertIn("ZephyrBot", renamed["prompt"])
         self.assertIn("zephyrBot", renamed["prompt"])
         self.assertIn("ZephyrBot", renamed["platform"]["purge"])
@@ -701,6 +703,21 @@ class CloudyBotCatalogTests(unittest.TestCase):
 
         terms = json.loads((E2E / "probe_terms.json").read_text(encoding="utf-8"))
         self.assertIn("breezybot", terms["terms"])
+
+    def test_requests_live_in_their_own_files(self):
+        # Two authors edit these requests several times an hour, and Git cannot merge two edits of one JSON line, so each
+        # request lives in requests/<case>.md and cases.json only names it. A tool that wrote a request back into cases.json
+        # would leave the file stale and unread, so the JSON carries no inline prompt for them and every request file is
+        # named by exactly one case.
+        written = json.loads((E2E / "cases.json").read_text(encoding="utf-8"))
+        cases = run.catalog()
+        for case in ("cloudybot", "breezybot"):
+            self.assertEqual(written[case].get("request_file"), f"requests/{case}.md", case)
+            self.assertNotIn("prompt", written[case], case)
+            self.assertEqual(cases[case]["prompt"].encode("utf-8"), (E2E / "requests" / f"{case}.md").read_bytes(), case)
+        named = sorted(entry["request_file"] for entry in written.values()
+                       if isinstance(entry, dict) and "request_file" in entry)
+        self.assertEqual(named, sorted(f"requests/{path.name}" for path in (E2E / "requests").iterdir()))
 
     def test_measured_tool_contract_is_word_for_word_in_both_cases(self):
         # Measured against Claude Sonnet 5.5 (docs/sf-tooling-journal.md). The results belong to this exact wording,

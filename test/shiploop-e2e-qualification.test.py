@@ -565,6 +565,7 @@ class FileBackedCaseTest(unittest.TestCase):
         self.harness = self.root / "test" / "shiploop_e2e"
         self.harness.mkdir(parents=True)
         self.cases = json.loads(run.CASES.read_text())
+        shutil.copytree(HARNESS / "requests", self.harness / "requests")  # the copied catalog's request_file entries
         self.prompt = self.harness / "scenarios" / self.NAME / "BUILDER_PROMPT.md"
         self.readiness = self.harness / "scenarios" / self.NAME / "READINESS.json"
         self.prompt.parent.mkdir(parents=True)
@@ -931,6 +932,117 @@ class FileBackedCaseTest(unittest.TestCase):
               self.assertRaisesRegex(SystemExit, "prompt_sha256 mismatch")):
             packet_anatomy.walk(self.out, case=self.NAME)
         self.assertFalse(self.out.exists())
+
+
+class RequestFileTest(unittest.TestCase):
+    """A case's request in a file of its own (``request_file``), read by boundary.read_catalog, the one catalog reader."""
+
+    NAME = "file-request"
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        self.harness = self.root / "test" / "shiploop_e2e"
+        (self.harness / "requests").mkdir(parents=True)
+        self.request = self.harness / "requests" / f"{self.NAME}.md"
+        self.request.write_bytes(b"Build the synthetic request-file app.\n")
+        self.case = {"style": "cli-files", "request_file": f"requests/{self.NAME}.md", "checks": []}
+        self.cases = {"inline": {"style": "smoke", "prompt": "Say hello.", "checks": ["true"]}, self.NAME: self.case}
+        self.catalog = self.harness / "cases.json"
+        self.write_catalog()
+
+    def write_catalog(self):
+        self.catalog.write_text(json.dumps(self.cases))
+
+    def read(self):
+        return boundary.read_catalog(self.catalog)
+
+    def test_request_file_becomes_the_prompt_byte_for_byte(self):
+        inline = copy.deepcopy(self.cases["inline"])
+        for data in (b"No final newline", b"A final newline\n", "Café – naïve ✓ 日本\r\nCRLF kept\r\n".encode()):
+            with self.subTest(data=data):
+                self.request.write_bytes(data)
+                cases = self.read()
+                self.assertEqual(cases[self.NAME]["prompt"].encode("utf-8"), data)
+                self.assertEqual(cases[self.NAME]["request_file"], f"requests/{self.NAME}.md")
+                self.assertEqual(cases["inline"], inline)
+
+    def test_refusals_name_the_case_and_the_file(self):
+        outside = self.harness.parent / "outside.md"
+        outside.write_bytes(b"An outside request.\n")
+        (self.harness / "requests" / "alias.md").symlink_to(outside)
+        refusals = (({"prompt": "inline"}, None, "cannot go with prompt$"),
+                    ({"prompt_file": f"requests/{self.NAME}.md"}, None, "cannot go with prompt_file$"),
+                    ({"prompt_sha256": "0" * 64}, None, "cannot go with prompt_sha256$"),
+                    ({"request_file": "requests/missing.md"}, None, "missing"),
+                    ({"request_file": "../outside.md"}, None, "escapes"),
+                    ({"request_file": "requests/alias.md"}, None, "escapes"),
+                    ({"request_file": str(outside)}, None, "relative path"),
+                    ({}, b"\xffnot UTF-8", "utf-8"),
+                    ({}, b"", "nonempty"),
+                    ({}, b" \n\t", "nonempty"),
+                    ({}, b"a request\0with a NUL", "without NULs"))
+        for change, data, reason in refusals:
+            with self.subTest(change=change, data=data):
+                self.cases[self.NAME] = {**self.case, **change}
+                self.write_catalog()
+                self.request.write_bytes(b"A good request.\n" if data is None else data)
+                with self.assertRaises(ValueError) as caught:
+                    self.read()
+                self.assertIsInstance(caught.exception, boundary.RequestRefused)
+                message = str(caught.exception)
+                self.assertTrue(message.startswith(f"case {self.NAME!r} request_file "
+                                                   f"{self.cases[self.NAME]['request_file']!r} refused: "), message)
+                self.assertRegex(message, reason)
+
+    def test_refused_request_file_stops_runs_and_the_walk_before_setup(self):
+        self.request.unlink()
+        out = self.root / "output"
+        baseline = self.root / "baseline.jsonl"
+        baseline.write_bytes(b"prior baseline\n")
+        suites = self.root / "suites.json"
+        suites.write_text(json.dumps({"fixture": {"gate": ["inline"], "cases": [self.NAME]}}))
+        resume = self.root / "resume"
+        resume.mkdir()
+        (resume / "invocation.json").write_text(json.dumps({"case": self.NAME}))
+        message = (f"^case {self.NAME!r} request_file 'requests/{self.NAME}.md' refused: "
+                   f"'requests/{self.NAME}.md' is missing or is not a file$")
+        effects = ("new_output_dir", "take_leases", "the_host", "marketplace_preflight", "platform_preflight", "launch")
+        flags = ["--host", "codex", "--quiet", "--output", str(out), "--baseline", str(baseline)]
+        for argv in (["--case", self.NAME, *flags], ["--case", self.NAME, "--preflight-only", *flags],
+                     ["--resume-run", str(resume), "--baseline", str(baseline)], ["--suite", "fixture", "--output", str(out)]):
+            with self.subTest(argv=argv), contextlib.ExitStack() as stack:
+                for name, value in (("HERE", self.harness), ("CASES", self.catalog), ("SUITES", suites)):
+                    stack.enter_context(mock.patch.object(run, name, value))
+                for name in effects:
+                    stack.enter_context(mock.patch.object(run, name, side_effect=AssertionError(f"unexpected {name}")))
+                with self.assertRaisesRegex(SystemExit, message):
+                    run.main(argv)
+                self.assertFalse(out.exists())
+                self.assertEqual(baseline.read_bytes(), b"prior baseline\n")
+                self.assertEqual([path.name for path in resume.iterdir()], ["invocation.json"])
+        with (mock.patch.object(packet_anatomy, "__file__", str(self.harness / "packet_anatomy.py")),
+              mock.patch.object(subprocess, "run", side_effect=AssertionError("scratch child")),
+              self.assertRaisesRegex(SystemExit, "^walk: " + message[1:])):
+            packet_anatomy.walk(out, case="inline")
+        self.assertFalse(out.exists())
+
+    def test_request_edit_changes_case_fingerprint_and_qualification_inputs(self):
+        for name in ("SPEC.md", "suites.json", "scorecard.py", "boundary.py", "metrics.py", "delivery.py",
+                     "environment.py", "runrecord.py"):
+            shutil.copyfile(HARNESS / name, self.harness / name)
+        relative = self.request.relative_to(self.root).as_posix()
+        frozen = boundary.qualification_snapshot(self.harness, [self.NAME])
+        self.assertEqual(frozen["files"][relative], hashlib.sha256(self.request.read_bytes()).hexdigest())
+        before = boundary.fingerprint(self.harness, self.read()[self.NAME])
+        catalog_bytes = self.catalog.read_bytes()
+        self.request.write_bytes(self.request.read_bytes() + b"One more sentence.\n")
+        after = boundary.fingerprint(self.harness, self.read()[self.NAME])
+        self.assertEqual(self.catalog.read_bytes(), catalog_bytes)
+        self.assertEqual(boundary.changed(before, after), ["case"])
+        self.assertEqual(boundary.qualification_changes(frozen, self.harness, [self.NAME]),
+                         [relative, "case requiredness snapshot"])
 
 
 if __name__ == "__main__":

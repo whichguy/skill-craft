@@ -66,6 +66,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import boundary  # noqa: E402  (boundary.read_catalog: the one reader of the case catalog)
 import chains  # noqa: E402
 import delivery  # noqa: E402  (delivery.fingerprint and delivery.changed: the delivery snapshot)
 import environment  # noqa: E402  (environment.overlap: the one overlap reader)
@@ -103,7 +104,7 @@ def requires_acceptance(case, required_case=_CURRENT_CASE) -> bool | None:
         acceptance = quality.get("acceptance")
         return isinstance(acceptance, dict) if acceptance is not None else False
     try:
-        cases = json.loads(CASES.read_text())
+        cases = boundary.read_catalog(CASES)
     except (OSError, ValueError):
         return False
     try:

@@ -1,0 +1,23 @@
+Checks for the move of the cloudybot and breezybot requests into files (2026-12-08)
+
+Quick tier, the worker's run on base 2327fbe8ee305743227c21a341098dcd93e3067c: bash test/run-all.sh --group quick --changed-from <base>
+run-all.sh: 80 suites in 787.6 s wall (--jobs 8); slowest: shiploop-e2e-slice 496.3 s, shiploop-e2e-stages 457.6 s, shiploop-navigator-contract 368.3 s
+run-all.sh: PASS (quick hermetic group selection)
+quick rc=0
+
+On 52c253f96d3a574d9cd51608f4af3be8e8ae185a (the commit's base), this session's runs at 22:23:
+python3 -B test/shiploop-e2e-cloudybot.test.py
+Ran 9 tests in 23.135s
+
+OK
+python3 -B test/shiploop-e2e-qualification.test.py
+Ran 47 tests in 20.917s
+
+OK
+
+Move script on 52c253f96:
+cloudybot: moved 129227 characters, 129458 bytes, final newline no, to requests/cloudybot.md; catalog line 2147
+breezybot: moved 66360 characters, 66469 bytes, final newline yes, to requests/breezybot.md; catalog line 2192
+ok: 2 catalog line(s) changed for 2 moved case(s); all checks passed
+
+Byte proof against git show 52c253f96:test/shiploop_e2e/cases.json (separate script): both prompts equal their files as strings and as bytes; the other 32 cases equal; cases.json numstat 2 2; file 434017 -> 236506 bytes.

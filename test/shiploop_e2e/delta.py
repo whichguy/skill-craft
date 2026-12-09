@@ -56,6 +56,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "skills/shiploop/scripts"))
 sys.path.insert(0, str(HERE))
 
+import boundary  # noqa: E402  (boundary.read_catalog: the one reader of the case catalog)
 import counters  # noqa: E402  (_starting_point and _git: the one reading of a run's starting head, and of Git)
 import metrics  # noqa: E402  (ToolLog, events, RECORD_BLOCK)
 import shiploop_knowledge_home as knowledge  # noqa: E402  (the engine's own entry parser and section names)
@@ -504,7 +505,7 @@ def _may_change(out: Path) -> dict | None:
     """The case's ``delta.may_change`` (cases.json) found from the run's invocation record; None when its case declares none."""
     try:
         name = json.loads((Path(out) / "invocation.json").read_text()).get("case")
-        cases = json.loads((HERE / "cases.json").read_text())
+        cases = boundary.read_catalog(HERE / "cases.json")
     except (OSError, ValueError, AttributeError):
         return None
     cases = cases.get("cases", cases) if isinstance(cases, dict) else {}

@@ -138,7 +138,7 @@ End with exactly one ```json fenced block:
 def improve(worktree: Path, findings: list[dict], stage: Path, args, prompt: str | None = None) -> dict:
     """Run the improver in the worktree; `prompt` replaces the findings prompt (cycle.py's one-record prompt)."""
     stage.mkdir()
-    cases = json.loads(runner.CASES.read_text())
+    cases = boundary.read_catalog(runner.CASES)
     graded_before = boundary.fingerprint(HERE, cases.get(args.case))
     profile = role_profile(args, "improver")
     agent = hosts.host(profile["host"], getattr(args, "antigravity_bin", "agy") if profile["host"] == "antigravity" else None)
@@ -156,7 +156,7 @@ def improve(worktree: Path, findings: list[dict], stage: Path, args, prompt: str
         process = hosts.run_agent(argv, worktree, env, stage / "events.jsonl", stage / "stderr.txt",
                                   args.improve_timeout, translate=agent.translator(), stdin_payload=stdin_payload)
     report = hosts.last_json_object(hosts.final_text(stage / "events.jsonl")) or {}
-    graded_after = boundary.fingerprint(HERE, json.loads(runner.CASES.read_text()).get(args.case))
+    graded_after = boundary.fingerprint(HERE, boundary.read_catalog(runner.CASES).get(args.case))
     commits = git(worktree, "rev-list", f"{base}..HEAD").split()
     changed = git(worktree, "diff", "--name-only", base, "HEAD").split() if commits else []
     dirty = git(worktree, "status", "--porcelain")

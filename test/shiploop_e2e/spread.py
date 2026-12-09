@@ -191,7 +191,7 @@ def calibrate(root: Path, k: int = 3, metric: str = "tokens", limit: int = 5000)
         by_case[attempt["case"]].append(scorecard.score(output, required_case=frozen[attempt["case"]]))
     cases = {name: case_spread(cards, floors, k, limit) for name, cards in by_case.items()}
     arms = registration.get("arms") or {}
-    catalog = json.loads((HERE / "cases.json").read_text())
+    catalog = boundary.read_catalog(HERE / "cases.json")
     return {"contract": CONTRACT, "epoch": str(root), "registration_sha256": epoch.digest(root / "registration.json"),
             "driver": (arms.get("control") or {}).get("driver"), "build": (arms.get("control") or {}).get("shiploop_build"),
             "attempts_sealed": sealed, "attempts_registered": len(registration["attempts"]), "floors": floors,

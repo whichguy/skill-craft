@@ -155,7 +155,7 @@ def _load_calibration(path: Path, cases: list[str], *, driver: dict | None = Non
     missing = [case for case in cases if case not in cal_cases]
     if missing:
         raise ValueError("the calibration did not calibrate " + ", ".join(missing))
-    catalog = json.loads((HERE / "cases.json").read_text())
+    catalog = boundary.read_catalog(HERE / "cases.json")
     calibrated = calibration["scoring"]["cases"]
     now = spread.scoring_digest({name: catalog[name] for name in calibrated})
     if now["sha256"] != calibration["scoring"]["sha256"]:
@@ -795,7 +795,7 @@ def qualify(worktree: Path, loop: str, record_id: str, stage: Path, args, calibr
 def _require_non_incremental_cases(cases: list[str]) -> None:
     """Guided --qualify registrations carry no predecessor binding; refuse incremental `follows` cases before spending
     improver or review model calls."""
-    catalog = json.loads((HERE / "cases.json").read_text())
+    catalog = boundary.read_catalog(HERE / "cases.json")
     incremental = [case for case in cases if (catalog.get(case) or {}).get("follows")]
     if incremental:
         joined = ", ".join(f"{case} (follows {catalog[case]['follows']})" for case in incremental)

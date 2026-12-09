@@ -1,0 +1,151 @@
+"""Move named E2E cases' inline requests out of cases.json into requests/<case>.md, byte for byte.
+
+    python3 -B move_requests.py --cases <path to cases.json> --case cloudybot --case breezybot
+
+For each named case that still has an inline ``prompt``: write the prompt's UTF-8 bytes, unchanged, to
+``requests/<case>.md`` beside the catalog, and replace exactly the one catalog line holding that ``"prompt": ...`` with
+``"request_file": "requests/<case>.md"`` at the same indentation and with the same trailing comma (or none). Every other
+byte of the catalog stays. A case that already has ``request_file`` and no ``prompt`` is reported and left alone, so the
+script can be rerun on a newer catalog that still has the inline prompts.
+
+Checks (exit 1 with the reason when one fails): the new catalog parses; every other case's entry equals its old entry; a
+moved case's entry equals the old one with ``prompt`` swapped for ``request_file``; each request file's bytes are the old
+prompt's UTF-8 bytes; the harness reader (boundary.read_catalog, imported from the catalog's own folder) returns a
+``prompt`` equal to the old string, as a string and as UTF-8 bytes; the catalog's diff is one changed line per moved case.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+
+def fail(reason: str) -> None:
+    print(f"move_requests: FAIL: {reason}", file=sys.stderr)
+    raise SystemExit(1)
+
+
+def prompt_line(lines: list[str], prompt: str) -> int:
+    """The index of the one line that is ``"prompt": <this exact string>`` (with or without a trailing comma)."""
+    found = []
+    for index, line in enumerate(lines):
+        body = line.rstrip("\n")
+        stripped = body.lstrip(" ")
+        if not stripped.startswith('"prompt": '):
+            continue
+        value = stripped[len('"prompt": '):]
+        value = value[:-1] if value.endswith(",") else value
+        try:
+            if json.loads(value) == prompt:
+                found.append(index)
+        except ValueError:
+            continue
+    if len(found) != 1:
+        fail(f"expected exactly one catalog line holding this prompt, found {len(found)}")
+    return found[0]
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--cases", type=Path, required=True, help="the catalog file (test/shiploop_e2e/cases.json)")
+    parser.add_argument("--case", action="append", required=True, help="a case to move (repeat for more)")
+    args = parser.parse_args(argv)
+
+    catalog = args.cases.resolve()
+    old_bytes = catalog.read_bytes()
+    old_text = old_bytes.decode("utf-8")
+    old = json.loads(old_text)
+    if not isinstance(old, dict):
+        fail(f"{catalog} is not a JSON object")
+    lines = old_text.splitlines(keepends=True)
+    new_lines = list(lines)
+    moved: dict[str, str] = {}  # case -> the old inline prompt
+    line_of: dict[str, int] = {}  # case -> the index of its replaced catalog line
+    for name in dict.fromkeys(args.case):
+        entry = old.get(name)
+        if not isinstance(entry, dict):
+            fail(f"no case {name!r} in {catalog}")
+        relative = f"requests/{name}.md"
+        if "prompt" not in entry:
+            if entry.get("request_file") == relative:
+                print(f"{name}: already moved (request_file {relative}, no inline prompt); left alone")
+                continue
+            fail(f"case {name!r} has neither an inline prompt nor request_file {relative!r}")
+        if "request_file" in entry or "prompt_file" in entry or "prompt_sha256" in entry:
+            fail(f"case {name!r} has an inline prompt beside request_file/prompt_file/prompt_sha256")
+        prompt = entry["prompt"]
+        if not isinstance(prompt, str):
+            fail(f"case {name!r} prompt is not a string")
+        index = prompt_line(lines, prompt)
+        line = lines[index]
+        indent = line[:len(line) - len(line.lstrip(" "))]
+        comma = "," if line.rstrip("\n").endswith(",") else ""
+        newline = "\n" if line.endswith("\n") else ""
+        new_lines[index] = f'{indent}"request_file": {json.dumps(relative)}{comma}{newline}'
+        moved[name] = prompt
+        line_of[name] = index
+
+    if not moved:
+        print("nothing to move")
+        return 0
+
+    new_text = "".join(new_lines)
+    try:
+        new = json.loads(new_text)
+    except ValueError as error:
+        fail(f"the new catalog does not parse: {error}")
+    for name, entry in old.items():
+        if name in moved:
+            expected = {key: value for key, value in entry.items() if key != "prompt"}
+            expected["request_file"] = f"requests/{name}.md"
+            if new.get(name) != expected:
+                fail(f"case {name!r}: the new entry is not the old one with prompt swapped for request_file")
+            if list(new[name]) != [("request_file" if key == "prompt" else key) for key in entry]:
+                fail(f"case {name!r}: request_file is not where prompt was")
+        elif new.get(name) != entry:
+            fail(f"case {name!r} changed although it was not moved")
+    if set(new) != set(old):
+        fail("the set of cases changed")
+
+    requests = catalog.parent / "requests"
+    requests.mkdir(exist_ok=True)
+    for name, prompt in moved.items():
+        (requests / f"{name}.md").write_bytes(prompt.encode("utf-8"))
+    catalog.write_bytes(new_text.encode("utf-8"))
+
+    # Read back from disk.
+    written = catalog.read_bytes().decode("utf-8").splitlines(keepends=True)
+    if len(written) != len(lines):
+        fail(f"the catalog has {len(written)} lines, was {len(lines)}")
+    changed = [index for index, (before, after) in enumerate(zip(lines, written)) if before != after]
+    if changed != sorted(line_of.values()):
+        fail(f"catalog lines {[index + 1 for index in changed]} changed; expected only {sorted(i + 1 for i in line_of.values())}")
+    for name, prompt in moved.items():
+        if (requests / f"{name}.md").read_bytes() != prompt.encode("utf-8"):
+            fail(f"requests/{name}.md does not hold the old prompt's UTF-8 bytes")
+    sys.path.insert(0, str(catalog.parent))
+    import boundary  # the harness's own reader, from the catalog's folder
+
+    read = boundary.read_catalog(catalog)
+    for name, prompt in moved.items():
+        got = read[name].get("prompt")
+        if got != prompt or not isinstance(got, str) or got.encode("utf-8") != prompt.encode("utf-8"):
+            fail(f"boundary.read_catalog does not return the old prompt for {name!r}")
+        if read[name].get("request_file") != f"requests/{name}.md":
+            fail(f"boundary.read_catalog dropped request_file for {name!r}")
+    for name, entry in old.items():
+        if name not in moved and not (isinstance(entry, dict) and "request_file" in entry) and read.get(name) != entry:
+            fail(f"boundary.read_catalog changed case {name!r}, which has no request_file")
+
+    for name, prompt in moved.items():
+        data = prompt.encode("utf-8")
+        print(f"{name}: moved {len(prompt)} characters, {len(data)} bytes, final newline "
+              f"{'yes' if prompt.endswith(chr(10)) else 'no'}, to requests/{name}.md; catalog line {line_of[name] + 1}")
+    print(f"ok: {len(changed)} catalog line(s) changed for {len(moved)} moved case(s); all checks passed")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

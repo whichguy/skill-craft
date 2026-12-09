@@ -574,6 +574,12 @@ End-to-end testing is organised as suites, so one style of work can be iterated
 on quickly before the breadth of everything is checked.
 
 - **Case**: one repeatable request with its product checks (`cases.json`).
+  A case's request is either inline in its entry (`prompt`) or in a file the
+  entry names (`request_file`, a path inside the catalog's folder, such as
+  `requests/cloudybot.md`). The harness reads the catalog only through
+  `boundary.read_catalog`, which puts a request file's text, byte for byte, in
+  the case's `prompt`, so the catalog as read carries every case's request as
+  its prompt.
   Cases are grouped by **style**: the shape of software and delivery they
   probe (for example: a browser UI over an HTTP service; a command-line
   tool over files; a stateful service with concurrent writers; a follow-on
@@ -698,7 +704,8 @@ and two decisions are compared only under the same id.
     - `evaluator`: the harness's code, `test/shiploop_e2e/*.py` and `*.cjs`;
     - `oracle`: `checks/` and `fixtures/`, excluding generated Python caches. Qualification and calibration freeze the
       same fixture bytes, so an input edit invalidates the comparison even when the case entry itself is unchanged;
-    - `case`: the case's entry in `cases.json`.
+    - `case`: the case's entry in `cases.json` as `boundary.read_catalog` reads it. A request kept in a file
+      (`request_file`) is in that entry as its prompt, so the `case` part covers the request's text wherever it lives.
 
     The candidate's digest is `versions.plugin_sha256`, the plugin tree the host loaded. The card carries all four.
   - *One evaluator per comparison.* Every attempt of a case, in both arms, must carry the same evaluator, oracle and case
