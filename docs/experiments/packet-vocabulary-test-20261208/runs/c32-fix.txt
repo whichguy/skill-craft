@@ -1,0 +1,25 @@
+F.....
+======================================================================
+FAIL: test_every_checked_member_is_named_in_its_stage_packet (__main__.PacketVocabularyTests.test_every_checked_member_is_named_in_its_stage_packet)
+A key or value the gate checks that the packet never names fails here (#39, #32).
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<case worktree>/test/shiploop-packet-vocabulary.test.py", line 295, in test_every_checked_member_is_named_in_its_stage_packet
+    self.fail("\n".join([
+    ~~~~~~~~~^^^^^^^^^^^^
+        "These members of a set the stage's gate checks are not named in that stage's packet:", *problems,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        "with one of the rules R1-R4 in this file; if it is a gap to keep for now, list it in KNOWN_GAPS with "
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        "its evidence, as in " + GAP_SOURCE + "."]))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: These members of a set the stage's gate checks are not named in that stage's packet:
+- test-spec: `plays` of shiploop_expectations.MOCK_KEYS (key form)
+- test-spec: `simulates` of shiploop_expectations.MOCK_KEYS (key form)
+Name each in the packet (shiploop_prompts.py): in backticks or double quotes, or as a JSON key in the Result template for a key-form row.  If the model never writes it, give its row an exclusion with one of the rules R1-R4 in this file; if it is a gap to keep for now, list it in KNOWN_GAPS with its evidence, as in docs/local-validation-journal.md, Round 9 addendum (commit ab669aa72aeced8ff0ee8285fe6ec937a574a316); docs/packet-vocabulary-test-journal.md.
+
+----------------------------------------------------------------------
+Ran 6 tests in 8.446s
+
+FAILED (failures=1)

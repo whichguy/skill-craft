@@ -86,6 +86,7 @@ _SHIPLOOP_PATHS = (
     "test/shiploop-actual-improve-cli.test.py",
     "test/shiploop-packet-bounds.test.py",
     "test/shiploop-packet-completeness.test.py",
+    "test/shiploop-packet-vocabulary.test.py",
     "test/shiploop-step-packets.test.py",
     "test/shiploop-packet-recut.test.py",
     "test/shiploop-head-order.test.py",
@@ -231,6 +232,9 @@ _QUICK_PATHS = frozenset({
     "test/shiploop-narrative.test.py",
     "test/shiploop-planning-handoff.test.py",
     "test/shiploop-evidence-testing.test.py",
+    # In the baseline, not only beside the packet sources: a gate module that gains a member (#32's host_dependent in
+    # shiploop_test_loop.py) is a hub, and the hub rule would not select this suite.
+    "test/shiploop-packet-vocabulary.test.py",
 })
 
 # Current Ask-Agent checks.  The adapter rows exercise the ShipLoop consumers
@@ -666,7 +670,9 @@ _SHIPLOOP_PACKET_SOURCES = frozenset({
     "skills/shiploop/scripts/shiploop_loops.py",
     "skills/shiploop/scripts/shiploop_narrative.py",
 })
-_SHIPLOOP_PACKET_IDS = (*PACKET_SIZE_IDS, "shiploop-packet-obligations")
+# The vocabulary suite checks that each packet names every key and value its stage's gate checks (#39, #32); a prompt
+# edit that drops one fails there, so it runs in the prompt loop too.
+_SHIPLOOP_PACKET_IDS = (*PACKET_SIZE_IDS, "shiploop-packet-obligations", "shiploop-packet-vocabulary")
 
 # ShipLoop's prompt surface: the skill card and its references
 # reach models through packets that these suites render and check.
