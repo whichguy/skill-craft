@@ -507,6 +507,87 @@ and not confirmed read". It was received at about 20:50; that session answered t
 keeps both appendices byte for byte, runs the equality test as proof, and takes up the three points left in
 CloudyBot.
 
+## The shape for images, documents and voice is reserved (2026-12-08, from 21:10)
+
+**The owner's words.** About 21:10, asking for the best course of action: "keeping in mind that at some point
+I want to support multimodal interfaces as well." To the question "Reserve the multimodal data shape in both
+requests now?" he answered, about 21:15: "Yes, reserve it". My reading of "multimodal", not his words: images,
+documents and voice beside typed text.
+
+**What was there.** Neither request said anything about images, files or voice (a search of both prompts for
+twelve such words found none; the two hits for "voice" were inside "invoice"). All 59 runs of this experiment
+were text only, and the measured instructions say nothing about files.
+
+**What was read, and from where** (no run):
+
+- Claude ties an image or document in an earlier turn to its exact bytes. A request whose earlier image
+  differs fails the same check a changed reasoning block fails. The reference's advice: send a file reference
+  or base64 from the first request, size an image before the first request that carries it and never
+  afterwards, and return a fetched image inside the result of the tool that fetched it, because old tool
+  results can be cleared on the provider's side and an image in a user turn cannot (the Claude API reference
+  bundled with the Claude Code app: `shared/model-migration.md`, `shared/preserved-thinking-migration.md`).
+- That reference lists image and PDF input and no audio input. Its table of platforms lists the upload-once
+  Files API as missing on Amazon Bedrock and Google Vertex (`shared/platform-availability.md`); CloudyBot
+  names Bedrock as a provider.
+- An Apex callout's request or response is at most 6 MB in synchronous and 12 MB in asynchronous Apex and
+  counts toward the heap (Apex Developer Guide, "Execution Governors and Limits", read 2026-12-08 through
+  Context7). The same page gave a total heap of 10 MB and 25 MB, not the 6 and 12 I expected, so the guide
+  entry states the callout limit and no heap figure.
+
+**Decision: reserve the shape, build nothing.** Seven sentences and one proof, the same in each place:
+turns and tool results as ordered lists of typed content blocks; a non-text block stored as a reference to a
+file, never inline bytes; the bytes fixed before first use; a record's file only inside a tool's result; a
+summary that names the files it folds away; voice kept at the interface; text in a file treated as data, and
+sending files outside an administrator's setting. The proof is one storage check: a tool result made of a text
+block and a file-reference block reads back and replays unchanged.
+
+- BreezyBot: one paragraph after the stop-reason paragraph, and one required phrase in its test
+  (`docs/sf-tooling-evidence/prompt-patch-v3-20261208.md`; applied by a script that finds its place by text,
+  because the prompt line moved under this work four times that evening).
+- CloudyBot: not edited here. The same seven sentences, with the owner's words, were sent at 21:20 to the
+  session rewriting that request, to place in its thread store and REST contract.
+- ShipLoop: a section "Images, documents and voice" and one test case in the LLM guide, one entry in the
+  Salesforce guide, and a change note. In the same edit the earlier guide sentence that put the per-turn facts
+  "at the top of the user's turn" now says after any tool results that message carries, as both requests do.
+
+**Not done, on purpose.** No file tool, no line in the measured instructions, no composer control. A file
+tool is a fifth tool beside the four that were measured; before any instruction text is written for it, a
+small round is owed (a PDF on a record, a screenshot, an image too large to send).
+
+**The course recommended to the owner at 21:10**, of which only the first step is approved: (1) reserve the
+shape; (2) stop editing the requests and run one BreezyBot build from the checkout with `--source checkout`,
+which would also be the E2E round a release with the guide sections needs; (3) move each prompt out of its
+one-line JSON string into a file of its own, so that Git merges edits by paragraph; (4) release after that
+run; (5) the features last, after the small round.
+
+**Applied (21:20 to 21:23).** An Opus worker wrote `test/experiments/sf_tooling/apply_prompt_patch_v3.py`
+(it finds its places by text, checks every guard before it writes either file, and does nothing when its text
+is already there) and ran it on the branch at main's 21:12 head. The breezybot prompt went from 60,056 to
+61,834 characters and from 175 to 177 lines. The inserted paragraph is 1,776 characters and equals the patch
+file's text. The phrase that must sit in the first 6,000 characters stayed at 5,506. None of the 30 strings the
+test forbids is in the prompt. Both appendices are byte for byte what they were. A second run of the script
+changed nothing. Tests on that tree: `shiploop-e2e-cloudybot` 8 OK, `shiploop-e2e-baseline` 165 OK,
+`shiploop-guidance` 120 OK, `shiploop-domain-words` 5 OK, `shiploop-quality` 9 OK; ruff clean on the test file.
+
+**Main moved at 21:24, a fifth time.** Commit `ff117ea69065331ed3f3590526336a78cfd00076` (author not
+established) takes the signed-in user's name, email, id, profile and role out of the fixed environment block
+of both requests and has the model fetch them when needed with `sf_get_environment`. It changed the same
+one-line prompt, so the paragraph was not merged by hand: the two files were set back to main's text and the
+script was run again on it. The commit that carries the paragraph has the test output from that tree in its
+message.
+
+Against the measured runs, that change is outside what was measured. Their environment block held the user's
+name, email, id and profile (`test/experiments/sf_tooling/system_prompt.v0.md`). The measured instructions
+never refer to that block or to the user's identity (Appendix B searched for it: nothing), and no task in
+`tasks.md` asked for the user's own records. So the runs neither support nor contradict it. A question about
+"my" records now costs one more tool call; how often the model makes that call unprompted is not known.
+
+**Where main stood.** At 21:12 another session merged the published main into local main. At 21:16 local main
+was 8 commits ahead of the published main and none behind, and this work's commits were not among the
+published ones. At 21:16 another session also published a release (ShipLoop 2.30.1,
+`9392c6b0410dbca8a35865be234ce6f6658e35b5`) that local main did not yet hold at 21:24; it consumed two other
+pending change notes, not this work's.
+
 ## Not tested
 
 - More than one run per cell, so no variance. Any other model or effort.

@@ -591,6 +591,7 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "thinking-binding-controls-2026-08-01",
             "Stop-Reason & Recovery Contract",
             "Run one SOQL query and get the rows back.",
+            "Non-Text Content Reservation",
         ):
             self.assertIn(clause, prompt)
 
