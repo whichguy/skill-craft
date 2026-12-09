@@ -1,0 +1,7 @@
+head 87e3c430afc4821ea36883949f323d76f29629e1 exit=0 wall=7.59s Ran 6 tests in 7.276s OK
+c39-parent 7923e66a7c4054197f37fb4abe12c807b5571802 exit=1 wall=7.67s Ran 6 tests in 7.341s FAILED (failures=1)
+c39-fix 658b5b237e5c37904f5cdc01b898dc1e3e13ac87 exit=1 wall=7.54s Ran 6 tests in 7.263s FAILED (failures=1)
+c32-parent 2cf6cf7b0fe38ea5dcebd2ccc0fff2ca290b20ce exit=1 wall=7.45s Ran 6 tests in 7.163s FAILED (failures=1)
+c32-fix ec2288f8f78569854a4764c135267087dd4f7492 exit=1 wall=8.77s Ran 6 tests in 8.446s FAILED (failures=1)
+c6-parent 438927e365987071c275aa0a998d413f5e8ba1de exit=1 wall=8.43s Ran 6 tests in 8.122s FAILED (failures=1)
+c6-fix d72cb2128e84f1bc3a7d7027758c634cea9362e6 exit=0 wall=8.24s Ran 6 tests in 7.918s OK

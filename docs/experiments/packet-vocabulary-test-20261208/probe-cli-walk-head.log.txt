@@ -1,0 +1,23 @@
+{"stage": "intake", "packet_stage": "intake", "flagged": 0, "reason": null}
+{"stage": "discovery", "packet_stage": "discovery", "flagged": 0, "reason": null}
+{"stage": "research", "packet_stage": "research", "flagged": 0, "reason": null}
+{"stage": "spec", "packet_stage": "spec", "flagged": 0, "reason": null}
+{"stage": "test-strategy", "packet_stage": "test-strategy", "flagged": 8, "reason": null}
+{"stage": "plan", "packet_stage": "plan", "flagged": 13, "reason": null}
+{"stage": "prepare", "packet_stage": "prepare", "flagged": 0, "reason": null}
+{"stage": "step-plan", "packet_stage": "step-plan", "flagged": 2, "reason": null}
+{"stage": "test-spec", "packet_stage": "test-spec", "flagged": 5, "reason": null}
+{"stage": "implement", "packet_stage": "implement", "flagged": 2, "reason": null}
+{"stage": "test", "packet_stage": "test", "flagged": 8, "reason": null}
+{"stage": "document", "packet_stage": "document", "flagged": 5, "reason": null}
+{"stage": "reflect-and-revise", "packet_stage": "reflect-and-revise", "flagged": 5, "reason": null}
+{"stage": "system-test-author", "packet_stage": "system-test-author", "flagged": 9, "reason": null}
+{"stage": "system-test", "packet_stage": "system-test", "flagged": 9, "reason": null}
+{"stage": "product-acceptance", "packet_stage": "product-acceptance", "flagged": 0, "reason": null}
+{"stage": "release-plan", "packet_stage": "release-plan", "flagged": 11, "reason": null}
+{"stage": "release-check", "packet_stage": "release-check", "flagged": 0, "reason": null}
+{"stage": "release", "packet_stage": "release", "flagged": 0, "reason": null}
+{"stage": "release-verify", "packet_stage": "release-verify", "flagged": 8, "reason": null}
+{"stage": "operations", "packet_stage": "operations", "flagged": 0, "reason": null}
+{"stage": "handoff", "packet_stage": "handoff", "flagged": 6, "reason": null}
+env SHIPLOOP_PROGRESS=off SHIPLOOP_VIEWER=off SHIPLOOP_KEEPALIVE=off   python  49.23s user 48.83s system 89% cpu 1:49.30 total

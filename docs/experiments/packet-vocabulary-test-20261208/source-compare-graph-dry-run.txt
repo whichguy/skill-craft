@@ -1,0 +1,87 @@
+intake               lines cli= 162 other= 159 diff_lines=  15 verdict_mismatches=3
+discovery            lines cli= 183 other= 180 diff_lines=  13 verdict_mismatches=3
+research             lines cli= 127 other= 127 diff_lines=   8 verdict_mismatches=0
+spec                 lines cli= 255 other= 255 diff_lines=  14 verdict_mismatches=0
+test-strategy        lines cli= 212 other= 210 diff_lines=  18 verdict_mismatches=0
+plan                 lines cli= 324 other= 322 diff_lines=  28 verdict_mismatches=0
+prepare              lines cli= 120 other= 118 diff_lines=  16 verdict_mismatches=2
+step-plan            lines cli= 312 other= 287 diff_lines=  49 verdict_mismatches=1
+test-spec            lines cli= 188 other= 162 diff_lines=  60 verdict_mismatches=13
+validate-existing    missing cli=False other=True
+implement            lines cli= 238 other= 209 diff_lines=  63 verdict_mismatches=4
+test                 lines cli= 226 other= 200 diff_lines=  60 verdict_mismatches=1
+document             lines cli= 188 other= 155 diff_lines=  69 verdict_mismatches=3
+reflect-and-revise   lines cli= 177 other= 150 diff_lines=  59 verdict_mismatches=9
+system-test-author   lines cli= 201 other= 173 diff_lines=  54 verdict_mismatches=0
+system-test          lines cli= 152 other= 132 diff_lines=  46 verdict_mismatches=0
+product-acceptance   lines cli= 161 other= 146 diff_lines=  37 verdict_mismatches=3
+release-plan         lines cli= 196 other= 184 diff_lines=  32 verdict_mismatches=3
+release-check        lines cli= 124 other= 117 diff_lines=  27 verdict_mismatches=3
+release              lines cli= 121 other= 112 diff_lines=  25 verdict_mismatches=3
+release-verify       lines cli= 167 other= 161 diff_lines=  24 verdict_mismatches=3
+operations           lines cli= 114 other= 105 diff_lines=  25 verdict_mismatches=3
+handoff              lines cli= 142 other= 130 diff_lines=  34 verdict_mismatches=6
+total diff lines 776 verdict mismatches 63
+   ('intake', 'shiploop_navigator.HANDOFF_FIELDS', 'learned', {'primary': False, 'secondary_key': False, 'bare': True}, {'primary': False, 'secondary_key': False, 'bare': False})
+   ('intake', 'shiploop_navigator.STEP_NOTES', 'learned', {'primary': False, 'secondary_key': False, 'bare': True}, {'primary': False, 'secondary_key': False, 'bare': False})
+   ('intake', 'shiploop_navigator._RESULT_KEYS', 'learned', {'primary': False, 'secondary_key': False, 'bare': True}, {'primary': False, 'secondary_key': False, 'bare': False})
+   ('discovery', 'shiploop_navigator.HANDOFF_FIELDS', 'learned', {'primary': False, 'secondary_key': False, 'bare': True}, {'primary': False, 'secondary_key': False, 'bare': False})
+   ('discovery', 'shiploop_navigator.STEP_NOTES', 'learned', {'primary': False, 'secondary_key': False, 'bare': True}, {'primary': False, 'secondary_key': False, 'bare': False})
+   ('discovery', 'shiploop_navigator._RESULT_KEYS', 'learned', {'primary': False, 'secondary_key': False, 'bare': True}, {'primary': False, 'secondary_key': False, 'bare': False})
+   ('prepare', 'shiploop_navigator._RESULT_KEYS', 'test_layers', {'primary': True, 'secondary_key': False, 'bare': True}, {'primary': False, 'secondary_key': False, 'bare': False})
+   ('prepare', 'shiploop_navigator._RESULT_KEYS', 'unverified', {'primary': False, 'secondary_key': False, 'bare': True}, {'primary': False, 'secondary_key': False, 'bare': False})
+   ('step-plan', 'shiploop_test_layers.LAYERS', 'unit', {'primary': False, 'secondary_key': False, 'bare': True}, {'primary': False, 'secondary_key': False, 'bare': False})
+   ('test-spec', 'shiploop_expectations.CASE_PLACEHOLDERS', 'criterion', {'primary': True, 'secondary_key': True, 'bare': True}, {'primary': True, 'secondary_key': False, 'bare': True})
+   ('test-spec', 'shiploop_expectations.CASE_PLACEHOLDERS', 'green', {'primary': True, 'secondary_key': True, 'bare': True}, {'primary': True, 'secondary_key': False, 'bare': True})
+   ('test-spec', 'shiploop_expectations.CASE_PLACEHOLDERS', 'oracle', {'primary': True, 'secondary_key': True, 'bare': True}, {'primary': True, 'secondary_key': False, 'bare': True})
+   ('test-spec', 'shiploop_expectations.CASE_PLACEHOLDERS', 'red', {'primary': True, 'secondary_key': True, 'bare': True}, {'primary': True, 'secondary_key': False, 'bare': True})
+   ('test-spec', 'shiploop_expectations.CASE_PLACEHOLDERS', 'requirement', {'primary': True, 'secondary_key': True, 'bare': True}, {'primary': True, 'secondary_key': False, 'bare': True})
+   ('test-spec', 'shiploop_expectations.TEST_CASE_KEYS', 'criterion', {'primary': True, 'secondary_key': True, 'bare': True}, {'primary': True, 'secondary_key': False, 'bare': True})
+   ('test-spec', 'shiploop_expectations.TEST_CASE_KEYS', 'green', {'primary': True, 'secondary_key': True, 'bare': True}, {'primary': True, 'secondary_key': False, 'bare': True})
+   ('test-spec', 'shiploop_expectations.TEST_CASE_KEYS', 'oracle', {'primary': True, 'secondary_key': True, 'bare': True}, {'primary': True, 'secondary_key': False, 'bare': True})
+   ('test-spec', 'shiploop_expectations.TEST_CASE_KEYS', 'red', {'primary': True, 'secondary_key': True, 'bare': True}, {'primary': True, 'secondary_key': False, 'bare': True})
+   ('test-spec', 'shiploop_expectations.TEST_CASE_KEYS', 'requirement', {'primary': True, 'secondary_key': True, 'bare': True}, {'primary': True, 'secondary_key': False, 'bare': True})
+   ('test-spec', 'shiploop_navigator._RESULT_KEYS', 'test_layers', {'primary': True, 'secondary_key': False, 'bare': True}, {'primary': False, 'secondary_key': False, 'bare': False})
+   ('test-spec', 'shiploop_navigator._RESULT_KEYS', 'unverified', {'primary': False, 'secondary_key': False, 'bare': True}, {'primary': False, 'secondary_key': False, 'bare': False})
+   ('test-spec', 'shiploop_prompts.PRELUDE', 'discovery', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('implement', 'shiploop_assumptions.OPEN_ITEM_STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('implement', 'shiploop_assumptions.STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('implement', 'shiploop_navigator._IMPROVE_STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('implement', 'shiploop_prompts.PRELUDE', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('test', 'shiploop_navigator._RESULT_KEYS', 'test_layers', {'primary': True, 'secondary_key': False, 'bare': True}, {'primary': False, 'secondary_key': False, 'bare': False})
+   ('document', 'shiploop_assumptions.OPEN_ITEM_STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('document', 'shiploop_assumptions.STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('document', 'shiploop_navigator._IMPROVE_STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('reflect-and-revise', 'shiploop_assumptions.OPEN_ITEM_STAGES', 'test', {'primary': True, 'secondary_key': False, 'bare': True}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('reflect-and-revise', 'shiploop_assumptions.OPEN_ITEM_STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('reflect-and-revise', 'shiploop_assumptions.STAGES', 'test', {'primary': True, 'secondary_key': False, 'bare': True}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('reflect-and-revise', 'shiploop_assumptions.STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('reflect-and-revise', 'shiploop_item_scope.TEST_STAGES', 'test', {'primary': True, 'secondary_key': False, 'bare': True}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('reflect-and-revise', 'shiploop_lint.GATE_STAGES', 'test', {'primary': True, 'secondary_key': False, 'bare': True}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('reflect-and-revise', 'shiploop_loops.STAGES', 'test', {'primary': True, 'secondary_key': False, 'bare': True}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('reflect-and-revise', 'shiploop_navigator._IMPROVE_STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('reflect-and-revise', 'shiploop_test_loop.STAGES', 'test', {'primary': True, 'secondary_key': False, 'bare': True}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('product-acceptance', 'shiploop_assumptions.OPEN_ITEM_STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('product-acceptance', 'shiploop_assumptions.STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('product-acceptance', 'shiploop_navigator._IMPROVE_STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('release-plan', 'shiploop_assumptions.OPEN_ITEM_STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('release-plan', 'shiploop_assumptions.STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('release-plan', 'shiploop_navigator._IMPROVE_STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('release-check', 'shiploop_assumptions.OPEN_ITEM_STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('release-check', 'shiploop_assumptions.STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('release-check', 'shiploop_navigator._IMPROVE_STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('release', 'shiploop_assumptions.OPEN_ITEM_STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('release', 'shiploop_assumptions.STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('release', 'shiploop_navigator._IMPROVE_STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('release-verify', 'shiploop_assumptions.OPEN_ITEM_STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('release-verify', 'shiploop_assumptions.STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('release-verify', 'shiploop_navigator._IMPROVE_STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('operations', 'shiploop_assumptions.OPEN_ITEM_STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('operations', 'shiploop_assumptions.STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('operations', 'shiploop_navigator._IMPROVE_STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('handoff', 'shiploop_assumptions.OPEN_ITEM_STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('handoff', 'shiploop_assumptions.STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('handoff', 'shiploop_navigator._IMPROVE_STAGES', 'test-strategy', {'primary': False, 'secondary_key': False, 'bare': False}, {'primary': False, 'secondary_key': False, 'bare': True})
+   ('handoff', 'shiploop_navigator._RESULT_KEYS', 'settled', {'primary': True, 'secondary_key': True, 'bare': True}, {'primary': False, 'secondary_key': False, 'bare': False})
+   ('handoff', 'shiploop_navigator._RESULT_KEYS', 'unverified', {'primary': True, 'secondary_key': True, 'bare': True}, {'primary': True, 'secondary_key': False, 'bare': True})
+   ('handoff', 'shiploop_unverified.FIELDS', 'due_stage', {'primary': False, 'secondary_key': False, 'bare': True}, {'primary': False, 'secondary_key': False, 'bare': False})

@@ -1,0 +1,24 @@
+intake               lines cli= 162 other= 162 diff_lines=  10 verdict_mismatches=0
+discovery            lines cli= 183 other= 183 diff_lines=   8 verdict_mismatches=0
+research             lines cli= 127 other= 127 diff_lines=   6 verdict_mismatches=0
+spec                 lines cli= 255 other= 255 diff_lines=  10 verdict_mismatches=0
+test-strategy        lines cli= 212 other= 212 diff_lines=   6 verdict_mismatches=0
+plan                 lines cli= 324 other= 324 diff_lines=  10 verdict_mismatches=0
+prepare              lines cli= 120 other= 120 diff_lines=   6 verdict_mismatches=0
+step-plan            lines cli= 312 other= 312 diff_lines=   6 verdict_mismatches=0
+test-spec            lines cli= 188 other= 188 diff_lines=   6 verdict_mismatches=0
+validate-existing    missing cli=False other=False
+implement            lines cli= 238 other= 238 diff_lines=  10 verdict_mismatches=0
+test                 lines cli= 226 other= 226 diff_lines=  10 verdict_mismatches=0
+document             lines cli= 188 other= 188 diff_lines=   8 verdict_mismatches=0
+reflect-and-revise   lines cli= 177 other= 177 diff_lines=  10 verdict_mismatches=0
+system-test-author   lines cli= 201 other= 201 diff_lines=   6 verdict_mismatches=0
+system-test          lines cli= 152 other= 152 diff_lines=   8 verdict_mismatches=0
+product-acceptance   lines cli= 161 other= 161 diff_lines=   8 verdict_mismatches=0
+release-plan         lines cli= 196 other= 196 diff_lines=   8 verdict_mismatches=0
+release-check        lines cli= 124 other= 124 diff_lines=   8 verdict_mismatches=0
+release              lines cli= 121 other= 121 diff_lines=   8 verdict_mismatches=0
+release-verify       lines cli= 167 other= 167 diff_lines=   8 verdict_mismatches=0
+operations           lines cli= 114 other= 114 diff_lines=   8 verdict_mismatches=0
+handoff              lines cli= 142 other= 142 diff_lines=   8 verdict_mismatches=0
+total diff lines 176 verdict mismatches 0

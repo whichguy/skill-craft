@@ -135,8 +135,8 @@ class TestGroupTests(unittest.TestCase):
         # Nonblocking recovery adds one real-worktree suite (2026-11-12).
         # Retiring the Closed Loop adapter (3 suites) and all Salesforce/hosted suites (12 ShipLoop + 2 apparatus) brings SHIPLOOP_SUITES to 127.
         # The defaults list's suite adds one (2026-11-21); the planning-loop suite adds one (2026-11-24); the fork-completeness verifier suite adds one (2026-11-24); the evidence-testing suite adds one (2026-11-24); the cloudybot E2E case suite adds one (2026-11-25); shiploop-model-routing adds one (2026-11-25); shiploop-e2e-sail adds one (2026-12-01); shiploop-e2e-scoring-id and shiploop-e2e-sail-readers add two (2026-12-07).
-        # The local Hive suite brings the combined ShipLoop count to 137.
-        self.assertEqual(len(suite_catalog.SHIPLOOP_SUITES), 137)
+        # The local Hive suite brings the combined ShipLoop count to 137; shiploop-packet-vocabulary adds one (2026-12-08): 138.
+        self.assertEqual(len(suite_catalog.SHIPLOOP_SUITES), 138)
         # The sport80 skill adds one core suite (2026-11-08): catalogue, CLI, drift and the in-page runtime under Node.
         # It lands beside the planning-score suite, which another session added at the same count (58 and 198), so both together make 59 and 199.
         # The pushpress skill adds one core suite (2026-11-08): card, links, lint and the in-page extractor under Node.
@@ -154,8 +154,8 @@ class TestGroupTests(unittest.TestCase):
         # Retiring closed-loop removes one core suite (2026-11-28): 60.
         self.assertEqual(len([suite for suite in suite_catalog.SUITES if suite.family == "core"]), 60)
         # Bundled Grok/GAS harness (2 suites), Closed Loop ShipLoop adapter (3 suites), and Salesforce/hosted cases (14 suites) retired (2026-11-19).
-        # The pushpress suite left with its skill (2026-11-22): 190; shiploop-planning-loop adds one (2026-11-24): 191; shiploop-e2e-fork-completeness adds one (2026-11-24): 192; shiploop-evidence-testing adds one (2026-11-24): 193; shiploop-e2e-cloudybot adds one (2026-11-25): 194; shiploop-model-routing adds one (2026-11-25): 195; release-refresh adds one (2026-11-25): 196; retiring review-coverage removes one (2026-11-28): 195; ci-strategy adds one (2026-11-28): 196; retiring closed-loop removes one (2026-11-28): 195; shiploop-e2e-sail adds one (2026-12-01): 196; shiploop-e2e-scoring-id and shiploop-e2e-sail-readers add two (2026-12-07): 198.
-        self.assertEqual(len(suite_catalog.SUITES), 199)
+        # The pushpress suite left with its skill (2026-11-22): 190; shiploop-planning-loop adds one (2026-11-24): 191; shiploop-e2e-fork-completeness adds one (2026-11-24): 192; shiploop-evidence-testing adds one (2026-11-24): 193; shiploop-e2e-cloudybot adds one (2026-11-25): 194; shiploop-model-routing adds one (2026-11-25): 195; release-refresh adds one (2026-11-25): 196; retiring review-coverage removes one (2026-11-28): 195; ci-strategy adds one (2026-11-28): 196; retiring closed-loop removes one (2026-11-28): 195; shiploop-e2e-sail adds one (2026-12-01): 196; shiploop-e2e-scoring-id and shiploop-e2e-sail-readers add two (2026-12-07): 198; the local Hive suite: 199; shiploop-packet-vocabulary adds one (2026-12-08): 200.
+        self.assertEqual(len(suite_catalog.SUITES), 200)
         self.assertTrue(all(suite.hermetic for suite in suite_catalog.SUITES))
         self.assertTrue(all(suite.path in suite.argv for suite in suite_catalog.SUITES))
         self.assertTrue(all(suite.argv[0] in {"python3", "node", "bash"} for suite in suite_catalog.SUITES))
@@ -177,7 +177,7 @@ class TestGroupTests(unittest.TestCase):
         self.assertIn("shiploop-python-floor", {suite.id for suite in selected})
         self.assertIn("shiploop-clean-consumer", {suite.id for suite in selected})
         self.assertNotIn("python-floor", ci_policy.FULL_GROUPS)
-        self.assertEqual(len(selected), 80)
+        self.assertEqual(len(selected), 81)  # shiploop-packet-vocabulary joined (2026-12-08)
         covered = Counter(suite.id for group in ci_policy.FULL_GROUPS
                           for suite in suite_catalog.select((group,)))
         self.assertTrue({suite.id for suite in selected} <= set(covered))
@@ -406,11 +406,12 @@ class TestGroupTests(unittest.TestCase):
         # Adding shiploop-e2e-sail adds one ShipLoop E2E suite (2026-12-01): 196.
         # Adding shiploop-e2e-scoring-id and shiploop-e2e-sail-readers adds two ShipLoop E2E suites (2026-12-07): 198.
         # The additional local Hive suite brings the combined inventory to 199.
+        # shiploop-packet-vocabulary joins the quick baseline and the prompt loop (2026-12-08): 200.
         import hashlib
         records = [(s.id, s.family, s.path, list(s.argv), sorted(s.groups), s.timeout_seconds, s.hermetic)
                    for s in suite_catalog.SUITES]
         digest = hashlib.sha256(json.dumps(records, separators=(',', ':')).encode()).hexdigest()
-        self.assertEqual(digest, "31f52e9fd065cc6d18c8b5bdd35ce7cae89af44d186484fff4b57d1f323412f8")
+        self.assertEqual(digest, "f934dbd7f51d6a2a591cfcb09f9957d8d113f8ecbda71ea26fa26d255ee8a7eb")
 
     def test_smoke_stays_within_budget_and_hub_paths_identify_high_fanout_modules(self) -> None:
         self.assertEqual(suite_catalog.SMOKE_MAX_SECONDS, 30.0)
@@ -450,7 +451,7 @@ class TestGroupTests(unittest.TestCase):
             self.assertEqual(suite_catalog.select(["smoke", "affected"], changed), suite_catalog.quick(changed))
             self.assertEqual(suite_catalog.select(["all"], changed), full)
             self.assertEqual(suite_catalog.select(["affected"], changed), suite_catalog.affected(changed))
-        self.assertEqual(len(suite_catalog.select(["python-floor"])), 80)
+        self.assertEqual(len(suite_catalog.select(["python-floor"])), 81)
 
     def test_full_only_membership_is_explicit_and_independent_of_timings(self) -> None:
         self.assertEqual(suite_catalog._FULL_ONLY_IDS, {
@@ -596,7 +597,7 @@ class TestGroupTests(unittest.TestCase):
             loads[owner] += suite_catalog._DURATION_SECONDS[suite.path]
         old = tuple(tuple(s for s in canonical if s.id in ids) for ids in members)
         self.assertEqual(suite_catalog.SHIPLOOP_SHARDS, old)
-        self.assertEqual(len(suite_catalog.select(["python-floor"])), 80)
+        self.assertEqual(len(suite_catalog.select(["python-floor"])), 81)
 
     def test_lpt_shards_are_disjoint_exhaustive_and_catalog_ordered(self) -> None:
         canonical = suite_catalog.SHIPLOOP_SUITES
@@ -1048,9 +1049,11 @@ class PacketSourceSelectionTest(unittest.TestCase):
     def test_the_prompt_group_is_the_packet_suites_plus_the_changed_suites(self) -> None:
         # The four packet-size suites and the obligation ledger: 2.11.0 failed CI on the ledger (a rewrap split an
         # anchored phrase of shiploop_prompts.py across two lines) while the four passed locally.
+        # The vocabulary suite joined them (2026-12-08): a prompt edit that drops a member a gate checks fails there.
         # The ids are pinned by name; validate_catalog() refuses one the catalog lacks, so no count is needed here.
         packet = [suite.id for suite in suite_catalog.SUITES
-                  if suite.id in {*suite_catalog.PACKET_SIZE_IDS, "shiploop-packet-obligations"}]
+                  if suite.id in {*suite_catalog.PACKET_SIZE_IDS, "shiploop-packet-obligations",
+                                 "shiploop-packet-vocabulary"}]
         self.assertEqual([suite.id for suite in suite_catalog.select(("prompt",))], packet)
         # A changed suite runs itself; a changed source adds nothing beyond the packet suites, and a suite above
         # QUICK_MAX_SECONDS (shiploop-workspace) stays in the full tier, as in quick.

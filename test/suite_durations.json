@@ -196,6 +196,7 @@
     "test/shiploop-packet-completeness.test.py": 29.238,
     "test/shiploop-packet-obligations.test.py": 16.311,
     "test/shiploop-packet-recut.test.py": 13.658,
+    "test/shiploop-packet-vocabulary.test.py": 7.8,
     "test/shiploop-planning-handoff.test.py": 5.968,
     "test/shiploop-planning-loop.test.py": 77.212,
     "test/shiploop-privacy.test.py": 0.223,
