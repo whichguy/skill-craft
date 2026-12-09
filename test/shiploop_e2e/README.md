@@ -53,7 +53,7 @@ python3 -B test/shiploop_e2e/run.py --cleanup-case cloudybot --confirm
 python3 -B test/shiploop_e2e/run.py --cleanup-run ~/e2e-runs/cloudybot/<run-name> --confirm
 ```
 
-For the lighter, minimalist **BreezyBot** Salesforce Developer Edition case (`--case breezybot`, org `de`, prefix `BreezyBot` / LWC `breezyBot` — focusing strictly on a Claude-style single-assistant chat workspace across **Claude**, **Grok**, and **ChatGPT** adapters with zero-detour key setup, true provider `system` channel ending in exposed CRM tools, live `USER_MODE` schema/SOQL/SOSL/record reads, inline human-approved `sf_create_record`/`sf_update_record`/`sf_delete_record` cards, Record Page & Utility Bar context chip, and `>= 75%` Apex coverage for faster repeatable runs):
+For the lighter, minimalist **BreezyBot** Salesforce Developer Edition case (`--case breezybot`, org `de`, prefix `BreezyBot` / LWC `breezyBot` — focusing strictly on a Claude-style single-assistant chat workspace across **Claude**, **Grok**, and **ChatGPT** adapters with zero-detour key setup, true provider `system` channel carrying a two-part system text that stays the same for the whole conversation (the clock and record context travel with each user turn), four measured `USER_MODE` CRM data tools (`sf_describe`, `sf_query`, `sf_search`, `sf_write`; evidence in `docs/sf-tooling-journal.md`), one human-approved card per write call, Record Page & Utility Bar context chip, and `>= 75%` Apex coverage for faster repeatable runs):
 
 ```sh
 python3 -B test/shiploop_e2e/run.py --preflight-only --case breezybot --source checkout --output ~/e2e-runs/breezybot-preflight/check

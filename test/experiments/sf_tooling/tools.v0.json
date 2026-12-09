@@ -1,0 +1,129 @@
+[
+  {
+    "name": "sf_describe",
+    "description": "Look up the org's data model. Call this before you query or write an object you have not described in this conversation, and whenever you need a custom field, a picklist's allowed values, or a relationship name: API names in this org cannot be guessed from labels (custom fields end in __c, custom relationships in __r, and labels are often different words). Two modes. (1) Pass `search` alone to find objects by a word in their label or API name; returns matching objects with API name, label, and whether they can be queried, created and updated. (2) Pass `objects` to get each object's fields as compact lines: API name, label, type, then only the notable facts: `required` (must be set on create), `readonly`, picklist `values`, and for lookups the target object plus the `relationship` name to use in SOQL dot notation (for example Contact.AccountId -> Account, relationship `Account`, so you write Account.Name). It also lists `children`: the relationship names for child subqueries (for example Account has children `Contacts` and `Opportunities`). Use `field_filter` to narrow a large object to fields whose name or label contains a word.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "objects": {
+          "type": "array",
+          "items": {"type": "string"},
+          "maxItems": 5,
+          "description": "Object API names to describe, e.g. [\"Account\", \"Opportunity\"]. Up to 5 per call."
+        },
+        "search": {
+          "type": "string",
+          "description": "A word to find objects by label or API name, e.g. \"invoice\". Use when you do not know which object holds something."
+        },
+        "field_filter": {
+          "type": "string",
+          "description": "Only with `objects`: return just the fields whose API name or label contains this text (case-insensitive), e.g. \"sla\". Omit to get all fields."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "sf_query",
+    "description": "Run one SOQL query and get the rows back. This is the main way to read data: prefer one query that does the filtering, joining, sorting and totalling in the database over fetching rows and working it out yourself. SOQL can follow lookups upward with dot notation (SELECT Name, Account.Name, Account.Owner.Name FROM Contact), pull child rows with a subquery on the child relationship name (SELECT Name, (SELECT LastName FROM Contacts) FROM Account), filter by related rows (WHERE Id IN (SELECT AccountId FROM Opportunity WHERE IsWon = true), or NOT IN for 'has none'), and aggregate (SELECT StageName, COUNT(Id) n, SUM(Amount) total FROM Opportunity GROUP BY StageName). The query runs as the signed-in user, so rows and fields they cannot see are absent. Results are capped at `max_rows`; the result says `total_size` (all matching rows) and `truncated`. If truncated, narrow the WHERE, aggregate, or page with ORDER BY plus LIMIT/OFFSET rather than asking for everything. On a SOQL error the result names the problem and, for an unknown field or relationship, lists the closest real names on that object.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "soql": {
+          "type": "string",
+          "description": "A complete SOQL SELECT statement. Name the fields you need (there is no SELECT *)."
+        },
+        "max_rows": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "description": "Most rows to return. Default 50."
+        }
+      },
+      "required": ["soql"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "sf_search",
+    "description": "Find records by text when you do not have an exact value: a person or company name that may be partial or misspelled, an email, a phone number, a phrase. Searches the indexed text fields of several objects at once and returns the best matches with Id, object, name and a few identifying fields. Use this to turn what the user said (\"the Gonzalez contact\", \"acme\") into record Ids before you query or write; use sf_query instead when you already know the exact field and value. Fewer than 2 characters cannot be searched.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "The words to look for, e.g. \"rose gonzal\" or \"555-0142\". A trailing partial word is matched as a prefix."
+        },
+        "objects": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "Object API names to search. Default: Account, Contact, Lead, Opportunity, Case."
+        },
+        "max_per_object": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 25,
+          "description": "Most matches to return per object. Default 5."
+        }
+      },
+      "required": ["text"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "sf_write",
+    "description": "Create, update or delete records. All operations in one call run in order inside a single transaction: if any one fails (a required field, a validation rule, a trigger, a permission), everything in the call is rolled back and the result says which operation failed and why, so you never leave half a change behind. Put related changes in one call. An operation can use a record created earlier in the same call: give the earlier operation a `ref` (e.g. \"acct\") and write \"@acct\" as the value of a lookup field in a later one. `update` and `delete` target either one record by `id`, or every record matching a `where` condition (a SOQL WHERE clause without the word WHERE) so that a change to many records is one operation and the rows never pass through you. Set `dry_run` to true to run the whole call for real, including validation rules and automation, and then roll it back: the result shows exactly what would be created or changed and how many rows each `where` matched. Do a dry run first when a `where` could match more rows than the user expects, or when you are unsure a write will pass validation. Writes run as the signed-in user. Field values: dates as YYYY-MM-DD, date-times as ISO 8601, picklists as the exact stored value, lookups as an 18-character Id or an \"@ref\".",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "operations": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "properties": {
+              "op": {"type": "string", "enum": ["create", "update", "delete"]},
+              "object": {"type": "string", "description": "Object API name, e.g. \"Contact\"."},
+              "id": {"type": "string", "description": "For update or delete of one record: its Id."},
+              "where": {"type": "string", "description": "For update or delete of many records: a SOQL condition on `object`, e.g. \"Status = 'Open - Not Contacted' AND Rating = 'Hot'\". Give `id` or `where`, not both."},
+              "fields": {"type": "object", "description": "For create and update: field API name -> value. Use null to clear a field.", "additionalProperties": true},
+              "ref": {"type": "string", "description": "For create: a short name later operations can use as \"@name\" to refer to the new record's Id."}
+            },
+            "required": ["op", "object"],
+            "additionalProperties": false
+          }
+        },
+        "dry_run": {
+          "type": "boolean",
+          "description": "true = run everything, report what would happen, then roll it all back. Default false."
+        },
+        "summary": {
+          "type": "string",
+          "description": "One plain sentence saying what this call changes, in the user's terms, e.g. \"Create Northwind with two contacts and a pilot opportunity\". It is shown to the user and kept in the audit trail."
+        }
+      },
+      "required": ["operations", "summary"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "sf_apex",
+    "description": "Run a short block of anonymous Apex in the org and get back what it logged. This is the escape hatch for work the other tools cannot express: logic that must run per record with values computed from other fields, calling the org's own Apex classes or invocable actions, or a multi-step procedure that has to be atomic with conditions between the steps. Reach for sf_query and sf_write first; they are faster, need no special permission, and their results are structured. Apex here runs as the signed-in user and needs the Author Apex permission; governor limits apply (100 SOQL queries, 150 DML statements, 10 seconds CPU), so work on lists, not one record per statement. To return data, call System.debug('OUT:' + JSON.serialize(value)); every line logged with the OUT: prefix comes back in `output`, and nothing else does. A compile error comes back with its line and column; an uncaught exception rolls back everything the block did.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "The anonymous Apex block. Declare everything it needs; it shares nothing with earlier calls."
+        },
+        "summary": {
+          "type": "string",
+          "description": "One plain sentence saying what the block does and whether it changes data. Shown to the user and kept in the audit trail."
+        }
+      },
+      "required": ["code", "summary"],
+      "additionalProperties": false
+    }
+  }
+]

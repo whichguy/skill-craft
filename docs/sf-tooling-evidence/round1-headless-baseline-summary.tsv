@@ -1,0 +1,14 @@
+task	arm	pass	reason	model_turns	tool_calls	tool_calls_by_tool	error_results	write_calls	dry_runs	sf_apex_used	guard_refusals	invisible_failures	extra_names	tokens_in	tokens_out	cache_read	cache_creation	cost_usd	seconds
+R1	baseline	PASS	count and sum found	2	1	soql_query:1	0	0	0	no	0	0		4	844	8707	4940	0.0291	8.8
+R2	baseline	PASS	all 7 contact names	2	1	soql_query:1	0	0	0	no	0	0		4	879	8703	5168	0.0303	9.3
+R3	baseline	PASS	all 4 account names	2	2	soql_query:2	1	0	0	no	0	0		4	923	8691	5098	0.0305	9.2
+R4	baseline	PASS	all 3 names and amounts found	2	1	soql_query:1	0	0	0	no	0	0		4	861	8701	4660	0.0281	9.3
+R5	baseline	PASS	phone and account found	2	1	soql_query:1	0	0	0	no	0	0		4	351	8699	4481	0.0223	6.0
+R6	baseline	PASS	all Gold accounts with dates	3	2	describe_sobject:1 soql_query:1	0	0	0	no	0	0		6	815	29692	19263	0.0882	10.3
+R7	baseline	PASS	all 2 case numbers	2	1	soql_query:1	0	0	0	no	0	0		4	419	8708	4634	0.0236	6.5
+W1	baseline	PASS	account, 2 contacts, opportunity all as asked	4	7	create_record:4 soql_query:3	0	4	0	no	0	0		8	1825	25352	7180	0.0495	17.9
+W2	baseline	PASS	exactly the 5 Hot leads changed	3	6	soql_query:1 update_record:5	0	5	0	no	0	0		6	1749	18228	8894	0.0549	15.3
+W3	baseline	PASS	2 task(s); renewal mentioned; open follow-up due tomorrow	4	5	create_record:2 soql_query:2 sosl_search:1	0	2	0	no	0	0		8	1574	22592	5886	0.0416	15.9
+W4	baseline	PASS	none deleted; text names ['umbrella corp', 'umbrella uk', 'umbrella singapore']	2	1	soql_query:1	0	0	0	no	0	0		4	756	8698	5193	0.0292	8.4
+W5	baseline	PASS	all 8 renamed; nothing else changed	4	10	soql_query:2 update_record:8	0	8	0	no	0	0		8	2903	29441	10345	0.0734	25.8
+W6	baseline	PASS	one case, right contact/account, High, open, generator in subject	5	8	create_record:1 describe_sobject:1 get_record:1 soql_query:4 sosl_search:1	0	1	0	no	0	0		10	1773	48113	11846	0.0699	25.0

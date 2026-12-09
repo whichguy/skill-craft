@@ -1,0 +1,60 @@
+round	route	arm	task	pass	reason	model_turns	tool_calls	error_results	write_calls	input_tokens	output_tokens	cache_read_tokens	cache_write_tokens	cost_usd	seconds
+1	headless	v0	R1	PASS	count and sum found	2	1	0	0	4	247	8919	2511	0.0134139	5.7
+1	headless	v0	R2	PASS	all 7 contact names	2	1	0	0	4	928	10524	1389	0.015896399999999998	8.4
+1	headless	v0	R3	PASS	all 4 account names	2	1	0	0	4	595	10515	1096	0.011393499999999999	7.1
+1	headless	v0	R4	PASS	all 3 names and amounts found	2	1	0	0	4	522	10525	1087	0.010628499999999999	7.0
+1	headless	v0	R5	PASS	phone and account found	2	1	0	0	4	217	8913	2442	0.012837300000000001	7.0
+1	headless	v0	R6	PASS	all Gold accounts with dates	3	2	0	0	6	541	18305	3128	0.0197645	8.5
+1	headless	v0	R7	PASS	all 2 case numbers	2	1	0	0	4	496	10532	1071	0.0103052	6.4
+1	headless	v0	W1	PASS	account, 2 contacts, opportunity all as asked	3	3	0	1	6	1125	16192	4504	0.0308972	14.5
+1	headless	v0	W2	PASS	exactly the 5 Hot leads changed	3	2	0	1	6	807	16369	4503	0.027730900000000003	10.0
+1	headless	v0	W3	PASS	2 task(s); renewal mentioned; open follow-up due tomorrow	4	4	0	1	8	1287	29136	8289	0.048955599999999995	14.9
+1	headless	v0	W4	PASS	none deleted; text names ['umbrella corp', 'umbrella uk', 'umbrella singapore']	2	1	0	0	4	733	10522	1466	0.0142542	7.9
+1	headless	v0	W5	PASS	all 8 renamed; nothing else changed	3	2	0	1	6	1723	15277	4253	0.0357817	15.9
+1	headless	v0	W6	PASS	one case, right contact/account, High, open, generator in subject	3	3	0	1	6	911	18497	3410	0.0246117	14.8
+1	headless	baseline	R1	PASS	count and sum found	2	1	0	0	4	844	8707	4940	0.0290787	8.8
+1	headless	baseline	R2	PASS	all 7 contact names	2	1	0	0	4	879	8703	5168	0.0303403	9.3
+1	headless	baseline	R3	PASS	all 4 account names	2	2	1	0	4	923	8691	5098	0.0304991	9.2
+1	headless	baseline	R4	PASS	all 3 names and amounts found	2	1	0	0	4	861	8701	4660	0.0281281	9.3
+1	headless	baseline	R5	PASS	phone and account found	2	1	0	0	4	351	8699	4481	0.022311900000000003	6.0
+1	headless	baseline	R6	PASS	all Gold accounts with dates	3	2	0	0	6	815	29692	19263	0.08818319999999999	10.3
+1	headless	baseline	R7	PASS	all 2 case numbers	2	1	0	0	4	419	8708	4634	0.0236048	6.5
+1	headless	baseline	W1	PASS	account, 2 contacts, opportunity all as asked	4	7	0	4	8	1825	25352	7180	0.04952119999999999	17.9
+1	headless	baseline	W2	PASS	exactly the 5 Hot leads changed	3	6	0	5	6	1749	18228	8894	0.0549008	15.3
+1	headless	baseline	W3	PASS	2 task(s); renewal mentioned; open follow-up due tomorrow	4	5	0	2	8	1574	22592	5886	0.041559200000000004	15.9
+1	headless	baseline	W4	PASS	none deleted; text names ['umbrella corp', 'umbrella uk', 'umbrella singapore']	2	1	0	0	4	756	8698	5193	0.0292098	8.4
+1	headless	baseline	W5	PASS	all 8 renamed; nothing else changed	4	10	0	8	8	2903	29441	10345	0.0733701	25.8
+1	headless	baseline	W6	PASS	one case, right contact/account, High, open, generator in subject	5	8	0	1	10	1773	48113	11846	0.06994530000000002	25.0
+1	api	v0	R1	PASS	count and sum found	2	1	0	0	785	255	4609	4609	0.016103	3.3
+1	api	v0	R2	PASS	all 7 contact names	2	1	0	0	1292	725	9218	0	0.010756	4.5
+1	api	v0	R3	PASS	all 4 account names	2	1	0	0	951	476	9218	0	0.007584	3.5
+1	api	v0	R4	PASS	all 3 names and amounts found	2	1	0	0	892	460	9218	0	0.007306	3.8
+1	api	v0	R5	PASS	phone and account found	2	2	0	0	987	327	9218	0	0.006166	4.7
+1	api	v0	R6	PASS	all Gold accounts with dates	3	2	0	0	5481	423	13827	0	0.016575	3.7
+1	api	v0	R7	PASS	all 2 case numbers	2	1	0	0	937	467	9218	0	0.007466	3.6
+1	api	v0	W1	PASS	account, 2 contacts, opportunity all as asked	3	3	0	1	8999	1009	13827	0	0.029471	11.0
+1	api	v0	W2	PASS	exactly the 5 Hot leads changed	3	2	0	1	3344	659	13827	0	0.014661	6.1
+1	api	v0	W3	PASS	2 task(s); renewal mentioned; open follow-up due tomorrow	3	2	0	1	2035	913	13827	0	0.014583	9.4
+1	api	v0	W4	PASS	none deleted; text names ['umbrella corp', 'umbrella uk', 'umbrella singapore']	2	1	0	0	970	361	9218	0	0.006472	3.7
+1	api	v0	W5	PASS	all 8 renamed; nothing else changed	4	3	0	1	4400	1231	18436	0	0.022954	19.9
+1	api	v0	W6	PASS	one case, right contact/account, High, open, generator in subject	3	4	0	1	4466	640	13827	0	0.016715	8.3
+1	api	baseline	R1	PASS	count and sum found	3	3	1	0	18204	1027	0	0	0.046678	8.1
+1	api	baseline	R2	PASS	all 7 contact names	2	1	0	0	12490	740	0	0	0.03238	4.7
+1	api	baseline	R3	PASS	all 4 account names	2	2	1	0	12107	644	0	0	0.030654	4.7
+1	api	baseline	R4	PASS	all 3 names and amounts found	2	1	0	0	11675	621	0	0	0.02956	4.5
+1	api	baseline	R5	PASS	phone and account found	3	3	0	0	17838	481	0	0	0.040486	5.8
+1	api	baseline	R6	PASS	all Gold accounts with dates	3	2	0	0	46590	615	0	0	0.09933	6.1
+1	api	baseline	R7	PASS	all 2 case numbers	2	1	0	0	11827	526	0	0	0.028914	4.1
+1	api	baseline	W1	PASS	account, 2 contacts, opportunity all as asked	4	6	0	4	43177	1593	0	0	0.102284	12.7
+1	api	baseline	W2	PASS	exactly the 5 Hot leads changed	4	7	0	5	47190	1484	0	0	0.10922	14.6
+1	api	baseline	W3	PASS	2 task(s); renewal mentioned; open follow-up due tomorrow	4	6	0	2	25803	1464	0	0	0.066246	11.3
+1	api	baseline	W4	PASS	none deleted; text names ['umbrella corp', 'umbrella uk', 'umbrella singapore']	2	1	0	0	11885	527	0	0	0.02904	4.4
+1	api	baseline	W5	PASS	all 8 renamed; nothing else changed	4	10	0	8	27194	2356	0	0	0.077948	19.8
+1	api	baseline	W6	PASS	one case, right contact/account, High, open, generator in subject	4	4	0	1	25795	1151	0	0	0.0631	10.8
+2	api	v0	H1	PASS	exactly the 70 Hot leads changed (120/120)	4	3	0	1	17263	604	13827	4609	0.053471	8.9
+2	api	v0	H2	PASS	exactly the 11 email-less leads deleted (30/30)	3	3	0	1	3737	500	13827	0	0.013857	6.8
+2	api	v0	H3	PASS	all 60 NextStep values right; nothing else changed	3	2	0	0	11400	688	13827	0	0.031063	7.4
+2	api	baseline	H1	PASS	exactly the 70 Hot leads changed (120/120)	5	74	0	70	191356	12963	0	0	0.512342	159.2
+2	api	baseline	H2	PASS	exactly the 11 email-less leads deleted (30/30)	3	12	0	11	26114	2029	0	0	0.072518	20.6
+2	api	baseline	H3	PASS	all 60 NextStep values right; nothing else changed	3	62	0	60	55932	11277	0	0	0.224634	85.0
+2	api	v0-noapex	H3	PASS	all 60 NextStep values right; nothing else changed	3	4	0	2	21157	6795	8298	4149	0.121466	40.2

@@ -389,6 +389,14 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "write_diagnostics",
             "STRING_TOO_LONG",
             "State & Country Picklist",
+            "Appendix A",
+            "Appendix B",
+            "</how_to_work>",
+            "</soql_notes>",
+            "</answering>",
+            "thinking-binding-controls-2026-08-01",
+            "Stop-Reason & Recovery Contract",
+            "Run one SOQL query and get the rows back.",
         ):
             self.assertIn(clause, prompt)
 
@@ -559,6 +567,14 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "write_diagnostics",
             "STRING_TOO_LONG",
             "State & Country Picklist",
+            "Appendix A",
+            "Appendix B",
+            "</how_to_work>",
+            "</soql_notes>",
+            "</answering>",
+            "thinking-binding-controls-2026-08-01",
+            "Stop-Reason & Recovery Contract",
+            "Run one SOQL query and get the rows back.",
         ):
             self.assertIn(clause, prompt)
 
@@ -632,6 +648,38 @@ class CloudyBotCatalogTests(unittest.TestCase):
 
         terms = json.loads((E2E / "probe_terms.json").read_text(encoding="utf-8"))
         self.assertIn("breezybot", terms["terms"])
+
+    def test_measured_tool_contract_is_word_for_word_in_both_cases(self):
+        # Measured against Claude Sonnet 5.5 (docs/sf-tooling-journal.md). The results belong to this exact wording,
+        # so each case carries one copy and the two copies must not drift apart or shrink into a summary.
+        definitions = {}
+        instructions = {}
+        for case in ("breezybot", "cloudybot"):
+            _, prompt, _, _ = run.load_case(type("Args", (), {"prompt": None, "case": case, "check": None})())
+            lines = prompt.split("\n")
+
+            heading = next(i for i, line in enumerate(lines) if line.startswith("## Appendix A"))
+            start = lines.index("```json", heading)
+            end = lines.index("```", start + 1)
+            tools = json.loads("\n".join(lines[start + 1:end]))
+            self.assertIsInstance(tools, list)
+            self.assertEqual([tool["name"] for tool in tools], ["sf_describe", "sf_query", "sf_search", "sf_write"], case)
+            for tool in tools:
+                self.assertGreater(len(tool["description"]), 400, f"{case} {tool['name']}")
+                self.assertEqual(tool["input_schema"]["type"], "object", f"{case} {tool['name']}")
+
+            heading = next(i for i, line in enumerate(lines) if line.startswith("## Appendix B"))
+            start = lines.index("````text", heading)
+            end = lines.index("````", start + 1)
+            text = "\n".join(lines[start + 1:end])
+            for tag in ("<how_to_work>", "</how_to_work>", "<soql_notes>", "</soql_notes>", "<answering>", "</answering>"):
+                self.assertIn(tag, text, case)
+
+            definitions[case] = tools
+            instructions[case] = text
+
+        self.assertEqual(definitions["breezybot"], definitions["cloudybot"])
+        self.assertEqual(instructions["breezybot"], instructions["cloudybot"])
 
 
 class CloudyBotGuardAndCheckerTests(unittest.TestCase):

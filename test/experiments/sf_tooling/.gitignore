@@ -1,0 +1,5 @@
+runs/
+backup/
+STATUS.md
+__pycache__/
+.venv/

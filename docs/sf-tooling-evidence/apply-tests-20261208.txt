@@ -1,0 +1,33 @@
+native-setup-pilot.test.py rc=0 secs=35 Ran 8 tests in 34.212s OK 
+shiploop-domain-words.test.py rc=0 secs=2 Ran 5 tests in 2.086s OK 
+shiploop-e2e-analysis.test.py rc=0 secs=97 Ran 314 tests in 96.791s OK 
+shiploop-e2e-brownfield.test.py rc=0 secs=37 Ran 31 tests in 36.381s OK 
+shiploop-e2e-cloudybot.test.py rc=0 secs=28 Ran 7 tests in 26.865s OK 
+shiploop-e2e-commit-counters.test.py rc=0 secs=45 Ran 109 tests in 44.660s OK 
+shiploop-e2e-cycle.test.py rc=0 secs=54 Ran 76 tests in 53.498s OK 
+shiploop-e2e-delta.test.py rc=0 secs=12 Ran 90 tests in 11.474s OK 
+shiploop-e2e-environment.test.py rc=0 secs=101 Ran 137 tests in 100.259s OK 
+shiploop-e2e-experiments.test.py rc=0 secs=54 Ran 92 tests in 53.024s OK 
+shiploop-e2e-hive.test.py rc=0 secs=22 Ran 5 tests in 21.588s OK 
+shiploop-e2e-intent-continuity.test.py rc=0 secs=10 Ran 24 tests in 10.107s OK 
+shiploop-e2e-learning-records.test.py rc=0 secs=5 Ran 65 tests in 4.998s OK 
+shiploop-e2e-packet-anatomy.test.py rc=0 secs=1 Ran 30 tests in 0.436s OK 
+shiploop-e2e-platform.test.py rc=0 secs=162 Ran 176 tests in 161.336s OK 
+shiploop-e2e-qualification.test.py rc=0 secs=25 Ran 43 tests in 24.406s OK 
+shiploop-e2e-quality.test.py rc=0 secs=72 Ran 172 tests in 71.614s OK 
+shiploop-e2e-render-diff.test.py rc=0 secs=2 Ran 43 tests in 1.750s OK 
+shiploop-e2e-roundtable.test.py rc=0 secs=1 Ran 13 tests in 0.035s OK (skipped=3) 
+shiploop-e2e-sail.test.py rc=0 secs=51 Ran 51 tests in 50.743s OK 
+shiploop-e2e-slice.test.py rc=0 secs=381 Ran 73 tests in 380.737s OK 
+shiploop-e2e-test-adequacy.test.py rc=0 secs=289 Ran 35 tests in 288.800s OK 
+shiploop-guidance.test.py rc=0 secs=8 Ran 113 tests in 7.204s OK 
+shiploop-handoff.test.py rc=0 secs=119 Ran 184 tests in 118.644s OK 
+shiploop-loops.test.py rc=0 secs=132 Ran 74 tests in 131.291s OK 
+shiploop-navigator-contract.test.py rc=1 secs=313 Ran 136 tests in 312.513s FAILED (failures=2) 
+shiploop-packet-completeness.test.py rc=0 secs=10 Ran 70 tests in 10.260s OK 
+shiploop-packet-recut.test.py rc=0 secs=4 Ran 30 tests in 3.453s OK 
+shiploop-quality.test.py rc=0 secs=15 Ran 9 tests in 14.570s OK 
+shiploop-step-packets.test.py rc=0 secs=3 Ran 10 tests in 2.387s OK 
+shiploop-test-counts.test.py rc=0 secs=0 Ran 77 tests in 0.112s OK 
+shiploop-test-loop.test.py rc=0 secs=1122 Ran 249 tests in 1121.175s OK 
+test-groups.test.py rc=0 secs=48 Ran 78 tests in 48.471s OK 

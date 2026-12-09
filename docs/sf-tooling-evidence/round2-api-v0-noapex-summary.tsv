@@ -1,0 +1,2 @@
+task	arm	pass	reason	model_turns	stop_reasons	parallel_turns	tool_calls	tool_calls_by_tool	error_results	write_calls	dry_runs	sf_apex_used	guard_refusals	invisible_failures	extra_names	tokens_in	tokens_out	cache_read	cache_creation	cost_usd	seconds
+H3	v0-noapex	PASS	all 60 NextStep values right; nothing else changed	3	end_turn,tool_use	2	4	query:1 search:1 write:2	0	2	0	no	0	0		21157	6795	8298	4149	0.1215	40.2
