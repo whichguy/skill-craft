@@ -1618,8 +1618,7 @@ class SessionsRecordThroughMainTest(MAIN.PrintedCase):
         self.assertEqual((got[1]["engine"]["status"], got[1]["engine"]["revision"]), ("active", 25),
                          "the ledger as the fresh session inherits it, read before the host started")
         self.assertEqual(got[1]["engine"], got[0]["end"]["engine"])
-        argv = self.seen()["argv"]
-        prompt = argv[argv.index("-p") + 1]
+        prompt = self.seen()["prompt"]
         self.assertIn(f'python3 "{got[1]["told"]["cli"]}" next --run-dir "{got[1]["told"]["run_dir"]}"', prompt)
 
 

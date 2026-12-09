@@ -171,7 +171,14 @@ from pathlib import Path
 {PRODUCT}
 {LISTEN}
 argv = sys.argv[1:]
-Path(os.environ["FAKE_LOG"]).write_text(json.dumps({{"argv": argv, "cwd_listing": os.listdir(".")}}))
+p_idx = argv.index("-p") if "-p" in argv else -1
+if p_idx >= 0 and (p_idx + 1 >= len(argv) or argv[p_idx + 1].startswith("-")):
+    prompt = sys.stdin.buffer.read().decode("utf-8")
+elif p_idx >= 0:
+    prompt = argv[p_idx + 1]
+else:
+    prompt = ""
+Path(os.environ["FAKE_LOG"]).write_text(json.dumps({{"argv": argv, "prompt": prompt, "cwd_listing": os.listdir(".")}}))
 mode = os.environ.get("FAKE_MODE")
 plugin = argv[argv.index("--plugin-dir") + 1] if "--plugin-dir" in argv else None
 print(json.dumps({{"type": "system", "subtype": "init", "model": "fake-model", "claude_code_version": "0.0.1-fake",

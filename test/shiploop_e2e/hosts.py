@@ -671,6 +671,14 @@ class ClaudeHost(Host):
             argv += ["--plugin-dir", str(plugin_dir.resolve())]
         return argv
 
+    def prepare(self, **kwargs) -> tuple[list[str], bytes | None]:
+        """Persist the full prompt as evidence and send it to ``claude -p`` via regular-file stdin."""
+        payload = kwargs["prompt"].encode("utf-8")
+        kwargs["prompt_file"].write_bytes(payload)
+        argv = self.argv(**kwargs)
+        idx = argv.index("-p")
+        return [*argv[:idx + 1], *argv[idx + 2:]], payload
+
 
 class CodexHost(Host):
     """``codex exec --json`` in a throwaway CODEX_HOME; its stream is translated to Grok's shape.
@@ -982,6 +990,15 @@ class AntigravityHost(Host):
         # Attach prompt with = last because bare --print consumes the next token as the prompt.
         return argv + [f"--print={prompt}"]
 
+    def prepare(self, **kwargs) -> tuple[list[str], bytes | None]:
+        """Persist the full prompt as evidence and send it to ``agy --input-format text`` via regular-file stdin."""
+        argv = self.argv(**kwargs)
+        payload = kwargs["prompt"].encode("utf-8")
+        argv.pop()
+        out_idx = argv.index("--output-format")
+        argv[out_idx + 2:out_idx + 2] = ["--input-format", "text"]
+        return argv, payload
+
     def cli_version(self, env):
         return probe_version(self.binary, env)
 
@@ -1129,4 +1146,10 @@ def host(name: str, binary: str | None = None, backend: str | None = None) -> Ho
         raise SystemExit(f"--backend {backend} is a Claude host option; the {name} host has one backend")
     kwargs = {"backend": backend} if backend and "backends" in vars(cls) else {}
     return cls(binary, **kwargs) if binary else cls(**kwargs)
+
+
+def prepare_host(agent, **kwargs) -> tuple[list[str], bytes | None]:
+    """Call ``agent.prepare(**kwargs)`` when present, else fall back to ``(agent.argv(**kwargs), None)``."""
+    prep = getattr(agent, "prepare", None)
+    return prep(**kwargs) if callable(prep) else (agent.argv(**kwargs), None)
 

@@ -718,6 +718,9 @@ class CloudyBotCatalogTests(unittest.TestCase):
         named = sorted(entry["request_file"] for entry in written.values()
                        if isinstance(entry, dict) and "request_file" in entry)
         self.assertEqual(named, sorted(f"requests/{path.name}" for path in (E2E / "requests").iterdir()))
+        # A request is read only from the file its request_file names, so a request edited under specs/ (a second home
+        # tried on 2026-12-08 and removed) would never be read.
+        self.assertFalse((E2E / "specs").exists())
 
     def test_measured_tool_contract_is_word_for_word_in_both_cases(self):
         # Measured against Claude Sonnet 5.5 (docs/sf-tooling-journal.md). The results belong to this exact wording,
@@ -750,6 +753,31 @@ class CloudyBotCatalogTests(unittest.TestCase):
 
         self.assertEqual(definitions["breezybot"], definitions["cloudybot"])
         self.assertEqual(instructions["breezybot"], instructions["cloudybot"])
+
+    def test_a_request_far_larger_than_one_argument_reaches_each_host_off_the_command_line(self):
+        import hosts
+
+        with tempfile.TemporaryDirectory() as tmp:
+            big_text = ("# Big Spec\n\n" + ("requirement line " * 40 + "\n") * 400).strip()
+            self.assertGreater(len(big_text.encode("utf-8")), 250_000)
+
+            for host_name in ("grok", "claude", "codex", "antigravity"):
+                h = hosts.host(host_name, "fake-" + host_name)
+                argv, stdin_payload = h.prepare(
+                    prompt=big_text,
+                    prompt_file=Path(tmp) / f"out-{host_name}.txt",
+                    cwd=Path(tmp),
+                    model=h.model,
+                    effort=h.effort,
+                    permission_mode="auto",
+                    max_turns=None,
+                )
+                self.assertLess(max(len(x.encode("utf-8")) for x in argv), 512, host_name)
+                if host_name == "grok":
+                    self.assertIsNone(stdin_payload)
+                    self.assertEqual((Path(tmp) / "out-grok.txt").read_bytes(), big_text.encode("utf-8"))
+                else:
+                    self.assertEqual(stdin_payload, big_text.encode("utf-8"))
 
 
 class CloudyBotGuardAndCheckerTests(unittest.TestCase):

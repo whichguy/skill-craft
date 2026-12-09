@@ -84,7 +84,7 @@ class PlanningReviewOptionTest(e2e.CaseRunCase):
         self.assertEqual(code, 0, result)
         self.assertEqual(result["case"], "hello", "a named case stays that case: it is not `custom`")
         self.assertEqual((out / "prompt.txt").read_text().strip(), f"{self.hello} {self.sentence()}")
-        self.assertIn(self.sentence(), self.seen()["argv"][self.seen()["argv"].index("-p") + 1],
+        self.assertIn(self.sentence(), self.seen()["prompt"],
                       "the host is given the option")
         invocation = json.loads((out / "invocation.json").read_text())
         self.assertEqual((invocation["planning_review"], invocation["improve_skill"]), ("none", str(self.card)))
@@ -96,7 +96,7 @@ class PlanningReviewOptionTest(e2e.CaseRunCase):
         # A `stage` run must have the prompt of a run without the option, or its baseline cell and a hash of the prompt differ for nothing.
         _code, _result, _printed, out = self.case_main("c-stage", "--case", "hello", "--planning-review", "stage")
         self.assertEqual((out / "prompt.txt").read_text().strip(), self.hello)
-        self.assertNotIn("--planning-review", self.seen()["argv"][self.seen()["argv"].index("-p") + 1])
+        self.assertNotIn("--planning-review", self.seen()["prompt"])
         invocation = json.loads((out / "invocation.json").read_text())
         self.assertEqual((invocation["planning_review"], invocation["improve_skill"]), ("stage", None))
 

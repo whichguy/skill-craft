@@ -640,8 +640,9 @@ class FileBackedCaseTest(unittest.TestCase):
 
         def capture(argv, work, out, env, *args, **kwargs):
             self.assertEqual(argv[:2], ["fixture-codex", "exec"])
-            self.assertEqual(argv[-1].encode("utf-8"), expected)
-            self.assertEqual(argv[-1].count("$shiploop:shiploop"), 1)
+            self.assertEqual(argv[-1], "-")
+            self.assertEqual(kwargs["stdin_payload"], expected)
+            self.assertEqual(kwargs["stdin_payload"].count(b"$shiploop:shiploop"), 1)
             self.assertEqual((out / "host-prompt.txt").read_bytes(), expected)
             self.assertEqual((out / "prompt.txt").read_bytes(), expected)
             self.assertTrue(kwargs["fresh"])
@@ -960,7 +961,10 @@ class RequestFileTest(unittest.TestCase):
 
     def test_request_file_becomes_the_prompt_byte_for_byte(self):
         inline = copy.deepcopy(self.cases["inline"])
-        for data in (b"No final newline", b"A final newline\n", "Café – naïve ✓ 日本\r\nCRLF kept\r\n".encode()):
+        large = ("requirement line " * 40 + "\n").encode() * 400  # no size ceiling: far past one command-line argument
+        self.assertGreater(len(large), 250_000)
+        for data in (b"No final newline", b"A final newline\n", "Café – naïve ✓ 日本\r\nCRLF kept\r\n".encode(),
+                     large):
             with self.subTest(data=data):
                 self.request.write_bytes(data)
                 cases = self.read()

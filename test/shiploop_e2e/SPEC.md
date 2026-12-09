@@ -1624,7 +1624,9 @@ target reuse; a fresh product folder is not a deployed-system reset.
   ever made one on purpose). Phase 1 of the audited safer alternative: it records what a fresh context did and builds no
   trigger and no kill. The harness writes `<output>/sessions.jsonl`, append-only: a `start` row before each host launch
   (`kind` `first`, `fresh` or `continued`, `reason`, `events_line`, `t`, `told`, the CLI and run directory the resume
-  prompt named, stored as values because the Claude host passes its prompt in `-p` and keeps no prompt file, and `engine`, the
+  prompt named, stored as values because the Claude host passed its prompt in `-p` and kept no prompt file when this was
+  written (since 2026-12-08 the Claude, Codex and Antigravity hosts read the prompt on standard input and Grok from its
+  prompt file), and `engine`, the
   ledger as the session inherits it) and an `end`
   row after it (end time, last events line, status, and the engine revision and last accepted action read from the ledger
   at that moment). The host's own events cannot give these boundaries: Grok repeats `available_commands` (the 2026-10-08
@@ -1806,8 +1808,8 @@ target reuse; a fresh product folder is not a deployed-system reset.
   their home), `CLAUDE_CODE_DISABLE_AUTO_MEMORY` (a behaviour change of every Claude run: an
   owner decision) and the argv exec scrub (classed document-only by the round-3 synthesis;
   a named case carries no check text in its argv, and a custom `--prompt` and `--check` run
-  still does, as do Claude's and Codex's prompts, which stay on their hosts' argv because
-  standard input stays closed, S-14; abbreviated options such as `--chec` would also have
+  still does; Claude's and Codex's prompts stayed on their hosts' argv then, and since
+  2026-12-08 reach the host on standard input instead; abbreviated options such as `--chec` would also have
   bypassed a scrub); the name-pattern kill count belongs to the fidelity record; the UI
   observation waits until a browser can be clicked through a debugging connection; the
   Battleship acceptance set is dropped. Basis: the prototype ratios (r3 Battleship 0.56

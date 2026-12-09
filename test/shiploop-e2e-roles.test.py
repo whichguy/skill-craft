@@ -143,13 +143,16 @@ class RoleDefaultsTest(unittest.TestCase):
                 mock.patch.object(iterate, "git", side_effect=["base", "", ""]):
             root = Path(folder)
             iterate.improve(root, [], root / "agy-default", args, prompt="Improve this fixture.")
+            self.assertEqual((root / "agy-default" / "prompt.txt").read_bytes(), b"Improve this fixture.")
         self.assertEqual(get_host.call_args.args, ("antigravity", "fake-agy"))
         agy_argv = launch.call_args.args[0]
         self.assertEqual(agy_argv[0], "fake-agy")
         self.assertEqual(agy_argv[agy_argv.index("--model") + 1], "gemini-pro-orchestrator-neon")
         self.assertNotIn("--effort", agy_argv)
         self.assertIn("--dangerously-skip-permissions", agy_argv)
-        self.assertEqual(agy_argv[-1], "--print=Improve this fixture.")
+        self.assertEqual(agy_argv[agy_argv.index("--input-format") + 1], "text")
+        self.assertFalse(any(part.startswith("--print") for part in agy_argv), agy_argv)
+        self.assertEqual(launch.call_args.kwargs["stdin_payload"], b"Improve this fixture.")
 
         agent = hosts.CodexHost("fake-codex")
         args = argparse.Namespace(case="hello", host="codex", model="subject-only", effort="low",

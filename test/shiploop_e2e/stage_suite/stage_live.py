@@ -393,7 +393,7 @@ def _bounded_launch(launch, timeout: float, stopped: list, out: Path | None = No
 
 def drive(argv: list[str], *, work: Path, out: Path, env: dict, run_dir: Path, action_id: str, timeout: float, watch: bool = False,
           translate=None, host_name: str = "host", model: str | None = None, first: bool = True,
-          resumed_session: str | None = None, told: dict | None = None) -> dict:
+          resumed_session: str | None = None, told: dict | None = None, stdin_payload: bytes | None = None) -> dict:
     """One host session that the stop at acceptance ends. Its status is ``stage-complete`` when ``accepted_reached`` ended it, or
     when the session ended by itself with the seeded action already accepted; otherwise run.launch's own (``exited``, ``failed``,
     ``timeout``, ``stopped``). Each poll (every run.POLL_SECONDS) archives the packets ShipLoop wrote (packets.archive_packets),
@@ -426,7 +426,8 @@ def drive(argv: list[str], *, work: Path, out: Path, env: dict, run_dir: Path, a
     process = None
     try:
         process = _bounded_launch(lambda: run.launch(argv, work, out, env, timeout, watch, first=first, fresh=False, translate=translate,
-                                                     stop_when=stop_when, stop_file=out / "stop", before_start=begin),
+                                                     stop_when=stop_when, stop_file=out / "stop", before_start=begin,
+                                                     stdin_payload=stdin_payload),
                                   timeout, stopped, out)
     finally:
         if started:
@@ -815,8 +816,8 @@ def _run_sample(sc: sb.Scenario, out: Path, *, host: Any, model: str, effort: st
         deadline = time.monotonic() + (timeout or float("inf"))  # active time, as in run.py: sleep spends none of it
         session = dict(work=work, out=out, env=env, run_dir=run_dir, action_id=action_id, watch=not quiet, translate=host.translator(),
                        host_name=host.name, model=model)
-        process = drive(host.argv(prompt=opening, prompt_file=out / "host-prompt.txt", **common),
-                        timeout=timeout or float("inf"), **session)
+        argv, stdin_payload = hosts.prepare_host(host, prompt=opening, prompt_file=out / "host-prompt.txt", **common)
+        process = drive(argv, timeout=timeout or float("inf"), stdin_payload=stdin_payload, **session)
         resumes, stalled, resume_stop = 0, 0, None
         settles = [process["settle"]] if process.get("settle") else []
         revision = (step_slice.read_state(run_dir) or {}).get("revision")
@@ -837,10 +838,10 @@ def _run_sample(sc: sb.Scenario, out: Path, *, host: Any, model: str, effort: st
             if resume_stop:
                 break
             resumes += 1
-            process = drive(host.argv(prompt=run.resume_prompt(str(run_dir), cli), prompt_file=out / f"resume-{resumes}.txt",
-                                      resume=session_id, **common),
-                            timeout=deadline - time.monotonic(), first=False, resumed_session=session_id,
-                            told=run.resume_told(str(run_dir), cli), **session)
+            argv, stdin_payload = hosts.prepare_host(host, prompt=run.resume_prompt(str(run_dir), cli), prompt_file=out / f"resume-{resumes}.txt",
+                                                     resume=session_id, **common)
+            process = drive(argv, timeout=deadline - time.monotonic(), first=False, resumed_session=session_id,
+                            told=run.resume_told(str(run_dir), cli), stdin_payload=stdin_payload, **session)
             settles += [process["settle"]] if process.get("settle") else []
             now = (step_slice.read_state(run_dir) or {}).get("revision")
             stalled = stalled + 1 if now == revision else 0

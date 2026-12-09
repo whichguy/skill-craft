@@ -623,3 +623,34 @@ there directly, and who acts on what a commit message flags, can be doing the sa
 - The launchers still pass the request as one command-line argument in this change. The CloudyBot request is 129,458
   bytes, 1,614 short of the Linux limit of 131,072 (R2.2). The other author's stdin change addresses that.
 - No build has run from either request file. Not pushed, not released.
+
+### R3.7 How it reached `main` (firm)
+
+The other author committed its version first, as `e9ceb4766` at 22:37: `spec_file`, `specs/`, and the stdin
+transport (`ClaudeHost.prepare`, `AntigravityHost.prepare`, `hosts.prepare_host`, `run.launch` with a stdin payload,
+`run.seed_run` preferring `--prompt-file`). This version had been committed on its branch as `0f9a1951c` at 22:29.
+`e9ceb4766` was then merged into it, so that one mechanism remains and the stdin transport is kept whole:
+
+- Conflicts were in `cases.json` and `boundary.py` only. Both cases keep `request_file`. `boundary.spec_file` and its
+  branches in `boundary.load_case_prompt`, `boundary.qualification_snapshot` and `boundary.fingerprint` are gone, and
+  so is the `spec_file` branch of `run.with_prefix`.
+- `specs/cloudybot.md` and `specs/breezybot.md` were removed after `cmp` showed each equal to its `requests/` file;
+  Git records the pair as a rename with no change.
+- The other author's `spec_file` pins were dropped (`test_requests_live_in_their_own_files` covers them). Its combined
+  test was split: the half that sends a request of over 250,000 bytes to the four hosts and finds no argument over 512
+  bytes is kept as `test_a_request_far_larger_than_one_argument_reaches_each_host_off_the_command_line` (with one added
+  assertion, that Grok's prompt file holds the request's bytes); `RequestFileTest` now reads a request of that size
+  too. `test_requests_live_in_their_own_files` also asserts that `test/shiploop_e2e/specs` does not exist, because a
+  request edited there would not be read.
+- `SPEC.md`: two passages that said a prompt rides on the host's command line now say that since 2026-12-08 it is
+  read on standard input (Grok from its prompt file).
+
+Checks on the merged tree (the worker's runs): the byte proof against `e9ceb4766`'s `specs/` files; the CloudyBot
+suite 10 tests OK, qualification 47, hosts 138, roles 11, test-groups 79; the quick tier against `e9ceb4766`, 80
+suites in 736.5 s, 78 OK and 2 failing.
+
+The two failing suites fail the same way on `e9ceb4766` unchanged (run in a second worktree): two tests in
+`shiploop-e2e-discovery` and one in `shiploop-e2e-learning-records` assert that an Antigravity reviewer, judge or
+purpose launch has no stdin payload, and the stdin transport now gives it one. They came with `e9ceb4766`, are not
+touched here, and were reported to the owner. `SPEC.md` S-14 still says hosts run with standard input closed; that is
+no longer accurate and is likewise left to the stdin transport's author.
