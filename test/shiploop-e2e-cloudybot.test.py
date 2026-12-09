@@ -346,6 +346,8 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "separate, isolated temporary compaction context",
             "Compact Chat",
             "feel infinite",
+            "editable & reorderable",
+            "pulling it back down into the composer input box",
         ):
             self.assertIn(clause, prompt)
 
@@ -471,6 +473,8 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "separate, isolated temporary compaction context",
             "Compact Chat",
             "feel infinite",
+            "editable, reorderable per-conversation prompt queue",
+            "pulling it back down into the composer input box",
         ):
             self.assertIn(clause, prompt)
 
