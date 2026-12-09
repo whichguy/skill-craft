@@ -363,6 +363,11 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "pop-out viewer window",
             "specific entity/artifact identity",
             "entity/artifact-bound prompt reference",
+            "sf_upsert_record",
+            "sf_composite_write",
+            "sf_modify_schema",
+            "sf_tooling_execute_apex",
+            "System.Callable",
         ):
             self.assertIn(clause, prompt)
 
@@ -501,6 +506,14 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "pop-out viewer window",
             "specific entity/artifact identity",
             "entity/artifact-bound prompt reference",
+            "sf_upsert_record",
+            "sf_composite_write",
+            "sf_modify_schema",
+            "sf_tooling_describe",
+            "sf_tooling_query",
+            "sf_tooling_create_record",
+            "sf_tooling_execute_apex",
+            "System.Callable",
         ):
             self.assertIn(clause, prompt)
 
