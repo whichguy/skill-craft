@@ -2871,3 +2871,45 @@ rerun, and four replies of the outer stages), `shiploop_mutation.mutation_check`
 and `shiploop_lint.gate` (report mode). And one small oddity: at an outer stage the reply for a command that
 cannot be counted prints "Refused runs for this action so far: N+1" on a check, although a check does not count.
 Listed for the owner, not changed; no run on record was read for what they cost.
+
+### The quick tier on the fix passed; main moved under it, so the merged tree gets its own tier (2026-12-08, 16:03 PST). Status: firm for the hermetic tier
+
+- **Run 2, the quick tier**, once, on the fix's commit 7f28662ccbb60cf65e55dfd4f3d32d30922d9d28:
+  `test/run-all.sh --group quick --changed-from origin/main`, 15:42:59 to 16:01:13 PST. 37 suites selected (26 by
+  the changed files, 11 always run), 37 passed, none failed; 1,089.8 s of wall time. Receipt:
+  `docs/sail-shiploop-evidence/fix-2026-12-08/tier/quick-98d815/receipt.json`.
+- **Suites that read the changed code and ran in full:** `shiploop-test-loop` (1,065.5 s; the candidate run, the
+  mutation check, the step Proof, and six of the eleven new tests), `shiploop-handoff` (145.3 s; the other five
+  new tests and the hand-off gate), `shiploop-navigator-contract` (340.9 s), `shiploop-lint` (190.9 s), `shiploop-guidance`,
+  `shiploop-packet-bounds` and `shiploop-packet-completeness`.
+- **Not in the tier's selection for these files**, said so the receipt is not read as more than it is:
+  `shiploop-callback-contract`, `shiploop-step-edges`, `shiploop-loops`, `shiploop-workspace`, `shiploop-trace`,
+  `shiploop-e2e-stages` and `test-groups`. What stands in for them: the focused run on the fix took the Proof and
+  loop-route tests of `shiploop-callback-contract` (8) and the two fix-forward tests of `shiploop-step-edges`; and a
+  search of every test file the tier did not run finds two lines that name a changed sentence, both on the
+  `complete` path, which is unchanged (the Proof route's start command in `shiploop-callback-contract`, which was
+  in the focused run, and "submit done again" in a release-verify reply in `shiploop-workspace`, a reply this change
+  does not touch). No third run was added: CI's full group runs these suites on the pushed commit (the push's own
+  checks add `test-groups`), and a red there is fixed forward.
+- **The release rehearsal** (`scripts/release.py --dry-run`, 15:42 PST, on the fix's commit): ShipLoop 2.28.1 to
+  2.28.2 from the one pending note, plugin shiploop 1.3.1 to 1.3.2, gemini-extension 6.3.1 to 6.3.2. The preflight
+  takes the fix's `No-E2E-Round:` trailer: the fix is the only commit since the last release
+  (b5208b57bf9c80abf22dce9395cf376f650bb788) that changes `skills/shiploop/` or `changes/shiploop/`.
+
+**Then main moved, before the release was cut.** `git ls-remote` at 16:02 PST showed `main` at
+76b75c8db3c76e56c1b98904d9f27307a2e0af07: another session published `release: shiploop 1.4.0, skill-craft 6.0.1,
+rubric-eval 0.2.1, shiploop 2.29.0` at 15:48 PST, while this tier was running. It is that session's message-design
+change (the plan's messaging and observability rows, followed into the design document): 267 files against the
+common base, among them `shiploop_prompts.py`, `shiploop_concerns.py`, 11 lines of `shiploop_navigator.py` and
+three test suites. So the tier above vouches for the fix on ShipLoop 2.28.1, not for the tree that would be
+released, and the rehearsal's version numbers no longer hold.
+
+**Decision, and the run it adds, registered before it runs.** The published main is merged into the work branch
+(a merge, never a rebase). The preview is clean: one file was changed on both sides, `shiploop_navigator.py`, in
+different functions (theirs prints the plan template's two concern lines and adds gate words; this fix is in
+`_step_proof_gate`). Then the quick tier runs once more, on the merge commit, because no run has had both changes
+together; it decides the release of the merged tree. A red suite there is read against the other session's own
+tree before any cause is written. The release then becomes ShipLoop 2.29.1.
+
+**Still not known, unchanged by this tier.** How a model behaves on the new replies: no build has run on this text.
+The two predictions registered above are what the first E2E round on the released version counts.
