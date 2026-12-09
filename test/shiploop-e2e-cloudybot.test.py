@@ -416,7 +416,13 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "CloudyBot makes the call itself, never the model provider",
             "Personas & Explicit Non-Goals",
             "Never Duplicated in the System Message",
-            "Non-Text Content Reservation",
+            "Multimodal Image Interchange",
+            "drag-and-drop",
+            "clipboard image paste",
+            "image/svg+xml",
+            "image_url",
+            "inlineData",
+            "Base64",
         ):
             self.assertIn(clause, prompt)
 
@@ -609,7 +615,13 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "thinking-binding-controls-2026-08-01",
             "Stop-Reason & Recovery Contract",
             "Run one SOQL query and get the rows back.",
-            "Non-Text Content Reservation",
+            "Multimodal Image Interchange",
+            "drag-and-drop",
+            "clipboard image paste",
+            "image/svg+xml",
+            "image_url",
+            "input_image",
+            "Base64",
         ):
             self.assertIn(clause, prompt)
 
