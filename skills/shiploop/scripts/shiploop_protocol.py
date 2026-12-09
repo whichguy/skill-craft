@@ -101,6 +101,30 @@ def _require_card_for_unreviewed_planning(requested: "str | None", card: str) ->
         raise ProtocolError(f"the selected Improve card cannot be resolved: {exc}") from exc
 
 
+def _resolve_prompt(args: Any) -> str:
+    """Resolve user request text from ``--prompt`` or ``--prompt-file`` (``-`` reads UTF-8 stdin)."""
+    has_inline = args.prompt is not None
+    has_file = getattr(args, "prompt_file", None) is not None
+    need(not (has_inline and has_file), "pass either --prompt or --prompt-file, not both")
+    need(has_inline or has_file, "one of --prompt or --prompt-file is required")
+    if has_inline:
+        need(bool(args.prompt.strip()), "prompt must not be empty")
+        need("\0" not in args.prompt, "prompt must not contain NUL bytes")
+        return args.prompt
+    source = str(args.prompt_file)
+    try:
+        raw = sys.stdin.buffer.read() if source == "-" else Path(source).read_bytes()
+    except OSError as exc:
+        raise ProtocolError(f"cannot read --prompt-file {source}: {exc}") from exc
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ProtocolError(f"--prompt-file {source} must be valid UTF-8: {exc}") from exc
+    need("\0" not in text, "--prompt-file must not contain NUL bytes")
+    need(bool(text.strip()), "prompt must not be empty")
+    return text
+
+
 class _Paths:
     """A printed line that holds a path list: ``head``, the paths, ``tail``.  ``_fit`` decides how many paths show."""
 
@@ -227,7 +251,9 @@ def workspace_command(core: Any, argv: Sequence[str]) -> int:
     start.add_argument("--repo", required=True)
     start.add_argument("--workspace-root", default="",
                        help="default: <repo-parent>/.shiploop-runs/<repo>-<utc stamp>-<hex>")
-    start.add_argument("--prompt", required=True)
+    start.add_argument("--prompt", default=None, help="inline user request (or pass --prompt-file)")
+    start.add_argument("--prompt-file", default=None,
+                       help="read the user request from a UTF-8 file, or '-' for stdin")
     start.add_argument("--include-untracked", action="append", default=[])
     start.add_argument("--exclude", action="append", default=[])
     start.add_argument("--delivery-contract", action="store_true")
@@ -260,7 +286,7 @@ def workspace_command(core: Any, argv: Sequence[str]) -> int:
         if args.operation != "start":
             workspace.require_grants(root, include_git=(args.operation != "review-return"))
         if args.operation == "start":
-            need(bool(args.prompt.strip()), "prompt must not be empty")
+            args.prompt = _resolve_prompt(args)
             saved = root / "run" / "state.md"
             if saved.exists():
                 existing = store.read_record(saved)
@@ -964,7 +990,9 @@ def _main(core: Any, argv: Optional[Sequence[str]] = None) -> int:
         sub = subs.add_parser(name)
         sub.add_argument("--run-dir")
         if name == "init":
-            sub.add_argument("--prompt", required=True)
+            sub.add_argument("--prompt", default=None, help="inline user request (or pass --prompt-file)")
+            sub.add_argument("--prompt-file", default=None,
+                             help="read the user request from a UTF-8 file, or '-' for stdin")
             sub.add_argument("--repo")
             sub.add_argument("--bound-plan", default="")
             sub.add_argument("--execution-mode", choices=("navigator", "navigator-worktree"), default="navigator",
@@ -1074,6 +1102,12 @@ def _main(core: Any, argv: Optional[Sequence[str]] = None) -> int:
         refused = _grant_refusal(core, raw_argv, root, include_git=_command_needs_git_grant(args.command, root))
         if refused is not None:
             return refused
+    if args.command == "init":
+        try:
+            args.prompt = _resolve_prompt(args)
+        except ProtocolError as exc:
+            print(f"ShipLoop blocked: {exc}", file=sys.stderr)
+            return 2
     if (args.command == "init" and args.execution_mode != "navigator-worktree" and (args.prompt or "").strip()
             and not (root / "state.md").exists()):
         carry = _carried_options(args)

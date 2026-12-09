@@ -3341,5 +3341,85 @@ class DirectEntryGuardTests(unittest.TestCase):
         self.assertIn("no ShipLoop run directory at", res.stderr)
         self.assertNotIn("retired JSON-state run", res.stderr)
 
+    def test_prompt_file_and_stdin_support_unlimited_specs_and_refuse_invalid_inputs(self) -> None:
+        def run_cli(*args: str, input_bytes: bytes | None = None) -> subprocess.CompletedProcess[bytes]:
+            return subprocess.run(
+                [sys.executable, "-B", str(CLI), *args],
+                input=input_bytes,
+                cwd=self.base,
+                capture_output=True,
+                timeout=30,
+                env=self.env,
+            )
+
+        repo = self.base / "repo"
+        repo.mkdir()
+        ident = ["-c", "user.name=ShipLoop", "-c", "user.email=shiploop@example.invalid"]
+        subprocess.run([str(GIT), "-C", str(repo), "init", "-q"], check=True, env=self.env)
+        (repo / "README.md").write_text("# Demo\n", encoding="utf-8")
+        subprocess.run([str(GIT), "-C", str(repo), "add", "README.md"], check=True, env=self.env)
+        subprocess.run([str(GIT), "-C", str(repo), *ident, "commit", "-qm", "init"], check=True, env=self.env)
+
+        spec_path = self.base / "large-spec.md"
+        big_spec = "# Large Spec\n\n" + ("Unicode résumé req — " * 20 + "\n") * 600
+        self.assertGreater(len(big_spec.encode("utf-8")), 250_000)
+        spec_path.write_text(big_spec, encoding="utf-8")
+
+        root = self.base / ".shiploop-runs" / "prompt-file-run"
+        started = run_cli(
+            "workspace", "start",
+            "--repo", str(repo),
+            "--workspace-root", str(root),
+            f"--prompt-file={spec_path}",
+        )
+        self.assertEqual(started.returncode, 0, started.stderr.decode("utf-8", "replace"))
+        run_dir = root / "run"
+        self.assertEqual(store.read_record(run_dir / "state.md")["prompt"], big_spec)
+        self.assertIn(big_spec.rstrip(), (run_dir / "request.md").read_text(encoding="utf-8"))
+
+        # Idempotent retry via --prompt-file succeeds cleanly without changing run state.
+        retried = run_cli(
+            "workspace", "start",
+            "--repo", str(repo),
+            "--workspace-root", str(root),
+            f"--prompt-file={spec_path}",
+        )
+        self.assertEqual(retried.returncode, 0, retried.stderr.decode("utf-8", "replace"))
+
+        # `init --prompt-file -` reads an oversized UTF-8 spec cleanly from stdin.
+        direct_run = self.base / "direct-stdin-run"
+        inited = run_cli(
+            "init", "--repo", str(repo),
+            "--run-dir", str(direct_run), "--in-place", "--prompt-file", "-",
+            input_bytes=big_spec.encode("utf-8"),
+        )
+        self.assertEqual(inited.returncode, 0, inited.stderr.decode("utf-8", "replace"))
+        self.assertEqual(store.read_record(direct_run / "state.md")["prompt"], big_spec)
+
+        # Mutual exclusivity, missing prompt/file, missing path, NUL bytes, and whitespace-only file are refused.
+        refused_cases = [
+            (["workspace", "start", "--repo", str(repo), "--prompt=hi", f"--prompt-file={spec_path}"],
+             "either --prompt or --prompt-file"),
+            (["workspace", "start", "--repo", str(repo)], "one of --prompt or --prompt-file"),
+            (["init", "--repo", str(repo), "--run-dir", str(self.base / "bad1"),
+              "--prompt-file", str(self.base / "missing.md")], "cannot read --prompt-file"),
+        ]
+        for cmd_args, needle in refused_cases:
+            res = run_cli(*cmd_args)
+            self.assertEqual(res.returncode, 2, cmd_args)
+            self.assertIn(needle, res.stderr.decode("utf-8", "replace"))
+
+        nul_file = self.base / "nul.md"
+        nul_file.write_bytes(b"hello\0world")
+        res_nul = run_cli("workspace", "start", "--repo", str(repo), f"--prompt-file={nul_file}")
+        self.assertEqual(res_nul.returncode, 2)
+        self.assertIn("NUL", res_nul.stderr.decode("utf-8", "replace"))
+
+        blank_file = self.base / "blank.md"
+        blank_file.write_text("  \n\t\n", encoding="utf-8")
+        res_blank = run_cli("workspace", "start", "--repo", str(repo), f"--prompt-file={blank_file}")
+        self.assertEqual(res_blank.returncode, 2)
+        self.assertIn("must not be empty", res_blank.stderr.decode("utf-8", "replace"))
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
