@@ -727,3 +727,31 @@ Small: BreezyBot's Scenario 10 no longer names the Day-0 `ModelsAPI` status; Sec
 The BreezyBot build the commit cites (`run-01/work`, `248c2d4`) was not found under the folders searched and was not
 read. No build has run from either request file as it now stands. None of the findings above has been tested on a
 build: each is a reading of the text.
+
+### R4.5 Added at 06:05 the same morning: the gap R4.3 missed, and the check of `9aad2af7f`
+
+F-nongoal (firm). BreezyBot's "Explicit Non-Goals" bullet still reads "no `SKILL.md` or Git marketplaces, and no
+scheduled routines or polling daemons". `35ceda532` did not touch that line, and the same commit's Section 4 items 10
+and 11 require `SKILL.md` skills kept in Git repositories, a timer wake on a schedule, and a condition wake that can
+poll (`OnSchedulePoll`). The request now asks for these and rules them out. This is the most serious of the five
+findings: a builder, a planning reviewer or a judge can follow either sentence. The "Standard CRM User" persona bullet
+also says nothing of skills or automations, which bears on F-standard.
+
+R4.3 missed it because that pass read the lines the commit changed and searched for the new names; a contradiction
+with a line the commit left alone cannot be found that way. It was found on reading the personas and non-goals whole
+while checking the next commit.
+
+The second update, `9aad2af7f` (2026-12-09 06:03), landed 25 seconds after this round's first commit `0f946c9d1` and
+on top of it. It takes BreezyBot from three model providers to six (adding Google Gemini, Amazon Bedrock in its
+Commercial and GovCloud regions, and the optional Salesforce Native interface), and gives both requests default model
+names and the Gemini and Bedrock wire details. Checked the same way (firm):
+
+- `boundary.read_catalog` gives each case its file's bytes (`breezybot.md` 78,261, `cloudybot.md` 134,113); no inline
+  `prompt`, no `specs/`, no merge markers or trailing spaces; Appendix A and B of both unchanged since `77210902e`.
+- No string shaped like a provider key, an AWS access key or a GitHub token is in any line the two commits added to
+  the three files. The commit's message says live keys were used in org `de`.
+- `shiploop-e2e-cloudybot` 10 tests OK, `shiploop-e2e-qualification` 47 OK, `shiploop-e2e-baseline` 165 OK;
+  `git diff --check` clean; `check-release-boundary` OK.
+- BreezyBot's wording was carried through: its Section 2 heading, personas, allowed hosts, Sections 2.2, 3, 6.2 and
+  7 all name six interfaces, and no count of three providers is left. Nothing was found to report in this commit.
+- It changes none of the lines the five findings are about, so all five stand at `9aad2af7f`.

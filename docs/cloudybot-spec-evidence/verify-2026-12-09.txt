@@ -85,3 +85,55 @@ Section 3.4: `PullOnly` | `PullRequest` | `DirectCommit` / `Bidirectional` write
 Section 3.5: ... capability-expanding Marketplace updates, Bidirectional Git pushes, ...
 Worked trace: registers `official` (`Community`, `PullOnly`) + `acme-internal` (`Internal`, `Bidirectional`)
 BreezyBot Section 4 item 10: `DirectCommitAndRefetch`, `PullRequest`, and `PullOnly` modes
+
+
+==============================================================================================================
+Added 2026-12-09 06:05: BreezyBot's non-goals against 35ceda532, and the check of
+9aad2af7f94ede9b373a6ebb40776b7d09cb1e3d (main checkout at that commit)
+
+== BreezyBot "Explicit Non-Goals" bullet, whole, at 9aad2af7f
+- **Explicit Non-Goals**: Keep `BreezyBot` strictly focused as a single-assistant workspace—no multi-bot `@handle`
+  directory or cross-bot delegation, no `SKILL.md` or Git marketplaces, and no scheduled routines or polling daemons.
+$ git show --format= --unified=0 35ceda532 -- test/shiploop_e2e/requests/breezybot.md | grep -c 'Explicit Non-Goals'
+0                                   (35ceda532 did not touch the line)
+Section 4 item 10 head: Claude-Style Lazy-Loaded Skills & Authenticated Git Write-Back Cache (`sf_list_skills`, ...)
+Section 4 item 11: ... 2. Condition-based: ... (`OnEventMatch` ... vs. `OnSchedulePoll` every scheduled run ...)
+                   3. Timer-based: Runs on an explicit Apex Cron schedule (`System.schedule`) ...
+"Standard CRM User" persona bullet: no word of skills or automations.
+
+== main after the Round 4 commit
+$ git log --format='%H %ad %s' 35ceda532..HEAD
+9aad2af7f94ede9b373a6ebb40776b7d09cb1e3d 12-09 06:03:10 test(shiploop_e2e): sync 6-provider interchange parity, Gemini/Bedrock (Commercial & GovCloud) adapters, and model-catalog validation into breezybot and cloudybot specs
+0f946c9d1a717cc821a1b67558bd773d7cbb880f 12-09 06:02:45 docs(cloudybot-spec): Round 4, a check of the request edit 35ceda532: ...
+$ git show --stat 9aad2af7f
+ test/shiploop-e2e-cloudybot.test.py     | 31 +++++++++++++++++++++++++++
+ test/shiploop_e2e/requests/breezybot.md | 38 ++++++++++++++++++---------------
+ test/shiploop_e2e/requests/cloudybot.md | 14 ++++++------
+ 3 files changed, 59 insertions(+), 24 deletions(-)
+
+== the catalog and the two files at 9aad2af7f
+cloudybot | inline prompt: False | read-through == file: True | bytes 134113 | lines 342 | merge markers: False | trailing-space lines: 0
+   Appendix A unchanged since 77210902e: True | Appendix B unchanged: True
+   key-looking strings in added lines: none
+breezybot | inline prompt: False | read-through == file: True | bytes 78261 | lines 201 | merge markers: False | trailing-space lines: 0
+   Appendix A unchanged since 77210902e: True | Appendix B unchanged: True
+   key-looking strings in added lines: none
+test file: key-looking strings in added lines: none
+specs/ exists: False | files in requests/: ['breezybot.md', 'cloudybot.md']
+(key shapes searched in the lines added by 77210902e..9aad2af7f: sk-..., xai-..., AIza..., ABSK..., AKIA...,
+ ghp_..., github_pat_..., and "Bearer " followed by 24 or more token characters)
+
+== suites at 9aad2af7f
+cloudybot       Ran 10 tests in 21.463s   OK   rc=0
+qualification   Ran 47 tests in 20.172s   OK   rc=0
+baseline        Ran 165 tests in 56.987s  OK   rc=0
+$ git diff --check 0f946c9d1..9aad2af7f          rc=0, no output
+$ python3 -B scripts/check-release-boundary.py --base origin/main --head HEAD
+check-release-boundary: OK
+
+== BreezyBot provider wording at 9aad2af7f
+Section 2 heading: ## 2 · Focused Single-Assistant Experience, Six Model Interfaces & Readiness Diagnostics
+search for a leftover count ("three|four|five|3|4|5" near provider, interface, adapter, model profile, external host): no match
+mentions (BreezyBot | CloudyBot): Gemini 12 | 6, Bedrock 16 | 12, GovCloud 9 | 13, gemini-4-neon 4 | 1,
+  gpt-6.2-sol 5 | 2, grok-4 3 | 1, claude-sonnet-5-5 7 | 2, max_completion_tokens 2 | 1, x-goog-api-key 2 | 1,
+  thoughtSignature 2 | 1, SigV4 5 | 3
