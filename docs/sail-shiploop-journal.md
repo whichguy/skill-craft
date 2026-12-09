@@ -2913,3 +2913,30 @@ tree before any cause is written. The release then becomes ShipLoop 2.29.1.
 
 **Still not known, unchanged by this tier.** How a model behaves on the new replies: no build has run on this text.
 The two predictions registered above are what the first E2E round on the released version counts.
+
+### The quick tier on the merged tree passed; the release is cut (2026-12-08, 16:24 PST). Status: firm for the hermetic tier
+
+- **The merge** (16:04 PST): f502e2fcc83af8ae13d55eb3a24e9ff252fd111a. Its parents are
+  515db7fdee2cd48f2027a43907935452338acc3c (the first tier's record, on the fix) and
+  76b75c8db3c76e56c1b98904d9f27307a2e0af07 (the published ShipLoop 2.29.0). No conflict. Against the published
+  main the merged tree differs in this work's files only, and the four scripts by the fix's 15 added and 8 removed
+  lines, as reviewed.
+- **Run 3, the quick tier on the merge commit**, once (`test/run-all.sh --group quick --changed-from origin/main`),
+  16:04:56 to 16:24:02 PST: 37 suites selected (26 by the changed files, 11 always run), 37 passed, none failed;
+  1,141.6 s of wall time. In full among them: `shiploop-test-loop` (1,117.6 s), `shiploop-handoff` (159.9 s),
+  `shiploop-navigator-contract` (364.0 s), `shiploop-lint` (207.3 s), `shiploop-guidance`,
+  `shiploop-packet-bounds` and `shiploop-packet-completeness`. Receipt:
+  `docs/sail-shiploop-evidence/fix-2026-12-08/tier/quick-d16f2e/receipt.json`. The selection is the same as the
+  first tier's, so what that entry says the tier does not run holds here too; CI's full group on the pushed commit
+  is the first full run of both changes together.
+- **The release rehearsal on the merge commit** (16:04 PST): ShipLoop 2.29.0 to 2.29.1 from the one pending note,
+  plugin shiploop 1.4.0 to 1.4.1, gemini-extension 6.4.0 to 6.4.1. The preflight takes the fix's `No-E2E-Round:`
+  trailer: since the last release the fix is the only commit that changes `skills/shiploop/` or
+  `changes/shiploop/`.
+- **The remote** was read again at 16:24 PST and had not moved since the merge.
+
+**Decision.** The release is cut and pushed now: the routine case in AGENTS.md (a release once the preflight and
+the tier pass on a commit that fast-forwards `main`), for a fix the owner asked for in so many words.
+
+**Still not known.** How a model behaves on the new replies; no build has run on this text. The two predictions
+registered above are what the first E2E round on 2.29.1 counts.
