@@ -103,6 +103,12 @@ def fixture_primary(state: Mapping[str, Any]) -> dict[str, Any]:
     return {"primary": ["R-1"], "defaults": []}
 
 
+def fixture_discovery() -> dict[str, Any]:
+    """A done discovery's required list for a synthetic run: ``needed_inputs``, empty, as a discovery whose request
+    depends on no input from outside the run says (shiploop_needed_inputs)."""
+    return {"needed_inputs": []}
+
+
 def executed_criteria(criteria: Any) -> Any:
     """``criteria`` with ``confirm: executed`` on each row that lacks one (run-5 batch F1): the fixture default."""
     if not isinstance(criteria, list):
@@ -275,6 +281,8 @@ class RunDriver(unittest.TestCase):
             result = fixture_follows(state, result)          # F3: every primary requirement has a work item
         if stage == "intake":
             result = fixture_intake(state, result)          # IN1
+        if stage == "discovery" and result.get("outcome") == "done":
+            result = {**fixture_discovery(), **result}      # shiploop_needed_inputs
         if stage == "spec" and result.get("outcome") == "done":
             result = {**fixture_primary(state), **result}   # run-5 batch F6
         if stage == "test-strategy" and result.get("outcome") == "done":
@@ -331,4 +339,4 @@ class RunDriver(unittest.TestCase):
 
 
 __all__ = ("CORE", "DONE", "IMPROVE_CARD", "KNOWLEDGE_NONE", "LESSONS", "test_cases_for", "RunDriver", "SKILL_NONE", "expectations_for", "fill", "git", "loop",
-           "fixture_follows", "fixture_intake", "fixture_primary", "no_concerns_map", "prepare")
+           "fixture_discovery", "fixture_follows", "fixture_intake", "fixture_primary", "no_concerns_map", "prepare")

@@ -1,0 +1,63 @@
+CI run 48226893553 on the release commit 30209d8c89d7ac29282e31df66aedef95363b993
+https://github.com/whichguy/skill-craft/actions/runs/48226893553
+
+== attempt 1 (jobs, UTC)
+plan: success 2026-12-09T04:13:59Z 2026-12-09T04:14:23Z
+full / shiploop-1: success 2026-12-09T04:14:25Z 2026-12-09T04:32:01Z
+full / core: success 2026-12-09T04:14:24Z 2026-12-09T04:30:29Z
+full / shiploop-3: success 2026-12-09T04:14:25Z 2026-12-09T04:40:47Z
+full / shiploop-2: failure 2026-12-09T04:14:25Z 2026-12-09T04:31:24Z
+
+== attempt 1, the failing suite's output (from gh run view --log-failed, job and timestamp prefix removed)
+
+OK
+..................................................................ShipLoop committed step W1/S1 as cfb6bca0f8e9.
+.ShipLoop committed step W1/S1 as bb0aabb0c984.
+.ShipLoop document: step W1/S1 is not committed: its changes cannot be read (no base snapshot was captured when it started).
+...F.
+======================================================================
+FAIL: test_the_archive_and_report_cover_every_packet_the_fake_was_sent (__main__.StopTests.test_the_archive_and_report_cover_every_packet_the_fake_was_sent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runner/work/skill-craft/skill-craft/test/shiploop-e2e-slice.test.py", line 336, in test_the_archive_and_report_cover_every_packet_the_fake_was_sent
+    self.assertTrue(report["emissions_source"].startswith("run trace"), report["emissions_source"])
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : packet-archive (every distinct emission a 2-s poll saw)
+
+----------------------------------------------------------------------
+Ran 73 tests in 553.845s
+
+FAILED (failures=1)
+FAIL shiploop-e2e-slice
+
+== the same test alone, five times, on the release tree on this machine (macOS), 20:42 to 20:43 PST
+run 1: Ran 1 test in 8.296s OK 
+run 2: Ran 1 test in 8.401s OK 
+run 3: Ran 1 test in 8.512s OK 
+run 4: Ran 1 test in 8.467s OK 
+run 5: Ran 1 test in 8.598s OK 
+
+== attempt 2 (only the failed job is run again; UTC)
+run: completed success attempt 2 updated 2026-12-09T04:58:19Z
+  job full / shiploop-2: success 2026-12-09T04:42:38Z 2026-12-09T04:58:19Z
+  job full / shiploop-1: success 2026-12-09T04:14:25Z 2026-12-09T04:32:01Z
+  job full / core: success 2026-12-09T04:14:24Z 2026-12-09T04:30:29Z
+  job full / shiploop-3: success 2026-12-09T04:14:25Z 2026-12-09T04:40:47Z
+  job plan: success 2026-12-09T04:13:59Z 2026-12-09T04:14:23Z
+
+== earlier failed CI runs on main whose failed logs were searched for this test's name (none matched;
+   a run later rerun to success is not in this list, and an expired log would also read as no match)
+2026-12-08T03:39:19Z 53ce0ee63aac9864fcfb25447d2ab7e7d3e7c127 main
+2026-12-07T23:49:25Z 53ce0ee63aac9864fcfb25447d2ab7e7d3e7c127 main
+2026-12-05T03:46:13Z 87cf3e399439f4b5e2d689e7bc52c59979c9f9f0 main
+2026-12-04T15:36:15Z 822032a1b7720c6e9130275097f49109710c226e main
+2026-12-02T03:22:26Z 9034129b2f97d18e1f4eba5d6a828088e0f1a4b6 main
+2026-12-02T00:55:22Z bacb6fb6255bb9ff5713b5701d0da68f3e13556e main
+2026-12-01T04:47:05Z 2ac5c8b5c2e0e1a6cb27046c5431f68b989eaf23 main
+2026-12-01T01:24:53Z 2ac5c8b5c2e0e1a6cb27046c5431f68b989eaf23 main
+2026-12-01T00:57:36Z fd3341eff3a95d867ae64fff9ef85d06e8c5fb00 main
+2026-11-28T23:38:28Z 4331f1a9b4204f139c77bdd6eb0e45048cab4146 main
+2026-11-28T22:21:50Z 9d7e01b41e506fb0db26d83a5262cc2e30974977 main
+2026-11-28T21:56:09Z 146aba8f2a1f21bebda1d7a48f104f980390d82d main
+2026-11-28T20:39:26Z b435543a7ae777336ac9d0556d81c261607a1fdf main
+2026-11-28T20:35:07Z 71c5ac61c6e4e2bf01a61df2adab3c4d05cae1d9 main

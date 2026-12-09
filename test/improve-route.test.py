@@ -61,9 +61,13 @@ FOCUS_LIMIT = 4_750             # ... the focus ends, and the commit and complet
 # directives measured Commit starting at 5,601 inline / 5,628 ask-agent and ending at 5,792 / 5,819; adding the concise
 # hollow-seam/variant/surface review bullet moved `commit_end` to 5,939 inline / 5,966 ask-agent (still inside Pilot A's
 # 22,000 / 23,000 byte budget). Its handoff fits pilot A (21,804 and 22,826 bytes) since it stopped printing the
-# improve-commit command and the message rules, which a step review never uses.
+# improve-commit command and the message rules, which a step review never uses. The message-design step-review bullet
+# (authoritative state changed outside its message's handler, a `### Messages` row with no handler, or an `Otherwise` or
+# `If repeated, late or lost` cell with no test; docs/message-design-journal.md section 1, M5) moved `commit_end` from
+# 5,939 / 5,966 to 6,127 inline / 6,154 ask-agent, measured 2026-12-07; its handoff measured 21,598 / 22,620 bytes on
+# this walk against Pilot A's 22,000 / 23,000, and 22,021 / 23,013 at install lengths.
 STEP_REVIEW_STAGE = "document"
-STEP_FOCUS_LIMIT = 6_050
+STEP_FOCUS_LIMIT = 6_250
 # The walk prints short paths; a real install prints these lengths (the E2E render uses the same: run dir 83, CLI 96).
 RUN_LENGTH, WORKTREE_LENGTH, ROUTE_LENGTH, CLI_LENGTH = 83, 95, 105, 96
 KINDS = ("spec", "test-strategy", "plan", "step-plan", STEP_REVIEW_STAGE, "reflect-and-revise")   # plan U18 exit 2; test-spec has no review (2026-10-26)

@@ -1,0 +1,15 @@
+.............F...........................
+======================================================================
+FAIL: test_a_block_digest_follows_its_html_and_nothing_else (__main__.StoryRenderTests.test_a_block_digest_follows_its_html_and_nothing_else)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/test/shiploop-progress-render.test.py", line 930, in test_a_block_digest_follows_its_html_and_nothing_else
+    self.assertEqual(moved, {"visit:b"})
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+AssertionError: Items in the first set but not the second:
+'observer'
+
+----------------------------------------------------------------------
+Ran 41 tests in 0.853s
+
+FAILED (failures=1)

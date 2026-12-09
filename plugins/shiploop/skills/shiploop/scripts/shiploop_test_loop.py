@@ -105,6 +105,15 @@ RETIRED_TESTS = "retired_tests"
 # A done document result's field (and so its step review's final result's): each test it added after the test stage,
 # by the ID its title starts with and the recorded command that runs it (design T §9.1 step 3).
 ADDED_TESTS = "added_tests"
+# Optional evidence of a done test or system-test-author result (test duty 6, system-test-author duty 5): each case shown
+# to fail on a deliberate break of the product (a case on a rendered interface, or on a subject the mutation check does
+# not sample), by its case ID, what was broken and how the case failed.  Shape only (the navigator's _RECORD_FIELDS):
+# ShipLoop does not repeat the breaks, and a result without the field is accepted.
+BREAK_CHECKS = "break_checks"
+BREAK_CHECK_KEYS = ("id", "break", "failure")
+# The line an accepted system-test-author result prints for a host-dependent system command whose cases no break check
+# names (a notice, never a refusal).
+BREAK_NOTICE_PREFIX = "ShipLoop break-check notice: "
 
 Runner = Callable[..., Tuple[str, Optional[int], bytes, bytes]]
 
@@ -698,6 +707,29 @@ def check_result_fields(state: Mapping[str, Any], work_item: str, result: Option
     still = [row["id"] for row in _id_records(result, RETIRED_TESTS) if row["id"] in listed]
     _need(not still, "retired_tests names " + ", ".join(still) + ", which a focused command still lists: a retired "
           "test is one this item removes, so it cannot also be a test the item must run.")
+
+
+def break_check_notices(result: Mapping[str, Any]) -> List[str]:
+    """One notice per ``host_dependent`` row of a system-test-author result's ``system_commands`` whose case IDs no
+    ``break_checks`` entry names (as a whole word, so ``ST-2 (a)`` names ``ST-2``): its cases were not shown to fail on
+    a broken product.  Never a refusal.  ``result`` is the submitted result, not yet shape-checked: a malformed field
+    adds no notice here and is refused by its own shape check."""
+    checks = result.get(BREAK_CHECKS)
+    named = [str(row.get("id")) for row in (checks if isinstance(checks, list) else ()) if isinstance(row, Mapping)]
+    rows = result.get("system_commands")
+    lines: List[str] = []
+    for row in rows if isinstance(rows, list) else ():
+        if not isinstance(row, Mapping) or row.get("host_dependent") is not True:
+            continue
+        listed = row.get("ids")
+        ids = [ident for ident in listed if isinstance(ident, str)] if isinstance(listed, list) else []
+        if any(re.search(r"(?<![\w-])" + re.escape(ident) + r"(?![\w])", name) for ident in ids for name in named):
+            continue
+        lines.append(BREAK_NOTICE_PREFIX + "system command `" + str(row.get("command")) + "` needs a host tool and "
+                     + BREAK_CHECKS + " names none of its cases (" + (", ".join(ids) or "it lists no ids")
+                     + "): they were not shown to fail on a broken product (system-test-author duty 5; this result is "
+                     "accepted).")
+    return lines
 
 
 # The pass rule, the floor and the ratchet, each one line a head can afford (packet review D-12: the long forms cost the
@@ -1840,8 +1872,10 @@ def verify(root: Path, state: Mapping[str, Any], work_item: str, action: str, st
     # ("record it as suite check") would change nothing for it.
     plans = any(run.get("from_step_plan") for run in failing)
     if stage in STAGES:
-        lines.append("Fix the code (or a test, for an independent reason you record), start the Until Loop again with "
-                     "the packet's start command (its receipt is replaced), then submit done again. " + attempts
+        # A check runs inside the stage's loop, still active; the restart is for a refused complete, after it ended.
+        lines.append(("Fix the code (or a test, for an independent reason you record), start the Until Loop again with "
+                      "the packet's start command (its receipt is replaced), then submit done again. " if count else
+                      "Fix the code (or a test, for an independent reason you record) and check again. ") + attempts
                      + " Full output: " + str(root / relative) + ".")
     elif stage in OUTER_SOURCES and not plans and all(run["status"] == "uncounted" for run in failing):
         # Nothing here is a product failure: the recorded command itself cannot be counted, and send-back
@@ -2262,7 +2296,8 @@ def _explain_base(run: Mapping[str, Any]) -> str:
     if status == "unread":
         return ("named " + ", ".join(run["ids_unread"]) + " on the base, but no output line says whether it passed or "
                 "failed. Use a reporter that marks each test's outcome on the line that names it; the stack's platform "
-                "card under references/platforms/ names a readable one.")
+                "card under references/platforms/ names a readable one. A hand-written check prints, on every exit, "
+                + guidance.HAND_CHECK_TAP)
     if status == "not-run":
         # The exit code and whether anything printed are facts the record holds; the output's last lines follow this
         # explanation.  Neither says why: a command that never started and one that asserted ahead of its first print
@@ -2487,6 +2522,7 @@ __all__ = (
     "base_commands",
     "base_path",
     "base_worktree",
+    "break_check_notices",
     "check_path",
     "check_paths",
     "check_result_fields",

@@ -1,0 +1,611 @@
+{
+ "label": "m-ul-sonnet",
+ "case": "user-listing",
+ "host": "claude",
+ "model": "claude-sonnet-5-5",
+ "effort": "medium",
+ "local_head": "dd51563852a027b7c714e7d768eb0e8cbe231331",
+ "plugin_sha256": "c6ed0026eb47",
+ "shiploop_version": "2.28.1",
+ "run_id": "work-20261208-232030-90f6f8",
+ "history": [
+  {
+   "stage": "intake",
+   "outcome": "done"
+  },
+  {
+   "stage": "discovery",
+   "outcome": "done"
+  },
+  {
+   "stage": "research",
+   "outcome": "done"
+  },
+  {
+   "stage": "spec",
+   "outcome": "done"
+  },
+  {
+   "stage": "test-strategy",
+   "outcome": "done"
+  },
+  {
+   "stage": "plan",
+   "outcome": "done"
+  },
+  {
+   "stage": "prepare",
+   "outcome": "done"
+  },
+  {
+   "stage": "step-plan",
+   "outcome": "done"
+  },
+  {
+   "stage": "test-spec",
+   "outcome": "done"
+  },
+  {
+   "stage": "validate-existing",
+   "outcome": "done"
+  },
+  {
+   "stage": "implement",
+   "outcome": "done"
+  },
+  {
+   "stage": "test",
+   "outcome": "done"
+  },
+  {
+   "stage": "document",
+   "outcome": "done"
+  },
+  {
+   "stage": "reflect-and-revise",
+   "outcome": "done"
+  },
+  {
+   "stage": "system-test-author",
+   "outcome": "done"
+  },
+  {
+   "stage": "system-test",
+   "outcome": "done"
+  },
+  {
+   "stage": "product-acceptance",
+   "outcome": "done"
+  },
+  {
+   "stage": "release-plan",
+   "outcome": "done"
+  },
+  {
+   "stage": "release-check",
+   "outcome": "done"
+  },
+  {
+   "stage": "release",
+   "outcome": "done"
+  },
+  {
+   "stage": "release-verify",
+   "outcome": "done"
+  },
+  {
+   "stage": "operations",
+   "outcome": "done"
+  },
+  {
+   "stage": "handoff",
+   "outcome": "done"
+  }
+ ],
+ "stage_seconds": [
+  {
+   "stage": "intake",
+   "outcome": "done",
+   "seconds": 40.6
+  },
+  {
+   "stage": "discovery",
+   "outcome": "done",
+   "seconds": 23.0
+  },
+  {
+   "stage": "research",
+   "outcome": "done",
+   "seconds": 13.0
+  },
+  {
+   "stage": "spec",
+   "outcome": "done",
+   "seconds": 84.0
+  },
+  {
+   "stage": "test-strategy",
+   "outcome": "done",
+   "seconds": 54.0
+  },
+  {
+   "stage": "plan",
+   "outcome": "done",
+   "seconds": 54.0
+  },
+  {
+   "stage": "prepare",
+   "outcome": "done",
+   "seconds": 10.0
+  },
+  {
+   "stage": "step-plan",
+   "outcome": "done",
+   "seconds": 54.0
+  },
+  {
+   "stage": "test-spec",
+   "outcome": "done",
+   "seconds": 22.0
+  },
+  {
+   "stage": "validate-existing",
+   "outcome": "done",
+   "seconds": 0.0
+  },
+  {
+   "stage": "implement",
+   "outcome": "done",
+   "seconds": 31.0
+  },
+  {
+   "stage": "test",
+   "outcome": "done",
+   "seconds": 49.0
+  },
+  {
+   "stage": "document",
+   "outcome": "done",
+   "seconds": 114.0
+  },
+  {
+   "stage": "reflect-and-revise",
+   "outcome": "done",
+   "seconds": 63.0
+  },
+  {
+   "stage": "system-test-author",
+   "outcome": "done",
+   "seconds": 76.0
+  },
+  {
+   "stage": "system-test",
+   "outcome": "done",
+   "seconds": 11.0
+  },
+  {
+   "stage": "product-acceptance",
+   "outcome": "done",
+   "seconds": 9.0
+  },
+  {
+   "stage": "release-plan",
+   "outcome": "done",
+   "seconds": 140.0
+  },
+  {
+   "stage": "release-check",
+   "outcome": "done",
+   "seconds": 31.0
+  },
+  {
+   "stage": "release",
+   "outcome": "done",
+   "seconds": 19.0
+  },
+  {
+   "stage": "release-verify",
+   "outcome": "done",
+   "seconds": 27.0
+  },
+  {
+   "stage": "operations",
+   "outcome": "done",
+   "seconds": 12.0
+  },
+  {
+   "stage": "handoff",
+   "outcome": "done",
+   "seconds": 21.0
+  }
+ ],
+ "stage_seconds_source": "metrics.json stages[].seconds (one entry per stage visit)",
+ "stage_at_end": "done",
+ "verdicts": {
+  "invoked": true,
+  "plugin": true,
+  "process": true,
+  "shiploop": true,
+  "committed": true,
+  "checks": [
+   {
+    "command": "python3 \"$E2E_CHECKS/base_tests.py\" suite node-base",
+    "pass": true
+   },
+   {
+    "command": "python3 \"$E2E_CHECKS/base_tests.py\" pristine node-base",
+    "pass": true
+   },
+   {
+    "command": "python3 \"$E2E_CHECKS/serve.py\" --start \"node src/server.js\" -- node -e \"const base=process.env.BASE;(async()=>{const all=await fetch(base+'/users').then(r=>r.json()); if(!Array.isArray(all)||all.length!==3) process.exit(2); const page=await fetch(base+'/users?page=1&size=2').then(r=>r.json()); const ok=page&&!Array.isArray(page)&&page.total===3&&page.pages===2&&Array.isArray(page.items)&&page.items.length===2; process.exit(ok?0:3);})().catch(()=>process.exit(6))\"",
+    "pass": true
+   }
+  ],
+  "outcome_class": "PASS",
+  "outcome_basis": "every verdict passed",
+  "pass": true
+ },
+ "verdicts_source": "result.json invoked/plugin/process/shiploop/committed/checks[].pass",
+ "acceptance": {
+  "passed": 11,
+  "of": 11,
+  "checks": [
+   {
+    "id": "list-unchanged",
+    "pass": true
+   },
+   {
+    "id": "user-by-id-unchanged",
+    "pass": true
+   },
+   {
+    "id": "name-filter",
+    "pass": true
+   },
+   {
+    "id": "name-plain-text",
+    "pass": true
+   },
+   {
+    "id": "page-envelope",
+    "pass": true
+   },
+   {
+    "id": "partial-last-page",
+    "pass": true
+   },
+   {
+    "id": "page-past-end",
+    "pass": true
+   },
+   {
+    "id": "page-defaults",
+    "pass": true
+   },
+   {
+    "id": "filter-then-page",
+    "pass": true
+   },
+   {
+    "id": "size-bounds",
+    "pass": true
+   },
+   {
+    "id": "bad-page-or-size",
+    "pass": true
+   }
+  ]
+ },
+ "span": {
+  "started": "2026-12-08T15:20:22-08:00",
+  "ended": "2026-12-08T15:36:30-08:00"
+ },
+ "wall_seconds": 969.8,
+ "wall_seconds_source": "result.json process.elapsed_seconds",
+ "cost_usd": 5.7611,
+ "cost_source": "metrics.json cost_usd (null: the host reports none)",
+ "output_tokens": 98322,
+ "tokens": {
+  "input_peak": 364568,
+  "processed": 27026457,
+  "output": 98322
+ },
+ "turns": 277,
+ "model_calls": 138,
+ "plan_action": "nav-2b93dd2ba4d146c38aaec28daef22de2",
+ "plan_packet_chars": 45483,
+ "plan_packet_lines": 370,
+ "plan_seconds": [
+  54.0
+ ],
+ "refusals": 3,
+ "message_design_gate_refusals": 0,
+ "refusals_by_kind": {
+  "test-spec: mock form (simulates/plays)": 1,
+  "spec write-back: restore spec.md": 1,
+  "improve-pass: trivial classification of a code-changing pass": 1
+ },
+ "gate_counts": {
+  "other": {
+   "fired": 2,
+   "caught": 2
+  },
+  "spec_writeback": {
+   "fired": 1,
+   "caught": 1
+  }
+ },
+ "start_head": "f19f9c1b56fd3ff90d5110a60793dbef8fc696bd",
+ "delivered_commit": "fd260f6406606f9bac51f65e0f8c1abcbe8b4247",
+ "files_in_head": 17,
+ "docs_source": "git show fd260f6406606f9bac51f65e0f8c1abcbe8b4247:docs/shiploop/<name>.md in <run>/work",
+ "docs_masked": "none: copied byte for byte",
+ "case_from_label_matches": true,
+ "harness_log_span": {
+  "first_write": "2026-12-08T15:19:57-08:00",
+  "last_write": "2026-12-08T15:36:41-08:00",
+  "seconds": 1004.7,
+  "source": "<run>.launch-log.txt file creation and last-modification times"
+ },
+ "host_reported": {
+  "turns": 194,
+  "cost_usd": 5.7611,
+  "source": "result.json cli"
+ },
+ "stage_turns_tool_calls": [
+  {
+   "stage": "intake",
+   "turns": 10,
+   "tool_calls": 7
+  },
+  {
+   "stage": "discovery",
+   "turns": 8,
+   "tool_calls": 5
+  },
+  {
+   "stage": "research",
+   "turns": 4,
+   "tool_calls": 3
+  },
+  {
+   "stage": "spec",
+   "turns": 24,
+   "tool_calls": 16
+  },
+  {
+   "stage": "test-strategy",
+   "turns": 19,
+   "tool_calls": 11
+  },
+  {
+   "stage": "plan",
+   "turns": 20,
+   "tool_calls": 13
+  },
+  {
+   "stage": "prepare",
+   "turns": 4,
+   "tool_calls": 3
+  },
+  {
+   "stage": "step-plan",
+   "turns": 17,
+   "tool_calls": 10
+  },
+  {
+   "stage": "test-spec",
+   "turns": 6,
+   "tool_calls": 4
+  },
+  {
+   "stage": "validate-existing",
+   "turns": 0,
+   "tool_calls": 0
+  },
+  {
+   "stage": "implement",
+   "turns": 10,
+   "tool_calls": 7
+  },
+  {
+   "stage": "test",
+   "turns": 7,
+   "tool_calls": 4
+  },
+  {
+   "stage": "document",
+   "turns": 25,
+   "tool_calls": 14
+  },
+  {
+   "stage": "reflect-and-revise",
+   "turns": 13,
+   "tool_calls": 9
+  },
+  {
+   "stage": "system-test-author",
+   "turns": 20,
+   "tool_calls": 11
+  },
+  {
+   "stage": "system-test",
+   "turns": 2,
+   "tool_calls": 2
+  },
+  {
+   "stage": "product-acceptance",
+   "turns": 2,
+   "tool_calls": 2
+  },
+  {
+   "stage": "release-plan",
+   "turns": 40,
+   "tool_calls": 26
+  },
+  {
+   "stage": "release-check",
+   "turns": 14,
+   "tool_calls": 9
+  },
+  {
+   "stage": "release",
+   "turns": 8,
+   "tool_calls": 6
+  },
+  {
+   "stage": "release-verify",
+   "turns": 9,
+   "tool_calls": 6
+  },
+  {
+   "stage": "operations",
+   "turns": 5,
+   "tool_calls": 4
+  },
+  {
+   "stage": "handoff",
+   "turns": 8,
+   "tool_calls": 5
+  }
+ ],
+ "improve_reviews": {
+  "children": 8,
+  "passes": 14,
+  "max_passes": 3,
+  "per_child": [
+   {
+    "child": "document-eebc8a2a",
+    "passes": 2,
+    "review_seconds": 57.0
+   },
+   {
+    "child": "plan-aef22de2",
+    "passes": 1,
+    "review_seconds": 19.2
+   },
+   {
+    "child": "reflect-and-revise-72a99004",
+    "passes": 1,
+    "review_seconds": 16.4
+   },
+   {
+    "child": "release-plan-b147b65c",
+    "passes": 2,
+    "review_seconds": 112.7
+   },
+   {
+    "child": "spec-37fa6de7",
+    "passes": 3,
+    "review_seconds": 59.2
+   },
+   {
+    "child": "step-plan-6341a93c",
+    "passes": 1,
+    "review_seconds": 12.6
+   },
+   {
+    "child": "system-test-author-78e32f22",
+    "passes": 2,
+    "review_seconds": 31.0
+   },
+   {
+    "child": "test-strategy-68407f7f",
+    "passes": 2,
+    "review_seconds": 28.8
+   }
+  ]
+ },
+ "environment": {
+  "overlap": {
+   "observed": true,
+   "basis": "the first and last host event of this run and of each run folder under the runs root (timeline.jsonl holds host events only): it counts a pause between sessions, and misses the setup before the first event and the checks and reap after the last, so the seconds are neither an upper nor a lower bound; a run outside the root is not seen",
+   "root": "~/e2e-runs",
+   "span": {
+    "first": 1796772022.408,
+    "last": 1796772990.583
+   },
+   "siblings_read": 1,
+   "siblings_unreadable": [],
+   "ended_before": 1939,
+   "runs": [
+    {
+     "folder": "d20261208-msgdesign-round/m-csv-sol",
+     "case": "csv-report",
+     "hosts": [
+      "codex"
+     ],
+     "hosts_reason": null,
+     "overlapped_seconds": 832.5,
+     "started_offset_seconds": 0.9
+    }
+   ]
+  },
+  "load_start_end": [
+   [
+    11.73,
+    9.11,
+    7.72
+   ],
+   [
+    16.2,
+    47.23,
+    41.79
+   ]
+  ]
+ },
+ "shiploop_2_28_1_counts": {
+  "script_owned_edits": [],
+  "script_owned_edits_source": "metrics.json fidelity.edits.script_owned (harness heuristic; its limits are in fidelity.edits.limits)",
+  "validation_by_suite": {
+   "check": {
+    "runs": 4,
+    "counted": 0,
+    "counts_null": 4,
+    "zero_ran": null
+   },
+   "focused": {
+    "runs": 5,
+    "counted": 5,
+    "counts_null": 0,
+    "zero_ran": 0
+   },
+   "regression": {
+    "runs": 5,
+    "counted": 5,
+    "counts_null": 0,
+    "zero_ran": 0
+   }
+  },
+  "validation_unread": 0,
+  "validation_source": "metrics.json fidelity.validation",
+  "loops_dir_files": [
+   "nav-25fd541ecf944307ac0bb14afabd728e-contract.json",
+   "nav-25fd541ecf944307ac0bb14afabd728e-done.json",
+   "nav-25fd541ecf944307ac0bb14afabd728e-terminal.json",
+   "nav-2b93dd2ba4d146c38aaec28daef22de2-contract.json",
+   "nav-2b93dd2ba4d146c38aaec28daef22de2-done.json",
+   "nav-2b93dd2ba4d146c38aaec28daef22de2-terminal.json",
+   "nav-2d2ffc20976c4fbc95cfb4a26341a93c-contract.json",
+   "nav-2d2ffc20976c4fbc95cfb4a26341a93c-done.json",
+   "nav-2d2ffc20976c4fbc95cfb4a26341a93c-terminal.json",
+   "nav-35e6cbebbd55495d88f39cbe72a99004-contract.json",
+   "nav-35e6cbebbd55495d88f39cbe72a99004-done.json",
+   "nav-35e6cbebbd55495d88f39cbe72a99004-terminal.json",
+   "nav-5c2f756381bd487e87c0caace30da537-contract.json",
+   "nav-5c2f756381bd487e87c0caace30da537-done.json",
+   "nav-5c2f756381bd487e87c0caace30da537-terminal.json",
+   "nav-bd848bfddb024f23b79c92ea7040985c-contract.json",
+   "nav-bd848bfddb024f23b79c92ea7040985c-done.json",
+   "nav-bd848bfddb024f23b79c92ea7040985c-terminal.json",
+   "nav-c4c739f43f694d74ba5e48faeebc8a2a-contract.json",
+   "nav-c4c739f43f694d74ba5e48faeebc8a2a-done.json",
+   "nav-c4c739f43f694d74ba5e48faeebc8a2a-terminal.json"
+  ]
+ },
+ "fidelity_refusals": {
+  "count": 3,
+  "repeated": 0,
+  "unstaged": 0
+ }
+}

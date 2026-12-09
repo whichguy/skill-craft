@@ -1,0 +1,6 @@
+--- 2026-12-08T05:27:53Z verb=complete stage=["test-strategy", "test-strategy"] exit=2
+test_layers[1].layer is one of unit, component, e2e
+--- 2026-12-08T05:27:58Z verb=complete stage=["test-strategy", "test-strategy"] exit=2
+test_layers gives public browser UI no unit or component row. All code the run writes is tested below the e2e layer: add its unit or component row, status prerequisite when its harness is missing.
+--- 2026-12-08T05:28:42Z verb=check stage=["plan", "plan"] exit=2
+W1: every concern needs a row (applies yes or no); missing: api, messaging, state, migrate-before, migrate-after, switchover, concurrency, platform-services, scale, security, observability, config, setup-interception, performance, accessibility

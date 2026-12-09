@@ -1,0 +1,30 @@
+{
+ "plain/ask-agent": {
+  "spec": 27908,
+  "step-plan": 32962,
+  "test-spec": 20611,
+  "test": 27230,
+  "system-test-author": 18457
+ },
+ "plain/inline": {
+  "spec": 27692,
+  "step-plan": 31342,
+  "test-spec": 19610,
+  "test": 26229,
+  "system-test-author": 18241
+ },
+ "ui/ask-agent": {
+  "spec": 27984,
+  "step-plan": 34180,
+  "test-spec": 20696,
+  "test": 27315,
+  "system-test-author": 18495
+ },
+ "ui/inline": {
+  "spec": 27768,
+  "step-plan": 32560,
+  "test-spec": 19695,
+  "test": 26314,
+  "system-test-author": 18279
+ }
+}

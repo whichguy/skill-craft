@@ -1,0 +1,16 @@
+Plan packet sizes (gate2/sizes.py: ../gate/sizes.py plus the Result template: .. Allowed outcomes range and a path-independent packet size).
+before = base export of 38777a722f3597a48e0ec5c326127e238e1965fe (at a scratch path); after = the working tree with the gate2 change.
+[before] plan packet characters: 39248
+[before] plan packet characters, tree path as <tree> (2 occurrences): 39134
+[before] result-template block (Result template: .. References) characters: 2549
+[before] Checked by line characters: 1173
+[before] Result template: .. first Allowed outcomes characters: 1091
+[before] template line a characters: 300
+[before] template line an characters: 599
+[after] plan packet characters: 40112
+[after] plan packet characters, tree path as <tree> (2 occurrences): 39984
+[after] result-template block (Result template: .. References) characters: 3399
+[after] Checked by line characters: 1173
+[after] Result template: .. first Allowed outcomes characters: 2842
+[after] template line a characters: 868
+[after] template line an characters: 881

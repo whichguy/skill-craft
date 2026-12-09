@@ -189,6 +189,7 @@
     "test/shiploop-navigator-contract.test.py": 304.635,
     "test/shiploop-navigator-dry-run.test.py": 41.299,
     "test/shiploop-navigator-v4.test.py": 13.262,
+    "test/shiploop-needed-inputs.test.py": 29.268,
     "test/shiploop-no-model-launch.test.py": 16.694,
     "test/shiploop-owner-notes.test.py": 468.394,
     "test/shiploop-package-integrity.test.py": 19.109,

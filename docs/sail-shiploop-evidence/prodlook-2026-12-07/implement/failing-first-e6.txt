@@ -1,0 +1,3 @@
+HEAD spec has E6 start: False
+HEAD spec has capital Explicit fragment: False
+HEAD system-test-author has E7: False

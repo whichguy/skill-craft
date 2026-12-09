@@ -108,7 +108,7 @@ that it had looked and found nothing. G ships with less logging than its runtime
 | 2026-09-26 | `01adfbb89e3b7d55e09076086a569face60f885b` | "State and information lifecycle" paragraph | Sonnet, plans only: end of life 2 of 9 to 9 of 9; side effect: solo games moved to the server 8 of 9 (was 1 of 9) |
 | 2026-09-26 | `34c52d990d5b21f701f0c429f397d68ae4085292` | candidate channel ladder, not shipped | 112 plans: proportion 0.86 to 0.96, personal data 0.79 to 0.57 |
 | 2026-09-27 | `ed92839b72bd47f244eb00578fcf65bbc3fd82de` | shipped wording: simplest placement, lightest channel, a floor of safeguards | 624 plans: overbuilt placement 9 to 3 |
-| 2026-10-11 | `348b593273cd488475bdce7dc40f86cdd7be7f0f` | interaction text moved out of packets into the duties | character counts |
+| 2026-10-11 | `348b593273cd488475bdce7dc40f86cdd7be7f0f` | interaction text moved out of packets into the duties | character counts. *Corrected 2026-12-07: the file at this commit still appends `INTERACTION_DESIGN` to the planning packets; `153139f173e57fe8838899dc534b8ca3cc2f2c2d`, its descendant in the same series and of the same day, removed that line (journal section 4).* |
 | 2026-10-17 | `36bc49d9f31c27e9bfda62629a8abf1fa4f3f63f` | step-plan interaction bullet and cue words restored | head sizes; "A pointer to a reference is not a substitute for an obligation" |
 | 2026-10-20 | `fff7fa13fd537d7152e9d71a476b716e4f5e6839` | the concern rows | a free-text duty had been skipped in 4 of 4 step plans; structure gate only |
 | 2026-11-25 | `119ff74f01612b54c23ceb2ca0c45476665af128` | spec duty 9's four passes | 14 specs on one model, spec level only, evidence outside the repository |

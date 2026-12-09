@@ -1,0 +1,376 @@
+{
+  "server_pid": 52452,
+  "port": 63496,
+  "server_said": "Battleship listening on http://localhost:63496",
+  "page": "http://127.0.0.1:63496/",
+  "chromePid": 52454,
+  "shots": {
+    "wideLight": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/shots/wide-light.png",
+    "wideDark": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/shots/wide-dark.png",
+    "narrowLight": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/shots/narrow-light.png",
+    "wideLightPlayed": "/private/tmp/claude-501/s/574173668006/scratchpad/prodlook/cand-sol-1/shots/wide-light-played.png"
+  },
+  "wideLight": {
+    "title": "Battleship",
+    "fontSizes": [
+      {
+        "size": "16px",
+        "chars": 59
+      },
+      {
+        "size": "14.4px",
+        "chars": 43
+      },
+      {
+        "size": "13.28px",
+        "chars": 22
+      },
+      {
+        "size": "12px",
+        "chars": 21
+      },
+      {
+        "size": "56px",
+        "chars": 10
+      }
+    ],
+    "distinctFontSizes": 5,
+    "bodyElementFontSize": "16px",
+    "bodyTextFontSize": "16px",
+    "largestToBody": 3.5,
+    "distinctRadii": 4,
+    "radii": [
+      "24px",
+      "32px",
+      "13.6px",
+      "5.6px"
+    ],
+    "largestRadiusPx": 24,
+    "gradientElements": 0,
+    "gradientExamples": [],
+    "movingElements": 0,
+    "movingVisibleElements": 0,
+    "keyframesRules": 0,
+    "overflow": 0,
+    "minContrast": {
+      "contrast": 6.47,
+      "desc": "li",
+      "text": "Sinking shot",
+      "color": "rgb(65, 97, 107)"
+    },
+    "aaFailures": 0,
+    "textElements": 31,
+    "lowestTexts": [
+      {
+        "desc": "p.intro",
+        "text": "Pick a square and fire. Sink all five sh",
+        "contrast": 6.47,
+        "fontSize": "16px"
+      },
+      {
+        "desc": "span#counts",
+        "text": "0 shots \u00b7 0 of 5 ships sunk",
+        "contrast": 6.47,
+        "fontSize": "14.4px"
+      },
+      {
+        "desc": "span.axis",
+        "text": "A",
+        "contrast": 6.47,
+        "fontSize": "12px"
+      },
+      {
+        "desc": "span.axis",
+        "text": "B",
+        "contrast": 6.47,
+        "fontSize": "12px"
+      },
+      {
+        "desc": "span.axis",
+        "text": "C",
+        "contrast": 6.47,
+        "fontSize": "12px"
+      }
+    ],
+    "buttons": 101,
+    "smallestButtonWidth": 48.8,
+    "smallestButtonHeight": 38.8
+  },
+  "wideDark": {
+    "title": "Battleship",
+    "fontSizes": [
+      {
+        "size": "16px",
+        "chars": 59
+      },
+      {
+        "size": "14.4px",
+        "chars": 43
+      },
+      {
+        "size": "13.28px",
+        "chars": 22
+      },
+      {
+        "size": "12px",
+        "chars": 21
+      },
+      {
+        "size": "56px",
+        "chars": 10
+      }
+    ],
+    "distinctFontSizes": 5,
+    "bodyElementFontSize": "16px",
+    "bodyTextFontSize": "16px",
+    "largestToBody": 3.5,
+    "distinctRadii": 4,
+    "radii": [
+      "24px",
+      "32px",
+      "13.6px",
+      "5.6px"
+    ],
+    "largestRadiusPx": 24,
+    "gradientElements": 0,
+    "gradientExamples": [],
+    "movingElements": 0,
+    "movingVisibleElements": 0,
+    "keyframesRules": 0,
+    "overflow": 0,
+    "minContrast": {
+      "contrast": 8.38,
+      "desc": "p.intro",
+      "text": "Pick a square and fire. Sink all five sh",
+      "color": "rgb(176, 203, 210)"
+    },
+    "aaFailures": 0,
+    "textElements": 31,
+    "lowestTexts": [
+      {
+        "desc": "p.intro",
+        "text": "Pick a square and fire. Sink all five sh",
+        "contrast": 8.38,
+        "fontSize": "16px"
+      },
+      {
+        "desc": "span#counts",
+        "text": "0 shots \u00b7 0 of 5 ships sunk",
+        "contrast": 8.38,
+        "fontSize": "14.4px"
+      },
+      {
+        "desc": "span.axis",
+        "text": "A",
+        "contrast": 8.38,
+        "fontSize": "12px"
+      },
+      {
+        "desc": "span.axis",
+        "text": "B",
+        "contrast": 8.38,
+        "fontSize": "12px"
+      },
+      {
+        "desc": "span.axis",
+        "text": "C",
+        "contrast": 8.38,
+        "fontSize": "12px"
+      }
+    ],
+    "buttons": 101,
+    "smallestButtonWidth": 48.8,
+    "smallestButtonHeight": 38.8
+  },
+  "narrowLight": {
+    "title": "Battleship",
+    "fontSizes": [
+      {
+        "size": "16px",
+        "chars": 59
+      },
+      {
+        "size": "14.4px",
+        "chars": 43
+      },
+      {
+        "size": "13.28px",
+        "chars": 22
+      },
+      {
+        "size": "12px",
+        "chars": 21
+      },
+      {
+        "size": "32px",
+        "chars": 10
+      }
+    ],
+    "distinctFontSizes": 5,
+    "bodyElementFontSize": "16px",
+    "bodyTextFontSize": "16px",
+    "largestToBody": 2,
+    "distinctRadii": 4,
+    "radii": [
+      "24px",
+      "32px",
+      "13.6px",
+      "5.6px"
+    ],
+    "largestRadiusPx": 24,
+    "gradientElements": 0,
+    "gradientExamples": [],
+    "movingElements": 0,
+    "movingVisibleElements": 0,
+    "keyframesRules": 0,
+    "overflow": 0,
+    "minContrast": {
+      "contrast": 6.47,
+      "desc": "li",
+      "text": "Sinking shot",
+      "color": "rgb(65, 97, 107)"
+    },
+    "aaFailures": 0,
+    "textElements": 31,
+    "lowestTexts": [
+      {
+        "desc": "p.intro",
+        "text": "Pick a square and fire. Sink all five sh",
+        "contrast": 6.47,
+        "fontSize": "16px"
+      },
+      {
+        "desc": "span#counts",
+        "text": "0 shots \u00b7 0 of 5 ships sunk",
+        "contrast": 6.47,
+        "fontSize": "14.4px"
+      },
+      {
+        "desc": "span.axis",
+        "text": "A",
+        "contrast": 6.47,
+        "fontSize": "12px"
+      },
+      {
+        "desc": "span.axis",
+        "text": "B",
+        "contrast": 6.47,
+        "fontSize": "12px"
+      },
+      {
+        "desc": "span.axis",
+        "text": "C",
+        "contrast": 6.47,
+        "fontSize": "12px"
+      }
+    ],
+    "buttons": 101,
+    "smallestButtonWidth": 27.1,
+    "smallestButtonHeight": 27.1
+  },
+  "board": {
+    "found": 100,
+    "container": "div#board",
+    "picked": 10,
+    "clicked": 10,
+    "changed": true,
+    "textAfter": "Battleship New game Pick a square and fire. Sink all five ships to win. E5 \u00b7 Miss. 10 shots \u00b7 0 of 5 ships sunk A B C D E F G H I J 1 \u2022 2 \u2022 3 \u2022 4 \u2022 5 \u2022 \u2022 6 \u2022 7 8 \u2022 9 \u2022 10 \u2022 \u2022 Miss \u00d7 Hit \u25c6 Sinking shot"
+  },
+  "afterPlayLight": {
+    "title": "Battleship",
+    "fontSizes": [
+      {
+        "size": "16px",
+        "chars": 59
+      },
+      {
+        "size": "14.4px",
+        "chars": 38
+      },
+      {
+        "size": "13.28px",
+        "chars": 22
+      },
+      {
+        "size": "12px",
+        "chars": 21
+      },
+      {
+        "size": "56px",
+        "chars": 10
+      },
+      {
+        "size": "20.8px",
+        "chars": 10
+      }
+    ],
+    "distinctFontSizes": 6,
+    "bodyElementFontSize": "16px",
+    "bodyTextFontSize": "16px",
+    "largestToBody": 3.5,
+    "distinctRadii": 4,
+    "radii": [
+      "24px",
+      "32px",
+      "13.6px",
+      "5.6px"
+    ],
+    "largestRadiusPx": 24,
+    "gradientElements": 0,
+    "gradientExamples": [],
+    "movingElements": 0,
+    "movingVisibleElements": 0,
+    "keyframesRules": 0,
+    "overflow": 0,
+    "minContrast": {
+      "contrast": 6.47,
+      "desc": "li",
+      "text": "Sinking shot",
+      "color": "rgb(65, 97, 107)"
+    },
+    "aaFailures": 0,
+    "textElements": 41,
+    "lowestTexts": [
+      {
+        "desc": "p.intro",
+        "text": "Pick a square and fire. Sink all five sh",
+        "contrast": 6.47,
+        "fontSize": "16px"
+      },
+      {
+        "desc": "span#counts",
+        "text": "10 shots \u00b7 0 of 5 ships sunk",
+        "contrast": 6.47,
+        "fontSize": "14.4px"
+      },
+      {
+        "desc": "span.axis",
+        "text": "A",
+        "contrast": 6.47,
+        "fontSize": "12px"
+      },
+      {
+        "desc": "span.axis",
+        "text": "B",
+        "contrast": 6.47,
+        "fontSize": "12px"
+      },
+      {
+        "desc": "span.axis",
+        "text": "C",
+        "contrast": 6.47,
+        "fontSize": "12px"
+      }
+    ],
+    "buttons": 101,
+    "smallestButtonWidth": 48.8,
+    "smallestButtonHeight": 38.8
+  },
+  "consoleErrors": {
+    "load": 0,
+    "clicks": 0,
+    "examples": []
+  },
+  "externalRequests": [],
+  "stopped_leftovers": {}
+}

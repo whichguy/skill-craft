@@ -1,0 +1,32 @@
+{
+  "schema": "shiploop-sail-dossier/v1",
+  "out_dir": "/Users/dadleet/e2e-runs/prodlook-20261207/voyage-hello-4b84b5/live/hello-c2",
+  "engine_run_dir": "/Users/dadleet/e2e-runs/prodlook-20261207/voyage-hello-4b84b5/live/hello-c2/.shiploop-runs/work-20261208-063135-fef6b5/run",
+  "pass": true,
+  "signals": [
+    {
+      "signal_id": "SIG-CLI-REPEATED-FAILURE",
+      "tier": "high",
+      "title": "Repeated ShipLoop gate refusals or unrecovered gate failures",
+      "summary": "repeated_refusals=0, repeated_or_uncaught_gates=1",
+      "count": 1,
+      "primary_locator": "metrics.json:gate_counts",
+      "samples": [
+        "other fired=5 caught=5"
+      ]
+    },
+    {
+      "signal_id": "SIG-EFFICIENCY-COSTLY-STAGES",
+      "tier": "info",
+      "title": "Top stage cost (spec:24t, test-strategy:19t, plan:18t); rework_loops=0",
+      "summary": "turns=226, planning_window_s=278.0",
+      "count": 1,
+      "primary_locator": "metrics.json:stages",
+      "samples": []
+    }
+  ],
+  "hard_invariant_ids": [],
+  "required_accounting_ids": [
+    "SIG-CLI-REPEATED-FAILURE"
+  ]
+}

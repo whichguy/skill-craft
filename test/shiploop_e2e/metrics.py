@@ -237,6 +237,10 @@ GATE_SIGNATURES: dict[str, re.Pattern] = {
     "record_fields": re.compile(r"is a non-empty list of \{|entries each need "),
     # concerns shape and coverage (shiploop_concerns.py).
     "deferred_concerns_w1_gate": re.compile(r"is the first work item and cannot defer concerns"),
+    # A plan's applicable messaging or observability row without the message table or the AD-<n> in architecture.md
+    # (shiploop_concerns.check_design): the first line of each part of the refusal.
+    "message_design_gate": re.compile(r"Write a `### Messages` table in |Anchor the messaging row at the `### Messages` "
+                                      r"table in |Record the observability decision as an AD-<n> under ## Decisions in "),
     "concerns_gate": re.compile(r"concern rows are|concerns is (?:an object|a list)|unknown concern|concern \S+ is "
                                 r"(?:listed|mapped) twice|concerns names items that are not in work_items|no step "
                                 r"delivers|concerns maps concerns the plan does not give"),

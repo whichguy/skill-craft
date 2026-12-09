@@ -1,0 +1,50 @@
+== Run folder: L4-candidate-claude-noinputs  (/Users/dadleet/e2e-runs/needed-inputs-20261208-f718b9/L4-candidate-claude-noinputs)
+host: claude | model: claude-sonnet-5-5 | effort: medium | case: custom
+ShipLoop version: 2.29.1 (plugin shiploop 1.4.1, source checkout)
+start: 2026-12-08 19:06:21 PST  [basis: sessions.jsonl row 1 (harness session start)]
+
+== How the run ended (harness result.json)
+outcome_class: STOPPED
+outcome_basis: host timeout with the engine active at step-plan; host is not resumable
+process: timeout (returncode -9), sessions 1, resume_stop: host is not resumable
+engine status: active | engine stage: step-plan | unaccepted stage: step-plan
+  engine_status_reason: null
+  engine_blocked_by: null
+  engine_awaiting_kind: null
+  engine_awaiting_no_default: null
+
+== ShipLoop run: /Users/dadleet/e2e-runs/needed-inputs-20261208-f718b9/L4-candidate-claude-noinputs/.shiploop-runs/work-20261209-030627-df7fad/run  [shiploop-run.json run_dir]
+trace.jsonl: 30 events
+state.md: status active, stage inner-loop, revision 10
+
+== Stage results in order (minutes from start | stage [item]: outcome)
+  0.0  [harness] session 1 start (first, reason start, host claude, model claude-sonnet-5-5)
+  0.5  intake: done  (nav-289bcbe46ee443639ebc8aab72d1ab70)
+  0.8  discovery: done  (nav-15eeb7557d8d4cde97ccf77dec5f75c9)
+  1.0  research: done  (nav-545f2b0c8d6446658e0d1b41908fb52c)
+  2.1  spec: done  (nav-d97268e50e3c4b1f9b20bfa7fd2f3683)
+  3.2  test-strategy: done  (nav-c7a7b9bcec944f85a46eae26ec3b5fc8)
+  4.1  plan: done  (nav-6ac0e5249018496b8953fb019b471792)
+  4.2  prepare: done  (nav-e99ecb8d1304403ca0948a1e1daa5f50)
+  4.9  step-plan: check failed (verb check, exit 2): Criterion C9 has no focused test ID of its own (the focused commands list IDs TC_1, TC_2, TC_3, TC_4, TC_5, TC_6, TC_7, TC_8 for C1, C2, C3, C4, C5, C6, C7, C8, C9). Test-spec writes one case per focused ID and each case names one criterion, so every executed criterion a focused command names needs  [cut: 534 chars in full]
+  5.0  [harness] session 1 end: timeout (returncode -9, engine stage step-plan)
+
+== Discovery
+  0.8  accepted nav-15eeb7557d8d4cde97ccf77dec5f75c9: outcome done
+  needed_inputs (0):
+  headline: Empty repository, Python 3.15.1, no existing tests, nothing needed from you
+
+== Blocked results at any stage
+none
+
+== Past discovery?
+packets printed for a stage after discovery: 9 (first: research at 0.8)
+results accepted at a stage after discovery: 5 (first: research at 1.0)
+last stage reached (last packet printed): step-plan at 4.2 min
+last result accepted: prepare (done) at 4.2 min
+state.md now: status active, stage inner-loop
+
+== User replies to a wait (run/decisions/)
+none
+
+== asked_user (host tool asked a person): 0

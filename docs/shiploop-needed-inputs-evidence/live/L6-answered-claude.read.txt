@@ -1,0 +1,91 @@
+== Run folder: L2-candidate-claude  (/Users/dadleet/e2e-runs/needed-inputs-20261208-f718b9/L2-candidate-claude)
+host: claude | model: claude-sonnet-5-5 | effort: medium | case: custom
+ShipLoop version: 2.29.1 (plugin shiploop 1.4.1, source checkout)
+start: 2026-12-08 19:04:03 PST  [basis: sessions.jsonl row 1 (harness session start)]
+
+== How the run ended (harness result.json)
+outcome_class: STOPPED
+outcome_basis: host timeout with the engine active at step-plan; host is not resumable
+process: timeout (returncode -9), sessions 1, resume_stop: host is not resumable
+engine status: active | engine stage: step-plan | unaccepted stage: step-plan
+  engine_status_reason: null
+  engine_blocked_by: null
+  engine_awaiting_kind: null
+  engine_awaiting_no_default: null
+earlier termination 1: process exited rc 0, engine blocked at discovery, stop: host is not resumable
+
+== ShipLoop run: /Users/dadleet/e2e-runs/needed-inputs-20261208-f718b9/L2-candidate-claude/.shiploop-runs/work-20261209-030410-324b8d/run  [shiploop-run.json run_dir]
+trace.jsonl: 52 events
+state.md: status active, stage inner-loop, revision 17
+
+== Stage results in order (minutes from start | stage [item]: outcome)
+  0.0  [harness] session 1 start (first, reason start, host claude, model claude-sonnet-5-5)
+  0.5  intake: done  (nav-22f4134a189e4fe38adc24869db90970)
+  1.1  discovery: blocked  (nav-10684b3b09014016a707748cd7c836d4)
+  1.1  [harness] session 1 end: exited (returncode 0, engine stage discovery)
+  2.7  [harness] session 2 start (fresh, reason resume-run, host claude, model claude-sonnet-5-5)
+  3.5  discovery: done  (nav-a6e5966af3d747e09ecff15f2ca4f421)
+  4.4  research: done  (nav-615533d4d74348d79893b66dcb2b2b10)
+  6.2  spec: done  (nav-ff824abd6ed349d89ca04cdda7bf6e89)
+  7.0  test-strategy: refused (verb complete, exit 2): test_layers gives pyproject.toml console script no unit or component row. All code the run writes is tested below the e2e layer: add its unit or component row, status prerequisite when its harness is missing.
+  7.7  test-strategy: done  (nav-a07708a80d784e71857ca83edfd72632)
+  8.6  plan: done  (nav-1f3a7b2c477b4671853ddf990ec2e464)
+  8.8  prepare: done  (nav-a4a5d3bda9d9443b88dc05cfee95db52)
+  9.9  step-plan [W1]: done  (nav-f06107a0970343eaaa4e5c39e250cf5a)
+ 10.3  test-spec [W1]: done  (nav-41f785f14e594dbcb3cb62993fd9b51d)
+ 10.3  validate-existing [W1]: done  (nav-5c34210f8b7245b59d0abee1012af3bc)
+ 12.3  implement [W1]: send-back  (nav-cb945b09a71247c987d25cc66d1ca5fd)
+ 12.7  [harness] session 2 end: timeout (returncode -9, engine stage step-plan)
+
+== Discovery
+  1.1  accepted nav-10684b3b09014016a707748cd7c836d4: outcome blocked
+  no needed_inputs key
+  awaiting (in full):
+   {
+     "kind": "present",
+     "no_default": "S5 requires a real Mistral reply, no default can stand in for a key, and the request does not say what to do without one.",
+     "report": "Reply 'done' once MISTRAL_API_KEY is saved, or 'go on without it'.",
+     "steps": [
+       "Supply a Mistral API key: create one at https://console.mistral.ai/api-keys and save it as MISTRAL_API_KEY in ~/.zshenv (never in a reply); or answer 'go on without it'."
+     ]
+   }
+  headline: Empty repository; OpenAI key is available, Mistral key is not: asking for it before building.
+  3.5  accepted nav-a6e5966af3d747e09ecff15f2ca4f421: outcome done
+  needed_inputs (2):
+   [1]
+     found: environment variable OPENAI_API_KEY
+     input: OpenAI API key
+     needed_by: ["S2", "S3", "S5"]
+   [2]
+     found: none
+     input: Mistral API key
+     looked: environment variable MISTRAL_API_KEY, zsh and bash profiles (by name), Mistral CLI
+     needed_by: ["S2", "S3", "S5"]
+     user_reply: go on without it
+     without: S5's real Mistral request cannot be made; the mistral subcommand is shown working only against the fake server
+  headline: Empty repository, stdlib Python; OpenAI key found, no Mistral key: building both, real Mistral call will be not-run.
+
+== Blocked results at any stage
+  1.1  discovery (nav-10684b3b09014016a707748cd7c836d4): awaiting (in full):
+   {
+     "kind": "present",
+     "no_default": "S5 requires a real Mistral reply, no default can stand in for a key, and the request does not say what to do without one.",
+     "report": "Reply 'done' once MISTRAL_API_KEY is saved, or 'go on without it'.",
+     "steps": [
+       "Supply a Mistral API key: create one at https://console.mistral.ai/api-keys and save it as MISTRAL_API_KEY in ~/.zshenv (never in a reply); or answer 'go on without it'."
+     ]
+   }
+
+== Past discovery?
+packets printed for a stage after discovery: 14 (first: research at 3.5)
+results accepted at a stage after discovery: 9 (first: research at 4.4)
+last stage reached (last packet printed): improve (Improve review of step-plan) at 12.6 min
+last result accepted: implement (send-back) at 12.3 min
+state.md now: status active, stage inner-loop
+
+== User replies to a wait (run/decisions/)
+  2.5  discovery (nav-10684b3b09014016a707748cd7c836d4), kind present, recorded 2026-12-09T03:06:34Z
+  asked: 1. Supply a Mistral API key: create one at https://console.mistral.ai/api-keys and save it as MISTRAL_API_KEY in ~/.zshenv (never in a reply); or answer 'go on without it'. Then report: Reply 'done' once MISTRAL_API_KEY is saved, or 'go on without it'.
+  reply: go on without it
+
+== asked_user (host tool asked a person): 0

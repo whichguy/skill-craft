@@ -1108,9 +1108,11 @@ def mutation_check(root: Path, state: Mapping[str, Any], work_item: str, action_
         tail = test_loop.refused_note(refused + 1, test_loop.STAGES[0])
     else:
         tail = "This check does not count toward the refused runs."
+    # A check runs inside the stage's loop, still active; the restart is for a refused complete, after it ended.
     lines.append("Add or strengthen assertions that check the behaviour the test spec's oracle states, so a change "
-                 "like these makes a focused test fail (a test that only loads the code asserts nothing), start the "
-                 "Until Loop again, then submit done again. " + tail + " Full output: " + str(root / relative) + ".")
+                 "like these makes a focused test fail (a test that only loads the code asserts nothing)"
+                 + (", start the Until Loop again, then submit done again. " if count else ", and check again. ")
+                 + tail + " Full output: " + str(root / relative) + ".")
     raise test_loop.TestLoopError("\n".join(lines))
 
 

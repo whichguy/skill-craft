@@ -468,7 +468,10 @@ that does not depend on it. Only when the run truly cannot proceed without the
 person does it prompt them: it ends its turn with the question (the
 `awaiting` route) and the command to resume, stating why no default would do.
 It never blocks on standard input and never asks as a first resort (owner,
-2026-09-27).
+2026-09-27). Exception (owner, 2026-12-08): an input the request depends on
+that only the user can supply, and that the request does not say how to do
+without, is asked for at discovery, once, before anything is planned
+(`needed_inputs`); the run waits for the reply.
 
 **New graphical UI direction, owner decision 2026-11-05 (S-8, S-13, S-14).**
 For a new graphical interface with no established product identity or different

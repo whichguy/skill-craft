@@ -2,7 +2,71 @@
 
 Written by scripts/release.py.
 
+## 2026-12-08
+
+### shiploop 1.5.0
+
+- Skills: shiploop 2.30.0
+
+### shiploop 2.30.0
+
+- Discovery now lists in `needed_inputs` every input the request depends on that the run cannot make (an API key, an account, a sign-in, a licence, a device, a file or data only its owner holds), with where each already is, by name only; every later stage's packet shows those inputs.
+  When an input is found nowhere and the request does not say what to do without it, the run stops at discovery and asks the user once, for all such inputs together, before anything is planned.
+  To keep an unattended run going, say in the request what to do without an input (for example "if a provider's key cannot be found, test that provider against a mock and say so").
+
+### shiploop 1.4.1
+
+- Skills: shiploop 2.29.1
+
+### shiploop 2.29.1
+
+- A test-spec case may give `"mock": null` when it runs against no mock, as the test-spec packet says; it reads as a case with no `mock`, and any other value that is not a `simulates` and `plays` pair is still refused.
+  A refused `shiploop check` at an inner stage (a failing candidate run, a mutation check whose mutants all survive, a failing step Proof) no longer tells the model to start the Until Loop again, which the runtime refuses while the loop is still running: it says to fix the cause and check again (the Proof's reply names its routes inside the running loop).
+  Replies to a refused `complete` are unchanged.
+
+### shiploop 1.4.0
+
+- Skills: shiploop 2.29.0
+
+### skill-craft 6.0.1
+
+- Skills: rubric-eval 0.2.1
+
+### rubric-eval 0.2.1
+
+- The card's `extract` and `build` examples now name ShipLoop's `CODE_CRAFT` constant, since the `INTERACTION_DESIGN` constant they named was removed.
+
+### shiploop 2.29.0
+
+- ShipLoop now designs the messages a product's parties send each other: the spec writes a transition table for each piece of state that moves between named states, more than one party can change or changes after its reply, and the plan writes a `### Messages` table in architecture.md with the channel for each hop and a rule for when to handle a consequence in the same call and when to chain a further message.
+  Built code changes authoritative state in one handler per message, and the step plan and step review ask for tests of the refused, repeated and late cases.
+  Discovery records the observability already in place, the plan reuses it, and when none exists the plan designs a small floor (one structured record per message and failure, a correlation ID, a health check where the product runs unattended) with no new collector or paid service.
+- The plan stage now refuses a plan whose `messaging` concern row says it applies until KNOWLEDGE/architecture.md has a `### Messages` table with the seven columns (Message, Kind, From -> To, Channel, Causes (R-<n>), Reply or acknowledgment means, If repeated, late or lost) and at least one row with every cell filled, and the row's anchor names that table.
+  It also refuses a plan whose `observability` concern row says it applies until the row's anchor names an `AD-<n>` that has an entry in architecture.md.
+  When both are missing, one refusal names both, the messages part first, and says what to write; `ShipLoop check` gives the same answer before you submit.
+  The plan's result form now states what each of the two rows needs, and its "Checked by" line names both refusals. Rows that do not apply and items deferred to a later work item are not checked.
+- Removed the internal `INTERACTION_DESIGN` constant, which no packet printed (its rules already print in the stage duties). No packet text changes.
+
+### shiploop 1.3.1
+
+- Skills: shiploop 2.28.1
+
+### shiploop 2.28.1
+
+- An inner stage's Until Loop result line now states that the run's `loops/` directory is script-owned, says `check` writes the done report for outcome done (write none of your own), and scopes the report fields to a report passed inline on stdin (send-back, blocked or an iteration not yet satisfied), never saved as a file. Step-plan duty 5 and the base run's unread refusal name the one output shape a hand-written check prints that ShipLoop both counts and reads per ID: plain TAP, `1..N` then `ok <n> - <ID>` or `not ok <n> - <ID>`.
+
 ## 2026-12-07
+
+### shiploop 1.3.0
+
+- Skills: shiploop 2.28.0
+
+### shiploop 2.28.0
+
+- A run with a user interface now writes each interface quality as its own acceptance line that a check reads from the rendered interface, and plans one rendered observation per line and per recorded visual choice at test-spec and system-test-author.
+  The test and system-test-author stages now show that a case on a rendered interface, or on a subject the mutation check does not sample (a stylesheet, markup, configuration, copy), can fail: they break the product, see the case fail, restore it, and record each in the new optional `break_checks` result field (`[{"id", "break", "failure"}]`).
+  System-test-author now writes its tests as files of the product's own repository, never in the run's scratch folder, so every recorded command reruns from a fresh checkout after the run folder is gone.
+  At system-test-author, a host-dependent system command whose cases no `break_checks` entry names gets a notice (never a refusal) that its cases were not shown to fail.
 
 ### internal skills
 

@@ -1,0 +1,61 @@
+== Run folder: L2-candidate-claude  (/Users/dadleet/e2e-runs/needed-inputs-20261208-f718b9/L2-candidate-claude)
+host: claude | model: claude-sonnet-5-5 | effort: medium | case: custom
+ShipLoop version: 2.29.1 (plugin shiploop 1.4.1, source checkout)
+start: 2026-12-08 19:04:03 PST  [basis: sessions.jsonl row 1 (harness session start)]
+
+== How the run ended (harness result.json)
+outcome_class: BLOCKED
+outcome_basis: engine blocked at discovery; awaits a person (present), and states why no default would do
+process: exited (returncode 0), sessions 1, resume_stop: host is not resumable
+engine status: blocked | engine stage: discovery | unaccepted stage: None
+  engine_status_reason: present: Baseline: missing coverage (new, empty repository). OPENAI_API_KEY is set; MISTRAL_API_KEY is not set and is not named in any shell profile. The request requires one real Mistral call before
+  engine_blocked_by: null
+  engine_awaiting_kind: present
+  engine_awaiting_no_default: True
+
+== ShipLoop run: /Users/dadleet/e2e-runs/needed-inputs-20261208-f718b9/L2-candidate-claude/.shiploop-runs/work-20261209-030410-324b8d/run  [shiploop-run.json run_dir]
+trace.jsonl: 7 events
+state.md: status blocked, stage discovery, revision 2
+
+== Stage results in order (minutes from start | stage [item]: outcome)
+  0.0  [harness] session 1 start (first, reason start, host claude, model claude-sonnet-5-5)
+  0.5  intake: done  (nav-22f4134a189e4fe38adc24869db90970)
+  1.1  discovery: blocked  (nav-10684b3b09014016a707748cd7c836d4)
+  1.1  [harness] session 1 end: exited (returncode 0, engine stage discovery)
+
+== Discovery
+  1.1  accepted nav-10684b3b09014016a707748cd7c836d4: outcome blocked
+  no needed_inputs key
+  awaiting (in full):
+   {
+     "kind": "present",
+     "no_default": "S5 requires a real Mistral reply, no default can stand in for a key, and the request does not say what to do without one.",
+     "report": "Reply 'done' once MISTRAL_API_KEY is saved, or 'go on without it'.",
+     "steps": [
+       "Supply a Mistral API key: create one at https://console.mistral.ai/api-keys and save it as MISTRAL_API_KEY in ~/.zshenv (never in a reply); or answer 'go on without it'."
+     ]
+   }
+  headline: Empty repository; OpenAI key is available, Mistral key is not: asking for it before building.
+
+== Blocked results at any stage
+  1.1  discovery (nav-10684b3b09014016a707748cd7c836d4): awaiting (in full):
+   {
+     "kind": "present",
+     "no_default": "S5 requires a real Mistral reply, no default can stand in for a key, and the request does not say what to do without one.",
+     "report": "Reply 'done' once MISTRAL_API_KEY is saved, or 'go on without it'.",
+     "steps": [
+       "Supply a Mistral API key: create one at https://console.mistral.ai/api-keys and save it as MISTRAL_API_KEY in ~/.zshenv (never in a reply); or answer 'go on without it'."
+     ]
+   }
+
+== Past discovery?
+packets printed for a stage after discovery: 0
+results accepted at a stage after discovery: 0
+last stage reached (last packet printed): discovery at 1.1 min
+last result accepted: discovery (blocked) at 1.1 min
+state.md now: status blocked, stage discovery
+
+== User replies to a wait (run/decisions/)
+none
+
+== asked_user (host tool asked a person): 0

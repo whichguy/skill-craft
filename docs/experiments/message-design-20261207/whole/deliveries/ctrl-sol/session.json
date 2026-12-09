@@ -1,0 +1,204 @@
+{
+ "label": "ctrl-sol",
+ "arm": "control",
+ "host": "codex",
+ "model": "gpt-6.2-sol",
+ "effort": "medium",
+ "request": "whole/request-b2-ctrl-sol.txt",
+ "local_head": "46ef5a2113838236b47976ee86cd31b15373a021",
+ "plugin_sha256": "f1ce52a45858",
+ "run_id": "work-20261208-084641-4fbecc",
+ "history": [
+  {
+   "stage": "intake",
+   "outcome": "done",
+   "action": "nav-7560e089e11446228ca1f21b5c6225e4"
+  },
+  {
+   "stage": "discovery",
+   "outcome": "done",
+   "action": "nav-23224a81f9d0489696ca49e83bca4e0b"
+  },
+  {
+   "stage": "research",
+   "outcome": "done",
+   "action": "nav-f00962ea83ef4882bde5a905d8853556"
+  },
+  {
+   "stage": "spec",
+   "outcome": "done",
+   "action": "nav-31576812bea44964aa79487febf709bb"
+  },
+  {
+   "stage": "test-strategy",
+   "outcome": "done",
+   "action": "nav-3daf54a4b44b4dca9690a0f4fe63fd8c"
+  },
+  {
+   "stage": "plan",
+   "outcome": "done",
+   "action": "nav-1a561d67a37240a790d758e510978e2a"
+  },
+  {
+   "stage": "prepare",
+   "outcome": "done",
+   "action": "nav-d4ccda5a22554f3b9f35aa6e18cf846b"
+  },
+  {
+   "stage": "step-plan",
+   "outcome": "done",
+   "action": "nav-27395cab6116486d882d4c0656380f5e"
+  },
+  {
+   "stage": "test-spec",
+   "outcome": "done",
+   "action": "nav-c0fbc0fb27814eb58a9c89bd6edfdada"
+  },
+  {
+   "stage": "validate-existing",
+   "outcome": "done",
+   "action": "nav-20cc2716f5934ade80db4b0bf2bc6ea8"
+  },
+  {
+   "stage": "implement",
+   "outcome": "done",
+   "action": "nav-25e3de9f6cac422190ae273f2f4f6377"
+  },
+  {
+   "stage": "test",
+   "outcome": "done",
+   "action": "nav-04e2194c505848238d43707cd0566d0e"
+  },
+  {
+   "stage": "document",
+   "outcome": "done",
+   "action": "nav-8abd8a51c99a42cc95e88315837cb591"
+  },
+  {
+   "stage": "reflect-and-revise",
+   "outcome": "done",
+   "action": "nav-e51bd42e4fc548a4b18071e5a42f3c26"
+  },
+  {
+   "stage": "system-test-author",
+   "outcome": "done",
+   "action": "nav-9cf5e8fd32d74f1fa57e3e92ea301c7d"
+  },
+  {
+   "stage": "system-test",
+   "outcome": "done",
+   "action": "nav-5495c94b83ff4af9b8423bf976ab0e6f"
+  },
+  {
+   "stage": "product-acceptance",
+   "outcome": "done",
+   "action": "nav-d4e891fd3f104278ba976c8fcc50ab89"
+  },
+  {
+   "stage": "release-plan",
+   "outcome": "done",
+   "action": "nav-4c6ba0e3cb6b49d7978978b1099d3fac"
+  },
+  {
+   "stage": "release-check",
+   "outcome": "done",
+   "action": "nav-bf5f2fa3d377441b9472952480bc35b0"
+  },
+  {
+   "stage": "release",
+   "outcome": "done",
+   "action": "nav-9d60f0fa1ca34ac385e62ff685be7007"
+  },
+  {
+   "stage": "release-verify",
+   "outcome": "done",
+   "action": "nav-1c95c839354a44298ce35047bcdfcad8"
+  },
+  {
+   "stage": "operations",
+   "outcome": "done",
+   "action": "nav-3d233f70003e4b8792ca1c135158d3cb"
+  },
+  {
+   "stage": "handoff",
+   "outcome": "done",
+   "action": "nav-105cb17da797447d8184a901ba1cb6c2"
+  }
+ ],
+ "stage_at_end": "done",
+ "plan_action": "nav-1a561d67a37240a790d758e510978e2a",
+ "plan_packet_chars": 42026,
+ "plan_packet_bytes": 42057,
+ "refusals": 3,
+ "refusals_by_stage": {
+  "step-plan": 1,
+  "test-spec": 1,
+  "test": 1
+ },
+ "refusals_by_kind": {
+  "step proof runs a test the base lacks": 1,
+  "assumptions missing": 1,
+  "mutation check: surviving mutants": 1
+ },
+ "harness_lines": [
+  "PASS  shiploop e2e case=custom host=codex  output=<run>",
+  "  versions  checkout: shiploop 1.3.0, ShipLoop 2.28.0",
+  "  invoked   PASS  /shiploop:shiploop",
+  "  plugin    PASS  shiploop@whichguy 1.3.0",
+  "  process   PASS  exited rc=0 1283.2s cost=not reported sessions=1",
+  "  shiploop  PASS  done",
+  "  stopped   host exited rc=0; session stops end_turn; no further resume: ShipLoop run is done; engine done",
+  "  outcome   PASS  every verdict passed",
+  "  committed PASS  HEAD c9b8b22f (started at no commit); 12 files in HEAD, 0 uncommitted product paths",
+  "  knowledge docs/shiploop/spec.md present, tracked; 6 requirement ids; HEAD has 14 commits, 0 untracked files",
+  "  failed    shiploop check exit 2, a --check-only check: step S1's Proof `node --test` runs only the tests the item base has, but C1 is confirmed by test/orders.test.js., which the item base does not have and no earlier step declares: implement writes no te",
+  "  failed    shiploop check exit 2, a --check-only check: Add assumptions to RUN/inbox/nav-c0fbc0fb27814eb58a9c89bd6edfdada.md, then run the same callback again.",
+  "  failed    shiploop check exit 2, a --check-only check: ShipLoop mutation check: test is not done. 5 of 8 mutants of this item's changed product lines survived the focused tests, with no disposition:"
+ ],
+ "launch_log_mtime": "2026-12-08T01:07:43-08:00",
+ "docs_masked": "none: the three documents are copied byte for byte",
+ "docs_source": "<work>/docs/shiploop/",
+ "span": {
+  "started": "2026-12-08T00:46:22-08:00",
+  "ended": "2026-12-08T01:07:31-08:00",
+  "source": "result.json span (epoch seconds, shown in local time)"
+ },
+ "wall_seconds": 1283.2,
+ "wall_seconds_source": "result.json process.elapsed_seconds",
+ "outcome_class": "PASS",
+ "pass": true,
+ "delivered_commit": "c9b8b22f11a72170704174312eba0a369501a13e",
+ "commits": 14,
+ "commits_source": "git rev-list --count on <work> at the delivered commit",
+ "files_in_head": 12,
+ "files_source": "result.json committed.head_files",
+ "product_tests": 7,
+ "product_tests_source": "product-check.txt C7 line: C7 pass node --test exit 0 in 10.6s; tests 7 pass 7 fail 0",
+ "tokens": {
+  "input_peak": 217186,
+  "processed": 21671595,
+  "output": 42570
+ },
+ "cost_usd": null,
+ "turns": 256,
+ "model_calls": 144,
+ "window_tokens": 475000,
+ "cost_fields": "metrics.json tokens {input_peak, processed, output}, cost_usd (null on Codex: not reported), turns, model_calls, window_tokens",
+ "gate_counts": {
+  "other": {
+   "fired": 1,
+   "caught": 1
+  },
+  "handoff_open_items": {
+   "fired": 1,
+   "caught": 1
+  },
+  "mutation_not_done": {
+   "fired": 1,
+   "caught": 1
+  }
+ },
+ "product_check_masked": [
+  "product-check.json: export folder path written as <export>/ctrl-sol"
+ ]
+}

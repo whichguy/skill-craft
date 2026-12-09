@@ -1,0 +1,47 @@
+{
+ "label": "a-sol",
+ "host": "codex",
+ "model": "gpt-6.2-sol",
+ "effort": "medium",
+ "local_head": "fa65e2e7ec584490de093747b74e5b4c04559cef",
+ "plugin_sha256": "8ef497a937bc",
+ "history": [
+  {
+   "stage": "intake",
+   "outcome": "done",
+   "action": "nav-dda3ab5e249446ef85ac24c978c8da0e"
+  },
+  {
+   "stage": "discovery",
+   "outcome": "done",
+   "action": "nav-a6cdcbcbea5e4ce89d703ffc8bc176e2"
+  },
+  {
+   "stage": "research",
+   "outcome": "done",
+   "action": "nav-5c769c99fa4544ed8c4decc576b53ccb"
+  },
+  {
+   "stage": "spec",
+   "outcome": "done",
+   "action": "nav-b44cebb0a5b64034bc5d92237e1571cd"
+  },
+  {
+   "stage": "test-strategy",
+   "outcome": "done",
+   "action": "nav-433de6580fca477b9a47e1ad2dc675d9"
+  },
+  {
+   "stage": "plan",
+   "outcome": "done",
+   "action": "nav-52db39f047884b32ae6bf4f13fa62b6b"
+  }
+ ],
+ "stage_when_stopped": "prepare",
+ "harness_lines": [
+  "STOPPED  shiploop e2e case=custom host=codex  output=/Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol",
+  "  process   n/a   stopped rc=-9 200.5s cost=not reported sessions=1",
+  "  stopped   host stopped rc=-9; session stops unknown; no further resume: stopped by /Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/stop; engine active with prepare never accepted"
+ ],
+ "run_folder": "/Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol"
+}

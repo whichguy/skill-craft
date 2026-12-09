@@ -296,8 +296,10 @@ def _check_submitted_layers(state: Mapping[str, Any], stage: str, result: Any) -
 
 
 def _check_submitted_concerns(state: Mapping[str, Any], stage: str, result: Any) -> None:
-    """The concern map at the CLI gates (build plan S2.2): a done plan maps every concern for every work item; a done
-    step plan maps each applicable concern the plan gave it to the steps that deliver it."""
+    """The concern map at the CLI gates (build plan S2.2): a done plan maps every concern for every work item, and its
+    applicable messaging and observability rows point at a message table and an AD-<n> in KNOWLEDGE/architecture.md
+    (``concerns.check_design``; the repository is read only when such a row applies); a done step plan maps each
+    applicable concern the plan gave it to the steps that deliver it."""
     if not isinstance(result, Mapping) or result.get("outcome") != "done" or stage not in ("plan", "step-plan"):
         return
     try:
@@ -306,8 +308,9 @@ def _check_submitted_concerns(state: Mapping[str, Any], stage: str, result: Any)
                   "row per concern: " + ", ".join(_nav().concerns.CONCERN_IDS) + "]}; a row is {id, applies: yes, decision, "
                   "anchor, owner_stage} or {id, applies: no, reason}")
             queue = result.get("work_items", state["work_items"])
-            _nav().concerns.check_plan(_nav().concerns.canonical_plan(result["concerns"]),
-                                [str(row.get("id")) for row in queue if isinstance(row, Mapping)])
+            plan_concerns = _nav().concerns.canonical_plan(result["concerns"])
+            _nav().concerns.check_plan(plan_concerns, [str(row.get("id")) for row in queue if isinstance(row, Mapping)])
+            _nav().concerns.check_design(plan_concerns, Path(str(state.get("repo") or "")))
             return
         item = str(_nav()._current_work_item(state))
         plan_concerns = _nav()._plan_concerns(state)
@@ -431,6 +434,18 @@ def _check_submitted_defaults(state: Mapping[str, Any], stage: str, result: Any)
     try:
         _nav().defaults.check_submitted(Path(str(state["repo"])), stage, result)
     except _nav().defaults.DefaultsError as exc:
+        raise _nav().NavigatorError(str(exc)) from exc
+
+
+def _check_submitted_needed_inputs(root: Path, state: Mapping[str, Any], stage: str, result: Any) -> None:
+    """Refuse a submitted done discovery result without a usable, settled needed_inputs list: a missing list, a malformed
+    row, a sentence the request lacks, a user_reply with no reply on record, or an input found nowhere that nothing
+    settles, which is refused with the instruction to ask the user (``shiploop_needed_inputs``).  CLI gates only, like
+    ``defaults``: the pure graph functions check the shape when the field is present and do not require it, so
+    simulations and saved runs are unaffected."""
+    try:
+        _nav().needed_inputs.check_submitted(root, state, stage, result)
+    except _nav().needed_inputs.NeededInputsError as exc:
         raise _nav().NavigatorError(str(exc)) from exc
 
 

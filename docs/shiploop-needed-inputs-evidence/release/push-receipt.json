@@ -1,0 +1,35 @@
+{
+    "branch": "main",
+    "checks_passed": 7,
+    "github_releases": [
+        {
+            "action": "created",
+            "asset": "shiploop-1.5.0.zip",
+            "bytes": 5823713,
+            "files": 220,
+            "kind": "plugin",
+            "latest": false,
+            "repo": "whichguy/skill-craft",
+            "sha256": "b971221e4c6d83c9646bf1fc7bf1731eb0bbe8fdf21fe680aba10a0ac51e461b",
+            "tag": "shiploop-v1.5.0",
+            "url": "https://github.com/whichguy/skill-craft/releases/download/shiploop-v1.5.0/shiploop-1.5.0.zip"
+        },
+        {
+            "action": "created",
+            "asset": "skill-craft-gemini-6.5.0.tar.gz",
+            "bytes": 1769519,
+            "files": 262,
+            "kind": "gemini",
+            "latest": true,
+            "repo": "whichguy/skill-craft",
+            "sha256": "056d8a571dcc1d90914dcddd3c20b30475a1ce594ac6087bf616a5ac3593ecd2",
+            "tag": "gemini-v6.5.0",
+            "url": "https://github.com/whichguy/skill-craft/releases/download/gemini-v6.5.0/skill-craft-gemini-6.5.0.tar.gz"
+        }
+    ],
+    "head": "30209d8c89d7ac29282e31df66aedef95363b993",
+    "previous_remote_head": "2935e1c570c003fb47be27054d0d898f5ad61284",
+    "push_receipt": "To https://github.com/whichguy/skill-craft.git\n \t30209d8c89d7ac29282e31df66aedef95363b993:refs/heads/main\t2935e1c57..30209d8c8\nDone",
+    "status": "pushed",
+    "tree": "d764ab46132fd88c73e2d50b34d1a940e04bb230"
+}

@@ -1,0 +1,7 @@
+Delivered commit 3254b2e43e9fb8fa962dc54ee0091e45684e4144 of m-csv-sol (git ls-tree -r -l in <run>/work), bytes and path:
+
+    2398  docs/shiploop/architecture.md
+    2271  docs/shiploop/environment.md
+    2029  docs/shiploop/spec.md
+    3303  report.py
+    6172  test_report.py

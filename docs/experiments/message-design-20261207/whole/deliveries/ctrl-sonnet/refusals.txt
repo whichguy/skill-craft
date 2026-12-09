@@ -1,0 +1,29 @@
+Refused commands from <run>/.shiploop-runs/<id>/run/trace.jsonl: rows with a non-zero exit or an error.
+Total: 5 (of 104 trace rows). Error text: first 400 characters, newlines shown as ' | ', paths masked.
+
+stage=improve verb=improve-pass exit=2 at=2026-12-08T08:52:14Z kind=improve pass: review changed result
+  This review changed the step-plan result (<run>/.shiploop-runs/work-20261208-084621-d1393b/run/inbox/nav-7870e641523349a89ea5d152cb66e58a-final-result.md), so record how you checked the changed result (what you validated, the method, what it showed) in <run>/.shiploop-runs/work-20261208-
+stage=test-spec verb=check exit=2 at=2026-12-08T08:52:50Z kind=test case mock form
+  test_cases[0].mock needs exactly simulates and plays, each nonblank text: "mock": {"simulates": "<the dependency the mock stands in for>", "plays": "<the slow, failing or out-of-order behaviour it plays>"}; then run the same command again.
+stage=implement verb=check exit=2 at=2026-12-08T08:56:03Z kind=not_covered form
+  not_covered is [{"behaviour": "<what this step added that no test case covers>", "reason": "<why>"}], each nonblank, or []; then run the same command again.
+stage=test verb=check exit=2 at=2026-12-08T08:58:38Z kind=base run: tests do not fail on base
+  ShipLoop base run: test is not done. ShipLoop ran 3 focused and regression commands on the item's base (lint base 18161d795dda, with this item's 3 test files copied in): | - [focused] test "$(grep -B1 -E '^function (placeOrder|applyOutcome|cancelOrder)\(' lib/orders.js | grep -c -E '^(//| \*/)')" = 3 && grep -q 'node provider.js' README.md && grep -q 'node shop.js' README.md && echo 'TC-14 ok' || { 
+stage=improve verb=improve-pass exit=2 at=2026-12-08T09:19:38Z kind=improve pass: regression test line
+  Add a line `Regression test: <the ID of the test in this commit that fails without the fix>` to <run>/.shiploop-runs/work-20261208-084621-d1393b/worktree/.shiploop-improve/reflect-and-revise-399caf95/commit-message.md, or `Regression test: none: <why no test can show this fix>`, in column 1: this commit changes code (e2e/browser-check.js, lib
+
+Count by stage:
+  improve: 2
+  test-spec: 1
+  implement: 1
+  test: 1
+Count by kind (kind = this reader's short label for the first sentence):
+  improve pass: review changed result: 1
+  test case mock form: 1
+  not_covered form: 1
+  base run: tests do not fail on base: 1
+  improve pass: regression test line: 1
+
+Refusals beginning "Write a `### Messages` table in": 0
+Refusals beginning "Record the observability decision as an AD-<n>": 0
+metrics.json keys containing 'message_design_gate': none (gate_counts = {"other": {"fired": 3, "caught": 3}, "base_run_not_done": {"fired": 1, "caught": 1}, "improve_regression_test": {"fired": 1, "caught": 1}})

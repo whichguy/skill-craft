@@ -1,0 +1,36 @@
+Delivered commit 1b869876e67e1745a461d31d8e90a74d4e671898 of ul-sol (git ls-tree -r -l in <run>/work), bytes and path:
+
+      14  .gitignore
+    1286  README.md
+    3300  docs/shiploop/architecture.md
+    2926  docs/shiploop/environment.md
+    2707  docs/shiploop/spec.md
+     317  package.json
+     631  src/paginate.js
+    2272  src/server.js
+     639  src/strings.js
+     460  src/users.js
+     542  test/paginate.test.js
+     757  test/server.test.js
+     546  test/strings.test.js
+    4064  test/users-list.test.js
+     400  test/users.test.js
+
+git diff --stat b0deb5d04b18491569aa145f2f0cf4bd98989701 (base) 1b869876e67e1745a461d31d8e90a74d4e671898 (delivered):
+ README.md                     | 19 +++++++++
+ docs/shiploop/architecture.md | 45 ++++++++++++++++++++
+ docs/shiploop/environment.md  | 67 +++++++++++++++++++++++++++++
+ docs/shiploop/spec.md         | 34 +++++++++++++++
+ src/paginate.js               |  2 +-
+ src/server.js                 | 36 ++++++++++++++--
+ test/users-list.test.js       | 99 +++++++++++++++++++++++++++++++++++++++++++
+ 7 files changed, 298 insertions(+), 4 deletions(-)
+
+git diff --name-status b0deb5d04b18491569aa145f2f0cf4bd98989701 1b869876e67e1745a461d31d8e90a74d4e671898:
+M	README.md
+A	docs/shiploop/architecture.md
+A	docs/shiploop/environment.md
+A	docs/shiploop/spec.md
+M	src/paginate.js
+M	src/server.js
+A	test/users-list.test.js

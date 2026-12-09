@@ -1,0 +1,35 @@
+release check 1/7: ["python3", "-B", "scripts/check-release-boundary.py", "--base", "2935e1c570c003fb47be27054d0d898f5ad61284"]
+check-release-boundary: OK
+release check 2/7: ["bash", "scripts/sync-plugin-views.sh", "--check"]
+skill-frontmatter-to-plugin-json: CHECK OK shiploop
+skill-frontmatter-to-plugin-json: CHECK OK skill-craft
+skill-frontmatter-to-plugin-json: CHECK OK marketplaces (2 plugins, 15 skills)
+sync-plugin-views: CHECK OK
+release check 3/7: ["python3", "-B", "scripts/check-marketplace-packages.py"]
+OK shiploop: complete marketplace payload
+OK skill-craft: complete marketplace payload
+marketplace-packages: 2/2 passed (offline payload validation only)
+release check 4/7: ["python3", "-B", "test/release-preflight.test.py"]
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 11.421s
+
+OK
+release check 5/7: ["python3", "-B", "test/shiploop-packet-bounds.test.py"]
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 2.042s
+
+OK
+release check 6/7: ["python3", "-B", "test/shiploop-packet-completeness.test.py"]
+......................................................................
+----------------------------------------------------------------------
+Ran 70 tests in 8.828s
+
+OK
+release check 7/7: ["python3", "-B", "test/test-groups.test.py"]
+..............................................................................
+----------------------------------------------------------------------
+Ran 78 tests in 27.608s
+
+OK

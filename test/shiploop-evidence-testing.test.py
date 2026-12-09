@@ -133,6 +133,8 @@ class EvidenceTestingTests(unittest.TestCase):
             payload = inner.fixture_follows(state, payload)
         elif stage == "intake":
             payload = inner.fixture_intake(state, payload)
+        elif stage == "discovery" and payload.get("outcome") == "done":
+            payload = {**inner.fixture_discovery(), **payload}          # shiploop_needed_inputs
         elif stage == "spec" and payload.get("outcome") == "done":
             payload = {**inner.fixture_primary(state), **payload}
         elif stage == "test-strategy" and payload.get("outcome") == "done":

@@ -243,6 +243,8 @@ class TestLoopTests(unittest.TestCase):
             result = dict(result, unverified=[])
         if stage == "intake":
             result = inner.fixture_intake(state, result)                    # IN1
+        if stage == "discovery" and result.get("outcome") == "done":
+            result = {**inner.fixture_discovery(), **result}                # shiploop_needed_inputs
         if stage == "spec" and result.get("outcome") == "done":
             result = {**inner.fixture_primary(state), **result}             # run-5 batch F6
         if stage == "test-strategy" and result.get("outcome") == "done":
@@ -1509,6 +1511,81 @@ class TestLoopTests(unittest.TestCase):
         with self.assertRaisesRegex(nav.NavigatorError, r"red_na is a non-empty list of \{id, reason"):
             nav._canonical_result(dict(DONE, red_na={}), stage="test")
 
+    # A case shown to fail on a deliberate break of the product (test duty 6, system-test-author duty 5).
+    BREAK_CHECKS = [{"id": "ST-2 (a)", "break": "Removed the focus outline rule from app.css.",
+                     "failure": "ST-2 (a) failed: the focused button showed no outline, expected a 2px ring."}]
+
+    def test_break_checks_are_optional_evidence_at_test_and_system_test_author(self):
+        """A well-shaped break_checks is kept whole at both stages; a result without it, or with an empty list, is
+        accepted as before."""
+        for stage in ("test", "system-test-author"):
+            with self.subTest(stage=stage):
+                self.assertEqual(nav._canonical_result(dict(DONE, break_checks=self.BREAK_CHECKS), stage=stage)
+                                 ["break_checks"], self.BREAK_CHECKS)
+                self.assertNotIn("break_checks", nav._canonical_result(DONE, stage=stage))
+                self.assertNotIn("break_checks", nav._canonical_result(dict(DONE, break_checks=[]), stage=stage))
+
+    def test_a_misshaped_break_checks_is_refused_naming_the_field(self):
+        row = self.BREAK_CHECKS[0]
+        for bad in (dict(row), "ST-2 (a) failed on its break", [{"id": row["id"], "break": row["break"]}],
+                    [dict(row, failure="")], [dict(row, id="  ")]):
+            for stage in ("test", "system-test-author"):
+                with self.subTest(bad=bad, stage=stage), self.assertRaisesRegex(nav.NavigatorError, r"^break_checks "):
+                    nav._canonical_result(dict(DONE, break_checks=bad), stage=stage)
+        with self.assertRaisesRegex(nav.NavigatorError,
+                                    "break_checks is allowed only on a done test or system-test-author result"):
+            nav._canonical_result(dict(DONE, break_checks=self.BREAK_CHECKS), stage="document")
+        with self.assertRaisesRegex(nav.NavigatorError, "a blocked result does not carry break_checks"):
+            nav._canonical_result(dict(DONE, outcome="blocked", awaiting=SERVICE_WAIT, break_checks=self.BREAK_CHECKS),
+                                  stage="test")
+
+    def test_the_test_stage_stores_its_break_checks_in_the_result_file(self):
+        self.start()
+        self.drive_to("test")
+        action = self.action()
+        (self.repo / "fixed.txt").write_text("fixed\n")
+        (self.repo / "retained.txt").write_text("retained\n")
+        self.run_loop([TRIVIAL])
+        rows = [dict(self.BREAK_CHECKS[0], id="TC-1")]
+        self.complete(dict(DONE, evidence_refs=[str(self.terminal())], break_checks=rows))
+        self.assertNotEqual(nav.current_stage(self.state()), "test")
+        self.assertEqual(store.read_record(self.run_dir / "results" / (action + ".md"))["result"]["break_checks"], rows)
+
+    def test_system_test_author_notes_a_host_dependent_row_no_break_check_names(self):
+        """A notice, never a refusal: a host-dependent row whose cases break_checks does not name is accepted, and the
+        accepted result says its cases were not shown to fail; a row break_checks names, or a row that needs no host
+        tool, gets none.  The result file keeps break_checks."""
+        self.start()
+        self.drive_to("system-test-author")
+        action = self.action()
+        browser = {"command": "sh check.sh fixed.txt", "suite": "focused", "ids": ["ST-1", "ST-2"],
+                   "host_dependent": True}
+        plain = {"command": "test -f retained.txt", "suite": "focused", "ids": ["ST-3"]}
+        output = self.complete(dict(DONE, system_commands=[browser, plain]))
+        notices = [line for line in output.splitlines() if line.startswith(test_loop.BREAK_NOTICE_PREFIX)]
+        self.assertEqual(len(notices), 1, output)
+        self.assertIn("sh check.sh fixed.txt", notices[0])
+        self.assertIn("ST-1, ST-2", notices[0])
+        self.assertIn("not shown to fail", notices[0])
+        self.assertIn("this result is accepted", notices[0])
+        self.assertNotIn("ST-3", notices[0])
+        self.assertNotEqual(nav.current_action(self.settle())["id"], action)
+        # One sub-case of the row named in break_checks is enough: no notice.
+        self.assertEqual(test_loop.break_check_notices(dict(DONE, system_commands=[browser, plain],
+                                                            break_checks=self.BREAK_CHECKS)), [])
+        self.assertEqual(test_loop.break_check_notices(dict(DONE, system_commands=[plain])), [])
+
+    def test_system_test_author_stores_its_break_checks_in_the_result_file(self):
+        self.start()
+        self.drive_to("system-test-author")
+        action = self.action()
+        browser = {"command": "sh check.sh fixed.txt", "suite": "focused", "ids": ["ST-2"], "host_dependent": True}
+        output = self.complete(dict(DONE, system_commands=[browser], break_checks=self.BREAK_CHECKS))
+        self.assertNotIn(test_loop.BREAK_NOTICE_PREFIX, output)
+        self.settle()
+        self.assertEqual(store.read_record(self.run_dir / "results" / (action + ".md"))["result"]["break_checks"],
+                         self.BREAK_CHECKS)
+
     def test_a_new_test_that_fails_on_the_base_is_accepted_once_it_passes_on_the_candidate(self):
         self.start()
         self.drive_to("test", step_plan=self.id_item())
@@ -2165,6 +2242,23 @@ class TestLoopTests(unittest.TestCase):
         self.assertIn("`pytest -v` and `python -m unittest -v`", (cards / "python.md").read_text())
         self.assertIn("Under Jest, add `--verbose`", (cards / "node-express.md").read_text())
 
+
+    def test_the_unread_refusal_and_step_plan_name_the_tap_shape_the_readers_count(self):
+        """hello-c1 (2026-12-08, LR-20261208-536277): a hand-written focused check printed `TC_3 FAIL` (read as unread:
+        the item was sent back) and then `TC_3 ... ok` (read per ID, never counted: 4 focused runs with null counts).
+        The refusal and step-plan duty 5 print one TAP shape; this proves that shape is what both readers take."""
+        text = test_loop._explain_base({"status": "unread", "ids_unread": ["TC-1"]})
+        self.assertIn("A hand-written check prints, on every exit, " + prompts.HAND_CHECK_TAP, text)
+        self.assertIn(prompts.HAND_CHECK_TAP, prompts.duty("step-plan", delegation=prompts.DELEGATIONS[0]))
+        for runner in ("pytest", "unittest", "jest"):
+            self.assertNotIn(runner, text.lower())
+        shaped = "1..2\nok 1 - TC-1\nnot ok 2 - TC-2 missing output\n"
+        self.assertEqual(test_loop.counts.count(shaped, 1), {"ran": 2, "failed": 1, "runners": ["tap"]})
+        self.assertEqual(test_loop.counts.outcomes(shaped, ["TC-1", "TC-2"]), {"TC-1": "passed", "TC-2": "failed"})
+        # The shapes the guidance names as not counted: neither is counted, and `<ID> FAIL` is not even read per ID.
+        self.assertIsNone(test_loop.counts.count("TC-1 FAIL\n", 1))
+        self.assertEqual(test_loop.counts.outcomes("TC-1 FAIL\n", ["TC-1"]), {"TC-1": "shown"})
+        self.assertIsNone(test_loop.counts.count("TC-1 ok\n", 0))
     def test_a_focused_and_a_regression_row_fold_only_with_one_target_and_keep_it(self):
         """Sol pass 2, finding 1: folding dropped target, so a remote command lost its remote rule."""
         rows = test_loop.normalise_commands([
@@ -3703,6 +3797,98 @@ with socket.create_connection(("127.0.0.1", int(port))) as peer:
         record = store.read_record(self.run_dir / test_loop.step_proof_path(action, 2))
         self.assertEqual(record["reused"]["path"], test_loop.step_proof_check_path(action))
         self.assertIn("Gates: taken from the check of ", out)   # the check's yes holds again on this same tree
+
+    # -- a refused check is answered inside the stage's running loop; a refused complete, after it ended ---------------
+    # An inner stage asks `check` before its loop's done, so the loop is still active when the check refuses, and the
+    # Until Loop runtime refuses a new start over an active receipt.  A refused check says to fix and check again; a
+    # refused complete comes after the loop ended, so its restart stays exactly as it was.
+
+    def refused_check(self) -> str:
+        """The refusal of a real ``check`` asked from inside the stage's started, still active loop."""
+        self.assertEqual(self.run_loop([])["status"], "active")
+        before = (self.run_dir / "state.md").read_bytes()
+        with self.assertRaises(nav.NavigatorError) as caught:
+            self.complete(DONE, check=True, loop=False)
+        self.assertEqual((self.run_dir / "state.md").read_bytes(), before)
+        reply = str(caught.exception)
+        self.assertNotIn("the Until Loop again", reply)       # Start or start: no restart of the running loop
+        return reply
+
+    def refused_complete(self) -> str:
+        """The refusal of a real ``complete`` after the stage's loop has ended satisfied."""
+        with self.assertRaises(nav.NavigatorError) as caught:
+            self.complete(DONE)
+        return str(caught.exception)
+
+    def candidate_fails(self) -> str:
+        """At the test stage, a candidate whose focused command fails (fixed.txt stays missing); returns the action."""
+        self.start()
+        self.drive_to("test")
+        (self.repo / "retained.txt").write_text("retained\n")
+        return self.action()
+
+    def test_a_refused_check_of_the_candidate_run_says_fix_and_check_again(self):
+        action = self.candidate_fails()
+        reply = self.refused_check()
+        self.assertIn("ShipLoop test run: test is not done.", reply)
+        self.assertIn("\nFix the code (or a test, for an independent reason you record) and check again. This check does "
+                      "not count toward the refused runs. Full output: "
+                      + str(self.run_dir / test_loop.check_path(action)) + ".", reply)
+        self.assertEqual(test_loop.refused_runs(self.run_dir, action), 0)
+
+    def test_a_refused_complete_of_the_candidate_run_still_restarts_the_loop(self):
+        action = self.candidate_fails()
+        self.assertIn("\nFix the code (or a test, for an independent reason you record), start the Until Loop again with "
+                      "the packet's start command (its receipt is replaced), then submit done again. "
+                      + test_loop.refused_note(1, "test") + " Full output: "
+                      + str(self.run_dir / test_loop.verify_path(action, 1)) + ".", self.refused_complete())
+
+    def mutants_survive(self) -> str:
+        """At the test stage, a focused test that only loads the new module: every mutant survives; returns the action."""
+        self.calc_item(self.EMPTY_TEST)
+        (self.repo / "retained.txt").write_text("retained\n")
+        return self.action()
+
+    def test_a_refused_mutation_check_says_check_again(self):
+        action = self.mutants_survive()
+        reply = self.refused_check()
+        self.assertIn("ShipLoop mutation check: test is not done.", reply)
+        self.assertIn("\nAdd or strengthen assertions that check the behaviour the test spec's oracle states, so a change "
+                      "like these makes a focused test fail (a test that only loads the code asserts nothing), and check "
+                      "again. This check does not count toward the refused runs. Full output: "
+                      + str(self.run_dir / test_loop.mutation_check_path(action)) + ".", reply)
+        self.assertEqual(test_loop.refused_runs(self.run_dir, action), 0)
+
+    def test_a_refused_mutation_complete_still_restarts_the_loop(self):
+        action = self.mutants_survive()
+        self.assertIn("\nAdd or strengthen assertions that check the behaviour the test spec's oracle states, so a change "
+                      "like these makes a focused test fail (a test that only loads the code asserts nothing), start the "
+                      "Until Loop again, then submit done again. " + test_loop.refused_note(1, "test")
+                      + " Full output: " + str(self.run_dir / test_loop.mutation_path(action, 1)) + ".",
+                      self.refused_complete())
+
+    # The routes a refused Proof names, after its start (complete) or its in-loop opening (check).
+    PROOF_ROUTES = ("fix the work until the Proof passes (never the Proof or what it expects) and report done, or, for "
+                    "a Proof that needs a later step, a test the test stage has not written, or a tool that is absent, "
+                    "stop the loop blocked and report send-back naming the Proof; for access or authority that is "
+                    "absent, report blocked awaiting the person who grants it.")
+
+    def test_a_refused_check_of_the_step_proof_names_no_start(self):
+        self.start()
+        self.drive_to("implement", step_plan=self.proof_plan(self.PROOF))     # proof.txt is missing: the Proof fails
+        reply = self.refused_check()
+        self.assertIn("step S1's Proof did not pass", reply)
+        self.assertIn("\nIn the stage's Until Loop, either " + self.PROOF_ROUTES, reply)
+
+    def test_a_refused_complete_of_the_step_proof_still_restarts_the_loop(self):
+        self.start()
+        self.drive_to("implement", step_plan=self.proof_plan(self.PROOF))
+        action = self.action()
+        reply = self.refused_complete()
+        start = loops.start_command(loops.runtime(self.state()), loops.receipt_path(self.run_dir, action),
+                                    self.run_dir / loops.contract_path(action))
+        self.assertIn("\nStart the Until Loop again with: " + start + "  (it replaces the receipt), then either "
+                      + self.PROOF_ROUTES, reply)
 
     def test_a_review_that_breaks_the_steps_tests_is_refused_at_import_and_an_unchanged_candidate_runs_nothing(self):
         """T33, per step (design T section 8.2): the step's review follows its document stage.  When the review changed

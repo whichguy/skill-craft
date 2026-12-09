@@ -235,6 +235,8 @@ class ImproveCliFixture(unittest.TestCase):
             }
             if predecessor == "intake":
                 setup = inner_fixture.fixture_intake(state, setup)   # IN1
+            if predecessor == "discovery":
+                setup = {**inner_fixture.fixture_discovery(), **setup}   # shiploop_needed_inputs
             path = self.run / "inbox" / (action + ".md")
             store.write_record(path, setup)
             self.invoke(CLI, "complete", "--run-dir", self.run, "--action", action, "--result", path)
@@ -1372,7 +1374,8 @@ class EphemeralImproveCliTests(ImproveCliFixture):
             result = run / "inbox" / (action + ".md")
             store.write_record(result, {"outcome": "done", "summary": "Fixture " + _predecessor + " result (S1).",
                                         **({"evidence_refs": self.parent_evidence_refs,
-                                            **inner_fixture.fixture_primary(state)} if _predecessor == "spec" else {})})
+                                            **inner_fixture.fixture_primary(state)} if _predecessor == "spec" else {}),
+                                        **(inner_fixture.fixture_discovery() if _predecessor == "discovery" else {})})
             printed = cli("complete", "--run-dir", run, "--action", action, "--result", result)
             state = store.read_record(run / "state.md")
         child = state["active_improve"]
@@ -2164,7 +2167,8 @@ class EphemeralImproveCliTests(ImproveCliFixture):
         for _predecessor in ("intake", "discovery", "research"):
             action = state["action"]["id"]
             result_path = run / "inbox" / (action + ".md")
-            store.write_record(result_path, {"outcome": "done", "summary": "Fixture producer (S1)"})
+            store.write_record(result_path, {"outcome": "done", "summary": "Fixture producer (S1)",
+                                             **(inner_fixture.fixture_discovery() if _predecessor == "discovery" else {})})
             self.invoke(CLI, "complete", "--run-dir", run, "--action", action, "--result", result_path)
             state = store.read_record(run / "state.md")
         action = state["action"]["id"]
@@ -2521,7 +2525,8 @@ class ImproveCommitContractTests(ImproveCliFixture):
                        if stage == "spec" else "Fixture " + stage + " result (S1).")
             store.write_record(result, {"outcome": "done", "summary": summary,
                                         **({"evidence_refs": [str(self.product_contract)],
-                                            **inner_fixture.fixture_primary(state)} if stage == "spec" else {})})
+                                            **inner_fixture.fixture_primary(state)} if stage == "spec" else {}),
+                                        **(inner_fixture.fixture_discovery() if stage == "discovery" else {})})
             done = cli("complete", "--run-dir", run, "--action", action, "--result", result)
             state = store.read_record(run / "state.md")
         self.assertNotIn("could not start", done.stdout + done.stderr)

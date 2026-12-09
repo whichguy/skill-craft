@@ -1,0 +1,58 @@
+### Packet sizes, measured with the navigator's own render at same-length install paths (measure.py, scratch).
+### Bounds: ENVELOPE_LIMIT 8,000 bytes (CLI stdout), PAGINATION_BYTES 40,000, PAGINATION_LINES 700, HEAD_LIMIT 30,000.
+### The plan packet is already over PAGINATION_BYTES and HEAD_LIMIT at HEAD (it pages); the stdout envelope is unchanged everywhere.
+
+## BEFORE (HEAD 70e65a34e174a77f6022dbfc41394566134b3f10)
+discovery, default prompt 'add hello': full packet 19726 bytes, 187 lines; legacy head 16687 chars; CLI stdout 2389 bytes (envelope=True)
+   headroom: PAGINATION_BYTES 20274, PAGINATION_LINES 513, HEAD_LIMIT 13313, ENVELOPE_LIMIT 5611 (stdout)
+discovery, three-sentence prompt: full packet 19809 bytes, 187 lines; legacy head 16768 chars; CLI stdout 2472 bytes (envelope=True)
+   headroom: PAGINATION_BYTES 20191, PAGINATION_LINES 513, HEAD_LIMIT 13232, ENVELOPE_LIMIT 5528 (stdout)
+research (no field on this tree): full packet 13605 bytes, 128 lines; legacy head 11444 chars; CLI stdout 2452 bytes (envelope=True)
+   headroom: PAGINATION_BYTES 26395, PAGINATION_LINES 572, HEAD_LIMIT 18556, ENVELOPE_LIMIT 5548 (stdout)
+plan (no field on this tree): full packet 42033 bytes, 344 lines; legacy head 34149 chars; CLI stdout 2563 bytes (envelope=True)
+   headroom: PAGINATION_BYTES -2033, PAGINATION_LINES 356, HEAD_LIMIT -4149, ENVELOPE_LIMIT 5437 (stdout)
+
+## AFTER (this change)
+discovery, default prompt 'add hello': full packet 21995 bytes, 202 lines; legacy head 18956 chars; CLI stdout 2389 bytes (envelope=True)
+   headroom: PAGINATION_BYTES 18005, PAGINATION_LINES 498, HEAD_LIMIT 11044, ENVELOPE_LIMIT 5611 (stdout)
+discovery, three-sentence prompt: full packet 22078 bytes, 202 lines; legacy head 19037 chars; CLI stdout 2472 bytes (envelope=True)
+   headroom: PAGINATION_BYTES 17922, PAGINATION_LINES 498, HEAD_LIMIT 10963, ENVELOPE_LIMIT 5528 (stdout)
+research after a discovery with 3 rows: full packet 14171 bytes, 133 lines; legacy head 12010 chars; CLI stdout 2452 bytes (envelope=True)
+   headroom: PAGINATION_BYTES 25829, PAGINATION_LINES 567, HEAD_LIMIT 17990, ENVELOPE_LIMIT 5548 (stdout)
+research after a discovery with []: full packet 13665 bytes, 128 lines; legacy head 11504 chars; CLI stdout 2452 bytes (envelope=True)
+   headroom: PAGINATION_BYTES 26335, PAGINATION_LINES 572, HEAD_LIMIT 18496, ENVELOPE_LIMIT 5548 (stdout)
+research after a discovery with 20 rows: full packet 15891 bytes, 150 lines; legacy head 13730 chars; CLI stdout 2452 bytes (envelope=True)
+   headroom: PAGINATION_BYTES 24109, PAGINATION_LINES 550, HEAD_LIMIT 16270, ENVELOPE_LIMIT 5548 (stdout)
+plan after a discovery with 3 rows: full packet 42599 bytes, 349 lines; legacy head 34715 chars; CLI stdout 2563 bytes (envelope=True)
+   headroom: PAGINATION_BYTES -2599, PAGINATION_LINES 351, HEAD_LIMIT -4715, ENVELOPE_LIMIT 5437 (stdout)
+plan after a discovery with []: full packet 42093 bytes, 344 lines; legacy head 34209 chars; CLI stdout 2563 bytes (envelope=True)
+   headroom: PAGINATION_BYTES -2093, PAGINATION_LINES 356, HEAD_LIMIT -4209, ENVELOPE_LIMIT 5437 (stdout)
+
+## Cross-version render diff of every later stage's producer packet
+Producer packets of every stage after discovery, one run walked through the whole graph by the pure navigator:
+before = HEAD with discovery's needed_inputs absent; after = this change with needed_inputs []. Renders normalised
+for random action ids, request-marker tags and fixture commit hashes. Changed lines per stage:
+  01-research.txt: 2
+  02-spec.txt: 2
+  03-test-strategy.txt: 2
+  04-plan.txt: 2
+  05-prepare.txt: 2
+  06-step-plan.txt: 2
+  07-test-spec.txt: 2
+  08-validate-existing.txt: 2
+  09-implement.txt: 2
+  10-test.txt: 2
+  11-document.txt: 2
+  12-reflect-and-revise.txt: 2
+  13-system-test-author.txt: 2
+  14-system-test.txt: 2
+  15-product-acceptance.txt: 2
+  16-release-plan.txt: 2
+  17-release-check.txt: 2
+  18-release.txt: 2
+  19-release-verify.txt: 2
+  20-operations.txt: 2
+  21-handoff.txt: 2
+Distinct changed lines:
+  -  blocked only when nothing can proceed without a person.
+  +  blocked only when nothing can proceed without a person (discovery also asks for an input only the user can supply).

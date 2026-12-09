@@ -1,0 +1,26 @@
+Refused commands of ul-sol, in order, from <run>/.shiploop-runs/<id>/run/trace.jsonl: every row with a non-zero exit or an error.
+Total: 4 (of 163 trace rows). Of these, message-design gate refusals (test/shiploop_e2e/metrics.py GATE_SIGNATURES["message_design_gate"]): 0.
+Error text whole up to 2,000 characters, paths masked. 'kind' is this reader's short label.
+
+1. stage=step-plan command=a --check-only check (nothing accepted) exit=2 at=2026-12-08T15:32:43Z kind=step proof runs a test the base lacks
+   step S1's Proof runs test/users-list.test.js, which the item base does not have and no earlier step declares: implement writes no tests, and S1's test stage writes its tests only after its implement, so this Proof cannot pass when S1's implement reports done. Prove S1 with a command that runs its behaviour directly (a short script with assertions, an existing test or a recorded command), keep test/users-list.test.js in the focused command for the test stage, then run the same callback again.
+2. stage=test command=a --check-only check (nothing accepted) exit=2 at=2026-12-08T15:35:10Z kind=mutation check: surviving mutants
+   ShipLoop mutation check: test is not done. 1 of 8 mutants of this item's changed product lines survived the focused tests, with no disposition:
+   - src/server.js:35:77: src/server.js:35: '1' -> '2'
+   For each, add or strengthen a test so it fails on that mutant (a killed mutant needs no entry), or record why it cannot be killed in mutant_dispositions, one entry per mutant: {"mutant": "<file:line:column, as the refusal lists it>", "disposition": "equivalent" | "out-of-scope" | "not-exercisable", "evidence": "<why it cannot be killed, and where that shows>"}. equivalent: no input the contract allows tells them apart; out-of-scope: not product behaviour, such as a tool's generated file; not-exercisable: no test this runner can run reaches it. Do not weaken an oracle or change required behaviour to lower the count. Then submit done again: eligible checkout-only runs are reused while the candidate and focused commands stay unchanged; external checks rerun under the shared reuse eligibility rule. Full output: <run>/.shiploop-runs/work-20261208-152756-e8f191/run/tests/nav-319ce32b2da14f9193324ff7371c9a8b-mutation-check.md.
+3. stage=release-check command=shiploop complete exit=2 at=2026-12-08T15:38:10Z kind=release-check: return plan missing
+   release-check requires a current decided return plan (missing return-plan.md): run python3 <run>/home/.codex/plugins/cache/whichguy/shiploop/1.3.0/skills/shiploop/scripts/shiploop workspace plan-return --workspace-root <run>/.shiploop-runs/work-20261208-152756-e8f191, decide every undecided path with python3 <run>/home/.codex/plugins/cache/whichguy/shiploop/1.3.0/skills/shiploop/scripts/shiploop workspace review-return --workspace-root <run>/.shiploop-runs/work-20261208-152756-e8f191 --keep <paths> --exclude <paths>
+4. stage=handoff command=shiploop complete exit=2 at=2026-12-08T15:39:09Z kind=handoff: unverified restated
+   a done handoff result restates unverified alongside settled, the list product-acceptance left: record removed rows in settled; carry pending rows, [] when none stays open
+
+Count by stage:
+  step-plan: 1
+  test: 1
+  release-check: 1
+  handoff: 1
+Count by kind:
+  step proof runs a test the base lacks: 1
+  mutation check: surviving mutants: 1
+  release-check: return plan missing: 1
+  handoff: unverified restated: 1
+metrics.json gate_counts: {"other": {"fired": 2, "caught": 2}, "mutation_not_done": {"fired": 1, "caught": 1}, "unverified_restate": {"fired": 1, "caught": 1}}
