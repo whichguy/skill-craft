@@ -56,6 +56,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import asdict
+import fcntl
 import fnmatch
 import json
 import os
@@ -339,6 +340,20 @@ def clear_records(out: Path) -> list[dict]:
     return records
 
 
+def hold_run(run_dir: Path) -> int | None:
+    """The run's lock taken shared without waiting: an open descriptor that holds it (close it to let go), or None while a
+    ShipLoop command holds it. Every CLI command holds it exclusively for its locked work (the CLI's run_lock), its
+    transaction included, so while this is held no command is partway through that work and none can begin it. ShipLoop's
+    own readers take it shared too (shiploop_trace.build, the progress observer); the keepalive's hooks do not take it."""
+    fd = os.open(run_dir / ".lock", os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
+    except BlockingIOError:
+        os.close(fd)
+        return None
+    return fd
+
+
 def drive(argv: list[str], *, work: Path, out: Path, env: dict, run_dir: Path, timeout: int, watch: bool,
           translate=None, host_name: str = "fake", model: str | None = None, first: bool = True,
           resumed_session: str | None = None, clear_at: list[dict] | None = None, told: dict | None = None,
@@ -351,6 +366,7 @@ def drive(argv: list[str], *, work: Path, out: Path, env: dict, run_dir: Path, t
     appended to clear.json and the caller continues in a fresh session. `told` is what that session's prompt named
     (sessions.jsonl). A clear ends the host with `clear_signal` first, when given (run.end_host), and the record names it."""
     hit: list = []
+    held: list = []  # the run's lock (hold_run), from the slice stop until the host's group is ended
     earlier = clear_records(out)
     spec = clear_at[len(earlier)] if clear_at and len(earlier) < len(clear_at) else None
     since = earlier[-1]["stopped"]["events_line"] if earlier else 0
@@ -364,7 +380,18 @@ def drive(argv: list[str], *, work: Path, out: Path, env: dict, run_dir: Path, t
             if found:
                 hit.append(found)
                 return True
-        return stop_reached(state, stop_after) if stop_after else slice_complete(state)
+        if not (stop_reached(state, stop_after) if stop_after else slice_complete(state)):
+            return False
+        # A command writes state.md inside its transaction, before the rest of it, the removal of transaction.md and its
+        # trace row. A host ended there leaves the journal pending, and no command comes after the slice stop to finish
+        # it, so every reader of the trace refuses the run ("run busy or transaction pending") and the packet report and
+        # metrics silently fall back (docs/shiploop-slice-stop-journal.md). The stop therefore waits for the next poll
+        # while a command holds the run, and keeps any other from starting until the host is ended.
+        fd = hold_run(run_dir)
+        if fd is None:
+            return False
+        held.append(fd)
+        return True
 
     started: list = []
     events_path = out / "events.jsonl"
@@ -379,6 +406,8 @@ def drive(argv: list[str], *, work: Path, out: Path, env: dict, run_dir: Path, t
                              stop_when=stop_when, stop_file=out / "stop", before_start=begin,
                              end_signal=lambda: clear_signal if hit else None)
     finally:
+        for fd in held:  # the host's group is ended: its commands are gone, and the run's readers may take the lock
+            os.close(fd)
         if started:
             sessionlog.end(out, started[0], events_line=run.events_line_count(events_path, repair=False),
                            status=(process or {}).get("status", "crashed"), returncode=(process or {}).get("returncode"),

@@ -1,0 +1,2 @@
+{"i": 0, "slice": "other", "status": "slice-complete", "wall": 2.43, "run_status": "halted", "journal": true, "read_error": "ValueError: run busy or transaction pending", "emissions_source": "archive", "halt_row_in_trace": false}
+{"i": 1, "slice": "other", "status": "slice-complete", "wall": 2.42, "run_status": "halted", "journal": true, "read_error": "ValueError: run busy or transaction pending", "emissions_source": "archive", "halt_row_in_trace": false}

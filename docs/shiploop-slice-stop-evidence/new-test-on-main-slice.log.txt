@@ -1,0 +1,17 @@
+test_the_stop_waits_for_a_command_that_holds_the_run (slice_suite.StopTests.test_the_stop_waits_for_a_command_that_holds_the_run)
+A command writes state.md inside its transaction and removes transaction.md last. A stop there left the journal ... FAIL
+
+======================================================================
+FAIL: test_the_stop_waits_for_a_command_that_holds_the_run (slice_suite.StopTests.test_the_stop_waits_for_a_command_that_holds_the_run)
+A command writes state.md inside its transaction and removes transaction.md last. A stop there left the journal
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>/test/shiploop-e2e-slice.test.py", line 385, in test_the_stop_waits_for_a_command_that_holds_the_run
+    self.assertFalse((run_dir / store.JOURNAL_NAME).exists())
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not false
+
+----------------------------------------------------------------------
+Ran 1 test in 4.279s
+
+FAILED (failures=1)

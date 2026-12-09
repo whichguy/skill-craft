@@ -1,0 +1,15 @@
+test_the_archive_and_report_cover_every_packet_the_fake_was_sent (slice_suite.StopTests.test_the_archive_and_report_cover_every_packet_the_fake_was_sent) ... FAIL
+
+======================================================================
+FAIL: test_the_archive_and_report_cover_every_packet_the_fake_was_sent (slice_suite.StopTests.test_the_archive_and_report_cover_every_packet_the_fake_was_sent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>/test/shiploop-e2e-slice.test.py", line 336, in test_the_archive_and_report_cover_every_packet_the_fake_was_sent
+    self.assertTrue(report["emissions_source"].startswith("run trace"), report["emissions_source"])
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : packet-archive (every distinct emission a 2-s poll saw)
+
+----------------------------------------------------------------------
+Ran 1 test in 6.800s
+
+FAILED (failures=1)

@@ -1,0 +1,7 @@
+test_the_stop_waits_for_a_command_that_holds_the_run (slice_suite.StopTests.test_the_stop_waits_for_a_command_that_holds_the_run)
+A command writes state.md inside its transaction and removes transaction.md last. A stop there left the journal ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 6.360s
+
+OK

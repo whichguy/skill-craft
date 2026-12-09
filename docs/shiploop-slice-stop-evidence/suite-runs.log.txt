@@ -1,0 +1,4 @@
+python3 -B test/shiploop-e2e-slice.test.py, three times in a row on the fixed tree (branch base c050c7226faabb1374e23e09ea29c287ec095573 plus the change), this Mac, 2026-12-08 PST
+run 1: 21:28:18 to 21:33:41, exit 0: Ran 74 tests in 322.724s OK
+run 2: 21:33:41 to 21:39:02, exit 0: Ran 74 tests in 319.973s OK
+run 3: 21:39:02 to 21:44:07, exit 0: Ran 74 tests in 304.696s OK
