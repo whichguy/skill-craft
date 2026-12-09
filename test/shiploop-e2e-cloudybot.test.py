@@ -452,6 +452,9 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "event-driven",
             "condition-based",
             "timer-based",
+            "Reasoning Effort Level",
+            "thinkingConfig",
+            "additionalModelRequestFields",
         ):
             self.assertIn(clause, prompt)
 
@@ -678,6 +681,9 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "event-driven",
             "condition-based",
             "timer-based",
+            "Reasoning Effort Level",
+            "thinkingConfig",
+            "additionalModelRequestFields",
         ):
             self.assertIn(clause, prompt)
 
