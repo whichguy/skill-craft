@@ -1,0 +1,289 @@
+{
+  "expected": {
+    "plugins": [
+      {
+        "plugin": "skill-craft",
+        "plugin_version": "6.0.1",
+        "shiploop_version": null,
+        "skill_count": 5,
+        "skills": [
+          "adversarial-review",
+          "c-plan",
+          "compare-prompts",
+          "rubric-eval",
+          "skill-interop"
+        ]
+      },
+      {
+        "plugin": "shiploop",
+        "plugin_version": "1.5.0",
+        "shiploop_version": "2.30.0",
+        "skill_count": 8,
+        "skills": [
+          "ask-agent",
+          "ci-strategy",
+          "improve",
+          "improve-agent",
+          "in-parallel",
+          "plan-dispatcher",
+          "shiploop",
+          "test-harness"
+        ]
+      }
+    ]
+  },
+  "hosts": {
+    "antigravity": {
+      "commands_run": [
+        [
+          "/Users/dadleet/.local/bin/agy",
+          "plugin",
+          "install",
+          "https://github.com/whichguy/skill-craft/tree/main/plugins/skill-craft"
+        ],
+        [
+          "/Users/dadleet/.local/bin/agy",
+          "plugin",
+          "install",
+          "https://github.com/whichguy/skill-craft/tree/main/plugins/shiploop"
+        ]
+      ],
+      "note": "Antigravity App and agy CLI share ~/.gemini/config/plugins/ live.",
+      "plugins": {
+        "shiploop": {
+          "enabled": true,
+          "hooks": [
+            "shiploop"
+          ],
+          "name": "shiploop",
+          "shiploop_version": "2.30.0",
+          "skill_count": 8,
+          "status": "ok",
+          "tree": {
+            "ok": true,
+            "path": "/Users/dadleet/.gemini/config/plugins/shiploop",
+            "shiploop_version": "2.30.0",
+            "skill_count": 8
+          },
+          "version": "1.5.0"
+        },
+        "skill-craft": {
+          "enabled": true,
+          "hooks": [],
+          "name": "skill-craft",
+          "skill_count": 5,
+          "status": "ok",
+          "tree": {
+            "ok": true,
+            "path": "/Users/dadleet/.gemini/config/plugins/skill-craft",
+            "skill_count": 5
+          },
+          "version": "6.0.1"
+        }
+      },
+      "status": "ok"
+    },
+    "claude": {
+      "commands_run": [
+        [
+          "/Users/dadleet/.claude/tools/claude",
+          "plugin",
+          "marketplace",
+          "update",
+          "whichguy"
+        ],
+        [
+          "/Users/dadleet/.claude/tools/claude",
+          "plugin",
+          "update",
+          "skill-craft@whichguy",
+          "--scope",
+          "user"
+        ],
+        [
+          "/Users/dadleet/.claude/tools/claude",
+          "plugin",
+          "update",
+          "shiploop@whichguy",
+          "--scope",
+          "user"
+        ]
+      ],
+      "note": "Restart open Claude Code sessions to load updated plugin hooks and skills.",
+      "plugins": {
+        "shiploop": {
+          "enabled": true,
+          "plugin_id": "shiploop@whichguy",
+          "shiploop_version": "2.30.0",
+          "skill_count": 8,
+          "status": "ok",
+          "tree": {
+            "ok": true,
+            "path": "/Users/dadleet/.claude/plugins/cache/whichguy/shiploop/1.5.0",
+            "shiploop_version": "2.30.0",
+            "skill_count": 8
+          },
+          "version": "1.5.0"
+        },
+        "skill-craft": {
+          "enabled": true,
+          "plugin_id": "skill-craft@whichguy",
+          "skill_count": 5,
+          "status": "ok",
+          "tree": {
+            "ok": true,
+            "path": "/Users/dadleet/.claude/plugins/cache/whichguy/skill-craft/6.0.1",
+            "skill_count": 5
+          },
+          "version": "6.0.1"
+        }
+      },
+      "status": "ok"
+    },
+    "codex": {
+      "commands_run": [
+        [
+          "/opt/homebrew/bin/codex",
+          "plugin",
+          "marketplace",
+          "upgrade",
+          "whichguy"
+        ]
+      ],
+      "note": "Start a new Codex thread/task to pick up the refreshed plugins.",
+      "plugins": {
+        "shiploop": {
+          "enabled": true,
+          "plugin_id": "shiploop@whichguy",
+          "shiploop_version": "2.30.0",
+          "skill_count": 8,
+          "status": "ok",
+          "trees": [
+            {
+              "ok": true,
+              "path": "/Users/dadleet/.codex/plugins/cache/whichguy/shiploop/1.5.0",
+              "shiploop_version": "2.30.0",
+              "skill_count": 8
+            },
+            {
+              "ok": true,
+              "path": "/Users/dadleet/.codex/.tmp/marketplaces/whichguy/plugins/shiploop",
+              "shiploop_version": "2.30.0",
+              "skill_count": 8
+            }
+          ],
+          "version": "1.5.0"
+        },
+        "skill-craft": {
+          "enabled": true,
+          "plugin_id": "skill-craft@whichguy",
+          "skill_count": 5,
+          "status": "ok",
+          "trees": [
+            {
+              "ok": true,
+              "path": "/Users/dadleet/.codex/plugins/cache/whichguy/skill-craft/6.0.1",
+              "skill_count": 5
+            },
+            {
+              "ok": true,
+              "path": "/Users/dadleet/.codex/.tmp/marketplaces/whichguy/plugins/skill-craft",
+              "skill_count": 5
+            }
+          ],
+          "version": "6.0.1"
+        }
+      },
+      "status": "ok"
+    },
+    "cursor": {
+      "mode": "imported-from-claude",
+      "note": "Relaunch Cursor after a Claude Code plugin update so Cursor reloads the Imported plugins.",
+      "plugins": {
+        "shiploop": {
+          "mode": "imported-from-claude",
+          "plugin_id": "shiploop@whichguy",
+          "shiploop_version": "2.30.0",
+          "skill_count": 8,
+          "status": "ok",
+          "tree": {
+            "ok": true,
+            "path": "/Users/dadleet/.claude/plugins/cache/whichguy/shiploop/1.5.0",
+            "shiploop_version": "2.30.0",
+            "skill_count": 8
+          },
+          "version": "1.5.0"
+        },
+        "skill-craft": {
+          "mode": "imported-from-claude",
+          "plugin_id": "skill-craft@whichguy",
+          "skill_count": 5,
+          "status": "ok",
+          "tree": {
+            "ok": true,
+            "path": "/Users/dadleet/.claude/plugins/cache/whichguy/skill-craft/6.0.1",
+            "skill_count": 5
+          },
+          "version": "6.0.1"
+        }
+      },
+      "status": "ok"
+    },
+    "grok": {
+      "commands_run": [
+        [
+          "/Users/dadleet/.grok/bin/grok",
+          "plugin",
+          "marketplace",
+          "update",
+          "whichguy"
+        ],
+        [
+          "/Users/dadleet/.grok/bin/grok",
+          "plugin",
+          "update",
+          "skill-craft"
+        ],
+        [
+          "/Users/dadleet/.grok/bin/grok",
+          "plugin",
+          "update",
+          "shiploop"
+        ]
+      ],
+      "note": "Start a new Grok session so its leader loads updated plugin hooks.",
+      "plugins": {
+        "shiploop": {
+          "enabled": true,
+          "marketplace": "whichguy",
+          "name": "shiploop",
+          "shiploop_version": "2.30.0",
+          "skill_count": 8,
+          "status": "ok",
+          "tree": {
+            "ok": true,
+            "path": "/Users/dadleet/.grok/installed-plugins/shiploop-5ac272fd",
+            "shiploop_version": "2.30.0",
+            "skill_count": 8
+          },
+          "version": "1.5.0"
+        },
+        "skill-craft": {
+          "enabled": true,
+          "marketplace": "whichguy",
+          "name": "skill-craft",
+          "skill_count": 5,
+          "status": "ok",
+          "tree": {
+            "ok": true,
+            "path": "/Users/dadleet/.grok/installed-plugins/skill-craft-b923f37c",
+            "skill_count": 5
+          },
+          "version": "6.0.1"
+        }
+      },
+      "status": "ok"
+    }
+  },
+  "status": "refreshed"
+}
