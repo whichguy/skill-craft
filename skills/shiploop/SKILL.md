@@ -137,6 +137,8 @@ context resets. Read [workspace lifecycle](references/workspace-lifecycle.md).
 
 ```sh
 python3 "$CLI" workspace start --repo "$REPO" --prompt='<user request>'
+# For large or file-backed specs (avoids OS argument-length limits; use `-` for stdin):
+python3 "$CLI" workspace start --repo "$REPO" --prompt-file /path/to/spec.md
 ```
 
 Before creating anything, start proves this session can write the
@@ -163,6 +165,8 @@ protection:
 
 ```sh
 python3 "$CLI" init --repo "$REPO" --run-dir "$RUN_DIR" --prompt='<user request>'
+# Or read from a UTF-8 file (or `-` for stdin):
+python3 "$CLI" init --repo "$REPO" --run-dir "$RUN_DIR" --prompt-file /path/to/spec.md
 # Optional: select the exact actual Improve skill at initialization; required when the user asks to run without planning reviews.
 python3 "$CLI" init --repo "$REPO" --run-dir "$RUN_DIR" \
   --improve-skill="$IMPROVE_SKILL" --prompt='<user request>'
@@ -188,7 +192,9 @@ same run and identity or leave it incomplete; never create a replacement run to
 make progress.
 
 Use structured argv where possible. Arbitrary text is one `--name=value`
-argument (`--prompt=--help`). In a shell, single-quote literal text and escape
+argument (`--prompt=--help`); for multi-hundred-KB or file-backed specs, pass
+`--prompt-file <path>` (or `--prompt-file -` via stdin heredoc) to avoid shell
+argument-length ceilings. In a shell, single-quote literal text and escape
 embedded quotes; never paste raw user text into double quotes. Preserve the
 original request, including multiline and Unicode text.
 
