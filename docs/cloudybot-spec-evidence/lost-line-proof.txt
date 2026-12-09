@@ -1,0 +1,335 @@
+old L14 [2.D s1 item 2 Bot Definitions] ratio=0.99
+     - Definitions,
+old L17 [2.D s1 item 5 timer; 2.D s1 item 5 timers] ratio=0.97
+     - timers,
+     - timer,
+old L19 [2.A heading] ratio=0.35
+     - Conceptual Model, Bot Definitions
+     - Day-0 Onboarding
+old L21 [2.A heading] ratio=0.67
+     - CloudyBot Framework,
+     - Definitions
+old L22 [B1 intro] ratio=0.74
+     - **instantiated bots**
+old L24 [B1 framework bullet] ratio=0.97
+old L25 [B1 Bot Definition bullet] ratio=0.27
+     - **Bot Definition (Blueprint)**:
+     - portable declarative bot template (locally
+     - marketplace) supplying upstream **Role & Persona Instructions** (purpose, tone,
+     - operating guidelines), **Recommended `SKILL.md` Bindings** (*how* reusable domain workflows execute via progressive disclosure), **Default Routines** 
+     - **Requested Capability & Scope Ceilings** (which
+     - policy).
+old L27 [B1 identity: archived; B1 identity: job statement; B1 identity: paused wakes; B1 identity: pickers] ratio=0.89
+     - description,
+     - routine/timer firings
+     - routines/timers,
+     - new-chat
+old L28 [B1 configuration] ratio=0.78
+     - Definition,
+     - configuration
+     - bots,
+     - user's conversations
+     - memory remain
+     - member-proposed edits to shared bot instructions
+     ... 1 more deleted spans
+old L29 [B1 continuity] ratio=0.65
+     - **Continuity, Fallback,
+     - Sessions & Conversation Lifecycle**:
+     - box), multiple named **Conversations**
+     - Bot)` (`Create`, `Rename`, **`Reset`**—which
+     - intact—and `Delete`),
+     - `(bot, conversation)`
+     ... 12 more deleted spans
+old L30 [B1 memory bank pinned rules; remap Section 7.1->Section 2.2] ratio=0.88
+     - *"Remember..."*,
+     - 7.1).
+old L32 [B1 routine bullet] ratio=0.18
+     - **Routine**:
+     - saved rule binding *one owning
+     - +
+     - target bot* to *when*
+     - workflow runs (natural-language
+     - record/platform
+     ... 1 more deleted spans
+old L33 [B1 tool def exposure; B1 tool def surfaces] ratio=0.67
+     - Harness),
+     - binding—exposed **both** at
+     - very end of the compiled system message (terminal Layer 5) and in
+     - external
+     - `tools[]`.
+old L34 [B1 session bullet] ratio=0.83
+     - A
+     - ending with Exposed Runtime Tools
+     - turns)
+     - routines).
+old L35 [B1 marketplace + connector] ratio=0.93
+     - Definitions
+old L37 [2.A heading] ratio=0.91
+     - 2.2
+old L38 [B2 seeding] ratio=0.95
+     - and
+     - Registry
+old L43 [2.A heading] ratio=0.36
+     - ## 3
+     - Hierarchical Governance (`Org → Public Group(s) → User`), Configuration
+old L45 [2.A heading] ratio=0.92
+     - 3.1
+old L49 [B13 entitlements] ratio=0.98
+old L54 [2.D Bot Definition snapshot (old 3.1)] ratio=0.99
+     - Definition
+old L56 [2.A heading] ratio=0.92
+     - 3.2
+old L62 [B13 area 4] ratio=0.89
+old L63 [B13 area 5] ratio=0.87
+     - pushes),
+old L70 [B13 inspector] ratio=0.93
+     - 5 layers ending with Layer 5.
+old L72 [2.A heading] ratio=0.40
+     - 4
+     - 5-Layer
+     - Prompt (Terminal Layer 5)
+     - 6-Provider / Credential Architecture
+old L74 [2.A heading] ratio=0.92
+     - 4.1
+old L75 [B3 first bullet] ratio=0.35
+     - the
+     - Salesforce, supporting optional `sessionId` (continue in place) or `seedFromSessionId` (fork context) across the requester's surfaces
+     - routines).
+old L76 [B3 compaction placement; B3 compaction size; B3 reset] ratio=0.97
+     - (5-layer system prompt
+     - appended after Layer 5 in
+     - Conversation
+old L79 [2.A heading] ratio=0.48
+     - 4.2
+     - 5-Layer Composition
+     - Terminal Exposed Tools Invariant
+old L82 [B4 layers block] ratio=0.68
+     - **5
+     - and terminal Layer 5 are
+     - budget):
+old L84 [port ff117ea69 span 1 by hand (B4 Layer 1)] ratio=0.72
+     - Injects a rich live
+     - context on every turn—declaring safe
+     - exact **current date, day of week, and local time** in the running user's timezone (plus UTC timestamp,
+     - flag so date/time-relative questions answer accurately out of the box),
+     - **Inspector**),
+     - data), and
+     ... 11 more deleted spans
+old L85 [B4 layers block] ratio=0.29
+     - Definition Upstream Prompt**: Role, Persona, default operating guidelines,
+     - tone
+     - Definition.
+old L87 [B4 layers block; remap Section 7.1->Section 2.2] ratio=0.86
+     - Active Record-Page context (`recordId`, `objectApiName`,
+     - permitted `USER_MODE` summary fields, as data),
+     - 7.1,
+     - purpose,
+old L88 [B4 layers block] ratio=0.10
+     - 5.
+     - 5
+     - Exposed
+     - Tools Manifest (Mandatory Terminal Section
+     - the System Message; Never Truncated)**:
+old L89 [B4 layers block] ratio=0.12
+     - **Strict Terminal Placement Invariant**: **The compiled system message prompt must end
+     - Layer 5—the exact tools exposed for this turn.** Nothing (no `systemPromptAppend`, no memory note, no `@bot` directory, no skill text, no steering not
+     - **never** compacted historical conversation data) may be appended after Layer 5
+     - system channel.
+old L90 [B4 layers block] ratio=0.20
+     - **Full Canonical Tool Manifest Across All 6 Providers**: Across **every** provider (`Native`, `Grok`, `OpenAI`, `Claude`, `Gemini`, `Bedrock`), emit t
+     - custom/Flow
+     - pinned in Layer 5
+     - expose
+     - tool—promoting
+     - both Layer 5 and `tools[]`
+     ... 1 more deleted spans
+old L91 [B4 layers block] ratio=0.34
+     - **Cross-Provider Synchronization
+     - Construct native `tools[]` / `toolConfig` on external providers from
+     - exact same filtered tool snapshot rendered in Layer 5 (pinning
+     - immutable
+     - prefix
+     - on Anthropic Claude
+     ... 2 more deleted spans
+old L93 [2.A heading] ratio=0.93
+     - 4.3
+old L96 [B5 native] ratio=0.93
+     - channel
+     - in Layer 5
+old L97 [B5 grok] ratio=0.75
+     - message ending with Layer 5,
+old L98 [B5 openai] ratio=0.85
+     - `instructions`/`system` ending with Layer 5,
+old L99 [B5 claude] ratio=0.96
+     - `system` ending with Layer 5,
+old L100 [B5 gemini] ratio=0.75
+     - `systemInstruction` ending with Layer 5,
+old L101 [B5 bedrock] ratio=0.84
+     - `system` ending with Layer 5,
+old L112 [2.A heading] ratio=0.69
+     - 5
+     - Concrete
+     - Registry
+old L114 [2.A heading] ratio=0.90
+     - 5.1
+old L115 [B11 exposed tools] ratio=0.82
+     - Layer 5 and `tools[]`
+old L127 [remap Section 5.2->Section 3.5] ratio=0.99
+     - 5.2.
+old L134 [B11 harness tools; remap Section 7.1->Section 2.2] ratio=0.79
+     - 7.1),
+     - (Section 6.2),
+old L136 [2.A heading] ratio=0.92
+     - 5.2
+old L137 [B12 scope] ratio=0.94
+old L139 [B12 identity] ratio=1.00
+old L144 [2.A heading] ratio=0.47
+     - 6
+     - Event-Driven Harness, Turn Controls,
+     - & `@botName` Collaboration
+old L146 [2.A heading] ratio=0.93
+     - 6.1
+old L148 [B7 per-thread queue] ratio=0.99
+     - per-conversation
+old L149 [B7 ingress split] ratio=0.76
+     - & Authenticated REST API
+     - Expose **Authenticated Apex / REST API** endpoints with consistent `CloudyBot` path casing, `Idempotency-Key` deduplication, optimistic `409` version 
+old L151 [2.A heading] ratio=0.52
+     - 6.2
+     - Multi-Hop Continuity
+     - First-Class Routines (*When*)
+old L152 [B6 routines bullet] ratio=0.28
+     - **First-Class Routines**: Let users create, inspect, edit, pause, resume, test, and delete **Routines** both in chat and in the UI (each owned by one 
+     - bot, schedule + explicit **time zone** (including daylight-saving behavior), data/tool scope, where outputs land,
+     - boundaries.
+     - created
+     - scheduled slot
+     - creation**, while offering an explicit **Run Now / Test Routine** action and a bounded **Run History** (`Succeeded`, `Needs You`, `Failed` with reason
+     ... 4 more deleted spans
+old L153 [B6 principal safety] ratio=0.97
+     - **user-created routines
+old L155 [2.A heading] ratio=0.92
+     - 6.3
+old L156 [B9] ratio=0.99
+     - routines/timers,
+old L159 [2.A heading] ratio=0.93
+     - 6.4
+old L160 [B10 since away] ratio=0.80
+     - links/receipts),
+old L161 [B10 attention] ratio=0.82
+     - proactive initiative
+     - confirmation**,
+old L163 [2.A heading] ratio=0.90
+     - 6.5
+old L167 [2.A heading] ratio=0.33
+     - ## 7
+     - Per-User Bot Memory (with Automatic Memory Compaction),
+     - Git Marketplaces
+old L169 [2.A heading] ratio=0.75
+     - 7.1
+     - Memory
+old L170 [B14] ratio=0.99
+     - Conversation
+old L177 [2.A heading] ratio=0.89
+     - 7.2
+old L181 [2.A heading] ratio=0.93
+     - 7.3
+old L183 [B15 pull] ratio=0.98
+     - Definitions
+old L184 [B15 push] ratio=0.98
+     - Definitions
+old L186 [2.A heading] ratio=0.91
+     - 8
+old L190 [port 8b45cba65 span 1 by hand (Sidebar & Rail); port 991930a34 span 3 by hand; port: section-7 split of the composer sentence] ratio=0.31
+     - **Ambient Teammate Companion
+     - Turn Controls**: Non-blocking, collapsible & compactable bot/conversation sidebar supporting **expanded docked mode**, **compact mini-rail focus mode*
+     - send,
+     - drafts, **Since You Were Away** catch-up banner/drawer, **`Saved to memory`** chips, clickable `#prompt:<encoded>` drill-down links (immediately execu
+old L191 [coordinator wording fix (chain-of-thought); port: section-7 split of the Thinking Activity sentence] ratio=0.92
+     - storing
+     - chain-of-thought),
+     - known)—collapsing
+old L192 [2.E bot studio; 2.E connector catalog; 2.E routines list; port: section-7 split of the Management bullet; remap Section 3.2->Section 6.6; remap Section 4.3->Section 6.4] ratio=0.82
+     - 3.2's
+     - Users), alongside
+     - 4.3),
+     - (authoring
+     - Definitions/instances in
+     - **Routines** studio
+old L195 [2.A heading] ratio=0.83
+     - 9
+     - Tri-Surface
+old L197 [2.A heading] ratio=0.90
+     - 9.1
+old L203 [2.A heading] ratio=0.63
+     - 9.2
+     - Tri-Surface
+     - Transports
+old L204 [B16 item 1; post: B16 sentence split] ratio=0.90
+     - provider's
+     - channel
+     - strictly
+     - Layer 5 Exposed Tools**
+     - privacy), and verify
+old L206 [B16 item 3] ratio=0.97
+     - Definitions
+old L207 [B16 new item 4 + fault 5] ratio=0.64
+     - 4.
+     - and
+     - `Forget`.
+old L209 [2.A heading] ratio=0.83
+     - 9.3
+old L210 [B17 step 1 end; B17 step 1 preview] ratio=0.83
+     - `@dealdesk`'s
+     - 5-layer prompt ending with Layer 5 Exposed Tools
+     - `Bidirectional`).
+old L211 [B17 step 2] ratio=0.43
+old L213 [B17 step 4] ratio=0.73
+     - `sf_tooling_delete_record`),
+old L214 [B17 step 5] ratio=0.80
+     - receipts
+     - wake;
+old L215 [B17 step 6] ratio=0.95
+     - the conversation
+old L217 [2.A heading; B18 heading] ratio=0.71
+     - 10
+     - (1–20)
+old L219 [B18 s1] ratio=0.73
+     - named conversations (`Reset`),
+     - bots
+     - Bot, Conversation)` history,
+     - `Create`/switching
+     - chats
+     - per-conversation
+     ... 1 more deleted spans
+old L221 [B18 s3] ratio=0.89
+     - 5 layers ending in Layer 5
+old L222 [B18 s4 head; port ff117ea69 span 2 by hand (scenario 4)] ratio=0.79
+     - **5-layer
+     - prompt ending with Exposed Tools,
+     - **ending strictly
+     - Layer 5 Exposed Runtime Tools** (all 6 providers,
+     - truncated, never followed by compacted history or memory,
+     - custom/Flow
+     ... 3 more deleted spans
+old L223 [B18 s5 placement; B18 s5 resume] ratio=0.91
+     - Resuming/seeding
+     - dialogues
+     - appending after Layer 5),
+old L230 [B18 s12] ratio=0.97
+     - Definitions
+old L232 [B18 s14] ratio=0.57
+     - **First-class Routines (*When*),
+     - user
+     - Routine
+     - slot
+     - visibly,
+     - wake
+     ... 1 more deleted spans
+old L236 [2.D Conversation Reset (scenario 18)] ratio=0.98
+     - Conversation
+old L237 [B18 s19] ratio=0.95
+old L242 [2.D Layer 5 (Appendix A intro, prose only)] ratio=0.94
+     - Layer 5
+     - Layer 5 description)
+old lines 291; missing: 99; unattributed: []

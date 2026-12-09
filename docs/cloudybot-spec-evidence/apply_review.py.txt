@@ -1,0 +1,89 @@
+"""Review fixes R1-R10 (coordinator's cloudybot-review-fixes.md), exact replacements, each anchor asserted once."""
+import sys
+
+src_path, out_path = sys.argv[1], sys.argv[2]
+t = open(src_path, encoding="utf-8").read()
+STD = ("Standard Users receive the CRM read/write, environment, Flow, harness, and enabled connector tools; Tooling API "
+       "mutation, `sf_modify_schema`, `sf_tooling_execute_apex`, and Connector Catalog administration are exposed only "
+       "to holders of the matching admin Custom Permissions.")
+
+
+def rep(old, new):
+    global t
+    if t.count(old) != 1:
+        sys.exit(f"anchor occurs {t.count(old)} times: {old[:90]!r}")
+    t = t.replace(old, new)
+
+
+def append_to_line(prefix, text):
+    global t
+    lines = t.split("\n")
+    hits = [i for i, line in enumerate(lines) if line.startswith(prefix)]
+    if len(hits) != 1:
+        sys.exit(f"{len(hits)} lines start with {prefix!r}")
+    lines[hits[0]] += text
+    t = "\n".join(lines)
+
+
+def append_to_line_holding(anchor, text):
+    global t
+    lines = t.split("\n")
+    hits = [i for i, line in enumerate(lines) if anchor in line]
+    if len(hits) != 1:
+        sys.exit(f"{len(hits)} lines hold {anchor!r}")
+    lines[hits[0]] += text
+    t = "\n".join(lines)
+
+
+# R1
+rep("live work): " + STD, "live work):")
+rep("**Models only propose; deterministic harness gates enforce**", STD + " **Models only propose; deterministic harness gates enforce**")
+# R2
+rep("permitted `@handle` delegates, Abilities that may only narrow org/group/user access, and eligible audience",
+    "permitted `@handle` delegates, per-bot enabled skill bindings, Abilities and tool/CRM/Tooling-API scope "
+    "restrictions (which may only narrow org/group/user access), and eligible audience")
+# R3
+rep("which events it may wait on, and its check-in level.",
+    "which events it may wait on, and, for an entry bot, its check-in level (Section 4.2).")
+# R4
+append_to_line("- **One Mechanism, Three Ways to Wake**:",
+               " A person creates, edits, and deletes routines both in chat and in the UI, stating the schedule in "
+               "natural language or naming a Salesforce record/event condition.")
+# R5
+rep('pause, resume, or cancel, and "stop checking on that" works in chat.',
+    'pause, resume, cancel, or delete, and "stop checking on that" works in chat.')
+# R6
+rep("Every follow-up wake ends in exactly one of **Resolved**", "Every follow-up wake leaves the follow-up in exactly one of **Resolved**")
+append_to_line_holding("Every follow-up wake leaves the follow-up in exactly one of **Resolved**",
+                       " These four are the follow-up's own result, shown in the Routines & Follow-ups list and in Since "
+                       "You Were Away; the wake's turn still ends in one Section 5.1 outcome (`Done` when Resolved or "
+                       "Gave up, `Waiting` when Not yet, `Needs You` when it needs the user).")
+rep("the four outcomes `Resolved`, `Not yet`, `Needs You`, `Gave up`",
+    "the four follow-up results `Resolved`, `Not yet`, `Needs You`, `Gave up`")
+# R7
+append_to_line("- **One Snapshot**:", " No exposed tool is ever truncated or dropped to fit a budget; progressive "
+               "discovery is the only reduction.")
+lines = t.split("\n")
+hits = [i for i, line in enumerate(lines) if line.startswith("- **Never Duplicated in the System Message**:")]
+if len(hits) != 1 or lines[hits[0]].count("inside the wire system message.") != 1:
+    sys.exit("R7: Never Duplicated bullet or its first sentence not found once")
+lines[hits[0]] = lines[hits[0]].replace(
+    "inside the wire system message.",
+    "inside the wire system message. Each tool's native description states in a sentence its category, target "
+    "surface, execution/approval behavior, and declared executing identity, so the model still plans with them (the "
+    "four Appendix A descriptions stay word for word).")
+t = "\n".join(lines)
+# R8
+rep("previews `@dealdesk`'s compiled 4-layer system message", "previews `@chief`'s compiled 4-layer system message")
+# R9
+append_to_line_holding("**Controllable MCP Server Double, Clock & Event Source**",
+                       " Beside the doubles, at least one once-wake armed a short time ahead and one record-change wake "
+                       "are fired by the platform itself in `de` and observed landing their turn in the bot's thread, "
+                       "then cleaned up; a test that calls the wake handler directly is not that proof.")
+rep("no wake able to approve a proposal), headless org jobs vs.",
+    "no wake able to approve a proposal); one platform-fired once-wake and one platform-fired record-change wake "
+    "observed landing in the thread, headless org jobs vs.")
+# R10
+rep(", and conflicting memory updates triggering", ", conflicting memory updates triggering")
+open(out_path, "w", encoding="utf-8").write(t)
+print(f"wrote {out_path}: {len(open(src_path, encoding='utf-8').read()):,} -> {len(t):,} chars")

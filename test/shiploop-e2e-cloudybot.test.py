@@ -309,8 +309,6 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "Kill Switch",
             "Response Format",
             "Visual",
-            "Layer 5 — Exposed Runtime Tools Manifest",
-            "must end with Layer 5",
             "/services/data/v68.0/tooling",
             "sf_tooling_describe",
             "sf_tooling_query",
@@ -405,6 +403,20 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "thinking-binding-controls-2026-08-01",
             "Stop-Reason & Recovery Contract",
             "Run one SOQL query and get the rows back.",
+            "Bot Profile",
+            "one endless thread per `(User, Bot)`",
+            "Made by Conversation",
+            "A Wake Re-Issues the Instruction",
+            "Follow-up set",
+            "follow-through directive",
+            "One contract for people, programs and bots",
+            "bot card",
+            "Personal Agent Protocol 1.0",
+            "Connector Catalog",
+            "CloudyBot makes the call itself, never the model provider",
+            "Personas & Explicit Non-Goals",
+            "Never Duplicated in the System Message",
+            "Non-Text Content Reservation",
         ):
             self.assertIn(clause, prompt)
 
@@ -421,6 +433,12 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "sf_create_record",
             "sf_update_record",
             "sf_delete_record",
+            "Layer 5",
+            "5-layer",
+            "seedFromSessionId",
+            "Bot Definition",
+            "routine/timer",
+            "New Chat",
         ):
             self.assertNotIn(stale, prompt)
 

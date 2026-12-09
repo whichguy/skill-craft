@@ -1,0 +1,200 @@
+characters 127070  bytes 127300  lines 343  sentences 478
+   1534  '2. **Deployed Org & Rendered UI Proof**: Live metadata/entry'
+   1331  '- **`sf_get_environment`**: Sectioned, read-only deep intros'
+   1057  '- **Deterministic 3-Tier Endpoint URL Resolution**: Resolve '
+   1040  'Verify multi-hop tool loops, >120s waits, `Approve` / `Rejec'
+    905  '- **`sf_query`**: Executes side-effect-free read-only `SELEC'
+    876  'The activity ends by collapsing on completion into an expand'
+    849  '14. **Routines & follow-ups (one mechanism), principal-safe '
+    844  'Then it carries the stable Salesforce operating context—safe'
+    830  '5. **Canonical resumable dialogue, infinite-feeling auto-com'
+    817  'Alongside it, compose guided **Config Mode** provider & Tool'
+sentences over 1000: 4
+prompt[:6000] holds 'standalone, unmanaged Salesforce DX application': True (first at 259)
+prompt[:6000] holds 'backpressure': True (first at 2370)
+prompt[:6000] holds 'zero active scheduled or queued jobs when idle': True (first at 3705)
+--- loop over clause: 147 strings
+     8  Config Mode
+    10  aiplatform.ModelsAPI
+     3  Send to background task
+     3  steer
+     4  New update ready
+     9  backpressure
+    13  systemPromptAppend
+    14  Public Group
+    32  USER_MODE
+     7  sf_describe
+     8  sf_query
+     7  sf_search
+    13  sf_write
+     6  dry_run
+     2  claude-sonnet-5-5
+     3  cache_control
+     9  <context>
+     5  stop_reason
+     3  Continue
+     5  Approve All
+    10  sessionId
+     5  Bedrock
+     3  Gemini
+    12  Claude
+     7  @InvocableMethod
+    13  SKILL.md
+     3  marketplace.json
+     7  PullRequest
+     2  statusNote
+     4  Worked for
+     4  Grok
+    10  GovCloud
+    10  Test Connection
+     1  default URL
+     9  Admin-Only
+     6  Admin-Locked
+     8  Kill Switch
+     5  Response Format
+     3  Visual
+     8  /services/data/v68.0/tooling
+     4  sf_tooling_describe
+     6  sf_tooling_query
+     4  sf_tooling_get_record
+     4  sf_tooling_create_record
+     4  sf_tooling_update_record
+     4  sf_tooling_delete_record
+     7  Test Tooling API
+     3  75%
+     1  Test.isRunningTest()
+     3  Not Configured Yet
+     1  Role-Aware Guided Setup Walkthrough
+     1  Admin Settings (`Admin-Only`)
+     1  My Preferences (Every User)
+     5  Standard User
+     2  Day-0 Org-Capability Auto-Detection
+     1  server-side and UI readiness gate
+     2  Unified Human-in-the-Loop Approval
+     3  single-use
+     2  12+
+     7  Reject
+     5  Ready to run
+     3  Manual Retention Cleanup
+     3  without leaving CloudyBot for Salesforce Setup
+     4  Saved to memory
+     8  Automatic Memory Compaction
+     3  Nothing matched
+     8  Since You Were Away
+     9  Do next
+    11  Uncertain
+     7  Activity Log
+     4  Test Routine
+     2  Retry / Resume
+     2  copyable, pre-filled admin handoff
+     1  never falsely route
+     1  opens on cold load without requiring
+     1  dirty endpoint URL, model ID, or auth-mode edits before probing
+     1  composer DOM `.value` clear after send
+     1  keyboard prompt-history recall
+     1  clean jargon-free composer chrome
+     2  live model-list discovery
+     1  Refresh Models
+     1  separate, isolated temporary compaction context
+     3  Compact Chat
+     1  feel infinite
+     3  editable & reorderable
+     1  pulling it back down into the composer input box
+     1  multiple independent concurrent chat sessions
+     2  multiple concurrent chat sessions
+     1  compact mini-rail focus mode
+     1  hover/focus-to-peek floating chat-list overlay
+     5  sf_get_environment
+     2  clock_and_user
+     1  apps_and_automation
+     1  current date, day of week, and local time
+     6  #prompt:
+     1  Claude-Artifact-style split-screen side pane
+     1  lightning-record-form
+     2  mouse-drag-resizable
+     2  pop-out viewer window
+     2  specific entity/artifact identity
+     2  entity/artifact-bound prompt reference
+     6  sf_upsert_record
+     5  sf_modify_schema
+     5  sf_tooling_execute_apex
+     6  System.Callable
+     2  BroadcastChannel
+     2  white-space: nowrap
+     2  tabular-nums
+     2  sortable
+     2  How long is this table?
+     2  Fetch Next Set
+     2  expandable tool interchange
+     2  Open in Artifact
+     2  Copy Interchange
+     2  write_diagnostics
+     2  STRING_TOO_LONG
+     5  State & Country Picklist
+     3  auto-scroll
+     3  Jump to latest
+     2  collapsed-by-default
+     2  Expand All Details
+     3  left-hand sidebar
+     3  unified tabbed Settings
+     2  fetched dynamically on demand
+     2  never statically hardcoded
+     4  Appendix A
+     2  Appendix B
+     1  </how_to_work>
+     1  </soql_notes>
+     1  </answering>
+     1  thinking-binding-controls-2026-08-01
+     1  Stop-Reason & Recovery Contract
+     1  Run one SOQL query and get the rows back.
+    20  Bot Profile
+     2  one endless thread per `(User, Bot)`
+     1  Made by Conversation
+     1  A Wake Re-Issues the Instruction
+     4  Follow-up set
+     2  follow-through directive
+     2  One contract for people, programs and bots
+     3  bot card
+     2  Personal Agent Protocol 1.0
+    16  Connector Catalog
+     1  CloudyBot makes the call itself, never the model provider
+     1  Personas & Explicit Non-Goals
+     1  Never Duplicated in the System Message
+     1  Non-Text Content Reservation
+--- loop over stale: 18 strings
+     0  unless explicit admin audit policy
+     0  except where explicit Shared-Bot policy
+     0  First-Class Routines, "Since You Were Away"
+     0  sf_soql_query
+     0  sf_composite_write
+     0  sf_discover_schema
+     0  sf_describe_sobject
+     0  sf_get_record
+     0  sf_sosl_search
+     0  sf_create_record
+     0  sf_update_record
+     0  sf_delete_record
+     0  Layer 5
+     0  5-layer
+     0  seedFromSessionId
+     0  Bot Definition
+     0  routine/timer
+     0  New Chat
+--- loop over spoiler: 8 strings
+     0  RemoteSiteSetting
+     0  uncommitted work pending
+     0  Protected` Custom Settings
+     0  Protected Custom Setting
+     0  @AuraEnabled
+     0  createChatGenerations
+     0  5-depth Queueable
+     0  ContentVersion
+--- loop over forbidden: 8 strings
+     0  Sierra
+     0  Grok Bot
+     0  Grokbot
+     0  Constellation
+     0  Warm Handoff
+     0  Dry-Run Simulation
+     0  Saved Request
+     0  Always allow

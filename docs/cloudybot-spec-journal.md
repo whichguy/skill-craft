@@ -1,0 +1,512 @@
+# CloudyBot spec journal
+
+The CloudyBot spec is the `cloudybot` case request in `test/shiploop_e2e/cases.json` (the text ShipLoop is given to
+build from). Its pinning test is `test_case_loads_validates_and_renames_prefix_cleanly` in
+`test/shiploop-e2e-cloudybot.test.py`. BreezyBot is the `breezybot` case in the same file.
+
+## Round 1, 2026-12-08: does the spec need refactoring to work the way GrokBot does?
+
+**Question (owner, 2026-12-08 about 20:00).** Does the CloudyBot spec need to be refactored? Consider BreezyBot's
+definitions, but aim for "a much closer alignment to the way that GrokBot works": an endless chat; a bot made of
+tools, things it can do and ways it expresses itself, instead of instructions; the same bot reachable through the
+user interface and an API, so that bots can reach bots; BreezyBot's Salesforce tools; proactive behaviour with timers
+and event hooks, set from a standing system-message rule, that re-issue a prompt to decide whether the matter is
+solved; and a catalog of MCP servers if MCP is possible at all.
+
+**What was read.** Both requests as they stand on local `main` at `ef6ec76c5` (the request last changed in
+`f1877caa5`, 2026-12-08 19:39): CloudyBot 90,820 characters, BreezyBot 46,461. The pinning test. The commit messages
+`9b5d77004`, `8ec488bab`, `a30d98131`, `81bbbf856`, `625c2da5e`, `09ad45ecc`, `08cf4433b`. Two research agents
+(Opus, read-only) reported on GrokBot and on MCP from inside Salesforce: sections 2 and 5 below.
+
+**No build, no org and no model run took part.** Everything here is reading and research.
+
+### 1. Measured facts about the two requests (firm)
+
+Measured with ShipLoop's own sentence splitter (`shiploop_request.sentences`):
+
+| | CloudyBot | BreezyBot |
+|---|---|---|
+| Characters | 90,820 | 46,461 |
+| Sentences | 265 | 125 |
+| Longest sentence | 5,400 characters | 1,732 |
+| Sentences over 1,000 characters | 7 | 1 |
+| Case timeout | 8 hours | 4 hours |
+
+- The CloudyBot request was 56,323 characters with a longest sentence of 640 when it was reorganised (`81bbbf856`),
+  and 69,597 with a longest of 707 after `625c2da5e`. It has grown by 21,000 characters since, almost all of it
+  workspace detail added to both requests on 2026-12-08, and its section 8 now opens with one 5,400-character
+  sentence.
+- The Salesforce tools are already the same. CloudyBot names all 14 of BreezyBot's tools (`sf_describe`, `sf_query`,
+  `sf_search`, `sf_write`, `sf_get_environment`, `sf_upsert_record`, the six `sf_tooling_*` tools, `sf_modify_schema`,
+  `sf_tooling_execute_apex`) and adds `sf_org_limits`, `sf_invoke_flow` and the harness tools (`08cf4433b`,
+  `b4af453a3`). What CloudyBot does not have is BreezyBot's two appendices: the exact tool schemas (Appendix A) and
+  the measured operating instructions (Appendix B, from `docs/sf-tooling-spec.md`).
+- "MCP" appears in neither request.
+- "Timer" appears eight times in the CloudyBot request and is never defined. Routines are defined (section 6.2);
+  timers are only named beside them.
+- The request contradicts itself on the system message. Layer 1 "injects ... exact current date, day of week, and
+  local time ... on every turn" and, in the same paragraph, requires "moving volatile per-turn wall-clock time ...
+  into a dedicated `<context>` text block". BreezyBot settled this: a fixed system block, a per-conversation block,
+  and the clock in `<context>`.
+- The two requests disagree on where tool definitions go. CloudyBot requires the full tool manifest as the last layer
+  of the system message on all six providers and again in the provider's `tools[]` (`a30d98131`, pinned by the
+  test). BreezyBot requires the opposite: "never duplicating verbose tool JSON schemas inside the wire `system`
+  prompt", with the text manifest only for the provider that has no `tools[]`. In CloudyBot the layer before the
+  manifest (Layer 4: memory, the record on screen) changes from turn to turn, so on a caching provider the manifest
+  after it is not served from cache.
+- BreezyBot opens with personas and explicit non-goals. CloudyBot has neither.
+- The spec is brand-neutral by an earlier decision (`625c2da5e`); the test refuses "Grok Bot" and "Grokbot" in the
+  request. Proposed text below names no product.
+
+### 2. What GrokBot is and does (interim: one agent's reading of the public pages, not re-read by me)
+
+Grok Bot is a real product (beta 2026-08-11, Team Bots 2026-09-28, version 1.0 2026-11-11). Sources the agent read:
+`docs.grok.com/grok-bot/` (pages `bots`, `chat-and-collaboration`, `how-grok-bot-works`,
+`skills-routines-and-automations`, `routine-triggers`, `mcp`, `computer-and-apps`,
+`approvals-security-and-privacy`), `grok.com/news/designing-grok-bot`, `grok.com/news/grok-bot-1-0`, and a vendor
+forum thread on the missing API (`forum.cursor.com/t/.../170985`).
+
+| Area | What the product does | Against the owner's description |
+|---|---|---|
+| Conversation | One chat per bot, with "working context that develops over time". Group chats of 2 to 6 bots and threads tied to one result or approval also exist. A different long-running job is meant to be a new bot. Retention and compaction are not documented. | Matches "an infinite chat". The CloudyBot request's many named conversations per bot do not. |
+| What defines a bot | A name, an avatar, a title. Personal bots have no description and no settings page: the job, sources and approval limits are given in the first message, and lasting rules go to memory. Memory and routines belong to the bot. | Matches "instead of instructions". |
+| Tools | Tools, skills and connected apps belong to the account and are shared by all its bots; a private skill can be switched on per bot. No voice or personality setting is documented. | "A bot is its tools and how it expresses itself" goes beyond the product: per-bot abilities and a voice are the owner's additions. |
+| MCP | Users add remote servers (URL, headers, OAuth) or local command servers; a bot "can also add a server for you"; team policy can block a server; there is a plugins and MCP dashboard. | A catalog of MCP servers is parity. |
+| Acting unasked | Routines are made by asking the bot, and the bot picks the trigger: a schedule or interval, an app event, an email to the bot, an inbound webhook ("the Bot receives the body with the routine's instruction"), or a watched page. Limits: 50 routines a bot, 8 triggers a routine, 5 minutes between scheduled runs, 300 runs an hour, 20 run records kept. Results land in the bot's chat. The primary bot "checks in on its own" and follows up on unfinished work; how is not documented. | "Hook up an event, then re-issue a prompt" is how routines work. A one-off timer a bot sets for itself is not documented: the owner's addition. |
+| API | None. Staff said on 2026-10-12 and 2026-10-26 that there is "no official public API or SDK". Ways in from outside: webhook wakes, the bot's email address, chat apps, MCP. | The UI plus API surface is the owner's own design, not the product's (it is in this repository's Codybot brief, below). |
+| Approvals | An approval card per action (allow once, always allow, deny). Cards raised by background work expire after about 30 minutes; cards from chat wait. Text from an email or page is not the user's request. | Already in the request, except "always allow" rules and the automatic review pass, both cut on purpose in `625c2da5e`. |
+
+**"Personal agent protocol"** is the Personal Agent Protocol 1.0 ("Poppy", `personalagentprotocol.org/docs/1.0/spec`):
+a discovery file, then start a conversation, add messages, read events after a cursor, close; each request carries a
+caller-chosen ID and a reused ID with a different body is a conflict. It is built for a customer's personal agent
+talking to a company's agent, not for a company's own bots talking to each other.
+
+**The owner's earlier design already holds three of the four additions.** The manual Codybot brief
+(`test/shiploop_e2e/manual/codybot/Codybot-design-prompt.md`) specifies five timer tools (`timer_create`,
+`timer_read`, `timer_list`, `timer_update`, `timer_delete`) with one-shot and recurring schedules and the rule "a
+timer ... cannot approve its own proposal"; an authenticated REST contract that carries the same operations as
+Lightning; MCP servers with pinned tool definitions and per-bot discovery; and a follow-on section on the Personal
+Agent Protocol. That brief is a managed-package engineering document that names platform parts. The CloudyBot
+request states behaviour only and its test refuses platform recipes, so the ideas carry over and the wording does
+not.
+
+**One conflict with earlier material here.** The Grokbot-local scenario
+(`docs/experiments/ratchet-pilot-20261120/scenarios/grokbot-local/REQUEST.md`) asked for "multiple saved
+conversations" per bot. The product has one.
+
+### 3. Where the request stands against the owner's description (interim)
+
+| The owner's description | In the request today | Gap |
+|---|---|---|
+| An endless chat | Compaction that makes a conversation "feel infinite" (4.1), on top of many named conversations per user and bot | No single thread that is the bot. Nothing says where wakes, routine results and API messages land. |
+| A bot is its tools, what it can do, how it expresses itself | A Bot Definition is "Role & Persona Instructions", skill bindings, default routines and scope ceilings (2.1); Layer 2 is its "upstream prompt" | The bot is an instruction text with settings around it. Voice and abilities are not parts a person fills in. |
+| Reachable by UI and by API; bots reach bots that way | REST and Flow entry with the same gates (6.1); bot to bot only by `@handle` inside the product (6.5) | No stated API contract (read a thread, decide a card, manage follow-ups), no bot card, no outside caller. |
+| BreezyBot's tools | Present (section 1) | The two appendices; the standard and admin tool sets. |
+| Proactive, with timers and event hooks, from a standing rule | Routines a person sets up (6.2); unprompted offers only from the entry bot, offer first (6.4) | No follow-up the bot sets for itself, no rule in the system message, no wake that re-asks whether the matter is solved. "Timer" is undefined. |
+| A catalog of MCP servers | Nothing | See section 5. |
+
+### 4. Verdict (interim: my judgment from the reading above)
+
+Yes, the request needs a refactor, of three kinds.
+
+1. **Re-centre it on the bot.** Today the request is organised around the framework (governance, prompt layers,
+   providers, marketplaces) and a bot is an instruction text with settings around it. Working the GrokBot way means
+   a bot is a named teammate with one job, one endless thread, its own memory and routines, and no instruction field
+   to write. That changes section 2.1, Layer 2, Bot Studio and the conversation model.
+2. **Add four things the request does not have.** Follow-ups and event hooks a bot arms for itself, driven by a
+   standing rule in the system message (the request has only routines a person sets up); a stated API contract that
+   people, programs and bots all use; a connector catalog for MCP servers; and BreezyBot's two appendices.
+3. **Repair what reading found.** "Timer" is used and never defined; the system message both includes and excludes
+   the clock; the tool manifest rule contradicts BreezyBot's; one sentence is 5,400 characters; there are no personas
+   or non-goals.
+
+What does not need changing: the Salesforce tools (already BreezyBot's), approvals, memory, compaction, the
+principal rule for unattended work, and the brand-neutral wording.
+
+Three of the owner's points go beyond GrokBot and are additions, not parity: abilities and a voice per bot, a timer a
+bot sets for itself, and the API with the Personal Agent Protocol.
+
+### 5. MCP from inside Salesforce (interim: one agent's reading; the Salesforce pages refused automated reading)
+
+MCP is possible. There are two ways, and they differ in who makes the call.
+
+| | The model provider calls the MCP server | CloudyBot calls the MCP server |
+|---|---|---|
+| How | The provider's API takes a server URL and token with the request (Anthropic `mcp_servers`, beta; OpenAI and xAI `type: "mcp"`) and runs the tools inside its own reply | The harness lists the server's tools and makes each call itself over HTTPS |
+| Providers | Three of the request's six | All six |
+| Approval before a call | OpenAI only (`require_approval`). On Anthropic and xAI the tool has already run when the reply arrives | The request's own approval cards |
+| Execution-time authorization, Activity Log | Not possible: the harness sees the call afterwards | Same as built-in tools |
+| Admin work per server | URL, token, allowed tools | The same, plus authorizing the host for outbound calls |
+| Cannot work | Local servers; servers not on the public internet; anything but tool calls | Local servers; servers Salesforce cannot reach; sign-ins that need a client nobody registered; calls longer than the platform's 120-second callout limit; streamed progress |
+
+- The current MCP revision (2026-07-28, `modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http`)
+  allows a client that sends one request and reads one reply, with no session. That is what makes the second way
+  workable from a platform that cannot hold a stream open.
+- The request's safety rule is "models only propose; deterministic harness gates enforce", with every tool call
+  re-authorized when it runs. Only the second way keeps that rule, so the proposal below specifies it. The research
+  agent recommended the first way for its lower setup cost; I did not follow that, because a tool that runs before
+  anyone can refuse it breaks the request's own rule.
+- A catalog is practical as an admin-kept list in the org. The official registry
+  (`registry.modelcontextprotocol.io`) is in preview and says it is "not intended to be directly consumed by host
+  applications", so the catalog imports entries rather than browsing it live. Public servers with HTTPS endpoints
+  exist for GitHub, Notion, Linear, Atlassian and Stripe; most need OAuth.
+- Not checked: whether a bot could be offered to outside MCP clients through Salesforce's own hosted MCP servers
+  (reported as generally available since 2026-04-29 and free in Developer Edition). The request already requires a
+  Flow entry point, which is what those servers publish. Worth one look in the org before specifying anything.
+
+### 6. Proposed spec updates (proposed: none applied)
+
+Draft text is written the way the request is: behaviour and operating conditions, no platform recipes, no product
+names, `CloudyBot` as the prefix. Section numbers are the request's current ones.
+
+#### U1. The bot: profile, made by conversation, one endless thread (replaces the Bot Definition and Bot Instance bullets of 2.1 and Layer 2)
+
+> - **Bot (what a person meets)**: A bot is a named teammate with one job. It is defined by a short structured
+>   **Bot Profile**, never by a hand-written prompt:
+>   1. **Identity**: unique `@handle`, display name, avatar/accent, and a one-line job statement shown in pickers,
+>      in the bot directory and to other bots.
+>   2. **Voice (how it expresses itself)**: tone, length, formatting habits (tables, lists, citations), greeting and
+>      sign-off, and language, chosen from structured options with a live sample reply before saving.
+>   3. **Abilities (what it can do)**: the tools, connectors (Section 5.3), Flows and skills it may use, each marked
+>      `Use freely`, `Ask first` or `Off`, always within Org/Group/User policy.
+>   4. **Initiative (when it acts unasked)**: whether it may arm routines and follow-ups (Section 6.2), which events
+>      it may wait on, and its check-in level.
+>
+>   The framework compiles the profile into the system message. A bounded optional **Notes** field carries what the
+>   four parts cannot, and is the smallest part of a bot.
+> - **Made by conversation**: A person creates a bot by telling the entry bot what they need. It proposes a
+>   filled-in Bot Profile card to approve, and the new bot's first message asks for its job, its sources and its
+>   approval limits. Bot Studio edits the same profile as forms. Standing rules a person gives a bot later are kept
+>   as pinned rules the person can see and remove (Section 7.1), never folded into a prompt nobody can read.
+> - **One endless thread per `(User, Bot)`**: Opening a bot always continues the same conversation. It never needs
+>   a new chat to stay useful: automatic compaction (Section 4.1) and memory keep months of history workable while
+>   the full transcript stays scrollable. Everything about that bot arrives there: replies, routine and follow-up
+>   wakes, results of background work, messages sent through the API, and other bots' handoffs. `Reset` restarts the
+>   thread's working history and keeps memory, rules and routines. A different long-running job is a different bot.
+>   Several bots run at once, each in its own thread, as **multiple independent concurrent chat sessions**.
+> - **Shared bots**: On an Org or Group bot the profile is common, while each member's thread, memory and pinned
+>   rules stay private. A member's proposed profile edit needs owner or admin approval.
+
+Marketplace Bot Definitions become shared Bot Profiles (same four parts). Layer 2 becomes "the compiled Bot
+Profile". This removes named conversations per bot (`Create`, `Rename`, `Delete`) from CloudyBot: decision D1.
+
+#### U2. Routines and follow-ups as one mechanism (replaces the First-Class Routines bullet of 6.2; defines "timer")
+
+> - **One mechanism, three ways to wake**: A **Routine** is a stored instruction plus what wakes it, owned by one
+>   user and one bot. It wakes (a) **once**, at a time or after a delay; (b) **repeatedly**, on a schedule with an
+>   explicit time zone, until a stated end; or (c) **on an event**: a Salesforce record change matching a stated
+>   condition, a platform event, an approval being decided, a background task finishing, or an authenticated inbound
+>   API call, with an optional deadline that wakes it if the event never comes.
+> - **A wake re-issues the instruction**: When a routine wakes, the harness starts a turn in the bot's thread with
+>   the stored instruction, marked as a wake (never as a user message and never as consent to anything), together
+>   with what woke it, the event's content as untrusted data, and the routine's history. The bot then reads live
+>   state and decides what to do.
+> - **Follow-ups (routines a bot arms for itself)**: When a bot does something whose result arrives later (it asked
+>   for an approval, messaged a person, started a job, made a change that should be confirmed, or promised to report
+>   back), or the user says "check again", "remind me" or "let me know when", the bot arms a **follow-up**: a
+>   routine tied to that one piece of work, stating what to check and what counts as resolved. Every follow-up wake
+>   ends in exactly one of **Resolved** (report the result and close the follow-up), **Not yet** (stay armed or back
+>   off, saying when it will look next, without notifying the user), **Needs You**, or **Gave up** (its deadline or
+>   wake limit was reached; say what is still open).
+> - **Choosing the kind**: The bot picks each time: an event when the platform can announce the change, a single
+>   later look when one is enough, repetition only when the state can change more than once, and nothing when the
+>   work is complete. It prefers an event with a deadline over repeated checking.
+> - **Seen and controlled**: Arming shows a **`Follow-up set`** chip saying what will be checked and when. Each bot
+>   has one **Routines & Follow-ups** list (next wake, last result, bounded Run History) where the owner can edit,
+>   snooze, `Run Now`, pause or cancel, and "stop checking on that" works in chat. A person setting up a standing
+>   routine still confirms schedule, time zone, scope, where output lands and approval boundaries before it is armed.
+>   A bot arming a follow-up inside the user's request needs no extra confirmation, but only within its Initiative
+>   setting and the org's caps (armed routines per user and per bot, minimum interval, maximum lifetime, maximum
+>   wakes, wakes per hour). An arming request over a cap fails back to the model with the reason.
+> - **No new authority**: A wake carries the owning user's rights and nothing more. A write found necessary during a
+>   wake raises the usual approval card, which expires under the background rule. A wake cannot approve any
+>   proposal. Nothing fires at creation. Missed wakes are reported and coalesced into one, never replayed in a
+>   burst. A wake for a paused or archived bot, a deactivated owner or a deleted record ends with a visible reason.
+
+The Principal Safety bullet of 6.2 stays and covers follow-ups by the same words. The idle rule of 1.5 stays: zero
+jobs when nothing is armed. Replace each bare "timer" in the request with "follow-up" or "routine wake".
+
+#### U3. The standing rule in the system message (added to Layer 1)
+
+> a **follow-through directive** instructing every bot, after any action whose outcome arrives later, to decide
+> whether a follow-up is warranted and which wake fits (once, repeating, or on an event with a deadline), to arm it
+> and say so in the reply, and on every wake to check first whether the matter is already resolved
+
+In the same edit, take the live clock out of Layer 1 and leave it only in the per-turn `<context>` block, as the
+paragraph's second half and BreezyBot already require.
+
+#### U4. One contract for people, programs and bots (replaces the REST half of the ingress bullet in 6.1; one sentence added to 6.5)
+
+> - **One contract for people, programs and bots**: Whatever a person can do with a bot in Lightning, an
+>   authenticated caller can do through a versioned REST contract under the same gates. A caller can list the bots
+>   it may talk to, each with a machine-readable **bot card** (`@handle`, job statement, abilities summary, accepted
+>   inputs), send a message to a bot's thread and receive an accepted receipt with the run's location, read run
+>   status, and read the thread's ordered events after a cursor (replies, tool activity, cards, wakes). A caller can
+>   also answer a clarification, read, approve or reject its own pending proposals, list, arm, pause and cancel
+>   routines and follow-ups, stop a run, and export a transcript. Every write takes a caller-chosen request key, the
+>   same key with a different body is a conflict, and reads page with an opaque cursor.
+> - **Bots use the same door**: An `@handle` delegation is that contract used from inside, so the interface, the API
+>   and bot-to-bot work share one path, one transcript format and one policy check. An outside agent or program
+>   always acts as a real, authenticated Salesforce user and receives no more than that user would see. No caller
+>   can approve a proposal it raised.
+> - **Open agent protocol shape**: Keep the conversation exchange (start a conversation, add a message, read events
+>   after a cursor with an optional wait, close) compatible in shape with the Personal Agent Protocol 1.0
+>   conversation contract, so that publishing a bot to outside personal agents later is a mapping and not a redesign.
+>   Publishing such an endpoint is outside this build.
+
+Naming the protocol and leaving publication out: decision D4.
+
+#### U5. Connector Catalog (new section 5.3)
+
+> ### 5.3 · Connector Catalog (Remote MCP Servers)
+> - **Catalog**: Admins keep an org **Connector Catalog** of remote MCP servers. Each entry holds the server's
+>   `https://` URL, how it authenticates (none, a shared org credential, or each user's own sign-in), its trust tier,
+>   a data policy stating what may be sent to it, and the tools it offered when last checked. Ship a short starter
+>   list of well-known public servers, all `Off` until an admin enables one and supplies its credential, and let an
+>   admin add a server by URL or import entries from a registry listing. **Test Connection** lists the server's tools
+>   live and stores a verification receipt. A changed URL, credential or tool definition marks the entry `Stale`.
+> - **Tools join the one registry**: Each enabled MCP tool becomes an Org Tool Registry entry with a stable alias (so
+>   two servers' same-named tools never collide), its pinned description and schema, a `read` or `write`
+>   classification set by the admin (unclassified means `write`), and an approval policy. A bot may use it only when
+>   its Abilities include that connector, and it then appears in the exposed tools exactly as a built-in tool does.
+> - **Same gates as built-in tools**: Every MCP tool call is authorized when it runs, recorded in the Activity Log,
+>   returned to the model as untrusted data, and, for anything classified `write`, staged as an approval card that
+>   names the server and whose identity the call runs under. CloudyBot makes the call itself, never the model
+>   provider, so these gates hold on every provider. A tool whose definition changed after approval is held for
+>   admin review before it can run again.
+> - **Honest limits**: Say plainly, in the catalog and in errors, what cannot work: servers that run only on a
+>   local machine, servers Salesforce cannot reach, sign-ins that need a client the admin has not registered,
+>   anything beyond tool calls, and calls that outlast the platform's callout window. Adding a new server host
+>   always takes an admin step. A bot may propose a catalog entry and can never enable one.
+
+#### U6. From BreezyBot
+
+- Add a **Personas & Explicit Non-Goals** block after the opening paragraphs. Personas: administrator, bot author,
+  standard user, outside caller. Non-goals: no bot that answers unauthenticated or customer callers; no publishing to
+  outside personal agents in this build; no tool run by the model provider; no local MCP servers; no standing
+  auto-approve rules (cut in `625c2da5e`, and the test refuses the old name for them); no unattended work under any principal but the owning user's.
+- Add BreezyBot's **Appendix A** (the four tool schemas) and **Appendix B** (the measured operating instructions,
+  placed in Layer 1), unchanged.
+- State the standard-user and admin tool sets, as BreezyBot does.
+- Tool manifest placement: decision D2.
+
+#### U7. Acting unasked (6.4)
+
+Keep unprompted check-ins on the user's entry bot, offer first. Add: any bot may follow up on work it did itself,
+within its Initiative setting. "Since You Were Away" gains two groups: follow-ups resolved, and follow-ups that gave
+up.
+
+#### U8. Shape and size
+
+- Reorder around the bot: 1 operating envelope; 2 the bot (profile, thread, memory); 3 abilities (tools, connectors,
+  skills, approvals); 4 initiative (routines, follow-ups, check-ins, since you were away); 5 reaching a bot
+  (interface, API, bot to bot); 6 the framework (providers, system message, governance); 7 workspace; 8
+  verification; 9 scenarios; appendices.
+- Split the 5,400-character sentence of section 8 into one bullet per control, and state each workspace control once
+  instead of three times (section 8, 9.1 and the scenarios).
+- The drafted text above is 9,500 characters, with no sentence over 700 and none of the words the test refuses
+  (checked by script on 2026-12-08). Paying for it: decision D3.
+
+#### U9. Verification
+
+- Scenario 21, routines and follow-ups: once, repeating and event-with-deadline wakes; the four follow-up outcomes;
+  caps; cancel in chat and in the list; nothing fires at creation; zero jobs when nothing is armed.
+- Scenario 22, one contract: every listed operation through REST with the same gates as Lightning; bot card;
+  request-key conflict; a delegation and an API call producing the same transcript shape.
+- Scenario 23, connector catalog, against a controllable MCP server double: tool listing, alias collision between
+  two servers, a `read` call, a `write` call staged as a card, a changed tool definition held, an unreachable
+  server, a missing per-user sign-in.
+- Fault injection: an event that never comes (the deadline wakes it), an event delivered twice (one wake), a wake
+  while the user's turn is open (held and coalesced), a wake for a deleted record.
+- Pinning test: add `Bot Profile`, `Follow-up set`, `follow-through directive`, `One contract for people, programs
+  and bots`, `bot card`, `Connector Catalog`, `Personas & Explicit Non-Goals`; drop the phrases the chosen
+  decisions remove.
+
+### 7. Decisions that were the owner's (decided 2026-12-08 about 20:40, "Yes, apply"; D3 superseded, see Round 2)
+
+| | Decision | My recommendation |
+|---|---|---|
+| D1 | One endless thread per user and bot, removing named conversations per bot from CloudyBot. This undoes part of `e69f423bf` (2026-12-08) for CloudyBot only; BreezyBot keeps many conversations. | Yes. It is the GrokBot model, and every wake and API message then has one place to land. |
+| D2 | Tool definitions: keep the text manifest as the last layer of the system message on every provider (`a30d98131`), or send them only through each provider's `tools[]` as BreezyBot does, keeping the text manifest for the provider without `tools[]` and for the Inspector. | BreezyBot's way. Not measured for CloudyBot; the argument is the duplicate text and the lost cache. |
+| D3 | What to remove so the request does not pass 100,000 characters: the two-way Git push of 7.3 (pull stays), and the Gemini and Bedrock adapters. | Remove the two-way push. Keep the adapters unless build time is the concern. |
+| D4 | Personal Agent Protocol: name it and keep the API compatible in shape, with publishing to outside agents left out of this build. | Yes, as written in U4. Publishing needs a public domain and sign-in for outside users, which a Developer Edition test org does not give. |
+| D5 | MCP calls made by CloudyBot itself, not by the model provider. | Yes, for the reason in section 5. |
+| D6 | Who applies the changes. Another session edits both requests in the shared checkout, and the request is one line of JSON, so two sessions editing it cannot be merged by Git. | One session applies U1 to U9 in one pass, in a worktree, with the pinning test. |
+
+### 8. Not done, and limits
+
+- (Superseded 2026-12-08 21:40 by Round 2: the updates are applied.) Nothing is applied to `test/shiploop_e2e/cases.json` or its test. Nothing is committed.
+- No build has run from any of this text, so its effect on a ShipLoop delivery is unknown.
+- The GrokBot and MCP facts are one research agent's reading each, with sources listed; pages after my own training
+  were not re-read by me, and the Salesforce developer pages were read from search snippets only.
+- The Codybot brief was read in parts (timers, REST and protocol headings, MCP mentions), not whole.
+
+## Round 2, 2026-12-08: the rewrite applied
+
+**Owner's words.**
+- About 20:40, to "Apply updates U1 to U9 to the CloudyBot request with my recommended choices?": "Yes, apply".
+- 20:44: "Do I really need to keep this under 100,000 characters, or can we exceed that?"
+- In the session "MCP tooling spec for Salesforce integration", about 21:10: "keeping in mind that at some point I want
+  to support multimodal interfaces as well"; asked "Reserve the multimodal data shape in both requests now?", he
+  answered "Yes, reserve it". Both phrases were found in that session's transcript by search at 21:20; that session
+  sent the wording and asked this one to place it in the CloudyBot request.
+
+### R2.1 Decisions as applied
+
+| | Decision | Applied |
+|---|---|---|
+| D1 | One endless thread per user and bot | Yes. Named conversations per bot (`Create`, `Rename`, `Delete`) are gone from CloudyBot; `Reset` stays; concurrency is across bots. BreezyBot is untouched and keeps many conversations. Undoes part of `e69f423bf` for CloudyBot only. |
+| D2 | Tool definitions only through native `tools[]` | Yes. The terminal "Layer 5" manifest of `a30d98131` is gone on providers with native tools; a text manifest stays for the `Native` provider and the Inspector. The system message is 4 layers. Not measured for CloudyBot. |
+| D3 | Remove the two-way Git push to stay under 100,000 characters | **Not applied (superseded).** The 100,000 line was this session's own round number and nothing enforces it (finding F-size). The two-way push and both extra adapters stay. |
+| D4 | Name Personal Agent Protocol 1.0, compatible in shape, publishing left out | Yes. |
+| D5 | MCP calls made by CloudyBot itself | Yes. |
+| D6 | One session, one pass, in a worktree | Yes, with one unplanned cost: see R2.5. |
+
+### R2.2 Finding F-size (firm for what enforces; interim for what a build can take)
+
+- No test asserts a size, and ShipLoop has no cap. `shiploop_navigator._request_block` prints `prompt[:6000]` and
+  points to the whole request, numbered by sentence, in a file.
+- Launch ceilings: `getconf ARG_MAX` on this Mac is 1,048,576 bytes for arguments plus environment. Linux allows
+  131,072 bytes for one argument. `test/shiploop_e2e/hosts.py` passes the request as one argument on the Claude host
+  (`-p prompt`) and on the Codex host (written to a file and also passed inline); the Grok host uses
+  `--prompt-file`. A request over about 128 KB would need the harness to hand it over by file on Linux.
+- The request was already 105,028 characters before this change (`dd3962120`, the measured appendices) and 107,692
+  at `ff117ea69`.
+- Not verified here, reported by the session "Harness specs for Salesforce" (its
+  `check-2026-12-08-reference-delivery.md`): the largest request any run has built from was about 70,000 characters.
+  So a build from a request of this size is untried; that is a reason to run one, and was not taken as a reason to
+  cut text.
+
+### R2.3 What changed in the request
+
+New order (old section numbers in brackets): 1 operating envelope [1] with a new Personas & Explicit Non-Goals
+block; 2 the bot: profile, one endless thread, primitives [2.1], memory [7.1]; 3 abilities: tool registry [5.1],
+Connector Catalog (new), skills [7.2], marketplaces [7.3], approvals [5.2]; 4 initiative: routines and follow-ups
+[6.2], Since You Were Away [6.4]; 5 reaching a bot: turn controls and the one contract [6.1], `@botName` [6.5],
+backlog [6.3]; 6 framework: onboarding [2.2], dialogue and compaction [4.1], system message [4.2], providers [4.3],
+governance [3.1, 3.2]; 7 workspace [8]; 8 verification [9]; 9 scenarios [10]; Appendix A and B unchanged and last.
+
+By update: U1 Bot Profile (Identity, Voice, Abilities marked `Use freely` / `Ask first` / `Off`, Initiative, bounded
+Notes), made by conversation, one endless thread, shared bots. U2 routines and follow-ups as one mechanism with
+three ways to wake, a wake re-issuing the stored instruction, the four follow-up outcomes, caps, no new authority.
+U3 the follow-through directive in Layer 1; the clock and the on-screen record only in the per-turn `<context>`.
+U4 one contract for people, programs and bots, the bot card, the request key, the protocol shape. U5 the Connector
+Catalog. U6 personas and non-goals; Appendix A and B were already added by `dd3962120` and are kept byte for byte.
+U7 check-ins stay with the entry bot and offer first; any bot follows up on its own work. U8 the reorder and the
+split of the long workspace sentence. U9 scenarios 14 (routines and follow-ups, merged into the existing routine
+scenario), 21 (one contract), 22 (Connector Catalog), 23 (Bot Profile made by conversation), a controllable MCP
+server double with a clock and event source, and four new faults. The scenario numbers differ from U9's draft
+(21 to 23 there) because the routine scenario already existed as 14.
+
+### R2.4 Changes outside U1 to U9, each with its reason
+
+1. **Tool snapshot stability.** One sentence: the exposed-tools snapshot is ordered deterministically and stays
+   byte-identical from turn to turn unless policy, the bot's Abilities or tool discovery changes it. Reason: the
+   text filtered the tool list per turn beside a cache mark on the last tool (pointed out by the session that added
+   the appendices; its F12 measured 43 of 46 calls reading the cached prefix only when nothing before it changed).
+2. **A bot narrower than its user.** One sentence in Layer 2: where the bot's Abilities are narrower than its user's
+   rights, Layer 2 says so and governs over Layer 1's general wording. Reason: Appendix B, which must stay word for
+   word, says "You see and can change exactly what they can".
+3. **Reasoning blocks.** "(never storing raw private chain-of-thought)" became "(never showing raw private
+   chain-of-thought or copying it into activity records, while provider reasoning blocks stay in the canonical
+   dialogue exactly as received)". Reason: Layer 1 and the provider contract require byte-exact `thinking` blocks
+   and the Stop-Reason paragraph handles a mismatched one; read literally, the old words tell a build to drop them.
+4. **Non-Text Content Reservation.** The owner's "Yes, reserve it": typed content blocks in stored turns, tool
+   results and the REST contract; file references with media type, size and hash, never inline bytes; bytes fixed
+   before first use; a record's file only inside the fetching tool's result; summaries name their files; voice at
+   the interface; file text as untrusted data and an administrator's setting for sending files out. Nothing is
+   built or shown; one storage check is the proof. The same content as BreezyBot's paragraph
+   (`docs/sf-tooling-evidence/prompt-patch-v3-20261208.md` on that session's branch), written as a numbered list so
+   that no sentence passes 1,000 characters, and extended to the REST contract's messages and events.
+
+5. **Review fixes R1 to R10** (`docs/cloudybot-spec-evidence/review-fixes.md`), from this session's read of every
+   rewritten line and from the worker's own list of what its edit no longer stated. Restored: per-bot skill
+   bindings and scope restrictions in a bot's configuration; creating, editing and deleting routines in plain
+   language in chat and in the UI; that no exposed tool is truncated or dropped to fit a budget; and each tool's
+   category, target surface, approval behaviour and executing identity, now stated in its native description
+   (the old Layer 5 manifest carried them). Settled: the four follow-up results are the follow-up's own state, and
+   the wake's turn still ends in one of the five turn outcomes (`Done` when Resolved or Gave up, `Waiting` when Not
+   yet, `Needs You`); a check-in level exists only for an entry bot; the worked trace no longer previews a bot
+   before it is created. Repaired: the lead-in to the tool list in 3.1 and a list's grammar.
+6. **A wake must be seen firing.** 8.2 and scenario 14 now ask for one once-wake and one record-change wake fired by
+   the platform itself in `de` and observed landing in the bot's thread; a test that calls the wake handler directly
+   is not that proof. Reason: "Harness specs for Salesforce" read run-07's code (its
+   `check-2026-12-08-pitfall-recurrence.md`): the scheduled entry point called the turn engine inside the scheduled
+   transaction, the tests called the handler directly, and the run passed without a real firing ever being
+   observed. A reading of code, not an observed failure.
+
+Carried in from the other author's commits by the port (their words, moved to where that text now lives):
+auto-scroll, `Jump to latest` and collapsed-by-default tool-call groups (`8fcafad3c`); the left-hand sidebar footer
+and the unified tabbed Settings screen (`8b45cba65`, `991930a34`); Layer 1 without preloaded personal identity,
+fetched on demand (`ff117ea69`). Where `ff117ea69` touched the Layer 1 text this rewrite had replaced, their words
+won.
+
+What the rewrite no longer states, on purpose: the tool manifest as the last layer of the system message on
+providers with native tools (D2); the date and time inside Layer 1 (now only in `<context>`); named conversations
+per bot (D1).
+
+### R2.5 How it was applied, and the moving line
+
+One Opus worker at xhigh effort, in the worktree `.claude/worktrees/cloudybot-thread-45447e`, from the brief
+`docs/cloudybot-spec-evidence/edit-brief.md`: scripted exact-anchor replacements that stop when an anchor does not
+occur exactly once.
+
+The request is one line of JSON, so Git cannot merge two edits to it. Between this session's reading of the
+request and the worker's start, `dd3962120` (20:42) changed it; the brief was written on that text. While the rewrite
+was in progress another author committed to the same line four more times on local `main` (`8fcafad3c` 20:52,
+`8b45cba65` 21:04, `991930a34` 21:08, `ff117ea69` 21:24). Each was carried into the reordered text by
+`docs/cloudybot-spec-evidence/port_delta.py.txt`: it computes the changed spans between two versions of the base
+request and applies each to the transformed request as an exact replacement, stopping when a span's context is
+missing or ambiguous. Section numbers inside ported text were remapped to the new numbering.
+
+**Learning (firm).** A request kept as one JSON string cannot be edited by two sessions at once; every concurrent
+commit costs a hand port. `test/shiploop_e2e/run.py` already reads a case's `prompt_file`; moving both requests into
+markdown files, one sentence or bullet per line, would let Git merge such edits. Not done here: it would itself
+collide with the other author's work in progress, and is the owner's call.
+
+### R2.6 Measurements and checks
+
+Final text on `78a27e2c2` (local `main` at 21:36), measured in the worktree at 21:36 on 2026-12-08:
+
+| | Before (main) | After |
+|---|---|---|
+| Characters | 107,692 | 127,070 |
+| Bytes | 107,926 | 127,300 |
+| Markdown lines | 291 | 343 |
+| Sentences (ShipLoop's `sentences()`) | 375 | 478 |
+| Sentences over 1,000 characters | 11 | 4 |
+| Longest sentence | 6,086 | 1,534 |
+
+- The four sentences still over 1,000 characters (1,534, 1,331, 1,057, 1,040) are text this rewrite did not write.
+- The first 6,000 characters hold the three required phrases (first at 259, 2,370 and 3,705).
+- `python3 -B test/shiploop-e2e-cloudybot.test.py`: 8 tests OK in 21.2 s (this session's own run, 21:36), including
+  `test_measured_tool_contract_is_word_for_word_in_both_cases`.
+- 147 required clauses present; 18 stale, 8 spoiler and 8 forbidden strings at 0 (`metrics.txt`).
+- Lost-line proof: 291 lines of main's request, 99 not verbatim in the new one, each accounted for by a brief item
+  or a port step, 0 unaccounted (`lost-line-proof.txt`).
+- `ruff check --select E9,F` on the test file and `git diff --check`: clean (the worker's run).
+- The `breezybot` case and every other case equal main's (checked by `write_case.py` and again by this session).
+- On an earlier base of the same rewrite (`f667475a2` plus the reservation block): test-groups 79 OK,
+  shiploop-e2e-sail 51 OK, shiploop-e2e-analysis 314 OK, shiploop-e2e-resources 155 OK. Not rerun on the final text.
+  shiploop-test-loop does not read the case catalog and never finished inside the 10-minute cap.
+- Linux headroom: 131,072 minus 127,300 leaves 3,772 bytes before the one-argument limit (R2.2). No hermetic test
+  launches a host with this request (checked by search), so only a real run on Linux would meet it.
+- Evidence files are in `docs/cloudybot-spec-evidence/`: `edit-brief.md`, `port-brief.md`, `nontext-block.md`,
+  `review-fixes.md`, `port_delta.py.txt`, `write_case.py.txt`, `apply_review.py.txt`, `section_map.json`,
+  `metrics.txt`, `lost-line-proof.txt`.
+
+### R2.7 Not done, and limits
+
+- No build has run from the new text. Its effect on a ShipLoop delivery is unknown, and the request is longer than
+  any request a run has built from (R2.2).
+- Not pushed, not released.
+- "Harness specs for Salesforce" sent, at about 21:22, a re-check of its November review against the request at
+  `c23c9738d`: 16 areas still open (its reports `check-2026-12-08-*.md`, kept in that session's own repository). This rewrite closes two of them ("timer" is defined as routine and follow-up wakes; the
+  clock is out of Layer 1) and partly covers the API-caller questions (the one contract lists its operations, and a
+  caller can decide only its own proposals). The rest are not applied: who a paused background chain resumes as, an
+  approver who is not the requester, the Tooling connection's identity, about 20 limits without a default, the
+  75% coverage wording (Salesforce enforces it per class when a deploy names its tests) and others are product
+  decisions.
+- Open wording point left to its author: the UI test tier says "sticky incoming message scroll" and the request does
+  not otherwise say whether replies are streamed.
+- The GrokBot, MCP and protocol facts of Round 1 keep their limits (one research agent's reading each).

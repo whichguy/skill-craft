@@ -26,8 +26,8 @@ For the opt-in **CloudyBot** Salesforce Developer Edition multi-bot harness case
 (`hosted-platform`, blank repo start, org `de`, prefix `CloudyBot` — covering
 instantiated `@handle` bots, provider + Self-Org Tooling API credential &
 default/override URL setup, customizable admin override matrix, Org/Public
-Group/User governance, 5-layer system prompts ending strictly with exposed
-tools, concrete `USER_MODE` direct SOQL + CRM CRUD & real HTTP Salesforce
+Group/User governance, 4-layer system messages with the exposed tools sent
+natively, concrete `USER_MODE` direct SOQL + CRM CRUD & real HTTP Salesforce
 Tooling REST API schema/SOQL/CRUD tools, resumable multi-provider dialogues,
 timeout-safe & callout-first hop requeueing, skills, two-way Git marketplace
 sync, and thinking feedback), preflight read-only, run with `--keep-platform`

@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Write one case's prompt (and optionally its platform.source) into a cases.json, byte-exactly.
+
+The file is read, checked to round-trip as ``json.dumps(data, indent=2, ensure_ascii=False) + "\\n"`` (the format
+test/shiploop_e2e/cases.json is kept in), changed in those keys only, and written in the same format. Before
+writing it checks that no other case and no other key of this case changed; with --others-equal COMMIT it also
+checks that every other case equals that commit's (for example main's), and with --expect-prompt it checks the
+case's current prompt first (a file, or <commit>:<case> read through git show).
+
+Exit codes: 0 written; 1 a check failed (nothing written).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+DEFAULT_REPO = "/Users/dadleet/src/skill-craft"
+CASES_PATH = "test/shiploop_e2e/cases.json"
+
+
+def dump(data) -> str:
+    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+
+
+def cases_at(repo: str, commit: str) -> dict:
+    shown = subprocess.run(["git", "-C", repo, "show", f"{commit}:{CASES_PATH}"], capture_output=True, check=False)
+    if shown.returncode != 0:
+        sys.exit(f"git show {commit}:{CASES_PATH} failed: {shown.stderr.decode('utf-8', 'replace').strip()}")
+    return json.loads(shown.stdout.decode("utf-8"))
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--cases", required=True, help="the cases.json to write")
+    parser.add_argument("--case", required=True, help="case name, e.g. cloudybot")
+    parser.add_argument("--prompt", required=True, help="text file holding the new prompt (written as is)")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--source", help="new platform.source string")
+    source.add_argument("--source-file", help="text file holding the new platform.source string")
+    parser.add_argument("--others-equal", metavar="COMMIT", help="every other case must equal this commit's")
+    parser.add_argument("--expect-prompt", metavar="FILE_OR_COMMIT:CASE",
+                        help="the case's current prompt must equal this before writing")
+    parser.add_argument("--repo", default=DEFAULT_REPO)
+    args = parser.parse_args()
+
+    path = Path(args.cases)
+    raw = path.read_text(encoding="utf-8")
+    data = json.loads(raw)
+    if dump(data) != raw:
+        sys.exit(f"{path} does not round-trip byte-exactly with indent=2, ensure_ascii=False; nothing written")
+    if args.case not in data:
+        sys.exit(f"no case {args.case!r} in {path}")
+    case = data[args.case]
+    if args.expect_prompt:
+        if Path(args.expect_prompt).is_file():
+            expected = Path(args.expect_prompt).read_text(encoding="utf-8")
+        else:
+            match = re.fullmatch(r"([^:\s]+):([A-Za-z0-9_-]+)", args.expect_prompt)
+            if not match:
+                sys.exit(f"--expect-prompt {args.expect_prompt!r} is neither a file nor <commit>:<case>")
+            expected = cases_at(args.repo, match.group(1))[match.group(2)]["prompt"]
+        if case["prompt"] != expected:
+            sys.exit(f"the current {args.case} prompt ({len(case['prompt']):,} chars) differs from "
+                     f"{args.expect_prompt} ({len(expected):,} chars); nothing written")
+
+    others_before = {name: dump(value) for name, value in data.items() if name != args.case}
+    case_before = json.loads(json.dumps(case))
+    new_prompt = Path(args.prompt).read_text(encoding="utf-8")
+    case["prompt"] = new_prompt
+    if args.source is not None or args.source_file:
+        new_source = args.source if args.source is not None else Path(args.source_file).read_text(encoding="utf-8")
+        case["platform"]["source"] = new_source
+
+    if {name: dump(value) for name, value in data.items() if name != args.case} != others_before:
+        sys.exit("another case changed; nothing written")
+    rest_before = {k: v for k, v in case_before.items() if k not in ("prompt", "platform")}
+    rest_after = {k: v for k, v in case.items() if k not in ("prompt", "platform")}
+    platform_before = {k: v for k, v in case_before.get("platform", {}).items() if k != "source"}
+    platform_after = {k: v for k, v in case.get("platform", {}).items() if k != "source"}
+    if rest_before != rest_after or platform_before != platform_after:
+        sys.exit("a key other than prompt and platform.source changed; nothing written")
+    if args.others_equal:
+        reference = cases_at(args.repo, args.others_equal)
+        differing = sorted(name for name in set(reference) | set(data) if name != args.case
+                           and dump(reference.get(name)) != dump(data.get(name)))
+        if differing:
+            sys.exit(f"case(s) {differing} differ from {args.others_equal}; nothing written")
+
+    out = dump(data)
+    path.write_text(out, encoding="utf-8")
+    changed = [key for key, before, after in (
+        ("prompt", case_before["prompt"], case["prompt"]),
+        ("platform.source", case_before.get("platform", {}).get("source"), case.get("platform", {}).get("source")),
+    ) if before != after]
+    print(f"wrote {path}: {len(raw.encode('utf-8')):,} -> {len(out.encode('utf-8')):,} bytes; {args.case} "
+          f"changed: {', '.join(changed) or 'nothing'}; prompt {len(case_before['prompt']):,} -> "
+          f"{len(new_prompt):,} chars" + (f"; other cases equal {args.others_equal}" if args.others_equal else ""))
+
+
+if __name__ == "__main__":
+    main()
