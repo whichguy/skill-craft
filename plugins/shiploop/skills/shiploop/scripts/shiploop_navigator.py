@@ -4300,7 +4300,8 @@ def _step_proof_gate(core: Any, root: Path, state: Mapping[str, Any], action_id:
 
     A refusal names both routes through the loop with its literal start command: fix the work and report done, or, when
     the Proof cannot assess the step as planned, stop the loop blocked and report send-back.  ``count`` False (the check)
-    runs the Proof without counting it (``test_loop.step_proof(count=False)``)."""
+    runs the Proof without counting it (``test_loop.step_proof(count=False)``), and its refusal names the routes inside
+    the still-active loop, with no start command."""
     if (not isinstance(submitted, Mapping) or submitted.get("outcome") != "done"
             or step_view(state, workitem) is None):
         return []
@@ -4313,8 +4314,9 @@ def _step_proof_gate(core: Any, root: Path, state: Mapping[str, Any], action_id:
                                         root / loops.contract_path(action_id))
         except loops.LoopError:
             start = ""
+        # A check runs inside the stage's loop, still active, so it names no start (the runtime refuses one).
         route = ("Start the Until Loop again with: " + start + "  (it replaces the receipt), then either "
-                 if start else "In the stage's Until Loop, either ")
+                 if start and count else "In the stage's Until Loop, either ")
         raise NavigatorError(refusal + "\n" + route + "fix the work until the Proof passes (never the Proof or what it "
                              "expects) and report done, or, for a Proof that needs a later step, a test the test stage "
                              "has not written, or a tool that is absent, stop the loop blocked and report send-back "
