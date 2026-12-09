@@ -1111,3 +1111,76 @@ this entry as evidence. They are not changed in the packet text until a real run
 measured outcome moves yet. The check's value is that a member later added to a gate's set fails the tiers until the
 packet names it, which is how #32 arose. The Round 9 decision on a scripted driver standing in for the model stands:
 this is a check on what the scripts print.
+
+## Round 10 (2026-12-08): progress hubs left by single-file test runs, and why they never stopped (F38 to F41)
+
+**How it came up.** While checking for leftover processes after Round 8, a census found these, all with parent pid 1
+and none started by this session (`docs/experiments/auto-hub-leak-20261208/evidence/leftover-processes-census.txt`,
+15:16 PST):
+- 14 auto hubs from test runs between 2026-11-30 and 12-07, on ports 41730 to 41745. ShipLoop's default hub port is
+  41730, so a real run's hub is pushed off it.
+- 3 viewers for Sail passes of 2026-12-02.
+- One one-off benchmark (`python -B -c`, pid 57329) at 100% CPU since 2026-11-24, about 325 CPU hours, in a
+  `while nav.current_stage(st) != "plan"` loop.
+
+Each hub was started with `--idle-timeout 1800`. Its `GET /` answered, and `GET /api/runs` got an empty reply within
+2 ms (checked here with curl).
+
+**Cause, reproduced** (an Opus worker in its own worktree; `docs/experiments/auto-hub-leak-20261208/`, with `README.md`,
+`repro_defect1.py` and `evidence/`):
+- F38 (firm): an auto hub whose package copy was deleted before its first reading of the runs fails every reading.
+  The error is `ModuleNotFoundError: shiploop_hub_model`, from lazy imports in `hub_runs_payload`. `_serve_with_wakeup`
+  swallowed the watchdog's exception, so no tick ever stopped the hub. Unfixed, with `--idle-timeout 8`, it was still
+  running 45 s after the deletion.
+  - Deleting the copy after one reading leaves a hub that stops normally, because the modules are cached.
+  - Deleting only the state home leaves a hub that stops at its 20 s grace.
+  - The guess that a deleted state home raises FileNotFoundError was refuted.
+- F39 (firm): `test/run_suites.py` has set `SHIPLOOP_PROGRESS=off` for every suite since 2148d213a3dfa513aba663d0acf0b92f687d987d (2026-09-28), but
+  `test/state_home.py`'s `isolate()`, the path a file run alone takes, did not. All four files that left hubs call
+  `isolate()` and pass `os.environ` to the CLI:
+  - `shiploop-consumer-delivery-cli`
+  - `shiploop-auth-readiness`
+  - `shiploop-cross-run`
+  - `shiploop-e2e-experiments`
+  Unfixed, one run of the consumer-delivery-cli file alone left exactly one such hub. Its state home and package copy
+  were deleted, and it was still alive at 51 s.
+
+**Fixes** (applied on this branch; each test red before, green after):
+- **Product.** In `serve_hub`'s auto watchdog, a reading that raises counts as a tick with no activity: `last_activity`
+  stays where it was. So the hub stops `idle_timeout` after the last change it read, or after its start if it never read
+  one. I chose this rule over stopping at the first failed reading: a brief error during an active run must not stop the
+  hub, and `ensure_viewer()` starts a fresh hub at the next `next` or `resume` anyway.
+  - Test: `test/shiploop-progress.test.py`,
+    `AutoManagedViewerTests.test_auto_hub_that_cannot_read_its_runs_stops_after_idle_timeout`.
+  - Before the fix it timed out at 20 s; after, it passes in 3.7 s.
+  - A mutant that stops at the first failed reading fails it.
+  - Change note: `changes/shiploop/auto-hub-unreadable-runs-stops.md`.
+  - User hubs (no `--auto`) are unchanged.
+- **Tests.** `isolate()` sets `SHIPLOOP_PROGRESS=off`, as `run_process` does.
+  - Test: `test/test-groups.test.py`, `StateHomeGuardTest.test_isolate_turns_the_progress_view_off_as_the_runner_does`.
+    Before the fix it printed `watch watch` instead of `watch off`.
+  - The same setting from Round 8 in `test/shiploop-navigator-contract.test.py` (e9bbdb2cab9471764f344c2f9d9bf90784d98fbb)
+    followed `isolate()` with nothing between, so it is now redundant. It was removed, and its reason moved to `_listing`.
+- **Runs.** The worker ran each touched file alone, plus the three other formerly leaking files, all OK:
+  - `test/shiploop-progress.test.py`: 64 tests, 48.9 s
+  - `test/test-groups.test.py`: 79 tests, 35.4 s
+  - `test/shiploop-navigator-contract.test.py`: 136 tests, 274.6 s
+  - `test/shiploop-consumer-delivery-cli.test.py`: 6 tests, 5.1 s
+  - `test/shiploop-auth-readiness.test.py`: 3 tests
+  - `test/shiploop-cross-run.test.py`: 10 tests
+  - `test/shiploop-e2e-experiments.test.py`: 92 tests
+- **Checked here after applying.**
+  - The two new tests pass.
+  - `ruff check --select E9,F,B023` is clean.
+  - The consumer-delivery-cli file, run alone with `SHIPLOOP_PROGRESS` unset and its own `TMPDIR`, passed 6 of 6 and
+    left no process naming that `TMPDIR`.
+
+**Findings left open**
+- F40 (firm, observed): the three Sail viewers are user hubs (started without `--auto`), which by design have no
+  watchdog. The `--idle-timeout 1800` Sail passes them is ignored. Each still lists 30 runs as "active" six days on.
+  Ending its viewer at the end of a pass is Sail's job; this round did not change Sail.
+- F41 (firm, observed): on a hub in this state, `GET /api/runs` crashes its handler and the client gets an empty reply
+  rather than an error status. It was left unchanged here.
+- Not done: the 14 old hubs and the runaway benchmark still run old code. Stopping them was refused by the session's
+  auto mode, and they are not this session's, so the decision is the owner's. Inferred, not run: that the other users
+  of `isolate()` do not need the progress view. They all already run with it off under `run_suites`.

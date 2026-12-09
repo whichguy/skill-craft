@@ -32,12 +32,6 @@ from unittest.mock import patch
 import state_home
 
 state_home.isolate()
-# As test/run_suites.py does for every suite: no detached progress observer or viewer hub. Run on its own this file used
-# the default `watch`, so a run folder's first packet started an observer that rewrites that folder's progress and trace
-# pages on its own 2-second clock, plus a hub, both still alive after the test; CliBoundaryRegressionTests' byte-for-byte
-# listings of a run folder failed whenever an observer write fell between the two listings (2026-12-08,
-# docs/experiments/navigator-contract-flake-20261208/).
-os.environ["SHIPLOOP_PROGRESS"] = "off"
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -2554,8 +2548,10 @@ class CliBoundaryRegressionTests(unittest.TestCase):
     def _listing(self, root: Path) -> list[tuple[str, bytes | None]]:
         """Snapshot a run directory's files and bytes, ignoring only the lock file.
 
-        Two snapshots compare only the commands run between them because no progress observer writes here: this module
-        sets SHIPLOOP_PROGRESS=off.
+        Two snapshots compare only the commands run between them because no progress observer writes here:
+        state_home.isolate() sets SHIPLOOP_PROGRESS=off for this module, as test/run_suites.py does for every suite (a
+        focused run with the default `watch` failed here when an observer write fell between two listings, 2026-12-08,
+        docs/experiments/navigator-contract-flake-20261208/).
         """
         return sorted((str(path.relative_to(root)), path.read_bytes() if path.is_file() else None)
                       for path in root.rglob("*") if path.name != ".lock")

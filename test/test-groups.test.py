@@ -926,6 +926,22 @@ class StateHomeGuardTest(unittest.TestCase):
         self.assertEqual(len(list((own / "until-loop").glob("innerloop-session-*.json"))), 1)
         self.assert_the_developers_state_is_untouched()
 
+    def test_isolate_turns_the_progress_view_off_as_the_runner_does(self) -> None:
+        """A suite run alone through state_home.isolate() sees SHIPLOOP_PROGRESS=off, as one under run_process does.
+
+        Run alone with the default `watch`, a ShipLoop suite's `init` started an auto hub that outlived it: 14 were
+        alive on 2026-12-08, from four files that call isolate().
+        """
+        program = ("import os, sys; sys.path.insert(0, sys.argv[1]); import state_home; "
+                   "given = os.environ.get('SHIPLOOP_PROGRESS'); state_home.isolate(); "
+                   "print(given, os.environ.get('SHIPLOOP_PROGRESS'))")
+        argv = (sys.executable, "-B", "-c", program, str(TEST_DIR))
+        with mock.patch.dict(os.environ, {"SHIPLOOP_PROGRESS": "watch"}):
+            alone = subprocess.run(argv, capture_output=True, text=True, timeout=60, cwd=self.root)
+            runner = run_suites.run_process(argv, cwd=self.root, timeout_seconds=60)
+        self.assertEqual((alone.returncode, alone.stdout), (0, "watch off\n"), alone.stderr)
+        self.assertEqual((runner.status, runner.stdout), ("passed", "off off\n"), (runner.error or "") + runner.stderr)
+
 
 class ChildBytecodeTest(unittest.TestCase):
     """A suite never writes bytecode into the tree it runs in, so a sibling suite's `tar` of that tree stays quiet.

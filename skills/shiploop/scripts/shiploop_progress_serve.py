@@ -475,6 +475,8 @@ def _serve_with_wakeup(
                             server.shutdown()
                             return
                     except Exception:  # noqa: BLE001 - watchdog must never crash server
+                        # Last resort only: a tick that cannot read its inputs must decide for itself (the auto
+                        # hub's counts as idle), because an error swallowed here is a tick that never stops the hub.
                         pass
         finally:
             sel.close()
@@ -1156,7 +1158,14 @@ def serve_hub(
             server.viewer_info["managed_by"] = "user"
             watchdog_state["promoted"] = True
             return False
-        payload = server.get_runs_payload()
+        try:
+            payload = server.get_runs_payload()
+        except Exception:  # noqa: BLE001 - an unreadable tick is an idle tick, never a reason to run forever
+            # A tick that cannot read the runs counts as one with no activity: ``last_activity`` stays, so the hub
+            # stops ``idle_timeout`` after the last change it read, or after its start if it never read one.  Seen
+            # 2026-12-08: a hub started from a package copy that a test deleted before the first reading failed every
+            # reading (ModuleNotFoundError: shiploop_hub_model) and, with the error swallowed below, never stopped.
+            return (time.monotonic() - watchdog_state["last_activity"]) >= idle_timeout
         active_runs = any(row.get("status") not in ("done", "halted") for row in payload.get("runs", ()))
         now_mono = time.monotonic()
         if active_runs:

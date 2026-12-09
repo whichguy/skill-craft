@@ -18,6 +18,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import textwrap
 import threading
 import time
 import unittest
@@ -1772,6 +1773,62 @@ class AutoManagedViewerTests(RunCase):
         self.assertIsNotNone(registry.active_viewer())
         self.cli_ok("view", "--stop-server")
         self.wait_for(lambda: registry.active_viewer() is None)
+
+    def test_auto_hub_that_cannot_read_its_runs_stops_after_idle_timeout(self):
+        """A failing reading is an idle tick: the hub stops idle_timeout after its last change, or its start.
+
+        Before, the watchdog's reading raised, the error was swallowed and the hub ran forever: on 2026-12-08, 14 auto
+        hubs from test runs since 2026-11-30 were still alive, each started from a package copy its test had deleted
+        before the hub's first reading (ModuleNotFoundError: shiploop_hub_model on every reading). The hub runs in a
+        child process, bounded by a timeout, so code that never stops fails here instead of hanging the suite.
+        """
+        program = textwrap.dedent("""\
+            import json, sys, time
+            sys.path.insert(0, sys.argv[1])
+            import shiploop_progress_serve as viewer
+            good_readings = int(sys.argv[2])
+            seen = {"calls": 0, "last_good": None}
+
+            def get_runs_payload(self):
+                seen["calls"] += 1
+                if seen["calls"] <= good_readings:
+                    seen["last_good"] = time.monotonic()
+                    # An active run that changes at every reading, as during real work.
+                    return {"runs": [{"status": "active"}], "runs_version": str(seen["calls"])}
+                raise ModuleNotFoundError("No module named 'shiploop_hub_model'")
+
+            viewer._HubServer.get_runs_payload = get_runs_payload
+            serve_with_wakeup = viewer._serve_with_wakeup
+            viewer._serve_with_wakeup = lambda server, *, watch_tick=None, watch_interval=5.0: serve_with_wakeup(
+                server, watch_tick=watch_tick, watch_interval=0.1)
+            started = time.monotonic()
+            code = viewer.serve_hub(port=0, bind_host="127.0.0.1", managed_by="auto", idle_timeout=1.0,
+                                    auto_grace=0.2, require_lock=True, out=lambda text: None)
+            stopped = time.monotonic()
+            print(json.dumps({"code": code, "calls": seen["calls"], "since_start": stopped - started,
+                              "since_last_good": None if seen["last_good"] is None else stopped - seen["last_good"]}))
+        """)
+        for good_readings in (0, 5):
+            with self.subTest(good_readings=good_readings):
+                try:
+                    finished = subprocess.run(
+                        [sys.executable, "-B", "-c", program, str(SCRIPTS), str(good_readings)],
+                        capture_output=True, text=True, timeout=20,
+                        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+                except subprocess.TimeoutExpired:  # run() has killed the hub
+                    finished = None
+                if finished is None:
+                    self.fail("auto hub whose runs cannot be read was still running after 20 s (idle_timeout 1 s)")
+                self.assertEqual(finished.returncode, 0, finished.stderr)
+                result = json.loads(finished.stdout)
+                self.assertEqual(result["code"], 0, result)
+                self.assertGreater(result["calls"], good_readings, result)
+                # Never at once: a failing reading leaves last_activity where it was.
+                since = result["since_start"] if good_readings == 0 else result["since_last_good"]
+                self.assertGreaterEqual(since, 1.0, result)
+                self.assertLess(since, 10.0, result)
+                import shiploop_registry as registry
+                self.assertIsNone(registry.active_viewer())
 
     def test_block_on_close_fast_shutdown_with_idle_preconnect_socket(self):
         import shiploop_registry as registry

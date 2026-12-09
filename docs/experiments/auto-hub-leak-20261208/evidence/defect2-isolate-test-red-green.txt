@@ -1,0 +1,14 @@
+# python3 -B test/test-groups.test.py StateHomeGuardTest.test_isolate_turns_the_progress_view_off_as_the_runner_does
+
+== at c5f443922's test/state_home.py
+FAIL: test_isolate_turns_the_progress_view_off_as_the_runner_does (__main__.StateHomeGuardTest.test_isolate_turns_the_progress_view_off_as_the_runner_does)
+AssertionError: Tuples differ: (0, 'watch watch\n') != (0, 'watch off\n')
+- (0, 'watch watch\n')
++ (0, 'watch off\n')
+Ran 1 test in 0.092s
+FAILED (failures=1)
+
+== with the fix
+Ran 1 test in 0.097s
+
+OK

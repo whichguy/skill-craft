@@ -1,0 +1,19 @@
+# repro_defect1.py with the fix, deletion before any reading (idle-timeout 8 s, watchdog tick 5 s)
+
+== package
+[15:51:53] package: init exit 0; registry entries: ['nav-8c1fdf56ee3e45e2b997a2e5cec4a1f0.json']
+[15:51:53] package: hub pid 10497: /opt/homebrew/opt/python@3.15/bin/python3.15 -B <scratch>/hubfix-evidence/new-early-package/relocated package/scripts/shiploop_progress.py --serve --interval 2.0 --idle-timeout 8 --state-home <scratch>/hubfix-evidence/new-early-package/skill-craft-suite-state-repro/shiploop --lock-viewer --auto
+[15:51:53] package: port 41731; deleting at once, before any reading of the runs
+[15:51:53] package: t+0.2s alive=True; deleting (package)
+[15:51:58] package: t+5.2s alive=True /api/runs -> RemoteDisconnected: Remote end closed connection without response after 0.024s
+[15:52:03] package: t+10.2s hub EXITED code 0 (10.0s after deletion)
+[15:52:03] package: RESULT: stopped on its own, exit code 0
+
+== all
+[15:51:53] all: init exit 0; registry entries: ['nav-e62b0767c81c4808aede7b372c6e2c91.json']
+[15:51:53] all: hub pid 10496: /opt/homebrew/opt/python@3.15/bin/python3.15 -B <scratch>/hubfix-evidence/new-early-all/relocated package/scripts/shiploop_progress.py --serve --interval 2.0 --idle-timeout 8 --state-home <scratch>/hubfix-evidence/new-early-all/skill-craft-suite-state-repro/shiploop --lock-viewer --auto
+[15:51:53] all: port 41744; deleting at once, before any reading of the runs
+[15:51:53] all: t+0.2s alive=True; deleting (all)
+[15:51:58] all: t+5.2s alive=True /api/runs -> RemoteDisconnected: Remote end closed connection without response after 0.024s
+[15:52:03] all: t+10.3s hub EXITED code 0 (10.0s after deletion)
+[15:52:03] all: RESULT: stopped on its own, exit code 0
