@@ -273,3 +273,51 @@ failure of the change.
 **What each outcome changes.** Found by name and on it goes: the supplied path is shown once, and the release
 question goes to the owner with it. Still `none`, or the same ask again with nothing new: the wording about where
 to put the input is wrong for a run that is continued, and it is fixed and L8 run again before the question.
+
+### 2.5 L8 and the quick tier (2026-12-08, 19:44 PST). Status: firm for this run and this tier
+
+**L8, the reply that says the input is there.** The waiting Codex run (L3) was continued at 19:19 PST with
+`MISTRAL_API_KEY` set in the harness's environment to a placeholder that is not a key, and the reply
+"MISTRAL_API_KEY is now set in the execution environment." recorded with the resume command its waiting packet
+prints. A fresh Codex session started; 0.7 minutes later discovery was accepted as done with two rows, both found
+by name (`OPENAI_API_KEY in the execution environment`, `MISTRAL_API_KEY in the execution environment`) and no
+`user_reply`; research, spec, test strategy, plan and prepare followed; no second question; the run was at step
+planning when cut at 5 minutes. The prediction held. `live/L8-supplied-codex.read.txt`.
+
+What L8 does not show:
+- **Found by name is not "works".** The run read the variable's name and went on. It sent nothing to the provider
+  with it in those 5 minutes (its command records hold web-search text about the provider's API and one reachability
+  probe that sends no key). A wrong or expired key would still surface at the live check late in a run, as it does
+  without this change. Antigravity in L7 did test the key it found with one read-only call; Codex and Claude did
+  not. Nothing in this change asks for that test.
+- **Only the environment route, and only through the harness.** The harness was started again with the variable
+  set, so the fresh session had it. In a session a person is sitting in, a variable exported in another shell does
+  not reach the running session; the run has to look where it told the person to put the input. That was not run.
+
+**The quick tier**, once, on the candidate with its results committed (45a9a1b7461ef2cdae0c3ef0a9bb6d4a97dcb455):
+`test/run-all.sh --group quick --changed-from origin/main`, 19:19:32 to 19:43:39 PST: 103 suites selected (92
+affected by the change, 11 smoke), 103 passed, 1,437.7 s. It ran `shiploop-needed-inputs` (37.9 s) and
+`shiploop-navigator-contract`, which passed here: run alone by the builder, its test of 2.1 had failed 3 of 3
+times without the change and 2 of 3 with it.
+Receipt: `docs/shiploop-needed-inputs-evidence/tier/quick-dd217f/receipt.json`.
+
+### 2.6 Where this stands, and the decision that is the owner's
+
+Every registered run and L8 came out as predicted, on one run per cell: released ShipLoop does not ask; the
+candidate asks at discovery on four hosts, for the missing input only, 1 to 4 minutes in; it asks nothing when the
+request depends on nothing or says what to do without the input; and after either reply ("go on without it", or
+"it is set now") discovery finishes within a minute and the run goes on with no second question.
+
+**The candidate is not released.** It makes a run stop and wait where today it carries on, which AGENTS.md lists
+as the owner's call. What the owner is choosing between:
+
+- *Release it.* A run asks in its first minutes for an input it cannot find, instead of finding out hours later
+  or building a stand-in. The cost: an unattended run (overnight, or under the E2E harness, which never answers a
+  wait) whose request depends on such an input now stops at discovery and does nothing more until someone
+  replies. To keep such a run going, the request says what to do without the input. The BreezyBot case (another
+  session's) would stop at discovery for the Claude key unless the key is found by name or its request says so.
+- *Do not release it.* The branch stays as it is; runs behave as in L1.
+
+Still open whichever way: the gate's ask refusal has only unit tests behind it (no live run needed it); nothing
+catches an input the model does not list; a key is found by name, not tested; no whole delivery was run; the E2E
+harness files this gate's refusals under "other" and records no row for what a person supplied.
