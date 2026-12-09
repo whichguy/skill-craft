@@ -1,5 +1,14 @@
 # Prompt patch v3: the shape for images, documents and voice is reserved in BreezyBot (2026-12-08)
 
+> **Superseded at 21:45 the same evening. Do not apply this patch again.** Commit
+> `469e3a2ba1dcd59e0fe67655695ea6f02f2d3816` replaced the paragraph below, in both requests, with a built
+> image feature ("Multimodal Image Interchange"), and replaced the test phrase. The paragraph's first sentence
+> forbids that feature, so putting it back would make the request contradict itself. The line of operation
+> P3-2 is no longer written in the form the script requires, so
+> `test/experiments/sf_tooling/apply_prompt_patch_v3.py` refuses to run against this file. The rest is kept as
+> the record of what stood on main from 21:28 to 21:45. See the journal section "The reservation was replaced by
+> a built image feature 17 minutes later".
+
 The owner, about 21:10: "keeping in mind that at some point I want to support multimodal interfaces as well."
 Asked "Reserve the multimodal data shape in both requests now?", he answered: "Yes, reserve it".
 
@@ -28,7 +37,7 @@ In `test/shiploop-e2e-cloudybot.test.py`, inside the method
 `test_breezybot_case_catalog_and_prefix_isolation` only, find the line that holds the string
 `"Run one SOQL query and get the rows back.",` and add after it a line with the same indentation:
 
-    "Non-Text Content Reservation",
+    (superseded, see the note at the top; the line was) "Non-Text Content Reservation",
 
 Guards: that string line occurs exactly once inside that method (it also occurs in another method, which is
 not touched); the new phrase is not yet in that method.

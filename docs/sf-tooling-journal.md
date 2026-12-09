@@ -509,6 +509,10 @@ CloudyBot.
 
 ## The shape for images, documents and voice is reserved (2026-12-08, from 21:10)
 
+> **Superseded in part at 21:45 the same evening.** BreezyBot's paragraph stood on main from 21:28 to 21:45;
+> another author then replaced it, in both requests, with a built image feature. The guide section stands. See
+> the next section. What follows is the record as written at 21:25.
+
 **The owner's words.** About 21:10, asking for the best course of action: "keeping in mind that at some point
 I want to support multimodal interfaces as well." To the question "Reserve the multimodal data shape in both
 requests now?" he answered, about 21:15: "Yes, reserve it". My reading of "multimodal", not his words: images,
@@ -587,6 +591,85 @@ was 8 commits ahead of the published main and none behind, and this work's commi
 published ones. At 21:16 another session also published a release (ShipLoop 2.30.1,
 `9392c6b0410dbca8a35865be234ce6f6658e35b5`) that local main did not yet hold at 21:24; it consumed two other
 pending change notes, not this work's.
+
+## The reservation was replaced by a built image feature 17 minutes later (2026-12-08, 21:37 to 21:52)
+
+**CloudyBot's part landed at 21:37.** The session rewriting that request placed the same seven points in its
+rewrite (`3ab9c18dba1907c34b95e586a6a7bce8353761b2`), as a numbered list after its stop-reason paragraph,
+extended to the messages and events of its REST contract, and required by the cloudybot test method. Checked
+here at 21:40: Appendix A's four definitions and Appendix B's text equal across the two cases, the breezybot
+prompt unchanged since `78a27e2c2c3468d7fc80547dbb69df67768567bd`, no other case changed,
+`shiploop-e2e-cloudybot` 8 OK. That rewrite reordered the CloudyBot request (343 lines, 127,070 characters, 9
+sections), so the CloudyBot line numbers in this journal and in `docs/sf-tooling-evidence/` are those of the
+request before 21:37; `docs/cloudybot-spec-evidence/section_map.json` maps old section numbers to new ones.
+
+**At 21:45 another author replaced the reservation in both requests**
+(`469e3a2ba1dcd59e0fe67655695ea6f02f2d3816`; its author field is the owner's, the session is not established).
+Its message says image support was built in the live BreezyBot build in the owner's dev org, that live Claude
+read the text of an uploaded PNG in one step, and that image support was promoted out of the reservation.
+What stands on main:
+
+- BreezyBot: the paragraph of 21:28 is gone. In its place is "Multimodal Image Interchange (Canonical Base64 &
+  Multi-Provider Adapters)": user-attached PNG, JPEG, WebP and GIF images, stored as Base64 inside the
+  conversation's own records, downscaled in the browser before sending, and sent to each provider in that
+  provider's image format. Of the seven reserved shapes one sentence is left: "Keep non-image document/voice
+  content under the untrusted-data boundary."
+- CloudyBot: the same image feature, with documents and voice still reserved in three points.
+- The test requires "Multimodal Image Interchange" and six more phrases per case where it required "Non-Text
+  Content Reservation".
+- The measured appendices are unchanged in both requests (checked 21:49).
+
+So the statement that BreezyBot reserves the shape and builds no such feature was true on main from 21:28 to
+21:45 only. `apply_prompt_patch_v3.py` must not be run again: it would put back a paragraph whose first
+sentence forbids a feature the request now asks for. The patch record says so at its top, and its P3-2 line
+is no longer in the form the script requires; run against it at 21:51 the script answered "GUARD FAILED ...
+Nothing written" and exited 2.
+
+**Where the built feature and the reserved shapes differ** (read from the request text and that commit's
+message; this session has not seen the build's code):
+
+1. *Bytes inside the conversation's records, not a reference to a file.* It works: the commit reports
+   payloads over 130 KB stored. It also reports three budgets the build had to add because of it (a fixed
+   allowance per image in the conversation's size count, a 2.2 MB limit on what is sent again, a 2.4 MB limit
+   on reading a conversation for display). On the wire the bytes travel on every call either way, since none
+   of the providers is given an upload-once reference.
+2. *Older images are replaced by a text description when the conversation is sent again.* The request says
+   "keeping full Base64 binary on recent multimodal turns while dehydrating older image turns into concise
+   metadata descriptors"; the commit names the newest two image turns. This is the difference to raise.
+   Claude's reference lists it as an edit of earlier turns ("Images or documents in earlier turns dropped,
+   downsized, or replaced by a placeholder", row `media_stripped` of
+   `shared/preserved-thinking-migration/causes.md` in the Claude API reference bundled with the Claude Code
+   app) and says each such change "is still an edit that costs the reasoning after it"
+   (`shared/preserved-thinking-migration.md`, "Size old messages before they are sent, never after"). With a
+   budget of two, every image after the second changes an earlier turn. The request's own rule, a few
+   paragraphs earlier, keeps the history "append-only between compactions (never silently dropping single
+   turns mid-flight in a way that invalidates cached prefixes or bound `thinking` blocks)". The reference's
+   order of preference: downscale so that keeping every image is affordable; if a cap cannot be avoided, strip
+   in batches, down to the cap minus a headroom. In this product the step that already rewrites the history
+   is compaction.
+   **Not observed.** The commit's live check was one image in one step. A conversation with three images on
+   Claude would show it: a rejected request or dropped reasoning after the third image, and a cache-read count
+   of zero on that call.
+3. *User images sit in the user's turn, after any tool results.* As reserved. A record's file through a
+   tool's result is not built, and BreezyBot's request no longer says it.
+
+**The guide, same commit as this entry.** The section "Images, documents and voice" stands; nothing in the
+build contradicts its sources. Two changes to it:
+
+- The entry "Store a reference, not the bytes" gave a wrong reason: storing a reference does not stop the
+  bytes travelling on every call. It now gives the real ones (the conversation can be listed, displayed and
+  summarised without loading the bytes) and says the bytes still travel unless the provider has upload-once
+  references. The build's three budgets are what the old wording missed.
+- A new entry, "Dropping an older image is an edit of the history", from the reference passage quoted in point
+  2. The first build of the feature chose the per-image drop the reference warns about, which is the case for
+  saying it in the guide. No run shows the entry changes a build.
+
+The pending change note `changes/shiploop/llm-non-text-content-guidance.md` now names the new entry.
+
+**The owner's answer on the next step.** Asked "Run one BreezyBot build from this checkout now?", he answered
+at about 21:47: "Not yet". The build, moving the prompts into files of their own, the release and a measured
+round on images all stay recommended and not approved. Point 2 is for whoever owns the image text; this session
+did not edit the requests after 21:28.
 
 ## Not tested
 
