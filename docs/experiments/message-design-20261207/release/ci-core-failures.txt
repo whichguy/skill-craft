@@ -1,0 +1,52 @@
+CI run 48190582253, attempt 1, job `full / core`, on release commit 76b75c8db3c76e56c1b98904d9f27307a2e0af07.
+Lines copied from the job log (timestamps and colour codes removed, long lines cut at 300 characters).
+Attempt 2 of the same job on the same commit passed. Both suites pass locally on the release tree.
+
+== test-harness
+======================================================================
+ERROR: test_evidence_precedes_deadline_consuming_cleanup (__main__.TimeoutEvidence.test_evidence_precedes_deadline_consuming_cleanup)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runner/work/skill-craft/skill-craft/test/test-harness.test.py", line 297, in test_evidence_precedes_deadline_consuming_cleanup
+    self.scenario("cleanup", timeout_secs=4)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/skill-craft/skill-craft/test/test-harness.test.py", line 223, in scenario
+    stdout, stderr = proc.communicate(timeout=max(0.01, until - time.monotonic()))
+                     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.15.2/x64/lib/python3.15/subprocess.py", line 1395, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.15.2/x64/lib/python3.15/subprocess.py", line 2424, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        skip_check_and_raise=True)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.15.2/x64/lib/python3.15/subprocess.py", line 1434, in _check_timeout
+    raise TimeoutExpired(
+    ...<2 lines>...
+            stderr=b''.join(stderr_seq) if stderr_seq else None)
+subprocess.TimeoutExpired: Command '['/opt/hostedtoolcache/Python/3.15.2/x64/bin/python3', '/tmp/<tmp>/wrapper.py', '/home/runner/work/skill-craft/skill-craft/skills/test-harness/scripts/run-harness-hard-supervisor.py', 'cleanup', '/tmp/<tmp>', '4']' timed out after 0.01 seconds
+
+----------------------------------------------------------------------
+Ran 13 tests in 92.321s
+
+FAILED (errors=1)
+FAIL test-harness
+marketplace-run: host=grok status=unavailable (skipped)
+
+== planning-comparison
+======================================================================
+ERROR: test_captured_planning_bundle_verifies_offline_after_source_removal (__main__.ConsumerTest.test_captured_planning_bundle_verifies_offline_after_source_removal)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runner/work/skill-craft/skill-craft/test/shiploop-e2e-planning-comparison.test.py", line 189, in test_captured_planning_bundle_verifies_offline_after_source_removal
+    pin = result["planning_evidence"]["capture"]["manifest_sha256"]
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+KeyError: 'manifest_sha256'
+
+----------------------------------------------------------------------
+Ran 3 tests in 10.648s
+
+FAILED (errors=1)
+FAIL planning-comparison
+run-all.sh: FAILED

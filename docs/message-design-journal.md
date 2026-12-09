@@ -3,6 +3,9 @@
 A living record. Entries are edited, not deleted: a claim that stops holding is marked superseded with the date and
 the reason.
 
+**Where this stands (2026-12-08):** released as ShipLoop 2.29.0 (plugin shiploop 1.4.0); the record of the
+release is section 14.4. Earlier sections describe the candidate as it stood when each was written.
+
 ## 1. Review and change queue (2026-12-07)
 
 **Owner's request, in his words.** "Review the design definitions that we've got for the prompts, and help me
@@ -1575,7 +1578,8 @@ an ancestor. The second is asked of the owner.
 
 ## 14. Preparing the release (2026-12-08)
 
-Status: preparation; nothing pushed, nothing released. Subsections are added as steps are done.
+Status: released on 2026-12-08 as ShipLoop 2.29.0 (14.4). Until the push at 15:51 this line read "preparation; nothing
+pushed, nothing released". Subsections were added as steps were done.
 
 ### 14.1 What a release from the branch would cut, and the quick tier (written at about 08:17)
 
@@ -1698,3 +1702,90 @@ Status: firm for what ran (one run a cell); the reading of the rows is a count o
     running beside it. One pair of runs; no cost is read from it.
 - **Not known.** Why either row's answer changed (one run a cell, no control on the merged tree, no reasoning in
   the files read). Whether the answers would settle with a wording change; none was tried. The other hosts.
+
+### 14.4 ShipLoop 2.29.0 is published and on every host (written at about 16:30)
+
+Status: firm for what was published and installed. What the change does in builds stays as measured in sections 5
+to 14.3.
+
+- **What shipped.** `release: shiploop 1.4.0, skill-craft 6.0.1, rubric-eval 0.2.1, shiploop 2.29.0`, commit
+  `76b75c8db3c76e56c1b98904d9f27307a2e0af07` (`Skill-Craft-Release: plugin:shiploop@1.4.0, plugin:skill-craft@6.0.1,
+  gemini@6.4.0, rubric-eval@0.2.1, shiploop@2.29.0`), cut by `scripts/release.py` at
+  `854ca5cb3fab9c2b3c2def6a9eff20e8214f3842` from four pending notes: three for ShipLoop (the message and
+  observability design, its gate, the retired `INTERACTION_DESIGN` constant) and one for rubric-eval (its examples
+  named that constant). Read before the push: 34 files; the packaged plugin's ShipLoop scripts equal the source
+  (`diff -rq`, no difference) and hold both the gate's lines and 2.28.1's TAP constant; the changelog carries the
+  three ShipLoop notes and not the note release 2.27.6 had consumed; no pending note is left.
+- **The push** (15:49:51 to 15:51:06, the guarded script `scripts/release-push.py`). `main` went from
+  `9663a5287ce7944efb480d914fb52b7e1c6a9fe9` to `76b75c8db3c76e56c1b98904d9f27307a2e0af07` as a fast-forward of 31
+  commits (26 of them not merges); the remote had not moved since the merge of 14.2. Seven checks passed on the
+  release commit: the release boundary, the plugin views, the marketplace packages, `release-preflight` (27 tests),
+  `shiploop-packet-bounds` (27), `shiploop-packet-completeness` (70) and `test-groups` (78). GitHub Releases
+  created: `shiploop-v1.4.0` (`shiploop-1.4.0.zip`, 219 files), `skill-craft-v6.0.1` (`skill-craft-6.0.1.zip`, 48
+  files) and `gemini-v6.4.0` (`skill-craft-gemini-6.4.0.tar.gz`, 261 files, marked latest). Records:
+  `docs/experiments/message-design-20261207/release/push-receipt.json` and `push-checks.txt`.
+- **What the push published beside the candidate.** The commits of 12.5 that the owner's answer covered: the
+  `hive` case (`9caaae84920dac7fbfa632622d283da28fd7b792`) and the `breezybot` case
+  (`5b2bd512afd876369bfb0fa51ba82c649ec28176`) of another session, the local copy of the consumer-outcome change
+  (`b3eb01ef98d5d120c6e0bd679c3150441ea335df`) with its four record commits, and the merge
+  `23e13c76271bcda253dfb7e8a89f0e7499b74274`. The two later commits named in 14.2 were not in the range (checked
+  with `git merge-base --is-ancestor` before the push).
+- **The hosts** (15:51:38 to 15:52:30, `scripts/release-refresh.py`, exit 0, status `refreshed`). Claude Code,
+  Codex, Antigravity, Grok and Cursor each report plugin shiploop 1.4.0 with ShipLoop 2.29.0 and plugin
+  skill-craft 6.0.1. Read by hand as well: Codex's `1.4.0` folder has `version: 2.29.0`, the gate's lines and the
+  TAP constant; Claude Code's installed list shows shiploop 1.4.0 and skill-craft 6.0.1. No process was running
+  from an installed plugin folder before the refresh. Record:
+  `docs/experiments/message-design-20261207/release/host-refresh.json` (machine paths masked).
+- **Codex's older folders.** The refresh left only `1.4.0` and `6.0.1` in Codex's cache, as it does. The three
+  folders that were there before were put back from their release commits, each with the commit's file count:
+  shiploop `1.3.0` (225 files) and `1.3.1` (225), skill-craft `6.0.0` (51). Each release commit was resolved before
+  the refresh started.
+- **CI on the pushed commit: red on the first attempt, green on a rerun of the failed job; cause not established.**
+  Run 48190582253. First attempt (15:51 to 16:12): three of the four test jobs passed; `full / core` failed with
+  two tests. (1) `test-harness`, `TimeoutEvidence.test_evidence_precedes_deadline_consuming_cleanup`:
+  `subprocess.TimeoutExpired` while the test waited for its scenario process (the suite ran 13 tests in 92.3 s).
+  (2) `planning-comparison`, `ConsumerTest.test_captured_planning_bundle_verifies_offline_after_source_removal`:
+  `KeyError: 'manifest_sha256'`, which means the evidence capture returned something other than a captured bundle;
+  the test prints no reason, so which error it was is unknown. Checked before any rerun: both suites pass on this
+  machine on the release tree (13 of 13 in 82.9 s; 3 of 3 in 2.5 s); `planning-comparison` had also passed in the
+  quick tier of 14.3; the push changed neither test file, and of the harness modules under `test/shiploop_e2e/` it
+  changed only `metrics.py` (four added lines, a gate signature for this change's refusal) and added the `hive`
+  checks. Second attempt (the failed job alone, 16:12 to 16:27): green, every job. Reading, mine: not a
+  deterministic break of this release. The first test is on record as failing now and then in CI on release
+  commits that did not touch it (2026-11-23, with another error text: "operation barrier was not reached"); the
+  second has no earlier record of this kind. Decision: no fix here, and no claim of a cause. What would settle the
+  second one: the test printing the capture's `reason` when the bundle is not captured, so the next red names it.
+  Compact log lines of both failures: `docs/experiments/message-design-20261207/release/ci-core-failures.txt`.
+- **Main moved again 33 minutes after the push.** At 16:24 the Sail session published ShipLoop 2.29.1 (plugin
+  shiploop 1.4.1, release commit `48c86207367a9b54f41bb96e61c132070d5055b5`). It had merged 2.29.0 into its work
+  first (`f502e2fcc83af8ae13d55eb3a24e9ff252fd111a`), so 2.29.1 contains this change whole, with its own fix
+  `7f28662ccbb60cf65e55dfd4f3d32d30922d9d28`. By 16:28 the hosts read here (Claude Code, Codex) held plugin
+  shiploop 1.4.1, and Codex's cache held `1.4.0` and `1.4.1` only: the older folders put back at 15:52 were
+  removed again by that refresh. This record is committed on top of 2.29.1.
+- **The canonical checkout is not updated, on purpose.** Its local `main` is another session's line and that
+  session was committing while this release ran: at 15:48 it stood at `c87fceecfb1d84500cc8882e0699e88f68663f04`,
+  six commits past what is published (`0aaf1042a78e7ea9f9cd60f2eccfd33b8bd51317`,
+  `75b535419477f014d54858a21283e8135d2f58ad`, `24cc1e4d6b8f079e277b47b6e8c5d7358321afbd` with a pending ShipLoop
+  note, `ba3c0f14a03f4e67ebbc68f27bc18354017d544b`, `074ba780ca0bc245c5129fd6747d360273fbdefb` and the tip), four of
+  them made between 15:41 and 15:48. A trial merge of that line with the release commit has no conflict
+  (`git merge-tree --write-tree`). Decision, mine: not merged by this session, because a merge would change the
+  files under a session that is at work; the owner is told. Consequence: that line does not hold 2.28.1, 2.29.0 or
+  2.29.1 until its session merges `origin/main`, which its next push needs anyway, and OpenCode's links, which
+  read the canonical checkout, stay on that line's text until then. By 16:28 the line was 14 commits ahead of the
+  published `main` and 48 behind it.
+- **Who did what.** The main session wrote the journal, the commit messages and the guarded scripts (merge, note
+  deletion, two record commits, release cut, push, refresh) and checked each result against git, the hosts and the
+  run folders. Sonnet workers ran the scripts, one run each, none repeated. An Opus worker adapted the reader
+  script and read the two runs of 14.3 from a written brief. No ShipLoop code was written in this step.
+- **Cleanup.** The worktree and the branch `message-design-3fc967` are removed once this record is on `main`; the
+  branch is then fully in `origin/main`. The local branch `msgdesign-control-da5402` (the control build of section
+  11) stays: it is not in `main` and must not be.
+
+**What the release does not change.** No check in this journal showed a product behaving differently because of
+the change: it changes what the plan writes down and what the plan stage refuses. Whether a row applies varies from
+run to run (14.3). No registered case has real monitoring in place, so "reuse what exists" has been read only on a
+fixture with one log line. Antigravity, Grok and Cursor have the release installed and have not run it in a build
+here.
+
+**Open with the owner.** Whether a product with a listener may answer that observability does not apply (14.3).
+The refusal text that reads as "nothing found" (14.3). The canonical checkout's line, above.
