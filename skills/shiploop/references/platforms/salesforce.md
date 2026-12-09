@@ -41,6 +41,60 @@ custom field's API name breaks the code, reports and integrations that use it.
 Keep configuration in custom metadata types, which deploy with the code, rather
 than in records.
 
+## Model-driven tools in Apex
+
+When an assistant that calls an LLM runs inside the org and its tools execute
+in Apex, apply [LLM and agentic systems](llm-and-agents.md) with these platform
+facts:
+
+- **One model call per transaction, callout first.** Apex refuses a callout
+  after uncommitted DML, and one transaction has 120 seconds of callout time in
+  all. Call the model, then run the tools it asked for, store, and return; the
+  client starts the next step. Never retry a callout inside the same
+  transaction.
+- **Run every tool as the user.** Pass `AccessLevel.USER_MODE` to
+  `Database.query`, `Database.countQuery`, `Search.query` and every DML
+  statement. In user mode a query that names a field the user cannot read
+  fails; report those field names rather than a generic error.
+- **Run the model's SOQL as written.** An appended `LIMIT` makes the platform
+  reject an aggregate without `GROUP BY`, such as
+  `SELECT COUNT(Id) n FROM Account`. Cap rows while reading (a SOQL for-loop
+  that keeps the first N and counts the rest) and report how many were
+  returned, how many matched and whether the result was cut. Run a bare
+  `SELECT COUNT() FROM ...` with `Database.countQuery`.
+- **Arbitrary record writes need no generated Apex.** One fixed routine can
+  turn each operation's JSON into a record with
+  `JSON.deserialize(JSON.serialize(fieldMap), SObject.class)`, where the map
+  carries `attributes.type`; the platform converts dates, numbers, booleans and
+  Ids to each field's type. Run the list under a savepoint and roll back on any
+  failure, or always for a dry run, in which validation rules and automation
+  still fire. A platform event published immediately is not undone by the
+  rollback.
+- **A governor-limit exception cannot be caught.** Before selecting or
+  changing rows by a condition the model supplied, count them with
+  `Database.countQuery`, compare with what the transaction has left (`Limits`),
+  and return a clear failure when they do not fit. Queries are limited per
+  transaction as well, and a preview or a write by condition spends one or two
+  per operation. An aggregate other than a bare `COUNT()` counts every row it
+  reads against the query-row limit.
+- **Keep the model's response out of the tools' transaction.** A limit
+  exception rolls back everything the transaction stored. Store the response
+  in one transaction and run its tools in the next, so a tool the platform
+  aborts can still be answered with a failure result. Split one response's
+  tool calls across transactions when a tool that calls out follows one that
+  writes.
+- **The conversation must fit the heap.** The stored messages and the request
+  body built from them share one transaction's heap; compact before that
+  bound, not only before the model's context limit.
+- **One step per test method.** A callout after DML fails inside a test too,
+  so seed the stored conversation before `Test.startTest()` and run one step.
+- **Text search.** In SOSL a trailing `*` switches spelling correction off, so
+  run the typed form and the prefix form and merge the results by Id. Inside an
+  Apex test SOSL returns nothing unless the test sets fixed search results.
+- **Anonymous Apex cannot be started from Apex** except by a callout to the
+  org's own API as the user. It needs the Author Apex permission and runs in
+  another transaction, so it shares no savepoint and has no preview.
+
 ## Service discovery
 
 Before choosing component, tab or app names, list what the target org already has
