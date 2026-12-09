@@ -472,6 +472,41 @@ which a `--source checkout` run builds. Not pushed and not released: local main 
 
 **Not run.** A build. No ShipLoop run has built either case from the new requests.
 
+## Main moved again at 20:52: checked, nothing to re-make (2026-12-08, 20:56 to 21:05)
+
+**The owner's words**, about 20:55, after being told that someone else had uncommitted edits to both requests
+in the shared checkout: "Try rebasing again and making the edits as you see fit." My reading, not his words:
+bring this work onto main as it now stands, and decide the edits myself instead of asking.
+
+**What moved.** `8fcafad3cb7ffe8f4c718a6311b8e05d60a17072` (20:52, built on this work's
+`c23c9738d6c94707f5b3b9fa4108d8625d7d0d6f`) added chat-view rules to both requests: tool calls of a turn
+grouped in one container that is collapsed by default, and the view following the newest message. 964 and 979
+characters, all inside eight existing lines; four more required phrases in the test.
+
+**Check** (read-only, by an Opus agent; `docs/sf-tooling-evidence/main-moved-again-check-20261208.md`). The
+branch fast-forwarded to main with no conflict, since it held nothing main lacked. On the new head both
+appendices equal the measured text and each other, each of the six sentences of patch v2 that were checked is
+present once in each case, the offsets inside the first 6,000 characters are unchanged, and the two tests
+that pin the cases pass (8 and 165). The added text says nothing about what is stored or sent again.
+
+**Decision: no edit to either request by this session in this round.**
+
+- Nothing of this work was lost or contradicted, so there is nothing to re-make.
+- Each request is one line of JSON, and two others were editing those lines at the time: uncommitted edits to
+  `cases.json` in the shared checkout again at 21:02, and the CloudyBot refactor on its own branch. A third
+  edit of the same line costs each of them a conflict on the whole line.
+- What was noted is wording of the chat view, not of the measured contract: "streamed replies" in BreezyBot
+  and "incoming stream scroll" in CloudyBot are the only mention of streaming, with no streaming field in
+  either transport sentence. Reported to the owner, not edited.
+- One older clash does touch the contract and was sent to the session refactoring CloudyBot: its line 191
+  says "(never storing raw private chain-of-thought)" while lines 84 and 99 require the reasoning blocks to
+  be kept byte for byte. A build that follows the first cannot send a conversation again unchanged.
+
+**Also superseded:** the correction above says the message to the session refactoring CloudyBot was "queued
+and not confirmed read". It was received at about 20:50; that session answered that it builds on this work,
+keeps both appendices byte for byte, runs the equality test as proof, and takes up the three points left in
+CloudyBot.
+
 ## Not tested
 
 - More than one run per cell, so no variance. Any other model or effort.
