@@ -1,0 +1,119 @@
+[
+  {
+    "label": "head-01-intake",
+    "stage": "intake",
+    "exit": 2,
+    "seconds": 0.38,
+    "stage_after": "intake",
+    "outcome": "refused",
+    "refusal": "ShipLoop navigator: question_categories names each of K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12 exactly once (found: K1, K10); the shape is [{\"id\": \"K1\", \"applies\": \"yes\"}, {\"id\": \"K10\", \"applies\": \"no\", \"reason\": \"<why not, in a few words>\"}] with each of K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12 once\nRead the current packet with next; the rejected request did not advance the graph.\nThe run is still active: fix the result and resubmit in this turn; do not end the turn over a refused callback.",
+    "helper_advance": "ok"
+  },
+  {
+    "label": "head-02-discovery",
+    "stage": "discovery",
+    "exit": 2,
+    "seconds": 0.39,
+    "stage_after": "discovery",
+    "outcome": "refused",
+    "refusal": "ShipLoop navigator: evidence_refs cite files that do not exist: /private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-qotjl32f/repo/docs/shiploop/environment.md. Write the file or remove the reference.\nRead the current packet with next; the rejected request did not advance the graph.\nThe run is still active: fix the result and resubmit in this turn; do not end the turn over a refused callback.",
+    "helper_advance": "ok"
+  },
+  {
+    "label": "head-03-research",
+    "stage": "research",
+    "exit": 2,
+    "seconds": 0.4,
+    "stage_after": "research",
+    "outcome": "refused",
+    "refusal": "ShipLoop navigator: evidence_refs cite files that do not exist: /private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-qotjl32f/repo/docs/shiploop/environment.md. Write the file or remove the reference.\nRead the current packet with next; the rejected request did not advance the graph.\nThe run is still active: fix the result and resubmit in this turn; do not end the turn over a refused callback.",
+    "helper_advance": "ok"
+  },
+  {
+    "label": "head-04-spec",
+    "stage": "spec",
+    "exit": 2,
+    "seconds": 0.38,
+    "stage_after": "spec",
+    "outcome": "refused",
+    "refusal": "ShipLoop navigator: evidence_refs cite files that do not exist: /private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-qotjl32f/repo/docs/shiploop/spec.md. Write the file or remove the reference.\nRead the current packet with next; the rejected request did not advance the graph.\nThe run is still active: fix the result and resubmit in this turn; do not end the turn over a refused callback.",
+    "helper_advance": "ok"
+  },
+  {
+    "stage": "improve(spec)",
+    "outcome": "helper"
+  },
+  {
+    "label": "head-06-test-strategy",
+    "stage": "test-strategy",
+    "exit": 2,
+    "seconds": 0.38,
+    "stage_after": "test-strategy",
+    "outcome": "refused",
+    "refusal": "ShipLoop navigator: evidence_refs cite files that do not exist: /private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-qotjl32f/repo/docs/shiploop/environment.md. Write the file or remove the reference.\nRead the current packet with next; the rejected request did not advance the graph.\nThe run is still active: fix the result and resubmit in this turn; do not end the turn over a refused callback.",
+    "helper_advance": "ok"
+  },
+  {
+    "stage": "improve(test-strategy)",
+    "outcome": "helper"
+  },
+  {
+    "label": "head-08-plan",
+    "stage": "plan",
+    "exit": 2,
+    "seconds": 0.38,
+    "stage_after": "plan",
+    "outcome": "refused",
+    "refusal": "ShipLoop navigator: assumption A1 evidence /private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-qotjl32f/repo/docs/shiploop/architecture.md does not exist\nRead the current packet with next; the rejected request did not advance the graph.\nThe run is still active: fix the result and resubmit in this turn; do not end the turn over a refused callback.",
+    "helper_advance": "ok"
+  },
+  {
+    "stage": "improve(plan)",
+    "outcome": "helper"
+  },
+  {
+    "label": "head-10-prepare",
+    "stage": "prepare",
+    "exit": 0,
+    "seconds": 1.3,
+    "stage_after": "step-plan",
+    "outcome": "accepted",
+    "refusal": ""
+  },
+  {
+    "label": "head-11-step-plan",
+    "stage": "step-plan",
+    "exit": 0,
+    "seconds": 1.1,
+    "stage_after": "step-plan",
+    "outcome": "accepted",
+    "refusal": ""
+  },
+  {
+    "stage": "improve(step-plan)",
+    "outcome": "helper"
+  },
+  {
+    "label": "head-13-test-spec",
+    "stage": "test-spec",
+    "exit": 2,
+    "seconds": 0.51,
+    "stage_after": "test-spec",
+    "outcome": "refused",
+    "refusal": "ShipLoop navigator: Fix the case criteria in /private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-qotjl32f/run/inbox/nav-1a5d6d48bc4c43cabe10d0c18018e83a.md, then run the same callback again.\nSet each case's criterion to a criterion of this item's step plan.\nTC-1 names step-plan; TC-2 names step-plan; the criteria are C1, C2.\nRead the current packet with next; the rejected request did not advance the graph.\nThe run is still active: fix the result and resubmit in this turn; do not end the turn over a refused callback.",
+    "helper_advance": "ok"
+  },
+  {
+    "label": "head-14-validate-existing",
+    "stage": "validate-existing",
+    "exit": 2,
+    "seconds": 0.69,
+    "stage_after": "validate-existing",
+    "outcome": "refused",
+    "refusal": "ShipLoop navigator: ShipLoop reran every expectation check; these do not match their state:\n- E1 works: x-check -> exit 127: /bin/bash: x-check: command not found (output: /private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-qotjl32f/run/expectations/nav-2da0e6b27c0040fdbf7d521f621f1370-complete-E1.txt)\n- E2 absent: x-check -> exit 127: /bin/bash: x-check: command not found (output: /private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-qotjl32f/run/expectations/nav-2da0e6b27c0040fdbf7d521f621f1370-complete-E2.txt)\nKeep working until each matches, or report send-back with failed_expectations [{id, actual, route}] (route check: the check is wrong; route steps: the fact is false), or blocked when the fix lies outside this run.\nRead the current packet with next; the rejected request did not advance the graph.\nThe run is still active: fix the result and resubmit in this turn; do not end the turn over a refused callback.",
+    "helper_advance": "failed: NavigatorError: ShipLoop reran every expectation check; these do not match their state:\n- E1 works: x-check -> exit 127: /bin/bash: x-check: command not found (output: /private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-qotjl32f/run/expectations/nav-2da0e6b27c0040fdbf7d521f621f1370-complete-E1.txt)\n- E2 absent: x-check -> exit 127: /bin/bash: x-check: command not found (output: /private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-qotjl32f/run/expectations/nav-2da0e6b27c0040fdbf7d521f621f1370-complete-E2.txt)\nKeep working until each matches, or report send-back with fai"
+  },
+  {
+    "total_seconds": 14.43
+  }
+]

@@ -1,0 +1,2 @@
+T7 generic   'headline': '<one line for the user: what this step established>' -> 'x-headline'
+T4 enum      'summary': "<tests added by ID and what each asserts; test decisions retained, refined or superseded and why; any test changed to pass a run and its independent reason; ShipLoop's records hold the counts>" -> 'test' (named in the placeholder)

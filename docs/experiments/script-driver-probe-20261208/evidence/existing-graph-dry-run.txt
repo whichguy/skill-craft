@@ -1,0 +1,4 @@
+# shiploop graph-dry-run --scenario delivery at e9bbdb2cab9471764f344c2f9d9bf90784d98fbb, 2026-12-08 07:51 PST (scratchpad run; the 448,563-byte packet dump is not kept: the command regenerates it)
+SIMULATION ONLY: actual navigator routes and packets; no project work, checks, commits, or delivery performed.
+
+PASS delivery: 31 events; simulated status: done

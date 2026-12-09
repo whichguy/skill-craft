@@ -1,0 +1,11 @@
+T7 generic   'assumption': '...' -> 'x-assumption'
+T4 enum      'due_stage': '<a later outer stage, or reflect-and-revise from test-spec or document>' -> 'reflect-and-revise' (named in the placeholder)
+T7 generic   'owner': '<who must act, when a person must>' -> 'x-owner'
+T7 generic   'reason': '...' -> 'x-reason'
+T7 generic   'settle': '...' -> 'x-settle'
+T7 generic   'headline': '<one line for the user: what this step established>' -> 'x-headline'
+T7 generic   'evidence': '<only for update or create: the steps or items where the procedure repeated, or the pending item or R-<n> where it will recur>' -> 'x-evidence'
+T7 generic   'index': '<only for update or create: each skill index file outside KNOWLEDGE/ that lists it>' -> 'x-index'
+T7 generic   'path': "<the skill card's path: only for update or create>" -> 'x-path'
+T7 generic   'reason': '<why no reusable skill is warranted, or what it is>' -> 'x-reason'
+T7 generic   'summary': '<decisions, defaults, open questions and owners only this result records; no restatement>' -> 'x-summary'

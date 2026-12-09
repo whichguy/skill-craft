@@ -1,0 +1,38 @@
+test_init_refuses_force_and_non_dedicated_run_directories (__main__.CliBoundaryRegressionTests.test_init_refuses_force_and_non_dedicated_run_directories) ... 
+  test_init_refuses_force_and_non_dedicated_run_directories (__main__.CliBoundaryRegressionTests.test_init_refuses_force_and_non_dedicated_run_directories) (command='init') ... FAIL
+  test_init_refuses_force_and_non_dedicated_run_directories (__main__.CliBoundaryRegressionTests.test_init_refuses_force_and_non_dedicated_run_directories) (command='next') ... FAIL
+
+======================================================================
+FAIL: test_init_refuses_force_and_non_dedicated_run_directories (__main__.CliBoundaryRegressionTests.test_init_refuses_force_and_non_dedicated_run_directories) (command='init')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/gifted-feynman-9de788/test/shiploop-navigator-contract.test.py", line 2770, in test_init_refuses_force_and_non_dedicated_run_directories
+    self.assertEqual(self._listing(run), before)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [('.p[89468 chars]on":"746c775e78e1f634863d4e8c439ef52d","title"[405226 chars]\n')] != [('.p[89468 chars]on":"c53fb406c3fcffdd2aa071c0848b9cd2","title"[404794 chars]\n')]
+
+First differing element 19:
+('pro[81 chars]on":"746c775e78e1f634863d4e8c439ef52d","title"[68937 chars];\n')
+('pro[81 chars]on":"c53fb406c3fcffdd2aa071c0848b9cd2","title"[68787 chars];\n')
+
+Diff is 733179 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_init_refuses_force_and_non_dedicated_run_directories (__main__.CliBoundaryRegressionTests.test_init_refuses_force_and_non_dedicated_run_directories) (command='next')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/gifted-feynman-9de788/test/shiploop-navigator-contract.test.py", line 2770, in test_init_refuses_force_and_non_dedicated_run_directories
+    self.assertEqual(self._listing(run), before)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [('.p[89468 chars]on":"746c775e78e1f634863d4e8c439ef52d","title"[405226 chars]\n')] != [('.p[89468 chars]on":"c53fb406c3fcffdd2aa071c0848b9cd2","title"[404794 chars]\n')]
+
+First differing element 19:
+('pro[81 chars]on":"746c775e78e1f634863d4e8c439ef52d","title"[68937 chars];\n')
+('pro[81 chars]on":"c53fb406c3fcffdd2aa071c0848b9cd2","title"[68787 chars];\n')
+
+Diff is 733179 characters long. Set self.maxDiff to None to see it.
+
+----------------------------------------------------------------------
+Ran 1 test in 3.914s
+
+FAILED (failures=2)

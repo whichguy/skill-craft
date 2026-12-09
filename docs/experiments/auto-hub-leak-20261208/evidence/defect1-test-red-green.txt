@@ -1,0 +1,22 @@
+# python3 -B test/shiploop-progress.test.py AutoManagedViewerTests.test_auto_hub_that_cannot_read_its_runs_stops_after_idle_timeout
+
+== at c5f443922's shiploop_progress_serve.py (unfixed)
+FAIL: test_auto_hub_that_cannot_read_its_runs_stops_after_idle_timeout (__main__.AutoManagedViewerTests.test_auto_hub_that_cannot_read_its_runs_stops_after_idle_timeout) (good_readings=0)
+AssertionError: auto hub whose runs cannot be read was still running after 20 s (idle_timeout 1 s)
+FAIL: test_auto_hub_that_cannot_read_its_runs_stops_after_idle_timeout (__main__.AutoManagedViewerTests.test_auto_hub_that_cannot_read_its_runs_stops_after_idle_timeout) (good_readings=5)
+AssertionError: auto hub whose runs cannot be read was still running after 20 s (idle_timeout 1 s)
+Ran 1 test in 40.092s
+FAILED (failures=2)
+
+== with the fix
+A failing reading is an idle tick: the hub stops idle_timeout after its last change, or its start. ... ok
+Ran 1 test in 3.694s
+OK
+
+== mutant: the except branch returns True (stop at the first unreadable tick)
+FAIL: test_auto_hub_that_cannot_read_its_runs_stops_after_idle_timeout (__main__.AutoManagedViewerTests.test_auto_hub_that_cannot_read_its_runs_stops_after_idle_timeout) (good_readings=0)
+AssertionError: 0.5172532079741359 not greater than or equal to 1.0 : {'code': 0, 'calls': 1, 'since_start': 0.5172532079741359, 'since_last_good': None}
+FAIL: test_auto_hub_that_cannot_read_its_runs_stops_after_idle_timeout (__main__.AutoManagedViewerTests.test_auto_hub_that_cannot_read_its_runs_stops_after_idle_timeout) (good_readings=5)
+AssertionError: 0.4976985000539571 not greater than or equal to 1.0 : {'code': 0, 'calls': 6, 'since_start': 1.020538582932204, 'since_last_good': 0.4976985000539571}
+Ran 1 test in 1.710s
+FAILED (failures=2)

@@ -1,0 +1,21 @@
+```shiploop-state
+{
+  "evidence_refs": [
+    "/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-t__8ch74/run/notes/nav-de3e377609d3402982a449ef42f8d11e.md"
+  ],
+  "headline": "x-headline",
+  "outcome": "done",
+  "summary": "x-summary",
+  "unverified": [
+    {
+      "due_stage": "handoff",
+      "lower_layer_check": "test",
+      "outcome": "x-outcome",
+      "owner": "x-owner",
+      "reason": "x-reason",
+      "requirement": "x-requirement",
+      "settle": "x-settle"
+    }
+  ]
+}
+```

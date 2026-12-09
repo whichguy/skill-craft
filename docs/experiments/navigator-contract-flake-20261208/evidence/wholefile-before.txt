@@ -1,0 +1,11 @@
+start 07:26:54
+rc=1 end 07:32:57
+on 5b3682b75cec220901d7eb6209e0e78841358c36, unchanged, the whole file once:
+FAIL: test_init_refuses_force_and_non_dedicated_run_directories (__main__.CliBoundaryRegressionTests.test_init_refuses_force_and_non_dedicated_run_directories) (command='next')
+Ran 136 tests in 362.680s
+FAILED (failures=1)
+
+The one shiploop_progress.py process from this worktree alive at the end (pid 70355) was not this run's: it was the observer of
+diag_writer.py's run 'SHIPLOOP_VIEWER=off DIAG_DELAY=0.25 run 2' (started 07:25:03), which had recreated that test's deleted temporary
+run folder (its pages only); by the code of `observe` it would have stayed there until its 30-minute idle timeout (not waited
+for). Stopped by pid (SIGTERM) at 07:33, then the recreated folder removed.

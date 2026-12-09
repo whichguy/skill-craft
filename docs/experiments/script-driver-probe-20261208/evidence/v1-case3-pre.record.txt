@@ -1,0 +1,12 @@
+{
+  "label": "case3-pre",
+  "stage": "test-spec",
+  "exit": 0,
+  "seconds": 0.75,
+  "stage_after": "implement",
+  "outcome": "accepted",
+  "refusal": "",
+  "walk_seconds": 3.18,
+  "total_seconds": 4.38,
+  "commit": "438927e365987071c275aa0a998d413f5e8ba1de"
+}

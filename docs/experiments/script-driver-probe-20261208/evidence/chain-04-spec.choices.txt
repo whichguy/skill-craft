@@ -1,0 +1,10 @@
+driver work: created /private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-0eihskyn/repo/docs/shiploop/spec.md (packet line 254, 'create them if missing')
+T7 generic   'alternative': '<one workable other answer, and what it would change for that person>' -> 'x-alternative'
+T7 generic   'default': '<what that person sees or must do, and what happens if they do not>' -> 'x-default'
+T7 generic   'question': '<what the request leaves open, as the requester would ask it>' -> 'x-question'
+T3 id form   'requirement': '<R-<n> or NFR-<n> whose clause states this choice>' -> R-1 (template line ~195)
+T7 generic   'why': '<what in the request or the product points to this one, or that nothing does>' -> 'x-why'
+T5 abs path  'evidence_refs': '<absolute path of each file this stage wrote, or of the check output it recorded>' -> '/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-0eihskyn/repo/docs/shiploop/spec.md' (packet line 254)
+T7 generic   'headline': '<one line for the user: what this step established>' -> 'x-headline'
+T3 id form   'primary': '<R-<n> that carries an outcome the user asked for directly>' -> R-1 (template line ~195)
+T7 generic   'summary': '<decisions, open questions and owners only this result records; a default goes in `defaults`; no restatement>' -> 'x-summary'

@@ -1,0 +1,21 @@
+T7 generic   'text': '<condition. Confirm by: what the command observes; pass when <expected result>>' -> 'x-text'
+T7 generic   'text': '<condition. Confirm by: what the command observes; pass when <expected result>>' -> 'x-text'
+T7 generic   'check': '<read-only command, run from the repository root, that exits 0 when it holds>' -> 'x-check'
+T6 repo file 'paths': '<existing file a step changes>' -> 'a.py' (WORKTREE, packet line 240)
+T7 generic   'statement': '<what exists and works today>' -> 'x-statement'
+T7 generic   'check': '<read-only command that exits 0 when it is absent>' -> 'x-check'
+T7 generic   'paths': '<new file a step adds>' -> 'x-paths'
+T7 generic   'statement': '<what does not exist yet>' -> 'x-statement'
+T3 id form   'follows': '<R-<n> or AD-<n>>' -> R-1 (template line ~206)
+T7 generic   'headline': '<one line for the user: what this step established>' -> 'x-headline'
+T6 repo file 'paths': '<repository-relative file or glob>' -> 'a.py' (WORKTREE, packet line 240)
+T7 generic   'proof': "<the one command, from the repository root, that proves this step's criteria>" -> 'x-proof'
+T7 generic   'name': '<helper skill>' -> 'x-name'
+T7 generic   'why': '<its use in this step>' -> 'x-why'
+T7 generic   'task': '...' -> 'x-task'
+T7 generic   'proof': '<the command that proves C2>' -> 'x-proof'
+T7 generic   'task': '...' -> 'x-task'
+T7 generic   'summary': '<decisions, defaults, open questions and owners only this result records; no restatement>' -> 'x-summary'
+T7 generic   'command': '...' -> 'x-command'
+T7 generic   'command': '<exit-code check command>' -> 'x-command'
+T7 generic   'command': '...' -> 'x-command'

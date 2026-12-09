@@ -1,0 +1,11 @@
+```shiploop-state
+{
+  "assumptions": [],
+  "evidence_refs": [
+    "/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-vyvze4bi/run/notes/nav-412c2ceb5bbf4669ae77d6d87ecb8081.md"
+  ],
+  "headline": "x-headline",
+  "outcome": "done",
+  "summary": "x-summary"
+}
+```

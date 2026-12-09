@@ -1,0 +1,12 @@
+{
+  "label": "case2-post",
+  "stage": "step-plan",
+  "exit": 0,
+  "seconds": 1.31,
+  "stage_after": "step-plan",
+  "outcome": "accepted",
+  "refusal": "",
+  "walk_seconds": 4.37,
+  "total_seconds": 6.8,
+  "commit": "ec2288f8f78569854a4764c135267087dd4f7492"
+}

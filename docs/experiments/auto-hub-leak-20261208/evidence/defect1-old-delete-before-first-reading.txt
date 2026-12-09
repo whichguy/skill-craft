@@ -1,0 +1,71 @@
+# repro_defect1.py at c5f443922 (unfixed), deletion as soon as the hub listened, before any reading (idle-timeout 8 s)
+
+== state
+[15:47:04] state: init exit 0; registry entries: ['nav-d9202d61d3fb453dbfedbe8b627f4607.json']
+[15:47:04] state: hub pid 76839: /opt/homebrew/opt/python@3.15/bin/python3.15 -B <scratch>/hubfix-evidence/old-early-state/relocated package/scripts/shiploop_progress.py --serve --interval 2.0 --idle-timeout 8 --state-home <scratch>/hubfix-evidence/old-early-state/skill-craft-suite-state-repro/shiploop --lock-viewer --auto
+[15:47:04] state: port 41748; deleting at once, before any reading of the runs
+[15:47:04] state: t+0.2s alive=True; deleting (state)
+[15:47:09] state: t+5.2s alive=True /api/runs -> HTTP 200 counts={'total': 0, 'attention': 0, 'active': 0, 'paused': 0, 'done': 0}
+[15:47:14] state: t+10.4s alive=True /api/runs -> HTTP 200 counts={'total': 0, 'attention': 0, 'active': 0, 'paused': 0, 'done': 0}
+[15:47:20] state: t+15.4s alive=True /api/runs -> HTTP 200 counts={'total': 0, 'attention': 0, 'active': 0, 'paused': 0, 'done': 0}
+[15:47:25] state: t+20.4s alive=True /api/runs -> ConnectionResetError: [Errno 54] Connection reset by peer after 0.000s
+[15:47:30] state: t+25.4s hub EXITED code 0 (25.2s after deletion)
+[15:47:30] state: RESULT: stopped on its own, exit code 0
+
+== package
+[15:47:04] package: init exit 0; registry entries: ['nav-7c0a74dca3e94760b816283880a33258.json']
+[15:47:04] package: hub pid 76838: /opt/homebrew/opt/python@3.15/bin/python3.15 -B <scratch>/hubfix-evidence/old-early-package/relocated package/scripts/shiploop_progress.py --serve --interval 2.0 --idle-timeout 8 --state-home <scratch>/hubfix-evidence/old-early-package/skill-craft-suite-state-repro/shiploop --lock-viewer --auto
+[15:47:04] package: port 41750; deleting at once, before any reading of the runs
+[15:47:04] package: t+0.2s alive=True; deleting (package)
+[15:47:09] package: t+5.2s alive=True /api/runs -> RemoteDisconnected: Remote end closed connection without response after 0.097s
+[15:47:14] package: t+10.3s alive=True /api/runs -> RemoteDisconnected: Remote end closed connection without response after 0.019s
+[15:47:19] package: t+15.3s alive=True /api/runs -> RemoteDisconnected: Remote end closed connection without response after 0.004s
+[15:47:24] package: t+20.4s alive=True /api/runs -> RemoteDisconnected: Remote end closed connection without response after 0.005s
+[15:47:29] package: t+25.4s alive=True /api/runs -> RemoteDisconnected: Remote end closed connection without response after 0.005s
+[15:47:34] package: t+30.4s alive=True /api/runs -> RemoteDisconnected: Remote end closed connection without response after 0.005s
+[15:47:39] package: t+35.4s alive=True /api/runs -> RemoteDisconnected: Remote end closed connection without response after 0.005s
+[15:47:44] package: t+40.4s alive=True /api/runs -> RemoteDisconnected: Remote end closed connection without response after 0.005s
+[15:47:50] package: t+45.4s alive=True /api/runs -> RemoteDisconnected: Remote end closed connection without response after 0.005s
+[15:47:50] package: RESULT: still running 45s after deletion (idle-timeout 8s, auto_grace 20s); stopping my own hub pid 76838 with SIGTERM
+[15:47:50] package: hub pid 76838 exit code after SIGTERM: 0
+
+== all
+[15:47:04] all: init exit 0; registry entries: ['nav-8d8c3043e7754a39b24abbf12aa38499.json']
+[15:47:04] all: hub pid 76837: /opt/homebrew/opt/python@3.15/bin/python3.15 -B <scratch>/hubfix-evidence/old-early-all/relocated package/scripts/shiploop_progress.py --serve --interval 2.0 --idle-timeout 8 --state-home <scratch>/hubfix-evidence/old-early-all/skill-craft-suite-state-repro/shiploop --lock-viewer --auto
+[15:47:04] all: port 41749; deleting at once, before any reading of the runs
+[15:47:04] all: t+0.2s alive=True; deleting (all)
+[15:47:09] all: t+5.2s alive=True /api/runs -> RemoteDisconnected: Remote end closed connection without response after 0.089s
+[15:47:14] all: t+10.3s alive=True /api/runs -> RemoteDisconnected: Remote end closed connection without response after 0.015s
+[15:47:19] all: t+15.3s alive=True /api/runs -> RemoteDisconnected: Remote end closed connection without response after 0.005s
+[15:47:24] all: t+20.3s alive=True /api/runs -> RemoteDisconnected: Remote end closed connection without response after 0.006s
+[15:47:29] all: t+25.4s alive=True /api/runs -> RemoteDisconnected: Remote end closed connection without response after 0.005s
+[15:47:34] all: t+30.4s alive=True /api/runs -> RemoteDisconnected: Remote end closed connection without response after 0.005s
+[15:47:39] all: t+35.4s alive=True /api/runs -> RemoteDisconnected: Remote end closed connection without response after 0.005s
+[15:47:44] all: t+40.4s alive=True /api/runs -> RemoteDisconnected: Remote end closed connection without response after 0.005s
+[15:47:49] all: t+45.4s alive=True /api/runs -> RemoteDisconnected: Remote end closed connection without response after 0.005s
+[15:47:49] all: RESULT: still running 45s after deletion (idle-timeout 8s, auto_grace 20s); stopping my own hub pid 76837 with SIGTERM
+[15:47:50] all: hub pid 76837 exit code after SIGTERM: 0
+
+== first traceback in the hub's stderr (variant all; variant package identical) for GET /api/runs
+Traceback (most recent call last):
+  File "/opt/homebrew/Cellar/python@3.15/3.15.1/Frameworks/Python.framework/Versions/3.15/lib/python3.15/socketserver.py", line 694, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.1/Frameworks/Python.framework/Versions/3.15/lib/python3.15/socketserver.py", line 359, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.1/Frameworks/Python.framework/Versions/3.15/lib/python3.15/socketserver.py", line 763, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.1/Frameworks/Python.framework/Versions/3.15/lib/python3.15/http/server.py", line 474, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.1/Frameworks/Python.framework/Versions/3.15/lib/python3.15/http/server.py", line 462, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "<scratch>/hubfix-evidence/old-early-all/relocated package/scripts/shiploop_progress_serve.py", line 1059, in do_GET
+  File "<scratch>/hubfix-evidence/old-early-all/relocated package/scripts/shiploop_progress_serve.py", line 967, in _serve
+  File "<scratch>/hubfix-evidence/old-early-all/relocated package/scripts/shiploop_progress_serve.py", line 833, in get_runs_payload
+  File "<scratch>/hubfix-evidence/old-early-all/relocated package/scripts/shiploop_progress_serve.py", line 642, in hub_runs_payload
+ModuleNotFoundError: No module named 'shiploop_hub_model'
+(hub stderr of variant state: 0 bytes)

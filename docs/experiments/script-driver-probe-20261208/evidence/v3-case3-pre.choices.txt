@@ -1,0 +1,11 @@
+T7 generic   'assumption': '...' -> 'x-assumption'
+T4 enum      'due_stage': '<a later outer stage, or reflect-and-revise from test-spec or document>' -> 'reflect-and-revise' (named in the placeholder)
+T7 generic   'owner': '<who must act, when a person must>' -> 'x-owner'
+T7 generic   'reason': '...' -> 'x-reason'
+T7 generic   'settle': '...' -> 'x-settle'
+T7 generic   'headline': '<one line for the user: what this step established>' -> 'x-headline'
+T7 generic   'summary': '<which recorded harness and suite decisions this item keeps, refines or supersedes, and why; each value all cases share, once>' -> 'x-summary'
+T7 generic   'green': '<what the case shows once the change works>' -> 'x-green'
+T7 generic   'oracle': '<what observes the behaviour, and where>' -> 'x-oracle'
+T7 generic   'red': "<the assertion that fails on the item's base because the behaviour is missing or its code does not load yet, never a file guard>" -> 'x-red'
+T3 id form   'requirement': 'R-<n>' -> R-1 (template line ~103)

@@ -1,0 +1,32 @@
+Mutation check on the fixed tree (mutate.py), the test alone 3 times per mutant, 2026-12-08 07:36 to 07:37:25 PST (file times); reverted before the whole-file run of wholefile-after.txt started at 07:37:33.
+Each mutant makes a refused command write progress.html, the file the observer writes, into the run folder.
+
+mutated next
+ skills/shiploop/scripts/shiploop_protocol.py | 1 +
+ 1 file changed, 1 insertion(+)
+--- mutant next run 1
+rc=1 Ran 1 test in 3.682s FAILED (failures=1)  (command='next')  MUTANT
+--- mutant next run 2
+rc=1 Ran 1 test in 3.736s FAILED (failures=1)  (command='next')  MUTANT
+--- mutant next run 3
+rc=1 Ran 1 test in 3.404s FAILED (failures=1)  (command='next')  MUTANT
+reverted: 0 changed lines under skills/
+--- mutant init run 1
+rc=0 Ran 1 test in 3.532s OK   
+--- mutant init run 2
+rc=0 Ran 1 test in 4.357s OK   
+--- mutant init run 3
+rc=0 Ran 1 test in 3.438s OK   
+reverted: 0 changed lines under skills/
+
+=== init mutant, anchor fixed (the first anchor occurred twice; its three runs above were unmutated)
+mutated init
++            if (root / "results").is_dir():
++                (root / "progress.html").write_text("MUTANT\n")
+--- mutant init run 1
+rc=1 Ran 1 test in 3.344s FAILED (failures=2)  (command='init') (command='next')  MUTANT
+--- mutant init run 2
+rc=1 Ran 1 test in 3.516s FAILED (failures=2)  (command='init') (command='next')  MUTANT
+--- mutant init run 3
+rc=1 Ran 1 test in 3.290s FAILED (failures=2)  (command='init') (command='next')  MUTANT
+reverted: 0 changed lines under skills/

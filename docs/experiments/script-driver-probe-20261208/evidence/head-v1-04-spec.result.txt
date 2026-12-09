@@ -1,0 +1,22 @@
+```shiploop-state
+{
+  "defaults": [
+    {
+      "alternative": "x-alternative",
+      "default": "x-default",
+      "question": "x-question",
+      "requirement": "R-1",
+      "why": "x-why"
+    }
+  ],
+  "evidence_refs": [
+    "/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-qotjl32f/repo/docs/shiploop/spec.md"
+  ],
+  "headline": "x-headline",
+  "outcome": "done",
+  "primary": [
+    "R-1"
+  ],
+  "summary": "x-summary"
+}
+```

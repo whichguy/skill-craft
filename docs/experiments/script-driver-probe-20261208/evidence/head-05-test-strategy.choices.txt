@@ -1,0 +1,10 @@
+driver work: created /private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-x_ehs3uv/repo/docs/shiploop/environment.md (packet line 208, 'create them if missing')
+driver work: created /private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-x_ehs3uv/repo/docs/shiploop/architecture.md (packet line 208, 'create them if missing')
+T5 abs path  'evidence_refs': '<absolute path of each file this stage wrote, or of the check output it recorded>' -> '/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-x_ehs3uv/repo/docs/shiploop/environment.md' (packet line 208)
+T7 generic   'headline': '<one line for the user: what this step established>' -> 'x-headline'
+T7 generic   'summary': '<decisions, defaults, open questions and owners only this result records; no restatement>' -> 'x-summary'
+T4 enum      'base_state_route': "<how a test still fails on an item's base there>" -> 'test' (named in the placeholder)
+T7 generic   'target': '<where the tests run>' -> 'x-target'
+T7 generic   'code': '<code the run writes: a module, component or page>' -> 'x-code'
+T7 generic   'harness': '<runner>' -> 'x-harness'
+T7 generic   'reason': '<why this status; for unverified, why no runner exists there>' -> 'x-reason'

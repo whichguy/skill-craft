@@ -1,0 +1,17 @@
+callback (packet line 4): python3 /private/tmp/claude-501/s/682702777790/scratchpad/probe-wt/658b5b23/skills/shiploop/scripts/shiploop complete --run-dir=/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-hmdr62mb/run --action=nav-d7e028dec57440ee8a06b1effe758519
+exit: 0
+seconds: 0.65
+--- stderr ---
+
+--- stdout (first 4000 chars) ---
+ShipLoop navigator | improve | revision 24 | the release-plan result
+1. Run the improve skill on the release-plan result with this argument, at every Improve stage and not from memory of an earlier one:
+       ShipLoop Improve: /private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-hmdr62mb/repo/.shiploop-improve/release-plan-fe758519/handoff.md
+   (through the host's skill call for skill "improve": the Skill tool, or /improve, where the host has one; otherwise open /private/tmp/claude-501/s/682702777790/scratchpad/probe-wt/658b5b23/skills/improve/SKILL.md and follow it with the argument)
+   Continue the already-started review once (run directly; do not parse packet.json): python3 /private/tmp/claude-501/s/682702777790/scratchpad/probe-wt/658b5b23/skills/improve/runtime/until-loop/scripts/until_loop_ephemeral.py next --state /private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-hmdr62mb/run/until-loop/innerloop-8jae2dmh.json
+   After each review pass, write its review-<n>.md (form: the handoff's Evidence line), then run: python3 /private/tmp/claude-501/s/682702777790/scratchpad/probe-wt/658b5b23/skills/shiploop/scripts/shiploop improve-pass --run-dir=/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-hmdr62mb/run --action=nav-1c9a16568e084c8dbb337df11c2b96a1
+2. When the improve skill has completed, run: python3 /private/tmp/claude-501/s/682702777790/scratchpad/probe-wt/658b5b23/skills/shiploop/scripts/shiploop complete --run-dir=/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-hmdr62mb/run --action=nav-1c9a16568e084c8dbb337df11c2b96a1
+Where: Release > release-plan (4 of 9) > improve · Next: improve: run the improve skill on the release-plan result · Goal: Test loop fixture.
+Keepalive marker: SHIPLOOP-RUN run=nav-be1deeee9dbb4d99aff4a90d7d5c68fd rev=24 dir=/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-hmdr62mb/run
+=== end ShipLoop print ===
+

@@ -1,0 +1,10 @@
+callback (packet line 4): python3 /Users/dadleet/src/skill-craft/.claude/worktrees/gifted-feynman-9de788/skills/shiploop/scripts/shiploop complete --run-dir=/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-qotjl32f/run --action=nav-7e719f2596d048bbb0952a496e5e9e9c
+exit: 2
+seconds: 0.39
+--- stderr ---
+ShipLoop navigator: evidence_refs cite files that do not exist: /private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-qotjl32f/repo/docs/shiploop/environment.md. Write the file or remove the reference.
+Read the current packet with next; the rejected request did not advance the graph.
+The run is still active: fix the result and resubmit in this turn; do not end the turn over a refused callback.
+
+--- stdout (first 4000 chars) ---
+

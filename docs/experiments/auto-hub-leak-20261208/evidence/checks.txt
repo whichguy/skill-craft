@@ -1,0 +1,24 @@
+# Each touched test file run alone, one at a time, from the worktree with the changes (TMPDIR=<scratch>/fin/)
+[15:55:06] start test/shiploop-progress.test.py
+[15:55:55] test/shiploop-progress.test.py exit=0 wall=49s :: Ran 64 tests in 48.862s OK 
+[15:55:55] start test/test-groups.test.py
+[15:56:31] test/test-groups.test.py exit=0 wall=36s :: Ran 79 tests in 35.417s OK 
+[15:56:31] start test/shiploop-consumer-delivery-cli.test.py
+[15:56:36] test/shiploop-consumer-delivery-cli.test.py exit=0 wall=5s :: Ran 6 tests in 5.143s OK 
+[15:56:36] start test/shiploop-navigator-contract.test.py
+[16:01:11] test/shiploop-navigator-contract.test.py exit=0 wall=275s :: Ran 136 tests in 274.608s OK 
+ALL DONE
+
+# The other three files that left hubs, run alone with the changes (TMPDIR=<scratch>/d2x/)
+test/shiploop-auth-readiness.test.py exit=0 wall=5s :: Ran 3 tests in 5.103s OK 
+test/shiploop-cross-run.test.py exit=0 wall=10s :: Ran 10 tests in 10.096s OK 
+test/shiploop-e2e-experiments.test.py exit=0 wall=46s :: Ran 92 tests in 45.155s OK 
+
+# Afterwards: no process names <scratch>/fin or <scratch>/d2x in its command line or its environment (ps -axo command; ps -E).
+# The 17 serve processes present before this work (14 --auto hubs, 3 Sail viewers) are the same 17 pids after it; none was touched.
+
+# Checks
+ruff 0.17.2 check --select E9,F,B023 --target-version py39 on the five changed Python files: no new findings (serve module, state_home.py, shiploop-progress.test.py: 0 before and after; test-groups.test.py 25 and navigator-contract 4, the same findings as at c5f443922).
+git diff --check: clean.
+scripts/check-release-boundary.py --base c5f443922: OK (range empty: the changes are uncommitted).
+scripts/check-release-boundary.py --base c5f443922 --head <a commit-tree of the changes on no branch>: OK.

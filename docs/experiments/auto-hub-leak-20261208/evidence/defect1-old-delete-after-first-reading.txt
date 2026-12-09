@@ -1,0 +1,40 @@
+# repro_defect1.py at c5f443922 (unfixed), deletion 6 s after the hub started, after it had read its runs (idle-timeout 8 s)
+
+== runs
+[15:46:24] runs: init exit 0; registry entries: ['nav-56f9a827df544fb7830f06ec115e4b01.json']
+[15:46:24] runs: hub pid 70731: /opt/homebrew/opt/python@3.15/bin/python3.15 -B <scratch>/hubfix-evidence/old-runs/relocated package/scripts/shiploop_progress.py --serve --interval 2.0 --idle-timeout 8 --state-home <scratch>/hubfix-evidence/old-runs/skill-craft-suite-state-repro/shiploop --lock-viewer --auto
+[15:46:25] runs: port 41746; before deletion /api/runs -> HTTP 200 counts={'total': 1, 'attention': 0, 'active': 1, 'paused': 0, 'done': 0}
+[15:46:31] runs: t+6.5s alive=True; deleting (runs)
+[15:46:36] runs: t+11.5s alive=True /api/runs -> HTTP 200 counts={'total': 0, 'attention': 0, 'active': 0, 'paused': 0, 'done': 0}
+[15:46:41] runs: t+16.5s alive=True /api/runs -> HTTP 200 counts={'total': 0, 'attention': 0, 'active': 0, 'paused': 0, 'done': 0}
+[15:46:46] runs: t+21.5s hub EXITED code 0 (15.0s after deletion)
+[15:46:46] runs: RESULT: stopped on its own, exit code 0
+
+== state
+[15:46:24] state: init exit 0; registry entries: ['nav-f3c9c1a1308d41e1922f87e9f5855cd9.json']
+[15:46:24] state: hub pid 70730: /opt/homebrew/opt/python@3.15/bin/python3.15 -B <scratch>/hubfix-evidence/old-state/relocated package/scripts/shiploop_progress.py --serve --interval 2.0 --idle-timeout 8 --state-home <scratch>/hubfix-evidence/old-state/skill-craft-suite-state-repro/shiploop --lock-viewer --auto
+[15:46:25] state: port 41747; before deletion /api/runs -> HTTP 200 counts={'total': 1, 'attention': 0, 'active': 1, 'paused': 0, 'done': 0}
+[15:46:31] state: t+6.5s alive=True; deleting (state)
+[15:46:36] state: t+11.5s alive=True /api/runs -> HTTP 200 counts={'total': 0, 'attention': 0, 'active': 0, 'paused': 0, 'done': 0}
+[15:46:41] state: t+16.5s alive=True /api/runs -> HTTP 200 counts={'total': 0, 'attention': 0, 'active': 0, 'paused': 0, 'done': 0}
+[15:46:46] state: t+21.5s hub EXITED code 0 (15.0s after deletion)
+[15:46:46] state: RESULT: stopped on its own, exit code 0
+
+== package
+[15:46:24] package: init exit 0; registry entries: ['nav-42bb17fa3b194e34b0705f1ae60d1aad.json']
+[15:46:24] package: hub pid 70724: /opt/homebrew/opt/python@3.15/bin/python3.15 -B <scratch>/hubfix-evidence/old-package/relocated package/scripts/shiploop_progress.py --serve --interval 2.0 --idle-timeout 8 --state-home <scratch>/hubfix-evidence/old-package/skill-craft-suite-state-repro/shiploop --lock-viewer --auto
+[15:46:25] package: port 41731; before deletion /api/runs -> HTTP 200 counts={'total': 1, 'attention': 0, 'active': 1, 'paused': 0, 'done': 0}
+[15:46:31] package: t+6.5s alive=True; deleting (package)
+[15:46:36] package: t+11.5s alive=True /api/runs -> HTTP 200 counts={'total': 1, 'attention': 0, 'active': 1, 'paused': 0, 'done': 0}
+[15:46:41] package: t+16.5s hub EXITED code 0 (10.0s after deletion)
+[15:46:41] package: RESULT: stopped on its own, exit code 0
+
+== all
+[15:46:24] all: init exit 0; registry entries: ['nav-d95665800fc149aa9c46b1aabd75afe8.json']
+[15:46:24] all: hub pid 70728: /opt/homebrew/opt/python@3.15/bin/python3.15 -B <scratch>/hubfix-evidence/old-all/relocated package/scripts/shiploop_progress.py --serve --interval 2.0 --idle-timeout 8 --state-home <scratch>/hubfix-evidence/old-all/skill-craft-suite-state-repro/shiploop --lock-viewer --auto
+[15:46:25] all: port 41744; before deletion /api/runs -> HTTP 200 counts={'total': 1, 'attention': 0, 'active': 1, 'paused': 0, 'done': 0}
+[15:46:31] all: t+6.5s alive=True; deleting (all)
+[15:46:36] all: t+11.5s alive=True /api/runs -> HTTP 200 counts={'total': 0, 'attention': 0, 'active': 0, 'paused': 0, 'done': 0}
+[15:46:41] all: t+16.5s alive=True /api/runs -> HTTP 200 counts={'total': 0, 'attention': 0, 'active': 0, 'paused': 0, 'done': 0}
+[15:46:46] all: t+21.5s hub EXITED code 0 (15.0s after deletion)
+[15:46:46] all: RESULT: stopped on its own, exit code 0

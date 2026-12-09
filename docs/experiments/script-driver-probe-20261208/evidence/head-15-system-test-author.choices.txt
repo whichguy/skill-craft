@@ -1,0 +1,5 @@
+T5 abs path  'evidence_refs': '<absolute path of each file this stage wrote, or of the check output it recorded>' -> '/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-k8xsdcr7/repo/docs/shiploop/environment.md' (packet line 198)
+T7 generic   'headline': '<one line for the user: what this step established>' -> 'x-headline'
+T7 generic   'summary': '<decisions, defaults, open questions and owners only this result records; no restatement>' -> 'x-summary'
+T7 generic   'command': '...' -> 'x-command'
+T7 generic   'command': '<exit-code check command>' -> 'x-command'

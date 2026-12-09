@@ -1,0 +1,11 @@
+== packet diff case1 pre -> post (paths and action ids normalized)
+85,86c85,88
+< 6. Post-release consumer checks go in `consumer_checks`, shaped like test_commands (a `check` row is judged by exit
+<    code, no ids or min_tests; prefer a committed test or check script over a fragile inline shell pipeline for
+---
+> 6. Post-release consumer checks go in `consumer_checks`, shaped like test_commands, suite `focused`, `regression` or
+>    `check`. `focused` and `regression` suit test runners whose output ShipLoop can count (with optional `ids` or
+>    `min_tests`); a non-runner (for example an install/build step, shell pipeline or probe) is `check`, judged by exit
+>    code, no ids or min_tests (prefer a committed test or check script over a fragile inline shell pipeline for
+== result diff case1 pre -> post
+(identical)

@@ -906,3 +906,281 @@ test processes left over from 2026-11-18?"; the owner: "Yes, stop them".
   stopped in the morning (`docs/shiploop-sdlc-structure-journal.md`, R173) none of the six of F30 is left, and a listing of parentless `python` and `node` processes taken
   afterwards holds none of them.
 - *What the approval covered.* The five processes named in the question, and no others.
+
+## Round 8 (2026-12-08): a navigator-contract test that failed only when its file ran on its own (F31, F32)
+
+**Question.** Another session, checking an unrelated candidate, saw
+`CliBoundaryRegressionTests.test_init_refuses_force_and_non_dedicated_run_directories` in
+`test/shiploop-navigator-contract.test.py` fail on main's own code, with and without its candidate and with and without
+ShipLoop 2.28.0, and pass on other runs seconds apart (its record, on its local branch `message-design-3fc967`:
+`docs/experiments/message-design-20261207/merge-2280/clock-test.txt` and `gate2/flake-on-control.txt`). Every failure was
+the same: in the subtests `command='init'` and `command='next'` the run folder's byte-for-byte listing differed before
+and after a refused command. Its record called the test "clock-dependent", a guess. What writes into the run folder, and is
+the defect in the test or in ShipLoop's scripts?
+
+**What was run** (`docs/experiments/navigator-contract-flake-20261208/`, whose README has the commands; macOS, Darwin
+27.2.0, Python 3.15.1, on 5b3682b75cec220901d7eb6209e0e78841358c36, which carries ShipLoop 2.27.6 and not 2.28.0; local
+`main` and `origin/main` have diverged and were left as they are). The load average was 15 to 140 from other sessions' E2E
+runs and an Antigravity ShipLoop run, so one CLI call took from 0.3 s to 8 s.
+- *Reproduction.* The test alone 12 times in a row.
+- *An instrumented copy.* `diag_writer.py` runs the test's own method in a subclass that times every CLI call and listing,
+  and names the files that changed between the listings the test compares, with their modification times, whether they say
+  `observation unavailable`, and every process naming the test's temporary folders. `DIAG_DELAY` sleeps after `complete`
+  to move the test's steps against the observer's clock. Run at 7 delays with everything on, and at 3 to 6 delays with
+  `SHIPLOOP_VIEWER=off` (no hub; the per-run observer still starts).
+- *Ablation.* The unchanged test alone 10 times with `SHIPLOOP_VIEWER=off` and 10 times with `SHIPLOOP_PROGRESS=off`.
+- *After the fix.* The test alone 25 times; `diag_writer.py` at the 6 delays that had failed, twice each; the whole file once
+  before and once after; two mutants (`mutate.py`) that make a refused `next` or a refused `init` write `progress.html`
+  into the run folder, each run 3 times against the fixed test.
+
+**Results.**
+- *Before.* 10 of 12 alone failed, each in both subtests (`evidence/before-alone.txt`). The whole file failed this test once
+  (subtest `next`), 136 tests in 362.7 s (`evidence/wholefile-before.txt`).
+- *The writer.* The test's successful `init` starts ShipLoop's detached progress observer for the run folder
+  (`shiploop_progress.ensure`, from the `finally` of `shiploop_protocol`), `shiploop_progress.py --run-dir <run> --watch
+  --interval 2.0`, and a viewer hub. The observer samples every 2 seconds. The first sample after the test deletes
+  `state.md` publishes the error once: `progress.html`, `progress-content.js`, `progress-version.js`, `trace.html` and
+  `trace-content.js` are rewritten with `observation unavailable: [Errno 2] No such file or directory: 'state.md'`
+  (`observe`, its `except` branch). Of the 14 runs at 7 delays, 8 failed (`evidence/diag-sweep-default.txt`); 6 of them
+  show exactly those five files changed, written after the first listing and before the one that differs. The other 2
+  (delay 1.75 s) show six files without the error text, the status record among them: a sample that began just before
+  the unlink wrote the completed run's page just after the first listing. With the hub off, only the observer was alive and
+  the test failed 3 of 6 times, twice in the first comparison, when `init` took 6 to 8 s and stretched that window past
+  2 s (`evidence/diag-sweep-viewer-off.txt`; an earlier hub-off sweep of 12 runs, all failing, was overwritten and is not
+  kept). By its code (`_serve_run_page`) the hub writes into a run folder only when a browser asks it for a page.
+- *The refused commands write nothing.* `init` and `next` refuse through `need` or `die` before `progress_ready` is set, so
+  the `finally` that starts observers does nothing for them.
+- *Why the record looked random.* Whether the test fails depends only on where the observer's 2-second clock falls against
+  the test's own steps, and the machine's speed sets that. Five instrumented runs without a delay all passed (printed,
+  not saved), 10 of 12 plain runs failed, and the plain runs with the hub off passed 10 of 10 while taking about 0.3 s
+  longer each (`evidence/ablation-alone.txt`); the hub-off sweep above shows that pass was timing, not the hub. The date
+  and time of day play no part.
+- *Why CI never shows it.* `test/run_suites.py` sets `SHIPLOOP_PROGRESS=off` for every suite ("Ordinary hermetic fixtures
+  must not leave per-run observers", since 2148d213a3dfa513aba663d0acf0b92f687d987d), so under `test/run-all.sh` no observer
+  starts. With `SHIPLOOP_PROGRESS=off` the unchanged test passed 10 of 10 alone.
+- *After.* 25 of 25 alone (`evidence/after-alone.txt`), 12 of 12 at the delays that had failed, with no observer or hub
+  started (`evidence/diag-sweep-after-fix.txt`), the whole file 136 tests OK in 347.8 s (`evidence/wholefile-after.txt`).
+  The `next` mutant failed the fixed test 3 of 3 (subtest `next`) and the `init` mutant 3 of 3 (both subtests), each on the
+  mutant's write (`evidence/mutation.txt`): the test still catches a refused command writing the very file the observer
+  writes. A first `init` mutant never applied (its anchor line occurs twice), and its three passing runs are marked as
+  unmutated in that file. No `shiploop_progress.py` process from this worktree was left after the fixed runs.
+- *Lint.* `ruff check` (0.17.2, defaults) reports 55 findings on the test file before and after, 4 under
+  `--select E9,F,B023` before and after; the two evidence scripts are clean.
+
+**Findings**
+- F31 (firm): the test failed on its own because the progress observer its own `init` started rewrote the run folder's pages
+  on the observer's 2-second clock, between the two listings the test compares. The test was the defect, not ShipLoop: the
+  error publication is designed (`observe`: "One publication per distinct failure shows it"), and the refused commands write
+  nothing. Fixed by setting `SHIPLOOP_PROGRESS=off` in the test module, as the runner does; no file under `skills/` changed.
+  The same remedy as 55f312a504460c977ad59355599080d506babe83 (`test/shiploop-actual-improve-cli.test.py`, "fix the suite,
+  not shiploop_progress.py") and f48df6587d78cf3e958120382128e072cfa948f4 (`test/shiploop-literal-transport.test.py`). The
+  integration suite that needs observers stops each one and waits for its lock
+  (456b73ddff7d5fa49161ef6b68149e177e0bd33e, 06b0f3b30899024c0e403bd41867a6c368f4beb8); this file needs none.
+- F32 (firm, one case on record): an observer of a focused run can outlive its test by recreating the test's deleted
+  temporary run folder. The observer of one diagnostic run (pid 70355) wrote its error pages while the test's teardown
+  removed the folder, recreated it with those five pages and was still alive 8 minutes later; by the code of `observe` it
+  stays until its 30-minute idle timeout. It was this session's own; it was stopped by pid and the recreated folder removed.
+  55f312a504460c977ad59355599080d506babe83 recorded the same recreation ("the observer can also recreate a run directory
+  being deleted") and left it to the owner as product behaviour; untouched here too.
+
+**Decision (routine, this session's, 2026-12-08).** Switch the observer off in this one test file, not in
+`shiploop_progress.py` and not in `test/state_home.py`. The file has no test of the observer, and under the runner all 136
+of its tests already run with it off, so the focused run now runs what CI runs. Not built: a
+`SHIPLOOP_PROGRESS=off` in `state_home.isolate()`, which would give every isolated suite's focused run the runner's
+setting at once. 55f312a50 counted about 50 suites that start CLI runs without the variable; each still starts observers
+and hubs when run on its own, and any of them that compares a run folder can fail the same way. That changes the focused
+environment of every suite that calls `isolate()`, so it is offered to the owner as its own piece of work.
+
+**Not done, and unknown.** Linux was not run: the change sets one environment variable, which the Linux CI runners already
+set through the runner. Why the hub processes of focused runs exit after about half a minute (the earlier session's record)
+was not looked into: they are not the writer. The empty `skill-craft-suite-state-*` folder dated 07:15 in the temporary
+directory could be this session's or another's, and was left alone.
+
+## Round 9 (2026-12-08): a scripted driver standing in for the model before E2E runs, measured and dropped (F33 to F35)
+
+**Question (the owner's, 2026-12-08).** "Determine if there's actually a script driver test that we should run that will
+basically simulate what the LLM would do when calling the scripts ... If this is not useful, then don't use this going
+forward, but the idea is I was trying to mock out basically what the LLM would do before actually running fully
+end-to-end tests." The decision it changes: whether a no-model driver becomes a step before real ShipLoop E2E runs.
+
+**What exists already** (a census by an Opus agent, then run here at e9bbdb2cab9471764f344c2f9d9bf90784d98fbb with
+`SHIPLOOP_PROGRESS=off`). Two drivers already play the model's part with canned results. `shiploop graph-dry-run
+--scenario delivery` renders every stage packet through the navigator without running the `complete` gates: PASS, 31
+events, under a second (`docs/experiments/script-driver-probe-20261208/evidence/existing-graph-dry-run.txt`).
+`test/shiploop-full-runtime.test.py` walks all 23 stages through the real CLI and gates with synthetic results: 2 tests
+OK in 77.2 s alone (`evidence/existing-full-runtime.txt`). Both are in the test tiers (`test/suite_durations.json`), with
+`test/shiploop-packet-completeness.test.py` (each packet has its goal, Done when, Checked by, Result template and callback)
+and `test/shiploop-callback-contract.test.py` (the printed callback, one stage per test). Their results are written by
+the tests' authors, who know what each gate wants, so they cannot see a packet that fails to tell a model what the gate
+wants.
+
+**Which recent findings a model-free run could reach** (the same agent's classification of 43 findings from E2E and Sail
+runs between 2026-12-02 and 12-07, every class its judgment: `findings-classification.md`). A, script or packet defects
+canned results could show: 10. B, needing saved real results replayed: 6. C, needing a real model: 15. D, the harness,
+Sail or the host: 12.
+
+**The probe** (an Opus worker, about 18 minutes, scripts only, no model or host launched; `README.md`,
+`PREREGISTRATION.md`, `probe.py` and `evidence/` in that folder). The only form of driver the existing two are not: one
+that builds every result from the packet's text alone, never from the validator or the tests (the fill rule, written
+down before any submission). Three class-A findings with known fix commits, each at the fix's first parent and at the
+fix, on the real CLI: the run walked to the stage with that commit's own `TestLoopTests` helpers, the packet read from
+`next`, the result written to the inbox path it names, the printed callback run once.
+- #39, release-plan did not list the `consumer_checks` `suite` values (fixed by
+  658b5b237e5c37904f5cdc01b898dc1e3e13ac87): accepted before, accepted after.
+- #32, step-plan did not name `host_dependent` (fixed by ec2288f8f78569854a4764c135267087dd4f7492): accepted before,
+  accepted after.
+- #6, test-spec did not show the `mock` shape (fixed by d72cb2128e84f1bc3a7d7027758c634cea9362e6): accepted before,
+  accepted after, with a `TC-1` row in the template, so the case was measurable.
+In all three the driver's result was byte-identical before and after (paths and ids normalised; `evidence/case<n>-diff.txt`,
+checked here): each fix changed only duty prose, and each template's own literal values (`"suite": "check"`, no `mock`
+key, no `host_dependent` key) were valid before the fix too.
+- *Today's code.* The same rule at every one of the 23 producer stages, each on a fresh helper-walked run (196 s): 17
+  accepted, 5 refused, 1 not measurable (validate-existing prints no packet when the checks pass). All five refusals
+  enforce a rule their packet states (intake's K1 to K12, plan's 16 concern rows, a placeholder's enumeration or id form),
+  so they are noise from the rule, not live defects (`evidence/head.stages.txt`). A chained walk that kept the driver's
+  own results stopped at validate-existing, where ShipLoop ran the step plan's invented `x-check` (exit 127): no later
+  result can repair it (`evidence/chain.walk.txt`).
+- *Harness change.* The worker's first version created knowledge files only where the helpers do, which its
+  pre-registration had not said; it fixed that and re-ran everything, kept the first version's evidence (`head-v1-*`,
+  `v1-case*`), and the three cases came out the same.
+
+**Findings**
+- F33 (firm for the three cases measured): a driver that fills each stage's printed Result template missed all three
+  packet defects it was tried on. Each defect showed in a real run only because the model wrote something the template
+  does not show (another `suite`, a `mock` key, a `host_dependent` option); a driver that writes exactly the template
+  never goes there.
+- F34 (firm, one fixture run shape): at today's code the template-filling driver finds no live packet defect, makes 5
+  refusals of noise in 23 stages, and cannot walk a whole delivery, because commands it must invent are run later.
+- F35 (interim, inferred): the estimate that canned results through the real scripts would catch the class-A findings,
+  about a quarter of the 43, does not hold for the one form the existing drivers do not already cover. 0 of the 3 class-A
+  findings tried were caught. The other seven class-A findings (#4, #17, #20, #29, #35, #37, #40) were not tried; by their
+  descriptions they need an assertion on packet text or receipts written for that one defect, not a driver.
+
+**Decision (2026-12-08, under the owner's condition quoted above).** No scripted driver standing in for the model before
+E2E runs, now or going forward. The existing drivers stay where they are, in the test tiers: running them again before an
+E2E run adds nothing the tiers do not already run. A packet defect found in a real run gets its fix with tests in the same
+commit, as the fixes for #39, #32 and #6 did (each changed `test/` files beside `shiploop_prompts.py`). Not built: a driver that writes every optional key the prose names
+(a different rule; in case 3 the prose before the fix already named `simulates` and `plays`, so it would most likely have
+been accepted there too, inferred). Not measured: Improve child stages, the Until Loop's own reports, blocked, send-back
+and add-work outcomes, other run shapes, and case 2's test-stage drift check.
+
+### Round 9, addendum (2026-12-08, later the same day): a static check of what each packet names, measured (F36, F37; F35 superseded in part)
+
+**Why reopened.** The owner asked to reanalyze. Their idea had two halves: stand in for the model, and "verify the
+output from the scripts ... in the packets and during those phases". Round 9 measured the first half. It reasoned the
+second half away (F35: the untried class-A findings "need an assertion ... written for that one defect"). Reading the
+three fixes again, the defect in #39 and #32 was a member of a key or value set the gate checks that the packet never
+names. That can be checked generically over rendered packets, without submitting anything.
+
+**The probe** (an Opus worker, scripts only, 15:15 to 15:52 PST, pre-registered at 15:42 before any packet was
+rendered: `docs/experiments/script-driver-probe-20261208/vocabulary/`, with `PREREGISTRATION.md`, `README.md`, `vocab.py`
+and `evidence/`). The check: for each producer stage, every member of the module-level key and value sets that the
+stage's gate references must appear in that stage's packet in backticks or double quotes. The stage-to-set map was
+built mechanically from each stage's validator calls (rule M, `evidence/map.json`). Exclusions apply by written rules,
+never per defect. Packets were read from the real CLI on probe.py's fixture walk, at each fix's first parent and at the
+fix (parents checked here with `git rev-parse <fix>^`: 7923e66a7, 2cf6cf7b0, 438927e36), and at HEAD (c5f443922).
+- #39 release-plan, `SUITES`: `focused` and `regression` unnamed at the parent, none at the fix. **Caught.**
+- #32 step-plan, `COMMAND_KEYS`: `host_dependent` unnamed at the parent, none at the fix. **Caught.**
+- #6 test-spec, `MOCK_KEYS`: none unnamed at the parent (`simulates` and `plays` were already in backticks). **Missed.**
+  The stricter key form (`"member":`) flags both at the parent and neither at the fix, but that rule was chosen after
+  seeing the result.
+These six flags were read here from `evidence/c{1,2,3}-{pre,post}.result.json`.
+- HEAD: 37 set findings (91 members). By the worker's reading (inferred), 8 contain a likely real gap: an open item's
+  row fields `settle` and `reason` (and the value `"open"` at test) are unnamed at test-strategy, test, system-test,
+  release-plan and release-verify; test-strategy never shows `keeps_state` `"yes"`; plan shows only `"step-plan"` of
+  six `owner_stage` values. 26 are justified (for example `evidenced` and `probed` at stages that record only open items,
+  statuses ShipLoop writes, and prefilled handoff rows). 3 are named in plain prose that the quoted form misses.
+- Inverse, exploratory: every top-level key in the 22 Result templates is accepted by its own gate (0 findings).
+
+**Findings**
+- F36 (firm for the three cases): a static check that every member of the key and value sets a stage's gate checks
+  is named, quoted, in that stage's packet would have flagged #39 and #32 before their fixes, with no model and no
+  submission. It misses a defect that is a missing shape rather than a missing name (#6), unless key sets are checked in
+  their JSON-key form.
+- F37 (interim, the classes inferred): at today's code the check reports 8 likely gaps of the same kind among 37
+  findings. It is noisy without written exclusions: about 4 in 5 findings are justified. Whether a model stumbles on any
+  of the 8 is not measured. None of them is among the 43 findings of the week before. The gate's refusal quotes the
+  shape the open-item rows need.
+- F35 is superseded in part (2026-12-08): its inference held for #6 and is wrong for #39 and #32, which a generic
+  check reaches.
+
+**Decision (2026-12-08).** Build the check as a test in the tiers, as its own piece of work. It reads the packets the
+fast renderer prints if their text matches the CLI's, uses an explicit stage-to-set table generated once from
+`map.json`, and carries written exclusions, each with its reason. The 8 HEAD gaps go in that table as known gaps, with
+this entry as evidence. They are not changed in the packet text until a real run shows they cost something: no
+measured outcome moves yet. The check's value is that a member later added to a gate's set fails the tiers until the
+packet names it, which is how #32 arose. The Round 9 decision on a scripted driver standing in for the model stands:
+this is a check on what the scripts print.
+
+## Round 10 (2026-12-08): progress hubs left by single-file test runs, and why they never stopped (F38 to F41)
+
+**How it came up.** While checking for leftover processes after Round 8, a census found these, all with parent pid 1
+and none started by this session (`docs/experiments/auto-hub-leak-20261208/evidence/leftover-processes-census.txt`,
+15:16 PST):
+- 14 auto hubs from test runs between 2026-11-30 and 12-07, on ports 41730 to 41745. ShipLoop's default hub port is
+  41730, so a real run's hub is pushed off it.
+- 3 viewers for Sail passes of 2026-12-02.
+- One one-off benchmark (`python -B -c`, pid 57329) at 100% CPU since 2026-11-24, about 325 CPU hours, in a
+  `while nav.current_stage(st) != "plan"` loop.
+
+Each hub was started with `--idle-timeout 1800`. Its `GET /` answered, and `GET /api/runs` got an empty reply within
+2 ms (checked here with curl).
+
+**Cause, reproduced** (an Opus worker in its own worktree; `docs/experiments/auto-hub-leak-20261208/`, with `README.md`,
+`repro_defect1.py` and `evidence/`):
+- F38 (firm): an auto hub whose package copy was deleted before its first reading of the runs fails every reading.
+  The error is `ModuleNotFoundError: shiploop_hub_model`, from lazy imports in `hub_runs_payload`. `_serve_with_wakeup`
+  swallowed the watchdog's exception, so no tick ever stopped the hub. Unfixed, with `--idle-timeout 8`, it was still
+  running 45 s after the deletion.
+  - Deleting the copy after one reading leaves a hub that stops normally, because the modules are cached.
+  - Deleting only the state home leaves a hub that stops at its 20 s grace.
+  - The guess that a deleted state home raises FileNotFoundError was refuted.
+- F39 (firm): `test/run_suites.py` has set `SHIPLOOP_PROGRESS=off` for every suite since 2148d213a3dfa513aba663d0acf0b92f687d987d (2026-09-28), but
+  `test/state_home.py`'s `isolate()`, the path a file run alone takes, did not. All four files that left hubs call
+  `isolate()` and pass `os.environ` to the CLI:
+  - `shiploop-consumer-delivery-cli`
+  - `shiploop-auth-readiness`
+  - `shiploop-cross-run`
+  - `shiploop-e2e-experiments`
+  Unfixed, one run of the consumer-delivery-cli file alone left exactly one such hub. Its state home and package copy
+  were deleted, and it was still alive at 51 s.
+
+**Fixes** (applied on this branch; each test red before, green after):
+- **Product.** In `serve_hub`'s auto watchdog, a reading that raises counts as a tick with no activity: `last_activity`
+  stays where it was. So the hub stops `idle_timeout` after the last change it read, or after its start if it never read
+  one. I chose this rule over stopping at the first failed reading: a brief error during an active run must not stop the
+  hub, and `ensure_viewer()` starts a fresh hub at the next `next` or `resume` anyway.
+  - Test: `test/shiploop-progress.test.py`,
+    `AutoManagedViewerTests.test_auto_hub_that_cannot_read_its_runs_stops_after_idle_timeout`.
+  - Before the fix it timed out at 20 s; after, it passes in 3.7 s.
+  - A mutant that stops at the first failed reading fails it.
+  - Change note: `changes/shiploop/auto-hub-unreadable-runs-stops.md`.
+  - User hubs (no `--auto`) are unchanged.
+- **Tests.** `isolate()` sets `SHIPLOOP_PROGRESS=off`, as `run_process` does.
+  - Test: `test/test-groups.test.py`, `StateHomeGuardTest.test_isolate_turns_the_progress_view_off_as_the_runner_does`.
+    Before the fix it printed `watch watch` instead of `watch off`.
+  - The same setting from Round 8 in `test/shiploop-navigator-contract.test.py` (e9bbdb2cab9471764f344c2f9d9bf90784d98fbb)
+    followed `isolate()` with nothing between, so it is now redundant. It was removed, and its reason moved to `_listing`.
+- **Runs.** The worker ran each touched file alone, plus the three other formerly leaking files, all OK:
+  - `test/shiploop-progress.test.py`: 64 tests, 48.9 s
+  - `test/test-groups.test.py`: 79 tests, 35.4 s
+  - `test/shiploop-navigator-contract.test.py`: 136 tests, 274.6 s
+  - `test/shiploop-consumer-delivery-cli.test.py`: 6 tests, 5.1 s
+  - `test/shiploop-auth-readiness.test.py`: 3 tests
+  - `test/shiploop-cross-run.test.py`: 10 tests
+  - `test/shiploop-e2e-experiments.test.py`: 92 tests
+- **Checked here after applying.**
+  - The two new tests pass.
+  - `ruff check --select E9,F,B023` is clean.
+  - The consumer-delivery-cli file, run alone with `SHIPLOOP_PROGRESS` unset and its own `TMPDIR`, passed 6 of 6 and
+    left no process naming that `TMPDIR`.
+
+**Findings left open**
+- F40 (firm, observed): the three Sail viewers are user hubs (started without `--auto`), which by design have no
+  watchdog. The `--idle-timeout 1800` Sail passes them is ignored. Each still lists 30 runs as "active" six days on.
+  Ending its viewer at the end of a pass is Sail's job; this round did not change Sail.
+- F41 (firm, observed): on a hub in this state, `GET /api/runs` crashes its handler and the client gets an empty reply
+  rather than an error status. It was left unchanged here.
+- Not done: the 14 old hubs and the runaway benchmark still run old code. Stopping them was refused by the session's
+  auto mode, and they are not this session's, so the decision is the owner's. Inferred, not run: that the other users
+  of `isolate()` do not need the progress view. They all already run with it off under `run_suites`.

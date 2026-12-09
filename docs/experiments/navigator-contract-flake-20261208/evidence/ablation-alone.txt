@@ -1,0 +1,26 @@
+The test alone on the same unchanged commit, 10 runs per environment, 2026-12-08 07:21 to 07:22 PST.
+SHIPLOOP_VIEWER=off: no viewer hub; the per-run observer still starts. SHIPLOOP_PROGRESS=off: neither starts (what test/run_suites.py sets).
+
+viewer-off run 1: Ran 1 test in 4.007s OK 
+viewer-off run 2: Ran 1 test in 3.902s OK 
+viewer-off run 3: Ran 1 test in 3.954s OK 
+viewer-off run 4: Ran 1 test in 4.165s OK 
+viewer-off run 5: Ran 1 test in 3.864s OK 
+viewer-off run 6: Ran 1 test in 3.759s OK 
+viewer-off run 7: Ran 1 test in 4.210s OK 
+viewer-off run 8: Ran 1 test in 3.962s OK 
+viewer-off run 9: Ran 1 test in 4.042s OK 
+viewer-off run 10: Ran 1 test in 4.063s OK 
+progress-off run 1: Ran 1 test in 3.496s OK 
+progress-off run 2: Ran 1 test in 3.739s OK 
+progress-off run 3: Ran 1 test in 4.362s OK 
+progress-off run 4: Ran 1 test in 3.742s OK 
+progress-off run 5: Ran 1 test in 3.791s OK 
+progress-off run 6: Ran 1 test in 3.982s OK 
+progress-off run 7: Ran 1 test in 4.228s OK 
+progress-off run 8: Ran 1 test in 3.776s OK 
+progress-off run 9: Ran 1 test in 3.846s OK 
+progress-off run 10: Ran 1 test in 3.616s OK 
+
+Both 10 of 10. The hub-off pass is not evidence against the observer: diag-sweep-viewer-off.txt fails with the hub off and the
+observer alone running, when the test's steps are shifted against the observer's clock.

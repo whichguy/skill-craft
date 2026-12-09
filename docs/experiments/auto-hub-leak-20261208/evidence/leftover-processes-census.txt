@@ -1,0 +1,55 @@
+Tue Dec  8 15:16:12 PST 2026
+
+pid 57329:     1 Rs+  Tue Nov 24 21:08:04 2026     19530:01.93  98.4 | listen: 
+-c \012import json, os, shutil, subprocess, sys, tempfile, time\012from pathlib import Path\012\012sys.path.insert(0, "skills/shiploop/scripts")\012import shiploop_navigator as nav\012import shiploop_progress as progress\012import shiploop_progress_serve as viewer\012import shiploop_registry as registry\012import shiploop_store as store\012\012tmp = Path(tempfile.mkdtemp(prefix="shiploop-bench-"))
+pid 1926:     1 Ss   Mon Nov 30 07:33:34 2026       1:02.97   0.0 | listen: *:41741 
+/private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/shiploop-overlay-otkrnvuj/plugin/skills/shiploop/scripts/shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/skill-craft-suite-state-g0_i1nhd/shiploop --lock-viewer --auto
+
+pid 7184:     1 Ss   Mon Dec  7 00:46:45 2026       0:13.60   0.0 | listen: *:41732 
+/private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/shiploop-consumer-cli-f099h604/relocated package/scripts/shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/skill-craft-suite-state-yncfbzv9/shiploop --lock-viewer --auto
+
+pid 42012:     1 Ss   Mon Nov 30 08:21:34 2026       0:50.11   0.0 | listen: *:41733 
+/private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/shiploop-consumer-cli-on1buqsx/relocated package/scripts/shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/skill-craft-suite-state-j5xmffxz/shiploop --lock-viewer --auto
+
+pid 44182:     1 Ss   Wed Dec  2 08:53:19 2026       0:54.50   0.0 | listen: *:41745 
+/private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/shiploop-consumer-cli-mvbgjcvz/relocated package/scripts/shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/skill-craft-suite-state-srajjosb/shiploop --lock-viewer --auto
+
+pid 47065:     1 Ss   Mon Nov 30 08:21:54 2026       0:52.38   0.0 | listen: *:41742 
+/private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/shiploop-consumer-cli-9a4cv5zw/relocated package/scripts/shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/skill-craft-suite-state-xg13zhy3/shiploop --lock-viewer --auto
+
+pid 65980:     1 Ss   Mon Nov 30 07:30:10 2026       0:59.47   0.0 | listen: *:41730 
+/private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/shiploop-auth-readiness-6m_4ewjc/relocated ShipLoop package/scripts/shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/skill-craft-suite-state-bi_w7c1r/shiploop --lock-viewer --auto
+
+pid 67199:     1 Ss   Mon Nov 30 07:30:42 2026       0:50.61   0.0 | listen: *:41734 
+/private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/shiploop-auth-readiness-t55mmmtd/relocated ShipLoop package/scripts/shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/skill-craft-suite-state-y31_vr9z/shiploop --lock-viewer --auto
+
+pid 67327:     1 Ss   Mon Nov 30 07:30:42 2026       0:50.10   0.0 | listen: *:41735 
+/private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/shiploop-consumer-cli-4kk_07or/relocated package/scripts/shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/skill-craft-suite-state-p98mwkah/shiploop --lock-viewer --auto
+
+pid 68399:     1 Ss   Mon Nov 30 07:30:47 2026       0:50.91   0.0 | listen: *:41737 
+/private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/shiploop-cross-run-8bpqvr26/relocated ShipLoop package/scripts/shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/skill-craft-suite-state-zwogo3dm/shiploop --lock-viewer --auto
+
+pid 86828:     1 Ss   Mon Nov 30 07:32:36 2026       0:50.56   0.0 | listen: *:41738 
+/private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/shiploop-consumer-cli-ytjkp9lc/relocated package/scripts/shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/skill-craft-suite-state-83kz80x9/shiploop --lock-viewer --auto
+
+pid 86833:     1 Ss   Mon Nov 30 07:32:36 2026       0:50.81   0.0 | listen: *:41739 
+/private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/shiploop-auth-readiness-03y2l7xt/relocated ShipLoop package/scripts/shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/skill-craft-suite-state-dm5igs4b/shiploop --lock-viewer --auto
+
+pid 87204:     1 Ss   Mon Nov 30 07:32:37 2026       0:50.83   0.0 | listen: *:41740 
+/private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/shiploop-cross-run-0l5d047d/relocated ShipLoop package/scripts/shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/skill-craft-suite-state-mrud6fvu/shiploop --lock-viewer --auto
+
+pid 95263:     1 Ss   Wed Dec  2 08:45:40 2026       0:54.35   0.0 | listen: *:41743 
+/private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/shiploop-consumer-cli-siol8i1g/relocated package/scripts/shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/skill-craft-suite-state-85ibum0_/shiploop --lock-viewer --auto
+
+pid 97048:     1 Ss   Wed Dec  2 12:58:52 2026       0:53.03   0.0 | listen: *:41736 
+/private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/shiploop-consumer-cli-iieh6ryp/relocated package/scripts/shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/skill-craft-suite-state-xidt0zw7/shiploop --lock-viewer --auto
+
+pid 33942:     1 Ss   Wed Dec  2 11:55:54 2026     112:45.99   0.0 | listen: *:59773 
+/Users/dadleet/src/skill-craft/skills/shiploop/scripts/shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home /Users/dadleet/e2e-runs/sail-pass-20261202-115552/.viewer-state --lock-viewer --port 0 --runs-root /Users/dadleet/e2e-runs/sail-pass-20261202-115552/live
+
+pid 39019:     1 Ss   Wed Dec  2 13:58:40 2026     271:37.83   0.0 | listen: *:52185 
+/Users/dadleet/src/skill-craft/skills/shiploop/scripts/shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home /Users/dadleet/e2e-runs/sail-pass-20261202-135838/.viewer-state --lock-viewer --port 0 --runs-root /Users/dadleet/e2e-runs/sail-pass-20261202-135838/live
+
+pid 53979:     1 Ss   Wed Dec  2 07:37:15 2026     122:27.38   0.0 | listen: *:50013 
+/Users/dadleet/src/skill-craft/skills/shiploop/scripts/shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home /Users/dadleet/e2e-runs/sail-pass-20261202-073713/.viewer-state --lock-viewer --port 0 --runs-root /Users/dadleet/e2e-runs/sail-pass-20261202-073713/live
+

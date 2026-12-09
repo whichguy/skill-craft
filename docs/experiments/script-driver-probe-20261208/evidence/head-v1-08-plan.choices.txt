@@ -1,0 +1,16 @@
+T7 generic   'assumption': '...' -> 'x-assumption'
+T5 abs path  'evidence': '<absolute path or URL>' -> '/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-qotjl32f/repo/docs/shiploop/architecture.md' (packet line 320)
+T7 generic   'assumption': '...' -> 'x-assumption'
+T7 generic   'check': '...' -> 'x-check'
+T4 enum      'effect': '<how the probe changed or confirmed the plan>' -> 'plan' (named in the placeholder)
+T5 abs path  'evidence': '<absolute path of the saved probe output under RUN/experiments/>' -> '/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-qotjl32f/repo/docs/shiploop/architecture.md' (packet line 320)
+T7 generic   'assumption': '...' -> 'x-assumption'
+T7 generic   'reason': '...' -> 'x-reason'
+T7 generic   'settle': '...' -> 'x-settle'
+T7 generic   'anchor': '...' -> 'x-anchor'
+T7 generic   'decision': '...' -> 'x-decision'
+T7 generic   'headline': '<one line for the user: what this step established>' -> 'x-headline'
+T7 generic   'summary': "<this pass's key reference statements, decisions, constraints and acceptance context; not a replacement assignment or a restatement of the request>" -> 'x-summary'
+T7 generic   'context': '...' -> 'x-context'
+T3 id form   'follows': '<R-<n> or AD-<n>>' -> R-1 (template line ~235)
+T7 generic   'title': '...' -> 'x-title'

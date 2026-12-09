@@ -1,0 +1,390 @@
+=== DIAG_DELAY=0.25 run 1
+   74340 shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home <tmp>/skill-craft-suite-state-z0lazgje/shiploop --lock-viewer --auto
+   74382 shiploop_progress.py --run-dir <tmp>/shiploop-cli-boundary-pe2d_2z1/run --watch --interval 2.0 --idle-timeout 1800.0 --instance 362c2fd8b4054aaf99dec71bd2debeb2
+     70.3ms ->    1100.4ms cli init rc=0
+   1100.4ms ->    1103.7ms listing
+   1103.7ms ->    1461.1ms cli init rc=2
+   1461.2ms ->    1463.6ms listing
+   1463.7ms ->    1815.7ms cli init rc=2
+   1816.1ms ->    2166.6ms cli init rc=2
+   2166.8ms ->    2510.5ms cli init rc=2
+   2510.8ms ->    2881.8ms cli init rc=2
+   2883.4ms ->    3642.1ms cli complete rc=0
+   3893.1ms ->    3893.1ms diag delay 0.25s done
+   3893.5ms ->    3898.0ms listing
+   3898.1ms ->    4301.1ms cli init rc=2
+   4301.3ms ->    4305.4ms listing
+   4305.7ms ->    4686.2ms cli next rc=2
+   4686.4ms ->    4689.9ms listing
+after-listing 1: changed files: []
+after-listing 2: changed files: []
+RESULT: pass
+=== DIAG_DELAY=0.25 run 2
+   75578 shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home <tmp>/skill-craft-suite-state-k8_q3bpw/shiploop --lock-viewer --auto
+   75644 shiploop_progress.py --run-dir <tmp>/shiploop-cli-boundary-wijuk4iu/run --watch --interval 2.0 --idle-timeout 1800.0 --instance fe7ccc3cc550405199a6b14b7560cea4
+     89.8ms ->    1189.9ms cli init rc=0
+   1190.0ms ->    1193.8ms listing
+   1193.8ms ->    1553.8ms cli init rc=2
+   1554.0ms ->    1556.9ms listing
+   1557.0ms ->    1920.6ms cli init rc=2
+   1921.0ms ->    2303.8ms cli init rc=2
+   2304.7ms ->    2685.7ms cli init rc=2
+   2686.0ms ->    3065.8ms cli init rc=2
+   3068.4ms ->    3739.0ms cli complete rc=0
+   4000.1ms ->    4000.1ms diag delay 0.25s done
+   4000.3ms ->    4004.4ms listing
+   4004.5ms ->    4352.1ms cli init rc=2
+   4352.2ms ->    4355.2ms listing
+   4355.3ms ->    4709.9ms cli next rc=2
+   4710.0ms ->    4713.5ms listing
+after-listing 1: changed files: []
+after-listing 2: changed files: []
+RESULT: pass
+=== DIAG_DELAY=0.5 run 1
+   77022 shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home <tmp>/skill-craft-suite-state-eu87kmm5/shiploop --lock-viewer --auto
+   77064 shiploop_progress.py --run-dir <tmp>/shiploop-cli-boundary-effxrxls/run --watch --interval 2.0 --idle-timeout 1800.0 --instance 447c985cea1d484692cbf8782a07b3d5
+     83.3ms ->    1111.3ms cli init rc=0
+   1111.3ms ->    1117.0ms listing
+   1117.0ms ->    1489.3ms cli init rc=2
+   1489.4ms ->    1493.0ms listing
+   1493.1ms ->    1852.2ms cli init rc=2
+   1852.7ms ->    2208.6ms cli init rc=2
+   2208.9ms ->    2566.6ms cli init rc=2
+   2566.8ms ->    2926.7ms cli init rc=2
+   2928.2ms ->    3599.3ms cli complete rc=0
+   4102.2ms ->    4102.2ms diag delay 0.5s done
+   4102.5ms ->    4105.0ms listing
+   4105.1ms ->    4432.9ms cli init rc=2
+   4433.0ms ->    4436.0ms listing
+   4436.1ms ->    4844.3ms cli next rc=2
+   4844.4ms ->    4854.8ms listing
+after-listing 1: changed files: []
+after-listing 2: changed files: []
+RESULT: pass
+=== DIAG_DELAY=0.5 run 2
+   78267 shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home <tmp>/skill-craft-suite-state-ypuwaat1/shiploop --lock-viewer --auto
+   78325 shiploop_progress.py --run-dir <tmp>/shiploop-cli-boundary-6il14igo/run --watch --interval 2.0 --idle-timeout 1800.0 --instance 560f9bac63794b3a8e6481a1f19582a6
+     91.0ms ->    1263.1ms cli init rc=0
+   1263.2ms ->    1266.0ms listing
+   1266.0ms ->    1601.9ms cli init rc=2
+   1602.0ms ->    1604.0ms listing
+   1604.0ms ->    1932.5ms cli init rc=2
+   1932.9ms ->    2266.1ms cli init rc=2
+   2266.3ms ->    2593.6ms cli init rc=2
+   2593.7ms ->    2961.3ms cli init rc=2
+   2962.5ms ->    3576.5ms cli complete rc=0
+   4079.6ms ->    4079.6ms diag delay 0.5s done
+   4079.8ms ->    4082.8ms listing
+   4082.8ms ->    4463.1ms cli init rc=2
+   4463.2ms ->    4467.4ms listing
+   4467.5ms ->    5000.0ms cli next rc=2
+   5000.1ms ->    5005.6ms listing
+after-listing 1: changed files: []
+after-listing 2: changed files: []
+RESULT: pass
+=== DIAG_DELAY=0.75 run 1
+   79630 shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home <tmp>/skill-craft-suite-state-w498ezl4/shiploop --lock-viewer --auto
+   79685 shiploop_progress.py --run-dir <tmp>/shiploop-cli-boundary-6e1agh7k/run --watch --interval 2.0 --idle-timeout 1800.0 --instance d813436980804f4aa3d2c1adf9a25090
+    165.6ms ->    1869.4ms cli init rc=0
+   1869.5ms ->    1872.9ms listing
+   1872.9ms ->    2245.1ms cli init rc=2
+   2245.1ms ->    2248.6ms listing
+   2248.7ms ->    2632.2ms cli init rc=2
+   2632.9ms ->    3021.6ms cli init rc=2
+   3021.8ms ->    3434.2ms cli init rc=2
+   3434.4ms ->    3810.5ms cli init rc=2
+   3812.9ms ->    4515.8ms cli complete rc=0
+   5268.5ms ->    5268.5ms diag delay 0.75s done
+   5268.8ms ->    5271.9ms listing
+   5272.1ms ->    5625.0ms cli init rc=2
+   5625.2ms ->    5629.4ms listing
+   5629.6ms ->    5990.8ms cli next rc=2
+   5990.8ms ->    5995.8ms listing
+after-listing 1: changed files: []
+after-listing 2: changed files: ['progress-content.js', 'progress-version.js', 'progress.html', 'trace-content.js', 'trace.html']
+   progress-content.js: mtime    5923.3ms; before-listing mtime    3879.9ms
+      contains: observation unavailable: [Errno 2] No such file or directory: &#x27;state.md&#x27;
+   progress-version.js: mtime    5924.7ms; before-listing mtime    3881.8ms
+   progress.html: mtime    5924.1ms; before-listing mtime    3880.8ms
+      contains: observation unavailable: [Errno 2] No such file or directory: &#x27;state.md&#x27;
+   trace-content.js: mtime    5915.6ms; before-listing mtime    3871.2ms
+      contains: observation unavailable: [Errno 2] No such file or directory: 'state.md'
+   trace.html: mtime    5916.2ms; before-listing mtime    3871.9ms
+      contains: observation unavailable: [Errno 2] No such file or directory: 'state.md'
+RESULT: fail (1 failures, 0 errors)
+=== DIAG_DELAY=0.75 run 2
+   81026 shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home <tmp>/skill-craft-suite-state-i0xl6tza/shiploop --lock-viewer --auto
+   81061 shiploop_progress.py --run-dir <tmp>/shiploop-cli-boundary-uf4hkv8z/run --watch --interval 2.0 --idle-timeout 1800.0 --instance f8c33950a19b4cf4852e1a5adec6d184
+     85.8ms ->    1142.4ms cli init rc=0
+   1142.4ms ->    1145.3ms listing
+   1145.3ms ->    1510.7ms cli init rc=2
+   1510.8ms ->    1514.5ms listing
+   1514.6ms ->    1880.8ms cli init rc=2
+   1881.2ms ->    2244.0ms cli init rc=2
+   2244.3ms ->    2603.2ms cli init rc=2
+   2603.4ms ->    2973.2ms cli init rc=2
+   2974.6ms ->    3671.6ms cli complete rc=0
+   4426.3ms ->    4426.3ms diag delay 0.75s done
+   4426.7ms ->    4430.5ms listing
+   4430.8ms ->    4803.5ms cli init rc=2
+   4803.6ms ->    4807.1ms listing
+   4807.7ms ->    5178.8ms cli next rc=2
+   5178.9ms ->    5183.1ms listing
+after-listing 1: changed files: []
+after-listing 2: changed files: []
+RESULT: pass
+=== DIAG_DELAY=1.0 run 1
+   82392 shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home <tmp>/skill-craft-suite-state-ppk798z2/shiploop --lock-viewer --auto
+   82439 shiploop_progress.py --run-dir <tmp>/shiploop-cli-boundary-ya3mh7bk/run --watch --interval 2.0 --idle-timeout 1800.0 --instance e7e45a93ff494cc3a1ff159191f1f0a8
+     95.8ms ->    1178.8ms cli init rc=0
+   1178.9ms ->    1182.4ms listing
+   1182.4ms ->    1544.8ms cli init rc=2
+   1544.9ms ->    1548.5ms listing
+   1548.6ms ->    1914.6ms cli init rc=2
+   1915.2ms ->    2338.9ms cli init rc=2
+   2339.2ms ->    2732.6ms cli init rc=2
+   2733.0ms ->    3099.3ms cli init rc=2
+   3100.7ms ->    3871.7ms cli complete rc=0
+   4874.2ms ->    4874.2ms diag delay 1.0s done
+   4874.5ms ->    4878.1ms listing
+   4878.2ms ->    5239.9ms cli init rc=2
+   5240.0ms ->    5244.0ms listing
+   5244.1ms ->    5618.0ms cli next rc=2
+   5618.1ms ->    5621.0ms listing
+after-listing 1: changed files: []
+after-listing 2: changed files: ['progress-content.js', 'progress-version.js', 'progress.html', 'trace-content.js', 'trace.html']
+   progress-content.js: mtime    5249.7ms; before-listing mtime    3203.7ms
+      contains: observation unavailable: [Errno 2] No such file or directory: &#x27;state.md&#x27;
+   progress-version.js: mtime    5251.1ms; before-listing mtime    3206.8ms
+   progress.html: mtime    5250.5ms; before-listing mtime    3205.1ms
+      contains: observation unavailable: [Errno 2] No such file or directory: &#x27;state.md&#x27;
+   trace-content.js: mtime    5241.2ms; before-listing mtime    3195.2ms
+      contains: observation unavailable: [Errno 2] No such file or directory: 'state.md'
+   trace.html: mtime    5241.9ms; before-listing mtime    3196.4ms
+      contains: observation unavailable: [Errno 2] No such file or directory: 'state.md'
+RESULT: fail (1 failures, 0 errors)
+=== DIAG_DELAY=1.0 run 2
+   83778 shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home <tmp>/skill-craft-suite-state-iqq15c6b/shiploop --lock-viewer --auto
+   83818 shiploop_progress.py --run-dir <tmp>/shiploop-cli-boundary-s2ipq1tw/run --watch --interval 2.0 --idle-timeout 1800.0 --instance 99ef1f53e8c241cbb9fd0aec9a28265b
+     84.9ms ->    1572.1ms cli init rc=0
+   1572.2ms ->    1576.2ms listing
+   1576.2ms ->    2070.7ms cli init rc=2
+   2070.8ms ->    2075.4ms listing
+   2075.5ms ->    2478.0ms cli init rc=2
+   2478.5ms ->    2840.4ms cli init rc=2
+   2840.7ms ->    3206.6ms cli init rc=2
+   3206.8ms ->    3581.7ms cli init rc=2
+   3583.0ms ->    4235.2ms cli complete rc=0
+   5240.1ms ->    5240.2ms diag delay 1.0s done
+   5240.5ms ->    5243.2ms listing
+   5243.3ms ->    5606.0ms cli init rc=2
+   5606.0ms ->    5609.4ms listing
+   5609.5ms ->    5972.7ms cli next rc=2
+   5972.8ms ->    5977.7ms listing
+after-listing 1: changed files: []
+after-listing 2: changed files: ['progress-content.js', 'progress-version.js', 'progress.html', 'trace-content.js', 'trace.html']
+   progress-content.js: mtime    5627.5ms; before-listing mtime    3584.0ms
+      contains: observation unavailable: [Errno 2] No such file or directory: &#x27;state.md&#x27;
+   progress-version.js: mtime    5628.8ms; before-listing mtime    3585.9ms
+   progress.html: mtime    5628.3ms; before-listing mtime    3584.8ms
+      contains: observation unavailable: [Errno 2] No such file or directory: &#x27;state.md&#x27;
+   trace-content.js: mtime    5619.6ms; before-listing mtime    3576.0ms
+      contains: observation unavailable: [Errno 2] No such file or directory: 'state.md'
+   trace.html: mtime    5620.2ms; before-listing mtime    3576.6ms
+      contains: observation unavailable: [Errno 2] No such file or directory: 'state.md'
+RESULT: fail (1 failures, 0 errors)
+=== DIAG_DELAY=1.25 run 1
+   85519 shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home <tmp>/skill-craft-suite-state-99w7gp4b/shiploop --lock-viewer --auto
+   85574 shiploop_progress.py --run-dir <tmp>/shiploop-cli-boundary-er0rkef1/run --watch --interval 2.0 --idle-timeout 1800.0 --instance 41654f6507c94c75881bdeb7e55f7cbb
+     75.3ms ->    1110.9ms cli init rc=0
+   1110.9ms ->    1114.3ms listing
+   1114.3ms ->    1455.8ms cli init rc=2
+   1455.8ms ->    1458.4ms listing
+   1458.5ms ->    1829.0ms cli init rc=2
+   1829.5ms ->    2198.3ms cli init rc=2
+   2198.6ms ->    2572.5ms cli init rc=2
+   2573.1ms ->    2950.4ms cli init rc=2
+   2952.0ms ->    3657.2ms cli complete rc=0
+   4909.5ms ->    4909.5ms diag delay 1.25s done
+   4909.9ms ->    4913.6ms listing
+   4913.6ms ->    5287.1ms cli init rc=2
+   5287.1ms ->    5291.6ms listing
+   5542.3ms ->    5923.6ms cli next rc=2
+   5923.7ms ->    5926.9ms listing
+after-listing 1: changed files: ['progress-content.js', 'progress-version.js', 'progress.html', 'trace-content.js', 'trace.html']
+   progress-content.js: mtime    5181.1ms; before-listing mtime    3142.7ms
+      contains: observation unavailable: [Errno 2] No such file or directory: &#x27;state.md&#x27;
+   progress-version.js: mtime    5182.8ms; before-listing mtime    3144.5ms
+   progress.html: mtime    5182.1ms; before-listing mtime    3143.5ms
+      contains: observation unavailable: [Errno 2] No such file or directory: &#x27;state.md&#x27;
+   trace-content.js: mtime    5173.7ms; before-listing mtime    3135.1ms
+      contains: observation unavailable: [Errno 2] No such file or directory: 'state.md'
+   trace.html: mtime    5174.4ms; before-listing mtime    3135.7ms
+      contains: observation unavailable: [Errno 2] No such file or directory: 'state.md'
+after-listing 2: changed files: ['progress-content.js', 'progress-version.js', 'progress.html', 'trace-content.js', 'trace.html']
+   progress-content.js: mtime    5181.1ms; before-listing mtime    3142.7ms
+      contains: observation unavailable: [Errno 2] No such file or directory: &#x27;state.md&#x27;
+   progress-version.js: mtime    5182.8ms; before-listing mtime    3144.5ms
+   progress.html: mtime    5182.1ms; before-listing mtime    3143.5ms
+      contains: observation unavailable: [Errno 2] No such file or directory: &#x27;state.md&#x27;
+   trace-content.js: mtime    5173.7ms; before-listing mtime    3135.1ms
+      contains: observation unavailable: [Errno 2] No such file or directory: 'state.md'
+   trace.html: mtime    5174.4ms; before-listing mtime    3135.7ms
+      contains: observation unavailable: [Errno 2] No such file or directory: 'state.md'
+RESULT: fail (2 failures, 0 errors)
+=== DIAG_DELAY=1.25 run 2
+   87444 shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home <tmp>/skill-craft-suite-state-binyqnvd/shiploop --lock-viewer --auto
+   87490 shiploop_progress.py --run-dir <tmp>/shiploop-cli-boundary-3m8kdzoj/run --watch --interval 2.0 --idle-timeout 1800.0 --instance 04bccdf0f2fc478ea6a63f576f53b902
+     78.7ms ->    1224.8ms cli init rc=0
+   1224.8ms ->    1228.7ms listing
+   1228.7ms ->    1582.2ms cli init rc=2
+   1582.2ms ->    1584.4ms listing
+   1584.5ms ->    1917.0ms cli init rc=2
+   1917.3ms ->    2264.8ms cli init rc=2
+   2265.0ms ->    2633.9ms cli init rc=2
+   2634.1ms ->    2974.6ms cli init rc=2
+   2975.7ms ->    3618.6ms cli complete rc=0
+   4871.0ms ->    4871.0ms diag delay 1.25s done
+   4871.3ms ->    4874.3ms listing
+   4874.4ms ->    5232.7ms cli init rc=2
+   5232.8ms ->    5237.0ms listing
+   5237.2ms ->    5595.2ms cli next rc=2
+   5595.4ms ->    5598.5ms listing
+after-listing 1: changed files: []
+after-listing 2: changed files: ['progress-content.js', 'progress-version.js', 'progress.html', 'trace-content.js', 'trace.html']
+   progress-content.js: mtime    5277.0ms; before-listing mtime    3238.0ms
+      contains: observation unavailable: [Errno 2] No such file or directory: &#x27;state.md&#x27;
+   progress-version.js: mtime    5278.3ms; before-listing mtime    3240.3ms
+   progress.html: mtime    5277.8ms; before-listing mtime    3238.9ms
+      contains: observation unavailable: [Errno 2] No such file or directory: &#x27;state.md&#x27;
+   trace-content.js: mtime    5269.4ms; before-listing mtime    3230.5ms
+      contains: observation unavailable: [Errno 2] No such file or directory: 'state.md'
+   trace.html: mtime    5270.0ms; before-listing mtime    3231.1ms
+      contains: observation unavailable: [Errno 2] No such file or directory: 'state.md'
+RESULT: fail (1 failures, 0 errors)
+=== DIAG_DELAY=1.5 run 1
+   88840 shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home <tmp>/skill-craft-suite-state-8uwge953/shiploop --lock-viewer --auto
+   88872 shiploop_progress.py --run-dir <tmp>/shiploop-cli-boundary-gq39fbal/run --watch --interval 2.0 --idle-timeout 1800.0 --instance 18a5b4c454f948b0836127460972c377
+    106.5ms ->    1145.9ms cli init rc=0
+   1146.0ms ->    1150.5ms listing
+   1150.5ms ->    1489.1ms cli init rc=2
+   1489.3ms ->    1491.6ms listing
+   1491.9ms ->    1821.0ms cli init rc=2
+   1821.6ms ->    2155.9ms cli init rc=2
+   2156.3ms ->    2500.9ms cli init rc=2
+   2501.2ms ->    2826.6ms cli init rc=2
+   2828.3ms ->    3496.6ms cli complete rc=0
+   5001.7ms ->    5001.7ms diag delay 1.5s done
+   5002.0ms ->    5004.8ms listing
+   5005.2ms ->    5337.3ms cli init rc=2
+   5337.3ms ->    5340.2ms listing
+   5553.5ms ->    5892.5ms cli next rc=2
+   5892.6ms ->    5895.5ms listing
+after-listing 1: changed files: ['progress-content.js', 'progress-version.js', 'progress.html', 'trace-content.js', 'trace.html']
+   progress-content.js: mtime    5195.6ms; before-listing mtime    3156.6ms
+      contains: observation unavailable: [Errno 2] No such file or directory: &#x27;state.md&#x27;
+   progress-version.js: mtime    5196.6ms; before-listing mtime    3158.6ms
+   progress.html: mtime    5196.2ms; before-listing mtime    3157.3ms
+      contains: observation unavailable: [Errno 2] No such file or directory: &#x27;state.md&#x27;
+   trace-content.js: mtime    5189.1ms; before-listing mtime    3149.3ms
+      contains: observation unavailable: [Errno 2] No such file or directory: 'state.md'
+   trace.html: mtime    5189.5ms; before-listing mtime    3149.9ms
+      contains: observation unavailable: [Errno 2] No such file or directory: 'state.md'
+after-listing 2: changed files: ['progress-content.js', 'progress-version.js', 'progress.html', 'trace-content.js', 'trace.html']
+   progress-content.js: mtime    5195.6ms; before-listing mtime    3156.6ms
+      contains: observation unavailable: [Errno 2] No such file or directory: &#x27;state.md&#x27;
+   progress-version.js: mtime    5196.6ms; before-listing mtime    3158.6ms
+   progress.html: mtime    5196.2ms; before-listing mtime    3157.3ms
+      contains: observation unavailable: [Errno 2] No such file or directory: &#x27;state.md&#x27;
+   trace-content.js: mtime    5189.1ms; before-listing mtime    3149.3ms
+      contains: observation unavailable: [Errno 2] No such file or directory: 'state.md'
+   trace.html: mtime    5189.5ms; before-listing mtime    3149.9ms
+      contains: observation unavailable: [Errno 2] No such file or directory: 'state.md'
+RESULT: fail (2 failures, 0 errors)
+=== DIAG_DELAY=1.5 run 2
+   90363 shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home <tmp>/skill-craft-suite-state-rye0026k/shiploop --lock-viewer --auto
+   90399 shiploop_progress.py --run-dir <tmp>/shiploop-cli-boundary-dygs6yxy/run --watch --interval 2.0 --idle-timeout 1800.0 --instance d195440ed78c45dc894733b89f0d4a0e
+     70.2ms ->    1066.8ms cli init rc=0
+   1066.8ms ->    1070.2ms listing
+   1070.2ms ->    1414.9ms cli init rc=2
+   1414.9ms ->    1417.1ms listing
+   1417.2ms ->    1764.0ms cli init rc=2
+   1764.4ms ->    2105.2ms cli init rc=2
+   2105.4ms ->    2442.1ms cli init rc=2
+   2442.3ms ->    2940.4ms cli init rc=2
+   2944.3ms ->    3902.9ms cli complete rc=0
+   5407.5ms ->    5407.5ms diag delay 1.5s done
+   5407.8ms ->    5411.0ms listing
+   5411.1ms ->    5753.6ms cli init rc=2
+   5753.7ms ->    5756.2ms listing
+   5756.3ms ->    6106.9ms cli next rc=2
+   6106.9ms ->    6110.4ms listing
+after-listing 1: changed files: []
+after-listing 2: changed files: []
+RESULT: pass
+=== DIAG_DELAY=1.75 run 1
+   91930 shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home <tmp>/skill-craft-suite-state-ysra5wr1/shiploop --lock-viewer --auto
+   91967 shiploop_progress.py --run-dir <tmp>/shiploop-cli-boundary-lo3ebv34/run --watch --interval 2.0 --idle-timeout 1800.0 --instance d91b691da7a34290a6b97ed0e92c1693
+     77.9ms ->    1033.6ms cli init rc=0
+   1033.6ms ->    1036.1ms listing
+   1036.1ms ->    1358.1ms cli init rc=2
+   1358.1ms ->    1360.1ms listing
+   1360.1ms ->    1686.0ms cli init rc=2
+   1686.6ms ->    2017.9ms cli init rc=2
+   2018.2ms ->    2339.6ms cli init rc=2
+   2339.8ms ->    2684.3ms cli init rc=2
+   2685.6ms ->    3279.7ms cli complete rc=0
+   5033.2ms ->    5033.2ms diag delay 1.75s done
+   5033.9ms ->    5036.4ms listing
+   5036.5ms ->    5423.4ms cli init rc=2
+   5423.4ms ->    5426.4ms listing
+   6080.1ms ->    6566.4ms cli next rc=2
+   6566.5ms ->    6569.5ms listing
+after-listing 1: changed files: ['progress-content.js', 'progress-observer.json', 'progress-version.js', 'progress.html', 'trace-content.js', 'trace.html']
+   progress-content.js: mtime    5097.3ms; before-listing mtime    1004.9ms
+   progress-observer.json: mtime    5101.1ms; before-listing mtime    1006.6ms
+   progress-version.js: mtime    5101.6ms; before-listing mtime    1007.6ms
+   progress.html: mtime    5100.5ms; before-listing mtime    1005.8ms
+   trace-content.js: mtime    5083.1ms; before-listing mtime     988.1ms
+   trace.html: mtime    5083.8ms; before-listing mtime     988.9ms
+after-listing 2: changed files: ['progress-content.js', 'progress-observer.json', 'progress-version.js', 'progress.html', 'trace-content.js', 'trace.html']
+   progress-content.js: mtime    5097.3ms; before-listing mtime    1004.9ms
+   progress-observer.json: mtime    5101.1ms; before-listing mtime    1006.6ms
+   progress-version.js: mtime    5101.6ms; before-listing mtime    1007.6ms
+   progress.html: mtime    5100.5ms; before-listing mtime    1005.8ms
+   trace-content.js: mtime    5083.1ms; before-listing mtime     988.1ms
+   trace.html: mtime    5083.8ms; before-listing mtime     988.9ms
+RESULT: fail (2 failures, 0 errors)
+=== DIAG_DELAY=1.75 run 2
+   93505 shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home <tmp>/skill-craft-suite-state-xqn2c3k_/shiploop --lock-viewer --auto
+   93533 shiploop_progress.py --run-dir <tmp>/shiploop-cli-boundary-8ewlrfta/run --watch --interval 2.0 --idle-timeout 1800.0 --instance 298b2c63f9cd44b9bce39ad63f0b5f6c
+     78.5ms ->    1080.9ms cli init rc=0
+   1081.0ms ->    1084.2ms listing
+   1084.2ms ->    1413.9ms cli init rc=2
+   1413.9ms ->    1416.5ms listing
+   1416.6ms ->    1753.3ms cli init rc=2
+   1753.7ms ->    2090.3ms cli init rc=2
+   2090.6ms ->    2432.3ms cli init rc=2
+   2432.5ms ->    2763.1ms cli init rc=2
+   2764.2ms ->    3394.4ms cli complete rc=0
+   5145.0ms ->    5145.0ms diag delay 1.75s done
+   5145.9ms ->    5163.7ms listing
+   5164.1ms ->    6080.3ms cli init rc=2
+   6080.4ms ->    6084.5ms listing
+   6754.2ms ->    7086.5ms cli next rc=2
+   7086.6ms ->    7090.4ms listing
+after-listing 1: changed files: ['progress-content.js', 'progress-observer.json', 'progress-version.js', 'progress.html', 'trace-content.js', 'trace.html']
+   progress-content.js: mtime    5216.8ms; before-listing mtime    3089.8ms
+   progress-observer.json: mtime    5220.6ms; before-listing mtime    3090.9ms
+   progress-version.js: mtime    5221.7ms; before-listing mtime    3091.5ms
+   progress.html: mtime    5219.3ms; before-listing mtime    3090.4ms
+   trace-content.js: mtime    5182.7ms; before-listing mtime    3082.4ms
+   trace.html: mtime    5184.1ms; before-listing mtime    3082.9ms
+after-listing 2: changed files: ['progress-content.js', 'progress-observer.json', 'progress-version.js', 'progress.html', 'trace-content.js', 'trace.html']
+   progress-content.js: mtime    5216.8ms; before-listing mtime    3089.8ms
+   progress-observer.json: mtime    5220.6ms; before-listing mtime    3090.9ms
+   progress-version.js: mtime    5221.7ms; before-listing mtime    3091.5ms
+   progress.html: mtime    5219.3ms; before-listing mtime    3090.4ms
+   trace-content.js: mtime    5182.7ms; before-listing mtime    3082.4ms
+   trace.html: mtime    5184.1ms; before-listing mtime    3082.9ms
+RESULT: fail (2 failures, 0 errors)

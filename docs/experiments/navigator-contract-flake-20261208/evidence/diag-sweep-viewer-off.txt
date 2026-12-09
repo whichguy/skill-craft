@@ -1,0 +1,134 @@
+=== SHIPLOOP_VIEWER=off DIAG_DELAY=0.25 run 1
+   68763 shiploop_progress.py --run-dir <tmp>/shiploop-cli-boundary-4wxvuk17/run --watch --interval 2.0 --idle-timeout 1800.0 --instance 9958451e23144e8db84d506d89631ead
+    109.1ms ->    1162.1ms cli init rc=0
+   1162.2ms ->    1165.1ms listing
+   1165.1ms ->    1561.5ms cli init rc=2
+   1561.6ms ->    1564.7ms listing
+   1564.8ms ->    2136.4ms cli init rc=2
+   2137.0ms ->    2772.7ms cli init rc=2
+   2772.9ms ->    3195.9ms cli init rc=2
+   3196.1ms ->    3612.1ms cli init rc=2
+   3614.8ms ->    4496.1ms cli complete rc=0
+   4746.9ms ->    4746.9ms diag delay 0.25s done
+   4747.2ms ->    4750.5ms listing
+   4750.6ms ->    5341.4ms cli init rc=2
+   5341.5ms ->    5345.9ms listing
+   5625.9ms ->    6073.4ms cli next rc=2
+   6073.5ms ->    6077.3ms listing
+[forced-init on the live run] window    1165.1ms ..    1561.6ms: changed files: []
+[refused init, deleted state.md] window    4750.5ms ..    5341.5ms: changed files: ['progress-content.js', 'progress-version.js', 'progress.html', 'trace-content.js', 'trace.html']
+   progress-content.js: mtime    5227.6ms; before-listing mtime    3181.5ms
+      contains: observation unavailable: [Errno 2] No such file or directory: &#x27;state.md&#x27;
+   progress-version.js: mtime    5229.6ms; before-listing mtime    3183.9ms
+   progress.html: mtime    5228.8ms; before-listing mtime    3182.3ms
+      contains: observation unavailable: [Errno 2] No such file or directory: &#x27;state.md&#x27;
+   trace-content.js: mtime    5218.9ms; before-listing mtime    3173.4ms
+      contains: observation unavailable: [Errno 2] No such file or directory: 'state.md'
+   trace.html: mtime    5219.5ms; before-listing mtime    3174.2ms
+      contains: observation unavailable: [Errno 2] No such file or directory: 'state.md'
+[refused next, deleted state.md] window    4750.5ms ..    6073.5ms: changed files: ['progress-content.js', 'progress-version.js', 'progress.html', 'trace-content.js', 'trace.html']
+   progress-content.js: mtime    5227.6ms; before-listing mtime    3181.5ms
+      contains: observation unavailable: [Errno 2] No such file or directory: &#x27;state.md&#x27;
+   progress-version.js: mtime    5229.6ms; before-listing mtime    3183.9ms
+   progress.html: mtime    5228.8ms; before-listing mtime    3182.3ms
+      contains: observation unavailable: [Errno 2] No such file or directory: &#x27;state.md&#x27;
+   trace-content.js: mtime    5218.9ms; before-listing mtime    3173.4ms
+      contains: observation unavailable: [Errno 2] No such file or directory: 'state.md'
+   trace.html: mtime    5219.5ms; before-listing mtime    3174.2ms
+      contains: observation unavailable: [Errno 2] No such file or directory: 'state.md'
+RESULT: fail (2 failures, 0 errors)
+=== SHIPLOOP_VIEWER=off DIAG_DELAY=0.25 run 2
+   70355 shiploop_progress.py --run-dir <tmp>/shiploop-cli-boundary-suy5f9fn/run --watch --interval 2.0 --idle-timeout 1800.0 --instance 951604358ae94986938503681c204120
+     90.9ms ->    2715.7ms cli init rc=0
+   2715.7ms ->    2719.8ms listing
+   2719.8ms ->    3177.9ms cli init rc=2
+   3177.9ms ->    3181.0ms listing
+   3181.1ms ->    3536.0ms cli init rc=2
+   3536.3ms ->    3913.0ms cli init rc=2
+   3913.2ms ->    4317.3ms cli init rc=2
+   4317.4ms ->    4720.4ms cli init rc=2
+   4722.1ms ->    5446.7ms cli complete rc=0
+   5701.8ms ->    5701.8ms diag delay 0.25s done
+   5702.1ms ->    5706.1ms listing
+   5706.2ms ->    6081.0ms cli init rc=2
+   6081.1ms ->    6084.3ms listing
+   6084.5ms ->    6594.3ms cli next rc=2
+   6594.3ms ->    6598.8ms listing
+[forced-init on the live run] window    2719.8ms ..    3177.9ms: changed files: []
+[refused init, deleted state.md] window    5706.1ms ..    6081.1ms: changed files: []
+[refused next, deleted state.md] window    5706.1ms ..    6594.3ms: changed files: []
+RESULT: pass
+=== SHIPLOOP_VIEWER=off DIAG_DELAY=1.0 run 1
+   71419 shiploop_progress.py --run-dir <tmp>/shiploop-cli-boundary-boslw83_/run --watch --interval 2.0 --idle-timeout 1800.0 --instance d628a8fa8ad94542a218a8d75a5c08f4
+     86.5ms ->    1566.5ms cli init rc=0
+   1566.5ms ->    1570.4ms listing
+   1570.4ms ->    2175.1ms cli init rc=2
+   2175.1ms ->    2179.3ms listing
+   2179.4ms ->    2569.0ms cli init rc=2
+   2570.4ms ->    3075.8ms cli init rc=2
+   3076.1ms ->    3532.0ms cli init rc=2
+   3534.8ms ->    3996.0ms cli init rc=2
+   3999.0ms ->    5318.1ms cli complete rc=0
+   6319.5ms ->    6319.5ms diag delay 1.0s done
+   6319.8ms ->    6324.8ms listing
+   6324.9ms ->    6746.6ms cli init rc=2
+   6746.7ms ->    6750.9ms listing
+   6751.0ms ->    7204.3ms cli next rc=2
+   7204.4ms ->    7209.0ms listing
+[forced-init on the live run] window    1570.4ms ..    2175.1ms: changed files: []
+[refused init, deleted state.md] window    6324.8ms ..    6746.7ms: changed files: []
+[refused next, deleted state.md] window    6324.8ms ..    7204.4ms: changed files: []
+RESULT: pass
+=== SHIPLOOP_VIEWER=off DIAG_DELAY=1.0 run 2
+   73008 shiploop_progress.py --run-dir <tmp>/shiploop-cli-boundary-jmtec72e/run --watch --interval 2.0 --idle-timeout 1800.0 --instance 2b26e16c47584d8a9ed651f1846ad8e8
+     93.7ms ->    1295.4ms cli init rc=0
+   1295.5ms ->    1299.9ms listing
+   1299.9ms ->    1726.4ms cli init rc=2
+   1726.4ms ->    1730.8ms listing
+   1730.8ms ->    2155.3ms cli init rc=2
+   2155.9ms ->    2599.9ms cli init rc=2
+   2600.2ms ->    2996.4ms cli init rc=2
+   2996.7ms ->    3469.1ms cli init rc=2
+   3472.5ms ->    4914.7ms cli complete rc=0
+   5916.2ms ->    5916.2ms diag delay 1.0s done
+   5916.7ms ->    5922.1ms listing
+   5922.2ms ->    6343.4ms cli init rc=2
+   6343.5ms ->    6352.2ms listing
+   6352.5ms ->    6757.6ms cli next rc=2
+   6757.7ms ->    6763.1ms listing
+[forced-init on the live run] window    1299.9ms ..    1726.4ms: changed files: []
+[refused init, deleted state.md] window    5922.1ms ..    6343.5ms: changed files: []
+[refused next, deleted state.md] window    5922.1ms ..    6757.7ms: changed files: []
+RESULT: pass
+=== SHIPLOOP_VIEWER=off DIAG_DELAY=1.5 run 1
+   76214 shiploop_progress.py --run-dir <tmp>/shiploop-cli-boundary-rfrxw1ie/run --watch --interval 2.0 --idle-timeout 1800.0 --instance 3b4a62d78bb44234b4f150f190279038
+    130.5ms ->    8336.2ms cli init rc=0
+   8336.3ms ->    8351.1ms listing
+   8351.1ms ->   16161.8ms cli init rc=2
+  16161.8ms ->   16164.6ms listing
+[forced-init on the live run] window    8351.1ms ..   16161.8ms: changed files: ['progress-content.js', 'progress-observer.json', 'progress-version.js', 'progress.html', 'trace-content.js', 'trace.html']
+   progress-content.js: mtime   13170.4ms; before-listing mtime absent
+   progress-observer.json: mtime   15226.2ms; before-listing mtime absent
+   progress-version.js: mtime   15227.5ms; before-listing mtime absent
+   progress.html: mtime   13198.4ms; before-listing mtime absent
+   trace-content.js: mtime   12874.5ms; before-listing mtime absent
+   trace.html: mtime   12875.8ms; before-listing mtime absent
+[refused init, deleted state.md]: not reached
+[refused next, deleted state.md]: not reached
+RESULT: fail (1 failures, 0 errors)
+=== SHIPLOOP_VIEWER=off DIAG_DELAY=1.5 run 2
+   79197 shiploop_progress.py --run-dir <tmp>/shiploop-cli-boundary-gvf5hkg6/run --watch --interval 2.0 --idle-timeout 1800.0 --instance b66c792cf26b4e2a8a3ce8b42822731e
+    240.5ms ->    6593.9ms cli init rc=0
+   6594.1ms ->    6599.0ms listing
+   6599.0ms ->   13460.6ms cli init rc=2
+  13460.6ms ->   13473.0ms listing
+[forced-init on the live run] window    6599.0ms ..   13460.6ms: changed files: ['progress-content.js', 'progress-observer.json', 'progress-version.js', 'progress.html', 'trace-content.js', 'trace.html']
+   progress-content.js: mtime   10639.7ms; before-listing mtime absent
+   progress-observer.json: mtime   12687.1ms; before-listing mtime absent
+   progress-version.js: mtime   12687.8ms; before-listing mtime absent
+   progress.html: mtime   10669.1ms; before-listing mtime absent
+   trace-content.js: mtime   10457.2ms; before-listing mtime absent
+   trace.html: mtime   10460.7ms; before-listing mtime absent
+[refused init, deleted state.md]: not reached
+[refused next, deleted state.md]: not reached
+RESULT: fail (1 failures, 0 errors)

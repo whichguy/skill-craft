@@ -1,0 +1,12 @@
+callback (packet line 8): python3 /Users/dadleet/src/skill-craft/.claude/worktrees/gifted-feynman-9de788/skills/shiploop/scripts/shiploop complete --run-dir=/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-_upvg1n8/run --action=nav-29fbde6eb555481a9fab70a0dc9dbb6d
+exit: 2
+seconds: 0.59
+--- stderr ---
+ShipLoop navigator: Fix the due stages in /private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-_upvg1n8/run/inbox/nav-29fbde6eb555481a9fab70a0dc9dbb6d.md, then run the same callback again.
+Name an allowed due stage (such as reflect-and-revise, from test-spec, test or document, or a later outer stage; plan/prepare at test-strategy) as each open item's due_stage; work for a later item goes in reflect-and-revise's work_items.
+A1 names 'reflect-and-revise'; the allowed due stages are system-test-author, system-test, product-acceptance, release-plan, release-check, release, release-verify, operations, handoff.
+Read the current packet with next; the rejected request did not advance the graph.
+The run is still active: fix the result and resubmit in this turn; do not end the turn over a refused callback.
+
+--- stdout (first 4000 chars) ---
+

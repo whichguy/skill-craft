@@ -1,0 +1,45 @@
+# Defect 2: python3 -B test/shiploop-consumer-delivery-cli.test.py run alone, TMPDIR=<scratch>/d2o/ so every temporary path and process of the run can be found
+
+== at c5f443922 (unfixed state_home.isolate(); serve module also at c5f443922)
+Ran 6 tests in 6.857s
+
+OK
+
+== processes naming the run's TMPDIR after the test exited (ps -axo pid,ppid,lstart,command)
+13211     1 Tue Dec  8 15:52:30 2026     .../Python -B <scratch>/d2o/shiploop-consumer-cli-f_flxq8c/relocated package/scripts/shiploop_progress.py --serve --interval 2.0 --idle-timeout 1800.0 --state-home <scratch>/d2o/skill-craft-suite-state-chcfoxbi/shiploop --lock-viewer --auto
+(ps -E: the only process whose environment holds TMPDIR=<scratch>/d2o/ is 13211)
+
+Tue Dec  8 15:52:45 PST 2026
+total 0
+drwxr-xr-x@  2 dadleet  wheel   64 Dec  8 15:52 .
+drwx------@ 18 dadleet  wheel  576 Dec  8 15:52 ..
+deleted: <scratch>/d2o/shiploop-consumer-cli-f_flxq8c
+deleted: <scratch>/d2o/skill-craft-suite-state-chcfoxbi
+port=41731
+GET / -> 200 107351B
+GET /api/runs -> 000 0.019081s
+curl rc=52
+13211 00:15 /opt/homebrew/Cellar/python@3.15/3.15.1/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Conte
+Tue Dec  8 15:52:49 PST 2026
+13211 00:19
+1
+Tue Dec  8 15:53:21 PST 2026
+before stop:
+13211 00:51 /opt/homebrew/Cellar/python@3.15/3.15.1/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python -B <scratch>/d2o/shiplo
+TMPDIR=<scratch>/d2o/
+XDG_STATE_HOME=<scratch>/d2o/skill-craft-suite-state-chcfoxbi
+13211 stopped by my SIGTERM
+
+== with the fix (state_home.isolate() sets SHIPLOOP_PROGRESS=off), TMPDIR=<scratch>/d2n/
+Ran 6 tests in 6.300s
+
+OK
+
+Tue Dec  8 15:54:27 PST 2026
+=== processes whose command names <scratch>/d2n:
+(end)
+=== processes whose environment has TMPDIR=<scratch>/d2n (ps -E):
+(end)
+total 0
+drwxr-xr-x@  2 dadleet  wheel   64 Dec  8 15:54 .
+drwx------@ 19 dadleet  wheel  608 Dec  8 15:54 ..

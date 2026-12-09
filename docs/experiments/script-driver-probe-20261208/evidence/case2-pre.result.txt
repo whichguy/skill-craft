@@ -1,0 +1,106 @@
+```shiploop-state
+{
+  "criteria": [
+    {
+      "confirm": "executed",
+      "id": "C1",
+      "text": "x-text"
+    },
+    {
+      "confirm": "executed",
+      "id": "C2",
+      "text": "x-text"
+    }
+  ],
+  "evidence_refs": [
+    "/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-vz7i38c4/run/loops/nav-ddf7e5de0a984abb9d05574267e1e71c-terminal.json"
+  ],
+  "expectations": [
+    {
+      "check": "x-check",
+      "id": "E1",
+      "paths": [
+        "a.py"
+      ],
+      "state": "works",
+      "statement": "x-statement",
+      "steps": [
+        "S1"
+      ]
+    },
+    {
+      "check": "x-check",
+      "id": "E2",
+      "paths": [
+        "x-paths"
+      ],
+      "state": "absent",
+      "statement": "x-statement",
+      "steps": [
+        "S2"
+      ]
+    }
+  ],
+  "follows": [
+    "R-1"
+  ],
+  "headline": "x-headline",
+  "outcome": "done",
+  "paths": [
+    "a.py"
+  ],
+  "steps": [
+    {
+      "criteria": [
+        "C1"
+      ],
+      "deps": [],
+      "id": "S1",
+      "proof": "x-proof",
+      "skills": [
+        {
+          "name": "x-name",
+          "why": "x-why"
+        }
+      ],
+      "task": "x-task"
+    },
+    {
+      "criteria": [
+        "C2"
+      ],
+      "deps": [
+        "S1"
+      ],
+      "id": "S2",
+      "proof": "x-proof",
+      "skills": [],
+      "task": "x-task"
+    }
+  ],
+  "summary": "x-summary",
+  "test_commands": [
+    {
+      "command": "x-command",
+      "criteria": [
+        "C1",
+        "C2"
+      ],
+      "ids": [
+        "TC-1",
+        "TC-2"
+      ],
+      "suite": "focused"
+    },
+    {
+      "command": "x-command",
+      "suite": "check"
+    },
+    {
+      "command": "x-command",
+      "minimum": true,
+      "suite": "regression"
+    }
+  ]
+}
+```

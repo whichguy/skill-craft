@@ -1,0 +1,18 @@
+The test alone, 12 times in a row, on 5b3682b75cec220901d7eb6209e0e78841358c36 (ShipLoop 2.27.6; not 2.28.0), unchanged,
+2026-12-08 PST, from the worktree root, nothing else of this session running:
+python3 -B test/shiploop-navigator-contract.test.py CliBoundaryRegressionTests.test_init_refuses_force_and_non_dedicated_run_directories
+
+run 1: Ran 1 test in 3.793s OK 
+run 2: Ran 1 test in 3.628s OK 
+run 3: Ran 1 test in 3.914s FAILED (failures=2) (command='init') (command='next') 
+run 4: Ran 1 test in 3.829s FAILED (failures=2) (command='init') (command='next') 
+run 5: Ran 1 test in 3.667s FAILED (failures=2) (command='init') (command='next') 
+run 6: Ran 1 test in 3.670s FAILED (failures=2) (command='init') (command='next') 
+run 7: Ran 1 test in 3.743s FAILED (failures=2) (command='init') (command='next') 
+run 8: Ran 1 test in 3.622s FAILED (failures=2) (command='init') (command='next') 
+run 9: Ran 1 test in 3.595s FAILED (failures=2) (command='init') (command='next') 
+run 10: Ran 1 test in 3.870s FAILED (failures=2) (command='init') (command='next') 
+run 11: Ran 1 test in 3.837s FAILED (failures=2) (command='init') (command='next') 
+run 12: Ran 1 test in 3.712s FAILED (failures=2) (command='init') (command='next') 
+
+Failed 10 of 12. Every failure: the subtests command='init' and command='next', AssertionError: Lists differ (test line 2770).

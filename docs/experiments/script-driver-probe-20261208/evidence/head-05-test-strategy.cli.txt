@@ -1,0 +1,17 @@
+callback (packet line 4): python3 /Users/dadleet/src/skill-craft/.claude/worktrees/gifted-feynman-9de788/skills/shiploop/scripts/shiploop complete --run-dir=/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-x_ehs3uv/run --action=nav-389a6898aae44a19b001d350ecdc7c18
+exit: 0
+seconds: 1.87
+--- stderr ---
+
+--- stdout (first 4000 chars) ---
+ShipLoop navigator | improve | revision 6 | the test-strategy result
+1. Run the improve skill on the test-strategy result with this argument, at every Improve stage and not from memory of an earlier one:
+       ShipLoop Improve: /private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-x_ehs3uv/repo/.shiploop-improve/test-strategy-ecdc7c18/handoff.md
+   (through the host's skill call for skill "improve": the Skill tool, or /improve, where the host has one; otherwise open /Users/dadleet/src/skill-craft/.claude/worktrees/gifted-feynman-9de788/skills/improve/SKILL.md and follow it with the argument)
+   Continue the already-started review once (run directly; do not parse packet.json): python3 /Users/dadleet/src/skill-craft/.claude/worktrees/gifted-feynman-9de788/skills/improve/runtime/until-loop/scripts/until_loop_ephemeral.py next --state /private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-x_ehs3uv/run/until-loop/innerloop-1f02wfrv.json
+   After each review pass, write its review-<n>.md (form: the handoff's Evidence line), then run: python3 /Users/dadleet/src/skill-craft/.claude/worktrees/gifted-feynman-9de788/skills/shiploop/scripts/shiploop improve-pass --run-dir=/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-x_ehs3uv/run --action=nav-8eb17a7415b34aa7a1afc77cdc613af0
+2. When the improve skill has completed, run: python3 /Users/dadleet/src/skill-craft/.claude/worktrees/gifted-feynman-9de788/skills/shiploop/scripts/shiploop complete --run-dir=/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-x_ehs3uv/run --action=nav-8eb17a7415b34aa7a1afc77cdc613af0
+Where: Preparation > test-strategy (5 of 7) > improve · Next: improve: run the improve skill on the test-strategy result · Goal: Test loop fixture.
+Keepalive marker: SHIPLOOP-RUN run=nav-b22ee8dc0aed4596901599fa79c8fcdd rev=6 dir=/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-x_ehs3uv/run
+=== end ShipLoop print ===
+

@@ -1,0 +1,6 @@
+T7 generic   'command': '...' -> 'x-command'
+T7 generic   'how': '<how a person reaches the result>' -> 'x-how'
+T6 repo file 'sources': '<repository-relative file that creates that entry>' -> 'a.py' (WORKTREE, packet line 141)
+T5 abs path  'evidence_refs': '<absolute path of each file this stage wrote, or of the check output it recorded>' -> '/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-rrogikvf/repo/docs/shiploop/environment.md' (packet line 192)
+T7 generic   'headline': '<one line for the user: what this step established>' -> 'x-headline'
+T7 generic   'summary': '<decisions, defaults, open questions and owners only this result records; no restatement>' -> 'x-summary'

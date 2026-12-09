@@ -1,0 +1,8 @@
+T5 abs path  'evidence_refs': '<absolute path of each file this stage wrote, or of the check output it recorded>' -> pass log '/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-6up086m3/run/notes/nav-5eb41440c93540b9bd2ff1d58a6a4cdb.md' created (packet line 122)
+T4b enum (v3) 'class': '<gap|decision|person|capability|extension|debt|note>' -> 'gap' (first listed option)
+T7 generic   'needs': '<what closes it, and who answers or acts>' -> 'x-needs'
+T3b id (v3)  'request_sentence': '<S<n> of the request a gap maps to; "" for any other class>' -> S1
+T3b id (v3)  'source': '<unverified:R-<n>|NFR-<n> | assumption:<id> | lessons.<learned|considerations|open_next> | result:<stage> | commit:<hash>>' -> R-1
+T7 generic   'statement': '<what this run leaves for a later run>' -> 'x-statement'
+T7 generic   'headline': '<one line for the user: what this step established>' -> 'x-headline'
+T7 generic   'summary': '<decisions, defaults, open questions and owners only this result records; no restatement>' -> 'x-summary'

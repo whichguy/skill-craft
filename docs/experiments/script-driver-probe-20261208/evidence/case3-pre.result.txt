@@ -1,0 +1,31 @@
+```shiploop-state
+{
+  "assumptions": [
+    {
+      "assumption": "x-assumption",
+      "disposition": "open",
+      "due_stage": "reflect-and-revise",
+      "id": "A1",
+      "owner": "x-owner",
+      "reason": "x-reason",
+      "settle": "x-settle"
+    }
+  ],
+  "evidence_refs": [
+    "/private/tmp/claude-501/s/682702777790/scratchpad/tmp/shiploop-test-loop-bl7uuyvm/run/loops/nav-d40c969e058f4ec1bb4f55a85ddc5dc2-terminal.json"
+  ],
+  "headline": "x-headline",
+  "outcome": "done",
+  "summary": "x-summary",
+  "test_cases": [
+    {
+      "criterion": "C1",
+      "green": "x-green",
+      "id": "TC-1",
+      "oracle": "x-oracle",
+      "red": "x-red",
+      "requirement": "R-1"
+    }
+  ]
+}
+```
