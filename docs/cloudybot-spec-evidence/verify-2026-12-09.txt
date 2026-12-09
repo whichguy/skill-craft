@@ -137,3 +137,113 @@ search for a leftover count ("three|four|five|3|4|5" near provider, interface, a
 mentions (BreezyBot | CloudyBot): Gemini 12 | 6, Bedrock 16 | 12, GovCloud 9 | 13, gemini-4-neon 4 | 1,
   gpt-6.2-sol 5 | 2, grok-4 3 | 1, claude-sonnet-5-5 7 | 2, max_completion_tokens 2 | 1, x-goog-api-key 2 | 1,
   thoughtSignature 2 | 1, SigV4 5 | 3
+
+
+==============================================================================================================
+Added 2026-12-09 06:58: the five gaps fixed (journal R4.6). Worktree on base
+738fe19d6eae8c87135f3e6d520c8d0aedee702e.
+
+== the five gaps were still in the text at 738fe19d6 (exact-substring search; True = gap present)
+  True  1 BB non-goal still rules out skills
+  True  2 CB 4.1 deadline definition missing
+  True  2 CB "until a stated end" missing
+  True  3 CB 3.1 Harness Tools names no skill/automation tool
+  True  4 CB "`DirectCommit` / `Bidirectional`"
+  True  5 BB "`21` active Admin tools / `16` Standard User tools"
+  True  5 BB item 10 head has no role tag
+
+== the build BreezyBot's request is synced from: who gets each tool
+/Users/dadleet/e2e-runs/breezybot-campaign-20261207/run-01/work at 6583150,
+force-app/main/default/classes/BreezyBotToolRegistry.cls, each `new ToolSpec(name, mode, requiresApproval, adminOnly, usesCallout, ...)`
+tool                         mode                   approval adminOnly callout
+sf_describe                  MODE_READ              false    false     false
+sf_query                     MODE_READ              false    false     false
+sf_search                    MODE_READ              false    false     false
+sf_write                     MODE_WRITE_APPROVAL    true     false     false
+sf_get_environment           MODE_READ              false    false     false
+sf_upsert_record             MODE_WRITE_APPROVAL    true     false     false
+sf_tooling_describe          MODE_TOOLING_READ      false    false     true
+sf_tooling_query             MODE_TOOLING_READ      false    false     true
+sf_tooling_get_record        MODE_TOOLING_READ      false    false     true
+sf_tooling_create_record     MODE_ADMIN_APPROVAL    true     true      true
+sf_tooling_update_record     MODE_ADMIN_APPROVAL    true     true      true
+sf_tooling_delete_record     MODE_ADMIN_APPROVAL    true     true      true
+sf_modify_schema             MODE_ADMIN_APPROVAL    true     true      true
+sf_tooling_execute_apex      MODE_ADMIN_APPROVAL    true     true      true
+sf_list_skills               MODE_READ              false    false     false
+sf_get_skill                 MODE_READ              false    false     false
+sf_sync_skills               MODE_READ              false    false     true
+sf_save_skill                MODE_WRITE_APPROVAL    true     false     false
+sf_delete_skill              MODE_WRITE_APPROVAL    true     false     false
+sf_list_automations          MODE_READ              false    false     false
+sf_manage_automation         MODE_WRITE_APPROVAL    true     false     false
+tools: 21 | adminOnly: 5 | for a Standard User: 16
+
+== first attempt: an existing test failed
+python3 -B test/shiploop-e2e-cloudybot.test.py      Ran 11 tests  FAILED (failures=1)  exit 1
+  CloudyBotCatalogTests.test_breezybot_case_catalog_and_prefix_isolation
+  AssertionError: 'zero active scheduled or queued' not found in "# BreezyBot ..."      (it searches prompt[:6000])
+  on the base text the phrase sits at characters 5896 to 5927 (73 of room); the first non-goals wording (+91) and a
+  Standard CRM User persona sentence (+177) moved it to 6164 to 6195. With the base breezybot.md put back, that test
+  passes.
+  the test's own comment: "... and that the 6,000-char inline packet excerpt covers the Section 1 operating envelope."
+
+== second attempt (what is committed): word diff of the two requests against 738fe19d6
+breezybot.md
+@@ -12 +12 @@
+-delegation, no `SKILL.md` or Git marketplaces, and no scheduled routines or polling daemons.
++delegation.
+@@ -88 +88 @@
+-`sf_delete_skill`)**:
++`sf_delete_skill`)** (Standard + Admin; connecting or changing a Git repository is Admin-only):
+@@ -92 +92 @@
+-`sf_manage_automation`)**:
++`sf_manage_automation`)** (Standard + Admin):
+cloudybot.md
+@@ -82 +82 @@
+-loading,
++loading (`sf_list_skills`, `sf_get_skill`; Section 3.3),
++editing, and deletion (`sf_save_skill`, `sf_delete_skill`),
+-(arm,
++(`sf_list_automations`, `sf_manage_automation`: arm,
+-4.1),
++4.1; an "automation" in these two tool names is a Routine),
+@@ -95 +95 @@
+-`PullRequest` | `DirectCommit` /
+-write-back modes,
++sync direction (a `Bidirectional` source writes back by `PullRequest` or `DirectCommit`),
+@@ -110 +110 @@
+-event),
++event, with an optional deadline that wakes it if the event never comes),
+-time/delay
++time/delay,
+-zone,
++zone until a stated end, with a
+-cap,
++cap
++an
+-approval-gated
++one
+-(`sf_list_automations`,
++(`sf_list_automations` and
++which are Section 3.1's routine and follow-up tools;
+-`Delete`).
++`Delete`), a person's standing routine being confirmed before it is armed and a bot's own follow-up armed without extra confirmation, as **Seen and Controlled** below states.
+
+breezybot.md 80772 -> 80784 bytes (ends with a newline, as before); cloudybot.md 135867 -> 136419 bytes (no final newline, as before)
+BreezyBot "zero active scheduled or queued": starts 5815, ends 5846, room before 6000: 154
+CloudyBot's three excerpt phrases still inside the first 6000 characters: True, True, True
+
+== checks on the second attempt
+python3 -B test/shiploop-e2e-cloudybot.test.py        Ran 11 tests in 21.638s    OK   exit 0
+python3 -B test/shiploop-e2e-qualification.test.py    Ran 47 tests in 20.433s    OK   exit 0
+python3 -B test/shiploop-e2e-baseline.test.py         Ran 165 tests in 56.493s   OK   exit 0
+git diff --check                                      no output, exit 0
+git diff --stat                                       3 files changed, 38 insertions(+), 6 deletions(-)
+ruff check test/shiploop-e2e-cloudybot.test.py        5 findings, the same 5 as on the base file (I001 x2, RUF100, PLW1510 x2); none new
+
+== the new test fails on the old text (each undo was put back and the file's hash confirmed)
+non-goals clause put back:
+  AssertionError: 'no `SKILL.md`' unexpectedly found in ... : BreezyBot's non-goals must not rule out the skills and automations Section 4 requires
+deadline clause removed:
+  AssertionError: 'with an optional deadline that wakes it if the event never comes' not found in ... : CloudyBot must define the event wake's deadline that the rest of the request uses

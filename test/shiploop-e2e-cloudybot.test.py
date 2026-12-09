@@ -810,6 +810,38 @@ class CloudyBotCatalogTests(unittest.TestCase):
         self.assertEqual(definitions["breezybot"], definitions["cloudybot"])
         self.assertEqual(instructions["breezybot"], instructions["cloudybot"])
 
+    def test_requests_do_not_rule_out_or_leave_undefined_what_they_require(self):
+        # These sentences were lost or contradicted once when a request was re-synced from a build (35ceda532), and nothing else in the suite would notice.
+        cases = run.catalog()
+        breezy = cases["breezybot"]["prompt"]
+        cloudy = cases["cloudybot"]["prompt"]
+
+        for ruled_out in ("no `SKILL.md`", "no scheduled routines", "polling daemons"):
+            self.assertNotIn(ruled_out, breezy, "BreezyBot's non-goals must not rule out the skills and automations Section 4 requires")
+        self.assertIn("approval-gated `sf_delete_skill`)** (Standard + Admin", breezy,
+                      "BreezyBot's skill tools must say who gets them, like items 1 to 9")
+        self.assertIn("approval-gated `sf_manage_automation`)** (Standard + Admin)", breezy,
+                      "BreezyBot's automation tools must say who gets them, like items 1 to 9")
+
+        self.assertIn("with an optional deadline that wakes it if the event never comes", cloudy,
+                      "CloudyBot must define the event wake's deadline that the rest of the request uses")
+        self.assertIn("until a stated end", cloudy, "CloudyBot must say that a repeating routine runs until a stated end")
+        lines = cloudy.split("\n")
+        start = next(i for i, line in enumerate(lines) if line.startswith("### 3.1"))
+        end = next(i for i, line in enumerate(lines) if line.startswith("### 3.2"))
+        registry = "\n".join(lines[start:end])
+        for tool in ("sf_list_skills", "sf_get_skill", "sf_save_skill", "sf_delete_skill", "sf_list_automations",
+                     "sf_manage_automation"):
+            self.assertIn(tool, registry, f"CloudyBot's Section 3.1 registry must name {tool}: one registry names every tool")
+        self.assertNotIn("`DirectCommit` / `Bidirectional`", cloudy,
+                         "CloudyBot must not leave unclear whether `Bidirectional` is a fourth write-back mode")
+        self.assertNotIn("approval-gated tool lifecycle", cloudy,
+                         "CloudyBot must not gate a bot's own follow-up behind an approval that Seen and Controlled waives")
+        self.assertIn("a `Bidirectional` source writes back by `PullRequest` or `DirectCommit`", cloudy,
+                      "CloudyBot must say what `Bidirectional` is")
+        self.assertIn("a bot's own follow-up armed without extra confirmation", cloudy,
+                      "CloudyBot's automation tools must follow the Seen and Controlled confirmation rule")
+
     def test_a_request_far_larger_than_one_argument_reaches_each_host_off_the_command_line(self):
         import hosts
 

@@ -755,3 +755,63 @@ names and the Gemini and Bedrock wire details. Checked the same way (firm):
 - BreezyBot's wording was carried through: its Section 2 heading, personas, allowed hosts, Sections 2.2, 3, 6.2 and
   7 all name six interfaces, and no count of three providers is left. Nothing was found to report in this commit.
 - It changes none of the lines the five findings are about, so all five stand at `9aad2af7f`.
+
+### R4.6 The five gaps fixed (owner, 2026-12-09 about 06:45: "Yes, fix them")
+
+Base `738fe19d6`. Two more commits from the owner's other tool had landed since R4.5: `e223448c7` (06:08, OpenAI
+`/v1/responses` routing) and `738fe19d6` (06:23, a reasoning effort level per provider). The message of `738fe19d6`
+cites `5a529c1b6` "(preserving Section 1.5/Non-Goals consistency)"; an exact-substring search still found all five
+gaps in the text at `738fe19d6`.
+
+Grounding for F-standard (firm). The build the BreezyBot request is synced from
+(`/Users/dadleet/e2e-runs/breezybot-campaign-20261207/run-01/work`, `6583150`) declares 21 tools in
+`BreezyBotToolRegistry.cls`. Five are admin-only: the three Tooling writes, `sf_modify_schema` and
+`sf_tooling_execute_apex`. None of the seven skill and automation tools is, and `sf_save_skill`, `sf_delete_skill` and
+`sf_manage_automation` require approval. So the request's "`21` active Admin tools / `16` Standard User tools" is
+right, and the fix is to say who gets items 10 and 11, not to change the count.
+
+What changed in the requests: eight exact substring replacements, each of whose old text occurred exactly once.
+
+| Finding | Place | Change |
+|---|---|---|
+| F-nongoal | `breezybot.md`, Explicit Non-Goals | ", no `SKILL.md` or Git marketplaces, and no scheduled routines or polling daemons" removed; nothing added |
+| F-standard | `breezybot.md`, Section 4, heads of items 10 and 11 | now end "(Standard + Admin; connecting or changing a Git repository is Admin-only)" and "(Standard + Admin)" |
+| F-deadline | `cloudybot.md`, Section 4.1, first bullet | "with an optional deadline that wakes it if the event never comes" and "until a stated end" restored |
+| F-tools-twice | `cloudybot.md`, Section 3.1, Harness Tools | names the six tools beside the abilities it already listed; says an "automation" in two tool names is a Routine |
+| F-tools-twice | `cloudybot.md`, Section 4.1, first bullet | "approval-gated tool lifecycle" replaced: the two automation tools are Section 3.1's routine and follow-up tools; a person's standing routine is confirmed before it is armed, a bot's own follow-up is armed without extra confirmation |
+| F-modes | `cloudybot.md`, Section 3.4, first bullet | "`PullOnly` \| `Bidirectional` sync direction (a `Bidirectional` source writes back by `PullRequest` or `DirectCommit`)" |
+
+One choice was made here (this session's, routine, and told to the owner). F-tools-twice could not be closed by
+naming the tools alone: `35ceda532` called the lifecycle of `sf_manage_automation` "approval-gated", while "Seen and
+Controlled" says "A bot arming a follow-up inside the user's request needs no extra confirmation". With one set of
+tools, one of the two sentences had to give. The rule of the Round 2 rewrite (`3ab9c18db`, owner "Yes, apply") was
+kept.
+
+F-excerpt (firm; found because the first attempt failed a test). `test_breezybot_case_catalog_and_prefix_isolation`
+requires "zero active scheduled or queued" within the first 6,000 characters of the BreezyBot request, because, as
+that test's comment says, the 6,000-character inline packet excerpt must cover the Section 1 operating envelope. At
+`738fe19d6` the phrase ended at character 5,927: 73 characters of room. The first wording of the non-goals fix
+replaced the ruled-out clause with a sentence (91 characters more) and added a sentence to the Standard CRM User
+persona (177 more); the phrase moved past 6,000 and the test failed. The fix became a plain deletion and the persona
+sentence was dropped. The phrase now ends at character 5,846, leaving 154. Any sentence added to BreezyBot before
+Section 1 item 5 has that much room and no more.
+
+Left alone on purpose: BreezyBot's `DirectCommitAndRefetch` (the build's own value; the two requests are separate
+builds), the tool count sentence, and the three failing stdin tests of R3.7.
+
+Test added: `test_requests_do_not_rule_out_or_leave_undefined_what_they_require` in
+`test/shiploop-e2e-cloudybot.test.py` holds each restored or corrected sentence. It was shown failing on the old text
+twice: with the non-goals clause put back ("'no `SKILL.md`' unexpectedly found") and with the deadline clause removed
+("'with an optional deadline that wakes it if the event never comes' not found").
+
+Checks in the worktree on base `738fe19d6` (an Opus worker made the edits and ran them; this session read the word
+diff): `shiploop-e2e-cloudybot` 11 tests OK, `shiploop-e2e-qualification` 47 OK, `shiploop-e2e-baseline` 165 OK;
+`git diff --check` clean; `ruff check` on the test file reports the same five findings as on the base and none new.
+`breezybot.md` is 80,784 bytes and `cloudybot.md` 136,419.
+
+Limits. Every finding and fix here is a reading of the text; none was tested on a build, and no build has run from
+either request file as it now stands. The new test holds exact sentences, so a later re-sync that rewords one of them
+fails it and has to decide on purpose.
+
+Evidence: `docs/cloudybot-spec-evidence/request-gaps-brief.md` (every old and new string; its B1 and B2 are marked
+superseded) and the third part of `docs/cloudybot-spec-evidence/verify-2026-12-09.txt`.
