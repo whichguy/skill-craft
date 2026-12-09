@@ -348,6 +348,8 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "feel infinite",
             "editable & reorderable",
             "pulling it back down into the composer input box",
+            "multiple independent concurrent chat sessions",
+            "multiple concurrent chat sessions",
         ):
             self.assertIn(clause, prompt)
 
@@ -475,6 +477,8 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "feel infinite",
             "editable, reorderable per-conversation prompt queue",
             "pulling it back down into the composer input box",
+            "independent concurrent chat sessions",
+            "multiple concurrent chat sessions",
         ):
             self.assertIn(clause, prompt)
 
