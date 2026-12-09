@@ -1010,7 +1010,11 @@ FAKE_CLAUDE = textwrap.dedent('''
     import json, os, subprocess, sys, time
     from pathlib import Path
     cfg = json.loads(Path(os.environ["FAKE_SLICE_CONFIG"]).read_text())
-    prompt = sys.argv[sys.argv.index("-p") + 1]
+    p_idx = sys.argv.index("-p")
+    if p_idx + 1 >= len(sys.argv) or sys.argv[p_idx + 1].startswith("-"):
+        prompt = sys.stdin.buffer.read().decode("utf-8")
+    else:
+        prompt = sys.argv[p_idx + 1]
     with open(cfg["prompts"], "a") as handle:
         handle.write(json.dumps(prompt) + "\\n")
     sys.path.insert(0, cfg["scripts"])

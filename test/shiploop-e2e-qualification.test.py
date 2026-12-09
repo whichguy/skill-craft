@@ -639,8 +639,9 @@ class FileBackedCaseTest(unittest.TestCase):
 
         def capture(argv, work, out, env, *args, **kwargs):
             self.assertEqual(argv[:2], ["fixture-codex", "exec"])
-            self.assertEqual(argv[-1].encode("utf-8"), expected)
-            self.assertEqual(argv[-1].count("$shiploop:shiploop"), 1)
+            self.assertEqual(argv[-1], "-")
+            self.assertEqual(kwargs["stdin_payload"], expected)
+            self.assertEqual(kwargs["stdin_payload"].count(b"$shiploop:shiploop"), 1)
             self.assertEqual((out / "host-prompt.txt").read_bytes(), expected)
             self.assertEqual((out / "prompt.txt").read_bytes(), expected)
             self.assertTrue(kwargs["fresh"])

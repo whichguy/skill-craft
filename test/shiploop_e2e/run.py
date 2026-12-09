@@ -339,6 +339,10 @@ def with_prefix(case: dict, prefix: str) -> dict:
     """The case with its platform prefix renamed everywhere its text names it (the prompt, the checks, every platform command and
     the guard): each spelling of the catalog's prefix becomes the same spelling of `prefix` (SPEC: a hosted-platform run's prefix)."""
     platform = case["platform"]
+    if "spec_file" in case and "prompt" not in case:
+        loaded = boundary.load_case_prompt(HERE, case)
+        case = {k: v for k, v in case.items() if k != "spec_file"}
+        case["prompt"] = loaded
     text = json.dumps(case)
     for old, new in zip(prefix_spellings(platform["kind"], platform["prefix"]), prefix_spellings(platform["kind"], prefix)):
         text = text.replace(old, new)
@@ -1022,7 +1026,7 @@ def _capture_stall_diag(pid: int, out: Path, idle_s: float) -> None:
 def launch(argv: list[str], work: Path, out: Path, env: dict, timeout: int, watch: bool,
            first: bool = True, fresh: bool = True, translate=None, stop_when=None, stop_file: Path | None = None,
            before_start=None, end_signal=None, hosted_state: Path | None = None,
-           idle_timeout: int | None = None) -> dict:
+           idle_timeout: int | None = None, stdin_payload: bytes | None = None) -> dict:
     """Run one host session. `stop_when`, polled every POLL_SECONDS, kills the session (status "interrupted").
 
     `end_signal()`, asked once when `stop_when` ended the session, may name a signal to send the host first (end_host): the
@@ -1063,9 +1067,16 @@ def launch(argv: list[str], work: Path, out: Path, env: dict, timeout: int, watc
     if before_start is not None:
         before_start(line)
     argv = keep_awake(argv)
-    with events_path.open(mode) as events, (out / "stderr.txt").open(mode) as stderr, \
-            (out / "timeline.jsonl").open("w" if first else "a") as stamps:
-        spawn_options = dict(cwd=work, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=stderr, env=env)
+    with contextlib.ExitStack() as stack:
+        events = stack.enter_context(events_path.open(mode))
+        stderr = stack.enter_context((out / "stderr.txt").open(mode))
+        stamps = stack.enter_context((out / "timeline.jsonl").open("w" if first else "a"))
+        stdin = subprocess.DEVNULL
+        if stdin_payload is not None:
+            stdin = stack.enter_context(tempfile.TemporaryFile("w+b"))
+            stdin.write(stdin_payload)
+            stdin.seek(0)
+        spawn_options = dict(cwd=work, stdin=stdin, stdout=subprocess.PIPE, stderr=stderr, env=env)
         if hosted_state is None:
             proc = subprocess.Popen(argv, start_new_session=True, **spawn_options)
         else:
@@ -1666,9 +1677,21 @@ def seed_run(cli: Path, work: Path, out: Path, prompt: str, stop: str, *, fixtur
     root = out / ".shiploop-runs" / "seed"
     options = ([f"--planning-review={planning_review}"] if planning_review else []) + \
         ([f"--improve-skill={improve_skill}"] if improve_skill else [])
-    started = subprocess.run([sys.executable, str(cli), "workspace", "start", f"--repo={work}",
-                              f"--workspace-root={root}", f"--delegation={delegation}", f"--prompt={prompt}", *options],
-                             capture_output=True, text=True, env=git_env)
+    with contextlib.ExitStack() as stack:
+        supports_prompt_file = False
+        with contextlib.suppress(OSError):
+            protocol = cli.parent / "shiploop_protocol.py"
+            supports_prompt_file = protocol.is_file() and "--prompt-file" in protocol.read_text(errors="replace")
+        if supports_prompt_file:
+            prompt_tmp = stack.enter_context(tempfile.NamedTemporaryFile("wb", suffix=".md"))
+            prompt_tmp.write(prompt.encode("utf-8"))
+            prompt_tmp.flush()
+            prompt_args = [f"--prompt-file={prompt_tmp.name}"]
+        else:
+            prompt_args = [f"--prompt={prompt}"]
+        started = subprocess.run([sys.executable, str(cli), "workspace", "start", f"--repo={work}",
+                                  f"--workspace-root={root}", f"--delegation={delegation}", *prompt_args, *options],
+                                 capture_output=True, text=True, env=git_env)
     if started.returncode:
         raise SystemExit(f"seed: workspace start failed: {(started.stderr or started.stdout)[-2000:]}")
     run_dir = root / "run"
@@ -4991,12 +5014,12 @@ def _main(argv: list[str] | None, held: list, guard: "PlatformGuard | None" = No
         workspace_state.mkdir(exist_ok=True)
         workspace_grant["workspace_state"] = workspace_state
     stamp = launch_stamp(out, host.name) if resumed else None
-    cli = host.argv(prompt=opening, prompt_file=out / ("host-prompt.txt" if not resumed else
-                                                       f"resume-{host.name}-{stamp}.txt"),
-                    cwd=work, model=args.model, effort=args.effort,
-                    permission_mode=args.permission_mode, max_turns=args.max_turns,
-                    max_budget_usd=args.max_budget_usd,
-                    plugin_dir=None if host.marketplace else plugin_dir, allow=host_allow, **workspace_grant)
+    cli, cli_stdin = hosts.prepare_host(host, prompt=opening, prompt_file=out / ("host-prompt.txt" if not resumed else
+                                                                    f"resume-{host.name}-{stamp}.txt"),
+                                        cwd=work, model=args.model, effort=args.effort,
+                                        permission_mode=args.permission_mode, max_turns=args.max_turns,
+                                        max_budget_usd=args.max_budget_usd,
+                                        plugin_dir=None if host.marketplace else plugin_dir, allow=host_allow, **workspace_grant)
     # The host CLI's build, probed once for this launch and written on this launch's record. A regrade starts no host: it
     # restates what the run recorded, and a run recorded before the field existed stays null (today's CLI is not the one
     # that ran). Claude's build is its init event's (read below), so it is never probed.
@@ -5160,7 +5183,7 @@ def _main(argv: list[str] | None, held: list, guard: "PlatformGuard | None" = No
                          stop_file=stop_file, kind="first" if resumed is None else "fresh",
                          reason="start" if resumed is None else "resume-run",
                          told=resume_told(resumed["run_dir"], the_cli) if resumed else None,
-                         idle_timeout=args.idle_timeout)
+                         idle_timeout=args.idle_timeout, stdin_payload=cli_stdin)
     if start_watch is not None:
         start_watch.stop()
     sessions = [] if regrade else [dict(process, resumed=None, host=host.name)]  # a regrade launched no session
@@ -5210,15 +5233,15 @@ def _main(argv: list[str] | None, held: list, guard: "PlatformGuard | None" = No
         if not args.quiet:
             print(f"resume {len(sessions)}/{args.max_resumes if args.max_resumes is not None else 'no limit'}: session {session_id} ended with ShipLoop "
                   f"{'not yet started' if state.get('status') is None else 'active at revision ' + str(state.get('revision')) + ', stage ' + str(state.get('stage'))}", flush=True)
-        argv = host.argv(prompt=resume_prompt(state.get("run_dir"), the_cli, refusal_note(host, out)),
-                         prompt_file=out / f"resume-{len(sessions)}.txt", cwd=work, model=args.model,
-                         effort=args.effort, permission_mode=args.permission_mode, **workspace_grant,
-                         max_turns=args.max_turns, resume=session_id, allow=host_allow)
+        argv, resume_stdin = hosts.prepare_host(host, prompt=resume_prompt(state.get("run_dir"), the_cli, refusal_note(host, out)),
+                                              prompt_file=out / f"resume-{len(sessions)}.txt", cwd=work, model=args.model,
+                                              effort=args.effort, permission_mode=args.permission_mode, **workspace_grant,
+                                              max_turns=args.max_turns, resume=session_id, allow=host_allow)
         launched_at, resumed_any = state.get("revision"), True
         process = session(argv, work, out, env, remaining, watch=not args.quiet, first=False,
                          translate=host.translator(), stop_file=stop_file, kind="continued", reason="resume-loop",
                          told=resume_told(state.get("run_dir"), the_cli), resumed_session=session_id,
-                         idle_timeout=args.idle_timeout)
+                         idle_timeout=args.idle_timeout, stdin_payload=resume_stdin)
         sessions.append(dict(process, resumed=session_id, host=host.name))
         stop_seen = process["status"] == "stopped"
     if note_watcher is not None:

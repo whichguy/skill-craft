@@ -115,8 +115,23 @@ def prompt_file(harness: Path, case: dict) -> Path | None:
     return source_file(harness, case.get("prompt_file"))
 
 
+def spec_file(harness: Path, case: dict) -> Path | None:
+    """Resolve a host-neutral Markdown spec file referenced by ``case['spec_file']``."""
+    if "spec_file" not in case:
+        return None
+    return source_file(harness, case.get("spec_file"))
+
+
 def load_case_prompt(harness: Path, case: dict) -> str:
-    """Read the inline prompt or validate and decode the exact bytes of a pinned prompt."""
+    """Read the inline prompt, a host-neutral spec_file, or validate and decode the exact bytes of a pinned prompt_file."""
+    spec_path = spec_file(harness, case)
+    if spec_path is not None:
+        if "prompt" in case or "prompt_file" in case or "prompt_sha256" in case:
+            raise ValueError("spec_file is mutually exclusive with prompt and prompt_file")
+        prompt = spec_path.read_bytes().decode("utf-8")
+        if not prompt.strip() or "\0" in prompt:
+            raise ValueError("spec_file must contain nonempty UTF-8 text without NULs")
+        return prompt
     path = prompt_file(harness, case)
     if path is None:
         return case["prompt"]
@@ -201,6 +216,8 @@ def qualification_snapshot(harness: Path, case_names=None) -> dict:
     for name in names:
         if path := prompt_file(harness, cases[name]):
             files.append(path)
+        if path := spec_file(harness, cases[name]):
+            files.append(path)
         if readiness := case_readiness(harness, cases[name], name):
             path, data, _ = readiness
             readiness_bytes[path] = data
@@ -267,6 +284,8 @@ def fingerprint(harness: Path, case: dict | None) -> dict:
         try:
             data = json.dumps(case, sort_keys=True, separators=(",", ":")).encode()
             if path := prompt_file(harness, case):
+                data += b"\0" + hashlib.sha256(path.read_bytes()).digest()
+            if path := spec_file(harness, case):
                 data += b"\0" + hashlib.sha256(path.read_bytes()).digest()
             if readiness := case_readiness(harness, case):
                 data += b"\0" + hashlib.sha256(readiness[1]).digest()

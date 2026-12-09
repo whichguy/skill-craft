@@ -259,7 +259,9 @@ class ClaudeRunTest(HarnessCase):
         self.assertEqual(code, 0, result)
         argv = self.seen()["argv"]
         prompt = json.loads(run.CASES.read_text())["hello"]["prompt"]
-        self.assertEqual(argv[:2], ["-p", "/shiploop:shiploop " + prompt])
+        self.assertEqual(argv[0], "-p")
+        self.assertFalse(any(part.startswith("/shiploop:shiploop") for part in argv), argv)
+        self.assertEqual(self.seen()["prompt"], "/shiploop:shiploop " + prompt)
         self.assertEqual(argv[argv.index("--model") + 1], "claude-sonnet-5-5")
         self.assertEqual(argv[argv.index("--setting-sources") + 1], "project,local")
         self.assertIn("--strict-mcp-config", argv)  # no account connector (claude.ai MCP server) loads into the run
@@ -275,7 +277,7 @@ class ClaudeRunTest(HarnessCase):
         code, result = self.invoke("claude", "done", "--prompt", "do a thing", "--check", "test -f hello.py")
         self.assertEqual(code, 0, result)
         self.assertEqual([c["command"] for c in result["checks"]], ["test -f hello.py"])
-        self.assertEqual(self.seen()["argv"][1], "/shiploop:shiploop do a thing")
+        self.assertEqual(self.seen()["prompt"], "/shiploop:shiploop do a thing")
 
     def test_existing_output_directory_is_refused(self):
         (self.tmp / "out-claude-done").mkdir()
@@ -319,7 +321,7 @@ class SeedTest(HarnessCase):
         (self.plugin / "skills").symlink_to(ROOT / "skills")
         code, result = self.invoke("claude", "nothing", "--seed-at", "step-plan")
         self.assertEqual(code, 1, result)
-        prompt = self.seen()["argv"][1]
+        prompt = self.seen()["prompt"]
         self.assertIn(f'next --run-dir "{result["seeded"]["run_dir"]}"', prompt)
         self.assertIn("stages before step-plan without doing them", prompt)
         self.assertEqual(result["committed"]["start_head"], result["seeded"]["start_head"])
@@ -667,7 +669,7 @@ sys.exit(int(os.environ.get("FAKE_RC", "0")))
     def test_short_utf8_prompt_positive_control(self):
         self.check_delivery(("short café 🙂\n" + self.TAIL).encode("utf-8"), 0)
 
-    def test_default_prepare_delegates_and_non_codex_hosts_keep_argv(self):
+    def test_default_prepare_delegates_and_all_hosts_keep_argv_bounded_for_large_prompts(self):
         class RecordingHost(hosts.Host):
             def argv(self, **kwargs):
                 self.received = kwargs
@@ -676,12 +678,49 @@ sys.exit(int(os.environ.get("FAKE_RC", "0")))
         custom = RecordingHost()
         self.assertEqual(custom.prepare(prompt="雪", extra=7), (["custom", "雪"], None))
         self.assertEqual(custom.received, {"prompt": "雪", "extra": 7})
+        payload = self.payload(2 * 1024 * 1024)
+        text = payload.decode("utf-8")
         with tempfile.TemporaryDirectory() as tmp:
-            for name in ("claude",):
+            folder = Path(tmp)
+            for name in ("claude", "codex", "antigravity", "grok"):
                 with self.subTest(host=name):
                     agent = hosts.host(name, "fake-" + name)
-                    kwargs = self.kwargs(Path(tmp), "short 雪\n")
-                    self.assertEqual(agent.prepare(**kwargs), (agent.argv(**kwargs), None))
+                    kwargs = self.kwargs(folder, text)
+                    argv, stdin_payload = agent.prepare(**kwargs)
+                    self.assertTrue(all(len(str(part).encode("utf-8")) <= 512 for part in argv),
+                                    f"{name} embedded huge prompt in argv")
+                    self.assertEqual(kwargs["prompt_file"].read_bytes(), payload)
+                    if name == "grok":
+                        self.assertIsNone(stdin_payload)
+                        self.assertEqual(argv[argv.index("--prompt-file") + 1], str(kwargs["prompt_file"]))
+                    else:
+                        self.assertEqual(stdin_payload, payload)
+                        if name == "antigravity":
+                            self.assertEqual(argv[argv.index("--input-format") + 1], "text")
+                            self.assertFalse(any(p.startswith("--print") for p in argv), argv)
+
+    def test_run_launch_delivers_two_mib_prompt_over_stdin_without_e2big(self):
+        import hashlib
+        payload = self.payload(2 * 1024 * 1024)
+        source = (
+            "import hashlib, json, sys\n"
+            "data = sys.stdin.buffer.read()\n"
+            "print(json.dumps({'type': 'result', 'length': len(data), "
+            "'sha256': hashlib.sha256(data).hexdigest()}), flush=True)\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            out = folder / "out"
+            work = out / "work"
+            work.mkdir(parents=True)
+            binary = self.fake(folder, source)
+            with self.file_spy() as handles:
+                res = run.launch([str(binary)], work, out, dict(os.environ), 15, watch=False, stdin_payload=payload)
+                self.assertEqual(len(handles), 1)
+                self.assertTrue(handles[0].closed)
+            self.assertEqual((res["status"], res["returncode"]), ("exited", 0))
+            ev = json.loads((out / "events.jsonl").read_text())
+            self.assertEqual((ev["length"], ev["sha256"]), (len(payload), hashlib.sha256(payload).hexdigest()))
 
     def test_none_is_devnull_but_empty_bytes_is_a_regular_file(self):
         source = ('import json, os, stat, sys\n'
@@ -1737,7 +1776,8 @@ class ResumeCliThroughMainTest(PrintedCase):
         os.environ["FAKE_MODE"] = "active"
         self.resume(Path(first["output"]), "claude")
         argv = self.seen()["argv"]
-        prompt = argv[argv.index("-p") + 1]
+        self.assertIn("-p", argv)
+        prompt = self.seen()["prompt"]
         self.assertIn("This session ended while the ShipLoop run was still active", prompt)
         self.assertIn(f'python3 "{self.cli}" next --run-dir "', prompt)
         self.assertNotIn("`shiploop next", prompt)

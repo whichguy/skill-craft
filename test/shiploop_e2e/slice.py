@@ -342,7 +342,7 @@ def clear_records(out: Path) -> list[dict]:
 def drive(argv: list[str], *, work: Path, out: Path, env: dict, run_dir: Path, timeout: int, watch: bool,
           translate=None, host_name: str = "fake", model: str | None = None, first: bool = True,
           resumed_session: str | None = None, clear_at: list[dict] | None = None, told: dict | None = None,
-          stop_after: str | None = None, clear_signal: int | None = None) -> dict:
+          stop_after: str | None = None, clear_signal: int | None = None, stdin_payload: bytes | None = None) -> dict:
     """One host session that the slice stop ends. Its status is ``slice-complete`` when the slice ended it, or when the
     session ended by itself with the slice already complete.
 
@@ -377,7 +377,7 @@ def drive(argv: list[str], *, work: Path, out: Path, env: dict, run_dir: Path, t
     try:
         process = run.launch(argv, work, out, env, timeout, watch, first=first, fresh=False, translate=translate,
                              stop_when=stop_when, stop_file=out / "stop", before_start=begin,
-                             end_signal=lambda: clear_signal if hit else None)
+                             end_signal=lambda: clear_signal if hit else None, stdin_payload=stdin_payload)
     finally:
         if started:
             sessionlog.end(out, started[0], events_line=run.events_line_count(events_path, repair=False),
@@ -670,8 +670,8 @@ def _main(argv: list[str] | None, held: list) -> int:
     session_args = dict(work=work, out=out, env=env, run_dir=run_dir, watch=not args.quiet,
                         translate=host.translator(), host_name=host.name, model=model, clear_at=clear_at,
                         stop_after=args.stop_after, clear_signal=getattr(signal, args.clear_signal) if args.clear_signal else None)
-    process = drive(host.argv(prompt=opening, prompt_file=out / "host-prompt.txt", **common),
-                    timeout=args.timeout or float("inf"), **session_args)
+    argv, stdin_payload = hosts.prepare_host(host, prompt=opening, prompt_file=out / "host-prompt.txt", **common)
+    process = drive(argv, timeout=args.timeout or float("inf"), stdin_payload=stdin_payload, **session_args)
     sessions = [process]
     resumes = 0
     while True:
@@ -683,8 +683,9 @@ def _main(argv: list[str] | None, held: list) -> int:
                       f"(prompt {args.resume_prompt})", flush=True)
             release_after_clear(cli, str(run_dir), env, session_args["clear_signal"])
             prompt, told = continue_prompt(args.resume_prompt, str(run_dir), cli)
-            process = drive(host.argv(prompt=prompt, prompt_file=out / f"resume-after-clear-{number}.txt", **common),
-                            timeout=max(60, deadline - time.monotonic()), first=False, told=told, **session_args)
+            argv, stdin_payload = hosts.prepare_host(host, prompt=prompt, prompt_file=out / f"resume-after-clear-{number}.txt", **common)
+            process = drive(argv, timeout=max(60, deadline - time.monotonic()), first=False, told=told,
+                            stdin_payload=stdin_payload, **session_args)
         elif (host.resumable and process["status"] == "exited" and (args.max_resumes is None or resumes < args.max_resumes)
               and (read_state(run_dir) or {}).get("status") == "active" and deadline - time.monotonic() > 60
               and not (args.stop_after and stop_reached(read_state(run_dir), args.stop_after))):
@@ -694,10 +695,11 @@ def _main(argv: list[str] | None, held: list) -> int:
             if not session_id:
                 break
             resumes += 1
-            argv = host.argv(prompt=run.resume_prompt(str(run_dir), cli), prompt_file=out / f"resume-{len(sessions)}.txt",
-                             resume=session_id, **common)
+            argv, stdin_payload = hosts.prepare_host(host, prompt=run.resume_prompt(str(run_dir), cli),
+                                                     prompt_file=out / f"resume-{len(sessions)}.txt",
+                                                     resume=session_id, **common)
             process = drive(argv, timeout=deadline - time.monotonic(), first=False, resumed_session=session_id,
-                            told=run.resume_told(str(run_dir), cli), **session_args)
+                            told=run.resume_told(str(run_dir), cli), stdin_payload=stdin_payload, **session_args)
         else:
             break
         sessions.append(process)

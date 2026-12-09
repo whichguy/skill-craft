@@ -263,6 +263,9 @@ class CloudyBotCatalogTests(unittest.TestCase):
     def test_case_loads_validates_and_renames_prefix_cleanly(self):
         cases = run.catalog()
         self.assertIn("cloudybot", cases)
+        self.assertEqual(cases["cloudybot"].get("spec_file"), "specs/cloudybot.md")
+        self.assertNotIn("prompt", cases["cloudybot"])
+        self.assertNotIn("prompt_file", cases["cloudybot"])
         name, prompt, checks, follows = run.load_case(type("Args", (), {"prompt": None, "case": "cloudybot", "check": None})())
         self.assertEqual(name, "cloudybot")
         self.assertIsNone(follows)
@@ -511,6 +514,8 @@ class CloudyBotCatalogTests(unittest.TestCase):
     def test_breezybot_case_catalog_and_prefix_isolation(self):
         cases = run.catalog()
         self.assertIn("breezybot", cases)
+        self.assertEqual(cases["breezybot"].get("spec_file"), "specs/breezybot.md")
+        self.assertNotIn("prompt", cases["breezybot"])
         self.assertEqual(cases["breezybot"]["style"], "hosted-platform")
         self.assertEqual(cases["breezybot"]["timeout"], 14400)
 
@@ -733,6 +738,59 @@ class CloudyBotCatalogTests(unittest.TestCase):
 
         self.assertEqual(definitions["breezybot"], definitions["cloudybot"])
         self.assertEqual(instructions["breezybot"], instructions["cloudybot"])
+
+    def test_spec_file_validation_fingerprint_and_unlimited_host_argv(self):
+        import boundary
+        import hosts
+
+        with tempfile.TemporaryDirectory() as tmp:
+            harness = Path(tmp) / "harness"
+            (harness / "specs").mkdir(parents=True)
+            spec = harness / "specs" / "big.md"
+            big_text = ("# Big Spec\n\n" + ("requirement line " * 40 + "\n") * 400).strip()
+            self.assertGreater(len(big_text.encode("utf-8")), 250_000)
+            spec.write_text(big_text, encoding="utf-8")
+
+            case = {"spec_file": "specs/big.md"}
+            self.assertEqual(boundary.load_case_prompt(harness, case), big_text)
+            fp1 = boundary.fingerprint(harness, case)
+            spec.write_text(big_text + "\nextra\n", encoding="utf-8")
+            fp2 = boundary.fingerprint(harness, case)
+            self.assertNotEqual(fp1["case"], fp2["case"])
+
+            for bad in (
+                {"spec_file": "specs/big.md", "prompt": "inline"},
+                {"spec_file": "specs/big.md", "prompt_file": "specs/big.md"},
+                {"spec_file": "specs/big.md", "prompt_sha256": "0" * 64},
+                {"spec_file": "../escape.md"},
+                {"spec_file": "specs/missing.md"},
+            ):
+                with self.assertRaises(ValueError):
+                    boundary.load_case_prompt(harness, bad)
+
+            spec.write_bytes(b"   \n")
+            with self.assertRaises(ValueError):
+                boundary.load_case_prompt(harness, case)
+            spec.write_bytes(b"hello\0world")
+            with self.assertRaises(ValueError):
+                boundary.load_case_prompt(harness, case)
+
+            for host_name in ("grok", "claude", "codex", "antigravity"):
+                h = hosts.host(host_name, "fake-" + host_name)
+                argv, stdin_payload = h.prepare(
+                    prompt=big_text,
+                    prompt_file=Path(tmp) / f"out-{host_name}.txt",
+                    cwd=Path(tmp),
+                    model=h.model,
+                    effort=h.effort,
+                    permission_mode="auto",
+                    max_turns=None,
+                )
+                self.assertLess(max(len(x.encode("utf-8")) for x in argv), 512, host_name)
+                if host_name == "grok":
+                    self.assertIsNone(stdin_payload)
+                else:
+                    self.assertEqual(stdin_payload, big_text.encode("utf-8"))
 
 
 class CloudyBotGuardAndCheckerTests(unittest.TestCase):

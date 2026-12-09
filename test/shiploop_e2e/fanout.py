@@ -139,13 +139,13 @@ def main(argv: list[str] | None = None) -> int:
     graph_file.write_text(json.dumps(graph(stamp, stamps), indent=2) + "\n")
     model, effort = args.model or host.model, args.effort or host.effort
     dispatch_skill = "plan-dispatcher" if host.name in ("grok", "antigravity") else "shiploop:plan-dispatcher"
-    argv_ = host.argv(prompt=host.invoke(dispatch_skill, prompt(dispatch, graph_file, run_dir)),
-                      prompt_file=out / "prompt.txt", cwd=work, model=model, effort=effort,
-                      permission_mode="auto", max_turns=200, max_budget_usd=5.0,
-                      plugin_dir=None if host.marketplace else plugin_dir)
+    argv_, stdin_payload = hosts.prepare_host(host, prompt=host.invoke(dispatch_skill, prompt(dispatch, graph_file, run_dir)),
+                                            prompt_file=out / "prompt.txt", cwd=work, model=model, effort=effort,
+                                            permission_mode="auto", max_turns=200, max_budget_usd=5.0,
+                                            plugin_dir=None if host.marketplace else plugin_dir)
     started = time.time()
     process = hosts.run_agent(argv_, work, env, out / "events.jsonl", out / "stderr.txt", args.timeout,
-                              translate=host.translator())
+                              translate=host.translator(), stdin_payload=stdin_payload)
     result = {"host": args.host, "model": model, "effort": effort, "versions": versions, "process": process,
               **grade(dispatch, run_dir, stamps), "output": str(out),
               "elapsed_seconds": round(time.time() - started, 1)}
