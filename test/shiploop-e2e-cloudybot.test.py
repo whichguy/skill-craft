@@ -426,6 +426,12 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "6-card opening",
             "Refresh Ideas",
             "most recently inserted",
+            "sf_list_skills",
+            "sf_get_skill",
+            "immediate post-write Git refetch",
+            "event-driven",
+            "condition-based",
+            "timer-based",
         ):
             self.assertIn(clause, prompt)
 
@@ -628,6 +634,19 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "6-card opening",
             "Refresh Ideas",
             "most recently inserted",
+            "Lazy-Loaded Skills",
+            "sf_list_skills",
+            "sf_get_skill",
+            "sf_sync_skills",
+            "sf_save_skill",
+            "sf_delete_skill",
+            "sf_list_automations",
+            "sf_manage_automation",
+            "immediate post-write Git refetch",
+            "slash-command skill autocomplete",
+            "event-driven",
+            "condition-based",
+            "timer-based",
         ):
             self.assertIn(clause, prompt)
 
