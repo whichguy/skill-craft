@@ -350,6 +350,8 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "pulling it back down into the composer input box",
             "multiple independent concurrent chat sessions",
             "multiple concurrent chat sessions",
+            "compact mini-rail focus mode",
+            "hover/focus-to-peek floating chat-list overlay",
         ):
             self.assertIn(clause, prompt)
 
@@ -479,6 +481,8 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "pulling it back down into the composer input box",
             "independent concurrent chat sessions",
             "multiple concurrent chat sessions",
+            "compact mini-rail focus mode",
+            "hover/focus-to-peek floating chat-list overlay",
         ):
             self.assertIn(clause, prompt)
 
