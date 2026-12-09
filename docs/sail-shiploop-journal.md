@@ -2940,3 +2940,45 @@ the tier pass on a commit that fast-forwards `main`), for a fix the owner asked 
 
 **Still not known.** How a model behaves on the new replies; no build has run on this text. The two predictions
 registered above are what the first E2E round on 2.29.1 counts.
+
+### ShipLoop 2.29.1 is published and on every host; CI passed (2026-12-08, 16:53 PST). Status: firm
+
+- **The release commit** is 48c86207367a9b54f41bb96e61c132070d5055b5, cut at 16:24 PST by
+  `scripts/release.py` on top of the second tier's record (f05aa58b6ffa326bd7b59aa0845c871bba70c79b): ShipLoop
+  2.29.0 to 2.29.1, plugin shiploop 1.4.0 to 1.4.1, gemini-extension 6.4.0 to 6.4.1; 22 files. Read before the
+  push: the packaged scripts equal the source scripts, the four packaged scripts differ from 1.4.0 by the fix's 15
+  added and 8 removed lines, and no pending note is left.
+- **The push** (16:25:37 to 16:26:44 PST): seven checks passed (release boundary, plugin views, marketplace
+  packages, `release-preflight` 27 tests, `shiploop-packet-bounds` 27, `shiploop-packet-completeness` 70,
+  `test-groups` 78), then the fast-forward of `main`, then the GitHub releases `shiploop-v1.4.1` and
+  `gemini-v6.4.1`. Receipt: `docs/sail-shiploop-evidence/fix-2026-12-08/release/push-receipt.json`; the checks'
+  output: `release/push-checks.log.txt` beside it.
+- **The hosts** (16:26:51 to 16:27:44 PST): `scripts/release-refresh.py` reported all five `ok`
+  (`release/host-refresh.json`). Read back directly afterwards: Claude Code's copy of plugin 1.4.1 holds ShipLoop
+  2.29.1, so do Codex's, Antigravity's and Grok's, and Cursor imports Claude Code's. In each, the check path of
+  `shiploop_test_loop.py` now says "and check again" (the line the fix added). Codex keeps one folder per
+  version and its refresh removed the older ones: 1.4.0 was put back from its release commit (225 files); 1.3.0
+  and 1.3.1 were not. At 16:42 PST no running process named any plugin version folder, so no live run was using
+  them.
+- **CI on the release commit**: the workflow "CI", 16:26:38 to 16:51:35 PST, success
+  (https://github.com/whichguy/skill-craft/actions/runs/48196057075). It is the first run of the full group on
+  both changes together; the quick tier before the push had left out `shiploop-callback-contract`,
+  `shiploop-step-edges`, `shiploop-loops` and others.
+- **Main moved once more** at 16:30 PST: the other session committed its own release record
+  (899d8c9f0598385fc8df30df9d105cd3b3399a54) on top of 2.29.1. This entry is committed on top of that.
+
+**What is not shown.** No build has run on 2.29.1. The two predictions registered at 15:16 PST are what the first
+E2E round on it counts: refused commands for a null mock, 0 (2 in the voyage's second run); `shiploop check`
+replies that hold "the Until Loop again", 0 (1 there).
+
+**Seen while fixing, and left alone** (no run on record was read for what they cost):
+- check-path replies that still say only "submit done again": the document rerun and four outer-stage replies in
+  `shiploop_test_loop` (`_place_reply`, `_copy_refusal`, the outer-source branch, `_explain`'s default-suite
+  drift), `shiploop_mutation.mutation_check` when survivors have no disposition, and `shiploop_lint.gate` in
+  report mode;
+- an outer-stage reply prints "Refused runs for this action so far: N+1" on a check, which does not count;
+- five `B023` lint findings in `test/shiploop-handoff.test.py` that were there before;
+- the `KeyError: 'done_argv'` the voyage's model met in the Until Loop runtime, which this fix does not touch.
+
+**Decision.** This piece of work is closed. The fix that came out of the voyage (2.28.1) and this one (2.29.1)
+have had no build yet; the next E2E round is where both are counted.
