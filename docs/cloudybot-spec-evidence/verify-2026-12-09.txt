@@ -1,0 +1,87 @@
+Check of the request edit 35ceda5324394bbc6cade80040f6447a0384c80b
+Run on the main checkout, 2026-12-09 05:56 to 06:00 (local). Outputs copied from the commands; long lines cut.
+
+== main since the Round 3 merge (77210902ede3aa48da8aae078a2d43168de32436)
+$ git log --format='%H %ad %an  %s' 77210902e..HEAD
+35ceda5324394bbc6cade80040f6447a0384c80b 12-08 23:31 Jim Wiese
+    test(shiploop_e2e): sync lazy-loaded skills, Git write-back refetch, and native Event/Condition/Timer automations into breezybot and cloudybot specs
+$ git diff --stat 77210902e..HEAD
+ test/shiploop-e2e-cloudybot.test.py     | 19 +++++++++++++++++++
+ test/shiploop_e2e/requests/breezybot.md | 33 +++++++++++++++++++++++----------
+ test/shiploop_e2e/requests/cloudybot.md | 26 +++++++++++++-------------
+ 3 files changed, 55 insertions(+), 23 deletions(-)
+$ git status --short --branch
+## main...origin/main [ahead 21, behind 3]
+?? platform/
+?? test/experiments/jev_calibration/
+$ ls test/shiploop_e2e/specs
+ls: test/shiploop_e2e/specs: No such file or directory
+$ git log --format='%h %ad %s' main..origin/main      (after git fetch origin)
+1170b81e3 12-08 21:56 Merge origin/main (9392c6b04...) into the slice-stop fix (6fc8112ab...)
+6fc8112ab 12-08 21:56 fix(shiploop-e2e): the slice stop waits while a ShipLoop command holds the run, ...
+9392c6b04 12-08 21:16 release: shiploop 1.5.1, shiploop 2.30.1
+
+== the catalog and the two files (boundary.read_catalog on test/shiploop_e2e/cases.json)
+cloudybot keys: ['checks', 'checks_source', 'platform', 'request_file', 'style', 'timeout']
+  inline prompt in cases.json: False | read-through equals file bytes: True | bytes 132473 chars 132240 lines 342 | ends with newline False
+  merge markers: False | NUL: False | trailing-space lines: 0
+breezybot keys: ['checks', 'checks_source', 'platform', 'request_file', 'style', 'timeout']
+  inline prompt in cases.json: False | read-through equals file bytes: True | bytes 73585 chars 73470 lines 197 | ends with newline True
+  merge markers: False | NUL: False | trailing-space lines: 0
+cloudybot Appendix A unchanged since 77210902e: True
+cloudybot Appendix B unchanged since 77210902e: True
+breezybot Appendix A unchanged since 77210902e: True
+breezybot Appendix B unchanged since 77210902e: True
+files in requests/: ['breezybot.md', 'cloudybot.md']
+
+== suites (python3 -B test/shiploop-e2e-<name>.test.py)
+cloudybot          Ran 10 tests in 26.517s   OK      rc=0
+qualification      Ran 47 tests in 25.748s   OK      rc=0
+baseline           Ran 165 tests in 68.265s  OK      rc=0
+discovery          Ran 18 tests in 0.047s    FAILED (failures=2)  rc=1
+  FAIL: test_default_antigravity_judge_and_fail_closed_unsupported_host (JudgeContractTest)
+  FAIL: test_default_antigravity_reviewer_uses_orchestrator_neon_read_only_sandbox (ReviewDiscoveryContractTest)
+learning-records   Ran 65 tests in 4.950s    FAILED (failures=1)  rc=1
+  FAIL: test_purpose_review_supports_antigravity_and_codex_read_only_and_refuses_claude (PurposeCheckTest)
+$ git diff --check 77210902e..HEAD                      rc=0, no output
+$ python3 -B scripts/check-release-boundary.py --base origin/main --head HEAD
+check-release-boundary: OK
+$ ruff check --select E9,F63,F7,F82 test/shiploop-e2e-cloudybot.test.py
+All checks passed!
+
+== the new tool names, by file (occurrences; line numbers at 35ceda532)
+cloudybot.md
+  sf_list_skills 3 (91 158 278)      sf_get_skill 3 (91 158 278)      sf_sync_skills 0
+  sf_save_skill 1 (278)              sf_delete_skill 1 (278)
+  sf_list_automations 2 (110 281)    sf_manage_automation 2 (110 281)
+  sf_ names in Section 3.1 (the tool registry), 16: sf_describe sf_get_environment sf_invoke_flow sf_modify_schema
+    sf_org_limits sf_query sf_search sf_tooling_create_record sf_tooling_delete_record sf_tooling_describe
+    sf_tooling_execute_apex sf_tooling_get_record sf_tooling_query sf_tooling_update_record sf_upsert_record sf_write
+  Section 3.1 "Harness Tools" bullet, whole: `@handle` bot delegation, progressive `SKILL.md` loading, human-approved
+    skill drafting, **memory save/read/edit/forget/compact** (Section 2.2), **routine and follow-up management** (arm,
+    list, read, update, pause, cancel; Section 4.1), bounded subtask fan-out, mid-task human clarification, and
+    marketplace sync.
+breezybot.md
+  sf_list_skills 5   sf_get_skill 5   sf_sync_skills 5   sf_save_skill 5   sf_delete_skill 5
+  sf_list_automations 1   sf_manage_automation 2
+  stated count: `21` active Admin tools / `16` Standard User tools
+  distinct sf_ names in Section 4: 21
+  items 1 to 9 carry a role tag ((Standard + Admin), (Read-Only), (Admin-Only ...), (Admin Approval-Gated ...));
+  items 10 and 11 (the seven new tools) carry none
+
+== CloudyBot Section 4.1, first bullet: phrases before (77210902e) and after (35ceda532)
+'deadline':                 before True | after False
+'until a stated end':       before True | after False
+'if the event never comes': before True | after False
+'time zone':                before True | after True
+'daily cap':                before False | after True
+still in the file after: "It prefers an event with a deadline over repeated checking." (Choosing the Kind);
+  "which wake fits (once, repeating, condition, or event with deadline)" (Layer 1);
+  "once, repeating, and event-with-deadline wakes" (Section 8.2 and Scenario 14);
+  "wake when the approval is decided, or tomorrow at 9:00 if it is not" (worked trace)
+
+== CloudyBot write-back mode words
+Section 3.4: `PullOnly` | `PullRequest` | `DirectCommit` / `Bidirectional` write-back modes
+Section 3.5: ... capability-expanding Marketplace updates, Bidirectional Git pushes, ...
+Worked trace: registers `official` (`Community`, `PullOnly`) + `acme-internal` (`Internal`, `Bidirectional`)
+BreezyBot Section 4 item 10: `DirectCommitAndRefetch`, `PullRequest`, and `PullOnly` modes

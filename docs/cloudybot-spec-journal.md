@@ -654,3 +654,76 @@ The two failing suites fail the same way on `e9ceb4766` unchanged (run in a seco
 purpose launch has no stdin payload, and the stdin transport now gives it one. They came with `e9ceb4766`, are not
 touched here, and were reported to the owner. `SPEC.md` S-14 still says hosts run with standard input closed; that is
 no longer accurate and is likewise left to the stdin transport's author.
+
+## Round 4, 2026-12-09: a check of the request edit `35ceda532`
+
+Question (owner, 2026-12-09 05:55): "I've done a couple of key updates. Can you check and verify what's going on?
+Keep in mind that I moved the prompts out of the file into a file." This session's reading of the second sentence:
+the author Round 3 calls "the other author" is the owner's own work through another tool, so its commits carry the
+owner's decisions.
+
+Instrument: reading the diff `77210902e..35ceda532`, reading the catalog through `boundary.read_catalog`, searching
+both request files, and five test suites run on the main checkout at `35ceda532`. No model was involved and no build
+was run. Evidence: `docs/cloudybot-spec-evidence/verify-2026-12-09.txt`.
+
+### R4.1 What changed (firm)
+
+One commit landed after the merge of Round 3: `35ceda532` (2026-12-08 23:31), three files.
+
+- It edits both requests where they now live, `test/shiploop_e2e/requests/breezybot.md` (66,469 to 73,585 bytes) and
+  `requests/cloudybot.md` (129,458 to 132,473 bytes). `specs/` was not recreated and `cases.json` was not touched.
+- It adds lazy-loaded skills (`sf_list_skills`, `sf_get_skill`), a Git write-back with an immediate refetch, and
+  event, condition and timer wakes to both requests. Its message says BreezyBot's text follows a build that ran in
+  org `de`; CloudyBot's text is the same content carried over, and no CloudyBot build has it.
+- It extends `test/shiploop-e2e-cloudybot.test.py` with six required phrases for `cloudybot` and thirteen for
+  `breezybot`.
+
+### R4.2 Checks (firm)
+
+- `boundary.read_catalog` gives each case a `prompt` equal to its file's bytes; neither entry holds an inline
+  `prompt`; neither file has merge markers, a NUL or trailing spaces; `requests/` holds exactly the two files.
+- Appendix A and Appendix B of both files are unchanged since `77210902e`.
+- `shiploop-e2e-cloudybot` 10 tests OK, `shiploop-e2e-qualification` 47 OK, `shiploop-e2e-baseline` 165 OK;
+  `git diff --check` clean; `scripts/check-release-boundary.py --base origin/main --head HEAD` OK.
+- `shiploop-e2e-discovery` (2 failures) and `shiploop-e2e-learning-records` (1 failure) fail exactly as in R3.7.
+  Nothing in `35ceda532` touches them.
+- CloudyBot's request is now over the 131,072 bytes Linux allows for one argument. It reaches a host only because
+  `e9ceb4766` moved the prompt to standard input;
+  `test_a_request_far_larger_than_one_argument_reaches_each_host_off_the_command_line` covers that and passes.
+- Local `main` is 21 commits ahead of `origin/main` and 3 behind (the ShipLoop 2.30.1 release and a slice-stop fix).
+
+### R4.3 Findings in the new text
+
+F-deadline (firm). CloudyBot Section 4.1's first bullet was rewritten around event, condition and timer wakes and
+lost two definitions the rest of the request still uses: an event wake's "optional deadline that wakes it if the
+event never comes", and a repeating routine running "until a stated end". The words "event with a deadline" remain
+in the "Choosing the Kind" bullet, Layer 1's follow-through directive, Section 8.2's clock double, Scenario 14 and
+the worked trace's follow-up ("wake when the approval is decided, or tomorrow at 9:00 if it is not"), now with
+nothing that says what the deadline is.
+
+F-tools-twice (firm as a reading; whether a build trips on it is unknown). CloudyBot now names six tools
+(`sf_list_skills`, `sf_get_skill`, `sf_save_skill`, `sf_delete_skill`, `sf_list_automations`,
+`sf_manage_automation`) in Sections 3.3 and 4.1, Layer 1 and Scenarios 11 and 14. Section 3.1, the tool registry,
+does not list them: its "Harness Tools" bullet already covers the same abilities without names ("progressive
+`SKILL.md` loading, human-approved skill drafting", "routine and follow-up management (arm, list, read, update,
+pause, cancel)"). The two automation tools manage what every other part of the request calls a Routine. A builder
+can read this as two sets of tools.
+
+F-modes (firm). CloudyBot Section 3.4 gives the write-back modes as `PullOnly` | `PullRequest` | `DirectCommit` /
+`Bidirectional`, which does not say whether `Bidirectional` is a fourth mode or another name for `DirectCommit`.
+Section 3.5's approval list and the worked trace still say `Bidirectional`. BreezyBot names the direct mode
+`DirectCommitAndRefetch`.
+
+F-standard (firm that the request says it only by a count; whether it is meant is the owner's). BreezyBot Section 4
+now says "`21` active Admin tools / `16` Standard User tools". Section 4 does name 21 tools. Sixteen for a Standard
+User means all seven new tools, among them `sf_save_skill`, `sf_delete_skill` and `sf_sync_skills`, which write to
+the Git repository an admin configured, and `sf_manage_automation`. Items 1 to 9 each say who gets the tool; items 10
+and 11 do not.
+
+Small: BreezyBot's Scenario 10 no longer names the Day-0 `ModelsAPI` status; Sections 2.2 and 6.3 still require it.
+
+### R4.4 Not checked
+
+The BreezyBot build the commit cites (`run-01/work`, `248c2d4`) was not found under the folders searched and was not
+read. No build has run from either request file as it now stands. None of the findings above has been tested on a
+build: each is a reading of the text.
