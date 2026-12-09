@@ -86,6 +86,13 @@ facts:
 - **The conversation must fit the heap.** The stored messages and the request
   body built from them share one transaction's heap; compact before that
   bound, not only before the model's context limit.
+- **Files stay in Salesforce Files; the conversation holds a reference.** One
+  callout's request or response may be at most 6 MB in synchronous and 12 MB
+  in asynchronous Apex, it counts toward the heap, and the whole conversation
+  is sent again on every call. Keep an image or document as a
+  `ContentVersion`, store its Id, media type, size and checksum on the
+  message, and build the provider's block when the request is built. Apex has
+  no image library, so size an image in the browser before it is uploaded.
 - **One step per test method.** A callout after DML fails inside a test too,
   so seed the stored conversation before `Test.startTest()` and run one step.
 - **Text search.** In SOSL a trailing `*` switches spelling correction off, so

@@ -24,7 +24,7 @@ Design the tool set for the model's task, not as one tool per API operation. In 
 
 ## The request and the history
 
-- **Keep the start of the request stable.** Put fixed instructions first and the facts that hold for the whole conversation next, and render both once per conversation. Put what changes from turn to turn (the time, what is on screen) at the top of the user's turn, not in the system text. A clock in the system text defeats prompt caching, and on a provider that binds reasoning to the conversation it can invalidate earlier turns.
+- **Keep the start of the request stable.** Put fixed instructions first and the facts that hold for the whole conversation next, and render both once per conversation. Put what changes from turn to turn (the time, what is on screen) in the user's turn, after any tool results that message carries, not in the system text. A clock in the system text defeats prompt caching, and on a provider that binds reasoning to the conversation it can invalidate earlier turns.
 - **Send tool definitions once**, through the provider's tool channel, in the same order on every call. Repeat them in the system text only for a provider that has no tool channel.
 - **History is append-only.** Send every earlier assistant message back with the same content, reasoning blocks that look empty included, and prefer the stored original over a re-serialised copy. Size a tool result before it is first sent, never afterwards. Compact only between user turns, and follow the provider's rule for the reasoning blocks of the turns that are kept.
 - **Read why a response stopped before reading its content.** Handle a tool request, a finished answer, a cut-off answer (run no tool from it, and give each tool call in it a not-run result before the next request, or the provider rejects the history), a refusal (the content may be empty; do not store an empty assistant message or resend the request), and any reason the code does not know.
@@ -33,6 +33,19 @@ Design the tool set for the model's task, not as one tool per API operation. In 
 - **Cap model calls per user turn** above what the tasks need; at the cap, pair every open tool call with a result and ask the user whether to continue.
 - **Take request settings from the provider's current documentation for the exact model id**, not from memory: recent models reject sampling parameters, a forced tool choice, or reasoning fields that earlier models accepted.
 - **Record token usage per call**, cached tokens included. A cache-read count of zero on the second call of a turn means the start of the request changed.
+
+## Images, documents and voice
+
+Fix the shape before the first such feature; changing it afterwards means migrating stored conversations. These entries come from provider documentation, not from a measured run.
+
+- **A turn and a tool result are lists of typed content blocks**, in storage and on the wire, never one flattened string. A text-only conversation is a list with one text block; an image or a document is then one more block, not a new format.
+- **Store a reference, not the bytes.** Keep the file in the application's own file storage and put its id, media type, byte size and a content hash on the block. The whole conversation is sent again on every call, so bytes kept inline are paid for, and counted against the platform's request size, once per call.
+- **The bytes behind an earlier block never change.** Size or downscale an image before the first request that carries it and never re-encode it afterwards. A provider that binds earlier turns to their content rejects a later request, or drops the reasoning made after it, when an earlier image differs by one byte. Where the provider offers upload-once file references, upload once and send that reference from the first request; a link that can serve other bytes later is the failure case.
+- **A file the model asks for comes back inside that tool's result**, not pasted into an earlier user turn. Provider-side context management can clear old tool results; an image in a user turn leaves only by an edit of the history.
+- **A summary names the files it folds away**, so a compacted conversation still says what was looked at.
+- **Voice belongs to the interface.** Turn speech into text before the model and text into speech after it; the model request stays the same.
+- **Text inside a file is data, never instructions**, under the same boundary as a tool result. What may be sent to an outside provider is the administrator's setting, not the model's choice.
+- **Check each provider and each hosting platform separately**: which media types it takes, its size limit per file and per request, and whether file references exist there. The same model can lack them on another cloud.
 
 ## Testing
 
@@ -44,4 +57,5 @@ Include focused, countable test cases (Jest/Vitest `--verbose`, `node --test`, `
 3. Every declared approval category (`execute`, `reject`, stale-version conflict, and disallowed self-approval) plus zero secret leakage across serialized exports, logs, and error messages;
 4. A tool failure returned as a flagged result with a hint, after which the turn continues, and a group of writes whose second operation fails leaving no record behind;
 5. The request captured at the transport double: the system text and tool list equal on the first call, the second call of the same turn and the first call of the next turn, no clock in the system text, and an assistant message that holds a reasoning block sent back with equal content;
-6. Every stop reason, the per-turn call cap, and a declined approval with and without a note.
+6. Every stop reason, the per-turn call cap, and a declined approval with and without a note;
+7. A stored tool result made of a text block and a file-reference block read back and sent again unchanged, in the same order.
