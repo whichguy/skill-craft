@@ -430,6 +430,17 @@ card; a second check of a record's modification state on Approve.
 that moves the clock to `<context>`, and its per-turn filtering of the tool list sits beside a cache mark on the
 last tool. Both cost cache hits, neither breaks a conversation, and both are that session's design.
 
+*Corrected on 2026-12-08 at 20:49.* Who wrote the two commits is not established. Git shows the owner as
+author and the co-author line that the repository's commit hook adds to every commit, with nothing that names
+a session or a tool; "another session" above was my assumption. After the landing I sent what changed to the
+session named "Harness specs for Salesforce", taking it for their author. It answered that it did not write
+them and has never edited `cases.json`. So the points left in CloudyBot have reached no author through a
+session: that session passed them to the owner, and this session's report to the owner names them. They are
+three, not two: the measured instructions also say "You see and can change exactly what they can", while
+CloudyBot's policy can narrow a bot below its user. A second message, to the session named "CloudyBot spec
+refactor alignment", which had drafted changes to that request and applied none, was queued and not confirmed
+read.
+
 **Applied (20:27 to 20:38, by an Opus worker from the patch; five follow-up edits by the session).** On the
 branch, on top of main at `ef6ec76c568a356759c1a1e2ab68c478a11fbac8`. All 15 operations applied with every
 guard passing. The worker then listed eight places where new text clashed with text beside it; five were
