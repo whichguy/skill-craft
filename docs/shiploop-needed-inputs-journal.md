@@ -321,3 +321,26 @@ as the owner's call. What the owner is choosing between:
 Still open whichever way: the gate's ask refusal has only unit tests behind it (no live run needed it); nothing
 catches an input the model does not list; a key is found by name, not tested; no whole delivery was run; the E2E
 harness files this gate's refusals under "other" and records no row for what a person supplied.
+
+## 3. The owner's decision: release it (2026-12-08, 20:11 PST)
+
+Asked "Release the change that makes discovery ask for inputs only you can supply?", with section 2.6's two choices
+and what stays open, the owner answered at about 20:10 PST: **"Yes, release it"**. So the exception to the
+unattended rule is now the owner's stated decision, not this session's: a run stops and waits at discovery for an
+input the request depends on that is found nowhere, unless the request says what to do without it.
+
+What is released, and on what evidence:
+- The candidate of section 2.1 and nothing else: the branch holds that one code commit, a merge of the published
+  main, and documents.
+- No further tier is run before the cut. The quick tier of 2.5 (103 of 103) ran on a commit that differs from
+  the branch head by three documentation files only (the L8 reading, the tier's receipt, this journal), and the
+  published main has not moved since the branch merged it.
+- `scripts/release.py --dry-run` at 20:11 PST: ShipLoop 2.29.1 to 2.30.0 (one note), plugin shiploop 1.4.1 to
+  1.5.0, gemini-extension 6.4.1 to 6.5.0; the preflight passes on the candidate's `No-E2E-Round:` trailer.
+
+Predictions for the first E2E round on 2.30.0, to be counted there (none is counted by this release):
+1. A case whose request depends on an input found nowhere ends BLOCKED at discovery, waiting on a person
+   (`present`), within its first minutes, with no later stage started (on 2.29.1 such a run went on: L1).
+2. A case whose request depends on nothing the run cannot find or make carries `needed_inputs` on discovery's
+   accepted result and is asked nothing: refused commands at discovery for the new gate, 0 or 1 per run.
+3. The harness files any refusal of the new gate under "other" until its list of gate signatures gains a row.
