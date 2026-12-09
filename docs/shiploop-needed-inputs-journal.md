@@ -344,3 +344,55 @@ Predictions for the first E2E round on 2.30.0, to be counted there (none is coun
 2. A case whose request depends on nothing the run cannot find or make carries `needed_inputs` on discovery's
    accepted result and is asked nothing: refused commands at discovery for the new gate, 0 or 1 per run.
 3. The harness files any refusal of the new gate under "other" until its list of gate signatures gains a row.
+
+## 4. ShipLoop 2.30.0 is published and on every host (2026-12-08, 20:59 PST). Status: firm
+
+- **The release commit** is 30209d8c89d7ac29282e31df66aedef95363b993, cut at 20:12 PST by
+  `scripts/release.py` on top of the decision's record (1e21cf98e6b33cd5e609da30110d40b099dad2f8): ShipLoop 2.29.1
+  to 2.30.0, plugin shiploop 1.4.1 to 1.5.0, gemini-extension 6.4.1 to 6.5.0; 26 files. Read before the push: the
+  packaged scripts and references equal the source, the packaged `shiploop_needed_inputs.py` holds the ask
+  sentence, and no pending note is left.
+- **The push** (20:13 to 20:14 PST): seven checks passed (release boundary, plugin views, marketplace packages,
+  `release-preflight` 27 tests, `shiploop-packet-bounds` 27, `shiploop-packet-completeness` 70, `test-groups`
+  78), then the fast-forward of `main`, then the GitHub releases `shiploop-v1.5.0` (220 files) and
+  `gemini-v6.5.0`. `docs/shiploop-needed-inputs-evidence/release/push-receipt.json`, `push-checks.log.txt`.
+- **The hosts** (20:14 to 20:15 PST): before the refresh no process was running from an installed plugin folder.
+  `scripts/release-refresh.py` reported all five `ok` (`release/host-refresh.json`). Read back directly: the
+  installed copies of Claude Code (plugin 1.5.0), Codex (1.5.0), Antigravity and Grok each say ShipLoop 2.30.0
+  and hold the new module with the ask sentence; Cursor imports Claude Code's copy. Codex's refresh left only
+  1.5.0, so 1.4.1 and 1.4.0 were put back from their release commits (225 files each). A session that is already
+  open keeps the version it loaded; a new session or thread gets 2.30.0.
+- **CI on the release commit**: attempt 1 (20:13 to 20:40 PST) passed four of five jobs; `full / shiploop-2`
+  failed on one test of 73 in `shiploop-e2e-slice`. Attempt 2 of that job (20:42 to 20:58 PST) passed, so the run
+  is green at attempt 2. `release/ci-release.txt` holds both attempts and the failing output.
+
+**The one test that failed in CI: it fails sometimes; the cause is not established. Status: interim.**
+`StopTests.test_the_archive_and_report_cover_every_packet_the_fake_was_sent` asserts that the packet report of a
+stopped step slice names the run trace as its source; in attempt 1 the report named the packet archive, the reader's
+fallback. Measured:
+- the same suite passed in the quick tier of 2.5 on the same code (559.6 s);
+- the test alone passed 5 of 5 on the release tree on this machine (8.3 to 8.6 s each);
+- attempt 2 passed in CI on the same commit;
+- the test's name is in none of the failed logs of the 13 earlier failed CI runs on `main` back to 2026-11-28 (a
+  run later rerun to success is not in that list, and an expired log would also read as no match).
+
+A reading of the code, not measured: `packets.emissions` takes the trace only when `run_trace.read` returns one;
+`read` returns an error record when `shiploop_trace.build` raises; `build` raises "run busy or transaction pending"
+while a command holds the run's lock or a transaction file is present; and the test builds its report right after
+the slice stop ends a fake host that "keeps running as a model would", so one of its `next` commands may still be
+in flight. The failing output does not print the reader's error, so this is a candidate, not a finding.
+
+Nothing in 2.30.0 touches the trace, its reader or the slice driver; outside discovery the change adds one imported
+module and an early return on each `complete`. Not shown: whether the change moves how often the test fails (one
+failure in one CI attempt with it, none found without it: too few to say either way). No fix is made in this
+release's record: it is a matter of the E2E apparatus, proposed to the owner as a task of its own.
+
+**What is not shown.** No build has run on 2.30.0. Section 3's three predictions are for the first E2E round on
+it. Everything section 2.6 lists as open stays open: the gate's ask refusal has unit tests only; an input the model
+does not list is caught by nothing; a key is found by name, not tested; the supplied path was shown only through
+the harness's environment; the E2E harness never answers a wait.
+
+**What it changes for runs already planned.** Any unattended run, on any host, whose request depends on an input
+the run cannot find now ends at discovery, waiting. The owner's BreezyBot case is one (another session's): its
+request needs a sentence saying what to do without the key, or the key findable by name, before its next
+unattended run.
