@@ -361,6 +361,8 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "lightning-record-form",
             "mouse-drag-resizable",
             "pop-out viewer window",
+            "specific entity/artifact identity",
+            "entity/artifact-bound prompt reference",
         ):
             self.assertIn(clause, prompt)
 
@@ -497,6 +499,8 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "lightning-record-form",
             "mouse-drag-resizable",
             "pop-out viewer window",
+            "specific entity/artifact identity",
+            "entity/artifact-bound prompt reference",
         ):
             self.assertIn(clause, prompt)
 
