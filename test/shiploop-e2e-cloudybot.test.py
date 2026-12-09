@@ -455,6 +455,12 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "Reasoning Effort Level",
             "thinkingConfig",
             "additionalModelRequestFields",
+            "Personal Agent Protocol 1.0",
+            "cursor_expired",
+            "conversation_closed",
+            "Idempotency-Key",
+            "Administrative Settings",
+            "agent-card",
         ):
             self.assertIn(clause, prompt)
 
@@ -684,6 +690,12 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "Reasoning Effort Level",
             "thinkingConfig",
             "additionalModelRequestFields",
+            "Personal Agent Protocol 1.0",
+            "cursor_expired",
+            "conversation_closed",
+            "Idempotency-Key",
+            "Administrative Settings",
+            "agent-card",
         ):
             self.assertIn(clause, prompt)
 

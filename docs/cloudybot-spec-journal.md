@@ -815,3 +815,21 @@ fails it and has to decide on purpose.
 
 Evidence: `docs/cloudybot-spec-evidence/request-gaps-brief.md` (every old and new string; its B1 and B2 are marked
 superseded) and the third part of `docs/cloudybot-spec-evidence/verify-2026-12-09.txt`.
+
+### R4.7 How the fix reached `main` (firm)
+
+The fix was committed on its branch as `3930ecb0a` at 06:59 and could not be fast-forwarded. The owner's other tool
+had unsaved edits to the same three files in the main checkout from 06:58 until it committed `365f8c807` (PAP 1.0
+Interaction and Admin REST APIs) at 07:19. Those edits were left alone and a background loop waited for the commit.
+
+`365f8c807` had acted on this round: it moved BreezyBot's "Personas & Explicit Non-Goals" block to after Section 1
+and rewrote the non-goals line without the contradicted clause ("... no unauthenticated or anonymous public endpoints
+lacking a real Salesforce user principal, no local-machine MCP servers, and no standing auto-approve rules"). The
+merge had one conflict, that block, and main's side was taken. So F-nongoal is closed by `365f8c807`'s wording, not
+by this branch's deletion; the new test's three excluded phrases hold either way. After the merge `breezybot.md`
+differs from `365f8c807` only in the two role tags, and `cloudybot.md` only in the three bullets of R4.6. With the
+block moved, the excerpt phrase of F-excerpt ends at character 4,865, leaving 1,135; the 154 of R4.6 no longer
+applies.
+
+Checks on the merged tree: `shiploop-e2e-cloudybot` 11 tests OK, `shiploop-e2e-qualification` 47 OK,
+`shiploop-e2e-baseline` 165 OK; `git diff --check` clean.
