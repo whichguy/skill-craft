@@ -124,6 +124,7 @@
     "test/shiploop-e2e-experiments.test.py": 50.997,
     "test/shiploop-e2e-fidelity.test.py": 23.866,
     "test/shiploop-e2e-fork-completeness.test.py": 0.883,
+    "test/shiploop-e2e-hive.test.py": 20.4,
     "test/shiploop-e2e-hosts.test.py": 44.882,
     "test/shiploop-e2e-incremental-pilot.test.py": 61.214,
     "test/shiploop-e2e-intent-continuity.test.py": 4.414,

@@ -1,0 +1,9 @@
+Delivered commit 827eb1294e309fd62383edf14dbfedaade172998 of csv-sonnet (git ls-tree -r -l in <run>/work), bytes and path:
+
+      26  .gitignore
+    1190  README.md
+    1097  docs/shiploop/architecture.md
+    2666  docs/shiploop/environment.md
+    4211  docs/shiploop/spec.md
+    3948  report.py
+    7129  test_report.py

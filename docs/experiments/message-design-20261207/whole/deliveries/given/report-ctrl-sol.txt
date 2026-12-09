@@ -1,0 +1,232 @@
+reader2.py (check/given2/, unchanged, run from a scratch copy) on ctrl-sol. Paths masked (<run>, <work>, <home>); 1 snippet(s) of machine detail replaced with [machine detail removed].
+Run on a scratch view of the run folder: symlinks to the rollout, the worktree and the 25 packets that begin 'ShipLoop navigator | <stage> | revision'; the six inline-delegation packets of later stages (step-plan, test-spec, implement, test, document, reflect-and-revise; they begin 'Continue in this context') are left out, because reader2.py stops with an error on a packet without that first line. All six come after the plan stage.
+============================== ctrl-sol
+rollout <run>/home/.codex/sessions/2026/12/08/rollout-2026-12-08T00-46-13-01a254d4-f6f9-7c62-a378-9630b4e81080.jsonl
+calls 143 outputs 143 calls with no output []
+-- 1. share of each stage's packet given while the stage was current
+  intake         packet  19899 chars  163 lines | given  19900 (100%) | outputs [26, 33, 38]
+       given lines: 1-163
+  discovery      packet  21283 chars  186 lines | given  21284 (100%) | outputs [44, 49]
+       given lines: 1-186
+  research       packet  15259 chars  134 lines | given   8844 (58%) | outputs [56, 61]
+       given lines: 1-6, 11-89, 95, 97, 115
+  spec           packet  30946 chars  259 lines | given  26716 (86%) | outputs [68, 73, 80, 88, 94, 103]
+       given lines: 1-6, 8-11, 13-223, 226-231, 236-244
+  test-strategy  packet  26891 chars  234 lines | given  17705 (66%) | outputs [110, 115, 124]
+       given lines: 1-6, 14-180, 190, 216
+  plan           packet  42026 chars  351 lines | given  30096 (72%) | outputs [135, 140, 145, 150, 158]
+       given lines: 1-12, 15, 18-260, 265, 270, 272, 276, 279, 294, 301, 311-312, 314, 325, 328
+       given by packet text alone (no line counted that came only with a refusal or a source read): 30096 (72%)
+       via shiploop complete (exit 0): 2073 chars, lines 1-6, 18, 20-21, 328
+       via no command in this call (text printed from a value the model's JS kept from an earlier call): 3640 chars, lines 7-8, 10-12, 15, 279
+       via (short line bridged): 37 chars, lines 9, 19, 22, 209, 217-218, 231-232, 241, 246, 254-256
+       via plan packet read: 23986 chars, lines 23-28, 30-208, 210-216, 219-230, 233-240, 242-245, 247-253, 257-260, 265, 270, 272, 276, 294, 301, 311-312, 314
+       via no command in this call (text printed from a value the model's JS kept from an earlier call) + plan packet read: 89 chars, lines 29
+       via other: cat '<home>/e2e-runs/d20261207-msgdesign-whole/ctrl-... + shiploop complete (exit 0): 271 chars, lines 325
+-- 2. phrases: given (tool outputs) / model-written / in plan packet (lines) | raw cmd output, NOT given
+  [result-form line 1] '`concerns`: a `messaging` row that applies anchors KNOWLEDGE/architecture.md'
+       given=0 [] model=0 [] packet=0 lines [] | raw=0 | base/request messages=0
+  [result-form line 2] '`concerns`: an `observability` row that applies anchors an AD-<n>'
+       given=0 [] model=0 [] packet=0 lines [] | raw=0 | base/request messages=0
+  [result-form] 'Optional work_items replaces the whole queue'
+       given=1 [140] model=0 [] packet=1 lines ['258'] | raw=1 | base/request messages=0
+       out 140: plan packet read
+  [Checked by] 'whose anchor does not name `### Messages`'
+       given=0 [] model=0 [] packet=0 lines [] | raw=0 | base/request messages=0
+  [refusal first line] 'Write a `### Messages` table in'
+       given=0 [] model=0 [] packet=0 lines [] | raw=0 | base/request messages=0
+  [refusal first line] 'Record the observability decision as an AD-<n> under ## Decisions in'
+       given=0 [] model=0 [] packet=0 lines [] | raw=0 | base/request messages=0
+  [refusal rule] 'Header, exactly:'
+       given=0 [] model=0 [] packet=0 lines [] | raw=0 | base/request messages=0
+  [refusal rule] 'name which of the four holds'
+       given=0 [] model=0 [] packet=0 lines [] | raw=0 | base/request messages=0
+  [refusal rule] 'design this floor and no more'
+       given=0 [] model=0 [] packet=0 lines [] | raw=0 | base/request messages=0
+  [refusal rule] 'Add no collector, agent, dashboard, alerting service or paid dependency'
+       given=0 [] model=0 [] packet=0 lines [] | raw=0 | base/request messages=0
+  [duty] 'write `### Messages`, one row per message'
+       given=0 [] model=0 [] packet=0 lines [] | raw=0 | base/request messages=0
+  [duty] 'Message | Kind | From -> To | Channel | Causes (R-<n>)'
+       given=0 [] model=0 [] packet=0 lines [] | raw=0 | base/request messages=0
+  [duty] 'Handle what a message leads to in the same call and transaction'
+       given=0 [] model=0 [] packet=0 lines [] | raw=0 | base/request messages=0
+  [duty] 'A message needs no queue, broker or socket'
+       given=0 [] model=0 [] packet=0 lines [] | raw=0 | base/request messages=0
+  [duty] '- observability: an AD-<n>.'
+       given=0 [] model=0 [] packet=0 lines [] | raw=0 | base/request messages=0
+  [duty] '`messaging` applies wherever'
+       given=0 [] model=0 [] packet=0 lines [] | raw=0 | base/request messages=0
+  [duty] '### Design basis'
+       given=2 [140, 630] model=1 [152] packet=1 lines ['136'] | raw=13 | base/request messages=0
+       out 140: plan packet read
+       out 630: other: cat README.md | cat docs/shiploop/architecture.md
+  [duty] 'Decide the interaction structure'
+       given=1 [140] model=0 [] packet=1 lines ['113'] | raw=1 | base/request messages=0
+       out 140: plan packet read
+-- 3. plan window (call ords) [126, 152]
+  call 126 08:49:14.913 -> out 135 08:49:18.810: given 11933 chars, plan-packet lines 2468 chars
+       js: await eval(load("im"))(["Spec, architecture, suite commands and rendered stand-in probe. Self-review (inline default).","The fresh data test can reserve two Coffee, leaving eight, then reserve one Coffee and release it o...
+       cmd 127 08:49:14.928 exit 0 raw  21802 [other: cat '<home>/e2e-runs/d20261207-msgdesign-whole/ctrl-...] cat '<run>/.shiploop-runs/work-20261208-084641-4fbecc/worktree/.shiploop-improve/test-s...
+       cmd 129 08:49:15.309 exit 0 raw    361 [other: git status --short --branch && git log -4 --oneline && git d...] git status --short --branch && git log -4 --oneline && git diff --check
+       cmd 130 08:49:15.529 exit 0 raw   7646 [until-loop runtime] python3 <run>/home/.codex/plugins/cache/whichguy/shiploop/1.3.0/skills/improve/runtime/...
+       cmd 131 08:49:15.721 exit 0 raw      0 [other: mkdir -p '<home>/e2e-runs/d20261207-msgdesign-whole/...] mkdir -p '<run>/.shiploop-runs/work-20261208-084641-4fbecc/worktree/.shiploop-improve/t...
+       cmd 132 08:49:16.609 exit 0 raw   2217 [shiploop improve-pass (exit 0)] python3 <run>/home/.codex/plugins/cache/whichguy/shiploop/1.3.0/skills/shiploop/scripts...
+       cmd 133 08:49:17.422 exit 0 raw   5965 [until-loop runtime] [machine detail removed] <run>/home/.codex/plugins/cache/whichguy/s...
+       cmd 134 08:49:18.383 exit 0 raw   3208 [shiploop complete (exit 0)] python3 <run>/home/.codex/plugins/cache/whichguy/shiploop/1.3.0/skills/shiploop/scripts...
+       plan packet lines via shiploop complete (exit 0): 2073 chars, lines 1-6, 18, 20-21, 328
+       plan packet lines via other: cat '<home>/e2e-runs/d20261207-msgdesign-whole/ctrl-... + shiploop complete (exit 0) + shiploop improve-pass (exit 0): 124 chars, lines 12
+       plan packet lines via other: cat '<home>/e2e-runs/d20261207-msgdesign-whole/ctrl-... + shiploop complete (exit 0): 271 chars, lines 325
+  call 137 08:49:20.272 -> out 140 08:49:20.654: given 23915 chars, plan-packet lines 24075 chars
+       js: await eval(load("read"))() | 
+       cmd 139 08:49:20.288 exit 0 raw  42026 [plan packet read] cat '<run>/.shiploop-runs/work-20261208-084641-4fbecc/run/packets/nav-1a561d67a37240a79...
+       plan packet lines via plan packet read: 24075 chars, lines 23-208, 210-216, 219-230, 233-240, 242-245, 247-253, 257-260, 265, 270, 272, 276, 294, 301, 311-312, 314
+  call 142 08:49:23.168 -> out 145 08:49:23.532: given 11540 chars, plan-packet lines 3879 chars
+       js: const p=load("packet");text(p.split("\n").filter(x=>/until_loop|Until Loop|check --run-dir/.test(x)).join("\n"));text((await tools.exec_command({cmd:`cat '${load("s")}/references/inner-loop.md'`,max_output_tokens:6500}))...
+       cmd 143 08:49:23.181 exit 0 raw   7765 [other: cat '<home>/e2e-runs/d20261207-msgdesign-whole/ctrl-...] cat '<run>/home/.codex/plugins/cache/whichguy/shiploop/1.3.0/skills/shiploop/references...
+       plan packet lines via no command in this call (text printed from a value the model's JS kept from an earlier call): 3879 chars, lines 7-8, 10-12, 15, 29, 279, 325
+  call 147 08:49:26.546 -> out 150 08:49:26.951: given 3725 chars, plan-packet lines 0 chars
+       js: store("loopStart",`async()=>{const p=load("packet");const cmd=p.split("\\n").find(x=>x.startsWith("python3 ")&&x.includes("until_loop_ephemeral.py start"));const r=await tools.exec_command({cmd});const j=JSON.parse(r.out...
+       cmd 149 08:49:26.607 exit 0 raw   8246 [until-loop runtime] python3 <run>/home/.codex/plugins/cache/whichguy/shiploop/1.3.0/skills/improve/runtime/...
+  call 152 08:49:48.210 -> out 158 08:49:50.904: given 4968 chars, plan-packet lines 533 chars
+       js: store("loopDone",`async (data)=>{const l=load("loop"),cb=load("cb"),w=load("w"),id=cb.match(/--action=(\\S+)/)[1],file=w+"/run/loops/"+id+"-done.json";data.evidence_refs=[...new Set([...(data.evidence_refs||[]),l.receipt...
+       cmd 154 08:49:48.242 exit 0 raw      0 [other: python3 - <<'PY' | from pathlib import Path | p=Path('docs/s...] python3 - <<'PY' | from pathlib import Path | p=Path('docs/shiploop/architecture.md') | s=p.read_text().replace('## Stack and structure','##...
+       cmd 155 08:49:48.594 exit 0 raw      0 [other: cat > '<home>/e2e-runs/d20261207-msgdesign-whole/ctr...] cat > '<run>/.shiploop-runs/work-20261208-084641-4fbecc/run/inbox/nav-1a561d67a37240a79...
+       cmd 156 08:49:49.231 exit 0 raw   7212 [shiploop check (exit 0)] python3 <run>/home/.codex/plugins/cache/whichguy/shiploop/1.3.0/skills/shiploop/scripts...
+       cmd 157 08:49:50.483 exit 0 raw   2421 [shiploop complete (exit 0)] python3 <run>/home/.codex/plugins/cache/whichguy/shiploop/1.3.0/skills/shiploop/scripts...
+       plan packet lines via shiploop complete (exit 0): 533 chars, lines 12, 18, 21, 325, 328
+-- 3b. check/complete in the plan window
+  call 126 cmd 134 2026-12-08T08:49:18.383Z complete nav-f6c23464d0e64179bc06804be554effc exit 0 raw 3208 lines 12
+       first line: ShipLoop placement notice: <run>/.shiploop-runs/work-20261208-084641-4fbecc/worktree/docs/shiploop/architec...
+  call 152 cmd 156 2026-12-08T08:49:49.231Z check nav-1a561d67a37240a790d758e510978e2a exit 0 raw 7212 lines 2
+       first line: ShipLoop check: the check says yes for plan: every script gate accepts this result now. Nothing was accepted, counted or committed; the Until Loop receipt is ch...
+       NOT fully given: raw line 2 (6307 chars, 1596 given): '{"status":"complete","state_file":"<home>/e2e-runs/d'
+  call 152 cmd 157 2026-12-08T08:49:50.483Z complete nav-1a561d67a37240a790d758e510978e2a exit 0 raw 2421 lines 11
+       first line: ShipLoop navigator | improve | revision 8 | the plan result
+-- 4. submitted plan results
+-- 4b. architecture.md writes (model-written commands)
+  call 119 cmd 121 2026-12-08T08:49:08.583Z append chars 3707
+       heading: # Corner Shop architecture
+       heading: ## Stack and structure
+       heading: ## Conventions
+       heading: ## Interfaces
+       heading: ## Decisions
+       heading: ## Real-boundary checks
+       heading: ### Verification commands
+       heading: ### Coverage
+  call 152 cmd 154 2026-12-08T08:49:48.242Z python replace chars 701
+       heading: ### Design basis
+       heading: ## Superseded
+       .replace('## Stack and structure','## Stack')
+       .replace('shop.js owns','\n\n## Structure\n\nshop.js owns')
+       .replace('## Interfaces\n','## Interfaces and boundaries\n')
+  call 176 cmd 178 2026-12-08T08:50:09.630Z overwrite chars 467
+  final <run>/.shiploop-runs/work-20261208-084641-4fbecc/worktree/docs/shiploop/architecture.md 2267 chars; Messages header: None; rows 0
+       headings: L1 # Corner Shop architecture / L3 ## Stack / L7 ## Structure / L11 ## Conventions / L15 ## Interfaces and boundaries / L19 ## Decisions / L25 ## Real-boundary checks / L31 ### Design basis / L35 ## Superseded
+-- 8. spec stage: the transition table
+  spec window outputs from 68 to before 110; spec packet given 26716/30946 (86%)
+  spec packet reads in the window:
+    call 63 -> out 68: 2339 spec chars, lines 1-6, 13, 15-16, 239, 242
+         js: const w=load("w"),s=load("s");const r=await tools.exec_command({cmd:`node -e 'const fs = require("node:fs"); console.log({http: typeof require("node:http").crea...
+         cmd: other: node -e 'const fs = require("node:fs"); console.log({http: t...: node -e 'const fs = require("node:fs"); console.log({http: typeof require("node:http").cre...
+         cmd: other: cat > '<home>/e2e-runs/d20261207-msgdesign-whole/ctr...: cat > '<run>/.shiploop-runs/work-2026...
+         cmd: shiploop complete (exit 0): python3 <run>/home/.codex/plugins/cac...
+    call 70 -> out 73: 19251 spec chars, lines 18-22, 24-152, 154-179, 182-193, 196-197, 199-200, 202-206, 209-211, 218
+         js: await eval(load("read"))() | 
+         cmd: plan packet read: cat '<run>/.shiploop-runs/work-202612...
+    call 75 -> out 80: 350 spec chars, lines 13, 16, 239, 242
+         js: const w=load("w");await tools.exec_command({workdir:w+"/worktree",cmd:`cat > docs/shiploop/spec.md <<'EOF' | # Corner Shop |  | ## Requirements |  | Basis for R...
+         cmd: other: cat > docs/shiploop/spec.md <<'EOF' | # Corner Shop |  | ## ...: cat > docs/shiploop/spec.md <<'EOF' | # Corner Shop |  | ## Requirements |  | Basis for R-...
+         cmd: other: cat > '<home>/e2e-runs/d20261207-msgdesign-whole/ctr...: cat > '<run>/.shiploop-runs/work-2026...
+         cmd: shiploop complete (exit 0): python3 <run>/home/.codex/plugins/cac...
+    call 84 -> out 88: 7270 spec chars, lines 6, 8-11, 13, 155-157, 159-162, 164-172, 197, 199, 204, 213-223, 226-231, 236-244
+         js: const s=load("s"),w=load("w");const rs=await Promise.allSettled([tools.exec_command({cmd:`cat '${s}/../improve/SKILL.md' '${s}/references/improve-context.md' '$...
+         cmd: other: cat '<home>/e2e-runs/d20261207-msgdesign-whole/ctrl-...: cat '<run>/.shiploop-runs/work-202612...
+         cmd: other: cat '<home>/e2e-runs/d20261207-msgdesign-whole/ctrl-...: cat '<run>/home/.codex/plugins/cache/...
+    call 96 -> out 103: 150 spec chars, lines 239
+         js: await eval(load("im"))(["The Corner Shop brief, the six requirement sections, and the empty baseline history. Self-review (inline default).","Coffee ×1 is 413 a...
+         cmd: other: cat '<home>/e2e-runs/d20261207-msgdesign-whole/ctrl-...: cat '<run>/.shiploop-runs/work-202612...
+         cmd: other: git status --short --branch && git log -4 --oneline && git d...: git status --short --branch && git log -4 --oneline && git diff --check
+         cmd: until-loop runtime: python3 <run>/home/.codex/plugins/cac...
+         cmd: other: mkdir -p '<home>/e2e-runs/d20261207-msgdesign-whole/...: mkdir -p '<run>/.shiploop-runs/work-2...
+         cmd: shiploop improve-pass (exit 0): python3 <run>/home/.codex/plugins/cac...
+  duty 9 = packet lines 86-153:
+    line  86  107/ 107 given  '9. Decide the state and information lifecycle (Interaction design guid'  out 73: plan packet read
+    line  87  121/ 121 given  'requirements in KNOWLEDGE/spec.md. Per piece of state: owner and locat'  out 73: plan packet read
+    line  88  115/ 115 given  "not see, such as an opponent's hidden game state or another person's r"  out 73: plan packet read
+    line  89  116/ 116 given  'user could only misuse against themselves may stay); how simultaneous '  out 73: plan packet read
+    line  90  113/ 113 given  'the runtime quotas it meets. Personal or secret data: where shown, sto'  out 73: plan packet read
+    line  91   56/  56 given  '(never echo stored secrets back to clients or logs).'  out 73: plan packet read
+    line  92  113/ 113 given  'Map each to what the runtime offers. Add no identity, sharing or persi'  out 73: plan packet read
+    line  93  114/ 114 given  'does not need; record a default for an open choice in `defaults` (duty'  out 73: plan packet read
+    line  94   80/  80 given  'and skin premises and truthful async feedback as consumer-visible beha'  out 73: plan packet read
+    line  95  113/ 113 given  'For any stateful, multi-hop or host-embedded request, walk four progre'  out 73: plan packet read
+    line  96  115/ 115 given  'before finalizing R-<n> (unattended self-interrogation: each pass reso'  out 73: plan packet read
+    line  97  116/ 116 given  'Passes 3-4 add zero new user-facing features, and invent no admin cons'  out 73: plan packet read
+    line  98   51/  51 given  'mechanism the request and host do not involve):'  out 73: plan packet read
+    line  99  112/ 112 given  '- Pass 1 — Host-value & analogous archetype baseline (Order 0 -> 1): a'  out 73: plan packet read
+    line 100  112/ 112 given  'named host or existing app rather than standalone. Adopt single-item ('  out 73: plan packet read
+    line 101  117/ 117 given  'integration—applying the 3-part configuration design proportionally wh'  out 73: plan packet read
+    line 102  121/ 121 given  'vs. end-user roles or new external integrations (skipping extra config'  out 73: plan packet read
+    line 103  112/ 112 given  'tools): (1) separate Admin/Operator Settings (external providers, cred'  out 73: plan packet read
+    line 104  113/ 113 given  'ceilings, org/group policies, kill switches, retention, catalog govern'  out 73: plan packet read
+    line 105  117/ 117 given  'appearance, default landing view, response style, user-overridable pre'  out 73: plan packet read
+    line 106  118/ 118 given  'when admin-locked—never exposing admin controls or raw config JSON); ('  out 73: plan packet read
+    line 107  115/ 115 given  'honest runtime `Unconfigured`/`Needs Setup` detection (never pre-seedi'  out 73: plan packet read
+    line 108  121/ 121 given  '`Verified`, and isolating missing prerequisites so default-ready featu'  out 73: plan packet read
+    line 109  114/ 114 given  'subsystems without adding a new setup gate), and enact actions optimis'  out 73: plan packet read
+    line 110  117/ 117 given  'assuming users or admins know where to configure; guard irreversible s'  out 73: plan packet read
+    line 111  118/ 118 given  'missing or drifted setup, intercept the setup error naming the exact m'  out 73: plan packet read
+    line 112  111/ 111 given  'a role-aware guided setup walkthrough jumping directly to editable con'  out 73: plan packet read
+    line 113  116/ 116 given  '(prescriptive step-by-step navigation/deep-link, exact fields/scopes, '  out 73: plan packet read
+    line 114  118/ 118 given  'clears once verified, while showing regular end-users a calm, non-tech'  out 73: plan packet read
+    line 115  116/ 116 given  'what needs an administrator plus an actionable escalation path (who to'  out 73: plan packet read
+    line 116  119/ 119 given  'in-app request or messaging/ticket route, and a copyable pre-filled ad'  out 73: plan packet read
+    line 117   19/  19 given  'setup steps).'  out 73: plan packet read
+    line 118  121/ 121 given  'Include caller-scoped host-context reads and read-only before/after pr'  out 73: plan packet read
+    line 119  118/ 118 given  'agent-proposed, irreversible or cross-entity mutations (keeping routin'  out 73: plan packet read
+    line 120  115/ 115 given  'recording requester-visible choices in `defaults` while excluding unre'  out 73: plan packet read
+    line 121   36/  36 given  'subflows or adjacent products.'  out 73: plan packet read
+    line 122  114/ 114 given  '- Pass 2 — State carriers, classified errors & execution hops (Order 1'  out 73: plan packet read
+    line 123  115/ 115 given  'drafts, scroll, focus/selection bindings, in-flight requests, pending '  out 73: plan packet read
+    line 124  109/ 109 given  'host subsystems), physical runtime/transaction boundaries (sync versus'  out 73: plan packet read
+    line 125  120/ 120 given  'ordering rules, execution principal per hop), and classified external/'  out 73: plan packet read
+    line 126  115/ 115 given  '(auth/permission, rate-limit, timeout, upstream/malformed response)—ex'  out 73: plan packet read
+    line 127   68/  68 given  'Errors (exact observable triggering signatures such as missing'  out 73: plan packet read
+    line 128  117/ 117 given  'config/secret, unprovisioned license/feature flag, missing app-level O'  out 73: plan packet read
+    line 129  115/ 115 given  'revocation -> optimistic setup-error interception + prescriptive setup'  out 73: plan packet read
+    line 130  114/ 114 given  'Errors (rate-limit, timeout, 5xx, 400 validation, conflict, row-level '  out 73: plan packet read
+    line 131  111/ 111 given  'record -> normal retry/error recovery, never misrouted into setup), wi'  out 73: plan packet read
+    line 132  118/ 118 given  'For interactive async flows, trace the closed end-to-end runtime loop '  out 73: plan packet read
+    line 133  117/ 117 given  '-> continuation/scheduler arming -> live push/poll UI update plus init'  out 73: plan packet read
+    line 134  100/ 100 given  'context switch) so actions never dead-end in a queued record with no d'  out 73: plan packet read
+    line 135  117/ 117 given  '- Pass 3 — State-arrival & coexistence matrix (Order 2, zero new featu'  out 73: plan packet read
+    line 136  109/ 109 given  'or external arrival against concurrently active states: (a) active UI '  out 73: plan packet read
+    line 137  113/ 113 given  'user-moved scroll, snapshot or flag navigated view context, and reset '  out 73: plan packet read
+    line 138  112/ 112 given  'tokens after commit, cancel or error); (b) active execution/protocol s'  out 73: plan packet read
+    line 139  115/ 115 given  'silently shift or widen caller permissions under system principals, an'  out 73: plan packet read
+    line 140  116/ 116 given  'never interleave or split); (c) concurrent actor and subsystem state ('  out 73: plan packet read
+    line 141  114/ 114 given  'double-submit, stale-record conflict check against previewed state, in'  out 73: plan packet read
+    line 142  117/ 117 given  'merged entities where applicable, cross-principal/requester privacy is'  out 73: plan packet read
+    line 143  111/ 111 given  'of existing notification, audit and timer subsystems, rechecking live '  out 73: plan packet read
+    line 144  114/ 114 given  '- Pass 4 — Accumulation, drift & no-wedge exit (Order 3, zero new feat'  out 73: plan packet read
+    line 145  112/ 112 given  'scale, edits and failures: (a) quota and atomic compaction (fit target'  out 73: plan packet read
+    line 146  112/ 112 given  'graceful backpressure, and window or compact strictly on atomic turn/t'  out 73: plan packet read
+    line 147  112/ 112 given  'evicting open confirmations); (b) configuration and pointer-chain drif'  out 73: plan packet read
+    line 148  115/ 115 given  'capacities or credentials are configurable, edits invalidate prior rea'  out 73: plan packet read
+    line 149  115/ 115 given  'queues/in-flight work without secret readback; where entities redirect'  out 73: plan packet read
+    line 150   62/  62 given  'bound hops without cycles); (c) guaranteed terminal exit'  out 73: plan packet read
+    line 151  117/ 117 given  '(every non-terminal `Pending`/`Running`/`Submitting` state defines det'  out 73: plan packet read
+    line 152  115/ 115 given  'lease/timeout reconciliation, rollback or user cancel so crashes or fa'  out 73: plan packet read
+    line 153   16/  16 given  'or queue).'  
+  phrase 'Message | From -> To | In state | Guard | State after | Otherwise': packet 0, given in spec window [], whole session [], model-written []
+  phrase 'Other state: one line saying why it needs none.': packet 0, given in spec window [], whole session [], model-written []
+  phrase 'which message failed, why, and for which request': packet 0, given in spec window [], whole session [], model-written []
+  phrase 'Decide the state and information lifecycle': packet 1, given in spec window [73], whole session [73], model-written []
+  spec.md writes (whole session):
+    call 75 cmd 76 2026-12-08T08:48:08.752Z chars 3125 transition header False 'Other state' False table lines 0
+  model JS inputs naming 'In state' and 'Guard': []
+  final spec.md 3086 chars: transition header False, 'Other state' False
+    headings: # Corner Shop / ## Requirements / ### R-1 Local catalog and checkout / ### R-2 Asynchronous provider / ### R-3 Terminal state and live feedback / ### R-4 Restart recovery / ### R-5 JSON contract / ### R-6 Order tests / ## Non-functional requirements / ### NFR-1 Readable storefront / ## Retired
+-- 6. truncation markers [{'ord': 88, 'marker': 'Warning: truncated output (original token count: 20627)'}, {'ord': 88, 'marker': '…10627 tokens truncated…'}, {'ord': 368, 'marker': 'Warning: truncated output (original token count: 3160)'}, {'ord': 368, 'marker': '…660 tokens truncated…'}]
+-- 7. outputs that look like a machine inventory (counts only) []

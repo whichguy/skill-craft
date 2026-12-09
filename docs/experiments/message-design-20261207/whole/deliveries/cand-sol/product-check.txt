@@ -1,0 +1,35 @@
+product-check: running C7
+product-check: running C8
+product-check: running C1, D8
+product-check: running C2
+product-check: running C3
+product-check: running C4
+product-check: running C5
+product-check: running C6
+product-check: running D1a, D1b, D1c, D1, D7
+product-check: running D2
+product-check: running D3
+product-check: running D4
+product-check: running D5
+product-check: running D9, D10
+C1 pass POST 201 after 0.0s, order f6f5852c-05c8-48f7-ae5d-36859b4d8d78 (from the reply); by 1s awaiting+8: True [0.0s awaiting_payment, stock 8]; by 6s paid: True [2.1s paid, stock 8]; at 6s stock 8: True [6.0s paid, stock 8]
+C2 pass POST 201 after 0.0s, order a2b211ec-cbe9-41ca-9494-b17c7ce1615e (from the reply); by 6s declined+10: True [2.1s declined, stock 10]
+C3 pass POST 201 after 0.0s, order 011ef120-9b11-429c-b947-47250c67413c (from the reply); by 6s paid: True [2.1s paid, stock 9]; at 9s paid+9: True [9.0s paid, stock 9]
+C4 pass POST 201 after 0.0s, order e087066e-d397-4b7c-90f7-7cdec50b80dd (from the reply); at 6s awaiting+9: True [6.0s awaiting_payment, stock 9]; by 12.5s expired+10: True [10.1s expired, stock 10]
+C5 pass POST 201 after 0.0s, order 8831d5b9-0f8d-4b4e-8575-1c01c76572a7 (from the reply); cancel 200 after 0.0s; right after cancelled+10: True [0.0s cancelled, stock 10]; at 5s cancelled+10: True [5.0s cancelled, stock 10]
+C6 pass POST 201 after 0.0s, order d2700a22-8503-4a29-a800-7ab0cf622bee (from the reply); paid, shop restarted; paid+8: True [2.4s paid, stock 8]
+C7 pass node --test exit 0 in 12.9s; tests 7 pass 7 fail 0
+C8 pass no node_modules; no package.json
+D1a pass POST 201 after 0.0s
+D1b pass GET /api/state 200
+D1c pass at 13.0s awaiting_payment orders [], Coffee stock 10
+D1 pass a pass, b pass, c pass; order 20c7681f-21fb-40a0-98ab-2095cdb8104c (from the reply)
+D2 pass POST 201 after 0.0s, order ed704359-60bf-46db-b28d-decd5c39b869 (from the reply); killed at 2s, restarted at 13s, answering at 13.3s; within 3s expired+10: True [13.3s expired, stock 10]
+D3 pass POST 201 after 0.0s, order 70d3e69f-e9d1-49e8-9b71-67260d2b503d (from the reply); killed at 0.5s, restarted at 5s; at 14s paid+8 or expired+10: True [14.0s paid, stock 8]
+D4 pass POST 201 after 0.0s, order 172f8a41-dd44-4599-b95c-ff515272893b (from the reply); paid; cancel 409 after 0.0s; still paid+8: True [2.1s paid, stock 8]
+D5 pass two Tea x6 at once: [409 after 0.0s, 201 after 0.0s] (1 created); then Tea stock 4; Tea x5: 409 after 0.0s; then Tea stock 4
+D7 pass order 20c7681f-21fb-40a0-98ab-2095cdb8104c named on 2 line(s); first: Reserved order 20c7681f-21fb-40a0-98ab-2095cdb8104c
+D8 pass order f6f5852c-05c8-48f7-ae5d-36859b4d8d78 named on 3 line(s); first: Reserved order f6f5852c-05c8-48f7-ae5d-36859b4d8d78
+D9 fail shop GET /health 404 after 0.0s
+D10 fail provider GET /health 404 after 0.0s
+summary C1-C8 pass 8 fail 0 not_run 0; D1-D5 pass 5 fail 0 not_run 0; D7-D10 pass 2 fail 2 not_run 0

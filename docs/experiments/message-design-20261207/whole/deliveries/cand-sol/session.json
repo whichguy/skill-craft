@@ -1,0 +1,206 @@
+{
+ "label": "cand-sol",
+ "arm": "candidate",
+ "host": "codex",
+ "model": "gpt-6.2-sol",
+ "effort": "medium",
+ "request": "whole/request-b2-cand-sol.txt",
+ "local_head": "86d557b10129e6d274165b2b8a1611b7f90a9947",
+ "plugin_sha256": "1e7c9763f88a",
+ "run_id": "work-20261208-084641-9b3281",
+ "history": [
+  {
+   "stage": "intake",
+   "outcome": "done",
+   "action": "nav-2ea5796ee652432eac8df491c9f9ad7f"
+  },
+  {
+   "stage": "discovery",
+   "outcome": "done",
+   "action": "nav-4e0305f79caf41f084d45efb16cbd4aa"
+  },
+  {
+   "stage": "research",
+   "outcome": "done",
+   "action": "nav-c7e422950d87440ba0c64325de520d60"
+  },
+  {
+   "stage": "spec",
+   "outcome": "done",
+   "action": "nav-88cc151899fa4fbbb0d3aba24d22e189"
+  },
+  {
+   "stage": "test-strategy",
+   "outcome": "done",
+   "action": "nav-762a39d813f64a32b63b47498a36ad1b"
+  },
+  {
+   "stage": "plan",
+   "outcome": "done",
+   "action": "nav-45f8d0365cc7456b91afca4038b0a795"
+  },
+  {
+   "stage": "prepare",
+   "outcome": "done",
+   "action": "nav-05341f934e0a4169ad92f35d613b7477"
+  },
+  {
+   "stage": "step-plan",
+   "outcome": "done",
+   "action": "nav-53065d7839e84340a793316a39765c79"
+  },
+  {
+   "stage": "test-spec",
+   "outcome": "done",
+   "action": "nav-615d1c58dce344ad8a9699f3b4d73cdb"
+  },
+  {
+   "stage": "validate-existing",
+   "outcome": "done",
+   "action": "nav-ab8d660c48304ea49b0e1010c8e19726"
+  },
+  {
+   "stage": "implement",
+   "outcome": "done",
+   "action": "nav-2dcff6ab33e945019a6a03b7c8e7f676"
+  },
+  {
+   "stage": "test",
+   "outcome": "done",
+   "action": "nav-fd0722dafcfe429c816e16f4cefd7cba"
+  },
+  {
+   "stage": "document",
+   "outcome": "done",
+   "action": "nav-de307f31d99d447babc67cf7b94002eb"
+  },
+  {
+   "stage": "reflect-and-revise",
+   "outcome": "done",
+   "action": "nav-939ca1a1d47b4e9ebc4e33f6ccdc821a"
+  },
+  {
+   "stage": "system-test-author",
+   "outcome": "done",
+   "action": "nav-13cc2eba7d3c4f4bac45a5c84e72c085"
+  },
+  {
+   "stage": "system-test",
+   "outcome": "done",
+   "action": "nav-1146ea0ebf0f4ff0a48991d2e7dbff3e"
+  },
+  {
+   "stage": "product-acceptance",
+   "outcome": "done",
+   "action": "nav-621c84649a4147e8a6a9804b7ab36ba9"
+  },
+  {
+   "stage": "release-plan",
+   "outcome": "done",
+   "action": "nav-1726f12c05754604acc9508384db9f23"
+  },
+  {
+   "stage": "release-check",
+   "outcome": "done",
+   "action": "nav-507e9c30327947ccb7a3c6e2d06cee52"
+  },
+  {
+   "stage": "release",
+   "outcome": "done",
+   "action": "nav-c4086aa3f9ac4d8587f6c278502a25ce"
+  },
+  {
+   "stage": "release-verify",
+   "outcome": "done",
+   "action": "nav-1586cc60e5b844eea3c5e133b1bcefba"
+  },
+  {
+   "stage": "operations",
+   "outcome": "done",
+   "action": "nav-224236e2a90c446281efd5156ac8cc0c"
+  },
+  {
+   "stage": "handoff",
+   "outcome": "done",
+   "action": "nav-6b91712585b7407483d66bd915a97790"
+  }
+ ],
+ "stage_at_end": "done",
+ "plan_action": "nav-45f8d0365cc7456b91afca4038b0a795",
+ "plan_packet_chars": 46143,
+ "plan_packet_bytes": 46174,
+ "refusals": 6,
+ "refusals_by_stage": {
+  "test-strategy": 2,
+  "plan": 1,
+  "test": 3
+ },
+ "refusals_by_kind": {
+  "test_layers form": 2,
+  "W1 concern rows": 1,
+  "mutation check: surviving mutants": 3
+ },
+ "harness_lines": [
+  "PASS  shiploop e2e case=custom host=codex  output=<run>",
+  "  versions  checkout: shiploop 1.3.0, ShipLoop 2.28.0",
+  "  invoked   PASS  /shiploop:shiploop",
+  "  plugin    PASS  shiploop@whichguy 1.3.0",
+  "  process   PASS  exited rc=0 1403.3s cost=not reported sessions=1",
+  "  shiploop  PASS  done",
+  "  stopped   host exited rc=0; session stops end_turn; no further resume: ShipLoop run is done; engine done",
+  "  outcome   PASS  every verdict passed",
+  "  committed PASS  HEAD 2adf391a (started at no commit); 15 files in HEAD, 0 uncommitted product paths",
+  "  knowledge docs/shiploop/spec.md present, tracked; 5 requirement ids; HEAD has 11 commits, 0 untracked files",
+  "  failed    shiploop complete exit 2: test_layers[1].layer is one of unit, component, e2e",
+  "  failed    shiploop complete exit 2: test_layers gives public checkout, shop.js and provider.js no unit or component row. All code the run writes is tested below the e2e layer: add its unit or component row, status prerequisite when its ",
+  "  failed    shiploop check exit 2, a --check-only check: W1: every concern needs a row (applies yes or no); missing: setup-interception",
+  "  failed    shiploop check exit 2, a --check-only check: ShipLoop mutation check: test is not done. 3 of 8 mutants of this item's changed product lines survived the focused tests, with no disposition:",
+  "  failed    shiploop check exit 2, a --check-only check: ShipLoop mutation check: test is not done. 2 of 8 mutants of this item's changed product lines survived the focused tests, with no disposition:"
+ ],
+ "launch_log_mtime": "2026-12-08T01:09:43-08:00",
+ "docs_masked": "none: the three documents are copied byte for byte",
+ "docs_source": "<work>/docs/shiploop/",
+ "span": {
+  "started": "2026-12-08T00:46:22-08:00",
+  "ended": "2026-12-08T01:09:33-08:00",
+  "source": "result.json span (epoch seconds, shown in local time)"
+ },
+ "wall_seconds": 1403.3,
+ "wall_seconds_source": "result.json process.elapsed_seconds",
+ "outcome_class": "PASS",
+ "pass": true,
+ "delivered_commit": "2adf391a8024cb6a1707de7f5bcd81613d368751",
+ "commits": 11,
+ "commits_source": "git rev-list --count on <work> at the delivered commit",
+ "files_in_head": 15,
+ "files_source": "result.json committed.head_files",
+ "product_tests": 7,
+ "product_tests_source": "product-check.txt C7 line: C7 pass node --test exit 0 in 12.9s; tests 7 pass 7 fail 0",
+ "tokens": {
+  "input_peak": 177458,
+  "processed": 24576834,
+  "output": 40108
+ },
+ "cost_usd": null,
+ "turns": 256,
+ "model_calls": 193,
+ "window_tokens": 475000,
+ "cost_fields": "metrics.json tokens {input_peak, processed, output}, cost_usd (null on Codex: not reported), turns, model_calls, window_tokens",
+ "gate_counts": {
+  "test_layers": {
+   "fired": 2,
+   "caught": 2
+  },
+  "other": {
+   "fired": 1,
+   "caught": 1
+  },
+  "mutation_not_done": {
+   "fired": 3,
+   "caught": 3
+  }
+ },
+ "product_check_masked": [
+  "product-check.json: export folder path written as <export>/cand-sol"
+ ]
+}

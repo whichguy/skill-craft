@@ -397,6 +397,98 @@ class CloudyBotCatalogTests(unittest.TestCase):
         suites = json.loads((E2E / "suites.json").read_text(encoding="utf-8"))
         self.assertIn("hosted-platform", suites["breadth"]["not_covered"])
 
+    def test_breezybot_case_catalog_and_prefix_isolation(self):
+        cases = run.catalog()
+        self.assertIn("breezybot", cases)
+        self.assertEqual(cases["breezybot"]["style"], "hosted-platform")
+        self.assertEqual(cases["breezybot"]["timeout"], 10800)
+
+        name, prompt, checks, follows = run.load_case(type("Args", (), {"prompt": None, "case": "breezybot", "check": None})())
+        self.assertEqual(name, "breezybot")
+        self.assertIsNone(follows)
+        self.assertEqual(len(checks), 3)
+        self.assertIn("--prefix BreezyBot", checks[0])
+        self.assertIn("--min-tests 10 --min-coverage 75", checks[2])
+        self.assertIn("BreezyBot", prompt)
+        self.assertIn("breezyBot", prompt)
+
+        for clause in (
+            "Claude",
+            "Grok",
+            "ChatGPT",
+            "Test Connection",
+            "USER_MODE",
+            "sf_discover_schema",
+            "sf_describe_sobject",
+            "sf_get_record",
+            "sf_soql_query",
+            "sf_sosl_search",
+            "sf_create_record",
+            "sf_update_record",
+            "sf_delete_record",
+            "Worked for Xs · N steps",
+            "zero active scheduled or queued",
+        ):
+            self.assertIn(clause, prompt)
+
+        source_text = str(cases["breezybot"].get("platform", {}).get("source", ""))
+        for forbidden in (
+            "RemoteSiteSetting",
+            "uncommitted work pending",
+            "Protected` Custom Settings",
+            "Protected Custom Setting",
+            "@AuraEnabled",
+            "createChatGenerations",
+            "5-depth Queueable",
+            "ContentVersion",
+            "CloudyBot",
+            "cloudyBot",
+            "cloudybot",
+            "Sierra",
+            "Grok Bot",
+            "Grokbot",
+            "Constellation",
+            "Warm Handoff",
+            "Always allow",
+        ):
+            self.assertNotIn(forbidden, prompt)
+            self.assertNotIn(forbidden, source_text)
+
+        sys.path.insert(0, str(ROOT / "skills" / "shiploop" / "scripts"))
+        import shiploop_request as req
+        sents = req.sentences(prompt)
+        self.assertFalse([s for s in sents if s.strip() == "---"])
+        self.assertFalse([s for s in sents if s.strip().startswith("## ") and len(s.strip()) <= 8])
+        for needle in (
+            "standalone, unmanaged Salesforce DX application",
+            "Claude",
+            "Grok",
+            "ChatGPT",
+            "zero active scheduled or queued",
+        ):
+            self.assertIn(needle, prompt[:6000])
+
+        spec = run.case_platform("breezybot")
+        self.assertIsNotNone(spec)
+        self.assertIn("purge", spec)
+        run.refuse_unmatched_keep_checks("breezybot", spec, checks)
+
+        renamed = run.with_prefix(cases["breezybot"], "ZephyrBot")
+        dumped = json.dumps(renamed)
+        self.assertIn("ZephyrBot", renamed["prompt"])
+        self.assertIn("zephyrBot", renamed["prompt"])
+        self.assertIn("ZephyrBot", renamed["platform"]["purge"])
+        for old in ("BreezyBot", "breezyBot", "breezybot"):
+            self.assertNotIn(old, dumped)
+
+        self.assertEqual(run.run_prefix("ZephyrBot", "breezybot", cases), "ZephyrBot")
+        for overlap in ("CloudyBotExtra", "Cloudy", "BreezyBotExtra", "Breezy"):
+            with self.assertRaises(SystemExit):
+                run.run_prefix(overlap, "breezybot", cases)
+
+        terms = json.loads((E2E / "probe_terms.json").read_text(encoding="utf-8"))
+        self.assertIn("breezybot", terms["terms"])
+
 
 class CloudyBotGuardAndCheckerTests(unittest.TestCase):
     def setUp(self):
@@ -848,6 +940,68 @@ class CloudyBotGuardAndCheckerTests(unittest.TestCase):
         self.assertEqual([t["Name"] for t in after["cron_triggers"]], ["OtherAppNightly"])
         self.assertEqual([j["ClassName"] for j in after["async_jobs"]], ["ForeignAppWorker"])
         self.assertEqual([f["Title"] for f in after["content_documents"]], ["Quarterly_Board_Deck"])
+
+    def test_breezybot_lifecycle_and_checks_with_prefix(self):
+        shutil.rmtree(self.proj / "force-app", ignore_errors=True)
+        (self.proj / "sfdx-project.json").write_text(
+            json.dumps({"packageDirectories": [{"path": "force-app", "default": True}], "sourceApiVersion": "68.0"}),
+            encoding="utf-8",
+        )
+        (self.proj / ".gitignore").write_text(".sf/\n.sfdx/\n", encoding="utf-8")
+        base = self.proj / "force-app" / "main" / "default"
+        for rel, body in {
+            "classes/BreezyBotChatController.cls": "public with sharing class BreezyBotChatController {}\n",
+            "classes/BreezyBotChatController.cls-meta.xml": "<ApexClass/>",
+            "classes/BreezyBotChatTest.cls": "@isTest\nprivate class BreezyBotChatTest { @isTest static void t1() {} }\n",
+            "classes/BreezyBotChatTest.cls-meta.xml": "<ApexClass/>",
+            "lwc/breezyBotApp/breezyBotApp.js": "export default class BreezyBotApp {}",
+            "lwc/breezyBotApp/breezyBotApp.js-meta.xml": "<LightningComponentBundle><isExposed>true</isExposed></LightningComponentBundle>",
+            "tabs/BreezyBot.tab-meta.xml": "<CustomTab><lwcComponent>breezyBotApp</lwcComponent></CustomTab>",
+            "applications/BreezyBot.app-meta.xml": "<CustomApplication><tabs>BreezyBot</tabs></CustomApplication>",
+            "permissionsets/BreezyBot_User.permissionset-meta.xml": "<PermissionSet/>",
+        }.items():
+            target = base / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(body, encoding="utf-8")
+
+        # Seed existing CloudyBot artifacts in org to prove BreezyBot snapshot/cleanup leave CloudyBot untouched
+        state = json.loads(self.state_file.read_text())
+        state["metadata"]["ApexClass"].append("CloudyBotDriver")
+        state["metadata"]["LightningComponentBundle"].append("cloudyBotConsole")
+        state["metadata"]["CustomTab"].append("CloudyBot_Console")
+        state["metadata"]["CustomApplication"].append("CloudyBot")
+        state["metadata"]["PermissionSet"].append("CloudyBot_User")
+        self.state_file.write_text(json.dumps(state))
+
+        self.assertEqual(self.run_checker("preflight", "--org", "de", "--prefix", "BreezyBot").returncode, 0)
+        self.assertEqual(self.run_checker("snapshot", "--org", "de", "--prefix", "BreezyBot").returncode, 0)
+        self.assertEqual(self.run_checker("project", "--org", "de", "--prefix", "BreezyBot").returncode, 0)
+
+        state = json.loads(self.state_file.read_text())
+        state["metadata"]["ApexClass"].extend(["BreezyBotChatController", "BreezyBotChatTest"])
+        state["metadata"]["LightningComponentBundle"].append("breezyBotApp")
+        state["metadata"]["CustomTab"].append("BreezyBot")
+        state["metadata"]["CustomApplication"].append("BreezyBot")
+        state["metadata"]["PermissionSet"].append("BreezyBot_User")
+        state["assignments"].append({"Id": "0Pa000000000009AAA", "PermissionSetName": "BreezyBot_User"})
+        state["tab_visibility"].append({"Name": "BreezyBot", "Visibility": "DefaultOn", "Parent": {"Name": "BreezyBot_User"}})
+        state["apex_bodies"] = {
+            "BreezyBotChatController": "public with sharing class BreezyBotChatController {}",
+            "BreezyBotChatTest": "@isTest private class BreezyBotChatTest {}",
+        }
+        state["apex_coverage"] = [{"Name": "BreezyBotChatController", "NumLinesCovered": 85, "NumLinesUncovered": 15}]
+        state["tap_output"] = "1..1\nok 1 BreezyBotChatTest.t1\n"
+        self.state_file.write_text(json.dumps(state))
+
+        self.assertEqual(self.run_checker("deployed", "--org", "de", "--prefix", "BreezyBot").returncode, 0)
+        self.assertEqual(self.run_checker("tests", "--org", "de", "--prefix", "BreezyBot", "--min-tests", "1", "--min-coverage", "75").returncode, 0)
+        self.assertEqual(self.run_checker("cleanup", "--org", "de", "--prefix", "BreezyBot").returncode, 0)
+
+        after = json.loads(self.state_file.read_text())
+        self.assertIn("CloudyBotDriver", after["metadata"]["ApexClass"])
+        self.assertIn("cloudyBotConsole", after["metadata"]["LightningComponentBundle"])
+        self.assertNotIn("BreezyBotChatController", after["metadata"]["ApexClass"])
+        self.assertNotIn("breezyBotApp", after["metadata"]["LightningComponentBundle"])
 
 
 if __name__ == "__main__":

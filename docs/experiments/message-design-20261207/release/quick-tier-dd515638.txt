@@ -1,0 +1,114 @@
+Quick tier on the merged tree (the candidate together with ShipLoop 2.28.1), 2026-12-08, 15:19:57 to 15:40:10 PST,
+while two whole deliveries from the same commit ran on the same machine.
+Command, from the top of the candidate checkout, its output written to a file and its exit code read directly:
+  bash test/run-all.sh --group quick --changed-from 9663a5287ce7944efb480d914fb52b7e1c6a9fe9
+Checkout HEAD: dd51563852a027b7c714e7d768eb0e8cbe231331 (branch message-design-3fc967); base: origin/main, an
+ancestor of the branch.
+
+The runner's exit code: 0. Its own last two lines:
+  run-all.sh: 102 suites in 1203.4 s wall (--jobs 8); slowest: shiploop-e2e-slice 561.8 s, shiploop-e2e-stages 556.5 s, shiploop-callback-contract 465.5 s
+  run-all.sh: PASS (quick hermetic group selection)
+
+Suites: 102 started, 102 with an OK line, none with a failing line. Verdict lines in the order printed:
+  OK   test-groups
+  OK   ci-summary
+  OK   ci-policy
+  OK   release-preflight
+  OK   skill-frontmatter
+  OK   improve-route
+  OK   rubric-eval
+  OK   shiploop-no-model-launch
+  OK   shiploop-navigator-contract
+  OK   shiploop-navigator-v4
+  OK   shiploop-stopped-improve
+  OK   shiploop-actual-improve-cli
+  OK   shiploop-packet-bounds
+  OK   shiploop-packet-completeness
+  OK   shiploop-step-packets
+  OK   shiploop-packet-recut
+  OK   shiploop-head-order
+  OK   shiploop-reference
+  OK   shiploop-guidance
+  OK   shiploop-navigator-dry-run
+  OK   shiploop-status-display
+  OK   shiploop-narrative
+  OK   shiploop-stage-spec
+  OK   shiploop-rehydration
+  OK   shiploop-consumer-delivery
+  OK   shiploop-consumer-delivery-cli
+  OK   shiploop-delegation
+  OK   shiploop-lint
+  OK   shiploop-quality
+  OK   shiploop-seed-seam
+  OK   shiploop-backchain-check
+  OK   shiploop-knowledge
+  OK   shiploop-evidence-testing
+  OK   shiploop-store
+  OK   shiploop-literal-transport
+  OK   shiploop-discovery
+  OK   shiploop-privacy
+  OK   shiploop-reference-routing
+  OK   shiploop-domain-words
+  OK   shiploop-retired-terms
+  OK   shiploop-keepalive
+  OK   shiploop-model-routing
+  OK   shiploop-planning-handoff
+  OK   shiploop-package-integrity
+  OK   shiploop-e2e-analysis
+  OK   shiploop-e2e-hosts
+  OK   shiploop-e2e-resources
+  OK   shiploop-e2e-discovery
+  OK   shiploop-e2e-qualification
+  OK   shiploop-e2e-roles
+  OK   shiploop-e2e-roundtable
+  OK   shiploop-e2e-epoch
+  OK   shiploop-e2e-predecessor
+  OK   shiploop-e2e-predecessor-wiring
+  OK   shiploop-e2e-intent-continuity
+  OK   shiploop-e2e-learning-records
+  OK   shiploop-e2e-cycle
+  OK   shiploop-e2e-runrecord
+  OK   shiploop-e2e-slice
+  OK   shiploop-e2e-fidelity
+  OK   shiploop-e2e-fork-completeness
+  OK   shiploop-e2e-reorientation
+  OK   shiploop-e2e-environment
+  OK   shiploop-e2e-baseline
+  OK   shiploop-e2e-quality
+  OK   shiploop-e2e-scoring-id
+  OK   shiploop-e2e-packet-anatomy
+  OK   shiploop-e2e-render-diff
+  OK   shiploop-e2e-commit-counters
+  OK   shiploop-e2e-cloudybot
+  OK   shiploop-e2e-hive
+  OK   shiploop-e2e-platform
+  OK   shiploop-e2e-status-card
+  OK   shiploop-e2e-efficiency
+  OK   shiploop-e2e-dodges
+  OK   shiploop-e2e-owner-page
+  OK   shiploop-e2e-experiments
+  OK   shiploop-e2e-sdlc-probes
+  OK   shiploop-e2e-review-attribution
+  OK   shiploop-e2e-ticket-semantics
+  OK   shiploop-e2e-scope-discovery
+  OK   shiploop-e2e-stage-oracle
+  OK   shiploop-e2e-stage-build
+  OK   shiploop-e2e-stages
+  OK   shiploop-e2e-stage-live
+  OK   shiploop-e2e-stage-report
+  OK   shiploop-e2e-run-trace
+  OK   shiploop-e2e-brownfield
+  OK   shiploop-e2e-brownfield-tickets
+  OK   shiploop-e2e-delta
+  OK   shiploop-e2e-corpus
+  OK   shiploop-e2e-incremental-pilot
+  OK   shiploop-e2e-ticket-comments
+  OK   shiploop-e2e-user-chain
+  OK   shiploop-e2e-recovery
+  OK   shiploop-e2e-lifecycle
+  OK   shiploop-e2e-sail
+  OK   shiploop-e2e-sail-readers
+  OK   shiploop-packet-obligations
+  OK   shiploop-callback-contract
+  OK   planning-boundary
+  OK   planning-comparison

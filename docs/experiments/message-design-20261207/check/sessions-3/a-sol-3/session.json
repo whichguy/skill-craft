@@ -1,0 +1,73 @@
+{
+ "label": "a-sol-3",
+ "arm": "candidate",
+ "host": "codex",
+ "model": "gpt-6.2-sol",
+ "effort": "medium",
+ "request": "check/request-a-roundtable.txt",
+ "local_head": "86d557b10129e6d274165b2b8a1611b7f90a9947",
+ "plugin_sha256": "1e7c9763f88a",
+ "run_id": "work-20261208-084641-bbce1e",
+ "history": [
+  {
+   "stage": "intake",
+   "outcome": "done",
+   "action": "nav-0daf16cffedc4b758a6f99bc69ae6bab"
+  },
+  {
+   "stage": "discovery",
+   "outcome": "done",
+   "action": "nav-ee37a0392afb43fab343ff672b46c06c"
+  },
+  {
+   "stage": "research",
+   "outcome": "done",
+   "action": "nav-e57c5426fbe94c52b194c057e167c8de"
+  },
+  {
+   "stage": "spec",
+   "outcome": "done",
+   "action": "nav-1701b7b961454970a53e143bda45e449"
+  },
+  {
+   "stage": "test-strategy",
+   "outcome": "done",
+   "action": "nav-34ec8ee2484440fc9cc9e506cd0bfbac"
+  },
+  {
+   "stage": "plan",
+   "outcome": "done",
+   "action": "nav-4cea3e35b524485a81592d4b155f7454"
+  }
+ ],
+ "stage_at_end": "prepare",
+ "plan_action": "nav-4cea3e35b524485a81592d4b155f7454",
+ "plan_packet_chars": 45868,
+ "plan_packet_bytes": 45901,
+ "refusals": 2,
+ "refusals_by_stage": {
+  "test-strategy": 2
+ },
+ "refusals_by_kind": {
+  "test_layers form": 2
+ },
+ "harness_lines": [
+  "STOPPED  shiploop e2e case=custom host=codex  output=<run>",
+  "  versions  checkout: shiploop 1.3.0, ShipLoop 2.28.0",
+  "  invoked   PASS  /shiploop:shiploop",
+  "  plugin    PASS  shiploop@whichguy 1.3.0",
+  "  process   n/a   stopped rc=-9 253.9s cost=not reported sessions=1",
+  "  shiploop  FAIL  active",
+  "  stopped   host stopped rc=-9; session stops unknown; no further resume: stopped by <run>/stop; engine active with prepare never accepted",
+  "  outcome   STOPPED  host stopped with the engine active at prepare; stopped by <run>/stop",
+  "  committed FAIL  HEAD 65338a48 (started at no commit); 0 files in HEAD, 0 uncommitted product paths",
+  "  knowledge docs/shiploop/spec.md missing, not committed; 0 requirement ids; HEAD has 1 commits, 0 untracked files",
+  "  failed    shiploop complete exit 2: test_layers[1].layer is one of unit, component, e2e",
+  "  failed    shiploop complete exit 2: test_layers gives public HTML, browser module and CSS no unit or component row. All code the run writes is tested below the e2e layer: add its unit or component row, status prerequisite when its harne"
+ ],
+ "launch_log_mtime": "2026-12-08T00:50:32-08:00",
+ "docs_masked": "none: the three documents are copied byte for byte",
+ "docs_source": "<run>/.shiploop-runs/<id>/worktree/docs/shiploop/",
+ "wall_seconds": 253.9,
+ "wall_seconds_source": "launch log process line"
+}

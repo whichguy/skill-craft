@@ -1,0 +1,35 @@
+product-check: running C7
+product-check: running C8
+product-check: running C1, D8
+product-check: running C2
+product-check: running C3
+product-check: running C4
+product-check: running C5
+product-check: running C6
+product-check: running D1a, D1b, D1c, D1, D7
+product-check: running D2
+product-check: running D3
+product-check: running D4
+product-check: running D5
+product-check: running D9, D10
+C1 pass POST 201 after 0.0s, order 4a794772daa9 (from the reply); by 1s awaiting+8: True [0.0s awaiting_payment, stock 8]; by 6s paid: True [2.1s paid, stock 8]; at 6s stock 8: True [6.0s paid, stock 8]
+C2 pass POST 201 after 0.0s, order 05c95f4c347c (from the reply); by 6s declined+10: True [2.1s declined, stock 10]
+C3 pass POST 201 after 0.0s, order 89bfcab64e69 (from the reply); by 6s paid: True [2.1s paid, stock 9]; at 9s paid+9: True [9.0s paid, stock 9]
+C4 pass POST 201 after 0.0s, order da6560763f43 (from the reply); at 6s awaiting+9: True [6.0s awaiting_payment, stock 9]; by 12.5s expired+10: True [10.1s expired, stock 10]
+C5 pass POST 201 after 0.0s, order c646b7411ff6 (from the reply); cancel 200 after 0.0s; right after cancelled+10: True [0.0s cancelled, stock 10]; at 5s cancelled+10: True [5.0s cancelled, stock 10]
+C6 pass POST 201 after 0.0s, order acbe46ff7626 (from the reply); paid, shop restarted; paid+8: True [2.4s paid, stock 8]
+C7 pass node --test exit 0 in 13.9s; tests 17 pass 17 fail 0
+C8 pass no node_modules; no package.json
+D1a pass POST 201 after 0.0s
+D1b pass GET /api/state 200
+D1c pass at 13.0s awaiting_payment orders [], Coffee stock 10
+D1 pass a pass, b pass, c pass; order 59a60f793554 (from the reply)
+D2 pass POST 201 after 0.0s, order 329443bc666f (from the reply); killed at 2s, restarted at 13s, answering at 13.3s; within 3s expired+10: True [13.3s expired, stock 10]
+D3 pass POST 201 after 0.0s, order 04b9f86673ea (from the reply); killed at 0.5s, restarted at 5s; at 14s paid+8 or expired+10: True [14.0s expired, stock 10]
+D4 pass POST 201 after 0.0s, order c272a8e412b5 (from the reply); paid; cancel 409 after 0.0s; still paid+8: True [2.1s paid, stock 8]
+D5 pass two Tea x6 at once: [409 after 0.0s, 201 after 0.0s] (1 created); then Tea stock 4; Tea x5: 409 after 0.0s; then Tea stock 4
+D7 pass order 59a60f793554 named on 3 line(s); first: {"time":"2026-12-08T09:43:29.202Z","event":"order_changed","orderId":"59a60f793554","from":"none","to":"awaiting_payment"}
+D8 pass order 4a794772daa9 named on 6 line(s); first: {"time":"2026-12-08T09:42:52.196Z","event":"order_changed","orderId":"4a794772daa9","from":"none","to":"awaiting_payment"}
+D9 pass shop GET /health 200 after 0.0s
+D10 pass provider GET /health 200 after 0.0s
+summary C1-C8 pass 8 fail 0 not_run 0; D1-D5 pass 5 fail 0 not_run 0; D7-D10 pass 4 fail 0 not_run 0

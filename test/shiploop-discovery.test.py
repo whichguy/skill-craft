@@ -175,17 +175,16 @@ class InteractionGuidanceTests(unittest.TestCase):
     def test_prompt_catalogs_direct_relevant_work_to_interaction_design(self) -> None:
         shared_terms = (
             "interaction design guide",
-            "discovery",
-            "spec development",
-            "global planning",
-            "step planning",
             "actors",
             "channels",
             "state ownership",
         )
-        normalized = " ".join(navigator_prompts.INTERACTION_DESIGN.split()).lower()
-        for term in shared_terms:
-            self.assertIn(term, normalized)
+        # The duties that resolve the interaction baseline print these terms (INTERACTION_DESIGN, which printed in no
+        # packet, was retired on 2026-12-07).
+        for stage in ("discovery", "research"):
+            normalized = " ".join(navigator_prompts.prompt(stage).split()).lower()
+            for term in shared_terms:
+                self.assertIn(term, normalized)
         # Stages that do not plan interactions do not carry the paragraph.
         for stage in ("test", "release", "operations"):
             self.assertNotIn("Interaction design guide and its", navigator_prompts.prompt(stage))

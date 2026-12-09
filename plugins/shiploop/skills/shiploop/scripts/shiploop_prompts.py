@@ -633,78 +633,10 @@ INLINE_AUDIT_STAGES = ("step-plan", "reflect-and-revise")
 AUDIT_LINE_STAGES = ("product-acceptance",)
 
 
-# Stage-specific paragraphs, carried only by the stages the stage table names
-# (blocks "interaction-design" and "work-items").
-INTERACTION_DESIGN = """\
-During discovery, research, spec development, global planning and step planning,
-use the packet's Interaction design guide and its incoming-events, UI-specific planning
-and review sections as applicable. Identify actors, channels, incoming/outgoing events,
-connection lifecycle and state ownership; retain the existing baseline/delta.
-For affected UI, read and apply suitable available design guidance before consequential
-decisions; record its identity/version or digest, or the repository-guidance fallback.
-Establish or preserve component, interaction and skin premises, truthful async feedback
-and deployment fit. Prefer existing capabilities; no UI does not skip applicable
-machine interactions. Put exact relevant source/section locators and short decisions
-in each affected work-item context and evidence_refs, including planned check locators,
-for cold recovery; do not start a nested review.
-State and information lifecycle. For each piece of state the request involves,
-decide and state, in proportion to the request: its authoritative owner and where
-it lives; who may read it (information one user must not see, such as an opponent's
-hidden game state or another person's record, stays off that user's client;
-information a lone user could only misuse against themselves may stay on their
-client); how simultaneous changes are resolved; what ends it (finished, abandoned,
-expired) and what removes it; and which runtime quotas or limits it meets. For
-personal or secret data, state where it is shown, stored and logged, how long it is
-kept, and how it is removed. Map each to what the runtime and the project's own
-layers already offer, from their documentation, configuration and code. Do not add
-identity, sharing or persistence the request does not call for; when the request
-leaves them open, take the default you would choose, record it as an assumption
-in the result's summary, and continue.
-Choose the simplest placement and state rung that meets the request:
-(a) Browser/UI state only (memory, URL state, or origin storage) for ephemeral
-view state, unsent drafts, and single-user games or tools with no cross-device
-or hidden-opponent state;
-(b) Destination-native stores, identity, objects, schemas, and async primitives
-first whenever the target platform or repository already provides them at
-equivalent effort or value — adopting only companion services (queues, caches,
-schedulers) the workload's volume requires, adding no second store or broker when
-an existing database suffices, batching remote calls within host quotas,
-persisting acknowledged state and required audit records durably before
-replying (direct/`waitUntil` only for low-volume non-durable side notifications),
-and using operator CLI/jobs rather than inventing an admin UI for a one-off
-migration;
-(c) Inspectable files first (atomic write-rename JSON, append-only JSONL,
-Markdown/YAML with a clear schema and single-writer lock or atomic conditional CAS so
-concurrent edits never clobber) when durable data-store state is needed on a
-general runtime without a native store and volume/concurrency are modest;
-(d) Structured database upgrade (embedded WAL SQLite or relational/indexed DB,
-with forward-compatible `expand -> backfill -> contract` migrations) as
-multi-writer contention, indexed/relational queries, transactional invariants,
-or scale outgrow flat files.
-Decouple API/domain contracts from UI views so external callers, automations,
-and the UI share one authoritative backend seam (zero core business rules buried
-in UI click handlers). Default UI to an elegant, expressive, accessible
-experience composed of small `data-in/events-out` primitives; calibrate runtime
-intensity to target scale and remote host quotas (instant tactile richness on
-local/team targets vs. windowed/virtualized views, cursor pagination, and
-debounced/batched RPCs on high-volume or quota-constrained targets, recording why). When a terse request places a capability inside an
-existing host platform or multi-subsystem application, ground why it lives in
-that host at single-item cardinality (`1` target, `1` operation, read-only diff
-preview): keep Day-0 operator readiness verification when introducing a new
-external provider or unconfigured integration (reusing already-configured host
-subsystems as-is), caller-scoped host-context reads, and human-confirmed mutation
-safety before agent-proposed, irreversible or cross-entity writes, while
-excluding unrequested external channels, batching or adjacent products.
-Simplicity, native leverage, and scale/quota calibration alter machinery and intensity, never safeguards, durability, accessibility or correctness: at every placement, keep the personal-data handling above, server-side authorization (and CRUD/FLS where applicable) on every action by an untrusted caller, inbound webhook/RPC caller auth, replay-safe idempotency on retried mutations (returning stored outcome before OCC checks without mutating terminal state), input validation, outbound webhook URL/SSRF guards, request body/payload/query bounds, and server-side rate/abuse limits on exposed HTTP/API/RPC endpoints (edge/LB or bounded in-memory buckets on read/GET hot paths — never synchronous primary-DB writes per GET), and a
-record of every background or asynchronous failure that reaches whoever must act. For each hop, pick the lightest channel that meets the
-freshness the request states: request/response; polling at a stated interval;
-email or platform notification for changes hours apart; server-sent events,
-WebSockets or platform push only when seconds matter. After a push, poll gap or
-reconnect, read the authoritative state back. Cache only derived data, in the
-runtime's cache, with an expiry that matches the staleness the request allows.
-State each channel's and cache's cost against the runtime's quotas.
-"""
-
+# The work-item context paragraph of the stage table's "work-items" block.  Its rule prints in the plan and
+# reflect-and-revise duties; this constant prints in no packet.  (The "interaction-design" block's constant,
+# INTERACTION_DESIGN, printed in no packet either and was retired on 2026-12-07; where each of its rules prints now:
+# docs/experiments/message-design-20261207/retired-interaction-design.md.)
 WORK_ITEM_CONTEXT = """\
 Where a plan creates or revises work
 items, retain only the relevant compact locator, decision, rationale, scope, and
@@ -764,7 +696,9 @@ file cold with no run history. Every rule serves that reader.
    narrowest visibility a present consumer needs, colliding with no runtime or
    library name. No `utils` bucket: keep domain rules in pure modules behind
    clean API/service contracts. Stored data follows the planned schema and
-   storage ladder.
+   storage ladder. Change authoritative state in one place per entity: one
+   handler per message (check the guard, apply, persist, then emit); routes, UI
+   handlers, callbacks and jobs turn their input into that message and call it.
 9. Compose before you build. Reuse unchanged, compose small primitives (`data-in/events-out`
    UI over mode flags; clean teardown), or augment for one shared
    meaning (no near-copies or rule-fusing flags). Consolidate thin internal
@@ -1108,7 +1042,10 @@ DUTIES = {
     A repository without ShipLoop knowledge is not a new system. Keep the incoming change
     separate; consequential gaps leave dependent work unready.
 11. For affected flows apply Service discovery guidance; record in RUN/notes/discovery.md:
-    - observability: event owners and sinks to reuse;
+    - observability in place: loggers, error reporters, metrics or tracing libraries and health checks in the
+      dependency and configuration files (variable names, never values), the runtime's own logs, and how an operator
+      reads each. Write under KNOWLEDGE/environment.md ## Platform facts one line:
+      `Observability in place: <what, with locators>` or `Observability in place: none found (checked: <what>)`;
     - service boundaries: consumer needs traced through business services to the real MCP, API and runtime
       capabilities, identities, schema and state;
     - cache, invalidation and async questions, inventing no infrastructure;
@@ -1233,8 +1170,10 @@ DUTIES = {
    (Requirements definition guide): operating conditions, a numeric bound inside any hard platform limit or an
    observable acceptance line,
    verification method, justified exclusion, or an unresolved bound. Invent no bound. A material requirement conflict goes in `summary` as open and
-   keeps dependent work unready. A deliverable with a user interface (a page, an app screen, a rendered report, a
-   terminal interface) gets a non-functional requirement for a deliberately designed, polished interface, not
+   keeps dependent work unready. A deliverable with a server, background work or a call to an outside service gets a
+   non-functional requirement that a person running it can tell, from the product's own output, that it is up, which
+   message failed, why, and for which request. A deliverable with a user interface (a page, an app screen, a rendered
+   report, a terminal interface) gets a non-functional requirement for a deliberately designed, polished interface, not
    unstyled scaffolding, with observable criteria, each its own acceptance line naming what a check reads from the
    rendered interface and the value that passes (reading the source confirms none): a consistent visual system
    (spacing and type scales, a palette with a light
@@ -1257,8 +1196,13 @@ DUTIES = {
    requirements in KNOWLEDGE/spec.md. Per piece of state: owner and location; who may read it (information one user must
    not see, such as an opponent's hidden game state or another person's record, stays off that client; what a lone
    user could only misuse against themselves may stay); how simultaneous changes resolve; what ends and removes it;
-   the runtime quotas it meets. Personal or secret data: where shown, stored, logged, how long kept, how removed
-   (never echo stored secrets back to clients or logs).
+   the runtime quotas it meets. For state that moves between named states, that more than one party can change, or
+   that changes after the reply that started it, write under its R-<n> a table
+   `Message | From -> To | In state | Guard | State after | Otherwise`: one row per message that changes it (a command
+   asks for a change, an event reports one), where `Otherwise` says what the same message does in every other state or
+   when it arrives twice or late (refused, ignored, or answered again from the stored outcome) and that nothing else
+   changes. Other state: one line saying why it needs none. Personal or secret data: where shown, stored, logged, how
+   long kept, how removed (never echo stored secrets back to clients or logs).
    Map each to what the runtime offers. Add no identity, sharing or persistence a standalone single-user request
    does not need; record a default for an open choice in `defaults` (duty 4). Affected UI: component, interaction
    and skin premises and truthful async feedback as consumer-visible behaviour.
@@ -1457,7 +1401,9 @@ DUTIES = {
    item a row for each of ui, api, messaging, state, migrate-before, migrate-after, switchover, concurrency,
    platform-services, scale, security, observability, config, setup-interception, performance, accessibility: either
    `{id, applies: "yes", decision, anchor, owner_stage}` or `{id, applies: "no", reason}`; one clause each; capture promotion, migration and settings choices in switchover,
-   migrate-before/after and config. Where the product includes Admin/Operator Settings, User Preferences, or a Day-0
+   migrate-before/after and config. `messaging` applies wherever the item sends or handles a message in
+   `### Messages`, whatever carries it (a call or a request counts): anchor that table. Where the product includes
+   Admin/Operator Settings, User Preferences, or a Day-0
    guided setup walkthrough, `config` and `ui` rows must assign those surfaces and their role-aware unconfigured
    walkthroughs to concrete UI work items (never closing interactive configuration UI requirements via backend-only
    services or raw JSON display); whenever an item touches a configurable or external dependency, `setup-interception`
@@ -1528,10 +1474,30 @@ DUTIES = {
      limits on exposed HTTP/API/RPC endpoints (edge/LB or bounded in-memory buckets on read/GET hot paths — never synchronous
      primary-DB writes per GET), a record of every
      background or async failure that reaches whoever must act;
-   - channels: per hop the lightest that meets the stated freshness (request/response; polling at a stated interval;
-     email or platform notification for changes hours apart; server-sent events, WebSockets or push only when
-     seconds matter). After a push, poll gap or reconnect, read authoritative state back. Cache only derived data,
+   - messages and channels: under KNOWLEDGE/architecture.md ## Interfaces and boundaries write `### Messages`, one
+     row per message that crosses a boundary between parties (a person or client to a server, server to server, the
+     product to or from an outside API) or that a spec table names:
+     `Message | Kind | From -> To | Channel | Causes (R-<n>) | Reply or acknowledgment means | If repeated, late or lost`.
+     Channel: per hop the lightest that meets the stated freshness (in-process call; request/response; polling at a
+     stated interval; email or platform notification for changes hours apart; server-sent events, WebSockets or push
+     only when seconds matter; a queue or job only for a chain). Handle what a message leads to in the same call and
+     transaction, unless the further work can outlast or fail apart from the reply its sender waits for, more than one
+     party reacts to it, its receiver may be unavailable, or its changes have different owners and cannot commit
+     together: then chain (emit a further message that another handler takes up), name which of the four holds,
+     carry one correlation ID from the first message to the last, say what the person sees while it runs, and name
+     its end states and who finishes a chain that stops midway. A message needs no queue, broker or socket: most ride
+     a call or a request. After a push, poll gap or reconnect, read authoritative state back. Cache only derived data,
      in the runtime's cache, expiring with the allowed staleness. State each channel's and cache's quota cost.
+   - observability: an AD-<n>. Reuse what environment.md's `Observability in place` line names, emitting through it
+     in its conventions. With none found, design this floor and no more: (1) one structured record per message
+     handled and per failure, to the runtime's own log output: message, correlation ID, entity, state before and
+     after, outcome with a reason code, duration; no secrets or personal data; (2) a correlation ID set at the first
+     hop, carried on every later message and shown with any error a person may report; (3) where the product is
+     deployed or runs unattended (a hosted target, a second process, background work), a health check that exercises
+     its real dependencies; (4) in KNOWLEDGE/environment.md, the command or page that reads each. Emit through one
+     module so an exporter (OpenTelemetry or the platform's own) can be attached there later; add no collector, agent,
+     dashboard, alerting service or paid dependency the request does not name. A product that runs only in the
+     person's browser or terminal shows its errors to the person and writes them to its console: one line.
    Then update (preserving unaffected prior agreements on follow-on runs) or write a `### Design basis` subsection under
    KNOWLEDGE/architecture.md ## Interfaces and boundaries (and summarize it
    in `summary`), rechecking the guide rather than copying a prior plan: baseline and delta;
@@ -1751,6 +1717,8 @@ Change no product file in this stage.
 9. **Concerns and plan record.** Map each concern the plan gave this item to the steps that deliver it.
    Reassess security at changed boundaries from the current item, even if the plan's security row says no or is absent.
    Put relevant protections and observable checks in the criteria; list checks due later as open items in the summary.
+   For each spec transition row and each `### Messages` row this item builds, give a criterion per `Otherwise`
+   outcome and one that sends the message twice.
    On exposed HTTP/API/RPC or webhook boundaries, enforce server-side authz/CRUD/FLS, caller auth, replay-safe idempotent
    writes (returning stored outcome without mutating terminal state), outbound webhook URL/SSRF guards, request body/payload
    caps, and server-side rate limits using existing or native limiters with no unrequested second store/broker (edge/LB or
@@ -2465,7 +2433,8 @@ preparatory commit); a mismatch there is a send-back.
 2. Check each against the running system and record in `summary`: monitoring, alerting, log and diagnostic access,
    recovery ownership (who restores and how; rollback or forward-repair works across active destination stages and
    migrated data), support documentation, deferred `migrate-after` or fixture cleanup, and revalidation needs (Deployment
-   and handoff guidance). A plan or configuration file is not evidence the service is observed and supported.
+   and handoff guidance). Read back one handled message's record by its correlation ID, and one health check result,
+   where the plan designed them. A plan or configuration file is not evidence the service is observed and supported.
 3. Map each relevant event to its authoritative owner, existing sink and operator retrieval (Service discovery
    guidance), successful and failed logins included where the system authenticates. An inaccessible log is an
    evidence gap, not proof of no logging.
@@ -2743,8 +2712,8 @@ def duty(stage: str, *, delegation: str = ASK_AGENT, planning_review: str = "sta
 
 
 # Planning review option ``none``: sentences that promise an Improve stage after a planning stage the run starts
-# none for, each swapped for text that does not.  One table of (stage, old, new) rows; ``*`` is text that
-# packets of several stages carry (COMMON, the interaction guide, the inline planning handoff).  A row applies only for the recorded mode ``none``, so the stage-mode text is the text
+# none for, each swapped for text that does not.  One table of (stage, old, new) rows; ``*`` names text that
+# is not one stage's duty (COMMON, the inline planning handoff).  A row applies only for the recorded mode ``none``, so the stage-mode text is the text
 # above, byte for byte.  Each ``old`` must occur exactly once in every stage-mode text it occurs in (the
 # delegations and the plan's Backchain call are separate texts) and in at least one: the import-time check in
 # _check_swaps fails when an edit to the text above leaves a row matching nothing or twice.
@@ -2766,7 +2735,7 @@ after a send-back), after each step's document stage (the step's code, tests""",
 def _stage_texts(stage: str) -> list[str]:
     """The stage-mode texts a swap row for ``stage`` may match: both delegations, and the plan's Backchain call."""
     if stage == "*":
-        return [COMMON, INTERACTION_DESIGN, _inline_planning_handoff()]
+        return [COMMON, _inline_planning_handoff()]
     texts = [duty(stage, delegation=delegation) for delegation in DELEGATIONS]
     if stage in BACKCHAIN_STAGES:
         texts.append(_backchain_guidance(stage))
@@ -2828,7 +2797,10 @@ def _prompt_parts(stage: str, *, delegation: str, planning_review: str,
                            interactions=interactions))]
     # The shared blocks (interaction design, planning hand-off, work-item context, test facilities, test decisions,
     # OUTER test plans, selected-case reconciliation) are folded into the duties of the stages they applied to
-    # (packet re-cut, 2026-10-11, R2/R3), so none prints here.  The constants stay as the one worded copy.
+    # (packet re-cut, 2026-10-11, R2/R3), so none prints here.  The duties are the printed wording.  Constants of
+    # those blocks that remain in this module (WORK_ITEM_CONTEXT, SELECTED_CASE_RECONCILIATION, TEST_DECISION_HANDOFF,
+    # _PLANNING_HANDOFF) print in no packet; INTERACTION_DESIGN, which printed nowhere, was retired
+    # (2026-12-07).
     if stage in INLINE_AUDIT_STAGES and is_inline_producer(delegation) or stage in AUDIT_LINE_STAGES:
         pass  # no route paragraph: the guide and the graph check print with the packet's locators
     elif stage in BACKCHAIN_FOLDED_STAGES:
@@ -2971,6 +2943,9 @@ and KNOWLEDGE, any of these:
 - code outside KNOWLEDGE/architecture.md's ## Structure or ## Conventions with
   no new AD-<n>; a name that collides, is exported wider than needed, or adds a
   shadowed module-level definition (rule 8);
+- authoritative state changed outside its message's handler, a `### Messages`
+  row this step builds with no handler, or an `Otherwise` or
+  `If repeated, late or lost` cell with no test;
 - a near-copy of existing logic, a unit an existing one could serve
   (consolidate genuine duplicates within the item's scope rather than adding
   another copy), newly orphaned imports/variables in changed files, or a

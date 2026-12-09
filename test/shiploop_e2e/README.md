@@ -53,6 +53,15 @@ python3 -B test/shiploop_e2e/run.py --cleanup-case cloudybot --confirm
 python3 -B test/shiploop_e2e/run.py --cleanup-run ~/e2e-runs/cloudybot/<run-name> --confirm
 ```
 
+For the lighter, minimalist **BreezyBot** Salesforce Developer Edition case (`--case breezybot`, org `de`, prefix `BreezyBot` / LWC `breezyBot` — focusing strictly on a Claude-style single-assistant chat workspace across **Claude**, **Grok**, and **ChatGPT** adapters with zero-detour key setup, true provider `system` channel ending in exposed CRM tools, live `USER_MODE` schema/SOQL/SOSL/record reads, inline human-approved `sf_create_record`/`sf_update_record`/`sf_delete_record` cards, Record Page & Utility Bar context chip, and `>= 75%` Apex coverage for faster repeatable runs):
+
+```sh
+python3 -B test/shiploop_e2e/run.py --preflight-only --case breezybot --source checkout --output ~/e2e-runs/breezybot-preflight/check
+python3 -B test/shiploop_e2e/run.py --case breezybot --keep-platform --source checkout --output ~/e2e-runs/breezybot/run-01
+python3 -B test/shiploop_e2e/run.py --cleanup-case breezybot --dry-run
+python3 -B test/shiploop_e2e/run.py --cleanup-case breezybot --confirm
+```
+
 ## Inspect and repair retained evidence
 
 Identify the current owned checkout without starting a host or changing a saved run:
@@ -627,6 +636,24 @@ thirteen single-defect controls must fail their designated observation, includin
 They validate the observer, not generated-product quality. A live pilot starts from committed evaluator/case bytes,
 records actual model/effort controls, and preserves the unedited predecessor. It is exploratory evidence; a production
 prompt change still needs the existing registered comparison and independent review requirements.
+
+### Clean-room collaborative workspace (`hive`)
+
+The opt-in `hive` case exercises a full multi-community, signed-event team and AI-agent workspace built strictly
+from observable contracts (HTTP/WebSocket wire protocol, RFC 8032 Ed25519 identity, open/private/guest channel
+ACLs, bounded 9-participant DMs, membership-scoped AI agents, restart-safe `46001` approval workflows, scoped
+search, tamper-evident hash-chained audit logs, seven-surface offline UI, and `./bin/hive` CLI). Because it
+specifies protocol contracts and `./bin/hive-relay`, `./bin/hive`, and `./bin/hive-test` entrypoints rather than
+a language runtime, candidates may be delivered in Node.js/TypeScript, Python 3, or Rust. It stays outside
+`suites.json` (`breadth`):
+
+```sh
+python3 -B test/shiploop-e2e-hive.test.py -v
+python3 test/shiploop_e2e/run.py --case hive --source checkout --output /absolute/external/hive-run
+python3 test/shiploop_e2e/sail.py --cases hive
+```
+
+Twelve held-out acceptance checks in `checks/hive_accept.py` are calibrated against `test/fixtures/quality/reference_hive.py` across clean execution (`12/12`) and twelve single-defect controls.
 
 Message-author labels, task-status regions and background activity announcements are public accessibility requirements. They let the
 observer identify a person's messages, distinguish current task states and await actual application completion without dictating inner markup or

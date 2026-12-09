@@ -1,0 +1,27 @@
+Delivered product files of cand-sol: export of the delivered commit (git archive of <work>), listed with bytes and lines.
+Descriptions (written by this reader from reading the code as text) are given for .js/.cjs files outside test/. Code is not reproduced.
+
+      52 bytes     2 lines  .gitignore
+    1239 bytes    19 lines  README.md
+    2770 bytes    51 lines  docs/shiploop/architecture.md
+    2448 bytes    37 lines  docs/shiploop/environment.md
+    3733 bytes    42 lines  docs/shiploop/spec.md
+    2589 bytes    84 lines  http.js
+    2553 bytes    80 lines  orders.js
+    1822 bytes    48 lines  provider.js
+    1430 bytes    41 lines  public/index.html
+    4633 bytes   149 lines  public/shop-client.js
+    3641 bytes   123 lines  public/shop.css
+    9338 bytes   159 lines  scripts/verify-browser.cjs
+    4966 bytes   135 lines  shop.js
+    6853 bytes   174 lines  test/checkout.test.js
+    2892 bytes    65 lines  test/orders.test.js
+
+http.js: Shared helpers: loopback host, port parsing, JSON send, a 4 KB bounded JSON reader, post() over node:http with agent:false and a 1 s timeout, and a route wrapper answering errors.
+orders.js: Order rules: seed, reserve (random UUID, 10 s deadline), expire, settle (only an awaiting order changes; past deadline it expires), cancel, publicOrder.
+provider.js: Demonstration provider (PROVIDER_PORT, default 4321): POST /charge answers 202, then after 2 s (and again at 2.2 s for .17) posts the outcome to the shop, retrying every 250 ms for up to 5 s; nothing for .19; plain console lines; no /health.
+public/shop-client.js: Browser script: places and cancels orders through the JSON API and polls GET /api/state every 400 ms to update the order list without a reload.
+scripts/verify-browser.cjs: Opt-in browser system test (node:test): starts both processes and headless Chrome over the DevTools WebSocket and checks the page, statuses and contrast.
+shop.js: Shop HTTP server on 127.0.0.1 (PORT, default 4320): page with catalog rendered in, static client assets, GET /api/state, POST /api/orders (201, then POST /charge to the provider with orderId, totalCents and callbackPort), cancel, POST /api/payment-outcomes (204); atomic temp-file save to DATA_FILE; 100 ms expiry interval; plain console.info/console.error lines naming the order id; no /health.
+
+Dependencies: no package.json and no node_modules; every require() in the product, its tests and scripts names a node: built-in or a local file (grep of require/import over the export).

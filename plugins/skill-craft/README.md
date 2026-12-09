@@ -34,7 +34,7 @@ Every skill is namespaced by this plugin: in Claude, invoke `/skill-craft:<skill
 | [adversarial-review](skills/adversarial-review/SKILL.md) | `/skill-craft:adversarial-review` | 0.1.1 | Have an independent model try to break a proposed change and return its findings as testable hypotheses, each with the… |
 | [c-plan](skills/c-plan/SKILL.md) | `/skill-craft:c-plan` | 0.1.2 | Resolve ambiguous user prompts by choosing whether to answer now, answer with assumptions, ask 1–2 high-value… |
 | [compare-prompts](skills/compare-prompts/SKILL.md) | `/skill-craft:compare-prompts` | 0.1.4 | Compare two prompt versions (A vs B) by running both against a directory of test input files, then evaluating results… |
-| [rubric-eval](skills/rubric-eval/SKILL.md) | `/skill-craft:rubric-eval` | 0.2.0 | Evaluate a prompt change against a rubric over a scenario catalog: run arms on a subject model (Grok by default)… |
+| [rubric-eval](skills/rubric-eval/SKILL.md) | `/skill-craft:rubric-eval` | 0.2.1 | Evaluate a prompt change against a rubric over a scenario catalog: run arms on a subject model (Grok by default)… |
 | [skill-interop](skills/skill-interop/SKILL.md) | `/skill-craft:skill-interop` | 0.2.7 | Use when authoring or reviewing a portable multi-host agent skill (Grok, Claude Code, Codex, Hermes): scaffold a… |
 
 ## Support

@@ -1,0 +1,43 @@
+Plan packet sizes after the merge of ShipLoop 2.28.0 (gate2/sizes.py, run as gate2/sizes.txt records:
+"python3 -B gate2/sizes.py <worktree> <label>"; it writes nothing).
+before = the merged control worktree <control> at CONTROL 46ef5a2113838236b47976ee86cd31b15373a021 (main 23e13c76271bcda253dfb7e8a89f0e7499b74274 + origin/main 896dfa3bdd83083d757e8e79c201f0c9c4dab2e9, none of the candidate);
+after  = the merged candidate worktree <candidate> at CAND 3c57c6c4735dd43adcab900fe148487e9b824ddd.
+Note: gate2/sizes.txt's "before" was a different tree (38777a722f3597a48e0ec5c326127e238e1965fe, already part of the
+candidate); this "before" is the control with none of the candidate.  The raw packet size includes the worktree path
+twice, and the two worktrees' paths differ in length: compare the "tree path as <tree>" line.
+
+[before] plan packet characters: 35648
+[before] plan packet characters, tree path as <tree> (2 occurrences): 35514
+[before] result-template block (Result template: .. References) characters: 1648
+[before] Checked by line characters: 877
+[before] Result template: .. first Allowed outcomes characters: 1091
+[after] plan packet characters: 40112
+[after] plan packet characters, tree path as <tree> (2 occurrences): 39984
+[after] result-template block (Result template: .. References) characters: 3399
+[after] Checked by line characters: 1173
+[after] Result template: .. first Allowed outcomes characters: 2842
+[after] template line a characters: 868
+[after] template line an characters: 881
+
+The control prints no `concerns` template lines (the candidate adds them), so [before] has no "template line" rows.
+Every [after] number equals the [after] numbers of gate2/sizes.txt (the candidate before this merge): merging 2.28.0
+changed no character of this plan-packet fixture.  Control -> merged candidate, path masked: 35514 -> 39984 (+4470);
+Checked by 877 -> 1173 (+296); Result template: .. first Allowed outcomes 1091 -> 2842 (+1751 = the two template lines,
+868 + 881, and their two newlines).
+
+Inline limit of the result template (shiploop_navigator._result_contract_lines, the same in both trees):
+    if len(result_template) > 6000:
+        lines.append("The delivery template is too large to inline. ...")
+        ... result_template = _compact_record({"outcome": "done", "headline": ..., "summary": "...", "evidence_refs": [...], ...})
+result_template there is _result_template(state, stage, <loop receipt>, notes=<owner-note rows>).rstrip(); the two
+`concerns` lines are added after it by _template_concern_lines("plan") and are not part of what the limit measures.
+
+Measured on the same fixture with <scratch>/template_size.py (wraps navigator._result_template during render and
+records len(returned.rstrip()), the value the limit tests):
+[before] _result_template calls during render (stage, len after rstrip): [('plan', 1073)]
+[before] packet prints the too-large fallback line: False
+[after] _result_template calls during render (stage, len after rstrip): [('plan', 1073)]
+[after] packet prints the too-large fallback line: False
+So the plan template is 1073 characters in both trees, 4927 under the 6000 limit; the fallback does not trigger on this
+fixture.  Limits of this reading: the fixture owes no owner notes (owner-note rows would add to the template) and has a
+synthetic state; a real run's template can be longer.

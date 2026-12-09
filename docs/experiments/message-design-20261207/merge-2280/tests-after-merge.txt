@@ -1,0 +1,68 @@
+Tests on the merged candidate (CAND 3c57c6c4735dd43adcab900fe148487e9b824ddd, the merge of ShipLoop 2.28.0), one file at a
+time (no suite runner): "python3 -B test/<file>" from <candidate>, sequentially, nothing else heavy running
+(<scratch>/run-tests.sh, 2026-12-07 23:50:32 to 2026-12-08 00:40:27 PST).  The 28 files of gate2/tests-after.txt in
+its order, then test/shiploop-loops.test.py.
+
+test/shiploop-navigator-contract.test.py rc=1 ran=149 FAILED (failures=2) (275s)
+test/shiploop-callback-contract.test.py rc=0 ran=125 OK (460s)
+test/shiploop-guidance.test.py rc=0 ran=119 OK (6s)
+test/shiploop-delegation.test.py rc=0 ran=73 OK (23s)
+test/shiploop-packet-completeness.test.py rc=0 ran=70 OK (8s)
+test/shiploop-packet-obligations.test.py rc=0 ran=16 OK (7s)
+test/shiploop-packet-bounds.test.py rc=0 ran=27 OK (2s)
+test/shiploop-packet-recut.test.py rc=0 ran=30 OK (3s)
+test/shiploop-head-order.test.py rc=0 ran=37 OK (13s)
+test/shiploop-planning-loop.test.py rc=0 ran=15 OK (41s)
+test/shiploop-handoff.test.py rc=0 ran=184 OK (98s)
+test/shiploop-actual-improve-cli.test.py rc=0 ran=112 OK (249s)
+test/shiploop-stage-spec.test.py rc=0 ran=15 OK (0s)
+test/shiploop-retired-terms.test.py rc=0 ran=6 OK (2s)
+test/shiploop-domain-words.test.py rc=0 ran=5 OK (1s)
+test/improve-route.test.py rc=0 ran=21 OK (1s)
+test/shiploop-e2e-analysis.test.py rc=0 ran=314 OK (85s)
+test/shiploop-e2e-run-trace.test.py rc=0 ran=31 OK (19s)
+test/shiploop-defaults.test.py rc=0 ran=24 OK (53s)
+test/shiploop-e2e-packet-anatomy.test.py rc=0 ran=30 OK (1s)
+test/shiploop-follow-on.test.py rc=0 ran=19 OK (30s)
+test/shiploop-improve-schedule.test.py rc=0 ran=46 OK (35s)
+test/shiploop-keepalive.test.py rc=0 ran=98 OK (152s)
+test/shiploop-loophole-gates.test.py rc=0 ran=12 OK (42s)
+test/shiploop-owner-notes.test.py rc=0 ran=64 OK (149s)
+test/shiploop-send-back.test.py rc=0 ran=27 OK (2s)
+test/shiploop-test-loop.test.py rc=0 ran=254 OK (877s)
+test/shiploop-workspace.test.py rc=0 ran=106 OK (248s)
+test/shiploop-loops.test.py rc=0 ran=74 OK (111s)
+DONE 2026-12-08 00:40:27 PST
+
+Totals: 29 files, 2103 tests, 2993 s.  28 files pass; navigator-contract fails in one test only (below).
+Counts against gate2/tests-after.txt (the candidate before this merge): the 28 shared files ran 2019 then, 2029 now.
+- navigator-contract 144 -> 149 (+5) and test-loop 249 -> 254 (+5): the ten tests origin/main added with 2.28.0
+  (git diff 23e13c76271bcda253dfb7e8a89f0e7499b74274 896dfa3bdd83083d757e8e79c201f0c9c4dab2e9 adds exactly these
+  `def test_` lines to the two files: navigator-contract
+  test_the_spec_makes_each_ui_criterion_an_acceptance_line_a_rendered_check_reads,
+  test_system_test_author_observes_each_ui_line_and_shows_each_rendered_case_can_fail,
+  test_system_test_author_writes_its_tests_into_the_product_repository,
+  test_the_test_stage_shows_a_case_on_an_unsampled_subject_can_fail,
+  test_each_new_ui_sentence_is_printed_in_its_stage_packet; test-loop
+  test_break_checks_are_optional_evidence_at_test_and_system_test_author,
+  test_a_misshaped_break_checks_is_refused_naming_the_field,
+  test_the_test_stage_stores_its_break_checks_in_the_result_file,
+  test_system_test_author_notes_a_host_dependent_row_no_break_check_names,
+  test_system_test_author_stores_its_break_checks_in_the_result_file).
+- shiploop-loops: not in gate2/tests-after.txt; 74 tests, OK.
+- Every other file: the same count as gate2/tests-after.txt.
+
+The one failure: navigator-contract, both subtests (command='init', command='next') of
+CliBoundaryRegressionTests.test_init_refuses_force_and_non_dedicated_run_directories, the same assertion as
+gate2/tests-before.txt and gate2/flake-on-control.txt describe (the run folder's file list differs before and after the
+refused command: "Lists differ: [('.p[90214 chars]on":"ab03910ff401944e300b59e392ebea2a","title"[582391 chars]..."
+!= [... "2e351125d5f1d350a7fbf88a35ab1778" ...]).  No other test of the file failed.  That test alone three times on
+each merged tree is in clock-test.txt: candidate failed 1 of 3, control failed 3 of 3, the same assertion each time.
+
+Processes: two parentless shiploop_progress.py --watch processes started by this run were still alive after it
+(pid 44442, started 00:12:48 during shiploop-defaults, cwd a shiploop-callback-contract-* temporary folder, as shiploop-defaults loads callback-contract's helpers;
+pid 46076, started 00:14:01 during shiploop-improve-schedule, cwd a shiploop-improve-schedule-cli-* temporary folder;
+both running <candidate>/skills/shiploop/scripts/shiploop_progress.py with --idle-timeout 1800).  Stopped by pid
+(kill, SIGTERM) after the run.  Seventeen older shiploop_progress.py processes of the same user (started 2026-11-30 to
+2026-12-07 00:46, none from either worktree of this check) were left alone.
+Both worktrees' "git status --short" are empty after the run (before this folder was written).

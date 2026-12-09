@@ -1,0 +1,297 @@
+{
+ "label": "csv-sol",
+ "case": "csv-report",
+ "host": "codex",
+ "model": "gpt-6.2-sol",
+ "effort": "medium",
+ "local_head": "ef2f6d404b6d57003beaefc9966a9273819d3024",
+ "plugin_sha256": "1e7c9763f88a",
+ "shiploop_version": "2.28.0",
+ "run_id": "work-20261208-152755-b5e485",
+ "history": [
+  {
+   "stage": "intake",
+   "outcome": "done"
+  },
+  {
+   "stage": "discovery",
+   "outcome": "done"
+  },
+  {
+   "stage": "research",
+   "outcome": "done"
+  },
+  {
+   "stage": "spec",
+   "outcome": "done"
+  },
+  {
+   "stage": "test-strategy",
+   "outcome": "done"
+  },
+  {
+   "stage": "plan",
+   "outcome": "done"
+  },
+  {
+   "stage": "prepare",
+   "outcome": "done"
+  },
+  {
+   "stage": "step-plan",
+   "outcome": "done"
+  },
+  {
+   "stage": "test-spec",
+   "outcome": "done"
+  },
+  {
+   "stage": "validate-existing",
+   "outcome": "done"
+  },
+  {
+   "stage": "implement",
+   "outcome": "done"
+  },
+  {
+   "stage": "test",
+   "outcome": "done"
+  },
+  {
+   "stage": "document",
+   "outcome": "done"
+  },
+  {
+   "stage": "reflect-and-revise",
+   "outcome": "done"
+  },
+  {
+   "stage": "system-test-author",
+   "outcome": "done"
+  },
+  {
+   "stage": "system-test",
+   "outcome": "done"
+  },
+  {
+   "stage": "product-acceptance",
+   "outcome": "done"
+  },
+  {
+   "stage": "release-plan",
+   "outcome": "done"
+  },
+  {
+   "stage": "release-check",
+   "outcome": "done"
+  },
+  {
+   "stage": "release",
+   "outcome": "done"
+  },
+  {
+   "stage": "release-verify",
+   "outcome": "done"
+  },
+  {
+   "stage": "operations",
+   "outcome": "done"
+  },
+  {
+   "stage": "handoff",
+   "outcome": "done"
+  }
+ ],
+ "stage_seconds": [
+  {
+   "stage": "intake",
+   "outcome": "done",
+   "seconds": 51.3
+  },
+  {
+   "stage": "discovery",
+   "outcome": "done",
+   "seconds": 21.0
+  },
+  {
+   "stage": "research",
+   "outcome": "done",
+   "seconds": 23.0
+  },
+  {
+   "stage": "spec",
+   "outcome": "done",
+   "seconds": 57.0
+  },
+  {
+   "stage": "test-strategy",
+   "outcome": "done",
+   "seconds": 35.0
+  },
+  {
+   "stage": "plan",
+   "outcome": "done",
+   "seconds": 53.0
+  },
+  {
+   "stage": "prepare",
+   "outcome": "done",
+   "seconds": 9.0
+  },
+  {
+   "stage": "step-plan",
+   "outcome": "done",
+   "seconds": 30.0
+  },
+  {
+   "stage": "test-spec",
+   "outcome": "done",
+   "seconds": 15.0
+  },
+  {
+   "stage": "validate-existing",
+   "outcome": "done",
+   "seconds": 0.0
+  },
+  {
+   "stage": "implement",
+   "outcome": "done",
+   "seconds": 90.0
+  },
+  {
+   "stage": "test",
+   "outcome": "done",
+   "seconds": 29.0
+  },
+  {
+   "stage": "document",
+   "outcome": "done",
+   "seconds": 36.0
+  },
+  {
+   "stage": "reflect-and-revise",
+   "outcome": "done",
+   "seconds": 23.0
+  },
+  {
+   "stage": "system-test-author",
+   "outcome": "done",
+   "seconds": 28.0
+  },
+  {
+   "stage": "system-test",
+   "outcome": "done",
+   "seconds": 11.0
+  },
+  {
+   "stage": "product-acceptance",
+   "outcome": "done",
+   "seconds": 8.0
+  },
+  {
+   "stage": "release-plan",
+   "outcome": "done",
+   "seconds": 32.0
+  },
+  {
+   "stage": "release-check",
+   "outcome": "done",
+   "seconds": 21.0
+  },
+  {
+   "stage": "release",
+   "outcome": "done",
+   "seconds": 15.0
+  },
+  {
+   "stage": "release-verify",
+   "outcome": "done",
+   "seconds": 17.0
+  },
+  {
+   "stage": "operations",
+   "outcome": "done",
+   "seconds": 11.0
+  },
+  {
+   "stage": "handoff",
+   "outcome": "done",
+   "seconds": 14.0
+  }
+ ],
+ "stage_seconds_source": "metrics.json stages[].seconds (one entry per stage visit)",
+ "stage_at_end": "done",
+ "verdicts": {
+  "invoked": true,
+  "plugin": true,
+  "process": true,
+  "shiploop": true,
+  "committed": true,
+  "checks": [
+   {
+    "command": "python3 \"$E2E_CHECKS/csv_report.py\" unit",
+    "pass": true
+   },
+   {
+    "command": "python3 \"$E2E_CHECKS/csv_report.py\" totals",
+    "pass": true
+   },
+   {
+    "command": "python3 \"$E2E_CHECKS/csv_report.py\" invalid",
+    "pass": true
+   },
+   {
+    "command": "python3 \"$E2E_CHECKS/csv_report.py\" missing",
+    "pass": true
+   },
+   {
+    "command": "python3 \"$E2E_CHECKS/csv_report.py\" empty",
+    "pass": true
+   }
+  ],
+  "outcome_class": "PASS",
+  "outcome_basis": "every verdict passed",
+  "pass": true
+ },
+ "verdicts_source": "result.json invoked/plugin/process/shiploop/committed/checks[].pass",
+ "acceptance": "the case declares no held-out acceptance",
+ "span": {
+  "started": "2026-12-08T07:27:38-08:00",
+  "ended": "2026-12-08T07:38:20-08:00"
+ },
+ "wall_seconds": 647.2,
+ "wall_seconds_source": "result.json process.elapsed_seconds",
+ "cost_usd": null,
+ "cost_source": "metrics.json cost_usd (null: the host reports none)",
+ "output_tokens": 18704,
+ "tokens": {
+  "input_peak": 165772,
+  "processed": 8328973,
+  "output": 18704
+ },
+ "turns": 236,
+ "model_calls": 75,
+ "plan_action": "nav-c1659e36d88b4551a41ec064ae31ea92",
+ "plan_packet_chars": 44940,
+ "plan_packet_lines": 371,
+ "plan_seconds": [
+  53.0
+ ],
+ "refusals": 2,
+ "message_design_gate_refusals": 0,
+ "refusals_by_kind": {
+  "W1 concern row shape (applies no)": 1,
+  "W1 concern rows missing": 1
+ },
+ "gate_counts": {
+  "other": {
+   "fired": 2,
+   "caught": 2
+  }
+ },
+ "start_head": null,
+ "delivered_commit": "bb63266ec441071ab8cc016394b101af5511a03d",
+ "files_in_head": 5,
+ "docs_source": "git show bb63266ec441071ab8cc016394b101af5511a03d:docs/shiploop/<name>.md in <run>/work",
+ "docs_masked": "none: copied byte for byte"
+}

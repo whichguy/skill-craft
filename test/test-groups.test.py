@@ -135,7 +135,8 @@ class TestGroupTests(unittest.TestCase):
         # Nonblocking recovery adds one real-worktree suite (2026-11-12).
         # Retiring the Closed Loop adapter (3 suites) and all Salesforce/hosted suites (12 ShipLoop + 2 apparatus) brings SHIPLOOP_SUITES to 127.
         # The defaults list's suite adds one (2026-11-21); the planning-loop suite adds one (2026-11-24); the fork-completeness verifier suite adds one (2026-11-24); the evidence-testing suite adds one (2026-11-24); the cloudybot E2E case suite adds one (2026-11-25); shiploop-model-routing adds one (2026-11-25); shiploop-e2e-sail adds one (2026-12-01); shiploop-e2e-scoring-id and shiploop-e2e-sail-readers add two (2026-12-07).
-        self.assertEqual(len(suite_catalog.SHIPLOOP_SUITES), 136)
+        # The local Hive suite brings the combined ShipLoop count to 137.
+        self.assertEqual(len(suite_catalog.SHIPLOOP_SUITES), 137)
         # The sport80 skill adds one core suite (2026-11-08): catalogue, CLI, drift and the in-page runtime under Node.
         # It lands beside the planning-score suite, which another session added at the same count (58 and 198), so both together make 59 and 199.
         # The pushpress skill adds one core suite (2026-11-08): card, links, lint and the in-page extractor under Node.
@@ -154,7 +155,7 @@ class TestGroupTests(unittest.TestCase):
         self.assertEqual(len([suite for suite in suite_catalog.SUITES if suite.family == "core"]), 60)
         # Bundled Grok/GAS harness (2 suites), Closed Loop ShipLoop adapter (3 suites), and Salesforce/hosted cases (14 suites) retired (2026-11-19).
         # The pushpress suite left with its skill (2026-11-22): 190; shiploop-planning-loop adds one (2026-11-24): 191; shiploop-e2e-fork-completeness adds one (2026-11-24): 192; shiploop-evidence-testing adds one (2026-11-24): 193; shiploop-e2e-cloudybot adds one (2026-11-25): 194; shiploop-model-routing adds one (2026-11-25): 195; release-refresh adds one (2026-11-25): 196; retiring review-coverage removes one (2026-11-28): 195; ci-strategy adds one (2026-11-28): 196; retiring closed-loop removes one (2026-11-28): 195; shiploop-e2e-sail adds one (2026-12-01): 196; shiploop-e2e-scoring-id and shiploop-e2e-sail-readers add two (2026-12-07): 198.
-        self.assertEqual(len(suite_catalog.SUITES), 198)
+        self.assertEqual(len(suite_catalog.SUITES), 199)
         self.assertTrue(all(suite.hermetic for suite in suite_catalog.SUITES))
         self.assertTrue(all(suite.path in suite.argv for suite in suite_catalog.SUITES))
         self.assertTrue(all(suite.argv[0] in {"python3", "node", "bash"} for suite in suite_catalog.SUITES))
@@ -404,11 +405,12 @@ class TestGroupTests(unittest.TestCase):
         # Retiring closed-loop removes one suite (2026-11-28): 195.
         # Adding shiploop-e2e-sail adds one ShipLoop E2E suite (2026-12-01): 196.
         # Adding shiploop-e2e-scoring-id and shiploop-e2e-sail-readers adds two ShipLoop E2E suites (2026-12-07): 198.
+        # The additional local Hive suite brings the combined inventory to 199.
         import hashlib
         records = [(s.id, s.family, s.path, list(s.argv), sorted(s.groups), s.timeout_seconds, s.hermetic)
                    for s in suite_catalog.SUITES]
         digest = hashlib.sha256(json.dumps(records, separators=(',', ':')).encode()).hexdigest()
-        self.assertEqual(digest, "c4c6b68939623ce38f150f37526011186f942333141432c7d1e9a59e81911b50")
+        self.assertEqual(digest, "31f52e9fd065cc6d18c8b5bdd35ce7cae89af44d186484fff4b57d1f323412f8")
 
     def test_smoke_stays_within_budget_and_hub_paths_identify_high_fanout_modules(self) -> None:
         self.assertEqual(suite_catalog.SMOKE_MAX_SECONDS, 30.0)
@@ -1124,7 +1126,7 @@ class E2EFamilySelectionTest(unittest.TestCase):
               "shiploop-e2e-reorientation",
               "shiploop-e2e-environment", "shiploop-e2e-baseline", "shiploop-e2e-quality", "shiploop-e2e-scoring-id",
               "shiploop-e2e-packet-anatomy", "shiploop-e2e-render-diff", "shiploop-e2e-commit-counters", "shiploop-e2e-slice",
-              "shiploop-e2e-cloudybot", "shiploop-e2e-platform", "shiploop-e2e-status-card",
+              "shiploop-e2e-cloudybot", "shiploop-e2e-hive", "shiploop-e2e-platform", "shiploop-e2e-status-card",
               "shiploop-e2e-efficiency", "shiploop-e2e-dodges", "shiploop-e2e-owner-page", "shiploop-e2e-experiments",
               "shiploop-e2e-sdlc-probes", "shiploop-e2e-review-attribution", "shiploop-e2e-ticket-semantics",
               "shiploop-e2e-scope-discovery", "shiploop-e2e-stage-oracle", "shiploop-e2e-stage-build", "shiploop-e2e-stages",

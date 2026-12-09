@@ -2848,6 +2848,96 @@ ok 4 SLChessRulesTest.TC_2_startLegalMoves
 
 
 
+class MessageDesignTests(unittest.TestCase):
+    """Message design and observability reach the packets that print them (docs/message-design-journal.md section 1).
+
+    The census found no transition table, message list or designed observability in eight built designs while the
+    only text asking for them sat in a guide no run opened; these pin the printed duties that now ask for each.
+    """
+
+    def test_spec_asks_for_a_transition_table_and_an_operability_requirement(self) -> None:
+        spec = normalized(prompts.prompt("spec"))
+        self.assertIn("`Message | From -> To | In state | Guard | State after | Otherwise`", spec)
+        self.assertIn("Other state: one line saying why it needs none.", spec)
+        self.assertIn(
+            "A deliverable with a server, background work or a call to an outside service gets a non-functional "
+            "requirement that a person running it can tell, from the product's own output, that it is up, which "
+            "message failed, why, and for which request.",
+            spec,
+        )
+
+    def test_plan_writes_the_message_list_the_chain_rule_and_the_observability_floor(self) -> None:
+        plan = normalized(prompts.prompt("plan"))
+        self.assertIn("write `### Messages`", plan)
+        self.assertIn(
+            "`Message | Kind | From -> To | Channel | Causes (R-<n>) | Reply or acknowledgment means | "
+            "If repeated, late or lost`",
+            plan,
+        )
+        self.assertIn("Handle what a message leads to in the same call and transaction, unless", plan)
+        self.assertIn("A message needs no queue, broker or socket: most ride a call or a request.", plan)
+        # The rest of the former channels bullet stays after the new first sentence.
+        self.assertLess(
+            plan.index("A message needs no queue, broker or socket"),
+            plan.index("After a push, poll gap or reconnect, read authoritative state back."),
+        )
+        self.assertNotIn("- channels: per hop", plan)
+        self.assertIn("- observability: an AD-<n>.", plan)
+        self.assertIn(
+            "add no collector, agent, dashboard, alerting service or paid dependency the request does not name", plan
+        )
+        self.assertLess(plan.index("- observability: an AD-<n>."), plan.index("Then update (preserving unaffected"))
+        # The concern row's question prints nowhere, so duty 3 says when `messaging` applies and what it anchors.
+        self.assertIn(
+            "`messaging` applies wherever the item sends or handles a message in `### Messages`, whatever carries it "
+            "(a call or a request counts): anchor that table.",
+            plan,
+        )
+
+    def test_discovery_records_the_observability_in_place(self) -> None:
+        discovery = normalized(prompts.prompt("discovery"))
+        self.assertIn("`Observability in place: <what, with locators>`", discovery)
+        self.assertIn("`Observability in place: none found (checked: <what>)`", discovery)
+        self.assertNotIn("event owners and sinks to reuse", discovery)
+
+    def test_step_plan_criteria_cover_every_otherwise_outcome_and_a_repeat(self) -> None:
+        self.assertIn(
+            "For each spec transition row and each `### Messages` row this item builds, give a criterion per "
+            "`Otherwise` outcome and one that sends the message twice.",
+            normalized(prompts.prompt("step-plan")),
+        )
+
+    def test_code_and_its_step_review_keep_state_changes_in_one_handler_per_message(self) -> None:
+        self.assertIn(
+            "one handler per message (check the guard, apply, persist, then emit)", normalized(prompts.CODE_CRAFT)
+        )
+        self.assertIn("one handler per message", normalized(prompts.prompt("implement")))
+        review = normalized(prompts.for_steps(prompts.IMPLEMENT_STEP_REVIEW_FOCUS, "S1 to S2", "a.py"))
+        self.assertIn(
+            "- authoritative state changed outside its message's handler, a `### Messages` row this step builds with "
+            "no handler, or an `Otherwise` or `If repeated, late or lost` cell with no test;",
+            review,
+        )
+
+    def test_operations_reads_back_a_record_and_a_health_check(self) -> None:
+        self.assertIn(
+            "Read back one handled message's record by its correlation ID, and one health check result, where the "
+            "plan designed them.",
+            normalized(prompts.prompt("operations")),
+        )
+
+    def test_the_messaging_concern_and_the_glossary_name_messages_not_transports(self) -> None:
+        import shiploop_concerns as concerns
+
+        self.assertEqual(
+            dict(concerns.CONCERNS)["messaging"],
+            "messages between parties, what carries each and the state change it causes",
+        )
+        glossary = normalized((REFERENCES / "glossary.md").read_text(encoding="utf-8"))
+        self.assertIn("| message | A named unit one party of the product sends another:", glossary)
+        self.assertIn("| channel | What carries a message on one hop:", glossary)
+
+
 class SettledFactTests(unittest.TestCase):
     """The Battleship runs lost hours to facts the plan left open: the module format with no package.json (a missing-module
     escape) and a default `node --test` that needed the host browser. The planning duties now state them."""
@@ -3589,9 +3679,6 @@ class ProgressiveStateArrivalElaborationTests(unittest.TestCase):
             "host value instead of collapsing to an isolated shell",
             discovery,
         )
-        interaction = normalized(prompts.INTERACTION_DESIGN)
-        self.assertIn("ground why it lives in that host at single-item cardinality (`1` target, `1` operation, read-only diff preview)",
-                      interaction)
 
     def test_spec_and_plan_prompts_carry_four_order_state_arrival_and_hybrid_reconciliation(self) -> None:
         spec = normalized(prompts.prompt("spec"))

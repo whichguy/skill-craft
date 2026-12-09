@@ -1,0 +1,22 @@
+Refused commands from <run>/.shiploop-runs/<id>/run/trace.jsonl: rows with a non-zero exit or an error.
+Total: 3 (of 200 trace rows). Error text: first 400 characters, newlines shown as ' | ', paths masked.
+
+stage=step-plan verb=check exit=2 at=2026-12-08T08:50:30Z kind=step proof runs a test the base lacks
+  step S1's Proof `node --test` runs only the tests the item base has, but C1 is confirmed by test/orders.test.js., which the item base does not have and no earlier step declares: implement writes no tests, so this Proof cannot confirm C1 when S1's implement reports done. Prove S1 with a command that runs its behaviour directly (a short script with assertions, an existing test or a recorded command)
+stage=test-spec verb=check exit=2 at=2026-12-08T08:50:59Z kind=assumptions missing
+  Add assumptions to <run>/.shiploop-runs/work-20261208-084641-4fbecc/run/inbox/nav-c0fbc0fb27814eb58a9c89bd6edfdada.md, then run the same callback again. | Shape: the open items this stage leaves, or [] when none; each {"id", "assumption", "disposition": "open", "settle", "reason", "due_stage", "owner" (a person, when the duty names one)}. Later st
+stage=test verb=check exit=2 at=2026-12-08T08:57:17Z kind=mutation check: surviving mutants
+  ShipLoop mutation check: test is not done. 5 of 8 mutants of this item's changed product lines survived the focused tests, with no disposition: | - index.html:138:75: index.html:138: '100' -> '101' | - index.html:201:70: index.html:201: 'true' -> 'false' | - orders.js:46:66: orders.js:46: '2' -> '3' | - provider.js:35:27: provider.js:35: '404' -> '405' | - provider.js:59:27: provider.js:59: '400' -> '401' | F
+
+Count by stage:
+  step-plan: 1
+  test-spec: 1
+  test: 1
+Count by kind (kind = this reader's short label for the first sentence):
+  step proof runs a test the base lacks: 1
+  assumptions missing: 1
+  mutation check: surviving mutants: 1
+
+Refusals beginning "Write a `### Messages` table in": 0
+Refusals beginning "Record the observability decision as an AD-<n>": 0
+metrics.json keys containing 'message_design_gate': none (gate_counts = {"other": {"fired": 1, "caught": 1}, "handoff_open_items": {"fired": 1, "caught": 1}, "mutation_not_done": {"fired": 1, "caught": 1}})

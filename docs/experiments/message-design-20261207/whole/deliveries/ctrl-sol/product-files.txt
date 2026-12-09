@@ -1,0 +1,22 @@
+Delivered product files of ctrl-sol: export of the delivered commit (git archive of <work>), listed with bytes and lines.
+Descriptions (written by this reader from reading the code as text) are given for .js/.cjs files outside test/. Code is not reproduced.
+
+      50 bytes     2 lines  .gitignore
+    1621 bytes    40 lines  README.md
+    2267 bytes    37 lines  docs/shiploop/architecture.md
+    4072 bytes    64 lines  docs/shiploop/environment.md
+    3094 bytes    39 lines  docs/shiploop/spec.md
+    9658 bytes   239 lines  index.html
+    4094 bytes   133 lines  orders.js
+    2707 bytes    73 lines  provider.js
+    9284 bytes   164 lines  scripts/browser-check.cjs
+    4861 bytes   128 lines  shop.js
+    5736 bytes   147 lines  test/http.test.js
+    4868 bytes   110 lines  test/orders.test.js
+
+orders.js: Order store and rules together: loads and atomically saves DATA_FILE, place (random UUID), cancel, applyOutcome (terminal states absorb), expire, nextDeadline, snapshot.
+provider.js: Demonstration provider (PROVIDER_PORT, default 4341): POST /charge answers 202, posts the outcome to the shop after 2 s (and 2.25 s for .17), retrying every 300 ms until 10 s; nothing for .19; console lines only for startup and final callback failure.
+scripts/browser-check.cjs: Opt-in browser system test (node:test): starts both processes and headless Chrome over the DevTools WebSocket and walks UI-1.
+shop.js: Shop HTTP server on 127.0.0.1 (PORT, default 4340): page with initial state embedded, GET /api/state, POST /api/orders (201, then POST /charge to the provider with orderId, totalCents and shopPort), cancel, POST /api/payment-outcome; one timer set to the next deadline; console lines only for startup and failures (provider unavailable for order <id>, persistence failures).
+
+Dependencies: no package.json and no node_modules; every require() in the product, its tests and scripts names a node: built-in or a local file (grep of require/import over the export).

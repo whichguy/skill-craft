@@ -1,0 +1,6 @@
+Digest of every text shiploop_prompts can print, before and after removing INTERACTION_DESIGN (digest.py,
+PYTHONHASHSEED=0). One line per text in each file; the two files are byte for byte the same.
+lines before: 2970
+lines after:  2970
+sha256 before: 8e999f83907b3caa887abc9f83ad0638b2583c0a315fce95849b388530969a81
+sha256 after:  8e999f83907b3caa887abc9f83ad0638b2583c0a315fce95849b388530969a81

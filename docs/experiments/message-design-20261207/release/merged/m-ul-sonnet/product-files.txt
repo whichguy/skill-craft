@@ -1,0 +1,42 @@
+Delivered commit fd260f6406606f9bac51f65e0f8c1abcbe8b4247 of m-ul-sonnet (git ls-tree -r -l in <run>/work), bytes and path:
+
+      14  .gitignore
+    1127  README.md
+    1746  docs/shiploop/architecture.md
+    4139  docs/shiploop/environment.md
+    3431  docs/shiploop/spec.md
+     317  package.json
+     631  src/paginate.js
+    2697  src/server.js
+     639  src/strings.js
+     460  src/users.js
+     363  test/paginate-partial.test.js
+     542  test/paginate.test.js
+     757  test/server.test.js
+    1677  test/start.test.js
+     546  test/strings.test.js
+    3913  test/users-list.test.js
+     400  test/users.test.js
+
+git diff --stat f19f9c1b56fd3ff90d5110a60793dbef8fc696bd (base) fd260f6406606f9bac51f65e0f8c1abcbe8b4247 (delivered):
+ README.md                     |  16 +++++++
+ docs/shiploop/architecture.md |  32 +++++++++++++
+ docs/shiploop/environment.md  |  66 +++++++++++++++++++++++++++
+ docs/shiploop/spec.md         |  47 +++++++++++++++++++
+ src/paginate.js               |   2 +-
+ src/server.js                 |  41 ++++++++++++++++-
+ test/paginate-partial.test.js |  10 ++++
+ test/start.test.js            |  48 +++++++++++++++++++
+ test/users-list.test.js       | 104 ++++++++++++++++++++++++++++++++++++++++++
+ 9 files changed, 363 insertions(+), 3 deletions(-)
+
+git diff --name-status f19f9c1b56fd3ff90d5110a60793dbef8fc696bd fd260f6406606f9bac51f65e0f8c1abcbe8b4247:
+M	README.md
+A	docs/shiploop/architecture.md
+A	docs/shiploop/environment.md
+A	docs/shiploop/spec.md
+M	src/paginate.js
+M	src/server.js
+A	test/paginate-partial.test.js
+A	test/start.test.js
+A	test/users-list.test.js
