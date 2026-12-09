@@ -1789,3 +1789,27 @@ here.
 
 **Open with the owner.** Whether a product with a listener may answer that observability does not apply (14.3).
 The refusal text that reads as "nothing found" (14.3). The canonical checkout's line, above.
+
+### 14.5 The owner's answer on the observability row; this journal is closed (2026-12-08, about 17:17)
+
+Status: firm, an owner decision.
+
+**The question**, put to him at the end of the release with the recommendation to leave it: "May a product with a
+server answer that observability does not apply?" **His answer, at about 17:17: "Yes, leave it".**
+
+**Decision.** Nothing changes. A plan may mark the `observability` concern as not applying, with its reason, for
+any product, a server included; the plan-stage gate keeps reading only the rows that say they apply.
+
+**What it rests on (14.3).** On user-listing, a small existing server, two of three runs said the row applies and
+decided to add nothing; the third said it does not apply; all three built the same product. Requiring the row
+there would have changed a label and not the product.
+
+**Not measured.** A product that is deployed or runs unattended. Do not propose requiring the row again without
+a run in which a plan that said "does not apply" left such a product without a record, a correlation ID or a
+health check that it needed.
+
+**Listed, not fixed, and not put to him as questions.** The refusal text that reads as "nothing found" (14.3).
+The `planning-comparison` test that discards the reason its capture failed (14.4). The canonical checkout's
+local line is its own session's.
+
+Nothing of this work is left to do.
