@@ -352,6 +352,10 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "multiple concurrent chat sessions",
             "compact mini-rail focus mode",
             "hover/focus-to-peek floating chat-list overlay",
+            "sf_get_environment",
+            "clock_and_user",
+            "apps_and_automation",
+            "current date, day of week, and local time",
         ):
             self.assertIn(clause, prompt)
 
