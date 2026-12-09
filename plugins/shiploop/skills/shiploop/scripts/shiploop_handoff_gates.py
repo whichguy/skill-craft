@@ -437,6 +437,18 @@ def _check_submitted_defaults(state: Mapping[str, Any], stage: str, result: Any)
         raise _nav().NavigatorError(str(exc)) from exc
 
 
+def _check_submitted_needed_inputs(root: Path, state: Mapping[str, Any], stage: str, result: Any) -> None:
+    """Refuse a submitted done discovery result without a usable, settled needed_inputs list: a missing list, a malformed
+    row, a sentence the request lacks, a user_reply with no reply on record, or an input found nowhere that nothing
+    settles, which is refused with the instruction to ask the user (``shiploop_needed_inputs``).  CLI gates only, like
+    ``defaults``: the pure graph functions check the shape when the field is present and do not require it, so
+    simulations and saved runs are unaffected."""
+    try:
+        _nav().needed_inputs.check_submitted(root, state, stage, result)
+    except _nav().needed_inputs.NeededInputsError as exc:
+        raise _nav().NavigatorError(str(exc)) from exc
+
+
 def _check_submitted_follow_on(state: Mapping[str, Any], stage: str, result: Any) -> None:
     """Refuse a submitted done handoff result without a usable follow-on list: a missing list, a malformed entry, a
     source no record of the run holds.  CLI gates only, like ``unverified``: the pure graph functions check the shape

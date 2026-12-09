@@ -250,7 +250,9 @@ discovery evidence so the checking stage reuses it. Runs are unattended: access
 no such route provides becomes an open item (what is needed, who can grant it),
 and the checks that need it wait while every other stage continues; prompt the
 user for it only when nothing further can proceed without it, once, together
-with any other open question.
+with any other open question. The exception is an input the request depends on
+that was found nowhere: discovery lists it in `needed_inputs` and asks for it
+there, once, unless the request says what to do without it.
 
 Independent work stays within the current action and granted scope. Discovery
 may continue local inspection, not future implementation; do not skip graph
@@ -304,7 +306,8 @@ assume connector access establishes browser-user access.
 Retain this request and its pending/declined/deferred/verified disposition in the
 existing authored Markdown with the observed-at context, evidence locator,
 affected work, owner, and safe recheck/resume condition. These are descriptive
-notes, not new result fields or an authentication state machine. Reuse an existing
+notes, not an authentication state machine; the one result field is discovery's
+`needed_inputs`, the inputs the request depends on. Reuse an existing
 request for the same system/role/scope; do not repeatedly prompt on unchanged
 blockers or after refusal. A changed need or new user direction can reopen it.
 Before the plan is accepted (in a `stage` run, before its Improve review completes), check that each concrete external dependency
