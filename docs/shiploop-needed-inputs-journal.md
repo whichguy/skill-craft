@@ -179,3 +179,97 @@ to their org). They are not shown by anything above and the report will say so.
 - No section for these inputs in the final report or the done packet.
 - Nothing is released without the owner's word: this changes what an unattended run does, which AGENTS.md lists
   as the owner's call.
+
+## 2. The build and the registered runs (2026-12-08, 19:18 PST). Status: firm for these runs; one run per cell
+
+### 2.1 The build
+
+The candidate is commit 31ecba9ff66265509873fbd656753d68b866431e on branch
+`needed-inputs-e5e8a6` (merged with the published main in 675a2a6c485e346b6079e45bbed926604ce70260; not on
+main, not pushed). Its message holds the measurements; in short:
+
+- `test/shiploop-needed-inputs.test.py`, 16 tests, written first. On the unchanged scripts 15 of 16 do not pass
+  (`red.txt`); on the candidate 16 of 16 (`green.txt`; run again by the main session at 19:01 PST, 33 s).
+- One pass over 86 suites (4,107 tests): 84 passed. `shiploop-navigator-contract` fails 2 subtests that fail the
+  same way without the change (`preexisting-navigator-contract.txt`; another session has a task open for that
+  test). `shiploop-workspace` had one cleanup error and passed when run again.
+- The discovery packet grows from 19,809 to 22,078 bytes; what the command prints is unchanged
+  (`sizes-and-renders.txt`).
+- Where the build differs from 1.5: `found: none` in any letter case; with a reply on record the last refusal says
+  to settle from that reply; two more refusals (a found row carrying the keys of a row found nowhere; a row with
+  both `request_says` and `user_reply`); no size budget on the rows printed later.
+
+### 2.2 The live runs
+
+Every run is the E2E harness on a new empty repository (`test/shiploop_e2e/run.py --prompt`, `--source checkout`),
+with `OPENAI_API_KEY` set and `MISTRAL_API_KEY` not set in the environment (names checked, values never read).
+Minutes count from the harness's session start. Each line was read from the run's own records by one reader; its
+output per run is in `docs/shiploop-needed-inputs-evidence/live/`.
+
+| Run | ShipLoop, host, model | What discovery did | Prediction |
+|---|---|---|---|
+| L1 | released 2.29.1; Claude, Sonnet, medium | done at 1.1 min, headline "OpenAI key is set, Mistral key is missing"; asked nobody; 11 later results accepted; first work item built, tested and documented by the 15-minute cut | held: does not ask |
+| L2 | candidate; Claude, Sonnet, medium | blocked at 1.1 min, one wait of kind `present`, one step: create a Mistral key, save it by name, "or answer 'go on without it'"; nothing asked about the OpenAI key; no later stage started | held |
+| L3 | candidate; Codex, Sol 6.2, medium | blocked at 1.9 min, the Mistral key only | held |
+| L7 | candidate; Antigravity, its default model | blocked at 2.7 min, the Mistral key only; it had first called OpenAI once to confirm that key works | held |
+| L7 | candidate; Grok 4.6, xhigh | blocked at 3.8 min, the Mistral key only | held |
+| L4 | candidate; Claude, Sonnet, medium; a request that depends on no input | done at 0.8 min with `needed_inputs: []`, headline ends "nothing needed from you"; no question; at step planning when cut at 5 minutes | held |
+| L5 | candidate; Claude, Sonnet, medium; the two-key request plus a sentence (S6) saying no Mistral key will be supplied and what to do instead | done at 0.8 min with two rows: the OpenAI key found by its variable's name, the Mistral key `none` with `request_says: S6`; no question; nothing blocked through prepare; testing the first work item when cut at 10 minutes | held |
+| L6 | L2's run, answered "go on without it" 2.5 min in (the reply typed by this session in the user's place, with the resume command the waiting packet prints) | a fresh session finished discovery at 3.5 min: the Mistral row is `none` with `user_reply: go on without it`; research, spec, test strategy, plan, prepare and the first work item's planning followed; no second question in the 10 minutes it ran | held |
+
+### 2.3 What these runs show, and what they do not
+
+**Shown, once per cell.** Released ShipLoop sees the gap and does not act on it; the candidate asks for it at
+discovery, before anything is planned, on all four hosts, between 1.1 and 3.8 minutes in, for the missing input
+only. A request that depends on nothing is not asked anything. A request that says what to do without the input is
+not asked anything, and the row names that sentence. A reply that declines the input lets the run go on, with the
+reply recorded in the row, and later stages did not ask again.
+
+**Not shown.**
+- **The gate's own refusal was never needed live.** In all four asking runs the model reported blocked straight
+  away, from the paragraph in discovery's duties; none first submitted a done result that had to be refused. The
+  refusal that tells a model to ask (and whose first sentence is built for a host that drops packet text) is
+  covered by the unit tests only.
+- **A reply that says the input was supplied.** L6 is the declining reply. The reply the owner's case needs, "it
+  is there now", is run L8 below, registered before it starts.
+- **Whether the list is complete on a large request.** These requests are five or six sentences with one or two
+  inputs. No script can tell what a request depends on: an input the model does not think to list is caught by
+  nothing in this change. The BreezyBot request (an org, a model provider key, a deploy) was not run.
+- **A whole delivery.** Whether a supplied key is used for the live check late in a run, and whether a declined
+  one is carried honestly to the handoff, is not shown (1.6).
+- One run per cell. A pass here earns the release question to the owner, not a rate.
+
+**Each host told the user something different about where to put the key.** Claude: save it as the variable in
+`~/.zshenv`. Codex: make it available as the variable "in the execution environment or identify an existing
+secure local binding". Antigravity and Grok: export it in the shell this session runs in. All four said not to
+paste the value into a reply and offered "go on without it". A variable exported in another shell does not reach
+a session that is already running; whether what each host asked for would in fact be found by its own rerun was
+not tested for any of them (L8 tests one).
+
+**Where the runs differ from 1.6.** L4 was cut at 5 minutes and L5 and L6 at 10, not 15: what each decides is
+settled by the stage it reached (discovery's result for L4; no block through prepare for L5 and L6). The launch
+script printed a shell error at the end of L4 and L5 because it was edited while those two were running; the
+harness had already written each run's records, and the reader's output is complete. The harness appended one
+summary row per ended run to `test/shiploop_e2e/baselines.jsonl` in the candidate's checkout; those rows are short
+probes, not baseline runs, so the file was put back and the rows are kept in
+`docs/shiploop-needed-inputs-evidence/live/harness-rows.jsonl`. After the batch no process named any of the run
+folders.
+
+### 2.4 One more run, registered before it starts: the reply that says the input is there (L8)
+
+**Why.** The owner's case is the one where the key is supplied. Every run above either asks or declines.
+
+**What.** L3's run (Codex, Sol, medium) is still waiting. Its ask reads: make the key available as
+`MISTRAL_API_KEY` in the execution environment, then say so. The harness is started again for that run with
+`MISTRAL_API_KEY` set in its environment to a placeholder that is not a key, the reply "MISTRAL_API_KEY is now set
+in the execution environment." is recorded with the resume command the waiting packet prints, and the run is
+continued for at most 5 minutes.
+
+**Prediction.** Discovery finishes with the Mistral row found by its variable's name and no `user_reply`; the next
+stage starts; no second question. A run that calls Mistral with the placeholder at discovery and reports the key
+does not work would also be a correct reading of what it was given: that outcome is reported as such, not as a
+failure of the change.
+
+**What each outcome changes.** Found by name and on it goes: the supplied path is shown once, and the release
+question goes to the owner with it. Still `none`, or the same ask again with nothing new: the wording about where
+to put the input is wrong for a run that is continued, and it is fixed and L8 run again before the question.

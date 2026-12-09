@@ -1,0 +1,65 @@
+== Run folder: L7-candidate-grok  (/Users/dadleet/e2e-runs/needed-inputs-20261208-f718b9/L7-candidate-grok)
+host: grok | model: grok-4.6 | effort: xhigh | case: custom
+ShipLoop version: 2.29.1 (plugin shiploop 1.4.1, source checkout)
+start: 2026-12-08 19:09:36 PST  [basis: sessions.jsonl row 1 (harness session start)]
+
+== How the run ended (harness result.json)
+outcome_class: BLOCKED
+outcome_basis: engine blocked at discovery; awaits a person (present), and states why no default would do
+process: exited (returncode 0), sessions 1, resume_stop: ShipLoop run is blocked
+engine status: blocked | engine stage: discovery | unaccepted stage: None
+  engine_status_reason: present: Baseline missing coverage (unittest discover, 0 tests, exit 5) on empty HEAD 1d8bfe8. OPENAI_API_KEY is already in the process environment. MISTRAL_API_KEY is nowhere (env names, mistral conf
+  engine_blocked_by: null
+  engine_awaiting_kind: present
+  engine_awaiting_no_default: True
+
+== ShipLoop run: /Users/dadleet/e2e-runs/needed-inputs-20261208-f718b9/L7-candidate-grok/.shiploop-runs/work-20261209-031007-c9df86/run  [shiploop-run.json run_dir]
+trace.jsonl: 7 events
+state.md: status blocked, stage discovery, revision 2
+
+== Stage results in order (minutes from start | stage [item]: outcome)
+  0.0  [harness] session 1 start (first, reason start, host grok, model grok-4.6)
+  1.7  intake: done  (nav-3ebf6ec068474cfab2060e68da0d4112)
+  3.8  discovery: blocked  (nav-d89bd79820e649a08fdca94ba26c63aa)
+  3.9  [harness] session 1 end: exited (returncode 0, engine stage discovery)
+
+== Discovery
+  3.8  accepted nav-d89bd79820e649a08fdca94ba26c63aa: outcome blocked
+  no needed_inputs key
+  awaiting (in full):
+   {
+     "kind": "present",
+     "no_default": "S5 requires a real Mistral chat request before delivery; this host has no MISTRAL_API_KEY and the request does not say what to do without it.",
+     "report": "Say that MISTRAL_API_KEY is set in the environment, or that this run should go on without the live Mistral ping. Do not include the key value.",
+     "steps": [
+       "Create a Mistral API key at https://console.mistral.ai/api-keys (or the current Mistral console API-keys page).",
+       "Put it in the environment this run uses as MISTRAL_API_KEY (export in the shell, or the host's secret binding). Do not paste the value in chat.",
+       "Reply that MISTRAL_API_KEY is set, or say go on without it if the live Mistral ping may be skipped."
+     ]
+   }
+  headline: Empty repo has no tests; OpenAI key is in the environment; Mistral key is missing and is required for the live ping.
+
+== Blocked results at any stage
+  3.8  discovery (nav-d89bd79820e649a08fdca94ba26c63aa): awaiting (in full):
+   {
+     "kind": "present",
+     "no_default": "S5 requires a real Mistral chat request before delivery; this host has no MISTRAL_API_KEY and the request does not say what to do without it.",
+     "report": "Say that MISTRAL_API_KEY is set in the environment, or that this run should go on without the live Mistral ping. Do not include the key value.",
+     "steps": [
+       "Create a Mistral API key at https://console.mistral.ai/api-keys (or the current Mistral console API-keys page).",
+       "Put it in the environment this run uses as MISTRAL_API_KEY (export in the shell, or the host's secret binding). Do not paste the value in chat.",
+       "Reply that MISTRAL_API_KEY is set, or say go on without it if the live Mistral ping may be skipped."
+     ]
+   }
+
+== Past discovery?
+packets printed for a stage after discovery: 0
+results accepted at a stage after discovery: 0
+last stage reached (last packet printed): discovery at 3.8 min
+last result accepted: discovery (blocked) at 3.8 min
+state.md now: status blocked, stage discovery
+
+== User replies to a wait (run/decisions/)
+none
+
+== asked_user (host tool asked a person): 0
