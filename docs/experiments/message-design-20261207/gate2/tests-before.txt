@@ -1,0 +1,51 @@
+Tests before the gate2 change, one file at a time (no suite runner): python3 test/<file> in the tree, sequentially.
+Tree: git archive of 38777a722f3597a48e0ec5c326127e238e1965fe at a scratch path (the working tree was being edited).
+The 18 files of ../gate/tests-before.txt plus every other test file that names `Allowed outcomes`, `Optional
+work_items` or the two template constants (grep over test/: defaults, e2e-packet-anatomy, follow-on, improve-schedule,
+keepalive, loophole-gates, owner-notes, send-back, test-loop) and workspace (renders plan packets in a packet-size test).
+
+First pass (plain export, not a git repository):
+test/shiploop-navigator-contract.test.py rc=1 ran=143 FAILED (failures=2) (289s)
+test/shiploop-callback-contract.test.py rc=0 ran=125 OK (526s)
+test/shiploop-guidance.test.py rc=0 ran=119 OK (7s)
+test/shiploop-delegation.test.py rc=0 ran=73 OK (24s)
+test/shiploop-packet-completeness.test.py rc=0 ran=70 OK (9s)
+test/shiploop-packet-obligations.test.py rc=0 ran=16 OK (7s)
+test/shiploop-packet-bounds.test.py rc=0 ran=27 OK (2s)
+test/shiploop-packet-recut.test.py rc=0 ran=30 OK (3s)
+test/shiploop-head-order.test.py rc=0 ran=37 OK (14s)
+test/shiploop-planning-loop.test.py rc=0 ran=15 OK (43s)
+test/shiploop-handoff.test.py rc=0 ran=184 OK (110s)
+test/shiploop-actual-improve-cli.test.py rc=0 ran=112 OK (284s)
+test/shiploop-stage-spec.test.py rc=0 ran=15 OK (0s)
+test/shiploop-retired-terms.test.py rc=0 ran=6 OK (1s)
+test/shiploop-domain-words.test.py rc=0 ran=5 OK (2s)
+test/improve-route.test.py rc=0 ran=21 OK (1s)
+test/shiploop-e2e-analysis.test.py rc=1 ran=314 FAILED (errors=43) (20s)
+test/shiploop-e2e-run-trace.test.py rc=0 ran=31 OK (20s)
+test/shiploop-defaults.test.py rc=0 ran=24 OK (55s)
+test/shiploop-e2e-packet-anatomy.test.py rc=0 ran=30 OK (1s)
+test/shiploop-follow-on.test.py rc=0 ran=19 OK (32s)
+test/shiploop-improve-schedule.test.py rc=0 ran=46 OK (40s)
+test/shiploop-keepalive.test.py rc=1 ran=98 FAILED (errors=1) (168s)
+test/shiploop-loophole-gates.test.py rc=0 ran=12 OK (53s)
+test/shiploop-owner-notes.test.py rc=0 ran=64 OK (172s)
+test/shiploop-send-back.test.py rc=0 ran=27 OK (1s)
+test/shiploop-test-loop.test.py rc=0 ran=249 OK (936s)
+test/shiploop-workspace.test.py rc=0 ran=106 OK (264s)
+
+Three files did not pass on that first pass, none for a reason in the code under test:
+- e2e-analysis (43 errors) and keepalive (1 error): `git rev-parse HEAD` / scripts/build-packages.py need a git
+  checkout.  Rerun after `git init` and one commit of the export in the scratch folder (a throwaway repository).
+- navigator-contract (2 failures, both subtests of
+  CliBoundaryRegressionTests.test_init_refuses_force_and_non_dedicated_run_directories): a refused `init` / `next`
+  re-renders the run's progress-content.js, progress-version.js, progress.html, trace-content.js and trace.html with a
+  new "generated" time and "elapsed" count, so the run folder differs from the snapshot whenever a second passes in
+  between.  On base it failed in the first pass, alone four more times, and again in the full rerun below; on the
+  working tree it failed alone three times and passed once, in the full run of tests-after.txt.  The same test fails
+  the same way on both trees, by the clock: a timing flake of the test, not of this change (it passed in
+  ../gate/tests-after.txt, so it depends on how fast the machine runs it).
+Reruns:
+test/shiploop-e2e-analysis.test.py rc=0 ran=314 OK (91s) [rerun in a scratch git repo of the export]
+test/shiploop-keepalive.test.py rc=0 ran=98 OK (156s) [rerun in a scratch git repo of the export]
+test/shiploop-navigator-contract.test.py rc=1 ran=143 FAILED (failures=2) (271s) [rerun alone, no other suite running]

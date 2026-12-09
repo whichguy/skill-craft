@@ -1,0 +1,233 @@
+### 2026-12-08 15:26:52 PST GREEN run after the fixes
+### cmd 1: sh /private/tmp/claude-501/s/574173668006/scratchpad/fix2/run-focused.sh test/shiploop-handoff.test.py MockCaseTests MockGateTests HandoffShapeTests HandoffGateTests CaseRowTests
+test_a_case_may_name_its_mock_and_a_malformed_mock_is_refused_with_the_shape (__main__.MockCaseTests.test_a_case_may_name_its_mock_and_a_malformed_mock_is_refused_with_the_shape) ... ok
+test_a_mock_copied_from_the_shape_is_refused_as_a_placeholder (__main__.MockCaseTests.test_a_mock_copied_from_the_shape_is_refused_as_a_placeholder) ... ok
+test_a_null_mock_reads_as_a_case_with_no_mock_key (__main__.MockCaseTests.test_a_null_mock_reads_as_a_case_with_no_mock_key) ... ok
+test_a_stored_null_mock_holds_no_placeholder_and_prints_no_mock_line (__main__.MockCaseTests.test_a_stored_null_mock_holds_no_placeholder_and_prints_no_mock_line) ... ok
+test_no_mock_key_and_a_valid_mock_are_accepted_and_a_malformed_mock_that_is_not_null_is_still_refused (__main__.MockCaseTests.test_no_mock_key_and_a_valid_mock_are_accepted_and_a_malformed_mock_that_is_not_null_is_still_refused) ... ok
+test_test_spec_names_each_cases_mock_and_the_test_stage_builds_it_first (__main__.MockCaseTests.test_test_spec_names_each_cases_mock_and_the_test_stage_builds_it_first) ... ok
+test_the_test_packet_quotes_the_mock_a_case_names (__main__.MockCaseTests.test_the_test_packet_quotes_the_mock_a_case_names) ... ok
+test_the_gate_accepts_a_null_mock (__main__.MockGateTests.test_the_gate_accepts_a_null_mock) ... ok
+test_the_gate_accepts_no_mock_and_a_valid_mock_and_refuses_a_malformed_one (__main__.MockGateTests.test_the_gate_accepts_no_mock_and_a_valid_mock_and_refuses_a_malformed_one) ... ok
+test_an_empty_follows_or_not_covered_is_a_valid_shape (__main__.HandoffShapeTests.test_an_empty_follows_or_not_covered_is_a_valid_shape) ... ok
+test_each_key_is_accepted_only_on_a_done_result_of_its_stage (__main__.HandoffShapeTests.test_each_key_is_accepted_only_on_a_done_result_of_its_stage) ... ok
+test_each_key_shape_is_refused_with_the_route_free_ending (__main__.HandoffShapeTests.test_each_key_shape_is_refused_with_the_route_free_ending) ... ok
+test_open_items_are_allowed_at_the_new_stages_and_an_owner_only_there (__main__.HandoffShapeTests.test_open_items_are_allowed_at_the_new_stages_and_an_owner_only_there) ... ok
+test_reflect_and_revise_work_items_cannot_silently_drop_pending_open_assumption_due_item (__main__.HandoffShapeTests.test_reflect_and_revise_work_items_cannot_silently_drop_pending_open_assumption_due_item) ... ok
+test_the_state_version_is_eleven_and_older_runs_are_refused_with_the_fresh_run_hint (__main__.HandoffShapeTests.test_the_state_version_is_eleven_and_older_runs_are_refused_with_the_fresh_run_hint) ... ok
+test_a_wrong_type_is_a_refusal_with_its_route_not_a_crash (__main__.HandoffGateTests.test_a_wrong_type_is_a_refusal_with_its_route_not_a_crash) ... ok
+test_an_item_with_no_focused_ids_needs_no_cases (__main__.HandoffGateTests.test_an_item_with_no_focused_ids_needs_no_cases) ... ok
+test_every_refusal_line_one_is_the_fix_the_result_path_and_the_next_step_on_each_route (__main__.HandoffGateTests.test_every_refusal_line_one_is_the_fix_the_result_path_and_the_next_step_on_each_route) ... ok
+test_every_template_placeholder_is_refused (__main__.HandoffGateTests.test_every_template_placeholder_is_refused) ... ok
+test_open_items_at_the_new_stages_name_a_later_outer_stage_or_the_items_reflect_and_revise (__main__.HandoffGateTests.test_open_items_at_the_new_stages_name_a_later_outer_stage_or_the_items_reflect_and_revise) ... ok
+test_release_verify_needs_lessons_and_no_placeholder_is_accepted (__main__.HandoffGateTests.test_release_verify_needs_lessons_and_no_placeholder_is_accepted) ... ok
+test_step_plan_needs_follows_whose_ids_have_entries_in_the_living_files (__main__.HandoffGateTests.test_step_plan_needs_follows_whose_ids_have_entries_in_the_living_files) ... ok
+test_test_cases_match_this_items_focused_ids_both_ways_with_real_criteria_and_requirements (__main__.HandoffGateTests.test_test_cases_match_this_items_focused_ids_both_ways_with_real_criteria_and_requirements) ... ok
+test_a_case_a_recorded_command_or_an_open_item_that_names_the_criterion_clears_the_notice (__main__.CaseRowTests.test_a_case_a_recorded_command_or_an_open_item_that_names_the_criterion_clears_the_notice) ... ok
+test_a_criterion_nothing_confirms_gets_a_counted_notice_and_the_result_is_still_accepted (__main__.CaseRowTests.test_a_criterion_nothing_confirms_gets_a_counted_notice_and_the_result_is_still_accepted) ... ok
+test_a_requirement_is_filled_only_from_one_r_id_in_the_criterion_text_that_the_spec_holds (__main__.CaseRowTests.test_a_requirement_is_filled_only_from_one_r_id_in_the_criterion_text_that_the_spec_holds) ... ok
+test_a_row_copied_from_the_template_is_refused_naming_each_placeholder_and_the_spec_ids (__main__.CaseRowTests.test_a_row_copied_from_the_template_is_refused_naming_each_placeholder_and_the_spec_ids) ... ok
+test_a_row_without_a_requirement_is_refused_with_the_ids_the_spec_holds_or_that_it_holds_none (__main__.CaseRowTests.test_a_row_without_a_requirement_is_refused_with_the_ids_the_spec_holds_or_that_it_holds_none) ... ok
+test_a_skeleton_row_can_be_overridden_and_a_filled_one_is_accepted (__main__.CaseRowTests.test_a_skeleton_row_can_be_overridden_and_a_filled_one_is_accepted) ... ok
+test_an_item_with_no_focused_id_prints_an_empty_list_and_a_run_with_no_plan_the_generic_row (__main__.CaseRowTests.test_an_item_with_no_focused_id_prints_an_empty_list_and_a_run_with_no_plan_the_generic_row) ... ok
+test_an_unknown_requirement_names_the_ids_the_spec_holds_in_the_fix_line (__main__.CaseRowTests.test_an_unknown_requirement_names_the_ids_the_spec_holds_in_the_fix_line) ... ok
+test_every_value_of_a_copied_shape_row_is_a_placeholder_and_two_such_ids_are_not_a_duplicate (__main__.CaseRowTests.test_every_value_of_a_copied_shape_row_is_a_placeholder_and_two_such_ids_are_not_a_duplicate) ... ok
+test_no_printed_shape_carries_an_example_id (__main__.CaseRowTests.test_no_printed_shape_carries_an_example_id) ... ok
+test_the_template_has_a_row_per_focused_id_with_only_what_the_plan_states (__main__.CaseRowTests.test_the_template_has_a_row_per_focused_id_with_only_what_the_plan_states) ... ok
+test_the_template_prints_at_most_twelve_rows_and_the_packet_names_the_other_focused_ids (__main__.CaseRowTests.test_the_template_prints_at_most_twelve_rows_and_the_packet_names_the_other_focused_ids) ... ok
+
+----------------------------------------------------------------------
+Ran 35 tests in 4.440s
+
+OK
+exit=0 (test/shiploop-handoff.test.py)
+### cmd 2: sh /private/tmp/claude-501/s/574173668006/scratchpad/fix2/run-focused.sh test/shiploop-step-edges.test.py -k test_after_an_amendment_a_done_steps_case_stays_done_and_the_next_step_judges_only_its_own -k test_after_an_amendment_the_done_steps_counts_and_cases_still_bind
+test_after_an_amendment_a_done_steps_case_stays_done_and_the_next_step_judges_only_its_own (__main__.CrossStepCaseTests.test_after_an_amendment_a_done_steps_case_stays_done_and_the_next_step_judges_only_its_own) ... ShipLoop committed step W1/S1 as 3fa62105dc43.
+ShipLoop recorded step W1/S2's base (3fa62105dc43): the call that entered the step stopped before it did.
+ok
+test_after_an_amendment_the_done_steps_counts_and_cases_still_bind (__main__.CrossStepCaseTests.test_after_an_amendment_the_done_steps_counts_and_cases_still_bind) ... ShipLoop committed step W1/S1 as 3b21d6dce2f6.
+ShipLoop recorded step W1/S2's base (3b21d6dce2f6): the call that entered the step stopped before it did.
+ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 26.788s
+
+OK
+Not committed (changed, but not in the step plan's paths and not documentation): fixed.txt, retained.txt. ShipLoop commits no other changed file, and you commit nothing yourself: if the product needs one, report send-back so the step plan declares it; otherwise delete it.
+Not committed (changed, but not in the step plan's paths and not documentation): fixed.txt, retained.txt. ShipLoop commits no other changed file, and you commit nothing yourself: if the product needs one, report send-back so the step plan declares it; otherwise delete it.
+exit=0 (test/shiploop-step-edges.test.py)
+### cmd 3: sh /private/tmp/claude-501/s/574173668006/scratchpad/fix2/run-focused.sh test/shiploop-callback-contract.test.py -k proof -k Proof -k LoopRefusalRoute
+test_citing_a_receipt_nobody_wrote_is_still_refused (__main__.LoopRefusalRouteTests.test_citing_a_receipt_nobody_wrote_is_still_refused) ... ok
+test_done_before_the_loop_ran_is_told_the_start_command_and_following_it_is_accepted (__main__.LoopRefusalRouteTests.test_done_before_the_loop_ran_is_told_the_start_command_and_following_it_is_accepted) ... ok
+test_send_back_before_the_loop_stopped_is_told_to_run_it_until_it_stops_blocked (__main__.LoopRefusalRouteTests.test_send_back_before_the_loop_stopped_is_told_to_run_it_until_it_stops_blocked) ... ok
+test_a_check_may_be_a_recorded_command_and_one_that_needs_a_later_step_fails_its_proof (__main__.StepSizingRouteTests.test_a_check_may_be_a_recorded_command_and_one_that_needs_a_later_step_fails_its_proof)
+T2: a step's check may equal a recorded focused or regression command (reuse is no defect); a check that needs ... ok
+test_a_plain_suite_proof_for_a_criterion_an_unwritten_test_confirms_is_refused_then_a_direct_one_accepted (__main__.StepSizingRouteTests.test_a_plain_suite_proof_for_a_criterion_an_unwritten_test_confirms_is_refused_then_a_direct_one_accepted)
+Rule C of the proof-order refusal (2026-11-01; owner: "Do we need to do the second proof check? Propose and ... ok
+test_a_proof_needing_a_test_or_a_later_step_is_refused_and_one_the_base_or_an_earlier_step_provides_is_accepted (__main__.StepSizingRouteTests.test_a_proof_needing_a_test_or_a_later_step_is_refused_and_one_the_base_or_an_earlier_step_provides_is_accepted)
+SDLC gates D6 (owner 2026-10-30, after SG1's replay; evidence docs/experiments/question-record-20261031): a ... ok
+test_a_proof_whose_inline_code_runs_an_unwritten_test_is_refused_then_a_direct_one_accepted (__main__.StepSizingRouteTests.test_a_proof_whose_inline_code_runs_an_unwritten_test_is_refused_then_a_direct_one_accepted)
+Rule A reads the test paths inside a Proof's inline code too (step-plan round 2, the owner's "Reopen the class", ... ok
+test_a_step_without_its_proof_is_refused_by_name_and_the_step_with_it_is_accepted (__main__.StepSizingRouteTests.test_a_step_without_its_proof_is_refused_by_name_and_the_step_with_it_is_accepted)
+Implement-step fix plan T1 (section 4.1): every step records `proof`, the exact command that proves its criteria ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 127.152s
+
+OK
+exit=0 (test/shiploop-callback-contract.test.py)
+### cmd 4: sh /private/tmp/claude-501/s/574173668006/scratchpad/fix2/run-focused.sh test/shiploop-test-loop.test.py -k check -k mutation -k Mutation -k proof -k Proof -k refused -k RefusedRunTally -k candidate
+test_a_run_refused_for_another_reason_keeps_that_reason (__main__.CountFloorTests.test_a_run_refused_for_another_reason_keeps_that_reason)
+GUARD (passes on the unchanged tree): a run no accepted run precedes has no floor, so its own refusal stands. ... ok
+test_candidates_masks_markup_style_blocks_and_preserves_inline_scripts_and_positions (__main__.InlineStyleAndManifestMutationTests.test_candidates_masks_markup_style_blocks_and_preserves_inline_scripts_and_positions) ... ok
+test_embedded_executable_scripts_inside_code_strings_are_mutated_safely (__main__.InlineStyleAndManifestMutationTests.test_embedded_executable_scripts_inside_code_strings_are_mutated_safely) ... ok
+test_mutation_check_excludes_package_manifests_and_inline_styles_while_keeping_test_gating (__main__.InlineStyleAndManifestMutationTests.test_mutation_check_excludes_package_manifests_and_inline_styles_while_keeping_test_gating) ... ok
+test_a_check_command_reporting_a_failed_tally_is_failed_even_at_exit_zero (__main__.MaskedZeroExitFailureTests.test_a_check_command_reporting_a_failed_tally_is_failed_even_at_exit_zero) ... ok
+test_every_refusal_names_the_count_so_far_and_counts_the_refusal_it_is (__main__.RefusedRunTallyTests.test_every_refusal_names_the_count_so_far_and_counts_the_refusal_it_is) ... ok
+test_no_refusal_and_no_packet_line_promises_a_stop_at_any_count_from_zero_to_twelve (__main__.RefusedRunTallyTests.test_no_refusal_and_no_packet_line_promises_a_stop_at_any_count_from_zero_to_twelve) ... ok
+test_the_route_out_is_kept_without_a_number_and_no_count_stops_the_action (__main__.RefusedRunTallyTests.test_the_route_out_is_kept_without_a_number_and_no_count_stops_the_action) ... ok
+test_the_test_packet_prints_no_refused_runs_line_at_zero_and_the_count_above_zero (__main__.RefusedRunTallyTests.test_the_test_packet_prints_no_refused_runs_line_at_zero_and_the_count_above_zero) ... ok
+test_a_check_that_passes_only_in_the_work_area_is_refused_and_add_work_is_the_accepted_exit (__main__.ReleaseVerifyReturnedResultTests.test_a_check_that_passes_only_in_the_work_area_is_refused_and_add_work_is_the_accepted_exit) ... ok
+test_a_suite_that_fails_in_the_returned_copy_is_refused_and_the_corrective_item_replaces_it (__main__.ReleaseVerifyReturnedResultTests.test_a_suite_that_fails_in_the_returned_copy_is_refused_and_the_corrective_item_replaces_it)
+The added command through the real gate, and the whole way out (second outside review, round 15).  The ... ok
+test_a_suite_that_needs_a_step_the_release_plan_did_not_record_is_refused_and_send_back_records_it (__main__.ReleaseVerifyReturnedResultTests.test_a_suite_that_needs_a_step_the_release_plan_did_not_record_is_refused_and_send_back_records_it)
+The other exit through the real gate.  The suite needs a dependency a consumer installs (an ignored ... ShipLoop committed .gitignore from prepare as af610eb83ffc.
+ok
+test_release_check_reruns_whole_answer_on_returned_result (__main__.ReleaseVerifyReturnedResultTests.test_release_check_reruns_whole_answer_on_returned_result) ... ok
+test_the_handoff_packet_says_no_consumer_check_ran_when_release_plan_recorded_none (__main__.ReleaseVerifyReturnedResultTests.test_the_handoff_packet_says_no_consumer_check_ran_when_release_plan_recorded_none)
+No consumer check means no test record, and the handoff duty still points at this line, so it is printed. ... ok
+test_the_handoff_packet_says_the_checks_did_not_observe_the_checkout_when_nothing_was_returned (__main__.ReleaseVerifyReturnedResultTests.test_the_handoff_packet_says_the_checks_did_not_observe_the_checkout_when_nothing_was_returned) ... ok
+test_a_check_is_the_command_only_when_its_text_is_the_same (__main__.ReturnedCopyRegressionTests.test_a_check_is_the_command_only_when_its_text_is_the_same)
+Shell words were tried and dropped (second outside review, round 15): a spelling with other spacing is ... ok
+test_a_check_that_is_the_regression_command_is_run_once_and_nothing_is_added (__main__.ReturnedCopyRegressionTests.test_a_check_that_is_the_regression_command_is_run_once_and_nothing_is_added) ... ok
+test_a_check_that_runs_less_does_not_stand_in_for_the_suite (__main__.ReturnedCopyRegressionTests.test_a_check_that_runs_less_does_not_stand_in_for_the_suite)
+Both live forms: the suite behind a setting, and a narrower command.  Each passes in the copy; the suite ... ok
+test_a_failing_check_of_the_models_own_gets_the_same_two_exits_and_no_word_on_added_commands (__main__.ReturnedCopyRegressionTests.test_a_failing_check_of_the_models_own_gets_the_same_two_exits_and_no_word_on_added_commands) ... ok
+test_a_suite_that_passes_in_the_copy_is_accepted_whatever_the_checks_are (__main__.ReturnedCopyRegressionTests.test_a_suite_that_passes_in_the_copy_is_accepted_whatever_the_checks_are) ... ok
+test_no_consumer_check_nothing_added_and_nothing_added_outside_a_clean_copy (__main__.ReturnedCopyRegressionTests.test_no_consumer_check_nothing_added_and_nothing_added_outside_a_clean_copy)
+Known limits, pinned: a release-plan that recorded no check runs nothing, as before; and where the checks ... ok
+test_a_check_judges_the_stream_as_a_counted_run_does (__main__.TapCountRouteTests.test_a_check_judges_the_stream_as_a_counted_run_does) ... ok
+test_a_step_proof_is_judged_from_its_stream (__main__.TapCountRouteTests.test_a_step_proof_is_judged_from_its_stream) ... ok
+test_a_v1_check_reruns_and_is_refused_by_the_current_tap_count (__main__.TapCountRouteTests.test_a_v1_check_reruns_and_is_refused_by_the_current_tap_count)
+A v1 pass on the same tree reruns under v2; nine fresh TAP points cannot satisfy min_tests=40. ... ok
+test_complete_after_a_passing_check_takes_the_checks_counted_run (__main__.TapCountRouteTests.test_complete_after_a_passing_check_takes_the_checks_counted_run) ... ok
+test_failures_and_an_empty_plan_are_refused_at_exit_zero (__main__.TapCountRouteTests.test_failures_and_an_empty_plan_are_refused_at_exit_zero) ... ok
+test_the_accepted_count_becomes_the_floor_and_eight_is_refused_by_the_floor_alone (__main__.TapCountRouteTests.test_the_accepted_count_becomes_the_floor_and_eight_is_refused_by_the_floor_alone)
+``min_tests`` is 3, so only the floor the first counted run set can refuse a rerun of 8 points. ... ok
+test_the_trials_native_output_is_counted_where_it_was_refused_as_uncounted (__main__.TapCountRouteTests.test_the_trials_native_output_is_counted_where_it_was_refused_as_uncounted) ... ok
+test_a_malformed_disposition_is_refused_with_its_shape (__main__.TestLoopTests.test_a_malformed_disposition_is_refused_with_its_shape) ... ok
+test_a_mismatched_expectation_issues_validate_existing_with_its_check_results (__main__.TestLoopTests.test_a_mismatched_expectation_issues_validate_existing_with_its_check_results)
+validate-existing replaced baseline: ShipLoop runs every expectation's check on the unchanged checkout and ... ok
+test_a_misshaped_break_checks_is_refused_naming_the_field (__main__.TestLoopTests.test_a_misshaped_break_checks_is_refused_naming_the_field) ... ok
+test_a_new_test_that_fails_on_the_base_is_accepted_once_it_passes_on_the_candidate (__main__.TestLoopTests.test_a_new_test_that_fails_on_the_base_is_accepted_once_it_passes_on_the_candidate) ... ok
+test_a_one_byte_edit_after_the_check_runs_the_commands_again (__main__.TestLoopTests.test_a_one_byte_edit_after_the_check_runs_the_commands_again)
+The rerun stage's side of the key: a one-byte edit since the check's yes runs every command again (the test ... ok
+test_a_proof_prints_one_gates_line_per_run_and_the_record_stays_passed (__main__.TestLoopTests.test_a_proof_prints_one_gates_line_per_run_and_the_record_stays_passed) ... ok
+test_a_proof_that_runs_no_test_is_refused (__main__.TestLoopTests.test_a_proof_that_runs_no_test_is_refused)
+T27 (skipped assertions): a Proof that exits 0 having run no test proves nothing and is refused. ... ok
+test_a_recorded_system_command_that_fails_at_system_test_is_refused_and_no_line_promises_done (__main__.TestLoopTests.test_a_recorded_system_command_that_fails_at_system_test_is_refused_and_no_line_promises_done)
+B1 of the 2026-10-10 review (probe_system_test.py): the packet said a route that fails when the case is run ... ok
+test_a_refused_check_of_the_candidate_run_says_fix_and_check_again (__main__.TestLoopTests.test_a_refused_check_of_the_candidate_run_says_fix_and_check_again) ... ok
+test_a_refused_check_of_the_step_proof_names_no_start (__main__.TestLoopTests.test_a_refused_check_of_the_step_proof_names_no_start) ... ok
+test_a_refused_complete_of_the_candidate_run_still_restarts_the_loop (__main__.TestLoopTests.test_a_refused_complete_of_the_candidate_run_still_restarts_the_loop) ... ok
+test_a_refused_complete_of_the_step_proof_still_restarts_the_loop (__main__.TestLoopTests.test_a_refused_complete_of_the_step_proof_still_restarts_the_loop) ... ok
+test_a_refused_mutation_check_says_check_again (__main__.TestLoopTests.test_a_refused_mutation_check_says_check_again) ... ok
+test_a_refused_mutation_complete_still_restarts_the_loop (__main__.TestLoopTests.test_a_refused_mutation_complete_still_restarts_the_loop) ... ok
+test_a_review_that_breaks_the_steps_tests_is_refused_at_import_and_an_unchanged_candidate_runs_nothing (__main__.TestLoopTests.test_a_review_that_breaks_the_steps_tests_is_refused_at_import_and_an_unchanged_candidate_runs_nothing)
+T33, per step (design T section 8.2): the step's review follows its document stage.  When the review changed ... ok
+test_a_run_whose_item_base_was_never_recorded_skips_two_gates_and_the_candidate_run_still_judges (__main__.TestLoopTests.test_a_run_whose_item_base_was_never_recorded_skips_two_gates_and_the_candidate_run_still_judges)
+The seeded slices of 1.3.0 ran this way (no item base, so no base run and no mutants) and every record said ... ok
+test_a_step_skill_naming_an_unknown_stage_is_refused (__main__.TestLoopTests.test_a_step_skill_naming_an_unknown_stage_is_refused) ... ok
+test_a_test_run_of_fewer_tests_than_the_base_is_refused_and_restoring_them_is_accepted (__main__.TestLoopTests.test_a_test_run_of_fewer_tests_than_the_base_is_refused_and_restoring_them_is_accepted)
+Owner decision 2 (2026-10-10): the floor is the larger of the base run's count and the most an earlier run of ... ok
+test_a_test_that_only_loads_the_new_module_is_refused_by_the_mutation_check (__main__.TestLoopTests.test_a_test_that_only_loads_the_new_module_is_refused_by_the_mutation_check)
+The Checkers defect (88d412e9): every new test was RED on the base only because rules.js could not load. ... ok
+test_an_ask_agent_implement_action_runs_its_steps_proof_as_the_inline_one_does (__main__.TestLoopTests.test_an_ask_agent_implement_action_runs_its_steps_proof_as_the_inline_one_does)
+Design T §9.1 2c-1 (T31 before it): the ask-agent route issues one implement action per step, so complete runs ... ok
+test_break_checks_are_optional_evidence_at_test_and_system_test_author (__main__.TestLoopTests.test_break_checks_are_optional_evidence_at_test_and_system_test_author)
+A well-shaped break_checks is kept whole at both stages; a result without it, or with an empty list, is ... ok
+test_check_of_paused_unaccepted_action_refuses_with_resume_without_gates (__main__.TestLoopTests.test_check_of_paused_unaccepted_action_refuses_with_resume_without_gates) ... ok
+test_check_prints_the_gates_after_its_sentence_and_nothing_is_counted (__main__.TestLoopTests.test_check_prints_the_gates_after_its_sentence_and_nothing_is_counted) ... ok
+test_check_replay_of_accepted_action_acknowledges_without_gates (__main__.TestLoopTests.test_check_replay_of_accepted_action_acknowledges_without_gates) ... ok
+test_check_runs_the_mutation_check_without_counting (__main__.TestLoopTests.test_check_runs_the_mutation_check_without_counting) ... ok
+test_complete_after_a_passing_check_on_an_unchanged_tree_takes_that_run_and_says_so (__main__.TestLoopTests.test_complete_after_a_passing_check_on_an_unchanged_tree_takes_that_run_and_says_so)
+D5 (D-11b): after a passing check-only the real complete reran all ten org commands (about 104 s) on a tree ... ShipLoop committed step W1/S1 as b7724c467cb7.
+ok
+test_complete_takes_a_passed_check_proof_only_while_the_candidate_is_unchanged (__main__.TestLoopTests.test_complete_takes_a_passed_check_proof_only_while_the_candidate_is_unchanged)
+T27 (candidate binding): a passed check Proof is taken at complete on the same tree; after an edit the ... ok
+test_complete_takes_the_checks_matching_yes_and_runs_nothing_again (__main__.TestLoopTests.test_complete_takes_the_checks_matching_yes_and_runs_nothing_again)
+Phase B: the check's candidate run is held to the floor its own base run sets; complete then takes the yes ... ok
+test_current_candidate_schema_reuses_without_whole_answer (__main__.TestLoopTests.test_current_candidate_schema_reuses_without_whole_answer) ... ok
+test_current_proof_schema_reuses_check_then_numbered_receipt (__main__.TestLoopTests.test_current_proof_schema_reuses_check_then_numbered_receipt) ... ok
+test_external_declarations_rerun_targetless_proof_check_and_numbered_receipts (__main__.TestLoopTests.test_external_declarations_rerun_targetless_proof_check_and_numbered_receipts) ... ok
+test_external_mutation_rows_rerun_before_remote_filtering (__main__.TestLoopTests.test_external_mutation_rows_rerun_before_remote_filtering) ... ok
+test_external_system_check_reruns_whole_and_lower_receipts (__main__.TestLoopTests.test_external_system_check_reruns_whole_and_lower_receipts) ... ok
+test_external_undisposed_survivor_guidance_requires_fresh_checks (__main__.TestLoopTests.test_external_undisposed_survivor_guidance_requires_fresh_checks) ... ok
+test_implement_done_is_refused_while_the_step_proof_fails_and_accepted_once_it_passes (__main__.TestLoopTests.test_implement_done_is_refused_while_the_step_proof_fails_and_accepted_once_it_passes)
+T6: complete runs the step's Proof (the real CLI path) and refuses while it fails, quoting its exit and tail; ... ok
+test_implement_outside_the_declared_non_code_paths_is_refused (__main__.TestLoopTests.test_implement_outside_the_declared_non_code_paths_is_refused) ... ok
+test_interrupted_red_check_recovers_to_the_original_run_through_an_alias (__main__.TestLoopTests.test_interrupted_red_check_recovers_to_the_original_run_through_an_alias) ... ok
+test_mixed_local_and_remote_item_skips_remote_only_extensions_and_honors_recorded_not_refused (__main__.TestLoopTests.test_mixed_local_and_remote_item_skips_remote_only_extensions_and_honors_recorded_not_refused)
+Regression for D-MIXED-REMOTE-MUTATION-CONFLICT: ... ok
+test_mixed_pytest_error_refuses_actual_step_proof (__main__.TestLoopTests.test_mixed_pytest_error_refuses_actual_step_proof) ... ok
+test_mutation_excludes_colocated_test_css_and_executed_test_scripts_not_app_code (__main__.TestLoopTests.test_mutation_excludes_colocated_test_css_and_executed_test_scripts_not_app_code)
+Neutral polyglot fixture: *Test.* classes, CSS assets, and executed test scripts stay out of product_files. ... ok
+test_mutation_strips_wrappers_and_excludes_e2e_and_smoke_scripts_preserving_app_entry (__main__.TestLoopTests.test_mutation_strips_wrappers_and_excludes_e2e_and_smoke_scripts_preserving_app_entry)
+Executed e2e/ and smoke scripts behind env/timeout/nohup stay out of product_files; app_entry stays in. ... ok
+test_release_check_reruns_whole_answer_on_unchanged_checkout (__main__.TestLoopTests.test_release_check_reruns_whole_answer_on_unchanged_checkout) ... ok
+test_results_the_terminal_packet_does_not_support_are_refused (__main__.TestLoopTests.test_results_the_terminal_packet_does_not_support_are_refused) ... ok
+test_send_back_is_accepted_at_document_after_twelve_refused_runs (__main__.TestLoopTests.test_send_back_is_accepted_at_document_after_twelve_refused_runs)
+No count of refused runs closes document's rerun gate (owner 2026-10-24): after twelve, done is still judged ... ok
+test_stale_candidate_schema_reruns_on_the_same_tree (__main__.TestLoopTests.test_stale_candidate_schema_reruns_on_the_same_tree) ... ok
+test_stale_proof_schema_reruns_check_and_numbered_receipts (__main__.TestLoopTests.test_stale_proof_schema_reruns_check_and_numbered_receipts) ... ok
+test_system_test_author_notes_a_host_dependent_row_no_break_check_names (__main__.TestLoopTests.test_system_test_author_notes_a_host_dependent_row_no_break_check_names)
+A notice, never a refusal: a host-dependent row whose cases break_checks does not name is accepted, and the ... ok
+test_system_test_author_stores_its_break_checks_in_the_result_file (__main__.TestLoopTests.test_system_test_author_stores_its_break_checks_in_the_result_file) ... ok
+test_the_check_and_complete_agree_on_the_floor_the_base_run_sets (__main__.TestLoopTests.test_the_check_and_complete_agree_on_the_floor_the_base_run_sets)
+F15 (owed-outcome journal): the check held its candidate run of 2 tests to no floor, because its base run set ... ok
+test_the_check_refuses_a_result_shape_complete_refuses (__main__.TestLoopTests.test_the_check_refuses_a_result_shape_complete_refuses)
+Stage-prompt review (2026-10-31): 14 step-plan drafts got a yes from the check, then complete refused "a test ... ok
+test_the_check_refuses_an_outcome_the_stage_does_not_allow (__main__.TestLoopTests.test_the_check_refuses_an_outcome_the_stage_does_not_allow)
+P9 (phases B and C plan): in arm B owed 1 a dry run passed at test-spec and complete refused 15 s later with ... ok
+test_the_checkout_is_byte_identical_after_the_check (__main__.TestLoopTests.test_the_checkout_is_byte_identical_after_the_check) ... ok
+test_the_red_check_command_runs_the_base_check_without_counting (__main__.TestLoopTests.test_the_red_check_command_runs_the_base_check_without_counting)
+`shiploop red-check` (the loop's own view of the base rule) through the real CLI. ... ok
+test_the_test_packet_lists_the_commands_ids_rules_and_the_red_check_command (__main__.TestLoopTests.test_the_test_packet_lists_the_commands_ids_rules_and_the_red_check_command) ... ok
+test_the_test_packet_prints_the_refused_runs_only_above_zero (__main__.TestLoopTests.test_the_test_packet_prints_the_refused_runs_only_above_zero) ... ok
+test_the_test_stage_done_when_claims_only_what_the_loop_and_the_runs_check (__main__.TestLoopTests.test_the_test_stage_done_when_claims_only_what_the_loop_and_the_runs_check) ... ok
+test_the_test_stage_stores_its_break_checks_in_the_result_file (__main__.TestLoopTests.test_the_test_stage_stores_its_break_checks_in_the_result_file) ... ok
+test_twelve_refused_runs_still_judge_done_and_send_back_still_exits (__main__.TestLoopTests.test_twelve_refused_runs_still_judge_done_and_send_back_still_exits)
+Owner 2026-10-24: no run caps.  Twelve refused runs (one more than the old cap of 11) still leave every exit ... ok
+test_a_skipped_gate_record_is_neither_a_refused_run_nor_a_could_not_run_attempt (__main__.UnavailableExecutionTests.test_a_skipped_gate_record_is_neither_a_refused_run_nor_a_could_not_run_attempt)
+TD-3: a gate that did nothing says `disposition: skipped` and keeps `passed: true`, so every reader behaves as it ... ok
+test_release_verify_in_place_run_still_runs_in_the_checkout_and_records_it (__main__.UnavailableExecutionTests.test_release_verify_in_place_run_still_runs_in_the_checkout_and_records_it)
+GUARD (the cwd half passes on the unchanged tree): an in-place run never touches a workspace. ... ok
+test_the_handoff_line_says_none_ran_when_release_plan_recorded_no_consumer_check (__main__.UnavailableExecutionTests.test_the_handoff_line_says_none_ran_when_release_plan_recorded_no_consumer_check)
+No consumer check means no test record, so the line comes from the plan's own reason, not from a record. ... ok
+test_twelve_refused_runs_still_run_the_commands_and_name_the_remedy_its_stage_allows (__main__.UnavailableExecutionTests.test_twelve_refused_runs_still_run_the_commands_and_name_the_remedy_its_stage_allows)
+No count of refused runs stops a stage (owner 2026-10-24): after twelve (one more than the old cap of 11) a ... ok
+test_unavailable_attempts_never_count_as_refused_runs (__main__.UnavailableExecutionTests.test_unavailable_attempts_never_count_as_refused_runs) ... ok
+test_a_zero_test_run_is_refused_with_the_ids_to_show (__main__.VerifyLimitTests.test_a_zero_test_run_is_refused_with_the_ids_to_show) ... ok
+test_an_id_inside_a_longer_token_is_refused_with_the_rule_the_line_and_no_verbose_hint (__main__.WholeWordIdTests.test_an_id_inside_a_longer_token_is_refused_with_the_rule_the_line_and_no_verbose_hint) ... ok
+
+----------------------------------------------------------------------
+Ran 93 tests in 525.933s
+
+OK
+Not committed (changed, but not in the step plan's paths and not documentation, or excluded from the return): fixed.txt, retained.txt. Any other changed file is left for the return: plan-return commits files left uncommitted, so commit nothing for the return. Delete generated output the product does not need.
+Not committed (changed, but not in the step plan's paths and not documentation, or excluded from the return): fixed.txt, retained.txt. Any other changed file is left for the return: plan-return commits files left uncommitted, so commit nothing for the return. Delete generated output the product does not need.
+Not committed (changed, but not in the step plan's paths and not documentation, or excluded from the return): fixed2.txt, portable.sh. Any other changed file is left for the return: plan-return commits files left uncommitted, so commit nothing for the return. Delete generated output the product does not need.
+Not committed (changed, but not in the step plan's paths and not documentation, or excluded from the return): fixed.txt, retained.txt. Any other changed file is left for the return: plan-return commits files left uncommitted, so commit nothing for the return. Delete generated output the product does not need.
+Not committed (changed, but not in the step plan's paths and not documentation, or excluded from the return): fixed.txt, retained.txt. Any other changed file is left for the return: plan-return commits files left uncommitted, so commit nothing for the return. Delete generated output the product does not need.
+Not committed (changed, but not in the step plan's paths and not documentation, or excluded from the return): fixed.txt, retained.txt. Any other changed file is left for the return: plan-return commits files left uncommitted, so commit nothing for the return. Delete generated output the product does not need.
+Not committed (changed, but not in the step plan's paths and not documentation, or excluded from the return): fixed.txt, retained.txt. Any other changed file is left for the return: plan-return commits files left uncommitted, so commit nothing for the return. Delete generated output the product does not need.
+Not committed (changed, but not in the step plan's paths and not documentation): fixed.txt, retained.txt. ShipLoop commits no other changed file, and you commit nothing yourself: if the product needs one, report send-back so the step plan declares it; otherwise delete it.
+Not committed (changed, but not in the step plan's paths and not documentation): fixed.txt, retained.txt. ShipLoop commits no other changed file, and you commit nothing yourself: if the product needs one, report send-back so the step plan declares it; otherwise delete it.
+Not committed (changed, but not in the step plan's paths and not documentation): fixed.txt, retained.txt. ShipLoop commits no other changed file, and you commit nothing yourself: if the product needs one, report send-back so the step plan declares it; otherwise delete it.
+Not committed (changed, but not in the step plan's paths and not documentation): fixed.txt, retained.txt. ShipLoop commits no other changed file, and you commit nothing yourself: if the product needs one, report send-back so the step plan declares it; otherwise delete it.
+Not committed (changed, but not in the step plan's paths and not documentation): fixed.txt, retained.txt. ShipLoop commits no other changed file, and you commit nothing yourself: if the product needs one, report send-back so the step plan declares it; otherwise delete it.
+Not committed (changed, but not in the step plan's paths and not documentation): fixed.txt, retained.txt. ShipLoop commits no other changed file, and you commit nothing yourself: if the product needs one, report send-back so the step plan declares it; otherwise delete it.
+Not committed (changed, but not in the step plan's paths and not documentation): fixed.txt, retained.txt. ShipLoop commits no other changed file, and you commit nothing yourself: if the product needs one, report send-back so the step plan declares it; otherwise delete it.
+Not committed (changed, but not in the step plan's paths and not documentation): fixed.txt, retained.txt. ShipLoop commits no other changed file, and you commit nothing yourself: if the product needs one, report send-back so the step plan declares it; otherwise delete it.
+Not committed (changed, but not in the step plan's paths and not documentation): fixed.txt, retained.txt. ShipLoop commits no other changed file, and you commit nothing yourself: if the product needs one, report send-back so the step plan declares it; otherwise delete it.
+exit=0 (test/shiploop-test-loop.test.py)

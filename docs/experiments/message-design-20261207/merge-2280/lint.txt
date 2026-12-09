@@ -1,0 +1,8 @@
+ruff 0.17.2, "ruff check --no-cache skills/shiploop/scripts/shiploop_prompts.py" from each worktree root (the
+pre-merge candidate's copy, from git show c1775ca09122e95f048374c08839f71190aefa2c, through --stdin-filename).
+
+merged candidate (CAND 3c57c6c4735dd43adcab900fe148487e9b824ddd): 14 errors: I001 x1, ISC004 x10, RUF022 x1, UP037 x2
+merged control (CONTROL 46ef5a2113838236b47976ee86cd31b15373a021): 14 errors: I001 x1, ISC004 x10, RUF022 x1, UP037 x2
+candidate before the merge (c1775ca09122e95f048374c08839f71190aefa2c): 14 errors: I001 x1, ISC004 x10, RUF022 x1, UP037 x2
+
+The same count and rule codes in all three: the merge and the duty-6 resolution add no finding.

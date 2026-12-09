@@ -1,0 +1,28 @@
+Refused commands from <run>/.shiploop-runs/<id>/run/trace.jsonl: rows with a non-zero exit or an error.
+Total: 6 (of 285 trace rows). Error text: first 400 characters, newlines shown as ' | ', paths masked.
+
+stage=test-strategy verb=complete exit=2 at=2026-12-08T08:49:00Z kind=test_layers form
+  test_layers[1].layer is one of unit, component, e2e
+stage=test-strategy verb=complete exit=2 at=2026-12-08T08:49:06Z kind=test_layers form
+  test_layers gives public checkout, shop.js and provider.js no unit or component row. All code the run writes is tested below the e2e layer: add its unit or component row, status prerequisite when its harness is missing.
+stage=plan verb=check exit=2 at=2026-12-08T08:50:05Z kind=W1 concern rows
+  W1: every concern needs a row (applies yes or no); missing: setup-interception
+stage=test verb=check exit=2 at=2026-12-08T08:58:28Z kind=mutation check: surviving mutants
+  ShipLoop mutation check: test is not done. 3 of 8 mutants of this item's changed product lines survived the focused tests, with no disposition: | - http.js:55:33: http.js:55: '>=' -> '<' | - provider.js:20:18: provider.js:20: '250' -> '251' | - public/shop-client.js:78:18: public/shop-client.js:78: 'true' -> 'false' | For each, add or strengthen a test so it fails on that mutant (a killed mutant needs no 
+stage=test verb=check exit=2 at=2026-12-08T09:01:00Z kind=mutation check: surviving mutants
+  ShipLoop mutation check: test is not done. 2 of 8 mutants of this item's changed product lines survived the focused tests, with no disposition: | - http.js:52:35: http.js:52: '1000' -> '1001' | - public/shop-client.js:71:33: public/shop-client.js:71: '!==' -> '===' | For each, add or strengthen a test so it fails on that mutant (a killed mutant needs no entry), or record why it cannot be killed in mutan
+stage=test verb=check exit=2 at=2026-12-08T09:01:47Z kind=mutation check: surviving mutants
+  ShipLoop mutation check: test is not done. 1 of 8 mutants of this item's changed product lines survived the focused tests, with no disposition: | - provider.js:20:18: provider.js:20: '250' -> '251' | For each, add or strengthen a test so it fails on that mutant (a killed mutant needs no entry), or record why it cannot be killed in mutant_dispositions, one entry per mutant: {"mutant": "<file:line:colum
+
+Count by stage:
+  test-strategy: 2
+  plan: 1
+  test: 3
+Count by kind (kind = this reader's short label for the first sentence):
+  mutation check: surviving mutants: 3
+  test_layers form: 2
+  W1 concern rows: 1
+
+Refusals beginning "Write a `### Messages` table in": 0
+Refusals beginning "Record the observability decision as an AD-<n>": 0
+metrics.json keys containing 'message_design_gate': none (gate_counts = {"test_layers": {"fired": 2, "caught": 2}, "other": {"fired": 1, "caught": 1}, "mutation_not_done": {"fired": 3, "caught": 3}})

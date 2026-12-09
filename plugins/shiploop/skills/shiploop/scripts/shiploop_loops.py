@@ -631,21 +631,29 @@ RESUME_LINE = ("The loop already started: do not start it again (a second start 
                "is active, run its next_argv once and follow the instruction it prints; when complete or stopped, submit this "
                "stage's result.")
 # The runtime's report schema requires all five fields; its enums are printed here so the done report is written once.
-REPORT_FIELDS = ("Done-report fields: classification trivial|non-trivial|unresolved, exit_assessment "
-                 "satisfied|unsatisfied|unknown, continuation_assessment allowed|blocked|cancelled, plus evidence and "
-                 "handoff (nonblank text).")
+# Scoped to the reports the model passes itself (hello-c1, 2026-12-08: an unscoped "Done-report fields" line led a
+# compacted model to save its own report as a file under loops/, beside the one `check` writes): for outcome done
+# `check` writes the report, and a report the model passes goes inline on stdin, never into a file.
+REPORT_FIELDS = ("Fields of a done report you pass yourself (send-back, blocked, or an iteration not yet satisfied; "
+                 "for outcome done, `check` writes it), inline on stdin and never saved as a file: classification "
+                 "trivial|non-trivial|unresolved, exit_assessment satisfied|unsatisfied|unknown, "
+                 "continuation_assessment allowed|blocked|cancelled, plus evidence and handoff (nonblank text).")
 # Outcome done closes in two commands so the callback runs standalone (S-3, S-4, S-7): first `check && done_argv`
 # (each part only after the one before succeeded, so a refused check leaves the loop active), then the printed
-# `complete` callback on its own so its output is never concatenated with Until Loop's JSON.
+# `complete` callback on its own so its output is never concatenated with Until Loop's JSON.  The loops/ ownership rule
+# is stated here too (S-1, S-6): its other copies are the contract's authority, which the runtime may spill out of
+# its stdout into the receipt, and a check refusal, which a passing check never prints (hello-c1, 2026-12-08).
 _RESULT_HEAD = ("Result: write the result first, keeping the receipt in evidence_refs. For outcome done, close in two "
                 "commands: (1) chain the callback with `check` in place of `complete` (which writes "
                 "`<Receipt dir>/<action>-done.json` on pass — never write or edit that file yourself) with `&&` "
-                "before the loop's done_argv with your satisfied done report on stdin "
+                "before the loop's done_argv, its stdin the done report `check` wrote "
                 "(`< <Receipt dir>/<action>-done.json` — never bare done_argv without stdin, "
-                "which blocks on a TTY). A refused check stops it before the report: fix what it names and run "
+                "which blocks on a TTY; write no done report of your own). A refused check stops it before the "
+                "report: fix what it names and run "
                 "command 1 again. (2) Then run the callback above standalone (never chained after `check` or "
                 "`done_argv`, or with `&&` after any command). The Until Loop runtime deletes its own temporary "
-                "state file (`innerloop-*.json`) on completion — never run `rm` on or edit loop state files. For "
+                "state file (`innerloop-*.json`) on completion — never run `rm` on or edit loop state files. "
+                + LOOP_OWNERSHIP + " For "
                 "send-back or blocked, report the loop blocked (passing JSON on stdin via `<<'EOF' ... EOF`), then run the callback "
                 "standalone. If the callback refuses for the loop, ")
 RESULT_LINE = (_RESULT_HEAD + "run the start command above again (an active receipt: its next_argv instead), then run "

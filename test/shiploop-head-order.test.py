@@ -457,7 +457,8 @@ class TierTests(unittest.TestCase):
                     if tier == navigator.P1:
                         self.assertIn(name, {"answered", "owner-notes", "work-item", "revisit", "concerns", "case-delta", "step", "commit-scope",
                                              "expectation-results", "queue-rule", "test-rules", "rerun", "observed", "test-evidence",
-                                             "workspace-return", "delivery", "lint-commands", "improve-lessons"})
+                                             "workspace-return", "delivery", "lint-commands", "improve-lessons",
+                                             "needed-inputs"})
                 # Test's and document's Step block names the step just built and the skills the step plan lists for the
                 # stage (design T §8.2c, F9), and document's its spec mark: required, so P0 (design T §9.1 2b-3, 2b-5);
                 # implement's Step block is its stage input, P1.

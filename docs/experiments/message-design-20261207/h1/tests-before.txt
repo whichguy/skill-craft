@@ -1,0 +1,13 @@
+shiploop-discovery rc=0 Ran 9 tests in 0.174s OK 
+shiploop-guidance rc=0 Ran 119 tests in 8.073s OK 
+shiploop-quality rc=0 Ran 9 tests in 12.894s OK 
+improve-route rc=0 Ran 21 tests in 0.217s OK 
+shiploop-packet-bounds rc=0 Ran 27 tests in 2.209s OK 
+shiploop-packet-completeness rc=0 Ran 70 tests in 9.837s OK 
+shiploop-packet-obligations rc=0 Ran 16 tests in 6.768s OK 
+shiploop-packet-recut rc=0 Ran 30 tests in 3.143s OK 
+shiploop-retired-terms rc=0 Ran 6 tests in 1.222s OK 
+shiploop-domain-words rc=0 Ran 5 tests in 1.842s OK 
+shiploop-stage-spec rc=0 Ran 15 tests in 0.304s OK 
+rubric-eval rc=0 Ran 29 tests in 0.224s OK 
+done

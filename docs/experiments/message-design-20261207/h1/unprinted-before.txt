@@ -1,0 +1,12 @@
+CALLBACK_REASON: 198 chars; whole-in-corpus=False head-in-corpus=False named-by-other-modules=none other-uses-in-module=1
+INTERACTION_DESIGN: 5826 chars; whole-in-corpus=False head-in-corpus=False named-by-other-modules=none other-uses-in-module=1
+OWNER_RULE: 93 chars; whole-in-corpus=False head-in-corpus=False named-by-other-modules=['shiploop_navigator.py'] other-uses-in-module=0
+PROGRESS_RULE: 291 chars; whole-in-corpus=False head-in-corpus=False named-by-other-modules=['shiploop_navigator.py'] other-uses-in-module=0
+SELECTED_CASE_RECONCILIATION: 656 chars; whole-in-corpus=False head-in-corpus=False named-by-other-modules=none other-uses-in-module=0
+SUMMARY_PLACEHOLDER: 89 chars; whole-in-corpus=False head-in-corpus=False named-by-other-modules=['shiploop_navigator.py'] other-uses-in-module=1
+TEST_DECISION_HANDOFF: 361 chars; whole-in-corpus=False head-in-corpus=False named-by-other-modules=none other-uses-in-module=0
+WORK_ITEM_CONTEXT: 356 chars; whole-in-corpus=False head-in-corpus=False named-by-other-modules=none other-uses-in-module=0
+_PLANNING_HANDOFF: 560 chars; whole-in-corpus=False head-in-corpus=False named-by-other-modules=none other-uses-in-module=1
+_REFLECT_AND_REVISE_ONE_STEP: 1083 chars; whole-in-corpus=False head-in-corpus=False named-by-other-modules=none other-uses-in-module=2
+__doc__: 390 chars; whole-in-corpus=False head-in-corpus=False named-by-other-modules=none other-uses-in-module=-1
+__file__: 114 chars; whole-in-corpus=False head-in-corpus=False named-by-other-modules=none other-uses-in-module=0

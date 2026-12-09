@@ -1,0 +1,15 @@
+Refused commands of csv-sol, in order, from <run>/.shiploop-runs/<id>/run/trace.jsonl: every row with a non-zero exit or an error.
+Total: 2 (of 172 trace rows). Of these, message-design gate refusals (test/shiploop_e2e/metrics.py GATE_SIGNATURES["message_design_gate"]): 0.
+Error text whole up to 2,000 characters, paths masked. 'kind' is this reader's short label.
+
+1. stage=plan command=a --check-only check (nothing accepted) exit=2 at=2026-12-08T15:31:11Z kind=W1 concern row shape (applies no)
+   W1: a concern that does not apply is {id, applies: no, reason} (messaging)
+2. stage=plan command=a --check-only check (nothing accepted) exit=2 at=2026-12-08T15:31:17Z kind=W1 concern rows missing
+   W1: every concern needs a row (applies yes or no); missing: ui, api, state, migrate-before, migrate-after, switchover, concurrency, platform-services, scale, security, config, setup-interception, performance, accessibility
+
+Count by stage:
+  plan: 2
+Count by kind:
+  W1 concern row shape (applies no): 1
+  W1 concern rows missing: 1
+metrics.json gate_counts: {"other": {"fired": 2, "caught": 2}}

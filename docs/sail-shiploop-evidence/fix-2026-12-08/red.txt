@@ -1,0 +1,130 @@
+### 2026-12-08 15:25:31 PST RED run on the unchanged scripts (new tests only)
+### cmd 1: sh /private/tmp/claude-501/s/574173668006/scratchpad/fix2/run-focused.sh test/shiploop-handoff.test.py MockCaseTests.test_a_null_mock_reads_as_a_case_with_no_mock_key MockCaseTests.test_no_mock_key_and_a_valid_mock_are_accepted_and_a_malformed_mock_that_is_not_null_is_still_refused MockCaseTests.test_a_stored_null_mock_holds_no_placeholder_and_prints_no_mock_line MockGateTests
+test_a_null_mock_reads_as_a_case_with_no_mock_key (__main__.MockCaseTests.test_a_null_mock_reads_as_a_case_with_no_mock_key) ... ERROR
+test_no_mock_key_and_a_valid_mock_are_accepted_and_a_malformed_mock_that_is_not_null_is_still_refused (__main__.MockCaseTests.test_no_mock_key_and_a_valid_mock_are_accepted_and_a_malformed_mock_that_is_not_null_is_still_refused) ... ok
+test_a_stored_null_mock_holds_no_placeholder_and_prints_no_mock_line (__main__.MockCaseTests.test_a_stored_null_mock_holds_no_placeholder_and_prints_no_mock_line) ... ok
+test_the_gate_accepts_a_null_mock (__main__.MockGateTests.test_the_gate_accepts_a_null_mock) ... ERROR
+test_the_gate_accepts_no_mock_and_a_valid_mock_and_refuses_a_malformed_one (__main__.MockGateTests.test_the_gate_accepts_no_mock_and_a_valid_mock_and_refuses_a_malformed_one) ... ok
+
+======================================================================
+ERROR: test_a_null_mock_reads_as_a_case_with_no_mock_key (__main__.MockCaseTests.test_a_null_mock_reads_as_a_case_with_no_mock_key)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/skills/shiploop/scripts/shiploop_results.py", line 866, in _canonical_handoff
+    result["test_cases"] = _nav().expectations.normalise_test_cases(value["test_cases"], spec_hint)
+                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/skills/shiploop/scripts/shiploop_expectations.py", line 509, in normalise_test_cases
+    _need(isinstance(mock, Mapping) and set(mock) == set(MOCK_KEYS)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+          and all(isinstance(mock[key], str) and mock[key].strip() and "\0" not in mock[key] for key in MOCK_KEYS),
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+          label + ".mock needs exactly " + " and ".join(MOCK_KEYS) + ", each nonblank text: " + _MOCK_SHAPE + tail)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/skills/shiploop/scripts/shiploop_expectations.py", line 146, in _need
+    raise ExpectationError(message)
+shiploop_expectations.ExpectationError: test_cases[0].mock needs exactly simulates and plays, each nonblank text: "mock": {"simulates": "<the dependency the mock stands in for>", "plays": "<the slow, failing or out-of-order behaviour it plays>"}; then run the same command again.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/test/shiploop-handoff.test.py", line 2506, in test_a_null_mock_reads_as_a_case_with_no_mock_key
+    nulled = canonical({"outcome": "done", "summary": "s",
+                        "test_cases": [dict(CASE, mock=None), dict(other, mock=None)]}, "test-spec")
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/test/shiploop-handoff.test.py", line 1022, in canonical
+    return navigator._canonical_result(value, stage=stage)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/skills/shiploop/scripts/shiploop_results.py", line 846, in _canonical_result
+    _nav()._canonical_handoff(value, stage, outcome, result, spec_hint)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/skills/shiploop/scripts/shiploop_results.py", line 868, in _canonical_handoff
+    raise _nav().NavigatorError(str(exc)) from exc
+shiploop_navigator.NavigatorError: test_cases[0].mock needs exactly simulates and plays, each nonblank text: "mock": {"simulates": "<the dependency the mock stands in for>", "plays": "<the slow, failing or out-of-order behaviour it plays>"}; then run the same command again.
+
+======================================================================
+ERROR: test_the_gate_accepts_a_null_mock (__main__.MockGateTests.test_the_gate_accepts_a_null_mock)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/skills/shiploop/scripts/shiploop_results.py", line 866, in _canonical_handoff
+    result["test_cases"] = _nav().expectations.normalise_test_cases(value["test_cases"], spec_hint)
+                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/skills/shiploop/scripts/shiploop_expectations.py", line 509, in normalise_test_cases
+    _need(isinstance(mock, Mapping) and set(mock) == set(MOCK_KEYS)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+          and all(isinstance(mock[key], str) and mock[key].strip() and "\0" not in mock[key] for key in MOCK_KEYS),
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+          label + ".mock needs exactly " + " and ".join(MOCK_KEYS) + ", each nonblank text: " + _MOCK_SHAPE + tail)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/skills/shiploop/scripts/shiploop_expectations.py", line 146, in _need
+    raise ExpectationError(message)
+shiploop_expectations.ExpectationError: test_cases[0].mock needs exactly simulates and plays, each nonblank text: "mock": {"simulates": "<the dependency the mock stands in for>", "plays": "<the slow, failing or out-of-order behaviour it plays>"}; then run the same command again.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/test/shiploop-handoff.test.py", line 2575, in test_the_gate_accepts_a_null_mock
+    self.accepts(two_items(self.repo), "test-spec", dict(self.DONE, test_cases=[dict(self.CASE3, mock=None)]))
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/test/shiploop-handoff.test.py", line 1189, in accepts
+    navigator._handoff_gate(self.root, state, stage, result, "complete", next_step=self.steps()[0][1])
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/skills/shiploop/scripts/shiploop_handoff_gates.py", line 638, in _handoff_gate
+    canonical = _nav()._canonical_result(projected, stage=stage, delivery_contract="delivery_contract_version" in state,
+                                  spec_hint=hint)
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/skills/shiploop/scripts/shiploop_results.py", line 846, in _canonical_result
+    _nav()._canonical_handoff(value, stage, outcome, result, spec_hint)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/skills/shiploop/scripts/shiploop_results.py", line 868, in _canonical_handoff
+    raise _nav().NavigatorError(str(exc)) from exc
+shiploop_navigator.NavigatorError: test_cases[0].mock needs exactly simulates and plays, each nonblank text: "mock": {"simulates": "<the dependency the mock stands in for>", "plays": "<the slow, failing or out-of-order behaviour it plays>"}; then run the same command again.
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.874s
+
+FAILED (errors=2)
+exit=1 (test/shiploop-handoff.test.py)
+### cmd 2: sh /private/tmp/claude-501/s/574173668006/scratchpad/fix2/run-focused.sh test/shiploop-test-loop.test.py -k test_a_refused_check_of_the_candidate_run_says_fix_and_check_again -k test_a_refused_complete_of_the_candidate_run_still_restarts_the_loop -k test_a_refused_mutation_check_says_check_again -k test_a_refused_mutation_complete_still_restarts_the_loop -k test_a_refused_check_of_the_step_proof_names_no_start -k test_a_refused_complete_of_the_step_proof_still_restarts_the_loop
+test_a_refused_check_of_the_candidate_run_says_fix_and_check_again (__main__.TestLoopTests.test_a_refused_check_of_the_candidate_run_says_fix_and_check_again) ... FAIL
+test_a_refused_check_of_the_step_proof_names_no_start (__main__.TestLoopTests.test_a_refused_check_of_the_step_proof_names_no_start) ... FAIL
+test_a_refused_complete_of_the_candidate_run_still_restarts_the_loop (__main__.TestLoopTests.test_a_refused_complete_of_the_candidate_run_still_restarts_the_loop) ... ok
+test_a_refused_complete_of_the_step_proof_still_restarts_the_loop (__main__.TestLoopTests.test_a_refused_complete_of_the_step_proof_still_restarts_the_loop) ... ok
+test_a_refused_mutation_check_says_check_again (__main__.TestLoopTests.test_a_refused_mutation_check_says_check_again) ... FAIL
+test_a_refused_mutation_complete_still_restarts_the_loop (__main__.TestLoopTests.test_a_refused_mutation_complete_still_restarts_the_loop) ... ok
+
+======================================================================
+FAIL: test_a_refused_check_of_the_candidate_run_says_fix_and_check_again (__main__.TestLoopTests.test_a_refused_check_of_the_candidate_run_says_fix_and_check_again)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/test/shiploop-test-loop.test.py", line 3830, in test_a_refused_check_of_the_candidate_run_says_fix_and_check_again
+    reply = self.refused_check()
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/test/shiploop-test-loop.test.py", line 3812, in refused_check
+    self.assertNotIn("the Until Loop again", reply)       # Start or start: no restart of the running loop
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'the Until Loop again' unexpectedly found in "ShipLoop test run: test is not done. ShipLoop ran the 2 listed commands from /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/shiploop-test-loop-az4gv07r/repo and 1 did not pass:\n- [focused] sh check.sh fixed.txt -> exit 1\n    | ✖ TC-1 makes the fixed file\n    | Ran 1 test in 0.001s\n    | FAILED (failures=1)\nFix the code (or a test, for an independent reason you record), start the Until Loop again with the packet's start command (its receipt is replaced), then submit done again. This check does not count toward the refused runs. Full output: /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/shiploop-test-loop-az4gv07r/run/tests/nav-378b1d9b38f34f83acba8faff62fe161-check.md."
+
+======================================================================
+FAIL: test_a_refused_check_of_the_step_proof_names_no_start (__main__.TestLoopTests.test_a_refused_check_of_the_step_proof_names_no_start)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/test/shiploop-test-loop.test.py", line 3877, in test_a_refused_check_of_the_step_proof_names_no_start
+    reply = self.refused_check()
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/test/shiploop-test-loop.test.py", line 3812, in refused_check
+    self.assertNotIn("the Until Loop again", reply)       # Start or start: no restart of the running loop
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'the Until Loop again' unexpectedly found in "ShipLoop step proof: step S1's Proof did not pass, so its implement is not done. ShipLoop ran it from /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/shiploop-test-loop-_qzkbw5t/repo:\n- sh check.sh proof.txt -> exit 1\n    | ✖ TC-1 makes the fixed file\n    | Ran 1 test in 0.001s\n    | FAILED (failures=1)\nFull output: /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/shiploop-test-loop-_qzkbw5t/run/tests/nav-5468d76d43a04a79ab57753dff6ab9ac-step-proof-check.md.\nIf it passed when you ran it and fails in ShipLoop's run, it is not safe to repeat: it changes state that its next run then finds (a create, assign or insert the target refuses twice). Make the work or the Proof's own setup safe to repeat, or report send-back so the step plan amends this step's Proof; the done steps stay done.\nStart the Until Loop again with: python3 /Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/skills/improve/runtime/until-loop/scripts/until_loop_ephemeral.py start --receipt /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/shiploop-test-loop-_qzkbw5t/run/loops/nav-5468d76d43a04a79ab57753dff6ab9ac-terminal.json --directory /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/shiploop-test-loop-_qzkbw5t/run/loops < /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/shiploop-test-loop-_qzkbw5t/run/loops/nav-5468d76d43a04a79ab57753dff6ab9ac-contract.json  (it replaces the receipt), then either fix the work until the Proof passes (never the Proof or what it expects) and report done, or, for a Proof that needs a later step, a test the test stage has not written, or a tool that is absent, stop the loop blocked and report send-back naming the Proof; for access or authority that is absent, report blocked awaiting the person who grants it."
+
+======================================================================
+FAIL: test_a_refused_mutation_check_says_check_again (__main__.TestLoopTests.test_a_refused_mutation_check_says_check_again)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/test/shiploop-test-loop.test.py", line 3852, in test_a_refused_mutation_check_says_check_again
+    reply = self.refused_check()
+  File "/Users/dadleet/src/skill-craft/.claude/worktrees/sail-fixes-40e954/test/shiploop-test-loop.test.py", line 3812, in refused_check
+    self.assertNotIn("the Until Loop again", reply)       # Start or start: no restart of the running loop
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'the Until Loop again' unexpectedly found in "ShipLoop mutation check: test is not done. ShipLoop made 3 one-token changes (mutants) to this item's changed product lines, applied each alone in a temporary copy of the candidate and ran the focused commands; every command still passed for every one, so the tests catch none of these changes:\n- calc.py:2: ' + ' -> ' - '\n- calc.py:6: '>' -> '<='\n- calc.py:6: '10' -> '11'\nAdd or strengthen assertions that check the behaviour the test spec's oracle states, so a change like these makes a focused test fail (a test that only loads the code asserts nothing), start the Until Loop again, then submit done again. This check does not count toward the refused runs. Full output: /private/var/folders/_n/cth41tgs171367b_gghs0kgm0000gn/T/shiploop-test-loop-l5m6x9jt/run/tests/nav-44d901868f444818a806e1d33fced43d-mutation-check.md."
+
+----------------------------------------------------------------------
+Ran 6 tests in 34.668s
+
+FAILED (failures=3)
+exit=1 (test/shiploop-test-loop.test.py)

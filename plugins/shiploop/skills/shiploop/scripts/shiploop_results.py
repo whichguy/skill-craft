@@ -660,11 +660,11 @@ def _canonical_result(
         result["consumer_entry"] = {"how": _nav()._text(entry["how"], "consumer_entry how"), "sources": sources}
     # Shapes only (owner decisions 2026-10-10): what each entry means is checked at the CLI gates by the module that
     # owns it, because validate() re-canonicalises every accepted result on load.
-    for key, owner, outcomes, shape in _nav()._RECORD_FIELDS:
+    for key, owners, outcomes, shape in _nav()._RECORD_FIELDS:
         # An empty list asserts nothing: it is the field left out (17 refusals in 16 runs, stage-prompt review 2026-10-31).
         if key in value and value[key] != []:
-            _nav()._need(stage == owner and outcome in outcomes,
-                  key + " is allowed only on a " + " or ".join(outcomes) + " " + owner + " result")
+            _nav()._need(stage in owners and outcome in outcomes,
+                  key + " is allowed only on a " + " or ".join(outcomes) + " " + " or ".join(owners) + " result")
             result[key] = _nav()._records(value[key], key, shape)
     if "expectations" in value:
         _nav()._need(stage == "step-plan" and outcome == "done", "expectations are allowed only on a done step-plan result")
@@ -797,6 +797,15 @@ def _canonical_result(
         try:
             result["defaults"] = _nav().defaults.canonical(value["defaults"])
         except _nav().defaults.DefaultsError as exc:
+            raise _nav().NavigatorError(str(exc)) from exc
+    if _nav().needed_inputs.FIELD in value:
+        # Shape only, like defaults: the exact row keys, the request's sentences and the settling are checked at the
+        # CLI gates (``_check_submitted_needed_inputs``).
+        _nav()._need(stage in _nav().needed_inputs.STAGES and outcome == "done",
+                     "needed_inputs is allowed only on a done discovery result")
+        try:
+            result[_nav().needed_inputs.FIELD] = _nav().needed_inputs.canonical(value[_nav().needed_inputs.FIELD])
+        except _nav().needed_inputs.NeededInputsError as exc:
             raise _nav().NavigatorError(str(exc)) from exc
     if _nav().owner_notes.FIELD in value:
         # Shape only, on a done result of any producer stage (a done-only field): the rows owed and their content are

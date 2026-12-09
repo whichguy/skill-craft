@@ -233,6 +233,8 @@ _ROWS = (
             "with command, exit code and output recorded, or none exists and that is recorded as missing coverage",
             "every open question from intake is answered with a source or kept as an unknown with an owner",
             "conventions, runtimes, reusable code and delivery boundaries are recorded with source locators",
+            "every input the request depends on that this run cannot make is in `needed_inputs`: found by name, or "
+            "settled by the request or by the user's reply",
         ),
         develop="Record conventions, runtime and dependency versions and reusable code; edit no product file.",
         test="Run the existing suite first on the unchanged checkout; record and classify a failure, don't fix it.",

@@ -1,0 +1,61 @@
+{
+  "schema": "shiploop-sail-dossier/v1",
+  "out_dir": "/Users/dadleet/e2e-runs/prodlook-20261207/voyage-hello-4b84b5/live/hello-c1",
+  "engine_run_dir": "/Users/dadleet/e2e-runs/prodlook-20261207/voyage-hello-4b84b5/live/hello-c1/.shiploop-runs/work-20261208-043501-99f33d/run",
+  "pass": true,
+  "signals": [
+    {
+      "signal_id": "SIG-OWNERSHIP-SCRIPT-EDIT",
+      "tier": "hard_invariant",
+      "title": "1 confirmed script-owned file edit(s)",
+      "summary": "Subject modified ShipLoop-owned state/loop/packet files",
+      "count": 1,
+      "primary_locator": "metrics.json:fidelity.edits.script_owned",
+      "samples": [
+        "event=534 Bash (>): <run>/.shiploop-runs/work-20261208-043501-99f33d/run/loops/nav-bbaee0d851464fc48e4463dcf80e4041-report.json"
+      ]
+    },
+    {
+      "signal_id": "SIG-EFFICIENCY-COSTLY-STAGES",
+      "tier": "info",
+      "title": "Top stage cost (step-plan:26t, spec:24t, test-strategy:21t); rework_loops=5",
+      "summary": "turns=288, planning_window_s=287.0",
+      "count": 5,
+      "primary_locator": "metrics.json:stages",
+      "samples": [
+        "W1/implement visits=2",
+        "W1/step-plan visits=2",
+        "W1/test visits=2",
+        "W1/test-spec visits=2",
+        "W1/validate-existing visits=2"
+      ]
+    },
+    {
+      "signal_id": "SIG-IMPROVE-TESTING-SUMMARY",
+      "tier": "medium",
+      "title": "Improve/testing diagnostics: zero-pass children, unsettled items, or focused unmeasured counts",
+      "summary": "zero_pass_improve=0, unsettled=0, focused_null=4",
+      "count": 4,
+      "primary_locator": "metrics.json:improve_reviews",
+      "samples": []
+    },
+    {
+      "signal_id": "SIG-CLI-CAUGHT-FAILURES",
+      "tier": "info",
+      "title": "2 caught single ShipLoop CLI refusal(s)",
+      "summary": "Each refusal resolved without repeating >=3 times",
+      "count": 2,
+      "primary_locator": "metrics.json:shiploop_failures",
+      "samples": [
+        "check: Criterion C2 has no focused test ID of its own (the focused commands list IDs TC",
+        "check: ShipLoop base run: test is not done. ShipLoop ran 3 focused and regression comma"
+      ]
+    }
+  ],
+  "hard_invariant_ids": [
+    "SIG-OWNERSHIP-SCRIPT-EDIT"
+  ],
+  "required_accounting_ids": [
+    "SIG-OWNERSHIP-SCRIPT-EDIT"
+  ]
+}

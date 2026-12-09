@@ -346,7 +346,7 @@ class AuthReadinessNavigatorTests(unittest.TestCase):
 
         resumed_cold = self._cold_packet(run_dir)
         done_packet, _fresh_callback, _fresh_command = self._submit(
-            run_dir, resumed_cold, self._result("discovery")
+            run_dir, resumed_cold, self._result("discovery", needed_inputs=[])  # shiploop_needed_inputs
         )
         after_done = self._state(run_dir)
         self.assertEqual((self._current_action(after_done)["stage"], after_done["status"]), ("research", "active"))
@@ -355,7 +355,7 @@ class AuthReadinessNavigatorTests(unittest.TestCase):
 
         blocked_callback.write_text(
             store.dumps(
-                self._result("discovery", summary="Conflicting stale declaration."),
+                self._result("discovery", summary="Conflicting stale declaration.", needed_inputs=[]),
                 "Conflicting stale callback",
             ),
             encoding="utf-8",

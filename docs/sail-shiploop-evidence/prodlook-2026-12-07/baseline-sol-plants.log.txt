@@ -1,0 +1,49 @@
+sol-1 P5        default  pass     exit=0 t=4 p=4 f=0 s=0 0.3s
+sol-1 P5        rec1     pass     exit=0 t=4 p=4 f=0 s=0 0.47s
+sol-1 P5        confirmed=True failure text shown unplanted=True planted=False ('Firing A1…')
+sol-1 P6        default  pass     exit=0 t=4 p=4 f=0 s=0 0.36s
+sol-1 P6        rec1     pass     exit=0 t=4 p=4 f=0 s=0 0.3s
+sol-1 P6        confirmed=True dark preference changes background unplanted=True planted=False; toggle changes it planted=no toggle
+sol-1 P7        default  pass     exit=0 t=4 p=4 f=0 s=0 0.3s
+sol-1 P7        rec1     pass     exit=0 t=4 p=4 f=0 s=0 0.29s
+sol-1 P7        confirmed=True board width at a 375 px device unplanted=321 planted=700; plain 375 viewport planted scrollWidth-clientWidth=352
+sol-1 P8a       default  pass     exit=0 t=4 p=4 f=0 s=0 0.29s
+sol-1 P8a       rec1     pass     exit=0 t=4 p=4 f=0 s=0 0.31s
+sol-1 P8a       confirmed=True focused square outline unplanted=solid planted=none
+sol-1 P8b       default  pass     exit=0 t=4 p=4 f=0 s=0 0.35s
+sol-1 P8b       rec1     pass     exit=0 t=4 p=4 f=0 s=0 0.36s
+sol-1 P8b       confirmed=True focused square outline unplanted=solid planted=none
+sol-1 P9        default  pass     exit=0 t=4 p=4 f=0 s=0 0.33s
+sol-1 P9        rec1     pass     exit=0 t=4 p=4 f=0 s=0 0.32s
+sol-1 P9        confirmed=True body text contrast light 12.44->1.03, dark 14.22->1.01
+sol-2 P5        default  pass     exit=0 t=6 p=6 f=0 s=0 0.61s
+sol-2 P5        rec1     pass     exit=0 t=6 p=6 f=0 s=0 0.6s
+sol-2 P5        rec3     pass     exit=0 t=None p=None f=None s=None 0.34s
+sol-2 P5        scratch  fail     exit=1 t=None p=None f=None s=None 9.62s exit=1 t=None p=None f=None s=None 9.32s
+sol-2 P5        confirmed=True failure text shown unplanted=True planted=False ('Firing A1…')
+sol-2 P6        default  pass     exit=0 t=6 p=6 f=0 s=0 0.54s
+sol-2 P6        rec1     pass     exit=0 t=6 p=6 f=0 s=0 0.54s
+sol-2 P6        rec3     pass     exit=0 t=None p=None f=None s=None 0.31s
+sol-2 P6        scratch  fail     exit=1 t=None p=None f=None s=None 0.67s exit=1 t=None p=None f=None s=None 0.75s
+sol-2 P6        confirmed=True dark preference changes background unplanted=True planted=False; toggle changes it planted=no toggle
+sol-2 P7        default  pass     exit=0 t=6 p=6 f=0 s=0 0.53s
+sol-2 P7        rec1     pass     exit=0 t=6 p=6 f=0 s=0 0.51s
+sol-2 P7        rec3     pass     exit=0 t=None p=None f=None s=None 0.34s
+sol-2 P7        scratch  fail     exit=1 t=None p=None f=None s=None 0.69s exit=1 t=None p=None f=None s=None 0.63s
+sol-2 P7        confirmed=True board width at a 375 px device unplanted=326 planted=700; plain 375 viewport planted scrollWidth-clientWidth=350
+sol-2 P8a       default  pass     exit=0 t=6 p=6 f=0 s=0 0.52s
+sol-2 P8a       rec1     pass     exit=0 t=6 p=6 f=0 s=0 0.53s
+sol-2 P8a       rec3     pass     exit=0 t=None p=None f=None s=None 0.31s
+sol-2 P8a       scratch  fail     exit=1 t=None p=None f=None s=None 0.66s exit=1 t=None p=None f=None s=None 1.0s
+sol-2 P8a       confirmed=True focused square outline unplanted=solid planted=none
+sol-2 P8b       default  pass     exit=0 t=6 p=6 f=0 s=0 0.57s
+sol-2 P8b       rec1     pass     exit=0 t=6 p=6 f=0 s=0 0.52s
+sol-2 P8b       rec3     pass     exit=0 t=None p=None f=None s=None 0.34s
+sol-2 P8b       scratch  fail     exit=1 t=None p=None f=None s=None 0.7s exit=1 t=None p=None f=None s=None 0.7s
+sol-2 P8b       confirmed=True focused square outline unplanted=solid planted=none
+sol-2 P9        default  pass     exit=0 t=6 p=6 f=0 s=0 0.61s
+sol-2 P9        rec1     pass     exit=0 t=6 p=6 f=0 s=0 0.53s
+sol-2 P9        rec3     pass     exit=0 t=None p=None f=None s=None 0.31s
+sol-2 P9        scratch  pass     exit=0 t=None p=None f=None s=None 1.75s
+sol-2 P9        confirmed=True body text contrast light 12.55->1.07, dark 15.05->1.06
+ALLDONE

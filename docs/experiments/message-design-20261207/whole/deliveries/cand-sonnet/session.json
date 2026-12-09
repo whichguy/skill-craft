@@ -1,0 +1,209 @@
+{
+ "label": "cand-sonnet",
+ "arm": "candidate",
+ "host": "claude",
+ "model": "claude-sonnet-5-5",
+ "effort": "medium",
+ "request": "whole/request-b2-cand-sonnet.txt",
+ "local_head": "86d557b10129e6d274165b2b8a1611b7f90a9947",
+ "plugin_sha256": "1e7c9763f88a",
+ "run_id": "work-20261208-084622-c61aee",
+ "history": [
+  {
+   "stage": "intake",
+   "outcome": "done",
+   "action": "nav-52b71f816b004c8eb0114b254fc255af"
+  },
+  {
+   "stage": "discovery",
+   "outcome": "done",
+   "action": "nav-0deed2f7acd247508aaa936b73e2eec5"
+  },
+  {
+   "stage": "research",
+   "outcome": "done",
+   "action": "nav-49e760c077ed45f69abfdd749577cbe6"
+  },
+  {
+   "stage": "spec",
+   "outcome": "done",
+   "action": "nav-8c61f34125a54bbc96c9fd8aa4f1e2fa"
+  },
+  {
+   "stage": "test-strategy",
+   "outcome": "done",
+   "action": "nav-f01c04be4e814a7a8d67dd52cd77e52e"
+  },
+  {
+   "stage": "plan",
+   "outcome": "done",
+   "action": "nav-eeea18447ed846c1820f13c802b2e7c3"
+  },
+  {
+   "stage": "prepare",
+   "outcome": "done",
+   "action": "nav-3734b1b1a48a4fb4a06b3178a3e2a863"
+  },
+  {
+   "stage": "step-plan",
+   "outcome": "done",
+   "action": "nav-a93d68b44956407fb3ed48e340c42824"
+  },
+  {
+   "stage": "test-spec",
+   "outcome": "done",
+   "action": "nav-288372dfbc3e4a66aaab39d73d5fac79"
+  },
+  {
+   "stage": "validate-existing",
+   "outcome": "done",
+   "action": "nav-bb35c057d3a74197924e6d866e4a4e99"
+  },
+  {
+   "stage": "implement",
+   "outcome": "done",
+   "action": "nav-4a81d9a6dcb744e2975b5d5a0e9525eb"
+  },
+  {
+   "stage": "test",
+   "outcome": "done",
+   "action": "nav-b683ad23f45247b790a65fa02035ef30"
+  },
+  {
+   "stage": "document",
+   "outcome": "done",
+   "action": "nav-b6fdab60a0334374aa43ef73a70781c0"
+  },
+  {
+   "stage": "reflect-and-revise",
+   "outcome": "done",
+   "action": "nav-49f7e96ea2e34d81bb0b1ea76f3b8df5"
+  },
+  {
+   "stage": "system-test-author",
+   "outcome": "done",
+   "action": "nav-7d1dfe1f51394b929d9210fefa7a3100"
+  },
+  {
+   "stage": "system-test",
+   "outcome": "done",
+   "action": "nav-ded02853899d4fc9b910f1c8317fb4df"
+  },
+  {
+   "stage": "product-acceptance",
+   "outcome": "done",
+   "action": "nav-b95176f3dad244f2800a0545edde10b9"
+  },
+  {
+   "stage": "release-plan",
+   "outcome": "done",
+   "action": "nav-6241e6fbaecf49a7a1381d82ae3282e6"
+  },
+  {
+   "stage": "release-check",
+   "outcome": "done",
+   "action": "nav-602a24cd1de84c59b725a3e7a3f22177"
+  },
+  {
+   "stage": "release",
+   "outcome": "done",
+   "action": "nav-a1dbc83d3ea84ca18fa2b9d777b71f0a"
+  },
+  {
+   "stage": "release-verify",
+   "outcome": "done",
+   "action": "nav-2e1f592c8d4b47f69732af6a1f9e5e55"
+  },
+  {
+   "stage": "operations",
+   "outcome": "done",
+   "action": "nav-c1f1f07a6c4e4e3fb2851a2412b2679b"
+  },
+  {
+   "stage": "handoff",
+   "outcome": "done",
+   "action": "nav-944ae493dbe940fa86f35600612f3c7b"
+  }
+ ],
+ "stage_at_end": "done",
+ "plan_action": "nav-eeea18447ed846c1820f13c802b2e7c3",
+ "plan_packet_chars": 46047,
+ "plan_packet_bytes": 46083,
+ "refusals": 6,
+ "refusals_by_stage": {
+  "plan": 1,
+  "step-plan": 1,
+  "test-spec": 1,
+  "test": 2,
+  "improve": 1
+ },
+ "refusals_by_kind": {
+  "W1 concern rows": 1,
+  "criterion lacks its own focused test ID": 1,
+  "test case mock form": 1,
+  "mutation check: surviving mutants": 1,
+  "test run: listed commands not passing": 1,
+  "improve pass: classification": 1
+ },
+ "harness_lines": [
+  "PASS  shiploop e2e case=custom host=claude  output=<run>",
+  "  versions  checkout: shiploop 1.3.0, ShipLoop 2.28.0",
+  "  invoked   PASS  /shiploop:shiploop",
+  "  plugin    PASS  <run>/build/plugins/shiploop",
+  "  process   PASS  exited rc=0 2824.0s cost=$6.4205 sessions=1",
+  "  shiploop  PASS  done",
+  "  stopped   host exited rc=0; session stops success; no further resume: host is not resumable; engine done",
+  "  outcome   PASS  every verdict passed",
+  "  committed PASS  HEAD ee75c264 (started at no commit); 17 files in HEAD, 0 uncommitted product paths",
+  "  knowledge docs/shiploop/spec.md present, tracked; 11 requirement ids; HEAD has 17 commits, 0 untracked files",
+  "  failed    shiploop check exit 2, a --check-only check: W1: concern ui's owner_stage must be one of step-plan, test, document, system-test-author, release-plan, operations",
+  "  failed    shiploop check exit 2, a --check-only check: Criterion C8 has no focused test ID of its own (the focused commands list IDs TC-1, TC-2, TC-3, TC-4, TC-5, TC-6, TC-7, TC-8, TC-9, TC-10, TC-11 for C1, C2, C3, C4, C5, C6; IDs TC-12 for C7, C8). Test",
+  "  failed    shiploop check exit 2, a --check-only check: test_cases[1].mock needs exactly simulates and plays, each nonblank text: \"mock\": {\"simulates\": \"<the dependency the mock stands in for>\", \"plays\": \"<the slow, failing or out-of-order behaviour it pla",
+  "  failed    shiploop check exit 2, a --check-only check: ShipLoop mutation check: test is not done. 1 of 8 mutants of this item's changed product lines survived the focused tests, with no disposition:",
+  "  failed    shiploop unknown exit 1: ShipLoop check: the check says no. ShipLoop mutation check: test is not done. 1 of 8 mutants of this item's changed product lines survived the focused tests, with no disposition:"
+ ],
+ "launch_log_mtime": "2026-12-08T01:33:27-08:00",
+ "docs_masked": [
+  "environment.md: an application install path written as <application path>; otherwise byte for byte"
+ ],
+ "docs_source": "<work>/docs/shiploop/",
+ "span": {
+  "started": "2026-12-08T00:46:13-08:00",
+  "ended": "2026-12-08T01:33:15-08:00",
+  "source": "result.json span (epoch seconds, shown in local time)"
+ },
+ "wall_seconds": 2824.0,
+ "wall_seconds_source": "result.json process.elapsed_seconds",
+ "outcome_class": "PASS",
+ "pass": true,
+ "delivered_commit": "ee75c2647e87d2931b4e6f4561570c1d1d5ff6ad",
+ "commits": 17,
+ "commits_source": "git rev-list --count on <work> at the delivered commit",
+ "files_in_head": 17,
+ "files_source": "result.json committed.head_files",
+ "product_tests": 17,
+ "product_tests_source": "product-check.txt C7 line: C7 pass node --test exit 0 in 13.9s; tests 17 pass 17 fail 0",
+ "tokens": {
+  "input_peak": 366483,
+  "processed": 26424347,
+  "output": 160436
+ },
+ "cost_usd": 6.4205,
+ "turns": 296,
+ "model_calls": 135,
+ "window_tokens": 1000000,
+ "cost_fields": "metrics.json tokens {input_peak, processed, output}, cost_usd (null on Codex: not reported), turns, model_calls, window_tokens",
+ "gate_counts": {
+  "mutation_not_done": {
+   "fired": 2,
+   "caught": 1
+  },
+  "other": {
+   "fired": 6,
+   "caught": 5
+  }
+ },
+ "product_check_masked": [
+  "product-check.json: export folder path written as <export>/cand-sonnet"
+ ]
+}

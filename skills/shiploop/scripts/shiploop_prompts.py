@@ -554,8 +554,10 @@ without a person or an outside service, report blocked with `awaiting`: `{"kind"
 for a decision, `{"kind": "present", "steps": [...], "report": "...", "no_default": "..."}`
 for something only a person can do, or `{"kind": "service", "service": "...", "check": "...", "no_default": "..."}`
 for an outside service; `no_default` says why no recorded default
-would do, and ShipLoop refuses a wait without it. Ask one decision per question,
-in words the user can answer in one reply. Before declaring a live credential,
+would do, and ShipLoop refuses a wait without it. One exception: discovery asks,
+once, for every input the request depends on that only the user can supply
+(`needed_inputs`). Ask one decision per question, in words the user can answer
+in one reply. Before declaring a live credential,
 account, or runtime prerequisite missing, proactively inspect safe non-secret
 metadata (existing platform credential bindings, active grants, relevant
 environment variable names without reading or printing values, and authenticated
@@ -602,7 +604,7 @@ STAGE_RULES = """\
 RULES (each one fixes a failure live runs showed; the long form is reference#rules):
 - Do only this stage, then run its callback; ShipLoop picks the next stage.
 - Unattended: take the best default and record it as an assumption; a person-only step is an open item; report
-  blocked only when nothing can proceed without a person.
+  blocked only when nothing can proceed without a person (discovery also asks for an input only the user can supply).
 - Run ShipLoop commands in the foreground, unpiped, and never end the turn while one runs.
 - Temporary files go in RUN/scratch, never /tmp.
 - Record the PID of a background process you start and stop it by that PID, once you have confirmed it is still this
@@ -633,78 +635,10 @@ INLINE_AUDIT_STAGES = ("step-plan", "reflect-and-revise")
 AUDIT_LINE_STAGES = ("product-acceptance",)
 
 
-# Stage-specific paragraphs, carried only by the stages the stage table names
-# (blocks "interaction-design" and "work-items").
-INTERACTION_DESIGN = """\
-During discovery, research, spec development, global planning and step planning,
-use the packet's Interaction design guide and its incoming-events, UI-specific planning
-and review sections as applicable. Identify actors, channels, incoming/outgoing events,
-connection lifecycle and state ownership; retain the existing baseline/delta.
-For affected UI, read and apply suitable available design guidance before consequential
-decisions; record its identity/version or digest, or the repository-guidance fallback.
-Establish or preserve component, interaction and skin premises, truthful async feedback
-and deployment fit. Prefer existing capabilities; no UI does not skip applicable
-machine interactions. Put exact relevant source/section locators and short decisions
-in each affected work-item context and evidence_refs, including planned check locators,
-for cold recovery; do not start a nested review.
-State and information lifecycle. For each piece of state the request involves,
-decide and state, in proportion to the request: its authoritative owner and where
-it lives; who may read it (information one user must not see, such as an opponent's
-hidden game state or another person's record, stays off that user's client;
-information a lone user could only misuse against themselves may stay on their
-client); how simultaneous changes are resolved; what ends it (finished, abandoned,
-expired) and what removes it; and which runtime quotas or limits it meets. For
-personal or secret data, state where it is shown, stored and logged, how long it is
-kept, and how it is removed. Map each to what the runtime and the project's own
-layers already offer, from their documentation, configuration and code. Do not add
-identity, sharing or persistence the request does not call for; when the request
-leaves them open, take the default you would choose, record it as an assumption
-in the result's summary, and continue.
-Choose the simplest placement and state rung that meets the request:
-(a) Browser/UI state only (memory, URL state, or origin storage) for ephemeral
-view state, unsent drafts, and single-user games or tools with no cross-device
-or hidden-opponent state;
-(b) Destination-native stores, identity, objects, schemas, and async primitives
-first whenever the target platform or repository already provides them at
-equivalent effort or value — adopting only companion services (queues, caches,
-schedulers) the workload's volume requires, adding no second store or broker when
-an existing database suffices, batching remote calls within host quotas,
-persisting acknowledged state and required audit records durably before
-replying (direct/`waitUntil` only for low-volume non-durable side notifications),
-and using operator CLI/jobs rather than inventing an admin UI for a one-off
-migration;
-(c) Inspectable files first (atomic write-rename JSON, append-only JSONL,
-Markdown/YAML with a clear schema and single-writer lock or atomic conditional CAS so
-concurrent edits never clobber) when durable data-store state is needed on a
-general runtime without a native store and volume/concurrency are modest;
-(d) Structured database upgrade (embedded WAL SQLite or relational/indexed DB,
-with forward-compatible `expand -> backfill -> contract` migrations) as
-multi-writer contention, indexed/relational queries, transactional invariants,
-or scale outgrow flat files.
-Decouple API/domain contracts from UI views so external callers, automations,
-and the UI share one authoritative backend seam (zero core business rules buried
-in UI click handlers). Default UI to an elegant, expressive, accessible
-experience composed of small `data-in/events-out` primitives; calibrate runtime
-intensity to target scale and remote host quotas (instant tactile richness on
-local/team targets vs. windowed/virtualized views, cursor pagination, and
-debounced/batched RPCs on high-volume or quota-constrained targets, recording why). When a terse request places a capability inside an
-existing host platform or multi-subsystem application, ground why it lives in
-that host at single-item cardinality (`1` target, `1` operation, read-only diff
-preview): keep Day-0 operator readiness verification when introducing a new
-external provider or unconfigured integration (reusing already-configured host
-subsystems as-is), caller-scoped host-context reads, and human-confirmed mutation
-safety before agent-proposed, irreversible or cross-entity writes, while
-excluding unrequested external channels, batching or adjacent products.
-Simplicity, native leverage, and scale/quota calibration alter machinery and intensity, never safeguards, durability, accessibility or correctness: at every placement, keep the personal-data handling above, server-side authorization (and CRUD/FLS where applicable) on every action by an untrusted caller, inbound webhook/RPC caller auth, replay-safe idempotency on retried mutations (returning stored outcome before OCC checks without mutating terminal state), input validation, outbound webhook URL/SSRF guards, request body/payload/query bounds, and server-side rate/abuse limits on exposed HTTP/API/RPC endpoints (edge/LB or bounded in-memory buckets on read/GET hot paths — never synchronous primary-DB writes per GET), and a
-record of every background or asynchronous failure that reaches whoever must act. For each hop, pick the lightest channel that meets the
-freshness the request states: request/response; polling at a stated interval;
-email or platform notification for changes hours apart; server-sent events,
-WebSockets or platform push only when seconds matter. After a push, poll gap or
-reconnect, read the authoritative state back. Cache only derived data, in the
-runtime's cache, with an expiry that matches the staleness the request allows.
-State each channel's and cache's cost against the runtime's quotas.
-"""
-
+# The work-item context paragraph of the stage table's "work-items" block.  Its rule prints in the plan and
+# reflect-and-revise duties; this constant prints in no packet.  (The "interaction-design" block's constant,
+# INTERACTION_DESIGN, printed in no packet either and was retired on 2026-12-07; where each of its rules prints now:
+# docs/experiments/message-design-20261207/retired-interaction-design.md.)
 WORK_ITEM_CONTEXT = """\
 Where a plan creates or revises work
 items, retain only the relevant compact locator, decision, rationale, scope, and
@@ -764,7 +698,9 @@ file cold with no run history. Every rule serves that reader.
    narrowest visibility a present consumer needs, colliding with no runtime or
    library name. No `utils` bucket: keep domain rules in pure modules behind
    clean API/service contracts. Stored data follows the planned schema and
-   storage ladder.
+   storage ladder. Change authoritative state in one place per entity: one
+   handler per message (check the guard, apply, persist, then emit); routes, UI
+   handlers, callbacks and jobs turn their input into that message and call it.
 9. Compose before you build. Reuse unchanged, compose small primitives (`data-in/events-out`
    UI over mode flags; clean teardown), or augment for one shared
    meaning (no near-copies or rule-fusing flags). Consolidate thin internal
@@ -891,6 +827,12 @@ def _duty_focus(number: int, where: str, product: str) -> str:
 # restated by every duty and packet line that says a listed ID must be shown, so the rule is worded once.
 ID_WORD_RULE = ("A listed ID counts only as its own word in a test's printed name (for example, a test titled `TC-4a` "
                 "does not show `TC-4`: title it `TC-4 (a)`).")
+# The one output shape a hand-written check (no test runner) can print that ShipLoop both counts and reads per ID
+# (``shiploop_test_counts``: the plain-TAP reader and the TAP point marks).  Step-plan duty 5 and the base run's
+# unread refusal print it (hello-c1, 2026-12-08, LR-20261208-536277: `<ID> FAIL` read as unread and sent the item
+# back; `<ID> ... ok` passed the ID read but left all 4 focused runs uncounted).
+HAND_CHECK_TAP = ("plain TAP: `1..N`, then `ok <n> - <ID>` or `not ok <n> - <ID>` for each of its N cases, "
+                  "numbered 1..N in order (another shape, such as `<ID> FAIL` or `<ID> ok`, is not counted).")
 
 # A run of one work item with one step and no pending item (``shiploop_loops.one_step_run``) repeated no procedure and has no
 # future queue to map, so reflect-and-revise prints these for duties 2 and 3 (plan row VR-2, measured 4,356 -> 802 characters).
@@ -1102,7 +1044,10 @@ DUTIES = {
     A repository without ShipLoop knowledge is not a new system. Keep the incoming change
     separate; consequential gaps leave dependent work unready.
 11. For affected flows apply Service discovery guidance; record in RUN/notes/discovery.md:
-    - observability: event owners and sinks to reuse;
+    - observability in place: loggers, error reporters, metrics or tracing libraries and health checks in the
+      dependency and configuration files (variable names, never values), the runtime's own logs, and how an operator
+      reads each. Write under KNOWLEDGE/environment.md ## Platform facts one line:
+      `Observability in place: <what, with locators>` or `Observability in place: none found (checked: <what>)`;
     - service boundaries: consumer needs traced through business services to the real MCP, API and runtime
       capabilities, identities, schema and state;
     - cache, invalidation and async questions, inventing no infrastructure;
@@ -1122,6 +1067,16 @@ DUTIES = {
     integrations exist, record the observable error signatures (status codes, error codes/subcodes, permission or
     license errors) that distinguish "not set up" from operational/transient errors under ## Platform facts or
     ## Access and accounts.
+    Then set what the request depends on against that stock. List in `needed_inputs` every input the request depends
+    on that this run cannot make: an API key, an account, a sign-in, a licence, a device, a file or data only its
+    owner holds (`[]` when it depends on none). Per row: `input`, `needed_by` (the S<n> of RUN/request.md that
+    depend on it) and `found`: where it already is, or how this run can get it under authority it already has, by
+    name only; `none` when it is nowhere, then also `looked` and `without`. An input found nowhere is settled in one
+    of two ways: the request says what to do without it (`request_says`), or you ask the user for it now. Ask once,
+    for all of them together: report blocked with `awaiting` of kind `present`, one step per input (what it is,
+    where to get or create it, where to put it so this run finds it by name, never in a reply; or to answer "go on
+    without it"). After the reply, an input the user supplied is a found row; one they did not supply stays `none`
+    with `user_reply` (their words about it).
 13. Include the interaction baseline (Interaction design guide) in the selected baseline: actors, channels, events,
     connection lifecycle, state ownership, runtime and project-layer offers; synthesize missing parts in
     RUN/notes/current-system-baseline.md and cite them in `evidence_refs`. Affected UI:
@@ -1227,10 +1182,13 @@ DUTIES = {
    (Requirements definition guide): operating conditions, a numeric bound inside any hard platform limit or an
    observable acceptance line,
    verification method, justified exclusion, or an unresolved bound. Invent no bound. A material requirement conflict goes in `summary` as open and
-   keeps dependent work unready. A deliverable with a user interface (a page, an app screen, a rendered report, a
-   terminal interface) gets a non-functional requirement for a deliberately designed, polished interface, not
-   unstyled scaffolding, with
-   observable criteria: a consistent visual system (spacing and type scales, a palette with a light
+   keeps dependent work unready. A deliverable with a server, background work or a call to an outside service gets a
+   non-functional requirement that a person running it can tell, from the product's own output, that it is up, which
+   message failed, why, and for which request. A deliverable with a user interface (a page, an app screen, a rendered
+   report, a terminal interface) gets a non-functional requirement for a deliberately designed, polished interface, not
+   unstyled scaffolding, with observable criteria, each its own acceptance line naming what a check reads from the
+   rendered interface and the value that passes (reading the source confirms none): a consistent visual system
+   (spacing and type scales, a palette with a light
    and a dark theme); designed empty, loading and error states; a layout that works at a narrow and a wide width with
    no horizontal overflow; visible focus states and WCAG AA contrast; motion only where it explains a change,
    honoring reduced motion; one icon set. For a new graphical UI, first read the UI visual-direction guide, then
@@ -1250,8 +1208,13 @@ DUTIES = {
    requirements in KNOWLEDGE/spec.md. Per piece of state: owner and location; who may read it (information one user must
    not see, such as an opponent's hidden game state or another person's record, stays off that client; what a lone
    user could only misuse against themselves may stay); how simultaneous changes resolve; what ends and removes it;
-   the runtime quotas it meets. Personal or secret data: where shown, stored, logged, how long kept, how removed
-   (never echo stored secrets back to clients or logs).
+   the runtime quotas it meets. For state that moves between named states, that more than one party can change, or
+   that changes after the reply that started it, write under its R-<n> a table
+   `Message | From -> To | In state | Guard | State after | Otherwise`: one row per message that changes it (a command
+   asks for a change, an event reports one), where `Otherwise` says what the same message does in every other state or
+   when it arrives twice or late (refused, ignored, or answered again from the stored outcome) and that nothing else
+   changes. Other state: one line saying why it needs none. Personal or secret data: where shown, stored, logged, how
+   long kept, how removed (never echo stored secrets back to clients or logs).
    Map each to what the runtime offers. Add no identity, sharing or persistence a standalone single-user request
    does not need; record a default for an open choice in `defaults` (duty 4). Affected UI: component, interaction
    and skin premises and truthful async feedback as consumer-visible behaviour.
@@ -1450,7 +1413,9 @@ DUTIES = {
    item a row for each of ui, api, messaging, state, migrate-before, migrate-after, switchover, concurrency,
    platform-services, scale, security, observability, config, setup-interception, performance, accessibility: either
    `{id, applies: "yes", decision, anchor, owner_stage}` or `{id, applies: "no", reason}`; one clause each; capture promotion, migration and settings choices in switchover,
-   migrate-before/after and config. Where the product includes Admin/Operator Settings, User Preferences, or a Day-0
+   migrate-before/after and config. `messaging` applies wherever the item sends or handles a message in
+   `### Messages`, whatever carries it (a call or a request counts): anchor that table. Where the product includes
+   Admin/Operator Settings, User Preferences, or a Day-0
    guided setup walkthrough, `config` and `ui` rows must assign those surfaces and their role-aware unconfigured
    walkthroughs to concrete UI work items (never closing interactive configuration UI requirements via backend-only
    services or raw JSON display); whenever an item touches a configurable or external dependency, `setup-interception`
@@ -1521,10 +1486,30 @@ DUTIES = {
      limits on exposed HTTP/API/RPC endpoints (edge/LB or bounded in-memory buckets on read/GET hot paths — never synchronous
      primary-DB writes per GET), a record of every
      background or async failure that reaches whoever must act;
-   - channels: per hop the lightest that meets the stated freshness (request/response; polling at a stated interval;
-     email or platform notification for changes hours apart; server-sent events, WebSockets or push only when
-     seconds matter). After a push, poll gap or reconnect, read authoritative state back. Cache only derived data,
+   - messages and channels: under KNOWLEDGE/architecture.md ## Interfaces and boundaries write `### Messages`, one
+     row per message that crosses a boundary between parties (a person or client to a server, server to server, the
+     product to or from an outside API) or that a spec table names:
+     `Message | Kind | From -> To | Channel | Causes (R-<n>) | Reply or acknowledgment means | If repeated, late or lost`.
+     Channel: per hop the lightest that meets the stated freshness (in-process call; request/response; polling at a
+     stated interval; email or platform notification for changes hours apart; server-sent events, WebSockets or push
+     only when seconds matter; a queue or job only for a chain). Handle what a message leads to in the same call and
+     transaction, unless the further work can outlast or fail apart from the reply its sender waits for, more than one
+     party reacts to it, its receiver may be unavailable, or its changes have different owners and cannot commit
+     together: then chain (emit a further message that another handler takes up), name which of the four holds,
+     carry one correlation ID from the first message to the last, say what the person sees while it runs, and name
+     its end states and who finishes a chain that stops midway. A message needs no queue, broker or socket: most ride
+     a call or a request. After a push, poll gap or reconnect, read authoritative state back. Cache only derived data,
      in the runtime's cache, expiring with the allowed staleness. State each channel's and cache's quota cost.
+   - observability: an AD-<n>. Reuse what environment.md's `Observability in place` line names, emitting through it
+     in its conventions. With none found, design this floor and no more: (1) one structured record per message
+     handled and per failure, to the runtime's own log output: message, correlation ID, entity, state before and
+     after, outcome with a reason code, duration; no secrets or personal data; (2) a correlation ID set at the first
+     hop, carried on every later message and shown with any error a person may report; (3) where the product is
+     deployed or runs unattended (a hosted target, a second process, background work), a health check that exercises
+     its real dependencies; (4) in KNOWLEDGE/environment.md, the command or page that reads each. Emit through one
+     module so an exporter (OpenTelemetry or the platform's own) can be attached there later; add no collector, agent,
+     dashboard, alerting service or paid dependency the request does not name. A product that runs only in the
+     person's browser or terminal shows its errors to the person and writes them to its console: one line.
    Then update (preserving unaffected prior agreements on follow-on runs) or write a `### Design basis` subsection under
    KNOWLEDGE/architecture.md ## Interfaces and boundaries (and summarize it
    in `summary`), rechecking the guide rather than copying a prior plan: baseline and delta;
@@ -1711,7 +1696,7 @@ Change no product file in this stage.
      `N >= 2` collection/variant coverage, and local rendered/DOM UI cases where applicable), and a runner flag that
      prints test names
      (Jest `--verbose`, pytest `-v`, others: GUIDES/platforms/; never dot or junit); a hand-written check prints its ID
-     and outcome on every exit. """ + ID_WORD_RULE + """ `min_tests`
+     and outcome on every exit as """ + HAND_CHECK_TAP + " " + ID_WORD_RULE + """ `min_tests`
      where a command must run at least that many. A run that executed no test is refused, so check the filter.
    - regression: the retained suites the changed paths affect plus inherited passing regression suites from earlier items
      (unless superseded with explanation in `summary`); only the fast one marked `"minimum": true` runs before the
@@ -1744,6 +1729,8 @@ Change no product file in this stage.
 9. **Concerns and plan record.** Map each concern the plan gave this item to the steps that deliver it.
    Reassess security at changed boundaries from the current item, even if the plan's security row says no or is absent.
    Put relevant protections and observable checks in the criteria; list checks due later as open items in the summary.
+   For each spec transition row and each `### Messages` row this item builds, give a criterion per `Otherwise`
+   outcome and one that sends the message twice.
    On exposed HTTP/API/RPC or webhook boundaries, enforce server-side authz/CRUD/FLS, caller auth, replay-safe idempotent
    writes (returning stored outcome without mutating terminal state), outbound webhook URL/SSRF guards, request body/payload
    caps, and server-side rate limits using existing or native limiters with no unrequested second store/broker (edge/LB or
@@ -1793,9 +1780,12 @@ Write no test code in this stage.
 2. Each row (Test-case planning guidance): `criterion`, `requirement` (R-<n>), `oracle`, `red`, `green`. Put its
    Test layers row (code and layer), its surface (public interface, real boundary or rendered UI; Real-boundary test
    guidance), due phase, setup and fixture, action, teardown (or "stateless"), command row, registering suite and
-   smoke membership in those fields or the summary. A UI criterion's row observes the rendered interface in both
-   themes and at both widths (a contrast measurement, an overflow check, a focus-state capture); structure alone does
-   not close it. Specify real browser-based execution (private login/session handoff, real user action, rendered
+   smoke membership in those fields or the summary. A UI criterion gets one observation per acceptance line of the
+   interface requirement and per concrete choice its UI direction records, each read from the rendered interface in
+   both themes and at both widths (a contrast ratio against its bound, overflow under a viewport the test fixes, the
+   focus indicator on a focused control, each designed state reached, a recorded size or shape from computed style);
+   structure or source text closes none. A row due at system testing lists the lines it leaves to that stage.
+   Specify real browser-based execution (private login/session handoff, real user action, rendered
    DOM/state assertion) whenever a browser route was discovered; when a live remote browser is genuinely unavailable,
    require a local component/DOM rendered test verifying editable interactive controls (never raw JSON dumps for editable
    configuration), controller/action bindings, persisted readback on open/switch, and narrow-width overflow safety,
@@ -1966,7 +1956,9 @@ preparatory commit); a mismatch there is a send-back.
    "impact", "next_step"}]`), `added_tests`, `assumptions` (due at `reflect-and-revise` or a later outer stage), and
    `mutant_dispositions`: `[{"mutant", "disposition", "evidence"}]` (`equivalent`, `out-of-scope`, or
    `not-exercisable`, which forwards to system testing). ShipLoop's mutation check samples changed product files
-   (excluding test and stylesheet paths) and skips this field when clean.
+   (excluding test and stylesheet paths) and skips this field when clean. A case whose subject that check does not
+   sample (a stylesheet, markup, configuration, copy) is proven by hand the same way: break the subject, see the case
+   fail for that reason, restore it, and record it in `break_checks` (`[{"id", "break", "failure"}]`).
 7. **Proof limits.** A passing command proves only the cases it runs; a smoke or subset run never stands for a
    recorded command; a local pass does not replace a required remote or real-boundary check (Real-boundary test
    guidance). Probes and experiments go in RUN/scratch or RUN/experiments. Install, download or fetch nothing. Never commit or push.
@@ -2103,7 +2095,11 @@ preparatory commit); a mismatch there is a send-back.
    current OUTER plans are the latest done records after the most recent accepted add-work; pending and blocked results
    are not plan authority. `evidence_refs`: the action, result and test-note locators used.
 2. Choose cases: each due-later case from item 1 becomes a system case here or an open item with its due stage
-   (item 7). On a follow-on run, author new system cases for Case C-<n>'s added/modified requirements
+   (item 7). A due-later case on a rendered interface observes every acceptance line of the interface requirement and
+   every concrete choice its UI direction records, each as its own named sub-case read from the rendered interface (a
+   contrast ratio against its bound, overflow under a viewport the test fixes, the focus indicator on a focused
+   control, each designed state reached, a recorded size or shape from computed style); a line no sub-case observes is
+   an open item (item 7). On a follow-on run, author new system cases for Case C-<n>'s added/modified requirements
    (`RUN/case-spec.md`) and touched integration boundaries while relying on retained regression suites to preserve
    unchanged master requirements. Triage forwarded `test_findings` (especially `impact: "system-test"`) and `not-exercisable` mutants into
    integrated system checks or explicit open items. Add cases for the real integration (including cross-item
@@ -2115,8 +2111,10 @@ preparatory commit); a mismatch there is a send-back.
    requirement, expected outcome, environment and target, prerequisites, executable reference, owner). A post-release
    case is owned by release-verify and never waived.
 4. Write the tests as deterministic, executable test scripts—not prompt-driven procedures or interactive-only
-   probes—whenever the boundary can be automated; for rendered UI and live-integration boundaries, author real
-   browser-based tests whenever any browser route is reachable (probing OS browser install paths beyond PATH, headless
+   probes—whenever the boundary can be automated, as files of the product's own repository (its test tree or scripts
+   folder, never RUN/scratch: every recorded command must rerun from a fresh checkout once the run folder is gone); for
+   rendered UI and live-integration boundaries, author real browser-based tests whenever any browser route is reachable
+   (probing OS browser install paths beyond PATH, headless
    CDP/browser scripts, or host browser tools) and privately wire existing authorized platform credential bindings or
    env/CLI credentials (never printing secret values). Reuse the existing harness, frameworks and helpers (Repeatable
    test-suite guide, Reusable test facilities); build only the smallest missing facility; never assume a named skill
@@ -2127,9 +2125,12 @@ preparatory commit); a mismatch there is a send-back.
    IDs it covers in its opening lines; shared helpers check their arguments. Check shared setup cost, independent
    assertions, isolation and failure teardown. If the remote framework requires it, version the remote-resident test
    definitions and registration with a repeatable authorized install and invocation.
-5. Run each system command once now and confirm its discovery and rerun work. A command that cannot pass here is
-   changed to observe the same requirement another way, saying what and why in `summary`. Every case ends validated,
-   validated another way or unachievable (item 7); a case written but not run has no end state.
+5. Run each system command once now and confirm its discovery and rerun work. Then prove that each case on a rendered
+   interface can fail: break the product where the case looks (remove the rule, change the value, make the request
+   fail), run the case and see it fail for that reason, restore the product and rerun. Record each in `break_checks`:
+   `[{"id", "break", "failure"}]`. A case that passes on its break cannot fail: repair it before reporting. A command
+   that cannot pass here is changed to observe the same requirement another way, saying what and why in `summary`.
+   Every case ends validated, validated another way or unachievable (item 7); a case written but not run has no end state.
 6. `system_commands`: one row per runnable command, shaped like test_commands, suite `focused`, `regression` or
    `check`. `focused` and `regression` suit runners whose output ShipLoop can count and carry the case `ids`; a
    non-runner (shell pipeline, grep, curl probe) is `check`, judged by exit code, no ids or min_tests. Put
@@ -2444,7 +2445,8 @@ preparatory commit); a mismatch there is a send-back.
 2. Check each against the running system and record in `summary`: monitoring, alerting, log and diagnostic access,
    recovery ownership (who restores and how; rollback or forward-repair works across active destination stages and
    migrated data), support documentation, deferred `migrate-after` or fixture cleanup, and revalidation needs (Deployment
-   and handoff guidance). A plan or configuration file is not evidence the service is observed and supported.
+   and handoff guidance). Read back one handled message's record by its correlation ID, and one health check result,
+   where the plan designed them. A plan or configuration file is not evidence the service is observed and supported.
 3. Map each relevant event to its authoritative owner, existing sink and operator retrieval (Service discovery
    guidance), successful and failed logins included where the system authenticates. An inaccessible log is an
    evidence gap, not proof of no logging.
@@ -2722,8 +2724,8 @@ def duty(stage: str, *, delegation: str = ASK_AGENT, planning_review: str = "sta
 
 
 # Planning review option ``none``: sentences that promise an Improve stage after a planning stage the run starts
-# none for, each swapped for text that does not.  One table of (stage, old, new) rows; ``*`` is text that
-# packets of several stages carry (COMMON, the interaction guide, the inline planning handoff).  A row applies only for the recorded mode ``none``, so the stage-mode text is the text
+# none for, each swapped for text that does not.  One table of (stage, old, new) rows; ``*`` names text that
+# is not one stage's duty (COMMON, the inline planning handoff).  A row applies only for the recorded mode ``none``, so the stage-mode text is the text
 # above, byte for byte.  Each ``old`` must occur exactly once in every stage-mode text it occurs in (the
 # delegations and the plan's Backchain call are separate texts) and in at least one: the import-time check in
 # _check_swaps fails when an edit to the text above leaves a row matching nothing or twice.
@@ -2745,7 +2747,7 @@ after a send-back), after each step's document stage (the step's code, tests""",
 def _stage_texts(stage: str) -> list[str]:
     """The stage-mode texts a swap row for ``stage`` may match: both delegations, and the plan's Backchain call."""
     if stage == "*":
-        return [COMMON, INTERACTION_DESIGN, _inline_planning_handoff()]
+        return [COMMON, _inline_planning_handoff()]
     texts = [duty(stage, delegation=delegation) for delegation in DELEGATIONS]
     if stage in BACKCHAIN_STAGES:
         texts.append(_backchain_guidance(stage))
@@ -2807,7 +2809,10 @@ def _prompt_parts(stage: str, *, delegation: str, planning_review: str,
                            interactions=interactions))]
     # The shared blocks (interaction design, planning hand-off, work-item context, test facilities, test decisions,
     # OUTER test plans, selected-case reconciliation) are folded into the duties of the stages they applied to
-    # (packet re-cut, 2026-10-11, R2/R3), so none prints here.  The constants stay as the one worded copy.
+    # (packet re-cut, 2026-10-11, R2/R3), so none prints here.  The duties are the printed wording.  Constants of
+    # those blocks that remain in this module (WORK_ITEM_CONTEXT, SELECTED_CASE_RECONCILIATION, TEST_DECISION_HANDOFF,
+    # _PLANNING_HANDOFF) print in no packet; INTERACTION_DESIGN, which printed nowhere, was retired
+    # (2026-12-07).
     if stage in INLINE_AUDIT_STAGES and is_inline_producer(delegation) or stage in AUDIT_LINE_STAGES:
         pass  # no route paragraph: the guide and the graph check print with the packet's locators
     elif stage in BACKCHAIN_FOLDED_STAGES:
@@ -2950,6 +2955,9 @@ and KNOWLEDGE, any of these:
 - code outside KNOWLEDGE/architecture.md's ## Structure or ## Conventions with
   no new AD-<n>; a name that collides, is exported wider than needed, or adds a
   shadowed module-level definition (rule 8);
+- authoritative state changed outside its message's handler, a `### Messages`
+  row this step builds with no handler, or an `Otherwise` or
+  `If repeated, late or lost` cell with no test;
 - a near-copy of existing logic, a unit an existing one could serve
   (consolidate genuine duplicates within the item's scope rather than adding
   another copy), newly orphaned imports/variables in changed files, or a

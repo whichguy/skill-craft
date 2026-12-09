@@ -476,7 +476,8 @@ def normalise_test_cases(value: Any, spec_hint: str = "") -> List[Dict[str, Any]
     """A done test-spec result's ``test_cases``: shape only (the gate, ``check_test_cases``, checks meaning).
 
     Each case has exactly ``TEST_CASE_KEYS``, every value non-blank text, and may add ``mock``: exactly ``MOCK_KEYS``,
-    each non-blank text; ``id`` and ``criterion`` hold no whitespace; ids are unique; ``requirement`` names at least one
+    each non-blank text (``null``, as the packet allows, reads as no mock and is dropped); ``id`` and ``criterion`` hold
+    no whitespace; ids are unique; ``requirement`` names at least one
     R-<n>.  A value that is still the template's placeholder (``CASE_PLACEHOLDERS``, ``MOCK_PLACEHOLDERS``) passes this
     shape check, so the navigator's placeholder gate names every one at once.
     Raises ExpectationError, whose message ends with the route-free next step (a shape refusal cannot know whether
@@ -504,7 +505,7 @@ def normalise_test_cases(value: Any, spec_hint: str = "") -> List[Dict[str, Any]
                   label + "." + key + " has no spaces" + tail)
         _need(row["requirement"] == CASE_PLACEHOLDERS["requirement"] or knowledge.requirement_ids(row["requirement"]),
               label + ".requirement names no R-<n>: write the ID of the requirement the case proves" + said)
-        if "mock" in entry:
+        if entry.get("mock") is not None:
             mock = entry["mock"]
             _need(isinstance(mock, Mapping) and set(mock) == set(MOCK_KEYS)
                   and all(isinstance(mock[key], str) and mock[key].strip() and "\0" not in mock[key] for key in MOCK_KEYS),

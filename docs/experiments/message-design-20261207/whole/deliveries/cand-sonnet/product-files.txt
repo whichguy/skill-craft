@@ -1,0 +1,28 @@
+Delivered product files of cand-sonnet: export of the delivered commit (git archive of <work>), listed with bytes and lines.
+Descriptions (written by this reader from reading the code as text) are given for .js/.cjs files outside test/. Code is not reproduced.
+
+      24 bytes     2 lines  .gitignore
+    2703 bytes    68 lines  README.md
+    6730 bytes    75 lines  docs/shiploop/architecture.md
+    7804 bytes   127 lines  docs/shiploop/environment.md
+    9736 bytes    91 lines  docs/shiploop/spec.md
+    1955 bytes    57 lines  lib/http.js
+     440 bytes    12 lines  lib/log.js
+    4988 bytes   114 lines  lib/orders.js
+    2879 bytes    70 lines  provider.js
+    7578 bytes   191 lines  public/index.html
+    9212 bytes   236 lines  shop.js
+    4567 bytes   113 lines  test/helpers.js
+    6080 bytes   124 lines  test/orders.test.js
+    8746 bytes   180 lines  test/page.test.js
+    3211 bytes    57 lines  test/provider.test.js
+   13072 bytes   244 lines  test/server.test.js
+    1257 bytes    24 lines  test/system.test.js
+
+lib/http.js: Shared HTTP helpers for both servers: JSON replies, a 10 KB bounded JSON body reader, loopback listen with a listening/listen_failed log line, and a wrapper that answers 500 and logs request_failed instead of crashing.
+lib/log.js: One JSON line per event to stdout (info) or stderr (error): {time, event, ...fields}.
+lib/orders.js: Order rules over a plain state object with time passed in (no I/O, no timers): createState, parseState, placeOrder, applyOutcome, cancelOrder, expireDue; random hex order ids; errors returned as {error, message}.
+provider.js: Demonstration provider (PROVIDER_PORT, default 4311): POST /charges answers 202 and calls the shop's loopback callbackUrl after 2 s (declined for .13, approved twice for .17, nothing for .19, else approved); GET /health 200; logs charge_accepted, outcome_sent, outcome_failed, outcome_withheld as JSON lines.
+shop.js: Shop HTTP server on 127.0.0.1 (PORT, default 4310): serves the page with state rendered in, GET /api/state, GET /health (checks the data directory is writable and calls the provider's /health; 200 or 503), POST /api/orders (201, then a fire-and-forget POST /charges to the provider), cancel, POST /api/payments/callback; saves state to DATA_FILE by copy-save-adopt; 250 ms expiry interval; refuses foreign-Origin POSTs; logs through lib/log.js.
+
+Dependencies: no package.json and no node_modules; every require() in the product, its tests and scripts names a node: built-in or a local file (grep of require/import over the export).

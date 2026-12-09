@@ -1,0 +1,730 @@
+### 2026-12-08 17:37:04 PST ruff 0.17.2 check --select E9,F,B023 on every Python file changed or added (23 files, listed below)
+###   skills/shiploop/scripts/shiploop_handoff_gates.py
+###   skills/shiploop/scripts/shiploop_navigator.py
+###   skills/shiploop/scripts/shiploop_needed_inputs.py
+###   skills/shiploop/scripts/shiploop_prompts.py
+###   skills/shiploop/scripts/shiploop_results.py
+###   skills/shiploop/scripts/shiploop_stage_spec.py
+###   test/shiploop-actual-improve-cli.test.py
+###   test/shiploop-auth-readiness.test.py
+###   test/shiploop-callback-contract.test.py
+###   test/shiploop-delegation.test.py
+###   test/shiploop-evidence-testing.test.py
+###   test/shiploop-full-runtime.test.py
+###   test/shiploop-head-order.test.py
+###   test/shiploop-improve-schedule.test.py
+###   test/shiploop-lint.test.py
+###   test/shiploop-navigator-contract.test.py
+###   test/shiploop-needed-inputs.test.py
+###   test/shiploop-packet-completeness.test.py
+###   test/shiploop-planning-loop.test.py
+###   test/shiploop-test-loop.test.py
+###   test/shiploop_inner_fixture.py
+###   test/suite_catalog.py
+###   test/test-groups.test.py
+### cmd: ( cd NW && ruff check --select E9,F,B023 <the files above> )
+F811 [*] Redefinition of unused `knowledge` from line 34
+  --> test/shiploop-actual-improve-cli.test.py:40:35
+   |
+38 | from shiploop_loop_support import finish_loop, with_receipt  # noqa: E402
+39 | from shiploop_improve_route import with_route  # noqa: E402
+40 | import shiploop_knowledge_home as knowledge  # noqa: E402
+   |                                   ^^^^^^^^^ `knowledge` redefined here
+41 | import shiploop_stage_spec as stage_spec  # noqa: E402
+   |
+  ::: test/shiploop-actual-improve-cli.test.py:34:35
+   |
+32 | import shiploop_store as store  # noqa: E402
+33 | from shiploop_packet_view import head_packet_path, packet_file_named  # noqa: E402
+34 | import shiploop_knowledge_home as knowledge  # noqa: E402
+   |                                   --------- previous definition of `knowledge` here
+35 | import shiploop_stage_spec as stage_spec  # noqa: E402
+   |
+help: Remove definition: `knowledge`
+   |
+39 | from shiploop_improve_route import with_route  # noqa: E402
+   - import shiploop_knowledge_home as knowledge  # noqa: E402
+40 | import shiploop_stage_spec as stage_spec  # noqa: E402
+   |
+
+F811 [*] Redefinition of unused `stage_spec` from line 35
+  --> test/shiploop-actual-improve-cli.test.py:41:31
+   |
+39 | from shiploop_improve_route import with_route  # noqa: E402
+40 | import shiploop_knowledge_home as knowledge  # noqa: E402
+41 | import shiploop_stage_spec as stage_spec  # noqa: E402
+   |                               ^^^^^^^^^^ `stage_spec` redefined here
+42 |
+43 | sys.path.insert(0, str(ROOT / "test"))
+   |
+  ::: test/shiploop-actual-improve-cli.test.py:35:31
+   |
+33 | from shiploop_packet_view import head_packet_path, packet_file_named  # noqa: E402
+34 | import shiploop_knowledge_home as knowledge  # noqa: E402
+35 | import shiploop_stage_spec as stage_spec  # noqa: E402
+   |                               ---------- previous definition of `stage_spec` here
+36 |
+37 | sys.path.insert(0, str(ROOT / "test"))
+   |
+help: Remove definition: `stage_spec`
+   |
+40 | import shiploop_knowledge_home as knowledge  # noqa: E402
+   - import shiploop_stage_spec as stage_spec  # noqa: E402
+41 |
+   |
+
+F811 [*] Redefinition of unused `finish_loop` from line 38
+  --> test/shiploop-actual-improve-cli.test.py:44:35
+   |
+43 | sys.path.insert(0, str(ROOT / "test"))
+44 | from shiploop_loop_support import finish_loop, with_receipt  # noqa: E402
+   |                                   ^^^^^^^^^^^ `finish_loop` redefined here
+45 | import shiploop_inner_fixture as inner_fixture  # noqa: E402
+46 | import shiploop_knowledge_support as knowledge_support  # noqa: E402
+   |
+  ::: test/shiploop-actual-improve-cli.test.py:38:35
+   |
+37 | sys.path.insert(0, str(ROOT / "test"))
+38 | from shiploop_loop_support import finish_loop, with_receipt  # noqa: E402
+   |                                   ----------- previous definition of `finish_loop` here
+39 | from shiploop_improve_route import with_route  # noqa: E402
+40 | import shiploop_knowledge_home as knowledge  # noqa: E402
+   |
+help: Remove definition: `finish_loop`
+   |
+43 | sys.path.insert(0, str(ROOT / "test"))
+   - from shiploop_loop_support import finish_loop, with_receipt  # noqa: E402
+44 | import shiploop_inner_fixture as inner_fixture  # noqa: E402
+   |
+
+F811 [*] Redefinition of unused `with_receipt` from line 38
+  --> test/shiploop-actual-improve-cli.test.py:44:48
+   |
+43 | sys.path.insert(0, str(ROOT / "test"))
+44 | from shiploop_loop_support import finish_loop, with_receipt  # noqa: E402
+   |                                                ^^^^^^^^^^^^ `with_receipt` redefined here
+45 | import shiploop_inner_fixture as inner_fixture  # noqa: E402
+46 | import shiploop_knowledge_support as knowledge_support  # noqa: E402
+   |
+  ::: test/shiploop-actual-improve-cli.test.py:38:48
+   |
+37 | sys.path.insert(0, str(ROOT / "test"))
+38 | from shiploop_loop_support import finish_loop, with_receipt  # noqa: E402
+   |                                                ------------ previous definition of `with_receipt` here
+39 | from shiploop_improve_route import with_route  # noqa: E402
+40 | import shiploop_knowledge_home as knowledge  # noqa: E402
+   |
+help: Remove definition: `with_receipt`
+   |
+43 | sys.path.insert(0, str(ROOT / "test"))
+   - from shiploop_loop_support import finish_loop, with_receipt  # noqa: E402
+44 | import shiploop_inner_fixture as inner_fixture  # noqa: E402
+   |
+
+F401 [*] `shlex` imported but unused
+  --> test/shiploop-auth-readiness.test.py:13:8
+   |
+11 | import os
+12 | from pathlib import Path
+13 | import shlex
+   |        ^^^^^
+14 | import shutil
+15 | import subprocess
+   |
+help: Remove unused import: `shlex`
+   |
+12 | from pathlib import Path
+   - import shlex
+13 | import shutil
+   |
+
+F401 [*] `shiploop_prompts` imported but unused
+  --> test/shiploop-auth-readiness.test.py:33:28
+   |
+31 | import shiploop_navigator as navigator  # noqa: E402
+32 | import shiploop_packet_symbols as symbols  # noqa: E402
+33 | import shiploop_prompts as prompts  # noqa: E402
+   |                            ^^^^^^^
+34 | import shiploop_store as store  # noqa: E402
+35 | from shiploop_packet_view import callback_argv, callback_result_path, packet_file_named  # noqa: E402
+   |
+help: Remove unused import: `shiploop_prompts`
+   |
+32 | import shiploop_packet_symbols as symbols  # noqa: E402
+   - import shiploop_prompts as prompts  # noqa: E402
+33 | import shiploop_store as store  # noqa: E402
+   |
+
+F401 [*] `shiploop_expectations` imported but unused
+  --> test/shiploop-evidence-testing.test.py:22:33
+   |
+21 | import shiploop_assumptions as assumptions  # noqa: E402
+22 | import shiploop_expectations as expectations  # noqa: E402
+   |                                 ^^^^^^^^^^^^
+23 | import shiploop_head_plans as plans  # noqa: E402
+24 | import shiploop_improve_changes as improve_changes  # noqa: E402
+   |
+help: Remove unused import: `shiploop_expectations`
+   |
+21 | import shiploop_assumptions as assumptions  # noqa: E402
+   - import shiploop_expectations as expectations  # noqa: E402
+22 | import shiploop_head_plans as plans  # noqa: E402
+   |
+
+F401 [*] `shiploop_item_scope` imported but unused
+  --> test/shiploop-evidence-testing.test.py:26:31
+   |
+24 | import shiploop_improve_changes as improve_changes  # noqa: E402
+25 | import shiploop_inner_fixture as inner  # noqa: E402
+26 | import shiploop_item_scope as item_scope  # noqa: E402
+   |                               ^^^^^^^^^^
+27 | import shiploop_knowledge_home as knowledge  # noqa: E402
+28 | import shiploop_knowledge_support as knowledge_support  # noqa: E402
+   |
+help: Remove unused import: `shiploop_item_scope`
+   |
+25 | import shiploop_inner_fixture as inner  # noqa: E402
+   - import shiploop_item_scope as item_scope  # noqa: E402
+26 | import shiploop_knowledge_home as knowledge  # noqa: E402
+   |
+
+F401 [*] `shiploop_lint` imported but unused
+  --> test/shiploop-evidence-testing.test.py:29:25
+   |
+27 | import shiploop_knowledge_home as knowledge  # noqa: E402
+28 | import shiploop_knowledge_support as knowledge_support  # noqa: E402
+29 | import shiploop_lint as lint  # noqa: E402
+   |                         ^^^^
+30 | import shiploop_loop_support as loop_support  # noqa: E402
+31 | import shiploop_loops as loops  # noqa: E402
+   |
+help: Remove unused import: `shiploop_lint`
+   |
+28 | import shiploop_knowledge_support as knowledge_support  # noqa: E402
+   - import shiploop_lint as lint  # noqa: E402
+29 | import shiploop_loop_support as loop_support  # noqa: E402
+   |
+
+F401 [*] `shlex` imported but unused
+  --> test/shiploop-full-runtime.test.py:19:8
+   |
+17 | import os
+18 | from pathlib import Path
+19 | import shlex
+   |        ^^^^^
+20 | import shutil
+21 | import subprocess
+   |
+help: Remove unused import: `shlex`
+   |
+18 | from pathlib import Path
+   - import shlex
+19 | import shutil
+   |
+
+B023 Function definition does not bind loop variable `interrupted`
+    --> test/shiploop-lint.test.py:1851:28
+     |
+1849 |                     if not released and self.has_markers(reader):
+1850 |                         released = True
+1851 |                         if interrupted:
+     |                            ^^^^^^^^^^^
+1852 |                             signal.raise_signal(signal.SIGINT)
+1853 |                         else:
+     |
+
+B023 Function definition does not bind loop variable `real_killpg`
+    --> test/shiploop-lint.test.py:1858:25
+     |
+1856 |                 def signal_owned_group(pgid, sig):
+1857 |                     if pgid == process.pid:
+1858 |                         real_killpg(pgid, sig)
+     |                         ^^^^^^^^^^^
+1859 |
+1860 |                 real_killpg = os.killpg
+     |
+
+B023 Function definition does not bind loop variable `substitute`
+    --> test/shiploop-lint.test.py:1911:28
+     |
+1909 |                 def interrupt(reader):
+1910 |                     if self.has_markers(reader):
+1911 |                         if substitute:
+     |                            ^^^^^^^^^^
+1912 |                             recovery.symlink_to(unrelated, target_is_directory=True)
+1913 |                         raise primary
+     |
+
+B023 Function definition does not bind loop variable `recovery`
+    --> test/shiploop-lint.test.py:1912:29
+     |
+1910 |                     if self.has_markers(reader):
+1911 |                         if substitute:
+1912 |                             recovery.symlink_to(unrelated, target_is_directory=True)
+     |                             ^^^^^^^^
+1913 |                         raise primary
+     |
+
+B023 Function definition does not bind loop variable `primary`
+    --> test/shiploop-lint.test.py:1913:31
+     |
+1911 |                         if substitute:
+1912 |                             recovery.symlink_to(unrelated, target_is_directory=True)
+1913 |                         raise primary
+     |                               ^^^^^^^
+1914 |
+1915 |                 with self.watch_capture(interrupt), self.assertRaises(KeyboardInterrupt) as raised:
+     |
+
+B023 Function definition does not bind loop variable `fault`
+    --> test/shiploop-lint.test.py:2102:24
+     |
+2101 |                 def create(name, *args, **kwargs):
+2102 |                     if fault == "denied" and name == "command-recovery":
+     |                        ^^^^^
+2103 |                         raise PermissionError(errno.EACCES, "fixture denial")
+2104 |                     return mkdir(name, *args, **kwargs)
+     |
+
+B023 Function definition does not bind loop variable `writes`
+    --> test/shiploop-lint.test.py:2116:21
+     |
+2114 |                     if not stat.S_ISREG(os.fstat(fd).st_mode):
+2115 |                         return write(fd, data)
+2116 |                     writes.append((fd, len(data)))
+     |                     ^^^^^^
+2117 |                     if fault == "zero":
+2118 |                         return 0
+     |
+
+B023 Function definition does not bind loop variable `fault`
+    --> test/shiploop-lint.test.py:2117:24
+     |
+2115 |                         return write(fd, data)
+2116 |                     writes.append((fd, len(data)))
+2117 |                     if fault == "zero":
+     |                        ^^^^^
+2118 |                         return 0
+2119 |                     if fault == "ENOSPC" and len(writes) == 2:
+     |
+
+B023 Function definition does not bind loop variable `fault`
+    --> test/shiploop-lint.test.py:2119:24
+     |
+2117 |                     if fault == "zero":
+2118 |                         return 0
+2119 |                     if fault == "ENOSPC" and len(writes) == 2:
+     |                        ^^^^^
+2120 |                         raise OSError(errno.ENOSPC, "fixture disk full")
+2121 |                     if fault == "interrupted" and fd == metadata_fd:
+     |
+
+B023 Function definition does not bind loop variable `writes`
+    --> test/shiploop-lint.test.py:2119:50
+     |
+2117 |                     if fault == "zero":
+2118 |                         return 0
+2119 |                     if fault == "ENOSPC" and len(writes) == 2:
+     |                                                  ^^^^^^
+2120 |                         raise OSError(errno.ENOSPC, "fixture disk full")
+2121 |                     if fault == "interrupted" and fd == metadata_fd:
+     |
+
+B023 Function definition does not bind loop variable `fault`
+    --> test/shiploop-lint.test.py:2121:24
+     |
+2119 |                     if fault == "ENOSPC" and len(writes) == 2:
+2120 |                         raise OSError(errno.ENOSPC, "fixture disk full")
+2121 |                     if fault == "interrupted" and fd == metadata_fd:
+     |                        ^^^^^
+2122 |                         # Interrupt after a real partial metadata write.
+2123 |                         write(fd, data[:1])
+     |
+
+B023 Function definition does not bind loop variable `metadata_fd`
+    --> test/shiploop-lint.test.py:2121:57
+     |
+2119 |                     if fault == "ENOSPC" and len(writes) == 2:
+2120 |                         raise OSError(errno.ENOSPC, "fixture disk full")
+2121 |                     if fault == "interrupted" and fd == metadata_fd:
+     |                                                         ^^^^^^^^^^^
+2122 |                         # Interrupt after a real partial metadata write.
+2123 |                         write(fd, data[:1])
+     |
+
+F841 Local variable `action` is assigned to but never used
+   --> test/shiploop-navigator-contract.test.py:539:9
+    |
+537 |         state = self._produce(state, "prepare")
+538 |         self.assertEqual(navigator.current_stage(state), "step-plan")
+539 |         action = self._action(state)
+    |         ^^^^^^
+540 |         waiting = self._bind_synthetic_child(self._pending(state))
+541 |         self.assertEqual(navigator.current_stage(waiting), "step-plan")
+    |
+help: Remove assignment to unused variable `action`
+    |
+538 |         self.assertEqual(navigator.current_stage(state), "step-plan")
+    -         action = self._action(state)
+539 +         self._action(state)
+540 |         waiting = self._bind_synthetic_child(self._pending(state))
+    |
+note: This is an unsafe fix and may change runtime behavior
+
+F841 Local variable `cold` is assigned to but never used
+    --> test/shiploop-navigator-contract.test.py:1373:9
+     |
+1371 |         navigator.save(run_root, bound)
+1372 |         before = (run_root / "state.md").read_bytes()
+1373 |         cold = self._cold_next(run_root)
+     |         ^^^^
+1374 |         self.assertEqual((run_root / "state.md").read_bytes(), before)
+1375 |         # The Improve packet is two instructions (re-cut, 2026-10-11): an unbound child's packet holds only the bind
+     |
+help: Remove assignment to unused variable `cold`
+     |
+1372 |         before = (run_root / "state.md").read_bytes()
+     -         cold = self._cold_next(run_root)
+1373 +         self._cold_next(run_root)
+1374 |         self.assertEqual((run_root / "state.md").read_bytes(), before)
+     |
+note: This is an unsafe fix and may change runtime behavior
+
+F841 Local variable `carry_action` is assigned to but never used
+    --> test/shiploop-navigator-contract.test.py:1856:9
+     |
+1854 |         self.assertIn("No item follows DRAFT: omit `work_items`.", " ".join(carry_packet.split()))
+1855 |
+1856 |         carry_action = self._action(state)
+     |         ^^^^^^^^^^^^
+1857 |         # Only a reflect-and-revise that leaves no work pending starts a child.
+1858 |         carry_child = self._bind_synthetic_child(self._pending(state, work_items=[]))
+     |
+help: Remove assignment to unused variable `carry_action`
+     |
+1855 |
+     -         carry_action = self._action(state)
+1856 +         self._action(state)
+1857 |         # Only a reflect-and-revise that leaves no work pending starts a child.
+     |
+note: This is an unsafe fix and may change runtime behavior
+
+F841 Local variable `current` is assigned to but never used
+    --> test/shiploop-navigator-contract.test.py:4823:13
+     |
+4821 |             if navigator.current_stage(state) == stage and state["active_improve"] is None:
+4822 |                 return navigator.render(None, Path(temp.name) / "run", state)
+4823 |             current, action = navigator.current_stage(state), navigator.current_action(state)["id"]
+     |             ^^^^^^^
+4824 |             state = navigator.apply(state, action, {"outcome": "done", "summary": "Synthetic."})
+4825 |             if state["active_improve"] is not None:
+     |
+help: Remove assignment to unused variable `current`
+     |
+4822 |                 return navigator.render(None, Path(temp.name) / "run", state)
+     -             current, action = navigator.current_stage(state), navigator.current_action(state)["id"]
+4823 +             _current, action = navigator.current_stage(state), navigator.current_action(state)["id"]
+4824 |             state = navigator.apply(state, action, {"outcome": "done", "summary": "Synthetic."})
+     |
+note: This is an unsafe fix and may change runtime behavior
+
+F401 [*] `shiploop_knowledge_home` imported but unused
+  --> test/shiploop_inner_fixture.py:28:35
+   |
+26 | import shiploop_concerns as concern_map  # noqa: E402
+27 | import shiploop_expectations as expectations  # noqa: E402
+28 | import shiploop_knowledge_home as knowledge  # noqa: E402
+   |                                   ^^^^^^^^^
+29 | import shiploop_lint as lint  # noqa: E402
+30 | import shiploop_knowledge_support as knowledge_support  # noqa: E402
+   |
+help: Remove unused import: `shiploop_knowledge_home`
+   |
+27 | import shiploop_expectations as expectations  # noqa: E402
+   - import shiploop_knowledge_home as knowledge  # noqa: E402
+28 | import shiploop_lint as lint  # noqa: E402
+   |
+
+B023 Function definition does not bind loop variable `captured`
+    --> test/test-groups.test.py:1515:33
+     |
+1513 | …                     captured = []
+1514 | …                     def started(process):
+1515 | …                         captured.extend(self._capture(process, ready, marker))
+     |                           ^^^^^^^^
+1516 | …                         gate.touch()
+1517 | …                     outcome = runner.run_process(argv, cwd=self.root, timeout_seconds=10, on_start=started)
+     |
+
+B023 Function definition does not bind loop variable `ready`
+    --> test/test-groups.test.py:1515:72
+     |
+1513 | …                     captured = []
+1514 | …                     def started(process):
+1515 | …                         captured.extend(self._capture(process, ready, marker))
+     |                                                                  ^^^^^
+1516 | …                         gate.touch()
+1517 | …                     outcome = runner.run_process(argv, cwd=self.root, timeout_seconds=10, on_start=started)
+     |
+
+B023 Function definition does not bind loop variable `marker`
+    --> test/test-groups.test.py:1515:79
+     |
+1513 | …                     captured = []
+1514 | …                     def started(process):
+1515 | …                         captured.extend(self._capture(process, ready, marker))
+     |                                                                         ^^^^^^
+1516 | …                         gate.touch()
+1517 | …                     outcome = runner.run_process(argv, cwd=self.root, timeout_seconds=10, on_start=started)
+     |
+
+B023 Function definition does not bind loop variable `gate`
+    --> test/test-groups.test.py:1516:33
+     |
+1514 | …                     def started(process):
+1515 | …                         captured.extend(self._capture(process, ready, marker))
+1516 | …                         gate.touch()
+     |                           ^^^^
+1517 | …                     outcome = runner.run_process(argv, cwd=self.root, timeout_seconds=10, on_start=started)
+1518 | …                     self.assertEqual(len(captured), 2, "suite and ready child must both be captured")
+     |
+
+B023 Function definition does not bind loop variable `captured`
+    --> test/test-groups.test.py:1521:81
+     |
+1519 | …                     self.assertTrue(ready.exists())
+1520 | …                     self.assertTrue(all(record[0] > 0 for record in captured))
+1521 | …                     self.assertTrue(self._until(lambda: not self._alive(captured[1]), 10),
+     |                                                                           ^^^^^^^^
+1522 | …                                     "same-group child survived suite completion before fixture fallback")
+1523 | …                     self.assertEqual(outcome.status, "passed" if code == 0 else "failed")
+     |
+
+B023 Function definition does not bind loop variable `argv`
+    --> test/test-groups.test.py:1540:74
+     |
+1538 |                     self.real_popen_init(process, *args, **kwargs)
+1539 |                     actual_argv = args[0] if args else kwargs.get("args")
+1540 |                     if actual_argv is not None and tuple(actual_argv) == argv:
+     |                                                                          ^^^^
+1541 |                         captured.extend(self._capture(process, ready, marker))
+1542 |                 def raises(process):
+     |
+
+B023 Function definition does not bind loop variable `captured`
+    --> test/test-groups.test.py:1541:25
+     |
+1539 |                     actual_argv = args[0] if args else kwargs.get("args")
+1540 |                     if actual_argv is not None and tuple(actual_argv) == argv:
+1541 |                         captured.extend(self._capture(process, ready, marker))
+     |                         ^^^^^^^^
+1542 |                 def raises(process):
+1543 |                     raise sentinel
+     |
+
+B023 Function definition does not bind loop variable `ready`
+    --> test/test-groups.test.py:1541:64
+     |
+1539 |                     actual_argv = args[0] if args else kwargs.get("args")
+1540 |                     if actual_argv is not None and tuple(actual_argv) == argv:
+1541 |                         captured.extend(self._capture(process, ready, marker))
+     |                                                                ^^^^^
+1542 |                 def raises(process):
+1543 |                     raise sentinel
+     |
+
+B023 Function definition does not bind loop variable `marker`
+    --> test/test-groups.test.py:1541:71
+     |
+1539 |                     actual_argv = args[0] if args else kwargs.get("args")
+1540 |                     if actual_argv is not None and tuple(actual_argv) == argv:
+1541 |                         captured.extend(self._capture(process, ready, marker))
+     |                                                                       ^^^^^^
+1542 |                 def raises(process):
+1543 |                     raise sentinel
+     |
+
+B023 Function definition does not bind loop variable `sentinel`
+    --> test/test-groups.test.py:1543:27
+     |
+1541 |                         captured.extend(self._capture(process, ready, marker))
+1542 |                 def raises(process):
+1543 |                     raise sentinel
+     |                           ^^^^^^^^
+1544 |                 def suite(*args, **kwargs):
+1545 |                     return run_suites.run_process(argv, cwd=self.root, timeout_seconds=10, on_start=raises)
+     |
+
+B023 Function definition does not bind loop variable `argv`
+    --> test/test-groups.test.py:1545:51
+     |
+1543 |                     raise sentinel
+1544 |                 def suite(*args, **kwargs):
+1545 |                     return run_suites.run_process(argv, cwd=self.root, timeout_seconds=10, on_start=raises)
+     |                                                   ^^^^
+1546 |                 with mock.patch.object(self.real_popen, "__init__", new=initialize):
+1547 |                     with mock.patch.object(run_suites, "_run_suite", side_effect=suite):
+     |
+
+B023 Function definition does not bind loop variable `captured`
+    --> test/test-groups.test.py:1557:85
+     |
+1555 |                 self.assertTrue(ready.exists())
+1556 |                 self.assertTrue(all(record[0] > 0 for record in captured))
+1557 |                 self.assertTrue(self._until(lambda: not any(self._alive(r) for r in captured), 10),
+     |                                                                                     ^^^^^^^^
+1558 |                                 "callback/serial interrupt leaked its actual Popen group before fallback")
+1559 |                 self.assertTrue(self._alive(decoy))
+     |
+
+B023 Function definition does not bind loop variable `argv`
+    --> test/test-groups.test.py:1833:64
+     |
+1831 |                     self.real_popen_init(process, *args, **kwargs)
+1832 |                     actual = args[0] if args else kwargs.get("args")
+1833 |                     if actual is not None and tuple(actual) == argv and not injections:
+     |                                                                ^^^^
+1834 |                         owners.append(process)
+1835 |                         captured.extend(self._capture(process, ready, marker))
+     |
+
+B023 Function definition does not bind loop variable `injections`
+    --> test/test-groups.test.py:1833:77
+     |
+1831 |                     self.real_popen_init(process, *args, **kwargs)
+1832 |                     actual = args[0] if args else kwargs.get("args")
+1833 |                     if actual is not None and tuple(actual) == argv and not injections:
+     |                                                                             ^^^^^^^^^^
+1834 |                         owners.append(process)
+1835 |                         captured.extend(self._capture(process, ready, marker))
+     |
+
+B023 Function definition does not bind loop variable `owners`
+    --> test/test-groups.test.py:1834:25
+     |
+1832 |                     actual = args[0] if args else kwargs.get("args")
+1833 |                     if actual is not None and tuple(actual) == argv and not injections:
+1834 |                         owners.append(process)
+     |                         ^^^^^^
+1835 |                         captured.extend(self._capture(process, ready, marker))
+1836 |                         injections.append(process.pid)
+     |
+
+B023 Function definition does not bind loop variable `captured`
+    --> test/test-groups.test.py:1835:25
+     |
+1833 |                     if actual is not None and tuple(actual) == argv and not injections:
+1834 |                         owners.append(process)
+1835 |                         captured.extend(self._capture(process, ready, marker))
+     |                         ^^^^^^^^
+1836 |                         injections.append(process.pid)
+1837 |                         raise sentinel
+     |
+
+B023 Function definition does not bind loop variable `ready`
+    --> test/test-groups.test.py:1835:64
+     |
+1833 |                     if actual is not None and tuple(actual) == argv and not injections:
+1834 |                         owners.append(process)
+1835 |                         captured.extend(self._capture(process, ready, marker))
+     |                                                                ^^^^^
+1836 |                         injections.append(process.pid)
+1837 |                         raise sentinel
+     |
+
+B023 Function definition does not bind loop variable `marker`
+    --> test/test-groups.test.py:1835:71
+     |
+1833 |                     if actual is not None and tuple(actual) == argv and not injections:
+1834 |                         owners.append(process)
+1835 |                         captured.extend(self._capture(process, ready, marker))
+     |                                                                       ^^^^^^
+1836 |                         injections.append(process.pid)
+1837 |                         raise sentinel
+     |
+
+B023 Function definition does not bind loop variable `injections`
+    --> test/test-groups.test.py:1836:25
+     |
+1834 |                         owners.append(process)
+1835 |                         captured.extend(self._capture(process, ready, marker))
+1836 |                         injections.append(process.pid)
+     |                         ^^^^^^^^^^
+1837 |                         raise sentinel
+1838 |                 def started(process, on_start):
+     |
+
+B023 Function definition does not bind loop variable `sentinel`
+    --> test/test-groups.test.py:1837:31
+     |
+1835 |                         captured.extend(self._capture(process, ready, marker))
+1836 |                         injections.append(process.pid)
+1837 |                         raise sentinel
+     |                               ^^^^^^^^
+1838 |                 def started(process, on_start):
+1839 |                     callbacks.append(process.pid)
+     |
+
+B023 Function definition does not bind loop variable `callbacks`
+    --> test/test-groups.test.py:1839:21
+     |
+1837 |                         raise sentinel
+1838 |                 def started(process, on_start):
+1839 |                     callbacks.append(process.pid)
+     |                     ^^^^^^^^^
+1840 |                     if on_start is not None:
+1841 |                         on_start(process)
+     |
+
+B023 Function definition does not bind loop variable `jobs`
+    --> test/test-groups.test.py:1843:24
+     |
+1841 |                         on_start(process)
+1842 |                 def suite(which, on_start=None):
+1843 |                     if jobs == 2:
+     |                        ^^^^
+1844 |                         worker = self.threading.current_thread()
+1845 |                         workers.append(worker)
+     |
+
+B023 Function definition does not bind loop variable `workers`
+    --> test/test-groups.test.py:1845:25
+     |
+1843 |                     if jobs == 2:
+1844 |                         worker = self.threading.current_thread()
+1845 |                         workers.append(worker)
+     |                         ^^^^^^^
+1846 |                         self.threads.append(worker)
+1847 |                     return run_suites.run_process(
+     |
+
+B023 Function definition does not bind loop variable `argv`
+    --> test/test-groups.test.py:1848:25
+     |
+1846 |                         self.threads.append(worker)
+1847 |                     return run_suites.run_process(
+1848 |                         argv, cwd=self.root, timeout_seconds=10,
+     |                         ^^^^
+1849 |                         on_start=lambda p: started(p, on_start))
+1850 |                 # Patch the original class, never replace it with a factory.
+     |
+
+B023 Function definition does not bind loop variable `captured`
+    --> test/test-groups.test.py:1866:87
+     |
+1864 |                         self.assertEqual(injections, [owners[0].pid])
+1865 |                         self.assertEqual(callbacks, [], "on_start ran after interrupted construction")
+1866 |                         stopped = self._until(lambda: not any(self._alive(r) for r in captured), 10)
+     |                                                                                       ^^^^^^^^
+1867 |                         closed = all(s is not None and s.closed for s in (owners[0].stdout, owners[0].stderr))
+1868 |                         self.assertEqual((stopped, closed), (True, True),
+     |
+
+Found 52 errors.
+[*] 11 fixable with `--fix` (4 unsafe fixes available with `--fix --unsafe-fixes`).
+### exit=1
+
+### COMPARISON with the same files at HEAD 70e65a34e174a77f6022dbfc41394566134b3f10 (a git archive export; the two new files have no HEAD copy):
+###   findings now: 52; findings in HEAD's copies: 52; the two lists match after line numbers are removed (diff empty).
+###   The two new files (skills/shiploop/scripts/shiploop_needed_inputs.py, test/shiploop-needed-inputs.test.py) have no finding.
+###   Every finding is in a file this change edits elsewhere and predates it: B023 37, F401 7, F811 4, F841 4, all in test files.

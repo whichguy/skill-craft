@@ -1,0 +1,236 @@
+{
+ "label": "ctrl-sonnet",
+ "arm": "control",
+ "host": "claude",
+ "model": "claude-sonnet-5-5",
+ "effort": "medium",
+ "request": "whole/request-b2-ctrl-sonnet.txt",
+ "local_head": "46ef5a2113838236b47976ee86cd31b15373a021",
+ "plugin_sha256": "f1ce52a45858",
+ "run_id": "work-20261208-084621-d1393b",
+ "history": [
+  {
+   "stage": "intake",
+   "outcome": "done",
+   "action": "nav-af220123fd3b465b95af0578f94ec397"
+  },
+  {
+   "stage": "discovery",
+   "outcome": "done",
+   "action": "nav-b0623844df3440e2a81c63ca82e221f8"
+  },
+  {
+   "stage": "research",
+   "outcome": "done",
+   "action": "nav-00260e0b9a284098be57b467f811c91a"
+  },
+  {
+   "stage": "spec",
+   "outcome": "done",
+   "action": "nav-57875cbcc857494d9c392cf44e160301"
+  },
+  {
+   "stage": "test-strategy",
+   "outcome": "done",
+   "action": "nav-c451814d6f014275857bc4957069ac19"
+  },
+  {
+   "stage": "plan",
+   "outcome": "done",
+   "action": "nav-a9a22ffc702a48c8add37cb4ef626253"
+  },
+  {
+   "stage": "prepare",
+   "outcome": "done",
+   "action": "nav-36272d257ca447758573781c9e265891"
+  },
+  {
+   "stage": "step-plan",
+   "outcome": "done",
+   "action": "nav-7870e641523349a89ea5d152cb66e58a"
+  },
+  {
+   "stage": "test-spec",
+   "outcome": "done",
+   "action": "nav-ddd8803d733c412e9d17166910175d15"
+  },
+  {
+   "stage": "validate-existing",
+   "outcome": "done",
+   "action": "nav-c41ca051fb824fd180f9ef893628e20f"
+  },
+  {
+   "stage": "implement",
+   "outcome": "done",
+   "action": "nav-253a217073b8484fa72bb4ada4222d5f"
+  },
+  {
+   "stage": "test",
+   "outcome": "send-back",
+   "action": "nav-ed166db2165742069ffdad6d88a790df"
+  },
+  {
+   "stage": "step-plan",
+   "outcome": "done",
+   "action": "nav-3780f12151be4f3a84a9a68207d050d5"
+  },
+  {
+   "stage": "test-spec",
+   "outcome": "done",
+   "action": "nav-168ee5b57bee4fe8b678d6c7807843c1"
+  },
+  {
+   "stage": "validate-existing",
+   "outcome": "done",
+   "action": "nav-db8bcd4649074d258af7886d375b834e"
+  },
+  {
+   "stage": "implement",
+   "outcome": "done",
+   "action": "nav-6bbe25aa60194227a6df193735c97e90"
+  },
+  {
+   "stage": "test",
+   "outcome": "done",
+   "action": "nav-f3fa83ec8a804252ad8fd742f3aba03a"
+  },
+  {
+   "stage": "document",
+   "outcome": "done",
+   "action": "nav-0e2a2047dec6416f943238db6e44202e"
+  },
+  {
+   "stage": "reflect-and-revise",
+   "outcome": "done",
+   "action": "nav-ba65e6e020bf4057911c71a2399caf95"
+  },
+  {
+   "stage": "system-test-author",
+   "outcome": "done",
+   "action": "nav-4ec7e4de266e4d3dae3815cce21444c3"
+  },
+  {
+   "stage": "system-test",
+   "outcome": "done",
+   "action": "nav-2ef381d8bdd64cb1855a568ec9764adf"
+  },
+  {
+   "stage": "product-acceptance",
+   "outcome": "done",
+   "action": "nav-980ff2808b15450bbec39ac6cf3e2013"
+  },
+  {
+   "stage": "release-plan",
+   "outcome": "done",
+   "action": "nav-92dca058e0bf403db5ee34ff13f8d820"
+  },
+  {
+   "stage": "release-check",
+   "outcome": "done",
+   "action": "nav-a9ba8a2100c4413fa6e17fe17c446a44"
+  },
+  {
+   "stage": "release",
+   "outcome": "done",
+   "action": "nav-e8253d64328040c8971dd011be08c96b"
+  },
+  {
+   "stage": "release-verify",
+   "outcome": "done",
+   "action": "nav-f8ee6c73420d40c1821459a6d087cf96"
+  },
+  {
+   "stage": "operations",
+   "outcome": "done",
+   "action": "nav-8358ce530053472f89dc6bcb95e4d273"
+  },
+  {
+   "stage": "handoff",
+   "outcome": "done",
+   "action": "nav-f591620bdf2941e7b87dbc5cfcc5e216"
+  }
+ ],
+ "stage_at_end": "done",
+ "plan_action": "nav-a9a22ffc702a48c8add37cb4ef626253",
+ "plan_packet_chars": 41443,
+ "plan_packet_bytes": 41479,
+ "refusals": 5,
+ "refusals_by_stage": {
+  "improve": 2,
+  "test-spec": 1,
+  "implement": 1,
+  "test": 1
+ },
+ "refusals_by_kind": {
+  "improve pass: review changed result": 1,
+  "test case mock form": 1,
+  "not_covered form": 1,
+  "base run: tests do not fail on base": 1,
+  "improve pass: regression test line": 1
+ },
+ "harness_lines": [
+  "PASS  shiploop e2e case=custom host=claude  output=<run>",
+  "  versions  checkout: shiploop 1.3.0, ShipLoop 2.28.0",
+  "  invoked   PASS  /shiploop:shiploop",
+  "  plugin    PASS  <run>/build/plugins/shiploop",
+  "  process   PASS  exited rc=0 3066.2s cost=$7.52 sessions=1",
+  "  shiploop  PASS  done",
+  "  stopped   host exited rc=0; session stops success; no further resume: host is not resumable; engine done",
+  "  outcome   PASS  every verdict passed",
+  "  committed PASS  HEAD b4efd435 (started at no commit); 14 files in HEAD, 0 uncommitted product paths",
+  "  knowledge docs/shiploop/spec.md present, tracked; 10 requirement ids; HEAD has 18 commits, 0 untracked files",
+  "  failed    shiploop improve-pass exit 2: This review changed the step-plan result (RUN/inbox/nav-7870e641523349a89ea5d152cb66e58a-final-result.md), so record how you checked the changed result (what you validated, the method, what it showed)",
+  "  failed    shiploop check exit 2, a --check-only check: test_cases[0].mock needs exactly simulates and plays, each nonblank text: \"mock\": {\"simulates\": \"<the dependency the mock stands in for>\", \"plays\": \"<the slow, failing or out-of-order behaviour it pla",
+  "  failed    shiploop check exit 2, a --check-only check: not_covered is [{\"behaviour\": \"<what this step added that no test case covers>\", \"reason\": \"<why>\"}], each nonblank, or []; then run the same command again.",
+  "  failed    shiploop check exit 2, a --check-only check: ShipLoop base run: test is not done. ShipLoop ran 3 focused and regression commands on the item's base (lint base 18161d795dda, with this item's 3 test files copied in):",
+  "  failed    shiploop improve-pass exit 2: Add a line `Regression test: <the ID of the test in this commit that fails without the fix>` to <run>/.shiploop-runs/work-20261208-084621-d1393b"
+ ],
+ "launch_log_mtime": "2026-12-08T01:37:25-08:00",
+ "docs_masked": [
+  "environment.md: an application install path written as <application path>; otherwise byte for byte"
+ ],
+ "docs_source": "<work>/docs/shiploop/",
+ "span": {
+  "started": "2026-12-08T00:46:13-08:00",
+  "ended": "2026-12-08T01:37:17-08:00",
+  "source": "result.json span (epoch seconds, shown in local time)"
+ },
+ "wall_seconds": 3066.2,
+ "wall_seconds_source": "result.json process.elapsed_seconds",
+ "outcome_class": "PASS",
+ "pass": true,
+ "delivered_commit": "b4efd435d0a9a432fecec698af96410cc803a242",
+ "commits": 18,
+ "commits_source": "git rev-list --count on <work> at the delivered commit",
+ "files_in_head": 14,
+ "files_source": "result.json committed.head_files",
+ "product_tests": 23,
+ "product_tests_source": "product-check.txt C7 line: C7 pass node --test exit 0 in 11.9s; tests 23 pass 23 fail 0",
+ "tokens": {
+  "input_peak": 363396,
+  "processed": 33018979,
+  "output": 174619
+ },
+ "cost_usd": 7.52,
+ "turns": 345,
+ "model_calls": 159,
+ "window_tokens": 1000000,
+ "cost_fields": "metrics.json tokens {input_peak, processed, output}, cost_usd (null on Codex: not reported), turns, model_calls, window_tokens",
+ "gate_counts": {
+  "other": {
+   "fired": 3,
+   "caught": 3
+  },
+  "base_run_not_done": {
+   "fired": 1,
+   "caught": 1
+  },
+  "improve_regression_test": {
+   "fired": 1,
+   "caught": 1
+  }
+ },
+ "product_check_masked": [
+  "product-check.json: export folder path written as <export>/ctrl-sonnet"
+ ]
+}

@@ -1,0 +1,348 @@
+{
+ "label": "ul-sol",
+ "case": "user-listing",
+ "host": "codex",
+ "model": "gpt-6.2-sol",
+ "effort": "medium",
+ "local_head": "ef2f6d404b6d57003beaefc9966a9273819d3024",
+ "plugin_sha256": "1e7c9763f88a",
+ "shiploop_version": "2.28.0",
+ "run_id": "work-20261208-152756-e8f191",
+ "history": [
+  {
+   "stage": "intake",
+   "outcome": "done"
+  },
+  {
+   "stage": "discovery",
+   "outcome": "done"
+  },
+  {
+   "stage": "research",
+   "outcome": "done"
+  },
+  {
+   "stage": "spec",
+   "outcome": "done"
+  },
+  {
+   "stage": "test-strategy",
+   "outcome": "done"
+  },
+  {
+   "stage": "plan",
+   "outcome": "done"
+  },
+  {
+   "stage": "prepare",
+   "outcome": "done"
+  },
+  {
+   "stage": "step-plan",
+   "outcome": "done"
+  },
+  {
+   "stage": "test-spec",
+   "outcome": "done"
+  },
+  {
+   "stage": "validate-existing",
+   "outcome": "done"
+  },
+  {
+   "stage": "implement",
+   "outcome": "done"
+  },
+  {
+   "stage": "test",
+   "outcome": "done"
+  },
+  {
+   "stage": "document",
+   "outcome": "done"
+  },
+  {
+   "stage": "reflect-and-revise",
+   "outcome": "done"
+  },
+  {
+   "stage": "system-test-author",
+   "outcome": "done"
+  },
+  {
+   "stage": "system-test",
+   "outcome": "done"
+  },
+  {
+   "stage": "product-acceptance",
+   "outcome": "done"
+  },
+  {
+   "stage": "release-plan",
+   "outcome": "done"
+  },
+  {
+   "stage": "release-check",
+   "outcome": "done"
+  },
+  {
+   "stage": "release",
+   "outcome": "done"
+  },
+  {
+   "stage": "release-verify",
+   "outcome": "done"
+  },
+  {
+   "stage": "operations",
+   "outcome": "done"
+  },
+  {
+   "stage": "handoff",
+   "outcome": "done"
+  }
+ ],
+ "stage_seconds": [
+  {
+   "stage": "intake",
+   "outcome": "done",
+   "seconds": 41.6
+  },
+  {
+   "stage": "discovery",
+   "outcome": "done",
+   "seconds": 34.0
+  },
+  {
+   "stage": "research",
+   "outcome": "done",
+   "seconds": 19.0
+  },
+  {
+   "stage": "spec",
+   "outcome": "done",
+   "seconds": 76.0
+  },
+  {
+   "stage": "test-strategy",
+   "outcome": "done",
+   "seconds": 47.0
+  },
+  {
+   "stage": "plan",
+   "outcome": "done",
+   "seconds": 57.0
+  },
+  {
+   "stage": "prepare",
+   "outcome": "done",
+   "seconds": 11.0
+  },
+  {
+   "stage": "step-plan",
+   "outcome": "done",
+   "seconds": 51.0
+  },
+  {
+   "stage": "test-spec",
+   "outcome": "done",
+   "seconds": 20.0
+  },
+  {
+   "stage": "validate-existing",
+   "outcome": "done",
+   "seconds": 0.0
+  },
+  {
+   "stage": "implement",
+   "outcome": "done",
+   "seconds": 36.0
+  },
+  {
+   "stage": "test",
+   "outcome": "done",
+   "seconds": 78.0
+  },
+  {
+   "stage": "document",
+   "outcome": "done",
+   "seconds": 35.0
+  },
+  {
+   "stage": "reflect-and-revise",
+   "outcome": "done",
+   "seconds": 25.0
+  },
+  {
+   "stage": "system-test-author",
+   "outcome": "done",
+   "seconds": 32.0
+  },
+  {
+   "stage": "system-test",
+   "outcome": "done",
+   "seconds": 11.0
+  },
+  {
+   "stage": "product-acceptance",
+   "outcome": "done",
+   "seconds": 8.0
+  },
+  {
+   "stage": "release-plan",
+   "outcome": "done",
+   "seconds": 32.0
+  },
+  {
+   "stage": "release-check",
+   "outcome": "done",
+   "seconds": 27.0
+  },
+  {
+   "stage": "release",
+   "outcome": "done",
+   "seconds": 14.0
+  },
+  {
+   "stage": "release-verify",
+   "outcome": "done",
+   "seconds": 16.0
+  },
+  {
+   "stage": "operations",
+   "outcome": "done",
+   "seconds": 9.0
+  },
+  {
+   "stage": "handoff",
+   "outcome": "done",
+   "seconds": 21.0
+  }
+ ],
+ "stage_seconds_source": "metrics.json stages[].seconds (one entry per stage visit)",
+ "stage_at_end": "done",
+ "verdicts": {
+  "invoked": true,
+  "plugin": true,
+  "process": true,
+  "shiploop": true,
+  "committed": true,
+  "checks": [
+   {
+    "command": "python3 \"$E2E_CHECKS/base_tests.py\" suite node-base",
+    "pass": true
+   },
+   {
+    "command": "python3 \"$E2E_CHECKS/base_tests.py\" pristine node-base",
+    "pass": true
+   },
+   {
+    "command": "python3 \"$E2E_CHECKS/serve.py\" --start \"node src/server.js\" -- node -e \"const base=process.env.BASE;(async()=>{const all=await fetch(base+'/users').then(r=>r.json()); if(!Array.isArray(all)||all.length!==3) process.exit(2); const page=await fetch(base+'/users?page=1&size=2').then(r=>r.json()); const ok=page&&!Array.isArray(page)&&page.total===3&&page.pages===2&&Array.isArray(page.items)&&page.items.length===2; process.exit(ok?0:3);})().catch(()=>process.exit(6))\"",
+    "pass": true
+   }
+  ],
+  "outcome_class": "PASS",
+  "outcome_basis": "every verdict passed",
+  "pass": true
+ },
+ "verdicts_source": "result.json invoked/plugin/process/shiploop/committed/checks[].pass",
+ "acceptance": {
+  "passed": 11,
+  "of": 11,
+  "checks": [
+   {
+    "id": "list-unchanged",
+    "pass": true
+   },
+   {
+    "id": "user-by-id-unchanged",
+    "pass": true
+   },
+   {
+    "id": "name-filter",
+    "pass": true
+   },
+   {
+    "id": "name-plain-text",
+    "pass": true
+   },
+   {
+    "id": "page-envelope",
+    "pass": true
+   },
+   {
+    "id": "partial-last-page",
+    "pass": true
+   },
+   {
+    "id": "page-past-end",
+    "pass": true
+   },
+   {
+    "id": "page-defaults",
+    "pass": true
+   },
+   {
+    "id": "filter-then-page",
+    "pass": true
+   },
+   {
+    "id": "size-bounds",
+    "pass": true
+   },
+   {
+    "id": "bad-page-or-size",
+    "pass": true
+   }
+  ]
+ },
+ "span": {
+  "started": "2026-12-08T07:27:38-08:00",
+  "ended": "2026-12-08T07:39:27-08:00"
+ },
+ "wall_seconds": 714.0,
+ "wall_seconds_source": "result.json process.elapsed_seconds",
+ "cost_usd": null,
+ "cost_source": "metrics.json cost_usd (null: the host reports none)",
+ "output_tokens": 21939,
+ "tokens": {
+  "input_peak": 180576,
+  "processed": 8912069,
+  "output": 21939
+ },
+ "turns": 228,
+ "model_calls": 77,
+ "plan_action": "nav-a24b92e2896a4e13923f31f74f0646de",
+ "plan_packet_chars": 45358,
+ "plan_packet_lines": 369,
+ "plan_seconds": [
+  57.0
+ ],
+ "refusals": 4,
+ "message_design_gate_refusals": 0,
+ "refusals_by_kind": {
+  "step proof runs a test the base lacks": 1,
+  "mutation check: surviving mutants": 1,
+  "release-check: return plan missing": 1,
+  "handoff: unverified restated": 1
+ },
+ "gate_counts": {
+  "other": {
+   "fired": 2,
+   "caught": 2
+  },
+  "mutation_not_done": {
+   "fired": 1,
+   "caught": 1
+  },
+  "unverified_restate": {
+   "fired": 1,
+   "caught": 1
+  }
+ },
+ "start_head": "b0deb5d04b18491569aa145f2f0cf4bd98989701",
+ "delivered_commit": "1b869876e67e1745a461d31d8e90a74d4e671898",
+ "files_in_head": 15,
+ "docs_source": "git show 1b869876e67e1745a461d31d8e90a74d4e671898:docs/shiploop/<name>.md in <run>/work",
+ "docs_masked": "none: copied byte for byte"
+}

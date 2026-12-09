@@ -296,8 +296,10 @@ class RealCliCase(unittest.TestCase):
             "unverified": [],
             "settled": [],
             "follow_on": [],
+            "break_checks": [],   # system-test-author's break proofs: this fixture's one system command is a plain check
             "primary": ["R-1"],   # the spec's primary requirements (run-5 batch F6); fill_done writes R-1's entry
             "defaults": [],       # the answers the spec chose for the requester: none in this fixture
+            "needed_inputs": [],  # what discovery found the request depends on and the run cannot make: none here
             # Intake's key-question ledger (duty 9): every catalog category once, and one routed question.
             "question_categories": [{"id": f"K{n}", "applies": "no", "reason": "Synthetic fixture."} for n in range(1, 13)],
             "questions": [{"id": "Q1", "category": "K3", "question": "Which file name does the build write?",
@@ -541,6 +543,30 @@ class RefusalRouteTests(RealCliCase):
             ("a default that keeps one template text", "spec",
              lambda block: {**block, "defaults": [dict(DEFAULT_ENTRY, why=nav.defaults.TEMPLATE_ROW["why"])]},
              "defaults[0].why still holds the template placeholder"),
+            # Discovery's needed_inputs gate (shiploop_needed_inputs): the request "add hello" has one sentence, S1.
+            ("no needed_inputs list", "discovery",
+             lambda block: {k: v for k, v in block.items() if k != "needed_inputs"},
+             "a done discovery result lists needed_inputs"),
+            ("a needed_inputs row that is incomplete", "discovery",
+             lambda block: {**block, "needed_inputs": [{"input": "An API key", "needed_by": ["S1"]}]},
+             'needed_inputs row "An API key" lacks found'),
+            ("a needed_inputs row that still holds a template placeholder", "discovery",
+             lambda block: {**block, "needed_inputs": [dict(nav.needed_inputs.TEMPLATE_ROW)]},
+             "needed_inputs[0]: input still holds the template placeholder"),
+            ("a needed_by that names no sentence of RUN/request.md", "discovery",
+             lambda block: {**block, "needed_inputs": [{"input": "An API key", "needed_by": ["S2"],
+                                                        "found": "the environment variable named API_KEY"}]},
+             "needed_by 'S2' is not a sentence of the request (S1..S1, RUN/request.md)"),
+            ("a request_says that names no sentence of RUN/request.md", "discovery",
+             lambda block: {**block, "needed_inputs": [{"input": "An API key", "needed_by": ["S1"], "found": "none",
+                                                        "looked": "environment variable names", "without": "the "
+                                                        "live check", "request_says": "S4"}]},
+             "request_says 'S4' is not a sentence of the request (S1..S1, RUN/request.md)"),
+            ("an input found nowhere that neither the request nor the user's reply settles", "discovery",
+             lambda block: {**block, "needed_inputs": [{"input": "An API key", "needed_by": ["S1"], "found": "none",
+                                                        "looked": "environment variable names",
+                                                        "without": "the live check"}]},
+             "Ask the user now for An API key: the request depends on it"),
             ("a default whose requirement has no entry in the living spec", "spec",
              lambda block: {**block, "defaults": [dict(DEFAULT_ENTRY, requirement="R-9")]},
              "defaults[0].requirement R-9 has no current entry in"),
@@ -2521,6 +2547,41 @@ class PrimaryRequirementRouteTests(RealCliCase):
                                              {"summary": "Synthetic receipt; no review claim."}))
         self.assertEqual([row["id"] for row in self.state(run)["work_items"]], ["W1", "W3"])
         self.assertEqual(self.state(run)["work_items"][1]["follows"], ["R-1"])
+
+
+class MessageDesignRouteTests(RealCliCase):
+    """The message-design gate through the real CLI (docs/message-design-journal.md 5.4): a plan whose messaging and
+    observability rows apply while KNOWLEDGE/architecture.md holds neither the message table nor the decision is refused
+    by `check` and by `complete` alike, one refusal naming both, and the result the refusal asks for is accepted."""
+
+    def test_a_plan_whose_rows_apply_without_the_table_or_the_decision_is_refused_by_check_and_complete(self) -> None:
+        run, head = self.new_run("plan")
+        command, path, action = printed_callback(head)
+        good = self.fill_done(head)
+        anchors = {"messaging": "KNOWLEDGE/architecture.md ### Messages",
+                   "observability": "KNOWLEDGE/architecture.md AD-1"}
+        rows = [{"id": row["id"], "applies": "yes", "decision": "d", "anchor": anchors[row["id"]],
+                 "owner_stage": "step-plan"} if row["id"] in anchors else row
+                for row in inner_fixture.no_concerns_map(["W1"])["W1"]]
+        write_block(path, dict(good, concerns={"W1": rows}))
+        architecture = Path(self.state(run)["repo"]) / knowledge.HOME / knowledge.ARCHITECTURE
+        checked = self.refused(check_command(command), run)
+        self.assertIn("ShipLoop check: the check says no. Write a `### Messages` table in " + str(architecture), checked)
+        self.assertIn("\n\nRecord the observability decision as an AD-<n> under ## Decisions in " + str(architecture),
+                      checked)
+        completed = self.refused(command, run)
+        self.assertIn("ShipLoop navigator: Write a `### Messages` table in " + str(architecture), completed)
+        self.assertIn("names AD-1, which has no entry there.", completed)
+        architecture.parent.mkdir(parents=True, exist_ok=True)
+        architecture.write_text(
+            "# Architecture\n\n## Interfaces and boundaries\n\n### Messages\n"
+            "| Message | Kind | From -> To | Channel | Causes (R-<n>) | Reply or acknowledgment means | "
+            "If repeated, late or lost |\n|---|---|---|---|---|---|---|\n"
+            "| build | command | person -> CLI | in-process call | R-1 | exit 0: built | repeat rebuilds |\n\n"
+            "## Decisions\n- AD-1: errors printed to the terminal, one line each. Accepted.\n", encoding="utf-8")
+        RefusalRouteTests.accept_after_the_knowledge_files(self, command, run)
+        self.assertEqual(self.recorded(run, action)["concerns"]["W1"][2]["anchor"],
+                         "KNOWLEDGE/architecture.md ### Messages")
 
 
 class OutcomeShapeTests(RealCliCase):

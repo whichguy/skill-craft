@@ -1,0 +1,23 @@
+What the model of ul-sol printed to itself of its plan packet (Codex rollout under <run>/home/.codex/sessions/).
+Method: <scratch>/round-read/given.py over <scratch>/round-read/reader/reader2.py (the reader of 2026-12-08, copied
+unchanged): "given" = text of the rollout's tool-call outputs (custom_tool_call_output), never the raw command output.
+Times are the rollout timestamps of those outputs (UTC).
+
+Plan packet: 45358 characters, 369 lines.
+Given while the plan stage was current: 35452 characters (78%), packet lines 1-284, 287, 292, 294, 298, 305-309, 313, 316-317, 321, 331, 342, 345.
+Of that, given by packet text alone (not only through a refusal or a source read): 35452 characters.
+
+[result-form line 1] "`concerns`: a `messaging` row that applies anchors KNOWLEDGE/architecture.md"
+   given in outputs: #187 at 2026-12-08T15:31:19.651Z
+[result-form line 2] "`concerns`: an `observability` row that applies anchors an AD-<n>"
+   given in outputs: #187 at 2026-12-08T15:31:19.651Z
+[duty 3: a row for every concern] "per item a row for each of ui, api, messaging, state"
+   given in outputs: #187 at 2026-12-08T15:31:19.651Z
+[duty 3: the shape of a row that does not apply] "`{id, applies: "no", reason}`"
+   given in outputs: #187 at 2026-12-08T15:31:19.651Z
+[template: the one example concerns row] ""concerns": {"W1": [{"anchor": "...", "applies": "yes", "decision": "...", "id": "ui""
+   given in outputs: #187 at 2026-12-08T15:31:19.651Z
+
+ShipLoop check/complete commands of the plan action, in order (from the rollout's command records):
+   #202 2026-12-08T15:32:00.176Z shiploop check exit 0: ShipLoop check: the check says yes for plan: every script gate accepts this result now. Nothing was accepted, counted or committed; the Until Loop receipt is ch
+   #203 2026-12-08T15:32:01.590Z shiploop complete exit 0: ShipLoop navigator | improve | revision 8 | the plan result

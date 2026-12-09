@@ -1,0 +1,481 @@
+============================== a-sol
+intake         packet  19737 chars  163 lines | given  19738 (100%) | stage-unique lines 11345/11345 (100%) | outputs [25, 32, 37, 44, 54, 62, 78, 97, 127, 137, 161]
+     L1-163 chars 0-19738 given cov=19738/19738 by=[25, 32, 37, 44, 54, 62, 78, 97, 127, 137, 161] partial=[]
+     read: call 29 19737 cat /Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/.shiploop-runs/work-20261208-035322-c1bb6c/run/packets/nav-dda3ab5e249446ef85ac24c978c8da0e.md
+     read: call 39 0 cat > '/Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/.shiploop-runs/work-20261208-035322-c1bb6c/run/inbox/nav-dda3ab5e249446ef85ac24c978c8da0e.md' <<'RESULT
+     read: call 39 2513 python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/shiploop/scripts/shiploop complete --run-dir=
+discovery      packet  21268 chars  189 lines | given  17420 (82%) | stage-unique lines 10646/12807 (83%) | outputs [25, 32, 44, 54, 62, 78, 97, 127, 137, 161]
+     L1-7 chars 0-2001 given cov=1537/2001 by=[25, 32, 44, 54, 62, 97, 127, 161] partial=[3]
+     L8-10 chars 2001-2387 not given cov=0/386 by=[] partial=[]
+     L11-145 chars 2387-15170 given cov=12345/12783 by=[25, 32, 44, 54, 62, 78, 97, 127, 137, 161] partial=[11, 141, 142, 143, 144, 145]
+     L146-146 chars 15170-15253 not given cov=0/83 by=[] partial=[]
+     L147-147 chars 15253-15356 given cov=39/103 by=[44] partial=[147]
+     L148-150 chars 15356-15561 not given cov=0/205 by=[] partial=[]
+     L151-153 chars 15561-15814 given cov=253/253 by=[78] partial=[]
+     L154-154 chars 15814-16048 not given cov=0/234 by=[] partial=[]
+     L155-166 chars 16048-18349 given cov=2265/2301 by=[25, 32, 44, 54, 62, 78, 97, 127, 161] partial=[161]
+     L167-167 chars 18349-18566 not given cov=0/217 by=[] partial=[]
+     L168-169 chars 18566-18738 given cov=172/172 by=[32] partial=[]
+     L170-179 chars 18738-19898 not given cov=0/1160 by=[] partial=[]
+     L180-180 chars 19898-20144 given cov=246/246 by=[32] partial=[]
+     L181-183 chars 20144-20706 not given cov=0/562 by=[] partial=[]
+     L184-189 chars 20706-21269 given cov=563/563 by=[32] partial=[]
+     read: call 39 10941 sed -n '/Current stage guidance:/,/References (symbols/p' '/Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/.shiploop-runs/work-20261208-035322-c1bb6c/run/pack
+     read: call 48 0 cat > '/Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/.shiploop-runs/work-20261208-035322-c1bb6c/run/inbox/nav-a6cdcbcbea5e4ce89d703ffc8bc176e2.md' <<'RESULT
+     read: call 48 3040 python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/shiploop/scripts/shiploop complete --run-dir=
+research       packet  14781 chars  133 lines | given  11940 (81%) | stage-unique lines 5921/7372 (80%) | outputs [25, 32, 44, 54, 62, 78, 97, 127, 137, 161]
+     L1-7 chars 0-1993 given cov=1529/1993 by=[25, 32, 44, 54, 62, 97, 127, 161] partial=[3]
+     L8-9 chars 1993-2198 not given cov=0/205 by=[] partial=[]
+     L10-91 chars 2198-9899 given cov=7466/7701 by=[25, 32, 44, 54, 62, 78, 97, 127, 137, 161] partial=[10]
+     L92-92 chars 9899-9971 not given cov=0/72 by=[] partial=[]
+     L93-93 chars 9971-10060 given cov=31/89 by=[44] partial=[93]
+     L94-94 chars 10060-10143 not given cov=0/83 by=[] partial=[]
+     L95-97 chars 10143-10381 given cov=153/238 by=[44, 78] partial=[95, 96, 97]
+     L98-99 chars 10381-10550 not given cov=0/169 by=[] partial=[]
+     L100-113 chars 10550-12986 given cov=2315/2436 by=[25, 32, 44, 54, 62, 78, 97, 127, 161] partial=[101, 108]
+     L114-114 chars 12986-13203 not given cov=0/217 by=[] partial=[]
+     L115-115 chars 13203-13282 given cov=79/79 by=[32] partial=[]
+     L116-128 chars 13282-14241 not given cov=0/959 by=[] partial=[]
+     L129-129 chars 14241-14487 given cov=246/246 by=[32] partial=[]
+     L130-131 chars 14487-14661 not given cov=0/174 by=[] partial=[]
+     L132-133 chars 14661-14782 given cov=121/121 by=[32] partial=[]
+     read: call 48 6289 sed -n '/Current stage guidance:/,/References (symbols/p' '/Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/.shiploop-runs/work-20261208-035322-c1bb6c/run/pack
+     read: call 56 0 cat > '/Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/.shiploop-runs/work-20261208-035322-c1bb6c/run/inbox/nav-5c769c99fa4544ed8c4decc576b53ccb.md' <<'RESULT
+     read: call 56 2497 python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/shiploop/scripts/shiploop complete --run-dir=
+spec           packet  31449 chars  267 lines | given  29111 (93%) | stage-unique lines 18176/20097 (90%) | outputs [25, 32, 37, 44, 54, 62, 78, 97, 127, 132, 137, 161]
+     L1-229 chars 0-24685 given cov=23661/24685 by=[25, 32, 44, 54, 62, 78, 97, 127, 132, 137, 161] partial=[3, 12]
+     L230-230 chars 24685-24759 not given cov=0/74 by=[] partial=[]
+     L231-251 chars 24759-29963 given cov=5083/5204 by=[25, 32, 37, 44, 54, 62, 78, 97, 127, 132, 161] partial=[232, 240]
+     L252-261 chars 29963-30575 not given cov=0/612 by=[] partial=[]
+     L262-262 chars 30575-30821 given cov=246/246 by=[32] partial=[]
+     L263-265 chars 30821-31329 not given cov=0/508 by=[] partial=[]
+     L266-267 chars 31329-31450 given cov=121/121 by=[32] partial=[]
+     read: call 56 20021 sed -n '/Current stage guidance:/,/References (symbols/p' '/Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/.shiploop-runs/work-20261208-035322-c1bb6c/run/pack
+     read: call 64 0 cat > '/Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/.shiploop-runs/work-20261208-035322-c1bb6c/run/inbox/nav-b44cebb0a5b64034bc5d92237e1571cd.md' <<'RESULT
+     read: call 64 2203 python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/shiploop/scripts/shiploop complete --run-dir=
+test-strategy  packet  26326 chars  225 lines | given  10236 (39%) | stage-unique lines 2500/17046 (15%) | outputs [25, 32, 44, 54, 62, 78, 97, 127, 137, 161]
+     L1-7 chars 0-2020 given cov=1556/2020 by=[25, 32, 44, 54, 62, 97, 127, 161] partial=[3]
+     L8-12 chars 2020-3266 not given cov=0/1246 by=[] partial=[]
+     L13-19 chars 3266-4321 given cov=526/1055 by=[25, 32, 44, 54, 62, 97, 127, 161] partial=[13]
+     L20-92 chars 4321-12260 not given cov=0/7939 by=[] partial=[]
+     L93-93 chars 12260-12375 given cov=58/115 by=[54] partial=[93]
+     L94-109 chars 12375-14021 not given cov=0/1646 by=[] partial=[]
+     L110-127 chars 14021-15817 given cov=1763/1796 by=[62, 78, 127, 161] partial=[127]
+     L128-130 chars 15817-15928 not given cov=0/111 by=[] partial=[]
+     L131-142 chars 15928-17037 given cov=1109/1109 by=[32, 44, 54, 62, 137] partial=[]
+     L143-154 chars 17037-18014 not given cov=0/977 by=[] partial=[]
+     L155-177 chars 18014-20065 given cov=2017/2051 by=[32, 44, 54, 62, 78, 97, 127, 161] partial=[177]
+     L178-178 chars 20065-20155 not given cov=0/90 by=[] partial=[]
+     L179-180 chars 20155-20318 given cov=163/163 by=[78] partial=[]
+     L181-181 chars 20318-20410 not given cov=0/92 by=[] partial=[]
+     L182-182 chars 20410-20502 given cov=92/92 by=[78] partial=[]
+     L183-183 chars 20502-20593 not given cov=0/91 by=[] partial=[]
+     L184-187 chars 20593-21106 given cov=513/513 by=[32, 78] partial=[]
+     L188-188 chars 21106-21179 not given cov=0/73 by=[] partial=[]
+     L189-193 chars 21179-22050 given cov=871/871 by=[25, 32, 78] partial=[]
+     L194-196 chars 22050-22313 not given cov=0/263 by=[] partial=[]
+     L197-197 chars 22313-22416 given cov=30/103 by=[62] partial=[197]
+     L198-201 chars 22416-22862 not given cov=0/446 by=[] partial=[]
+     L202-207 chars 22862-23990 given cov=1092/1128 by=[25, 32, 44, 54, 62, 78, 97, 127, 161] partial=[202]
+     L208-208 chars 23990-24207 not given cov=0/217 by=[] partial=[]
+     L209-209 chars 24207-24286 given cov=79/79 by=[32] partial=[]
+     L210-218 chars 24286-24824 not given cov=0/538 by=[] partial=[]
+     L219-219 chars 24824-25070 given cov=246/246 by=[32] partial=[]
+     L220-223 chars 25070-26206 not given cov=0/1136 by=[] partial=[]
+     L224-225 chars 26206-26327 given cov=121/121 by=[32] partial=[]
+     read: call 90 1274 sed -n '/Result template:/,/References (symbols/p' '/Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/.shiploop-runs/work-20261208-035322-c1bb6c/run/packets/nav
+     read: call 99 0 cat > '/Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/.shiploop-runs/work-20261208-035322-c1bb6c/run/inbox/nav-433de6580fca477b9a47e1ad2dc675d9.md' <<'RESULT
+     read: call 99 267 python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/shiploop/scripts/shiploop complete --run-dir=
+     read: call 106 0 sed -i '' -e 's/"integration"/"component"/' -e 's/"end-to-end"/"e2e"/' '/Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/.shiploop-runs/work-20261208-035322-c1
+     read: call 106 400 python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/shiploop/scripts/shiploop complete --run-dir=
+     read: call 112 0 sed -i '' 's/"code": "GET \/"/"code": "server.js"/' '/Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/.shiploop-runs/work-20261208-035322-c1bb6c/run/inbox/nav-
+     read: call 112 2248 python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/shiploop/scripts/shiploop complete --run-dir=
+plan           packet  43869 chars  368 lines | given  23285 (53%) | stage-unique lines 13872/32831 (42%) | outputs [25, 32, 37, 44, 54, 62, 78, 97, 127, 132, 137, 161]
+     L1-6 chars 0-1944 given cov=1480/1944 by=[25, 32, 44, 54, 62, 97, 127, 132, 161] partial=[3]
+     L7-10 chars 1944-3048 not given cov=0/1104 by=[] partial=[]
+     L11-12 chars 3048-3929 given cov=660/881 by=[132, 137] partial=[11]
+     L13-17 chars 3929-5892 not given cov=0/1963 by=[] partial=[]
+     L18-23 chars 5892-6359 given cov=467/467 by=[25, 32, 44, 54, 62, 97, 127, 161] partial=[]
+     L24-24 chars 6359-6474 not given cov=0/115 by=[] partial=[]
+     L25-25 chars 6474-6622 given cov=52/148 by=[54] partial=[25]
+     L26-32 chars 6622-7315 not given cov=0/693 by=[] partial=[]
+     L33-33 chars 7315-7432 given cov=117/117 by=[132] partial=[]
+     L34-36 chars 7432-7764 not given cov=0/332 by=[] partial=[]
+     L37-37 chars 7764-7878 given cov=114/114 by=[132] partial=[]
+     L38-38 chars 7878-7987 not given cov=0/109 by=[] partial=[]
+     L39-39 chars 7987-8105 given cov=118/118 by=[132] partial=[]
+     L40-41 chars 8105-8326 not given cov=0/221 by=[] partial=[]
+     L42-43 chars 8326-8562 given cov=236/236 by=[132] partial=[]
+     L44-46 chars 8562-8870 not given cov=0/308 by=[] partial=[]
+     L47-89 chars 8870-13567 given cov=4697/4697 by=[132, 137] partial=[]
+     L90-115 chars 13567-16207 not given cov=0/2640 by=[] partial=[]
+     L116-116 chars 16207-16237 given cov=30/30 by=[32, 78] partial=[]
+     L117-184 chars 16237-23668 not given cov=0/7431 by=[] partial=[]
+     L185-255 chars 23668-30195 given cov=6527/6527 by=[32, 44, 54, 62, 132, 137, 161] partial=[]
+     L256-258 chars 30195-30504 not given cov=0/309 by=[] partial=[]
+     L259-284 chars 30504-32986 given cov=2482/2482 by=[32, 44, 54, 62, 78, 97, 127, 132, 161] partial=[]
+     L285-287 chars 32986-33251 not given cov=0/265 by=[] partial=[]
+     L288-289 chars 33251-33438 given cov=187/187 by=[32, 78] partial=[]
+     L290-292 chars 33438-33692 not given cov=0/254 by=[] partial=[]
+     L293-293 chars 33692-33768 given cov=56/76 by=[78] partial=[293]
+     L294-295 chars 33768-33969 not given cov=0/201 by=[] partial=[]
+     L296-297 chars 33969-34157 given cov=188/188 by=[78] partial=[]
+     L298-298 chars 34157-34231 not given cov=0/74 by=[] partial=[]
+     L299-305 chars 34231-35177 given cov=946/946 by=[32, 78, 132] partial=[]
+     L306-307 chars 35177-35332 not given cov=0/155 by=[] partial=[]
+     L308-310 chars 35332-36048 given cov=716/716 by=[25, 32] partial=[]
+     L311-313 chars 36048-36311 not given cov=0/263 by=[] partial=[]
+     L314-314 chars 36311-36414 given cov=30/103 by=[62] partial=[314]
+     L315-316 chars 36414-36500 not given cov=0/86 by=[] partial=[]
+     L317-322 chars 36500-36624 given cov=124/124 by=[44, 54] partial=[]
+     L323-323 chars 36624-36643 not given cov=0/19 by=[] partial=[]
+     L324-324 chars 36643-36669 given cov=26/26 by=[137] partial=[]
+     L325-329 chars 36669-36805 not given cov=0/136 by=[] partial=[]
+     L330-330 chars 36805-36831 given cov=26/26 by=[137] partial=[]
+     L331-336 chars 36831-37495 not given cov=0/664 by=[] partial=[]
+     L337-348 chars 37495-41092 given cov=3561/3597 by=[25, 32, 37, 44, 54, 62, 78, 97, 127, 161] partial=[337]
+     L349-351 chars 41092-41655 not given cov=0/563 by=[] partial=[]
+     L352-352 chars 41655-41734 given cov=79/79 by=[32] partial=[]
+     L353-362 chars 41734-42392 not given cov=0/658 by=[] partial=[]
+     L363-363 chars 42392-42638 given cov=246/246 by=[32] partial=[]
+     L364-365 chars 42638-42814 not given cov=0/176 by=[] partial=[]
+     L366-366 chars 42814-42934 given cov=120/120 by=[32] partial=[]
+     L367-368 chars 42934-43870 not given cov=0/936 by=[] partial=[]
+     read: call 118 1800 sed -n '/Result template:/,/References (symbols/p' '/Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/.shiploop-runs/work-20261208-035322-c1bb6c/run/packets/nav
+     read: call 129 2951 rg -n 'start --|Pass report|concerns|backchain-check|experiments' '/Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/.shiploop-runs/work-20261208-035322-c1bb6c/
+     read: call 134 17027 sed -n '47,89p;185,243p' '/Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/.shiploop-runs/work-20261208-035322-c1bb6c/run/packets/nav-52db39f047884b32ae6bf4f13
+     read: call 139 868 rg '^python3 .* (start|next) .*' '/Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/.shiploop-runs/work-20261208-035322-c1bb6c/run/packets/nav-52db39f047884b32a
+     read: call 139 8110 python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/improve/runtime/until-loop/scripts/until_loop
+     read: call 145 0 cat > '/Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/.shiploop-runs/work-20261208-035322-c1bb6c/run/inbox/nav-52db39f047884b32ae6bf4f13fa62b6b.md' <<'RESULT
+     read: call 145 2203 python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/shiploop/scripts/shiploop complete --run-dir=
+-- windows
+intake         window outputs [25, 32, 37] given 19738 (100%) unique 11345/11345 (100%)
+     given ranges: L1-163(19738/19738c)
+     NOT given:    
+     out 25: L1-2, L4-6, L12-13, L15-17, L19-20, L22, L25-28, L148
+     out 32: L1-13, L15-17, L19-20, L22, L25-28, L30-93, L96-107, L110-111, L113-118, L120-121, L123, L126-128, L130-141, L143-155, L157-159, L161-162
+     out 37: L151
+discovery      window outputs [44] given 13294 (62%) unique 10402/12807 (81%)
+     given ranges: L1-6(1464/1928c); L12-138(11411/11411c); L141-142(63/170c); L145-145(31/93c); L147-147(39/103c); L152-152(33/92c); L166-166(253/253c)
+     NOT given:    L7-11(731c); L139-140(682c); L143-144(155c); L146-146(83c); L148-151(270c); L153-165(2378c); L167-189(2920c)
+     out 44: L1-6, L12, L14-15, L17-82, L84-108, L111-122, L125-126, L128-131, L134-136, L138, L141-142, L145, L147, L152, L166
+research       window outputs [54] given 8519 (58%) unique 5677/7372 (77%)
+     given ranges: L1-6(1456/1920c); L11-89(6747/6747c); L93-93(31/89c); L95-95(32/81c); L113-113(253/253c)
+     NOT given:    L7-10(550c); L90-92(754c); L94-94(83c); L96-112(2509c); L114-133(1796c)
+     out 54: L1-6, L11, L13-14, L16-59, L62-73, L76-77, L79-82, L85-87, L89, L93, L95, L113
+spec           window outputs [62, 69, 78, 83, 88] given 24731 (79%) unique 17958/20097 (89%)
+     given ranges: L1-6(1470/1934c); L8-11(265/265c); L13-229(21814/21814c); L232-237(544/702c); L242-243(296/447c); L245-245(253/253c); L248-248(89/2063c)
+     NOT given:    L7-7(73c); L12-12(599c); L230-231(395c); L238-241(904c); L244-244(111c); L246-247(142c); L249-267(1748c)
+     out 62: L1-6, L13, L15-16, L18-22, L24-158, L160-185, L188-199, L202-203, L205-206, L208-212, L215-217, L219, L245, L248
+     out 78: L6, L8-11, L161-163, L165-168, L170-177, L219-229, L232-237, L242-243
+test-strategy  window outputs [97, 104, 110, 116] given 3473 (13%) unique 1928/17046 (11%)
+     given ranges: L1-6(1483/1947c); L14-17(463/463c); L155-174(1274/1274c); L207-207(253/253c)
+     NOT given:    L7-13(1886c); L18-154(13718c); L175-206(4449c); L208-225(2337c)
+     out 97: L1-6, L14, L16-17, L155-156, L158-163, L165-166, L170-172, L174, L207
+plan           window outputs [127, 132, 137, 143, 150] given 16130 (37%) unique 13555/32831 (41%)
+     given ranges: L1-6(1480/1944c); L11-12(660/881c); L18-21(442/442c); L33-33(117/117c); L37-37(114/114c); L39-39(118/118c); L42-43(236/236c); L47-89(4697/4697c); L185-243(5534/5534c); L255-255(154/154c); L259-282(1800/1800c); L296-296(33/92c); L299-299(321/321c); L314-314(30/103c); L324-324(26/26c); L330-330(26/26c); L342-342(253/253c); L345-345(89/2063c)
+     NOT given:    L7-10(1104c); L13-17(1963c); L22-32(981c); L34-36(332c); L38-38(109c); L40-41(221c); L44-46(308c); L90-184(10101c); L244-254(839c); L256-258(309c); L283-295(1665c); L297-298(170c); L300-313(1759c); L315-323(229c); L325-329(136c); L331-341(1539c); L343-344(142c); L346-368(3042c)
+     out 127: L1-6, L18, L20-21, L259-260, L262-265, L267-273, L277-280, L282, L342, L345
+     out 132: L6, L12, L33, L37, L39, L42-43, L57, L75, L84, L193, L223, L233, L255, L264, L267, L299
+     out 137: L11, L47-89, L185-230, L232-238, L241-243, L296, L314, L324, L330
+-- phrases
+  [spec] out=1 [62] model=1 [64] inPacket=True(1) otherGiven=0 packets=['spec'] :: Message | From -> To | In state | Guard | State after | Otherwise
+        packet lines [93, 93] window cov [(119, 119, [62])]
+  [spec] out=1 [62] model=0 [] inPacket=True(1) otherGiven=0 packets=['spec'] :: Other state: one line saying why it needs none.
+        packet lines [96, 96] window cov [(118, 118, [62])]
+  [spec] out=1 [62] model=0 [] inPacket=True(1) otherGiven=0 packets=['spec'] :: which message failed, why, and for which request
+        packet lines [67, 68] window cov [(117, 117, [62]), (118, 118, [62])]
+  [discovery] out=1 [44] model=1 [48] inPacket=True(1) otherGiven=0 packets=['discovery'] :: Observability in place: none found (checked:
+        packet lines [78, 78] window cov [(113, 113, [44])]
+  [plan] out=0 [] model=0 [] inPacket=True(1) otherGiven=0 packets=['plan'] :: write `### Messages`, one row per message
+        packet lines [134, 135] window cov [(0, 115, []), (0, 116, [])]
+  [plan] out=0 [] model=0 [] inPacket=True(1) otherGiven=0 packets=['plan'] :: Message | Kind | From -> To | Channel | Causes (R-<n>) | Reply or ackn
+        packet lines [137, 137] window cov [(0, 123, [])]
+  [plan] out=0 [] model=0 [] inPacket=True(1) otherGiven=0 packets=['plan'] :: Handle what a message leads to in the same call and transaction, unles
+        packet lines [140, 141] window cov [(0, 117, []), (0, 119, [])]
+  [plan] out=0 [] model=0 [] inPacket=True(1) otherGiven=0 packets=['plan'] :: name which of the four holds
+        packet lines [143, 143] window cov [(0, 112, [])]
+  [plan] out=0 [] model=0 [] inPacket=True(1) otherGiven=0 packets=['plan'] :: A message needs no queue, broker or socket
+        packet lines [145, 145] window cov [(0, 118, [])]
+  [plan] out=0 [] model=0 [] inPacket=True(1) otherGiven=0 packets=['plan'] :: - observability: an AD-<n>.
+        packet lines [148, 148] window cov [(0, 116, [])]
+  [plan] out=0 [] model=0 [] inPacket=True(1) otherGiven=0 packets=['plan'] :: design this floor and no more
+        packet lines [149, 149] window cov [(0, 111, [])]
+  [plan] out=0 [] model=0 [] inPacket=True(1) otherGiven=0 packets=['plan'] :: add no collector, agent, dashboard, alerting service or paid dependenc
+        packet lines [155, 156] window cov [(0, 119, []), (0, 111, [])]
+  [plan] out=1 [137] model=0 [] inPacket=True(1) otherGiven=0 packets=['plan'] :: `messaging` applies wherever the item sends or handles a message in `#
+        packet lines [61, 62] window cov [(104, 104, [137]), (115, 115, [137])]
+  [plan] out=0 [] model=0 [] inPacket=True(1) otherGiven=0 packets=['plan'] :: ### Design basis
+        packet lines [158, 158] window cov [(0, 121, [])]
+  [plan] out=0 [] model=0 [] inPacket=True(1) otherGiven=0 packets=['plan'] :: After a push, poll gap or reconnect, read authoritative state back.
+        packet lines [146, 146] window cov [(0, 119, [])]
+  [plan] out=0 [] model=0 [] inPacket=True(1) otherGiven=0 packets=['plan'] :: Decide the interaction structure
+        packet lines [115, 115] window cov [(0, 101, [])]
+-- plan window [118, 145]
+  call 118 -> out 127: given 10124 chars, of which plan-packet lines 3956
+      raw  20998 exit 0: "cat '.shiploop-improve/test-strategy-2dc675d9/handoff.md'"
+      raw   7556 exit 0: 'python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/improve/runtime/until-loop/scripts/until_loop_ephemeral.py next --state /Users/dadlee'
+      raw      0 exit 0: "mkdir -p '.shiploop-improve/test-strategy-2dc675d9/reviews'\ncat > '.shiploop-improve/test-strategy-2dc675d9/reviews/review-1.md' <<'EOF'\n---\nclassification: trivial\nexit: satisfied\ncontinuation: allow"
+      raw   2145 exit 0: 'python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/shiploop/scripts/shiploop improve-pass --run-dir=/Users/dadleet/e2e-runs/d20261207-ms'
+      raw   5758 exit 0: '/opt/homebrew/opt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/improve/runtime/until-loop/scripts/until_loop_ep'
+      raw   3118 exit 0: 'python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/shiploop/scripts/shiploop complete --run-dir=/Users/dadleet/e2e-runs/d20261207-msgdes'
+      raw   1800 exit 0: "sed -n '/Result template:/,/References (symbols/p' '/Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/.shiploop-runs/work-20261208-035322-c1bb6c/run/packets/nav-52db39f047884b32ae6bf4f13fa62b6b.md'"
+  call 129 -> out 132: given 2998 chars, of which plan-packet lines 2782
+      raw   2951 exit 0: "rg -n 'start --|Pass report|concerns|backchain-check|experiments' '/Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/.shiploop-runs/work-20261208-035322-c1bb6c/run/packets/nav-52db39f047884b32ae6bf4f1"
+  call 134 -> out 137: given 17074 chars, of which plan-packet lines 10313
+      raw  17027 exit 0: "sed -n '47,89p;185,243p' '/Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/.shiploop-runs/work-20261208-035322-c1bb6c/run/packets/nav-52db39f047884b32ae6bf4f13fa62b6b.md'; sed -n '1,110p' '/Users/dad"
+  call 139 -> out 143: given 2947 chars, of which plan-packet lines 0
+      raw    868 exit 0: "rg '^python3 .* (start|next) .*' '/Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/.shiploop-runs/work-20261208-035322-c1bb6c/run/packets/nav-52db39f047884b32ae6bf4f13fa62b6b.md'"
+      raw   8110 exit 0: 'python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/improve/runtime/until-loop/scripts/until_loop_ephemeral.py start --receipt /Users/dad'
+  call 145 -> out 150: given 3200 chars, of which plan-packet lines 0
+      raw   5726 exit 0: '/opt/homebrew/opt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/improve/runtime/until-loop/scripts/until_loop_ep'
+      raw      0 exit 0: 'cat > \'/Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/.shiploop-runs/work-20261208-035322-c1bb6c/run/inbox/nav-52db39f047884b32ae6bf4f13fa62b6b.md\' <<\'RESULT\'\n```shiploop-state\n{\n  "outcome": "done'
+      raw   2203 exit 0: 'python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/a-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/shiploop/scripts/shiploop complete --run-dir=/Users/dadleet/e2e-runs/d20261207-msgdes'
+-- truncation markers [{'ord': 78, 'marker': 'Warning: truncated output (original token count: 14873)'}, {'ord': 78, 'marker': '…4873 tokens truncated…'}, {'ord': 78, 'marker': '…3124 tokens truncated…'}]
+============================== b-sol
+intake         packet  19184 chars  163 lines | given  19185 (100%) | stage-unique lines 11351/11351 (100%) | outputs [26, 38, 43, 49, 57, 65, 69, 77, 84, 101, 116, 120, 153, 157, 191]
+     L1-163 chars 0-19185 given cov=19185/19185 by=[26, 38, 43, 49, 57, 65, 69, 77, 84, 101, 116, 120, 153, 157, 191] partial=[]
+     read: call 30 90 cat 'undefined/packets/nav-4e913439825e489e8f61282880f693be.md'
+     read: call 35 19184 cat '/Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/.shiploop-runs/work-20261208-035321-a9dbc8/run/packets/nav-4e913439825e489e8f61282880f693be.md'
+     read: call 45 0 cat > '/Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/.shiploop-runs/work-20261208-035321-a9dbc8/run/inbox/nav-4e913439825e489e8f61282880f693be.md' <<'SHIP_R
+     read: call 45 580 python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/shiploop/scripts/shiploop complete --run-dir=
+     read: call 51 5137 cat '/Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/.shiploop-runs/work-20261208-035321-a9dbc8/run/inbox/nav-4e913439825e489e8f61282880f693be.md'
+     read: call 51 0 cat > '/Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/.shiploop-runs/work-20261208-035321-a9dbc8/run/inbox/nav-4e913439825e489e8f61282880f693be.md' <<'SHIP_R
+     read: call 51 2513 python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/shiploop/scripts/shiploop complete --run-dir=
+discovery      packet  21433 chars  189 lines | given  20829 (97%) | stage-unique lines 12384/12989 (95%) | outputs [26, 38, 49, 57, 65, 69, 77, 84, 101, 116, 120, 153, 157, 191]
+     L1-189 chars 0-21434 given cov=20829/21434 by=[26, 38, 49, 57, 65, 69, 77, 84, 101, 116, 120, 153, 157, 191] partial=[3, 12]
+     read: call 51 21433 cat '/Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/.shiploop-runs/work-20261208-035321-a9dbc8/run/packets/nav-52041b31910d47c6bd66c6dea1ce10c6.md'
+     read: call 59 0 cat > '/Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/.shiploop-runs/work-20261208-035321-a9dbc8/run/inbox/nav-52041b31910d47c6bd66c6dea1ce10c6.md' <<'SHIP_R
+     read: call 59 2493 python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/shiploop/scripts/shiploop complete --run-dir=
+research       packet  14622 chars  131 lines | given  13386 (92%) | stage-unique lines 6127/7240 (85%) | outputs [26, 38, 49, 57, 65, 69, 77, 84, 101, 116, 120, 153, 157, 191]
+     L1-91 chars 0-9899 given cov=9435/9899 by=[26, 38, 49, 57, 65, 69, 77, 84, 101, 116, 120, 153, 157, 191] partial=[3]
+     L92-92 chars 9899-9971 not given cov=0/72 by=[] partial=[]
+     L93-97 chars 9971-10381 given cov=388/410 by=[57] partial=[97]
+     L98-99 chars 10381-10550 not given cov=0/169 by=[] partial=[]
+     L100-116 chars 10550-13354 given cov=2683/2804 by=[26, 38, 57, 65, 77, 101, 116, 153, 157, 191] partial=[101, 108]
+     L117-117 chars 13354-13449 not given cov=0/95 by=[] partial=[]
+     L118-118 chars 13449-13489 given cov=40/40 by=[57, 157] partial=[]
+     L119-119 chars 13489-13744 not given cov=0/255 by=[] partial=[]
+     L120-121 chars 13744-13851 given cov=107/107 by=[57, 157] partial=[]
+     L122-122 chars 13851-13890 not given cov=0/39 by=[] partial=[]
+     L123-131 chars 13890-14623 given cov=733/733 by=[38, 57, 157] partial=[]
+     read: call 59 14622 cat '/Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/.shiploop-runs/work-20261208-035321-a9dbc8/run/packets/nav-c42e9300a4fe4e288a6831fc60345a28.md'
+     read: call 71 0 cat > '/Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/.shiploop-runs/work-20261208-035321-a9dbc8/run/inbox/nav-c42e9300a4fe4e288a6831fc60345a28.md' <<'SHIP_R
+     read: call 71 2497 python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/shiploop/scripts/shiploop complete --run-dir=
+spec           packet  30854 chars  265 lines | given  29152 (94%) | stage-unique lines 18878/20076 (94%) | outputs [26, 38, 43, 49, 57, 65, 69, 77, 84, 101, 116, 120, 153, 157, 191]
+     L1-229 chars 0-24685 given cov=24221/24685 by=[26, 38, 49, 57, 65, 69, 77, 84, 101, 116, 120, 153, 157, 191] partial=[3]
+     L230-231 chars 24685-25080 not given cov=0/395 by=[] partial=[]
+     L232-252 chars 25080-29476 given cov=4275/4396 by=[26, 38, 43, 57, 65, 77, 101, 116, 153, 157, 191] partial=[232, 240]
+     L253-253 chars 29476-29570 not given cov=0/94 by=[] partial=[]
+     L254-254 chars 29570-29610 given cov=40/40 by=[57, 157] partial=[]
+     L255-255 chars 29610-29848 not given cov=0/238 by=[] partial=[]
+     L256-257 chars 29848-29955 given cov=107/107 by=[57, 157] partial=[]
+     L258-259 chars 29955-29980 not given cov=0/25 by=[] partial=[]
+     L260-262 chars 29980-30386 given cov=388/406 by=[38, 57] partial=[261, 262]
+     L263-263 chars 30386-30734 not given cov=0/348 by=[] partial=[]
+     L264-265 chars 30734-30855 given cov=121/121 by=[38, 57] partial=[]
+     read: call 71 30854 cat '/Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/.shiploop-runs/work-20261208-035321-a9dbc8/run/packets/nav-f71c37c91d1d47ed9cc4c3144af1c394.md'
+     read: call 79 0 cat > '/Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/.shiploop-runs/work-20261208-035321-a9dbc8/run/inbox/nav-f71c37c91d1d47ed9cc4c3144af1c394.md' <<'SHIP_R
+     read: call 79 2203 python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/shiploop/scripts/shiploop complete --run-dir=
+test-strategy  packet  26737 chars  234 lines | given  12593 (47%) | stage-unique lines 4348/17568 (25%) | outputs [26, 38, 49, 57, 65, 69, 77, 84, 101, 116, 120, 153, 157, 161, 191]
+     L1-19 chars 0-4321 given cov=3328/4321 by=[26, 38, 57, 65, 69, 77, 116, 120, 153, 191] partial=[3, 13]
+     L20-20 chars 4321-4432 not given cov=0/111 by=[] partial=[]
+     L21-21 chars 4432-4548 given cov=34/116 by=[120] partial=[21]
+     L22-25 chars 4548-4958 not given cov=0/410 by=[] partial=[]
+     L26-26 chars 4958-5076 given cov=48/118 by=[161] partial=[26]
+     L27-46 chars 5076-7142 not given cov=0/2066 by=[] partial=[]
+     L47-47 chars 7142-7250 given cov=30/108 by=[161] partial=[47]
+     L48-75 chars 7250-10381 not given cov=0/3131 by=[] partial=[]
+     L76-76 chars 10381-10500 given cov=31/119 by=[120] partial=[76]
+     L77-92 chars 10500-12260 not given cov=0/1760 by=[] partial=[]
+     L93-93 chars 12260-12375 given cov=58/115 by=[69] partial=[93]
+     L94-96 chars 12375-12656 not given cov=0/281 by=[] partial=[]
+     L97-97 chars 12656-12767 given cov=48/111 by=[161] partial=[97]
+     L98-109 chars 12767-14021 not given cov=0/1254 by=[] partial=[]
+     L110-127 chars 14021-15817 given cov=1763/1796 by=[77, 101, 153] partial=[127]
+     L128-130 chars 15817-15928 not given cov=0/111 by=[] partial=[]
+     L131-142 chars 15928-17037 given cov=1109/1109 by=[38, 57, 69, 77, 120, 157] partial=[]
+     L143-149 chars 17037-17990 not given cov=0/953 by=[] partial=[]
+     L150-151 chars 17990-18055 given cov=65/65 by=[120] partial=[]
+     L152-162 chars 18055-18521 not given cov=0/466 by=[] partial=[]
+     L163-185 chars 18521-20572 given cov=2017/2051 by=[38, 49, 57, 69, 77, 84, 101, 120, 153, 191] partial=[185]
+     L186-186 chars 20572-20662 not given cov=0/90 by=[] partial=[]
+     L187-188 chars 20662-20825 given cov=163/163 by=[101] partial=[]
+     L189-189 chars 20825-20917 not given cov=0/92 by=[] partial=[]
+     L190-190 chars 20917-21009 given cov=92/92 by=[57, 101] partial=[]
+     L191-191 chars 21009-21100 not given cov=0/91 by=[] partial=[]
+     L192-201 chars 21100-22557 given cov=1457/1457 by=[26, 38, 57, 101, 157] partial=[]
+     L202-204 chars 22557-22740 not given cov=0/183 by=[] partial=[]
+     L205-205 chars 22740-22822 given cov=30/82 by=[77] partial=[205]
+     L206-210 chars 22822-23281 not given cov=0/459 by=[] partial=[]
+     L211-219 chars 23281-24777 given cov=1460/1496 by=[26, 38, 57, 65, 77, 101, 116, 153, 191] partial=[211]
+     L220-220 chars 24777-24867 not given cov=0/90 by=[] partial=[]
+     L221-224 chars 24867-25190 given cov=323/323 by=[57, 101, 157] partial=[]
+     L225-227 chars 25190-25235 not given cov=0/45 by=[] partial=[]
+     L228-229 chars 25235-25594 given cov=330/359 by=[38, 57] partial=[229]
+     L230-230 chars 25594-26136 not given cov=0/542 by=[] partial=[]
+     L231-231 chars 26136-26251 given cov=86/115 by=[57] partial=[231]
+     L232-232 chars 26251-26617 not given cov=0/366 by=[] partial=[]
+     L233-234 chars 26617-26738 given cov=121/121 by=[38, 57] partial=[]
+     read: call 109 26737 cat '/Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/.shiploop-runs/work-20261208-035321-a9dbc8/run/packets/nav-1bf102460872420b99a94c01e76db04a.md'
+     read: call 122 0 cat > '/Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/.shiploop-runs/work-20261208-035321-a9dbc8/run/inbox/nav-1bf102460872420b99a94c01e76db04a.md' <<'SHIP_R
+     read: call 122 267 python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/shiploop/scripts/shiploop complete --run-dir=
+     read: call 129 1542 cat '/Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/.shiploop-runs/work-20261208-035321-a9dbc8/run/inbox/nav-1bf102460872420b99a94c01e76db04a.md'
+     read: call 129 0 cat > '/Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/.shiploop-runs/work-20261208-035321-a9dbc8/run/inbox/nav-1bf102460872420b99a94c01e76db04a.md' <<'SHIP_R
+     read: call 129 405 python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/shiploop/scripts/shiploop complete --run-dir=
+     read: call 136 1536 cat '/Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/.shiploop-runs/work-20261208-035321-a9dbc8/run/inbox/nav-1bf102460872420b99a94c01e76db04a.md'
+     read: call 136 0 cat > '/Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/.shiploop-runs/work-20261208-035321-a9dbc8/run/inbox/nav-1bf102460872420b99a94c01e76db04a.md' <<'SHIP_R
+     read: call 136 2248 python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/shiploop/scripts/shiploop complete --run-dir=
+plan           packet  43180 chars  369 lines | given  23182 (54%) | stage-unique lines 14220/32830 (43%) | outputs [26, 38, 43, 49, 57, 65, 69, 77, 84, 94, 101, 116, 120, 153, 157, 161, 191]
+     L1-6 chars 0-1944 given cov=1480/1944 by=[26, 38, 57, 65, 69, 77, 116, 153, 191] partial=[3]
+     L7-11 chars 1944-3314 not given cov=0/1370 by=[] partial=[]
+     L12-12 chars 3314-3929 given cov=615/615 by=[157] partial=[]
+     L13-17 chars 3929-5892 not given cov=0/1963 by=[] partial=[]
+     L18-111 chars 5892-15756 given cov=9864/9864 by=[26, 38, 57, 65, 69, 77, 116, 153, 157, 161, 191] partial=[]
+     L112-115 chars 15756-16207 not given cov=0/451 by=[] partial=[]
+     L116-117 chars 16207-16353 given cov=146/146 by=[38, 57, 101, 157] partial=[]
+     L118-126 chars 16353-17396 not given cov=0/1043 by=[] partial=[]
+     L127-127 chars 17396-17516 given cov=120/120 by=[157] partial=[]
+     L128-133 chars 17516-18118 not given cov=0/602 by=[] partial=[]
+     L134-134 chars 18118-18233 given cov=115/115 by=[157] partial=[]
+     L135-147 chars 18233-19697 not given cov=0/1464 by=[] partial=[]
+     L148-148 chars 19697-19813 given cov=116/116 by=[157] partial=[]
+     L149-158 chars 19813-20956 not given cov=0/1143 by=[] partial=[]
+     L159-159 chars 20956-21032 given cov=55/76 by=[157] partial=[159]
+     L160-181 chars 21032-23407 not given cov=0/2375 by=[] partial=[]
+     L182-182 chars 23407-23522 given cov=115/115 by=[157] partial=[]
+     L183-183 chars 23522-23558 not given cov=0/36 by=[] partial=[]
+     L184-184 chars 23558-23668 given cov=110/110 by=[157] partial=[]
+     L185-185 chars 23668-23718 not given cov=0/50 by=[] partial=[]
+     L186-186 chars 23718-23835 given cov=117/117 by=[157] partial=[]
+     L187-187 chars 23835-23896 not given cov=0/61 by=[] partial=[]
+     L188-188 chars 23896-24010 given cov=114/114 by=[157] partial=[]
+     L189-189 chars 24010-24050 not given cov=0/40 by=[] partial=[]
+     L190-191 chars 24050-24170 given cov=120/120 by=[157] partial=[]
+     L192-224 chars 24170-27676 not given cov=0/3506 by=[] partial=[]
+     L225-225 chars 27676-27797 given cov=43/121 by=[161] partial=[225]
+     L226-232 chars 27797-28424 not given cov=0/627 by=[] partial=[]
+     L233-236 chars 28424-28774 given cov=350/350 by=[57, 77, 191] partial=[]
+     L237-240 chars 28774-28930 not given cov=0/156 by=[] partial=[]
+     L241-252 chars 28930-30039 given cov=1109/1109 by=[38, 57, 69, 77, 120, 157] partial=[]
+     L253-258 chars 30039-30486 not given cov=0/447 by=[] partial=[]
+     L259-285 chars 30486-33066 given cov=2513/2580 by=[38, 49, 57, 69, 77, 84, 101, 120, 153, 157, 161, 191] partial=[285]
+     L286-287 chars 33066-33233 not given cov=0/167 by=[] partial=[]
+     L288-290 chars 33233-33506 given cov=219/273 by=[38, 57, 101, 161] partial=[290]
+     L291-292 chars 33506-33674 not given cov=0/168 by=[] partial=[]
+     L293-293 chars 33674-33750 given cov=56/76 by=[57] partial=[293]
+     L294-295 chars 33750-33951 not given cov=0/201 by=[] partial=[]
+     L296-297 chars 33951-34139 given cov=188/188 by=[57, 101] partial=[]
+     L298-299 chars 34139-34534 not given cov=0/395 by=[] partial=[]
+     L300-310 chars 34534-36030 given cov=1496/1496 by=[26, 38, 57, 101, 157] partial=[]
+     L311-313 chars 36030-36213 not given cov=0/183 by=[] partial=[]
+     L314-314 chars 36213-36295 given cov=30/82 by=[77] partial=[314]
+     L315-316 chars 36295-36367 not given cov=0/72 by=[] partial=[]
+     L317-321 chars 36367-36461 given cov=94/94 by=[57, 94, 157, 161] partial=[]
+     L322-322 chars 36461-36480 not given cov=0/19 by=[] partial=[]
+     L323-325 chars 36480-36552 given cov=72/72 by=[57, 69] partial=[]
+     L326-327 chars 36552-36641 not given cov=0/89 by=[] partial=[]
+     L328-329 chars 36641-36672 given cov=31/31 by=[157, 161] partial=[]
+     L330-337 chars 36672-37409 not given cov=0/737 by=[] partial=[]
+     L338-349 chars 37409-40447 given cov=3002/3038 by=[26, 38, 43, 57, 65, 77, 101, 116, 153, 157, 191] partial=[338]
+     L350-352 chars 40447-41010 not given cov=0/563 by=[] partial=[]
+     L353-354 chars 41010-41161 given cov=151/151 by=[38, 57] partial=[]
+     L355-355 chars 41161-41260 not given cov=0/99 by=[] partial=[]
+     L356-356 chars 41260-41300 given cov=40/40 by=[57, 157] partial=[]
+     L357-357 chars 41300-41510 not given cov=0/210 by=[] partial=[]
+     L358-367 chars 41510-42245 given cov=701/735 by=[38, 57, 157] partial=[365, 366]
+     L368-369 chars 42245-43181 not given cov=0/936 by=[] partial=[]
+     read: call 143 43180 cat '/Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/.shiploop-runs/work-20261208-035321-a9dbc8/run/packets/nav-6909f521592448fc8f415e792ebeb1a5.md'
+     read: call 163 8110 python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/improve/runtime/until-loop/scripts/until_loop
+     read: call 168 0 cat > '/Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/.shiploop-runs/work-20261208-035321-a9dbc8/run/inbox/nav-6909f521592448fc8f415e792ebeb1a5.md' <<'SHIP_R
+     read: call 168 877 python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/shiploop/scripts/shiploop check --run-dir=/Us
+     read: call 175 2340 python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/shiploop/scripts/shiploop complete --run-dir=
+-- windows
+intake         window outputs [26, 33, 38, 43, 49] given 19185 (100%) unique 11351/11351 (100%)
+     given ranges: L1-163(19185/19185c)
+     NOT given:    
+     out 26: L1-2, L4-6, L12-13, L15-17, L19-20, L22, L25-28, L148
+     out 38: L1-13, L15-17, L19-20, L22, L25-28, L30-93, L96-107, L110-111, L113-118, L120-121, L123, L126-128, L130-141, L143-155, L157-159, L161-162
+     out 43: L151
+     out 49: L111
+discovery      window outputs [57] given 20430 (95%) unique 12186/12989 (94%)
+     given ranges: L1-2(351/351c); L4-11(1684/1684c); L14-158(13795/13795c); L160-189(4600/4600c)
+     NOT given:    L3-3(624c); L12-13(180c); L159-159(200c)
+     out 57: L1-2, L4-11, L14-15, L17-82, L84-108, L111-122, L125-126, L128-131, L134-136, L138-158, L160-178, L180-185, L187-188
+research       window outputs [65, 69] given 8992 (62%) unique 5882/7240 (81%)
+     given ranges: L1-87(8676/9140c); L93-93(31/89c); L95-95(32/81c); L113-113(253/253c)
+     NOT given:    L88-92(831c); L94-94(83c); L96-112(2509c); L114-131(1637c)
+     out 65: L1-6, L11, L13-14, L113
+     out 69: L1, L5-10, L13-14, L16-59, L62-73, L76-77, L79-82, L85-87, L93, L95
+spec           window outputs [77, 84, 94, 101, 107] given 27404 (89%) unique 18557/20076 (92%)
+     given ranges: L1-229(24221/24685c); L232-237(544/702c); L242-250(2639/2639c)
+     NOT given:    L230-231(395c); L238-241(904c); L251-265(1530c)
+     out 77: L1-13, L15-16, L18-22, L24-158, L160-185, L188-199, L202-203, L205-206, L208-212, L215-217, L245
+     out 84: L203, L205-206, L208-212, L215-217
+     out 101: L6, L8-11, L161-163, L165-168, L170-177, L203, L205, L210, L219-229, L232-237, L242-250
+test-strategy  window outputs [116, 120, 127, 134, 141] given 5379 (20%) unique 3304/17568 (19%)
+     given ranges: L1-6(1483/1947c); L8-12(1246/1246c); L14-17(463/463c); L21-21(34/116c); L76-76(31/119c); L132-133(187/187c); L135-137(257/257c); L139-140(180/180c); L150-151(65/65c); L164-180(1180/1180c); L216-216(253/253c)
+     NOT given:    L7-7(73c); L13-13(567c); L18-20(136c); L22-75(5833c); L77-131(5513c); L134-134(58c); L138-138(112c); L141-149(1183c); L152-163(483c); L181-215(4438c); L217-234(2329c)
+     out 116: L1-6, L14, L16-17, L216
+     out 120: L8-12, L21, L76, L132-133, L135-137, L139-140, L150-151, L164, L166-171, L173-174, L178-180
+plan           window outputs [153, 157, 161, 166, 173, 179] given 16580 (38%) unique 13813/32830 (42%)
+     given ranges: L1-6(1480/1944c); L12-12(615/615c); L18-21(442/442c); L24-111(9397/9397c); L117-117(116/116c); L127-127(120/120c); L134-134(115/115c); L148-148(116/116c); L159-159(55/76c); L182-182(115/115c); L184-184(110/110c); L186-186(117/117c); L188-188(114/114c); L190-191(120/120c); L225-225(43/121c); L242-243(187/187c); L245-247(257/257c); L249-250(180/180c); L260-280(1706/1706c); L285-285(31/98c); L290-290(32/86c); L296-296(33/92c); L303-307(385/385c); L314-314(30/82c); L321-321(26/26c); L328-329(31/31c); L343-343(253/253c); L345-347(191/1606c); L356-356(40/40c); L358-358(38/38c); L360-362(85/85c)
+     NOT given:    L7-11(1370c); L13-17(1963c); L22-23(25c); L112-116(481c); L118-126(1043c); L128-133(602c); L135-147(1464c); L149-158(1143c); L160-181(2375c); L183-183(36c); L185-185(50c); L187-187(61c); L189-189(40c); L192-224(3506c); L226-241(1218c); L244-244(58c); L248-248(112c); L251-259(694c); L281-284(759c); L286-289(354c); L291-295(445c); L297-302(886c); L308-313(899c); L315-320(140c); L322-327(180c); L330-342(1612c); L344-344(90c); L348-355(1027c); L357-357(210c); L359-359(69c); L363-369(1479c)
+     out 153: L1-6, L18, L20-21, L260, L262-265, L267-273, L277-280, L343, L346
+     out 157: L12, L60, L67, L100, L102, L105, L107, L117, L127, L134, L148, L159, L182, L184, L186, L188, L190-191, L242-243, L245-247, L249-250, L267, L303-307, L321, L329, L345, L347, L356, L358, L360-362
+     out 161: L24-111, L225, L285, L290, L296, L314, L321, L328
+-- phrases
+  [spec] out=1 [77] model=1 [79] inPacket=True(1) otherGiven=0 packets=['spec'] :: Message | From -> To | In state | Guard | State after | Otherwise
+        packet lines [93, 93] window cov [(119, 119, [77])]
+  [spec] out=1 [77] model=0 [] inPacket=True(1) otherGiven=0 packets=['spec'] :: Other state: one line saying why it needs none.
+        packet lines [96, 96] window cov [(118, 118, [77])]
+  [spec] out=1 [77] model=0 [] inPacket=True(1) otherGiven=0 packets=['spec'] :: which message failed, why, and for which request
+        packet lines [67, 68] window cov [(117, 117, [77]), (118, 118, [77])]
+  [discovery] out=1 [57] model=0 [] inPacket=True(1) otherGiven=0 packets=['discovery'] :: Observability in place: none found (checked:
+        packet lines [78, 78] window cov [(113, 113, [57])]
+  [plan] out=0 [] model=0 [] inPacket=True(1) otherGiven=0 packets=['plan'] :: write `### Messages`, one row per message
+        packet lines [134, 135] window cov [(115, 115, [157]), (0, 116, [])]
+  [plan] out=0 [] model=0 [] inPacket=True(1) otherGiven=0 packets=['plan'] :: Message | Kind | From -> To | Channel | Causes (R-<n>) | Reply or ackn
+        packet lines [137, 137] window cov [(0, 123, [])]
+  [plan] out=0 [] model=0 [] inPacket=True(1) otherGiven=0 packets=['plan'] :: Handle what a message leads to in the same call and transaction, unles
+        packet lines [140, 141] window cov [(0, 117, []), (0, 119, [])]
+  [plan] out=0 [] model=0 [] inPacket=True(1) otherGiven=0 packets=['plan'] :: name which of the four holds
+        packet lines [143, 143] window cov [(0, 112, [])]
+  [plan] out=0 [] model=0 [] inPacket=True(1) otherGiven=0 packets=['plan'] :: A message needs no queue, broker or socket
+        packet lines [145, 145] window cov [(0, 118, [])]
+  [plan] out=1 [157] model=0 [] inPacket=True(1) otherGiven=0 packets=['plan'] :: - observability: an AD-<n>.
+        packet lines [148, 148] window cov [(116, 116, [157])]
+  [plan] out=0 [] model=0 [] inPacket=True(1) otherGiven=0 packets=['plan'] :: design this floor and no more
+        packet lines [149, 149] window cov [(0, 111, [])]
+  [plan] out=0 [] model=0 [] inPacket=True(1) otherGiven=0 packets=['plan'] :: add no collector, agent, dashboard, alerting service or paid dependenc
+        packet lines [155, 156] window cov [(0, 119, []), (0, 111, [])]
+  [plan] out=1 [161] model=0 [] inPacket=True(1) otherGiven=0 packets=['plan'] :: `messaging` applies wherever the item sends or handles a message in `#
+        packet lines [61, 62] window cov [(104, 104, [161]), (115, 115, [161])]
+  [plan] out=0 [] model=0 [] inPacket=True(1) otherGiven=0 packets=['plan'] :: ### Design basis
+        packet lines [158, 158] window cov [(0, 121, [])]
+  [plan] out=0 [] model=0 [] inPacket=True(1) otherGiven=0 packets=['plan'] :: After a push, poll gap or reconnect, read authoritative state back.
+        packet lines [146, 146] window cov [(0, 119, [])]
+  [plan] out=0 [] model=0 [] inPacket=True(1) otherGiven=0 packets=['plan'] :: Decide the interaction structure
+        packet lines [115, 115] window cov [(0, 101, [])]
+-- plan window [143, 175]
+  call 143 -> out 153: given 19764 chars, of which plan-packet lines 3863
+      raw  21125 exit 0: "cat '/Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/.shiploop-runs/work-20261208-035321-a9dbc8/worktree/.shiploop-improve/test-strategy-e76db04a/handoff.md'"
+      raw   7556 exit 0: 'python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/improve/runtime/until-loop/scripts/until_loop_ephemeral.py next --state /Users/dadlee'
+      raw   1012 exit 0: 'git log -7 --format=fuller'
+      raw      0 exit 0: "mkdir -p '/Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/.shiploop-runs/work-20261208-035321-a9dbc8/worktree/.shiploop-improve/test-strategy-e76db04a/reviews'\ncat > '/Users/dadleet/e2e-runs/d202612"
+      raw   2145 exit 0: 'python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/shiploop/scripts/shiploop improve-pass --run-dir=/Users/dadleet/e2e-runs/d20261207-ms'
+      raw   6223 exit 0: '/opt/homebrew/opt/python@3.15/bin/python3.15 /Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/improve/runtime/until-loop/scripts/until_loop_ep'
+      raw   3134 exit 0: 'python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/shiploop/scripts/shiploop complete --run-dir=/Users/dadleet/e2e-runs/d20261207-msgdes'
+      raw  43180 exit 0: "cat '/Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/.shiploop-runs/work-20261208-035321-a9dbc8/run/packets/nav-6909f521592448fc8f415e792ebeb1a5.md'"
+  call 155 -> out 157: given 3840 chars, of which plan-packet lines 3891
+  call 159 -> out 161: given 9443 chars, of which plan-packet lines 9544
+  call 163 -> out 166: given 5266 chars, of which plan-packet lines 0
+      raw   8110 exit 0: 'python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/improve/runtime/until-loop/scripts/until_loop_ephemeral.py start --receipt /Users/dad'
+  call 168 -> out 173: given 924 chars, of which plan-packet lines 0
+      raw      0 exit 0: "python3 - <<'PY'\nfrom pathlib import Path\np = Path('docs/shiploop/architecture.md')\ns = p.read_text().replace('## Interfaces\\n', '## Interfaces and boundaries\\n\\n### Messages\\n').replace('## Verificat"
+      raw      0 exit 0: 'cat > \'/Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/.shiploop-runs/work-20261208-035321-a9dbc8/run/inbox/nav-6909f521592448fc8f415e792ebeb1a5.md\' <<\'SHIP_RESULT\'\n```shiploop-state\n{\n  "outcome": '
+      raw    877 exit 0: 'python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/shiploop/scripts/shiploop check --run-dir=/Users/dadleet/e2e-runs/d20261207-msgdesign'
+  call 175 -> out 179: given 2574 chars, of which plan-packet lines 0
+      raw   8469 exit 0: "'/opt/homebrew/opt/python@3.15/bin/python3.15' '/Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/improve/runtime/until-loop/scripts/until_loop"
+      raw   2340 exit 0: 'python3 /Users/dadleet/e2e-runs/d20261207-msgdesign/b-sol/home/.codex/plugins/cache/whichguy/shiploop/1.2.5/skills/shiploop/scripts/shiploop complete --run-dir=/Users/dadleet/e2e-runs/d20261207-msgdes'
+-- truncation markers [{'ord': 94, 'marker': 'Warning: truncated output (original token count: 15232)'}, {'ord': 94, 'marker': '…5232 tokens truncated…'}]

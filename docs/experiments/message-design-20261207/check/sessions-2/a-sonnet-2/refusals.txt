@@ -1,0 +1,2 @@
+--- 2026-12-08T05:30:06Z verb=check stage=["plan", "plan"] exit=2
+W1: concern ui's owner_stage must be one of step-plan, test, document, system-test-author, release-plan, operations

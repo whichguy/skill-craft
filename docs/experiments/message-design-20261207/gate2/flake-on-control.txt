@@ -1,0 +1,12 @@
+One test of test/shiploop-navigator-contract.test.py, run alone three times on the control checkout
+(detached worktree at 23e13c76271bcda253dfb7e8a89f0e7499b74274: main as this branch last merged it, none of this branch),
+2026-12-07 about 23:42 PST, nothing else of this session running.
+Command: python3 -B test/shiploop-navigator-contract.test.py CliBoundaryRegressionTests.test_init_refuses_force_and_non_dedicated_run_directories
+
+run 1: Ran 1 test in 3.811s FAILED (failures=2) 
+run 2: Ran 1 test in 3.731s FAILED (failures=2) 
+run 3: Ran 1 test in 4.122s FAILED (failures=2) 
+
+Both failures of each run (subtests command='init' and command='next') are the same assertion: the run folder's
+file list differs before and after the refused command. First line of it, run 1:
+AssertionError: Lists differ: [('.p[89567 chars]on":"9d9210ff2d089a8b04fd42dcd07d2312","title"[405550 chars]\n')] != [('.p[89567 chars]on":"c0849c6eabcf844fc0faba346ca1b3e7","title"[405118 chars]\n')]

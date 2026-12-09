@@ -1,0 +1,47 @@
+Refused commands of csv-sonnet, in order, from <run>/.shiploop-runs/<id>/run/trace.jsonl: every row with a non-zero exit or an error.
+Total: 5 (of 86 trace rows). Of these, message-design gate refusals (test/shiploop_e2e/metrics.py GATE_SIGNATURES["message_design_gate"]): 0.
+Error text whole up to 2,000 characters, paths masked. 'kind' is this reader's short label.
+
+1. stage=step-plan command=a --check-only check (nothing accepted) exit=2 at=2026-12-08T15:32:03Z kind=step proof: one command line
+   step S1's proof must be one nonblank command line, run from the repository root; join steps with && or ; on that line (a \n written inside the JSON string is decoded to a newline before this check runs, so it fails it)
+2. stage=test command=a --check-only check (nothing accepted) exit=2 at=2026-12-08T15:34:07Z kind=test run: listed commands not passing
+   ShipLoop test run: test is not done. ShipLoop ran the 4 listed commands from <run>/.shiploop-runs/work-20261208-152745-32c5f9/worktree and 1 did not pass:
+   - [focused] python3 -m unittest -v test_report -> did not show TC-3 running (unittest reported 9 run, 0 failed). Make the command select those cases and print test names (for example --verbose).
+       | test_numeric_spellings (test_report.ReportTest.test_numeric_spellings)
+       | TC-4 accepted and rejected number spellings ... ok
+       | test_rounding (test_report.ReportTest.test_rounding)
+       | TC-2 money rounds half up, once per figure ... ok
+       | test_sample (test_report.ReportTest.test_sample)
+       | TC-1 sample summary, alone and given twice ... ok
+       | test_size_bound (test_report.ReportTest.test_size_bound)
+       | TC-6 numbers may have 15 digits and no more ... ok
+       | test_unreadable (test_report.ReportTest.test_unreadable)
+       | TC-7 an unreadable file means exit 1 and no output ... ok
+       | 
+       | ----------------------------------------------------------------------
+       | Ran 9 tests in 0.784s
+       | 
+       | OK
+   Fix the code (or a test, for an independent reason you record), start the Until Loop again with the packet's start command (its receipt is replaced), then submit done again. This check does not count toward the refused runs. Full output: <run>/.shiploop-runs/work-20261208-152745-32c5f9/run/tests/nav-0335cf0d1e3045b096d569cd65a87037-check.md.
+3. stage=test command=a --check-only check (nothing accepted) exit=2 at=2026-12-08T15:34:36Z kind=mutation check: surviving mutants
+   ShipLoop mutation check: test is not done. 1 of 8 mutants of this item's changed product lines survived the focused tests, with no disposition:
+   - report.py:64:24: report.py:64: '60' -> '61'
+   For each, add or strengthen a test so it fails on that mutant (a killed mutant needs no entry), or record why it cannot be killed in mutant_dispositions, one entry per mutant: {"mutant": "<file:line:column, as the refusal lists it>", "disposition": "equivalent" | "out-of-scope" | "not-exercisable", "evidence": "<why it cannot be killed, and where that shows>"}. equivalent: no input the contract allows tells them apart; out-of-scope: not product behaviour, such as a tool's generated file; not-exercisable: no test this runner can run reaches it. Do not weaken an oracle or change required behaviour to lower the count. Then submit done again: eligible checkout-only runs are reused while the candidate and focused commands stay unchanged; external checks rerun under the shared reuse eligibility rule. Full output: <run>/.shiploop-runs/work-20261208-152745-32c5f9/run/tests/nav-0335cf0d1e3045b096d569cd65a87037-mutation-check.md.
+4. stage=document command=a --check-only check (nothing accepted) exit=2 at=2026-12-08T15:35:14Z kind=spec write-back: restore spec.md
+   Restore <run>/.shiploop-runs/work-20261208-152745-32c5f9/worktree/docs/shiploop/spec.md to what HEAD holds plus this step's requirement lines, then run the same callback again; to change a requirement, report send-back naming it and what it must say.
+   In a step, spec.md takes only new lines inside an R-<n> entry the committed spec holds, each ending (W1/S1); ShipLoop commits them with the step. Found: without the step's mark: ## Retired; none.
+5. stage=improve command=shiploop improve-pass exit=2 at=2026-12-08T15:36:45Z kind=improve pass: regression test line
+   Add a line `Regression test: <the ID of the test in this commit that fails without the fix>` to <run>/.shiploop-runs/work-20261208-152745-32c5f9/worktree/.shiploop-improve/reflect-and-revise-4c4d7527/commit-message.md, or `Regression test: none: <why no test can show this fix>`, in column 1: this commit changes code (report.py). Then run: python3 <run>/build/plugins/shiploop/skills/shiploop/scripts/shiploop improve-pass --run-dir=<run>/.shiploop-runs/work-20261208-152745-32c5f9/run --action=nav-ff953b2a2f74498ca3ee3b636f1c7352
+
+Count by stage:
+  step-plan: 1
+  test: 2
+  document: 1
+  improve: 1
+Count by kind:
+  step proof: one command line: 1
+  test run: listed commands not passing: 1
+  mutation check: surviving mutants: 1
+  spec write-back: restore spec.md: 1
+  improve pass: regression test line: 1
+metrics.json gate_counts: {"other": {"fired": 2, "caught": 2}, "mutation_not_done": {"fired": 1, "caught": 1}, "spec_writeback": {"fired": 1, "caught": 1}, "improve_regression_test": {"fired": 1, "caught": 1}}

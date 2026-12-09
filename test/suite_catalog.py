@@ -127,6 +127,7 @@ _SHIPLOOP_PATHS = (
     "test/shiploop-handoff.test.py",
     "test/shiploop-follow-on.test.py",
     "test/shiploop-defaults.test.py",
+    "test/shiploop-needed-inputs.test.py",
     "test/shiploop-assumptions.test.py",
     "test/shiploop-evidence-testing.test.py",
     "test/experiments/shiploop_delivery/fake_deployment.test.py",

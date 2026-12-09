@@ -1,0 +1,535 @@
+### FILE: every affected suite run one at a time on the final tree (86 suites: the brief's list first, then every python-floor ShipLoop suite, test-groups and the E2E apparatus suites this change could reach), then one rerun.
+### Result: 84 of 86 pass in the pass. shiploop-navigator-contract fails 2 subtests that also fail on the unchanged tree (preexisting-navigator-contract.txt).
+### shiploop-workspace had 1 cleanup error (OSError Directory not empty while TemporaryDirectory removed a run folder a detached shiploop_progress.py was still writing);
+### the test passes alone 3 of 3 on this tree and 3 of 3 on the HEAD export, and the whole suite passes on the rerun at the end of this file.
+### Per-suite summary table at the end of the first block. Paths of the tree are shown as <tree>.
+### Suites run one at a time on the final tree, in this order; tree: <tree>
+### 2026-12-08 17:36:48 PST suite shiploop-needed-inputs
+### cmd: ( cd <tree> && python3 test/shiploop-needed-inputs.test.py )
+Ran 16 tests in 30.939s
+OK
+### exit=0 seconds=31
+########################################################################
+### 2026-12-08 17:37:19 PST suite shiploop-guidance
+### cmd: ( cd <tree> && python3 test/shiploop-guidance.test.py )
+Ran 119 tests in 6.731s
+OK
+### exit=0 seconds=7
+########################################################################
+### 2026-12-08 17:37:26 PST suite shiploop-packet-bounds
+### cmd: ( cd <tree> && python3 test/shiploop-packet-bounds.test.py )
+Ran 27 tests in 1.875s
+OK
+### exit=0 seconds=2
+########################################################################
+### 2026-12-08 17:37:28 PST suite shiploop-packet-completeness
+### cmd: ( cd <tree> && python3 test/shiploop-packet-completeness.test.py )
+Ran 70 tests in 9.221s
+OK
+### exit=0 seconds=9
+########################################################################
+### 2026-12-08 17:37:38 PST suite shiploop-discovery
+### cmd: ( cd <tree> && python3 test/shiploop-discovery.test.py )
+Ran 9 tests in 0.124s
+OK
+### exit=0 seconds=0
+########################################################################
+### 2026-12-08 17:37:38 PST suite shiploop-retired-terms
+### cmd: ( cd <tree> && python3 test/shiploop-retired-terms.test.py )
+Ran 6 tests in 1.127s
+OK
+### exit=0 seconds=1
+########################################################################
+### 2026-12-08 17:37:39 PST suite shiploop-full-runtime
+### cmd: ( cd <tree> && python3 test/shiploop-full-runtime.test.py )
+Ran 2 tests in 71.879s
+OK
+### exit=0 seconds=75
+########################################################################
+### 2026-12-08 17:38:54 PST suite shiploop-callback-contract
+### cmd: ( cd <tree> && python3 test/shiploop-callback-contract.test.py )
+Ran 125 tests in 488.781s
+OK
+### exit=0 seconds=489
+########################################################################
+### 2026-12-08 17:47:04 PST suite shiploop-navigator-contract
+### cmd: ( cd <tree> && python3 test/shiploop-navigator-contract.test.py )
+FAIL: test_init_refuses_force_and_non_dedicated_run_directories (__main__.CliBoundaryRegressionTests.test_init_refuses_force_and_non_dedicated_run_directories) (command='init')
+FAIL: test_init_refuses_force_and_non_dedicated_run_directories (__main__.CliBoundaryRegressionTests.test_init_refuses_force_and_non_dedicated_run_directories) (command='next')
+Ran 149 tests in 268.584s
+FAILED (failures=2)
+### exit=1 seconds=269
+########################################################################
+### 2026-12-08 17:51:33 PST suite shiploop-capability-async
+### cmd: ( cd <tree> && node test/shiploop-capability-async.test.cjs )
+### exit=0 seconds=0
+########################################################################
+### 2026-12-08 17:51:33 PST suite experiments-shiploop-delivery-fake-deployment
+### cmd: ( cd <tree> && python3 test/experiments/shiploop_delivery/fake_deployment.test.py )
+Ran 5 tests in 0.000s
+OK
+### exit=0 seconds=0
+########################################################################
+### 2026-12-08 17:51:33 PST suite shiploop-efficiency-journal
+### cmd: ( cd <tree> && python3 test/shiploop-efficiency-journal.test.py )
+Ran 12 tests in 0.017s
+OK
+### exit=0 seconds=0
+########################################################################
+### 2026-12-08 17:51:33 PST suite shiploop-privacy
+### cmd: ( cd <tree> && python3 test/shiploop-privacy.test.py )
+Ran 5 tests in 0.001s
+OK
+### exit=0 seconds=0
+########################################################################
+### 2026-12-08 17:51:33 PST suite shiploop-iteration
+### cmd: ( cd <tree> && python3 test/shiploop-iteration.test.py )
+Ran 39 tests in 0.001s
+OK
+### exit=0 seconds=0
+########################################################################
+### 2026-12-08 17:51:33 PST suite shiploop-store
+### cmd: ( cd <tree> && python3 test/shiploop-store.test.py )
+Ran 12 tests in 0.007s
+OK
+### exit=0 seconds=0
+########################################################################
+### 2026-12-08 17:51:33 PST suite shiploop-test-counts
+### cmd: ( cd <tree> && python3 test/shiploop-test-counts.test.py )
+Ran 77 tests in 0.089s
+OK
+### exit=0 seconds=0
+########################################################################
+### 2026-12-08 17:51:33 PST suite shiploop-e2e-sail-readers
+### cmd: ( cd <tree> && python3 test/shiploop-e2e-sail-readers.test.py )
+Ran 9 tests in 0.006s
+OK
+### exit=0 seconds=0
+########################################################################
+### 2026-12-08 17:51:34 PST suite shiploop-progress-render
+### cmd: ( cd <tree> && python3 test/shiploop-progress-render.test.py )
+Ran 41 tests in 0.543s
+OK
+### exit=0 seconds=1
+########################################################################
+### 2026-12-08 17:51:34 PST suite shiploop-confirmation
+### cmd: ( cd <tree> && python3 test/shiploop-confirmation.test.py )
+Ran 5 tests in 0.082s
+OK
+### exit=0 seconds=0
+########################################################################
+### 2026-12-08 17:51:35 PST suite shiploop-stage-spec
+### cmd: ( cd <tree> && python3 test/shiploop-stage-spec.test.py )
+Ran 15 tests in 0.310s
+OK
+### exit=0 seconds=0
+########################################################################
+### 2026-12-08 17:51:35 PST suite shiploop-probe-decisions
+### cmd: ( cd <tree> && python3 test/shiploop-probe-decisions.test.py )
+Ran 16 tests in 1.352s
+OK
+### exit=0 seconds=1
+########################################################################
+### 2026-12-08 17:51:37 PST suite shiploop-progress-data
+### cmd: ( cd <tree> && python3 test/shiploop-progress-data.test.py )
+Ran 47 tests in 0.256s
+OK
+### exit=0 seconds=1
+########################################################################
+### 2026-12-08 17:51:37 PST suite shiploop-reference
+### cmd: ( cd <tree> && python3 test/shiploop-reference.test.py )
+Ran 8 tests in 0.131s
+OK
+### exit=0 seconds=0
+########################################################################
+### 2026-12-08 17:51:37 PST suite shiploop-assumptions
+### cmd: ( cd <tree> && python3 test/shiploop-assumptions.test.py )
+Ran 11 tests in 0.599s
+OK
+### exit=0 seconds=1
+########################################################################
+### 2026-12-08 17:51:38 PST suite shiploop-e2e-packet-anatomy
+### cmd: ( cd <tree> && python3 test/shiploop-e2e-packet-anatomy.test.py )
+Ran 30 tests in 0.388s
+OK
+### exit=0 seconds=1
+########################################################################
+### 2026-12-08 17:51:39 PST suite shiploop-capability-runtime
+### cmd: ( cd <tree> && python3 test/shiploop-capability-runtime.test.py )
+Ran 13 tests in 0.870s
+OK
+### exit=0 seconds=1
+########################################################################
+### 2026-12-08 17:51:40 PST suite shiploop-python-floor
+### cmd: ( cd <tree> && python3 test/shiploop-python-floor.test.py )
+Ran 16 tests in 1.845s
+OK
+### exit=0 seconds=2
+########################################################################
+### 2026-12-08 17:51:42 PST suite shiploop-improve-changes
+### cmd: ( cd <tree> && python3 test/shiploop-improve-changes.test.py )
+Ran 8 tests in 2.888s
+OK
+### exit=0 seconds=3
+########################################################################
+### 2026-12-08 17:51:45 PST suite shiploop-e2e-status-card
+### cmd: ( cd <tree> && python3 test/shiploop-e2e-status-card.test.py )
+Ran 20 tests in 1.022s
+OK
+### exit=0 seconds=1
+########################################################################
+### 2026-12-08 17:51:46 PST suite experiments-shiploop-delivery-browser-consumer-serve-fixture
+### cmd: ( cd <tree> && python3 test/experiments/shiploop_delivery/browser_consumer/serve_fixture.test.py )
+Ran 2 tests in 2.549s
+OK
+### exit=0 seconds=3
+########################################################################
+### 2026-12-08 17:51:49 PST suite shiploop-stopped-improve
+### cmd: ( cd <tree> && python3 test/shiploop-stopped-improve.test.py )
+Ran 9 tests in 1.297s
+OK
+### exit=0 seconds=2
+########################################################################
+### 2026-12-08 17:51:51 PST suite shiploop-send-back
+### cmd: ( cd <tree> && python3 test/shiploop-send-back.test.py )
+Ran 27 tests in 1.230s
+OK
+### exit=0 seconds=1
+########################################################################
+### 2026-12-08 17:51:52 PST suite shiploop-narrative
+### cmd: ( cd <tree> && python3 test/shiploop-narrative.test.py )
+Ran 15 tests in 2.028s
+OK
+### exit=0 seconds=2
+########################################################################
+### 2026-12-08 17:51:54 PST suite shiploop-reference-routing
+### cmd: ( cd <tree> && python3 test/shiploop-reference-routing.test.py )
+Ran 4 tests in 0.650s
+OK
+### exit=0 seconds=1
+########################################################################
+### 2026-12-08 17:51:55 PST suite shiploop-standalone-improve
+### cmd: ( cd <tree> && python3 test/shiploop-standalone-improve.test.py )
+Ran 12 tests in 2.759s
+OK
+### exit=0 seconds=3
+########################################################################
+### 2026-12-08 17:51:58 PST suite shiploop-local-skills
+### cmd: ( cd <tree> && python3 test/shiploop-local-skills.test.py )
+Ran 8 tests in 2.176s
+OK
+### exit=0 seconds=2
+########################################################################
+### 2026-12-08 17:52:01 PST suite shiploop-planning-handoff
+### cmd: ( cd <tree> && python3 test/shiploop-planning-handoff.test.py )
+Ran 7 tests in 1.159s
+OK
+### exit=0 seconds=1
+########################################################################
+### 2026-12-08 17:52:02 PST suite shiploop-clean-consumer
+### cmd: ( cd <tree> && python3 test/shiploop-clean-consumer.test.py )
+Ran 3 tests in 2.185s
+OK
+### exit=0 seconds=6
+########################################################################
+### 2026-12-08 17:52:08 PST suite shiploop-quality
+### cmd: ( cd <tree> && python3 test/shiploop-quality.test.py )
+Ran 9 tests in 11.479s
+OK
+### exit=0 seconds=12
+########################################################################
+### 2026-12-08 17:52:20 PST suite shiploop-domain-words
+### cmd: ( cd <tree> && python3 test/shiploop-domain-words.test.py )
+Ran 5 tests in 1.690s
+OK
+### exit=0 seconds=2
+########################################################################
+### 2026-12-08 17:52:21 PST suite shiploop-consumer-delivery
+### cmd: ( cd <tree> && python3 test/shiploop-consumer-delivery.test.py )
+Ran 38 tests in 2.330s
+OK
+### exit=0 seconds=3
+########################################################################
+### 2026-12-08 17:52:24 PST suite experiments-shiploop-ui-allocation-evidence
+### cmd: ( cd <tree> && python3 test/experiments/shiploop_ui_allocation/test_evidence.py )
+Ran 11 tests in 4.337s
+OK
+### exit=0 seconds=4
+########################################################################
+### 2026-12-08 17:52:28 PST suite shiploop-consumer-delivery-cli
+### cmd: ( cd <tree> && python3 test/shiploop-consumer-delivery-cli.test.py )
+Ran 6 tests in 6.710s
+OK
+### exit=0 seconds=7
+########################################################################
+### 2026-12-08 17:52:35 PST suite shiploop-step-packets
+### cmd: ( cd <tree> && python3 test/shiploop-step-packets.test.py )
+Ran 10 tests in 1.826s
+OK
+### exit=0 seconds=2
+########################################################################
+### 2026-12-08 17:52:37 PST suite shiploop-rehydration
+### cmd: ( cd <tree> && python3 test/shiploop-rehydration.test.py )
+Ran 21 tests in 3.051s
+OK
+### exit=0 seconds=3
+########################################################################
+### 2026-12-08 17:52:41 PST suite shiploop-auth-readiness
+### cmd: ( cd <tree> && python3 test/shiploop-auth-readiness.test.py )
+Ran 3 tests in 6.470s
+OK
+### exit=0 seconds=7
+########################################################################
+### 2026-12-08 17:52:47 PST suite shiploop-literal-transport
+### cmd: ( cd <tree> && python3 test/shiploop-literal-transport.test.py )
+Ran 1 test in 3.499s
+OK
+### exit=0 seconds=4
+########################################################################
+### 2026-12-08 17:52:51 PST suite shiploop-navigator-v4
+### cmd: ( cd <tree> && python3 test/shiploop-navigator-v4.test.py )
+Ran 18 tests in 5.480s
+OK
+### exit=0 seconds=6
+########################################################################
+### 2026-12-08 17:52:57 PST suite shiploop-packet-recut
+### cmd: ( cd <tree> && python3 test/shiploop-packet-recut.test.py )
+Ran 30 tests in 3.000s
+OK
+### exit=0 seconds=3
+########################################################################
+### 2026-12-08 17:53:00 PST suite shiploop-seed-seam
+### cmd: ( cd <tree> && python3 test/shiploop-seed-seam.test.py )
+Ran 14 tests in 28.113s
+OK
+### exit=0 seconds=28
+########################################################################
+### 2026-12-08 17:53:29 PST suite shiploop-knowledge
+### cmd: ( cd <tree> && python3 test/shiploop-knowledge.test.py )
+Ran 179 tests in 37.836s
+OK
+### exit=0 seconds=38
+########################################################################
+### 2026-12-08 17:54:07 PST suite shiploop-packet-obligations
+### cmd: ( cd <tree> && python3 test/shiploop-packet-obligations.test.py )
+Ran 16 tests in 7.206s
+OK
+### exit=0 seconds=7
+########################################################################
+### 2026-12-08 17:54:14 PST suite shiploop-no-model-launch
+### cmd: ( cd <tree> && python3 test/shiploop-no-model-launch.test.py )
+Ran 10 tests in 8.661s
+OK
+### exit=0 seconds=9
+########################################################################
+### 2026-12-08 17:54:23 PST suite shiploop-package-integrity
+### cmd: ( cd <tree> && python3 test/shiploop-package-integrity.test.py )
+Ran 23 tests in 11.768s
+OK
+### exit=0 seconds=12
+########################################################################
+### 2026-12-08 17:54:35 PST suite shiploop-model-routing
+### cmd: ( cd <tree> && python3 test/shiploop-model-routing.test.py )
+Ran 10 tests in 16.341s
+OK
+### exit=0 seconds=16
+########################################################################
+### 2026-12-08 17:54:51 PST suite shiploop-evidence-testing
+### cmd: ( cd <tree> && python3 test/shiploop-evidence-testing.test.py )
+Ran 7 tests in 38.085s
+OK
+### exit=0 seconds=38
+########################################################################
+### 2026-12-08 17:55:29 PST suite shiploop-cross-run
+### cmd: ( cd <tree> && python3 test/shiploop-cross-run.test.py )
+Ran 10 tests in 13.443s
+OK
+### exit=0 seconds=14
+########################################################################
+### 2026-12-08 17:55:43 PST suite shiploop-repeatable-experiments
+### cmd: ( cd <tree> && python3 test/shiploop-repeatable-experiments.test.py )
+Ran 13 tests in 13.598s
+OK
+### exit=0 seconds=14
+########################################################################
+### 2026-12-08 17:55:57 PST suite shiploop-backchain-check
+### cmd: ( cd <tree> && python3 test/shiploop-backchain-check.test.py )
+Ran 9 tests in 9.682s
+OK
+### exit=0 seconds=10
+########################################################################
+### 2026-12-08 17:56:07 PST suite shiploop-head-order
+### cmd: ( cd <tree> && python3 test/shiploop-head-order.test.py )
+Ran 37 tests in 12.823s
+OK
+### exit=0 seconds=13
+########################################################################
+### 2026-12-08 17:56:20 PST suite shiploop-generalized-discovery
+### cmd: ( cd <tree> && python3 test/shiploop-generalized-discovery.test.py )
+Ran 45 tests in 19.772s
+OK
+### exit=0 seconds=20
+########################################################################
+### 2026-12-08 17:56:40 PST suite shiploop-status-display
+### cmd: ( cd <tree> && python3 test/shiploop-status-display.test.py )
+Ran 35 tests in 17.343s
+OK
+### exit=0 seconds=18
+########################################################################
+### 2026-12-08 17:56:57 PST suite shiploop-follow-on
+### cmd: ( cd <tree> && python3 test/shiploop-follow-on.test.py )
+Ran 19 tests in 29.677s
+OK
+### exit=0 seconds=30
+########################################################################
+### 2026-12-08 17:57:27 PST suite shiploop-navigator-dry-run
+### cmd: ( cd <tree> && python3 test/shiploop-navigator-dry-run.test.py )
+Ran 24 tests in 16.249s
+OK
+### exit=0 seconds=17
+########################################################################
+### 2026-12-08 17:57:44 PST suite shiploop-improve-schedule
+### cmd: ( cd <tree> && python3 test/shiploop-improve-schedule.test.py )
+Ran 46 tests in 34.638s
+OK
+### exit=0 seconds=35
+########################################################################
+### 2026-12-08 17:58:19 PST suite test-groups
+### cmd: ( cd <tree> && python3 test/test-groups.test.py )
+Ran 78 tests in 40.848s
+OK
+### exit=0 seconds=41
+########################################################################
+### 2026-12-08 17:59:00 PST suite shiploop-delegation
+### cmd: ( cd <tree> && python3 test/shiploop-delegation.test.py )
+Ran 73 tests in 21.589s
+OK
+### exit=0 seconds=22
+########################################################################
+### 2026-12-08 17:59:22 PST suite shiploop-loophole-gates
+### cmd: ( cd <tree> && python3 test/shiploop-loophole-gates.test.py )
+Ran 12 tests in 43.510s
+OK
+### exit=0 seconds=44
+########################################################################
+### 2026-12-08 18:00:06 PST suite shiploop-capability-fixture
+### cmd: ( cd <tree> && python3 test/shiploop-capability-fixture.test.py )
+Ran 12 tests in 67.767s
+OK
+### exit=0 seconds=68
+########################################################################
+### 2026-12-08 18:01:13 PST suite shiploop-progress
+### cmd: ( cd <tree> && python3 test/shiploop-progress.test.py )
+Ran 63 tests in 44.955s
+OK
+### exit=0 seconds=45
+########################################################################
+### 2026-12-08 18:01:59 PST suite shiploop-planning-loop
+### cmd: ( cd <tree> && python3 test/shiploop-planning-loop.test.py )
+Ran 15 tests in 44.147s
+OK
+### exit=0 seconds=44
+########################################################################
+### 2026-12-08 18:02:43 PST suite shiploop-e2e-analysis
+### cmd: ( cd <tree> && python3 test/shiploop-e2e-analysis.test.py )
+Ran 314 tests in 87.576s
+OK
+### exit=0 seconds=88
+########################################################################
+### 2026-12-08 18:04:11 PST suite shiploop-step-edges
+### cmd: ( cd <tree> && python3 test/shiploop-step-edges.test.py )
+Ran 16 tests in 117.959s
+OK
+### exit=0 seconds=118
+########################################################################
+### 2026-12-08 18:06:10 PST suite shiploop-lint
+### cmd: ( cd <tree> && python3 test/shiploop-lint.test.py )
+Ran 135 tests in 145.468s
+OK
+### exit=0 seconds=146
+########################################################################
+### 2026-12-08 18:08:36 PST suite shiploop-return-review
+### cmd: ( cd <tree> && python3 test/shiploop-return-review.test.py )
+Ran 26 tests in 131.375s
+OK
+### exit=0 seconds=132
+########################################################################
+### 2026-12-08 18:10:47 PST suite shiploop-defaults
+### cmd: ( cd <tree> && python3 test/shiploop-defaults.test.py )
+Ran 24 tests in 58.347s
+OK
+### exit=0 seconds=59
+########################################################################
+### 2026-12-08 18:11:46 PST suite shiploop-trace
+### cmd: ( cd <tree> && python3 test/shiploop-trace.test.py )
+Ran 62 tests in 40.313s
+OK
+### exit=0 seconds=41
+########################################################################
+### 2026-12-08 18:12:27 PST suite shiploop-skill-calls
+### cmd: ( cd <tree> && python3 test/shiploop-skill-calls.test.py )
+Ran 35 tests in 65.540s
+OK
+### exit=0 seconds=66
+########################################################################
+### 2026-12-08 18:13:33 PST suite shiploop-handoff
+### cmd: ( cd <tree> && python3 test/shiploop-handoff.test.py )
+Ran 189 tests in 111.456s
+OK
+### exit=0 seconds=112
+########################################################################
+### 2026-12-08 18:15:25 PST suite shiploop-run-review
+### cmd: ( cd <tree> && python3 test/shiploop-run-review.test.py )
+Ran 689 tests in 79.840s
+OK
+### exit=0 seconds=80
+########################################################################
+### 2026-12-08 18:16:45 PST suite shiploop-workspace
+### cmd: ( cd <tree> && python3 test/shiploop-workspace.test.py )
+ERROR: test_fresh_workspace_roots_isolate_identical_prompts (__main__.ShipLoopWorkspaceTests.test_fresh_workspace_roots_isolate_identical_prompts)
+Ran 106 tests in 292.775s
+FAILED (errors=1)
+### exit=1 seconds=293
+########################################################################
+### 2026-12-08 18:21:38 PST suite shiploop-loops
+### cmd: ( cd <tree> && python3 test/shiploop-loops.test.py )
+Ran 75 tests in 131.045s
+OK
+### exit=0 seconds=131
+########################################################################
+### 2026-12-08 18:23:49 PST suite shiploop-keepalive
+### cmd: ( cd <tree> && python3 test/shiploop-keepalive.test.py )
+Ran 98 tests in 182.028s
+OK
+### exit=0 seconds=182
+########################################################################
+### 2026-12-08 18:26:52 PST suite shiploop-test-loop
+### cmd: ( cd <tree> && python3 test/shiploop-test-loop.test.py )
+Ran 261 tests in 1117.196s
+OK
+### exit=0 seconds=1118
+########################################################################
+### 2026-12-08 18:45:29 PST suite shiploop-owner-notes
+### cmd: ( cd <tree> && python3 test/shiploop-owner-notes.test.py )
+Ran 64 tests in 176.889s
+OK
+### exit=0 seconds=177
+########################################################################
+### 2026-12-08 18:48:27 PST suite shiploop-actual-improve-cli
+### cmd: ( cd <tree> && python3 test/shiploop-actual-improve-cli.test.py )
+Ran 112 tests in 318.759s
+OK
+### exit=0 seconds=319
+########################################################################
+### SUMMARY (suite, tests run, verdict, exit, seconds)
+########################################################################
+### RERUN of shiploop-workspace on the same tree after the pass
+### Suites run one at a time on the final tree, in this order; tree: <tree>
+### 2026-12-08 18:53:53 PST suite shiploop-workspace
+### cmd: ( cd <tree> && python3 test/shiploop-workspace.test.py )
+Ran 106 tests in 311.403s
+OK
+### exit=0 seconds=312
+########################################################################
+### SUMMARY (suite, tests run, verdict, exit, seconds)
+### The workspace test alone, three times on each tree (this change; a git archive export of HEAD):

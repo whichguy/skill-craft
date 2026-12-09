@@ -1,0 +1,114 @@
+### FILE: two red runs of test/shiploop-needed-inputs.test.py on the unchanged scripts.
+### Run 1 (first block): in the worktree before any script was changed, with the first version of the test file.
+### Run 2 (second block): the FINAL test file on a fresh export of HEAD; then the reasons.
+### 2026-12-08 16:51:34 PST RED run on the unchanged scripts (HEAD 70e65a34e174a77f6022dbfc41394566134b3f10; only test/shiploop-needed-inputs.test.py added)
+### cmd: ( cd /Users/dadleet/src/skill-craft/.claude/worktrees/needed-inputs-e5e8a6 && python3 -B test/shiploop-needed-inputs.test.py -v )
+test_the_packet_holds_the_duty_the_template_row_the_shape_line_and_the_gate_words (__main__.DiscoveryPacketTests.test_the_packet_holds_the_duty_the_template_row_the_shape_line_and_the_gate_words) ... FAIL
+test_the_texts_that_state_the_unattended_rule_carry_the_exception (__main__.DiscoveryPacketTests.test_the_texts_that_state_the_unattended_rule_carry_the_exception) ... FAIL
+test_a_blocked_discovery_result_that_carries_the_list_is_refused_by_the_done_only_rule (__main__.GateTests.test_a_blocked_discovery_result_that_carries_the_list_is_refused_by_the_done_only_rule) ... FAIL
+test_a_done_discovery_result_without_the_list_is_refused_and_the_refusal_holds_the_shape (__main__.GateTests.test_a_done_discovery_result_without_the_list_is_refused_and_the_refusal_holds_the_shape) ... FAIL
+test_a_found_row_is_accepted_and_each_fault_is_refused_naming_it (__main__.GateTests.test_a_found_row_is_accepted_and_each_fault_is_refused_naming_it) ... ERROR
+  test_a_row_found_nowhere_without_looked_or_without_is_refused (__main__.GateTests.test_a_row_found_nowhere_without_looked_or_without_is_refused) (missing='looked') ... FAIL
+  test_a_row_found_nowhere_without_looked_or_without_is_refused (__main__.GateTests.test_a_row_found_nowhere_without_looked_or_without_is_refused) (missing='without') ... FAIL
+test_a_row_the_request_settles_is_accepted_and_one_naming_no_sentence_is_refused (__main__.GateTests.test_a_row_the_request_settles_is_accepted_and_one_naming_no_sentence_is_refused) ... FAIL
+test_the_empty_list_is_accepted (__main__.GateTests.test_the_empty_list_is_accepted) ... FAIL
+test_the_list_belongs_to_a_done_discovery_result_only (__main__.GateTests.test_the_list_belongs_to_a_done_discovery_result_only) ... FAIL
+test_the_whole_ask_path_on_a_real_run (__main__.GateTests.test_the_whole_ask_path_on_a_real_run) ... FAIL
+test_two_unsettled_rows_are_refused_once_with_the_ask_first_and_the_ask_it_names_is_accepted (__main__.GateTests.test_two_unsettled_rows_are_refused_once_with_the_ask_first_and_the_ask_it_names_is_accepted) ... FAIL
+test_discovery_does_not_print_the_block_and_intake_has_no_list_to_print (__main__.LaterPacketTests.test_discovery_does_not_print_the_block_and_intake_has_no_list_to_print) ... ok
+test_every_stage_after_discovery_prints_the_rows_above_the_result_template (__main__.LaterPacketTests.test_every_stage_after_discovery_prints_the_rows_above_the_result_template) ... ERROR
+test_with_an_empty_or_absent_list_every_later_packet_is_byte_identical (__main__.LaterPacketTests.test_with_an_empty_or_absent_list_every_later_packet_is_byte_identical) ... ERROR
+test_the_field_its_stage_and_its_template_row (__main__.ShapeTests.test_the_field_its_stage_and_its_template_row) ... ERROR
+test_the_stored_shape_is_loose_and_a_non_list_is_refused (__main__.ShapeTests.test_the_stored_shape_is_loose_and_a_non_list_is_refused) ... ERROR
+ERROR: test_a_found_row_is_accepted_and_each_fault_is_refused_naming_it (__main__.GateTests.test_a_found_row_is_accepted_and_each_fault_is_refused_naming_it)
+ModuleNotFoundError: No module named 'shiploop_needed_inputs'
+ERROR: test_every_stage_after_discovery_prints_the_rows_above_the_result_template (__main__.LaterPacketTests.test_every_stage_after_discovery_prints_the_rows_above_the_result_template)
+shiploop_navigator.NavigatorError: result has unsupported fields: needed_inputs. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, break_checks, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, muta
+ERROR: test_with_an_empty_or_absent_list_every_later_packet_is_byte_identical (__main__.LaterPacketTests.test_with_an_empty_or_absent_list_every_later_packet_is_byte_identical)
+shiploop_navigator.NavigatorError: result has unsupported fields: needed_inputs. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, break_checks, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, muta
+ERROR: test_the_field_its_stage_and_its_template_row (__main__.ShapeTests.test_the_field_its_stage_and_its_template_row)
+ModuleNotFoundError: No module named 'shiploop_needed_inputs'
+ERROR: test_the_stored_shape_is_loose_and_a_non_list_is_refused (__main__.ShapeTests.test_the_stored_shape_is_loose_and_a_non_list_is_refused)
+ModuleNotFoundError: No module named 'shiploop_needed_inputs'
+FAIL: test_the_packet_holds_the_duty_the_template_row_the_shape_line_and_the_gate_words (__main__.DiscoveryPacketTests.test_the_packet_holds_the_duty_the_template_row_the_shape_line_and_the_gate_words)
+AssertionError: False is not true : e error signatures (status codes, error codes/subcodes, permission or license errors) that distinguish "not set up" from operational/transient errors under ## Platform facts or ## Access and accounts.
+FAIL: test_the_texts_that_state_the_unattended_rule_carry_the_exception (__main__.DiscoveryPacketTests.test_the_texts_that_state_the_unattended_rule_carry_the_exception)
+AssertionError: 'ShipLoop refuses a wait without it. One exception: discovery asks, once, for every input the request depends on that only the user can supply (`needed_inputs`).' not found in '<!-- shiploop-reference: --> # ShipLoop run reference Run r. Packets name a section as reference#<anchor>; open it only when the packet says to, or after a reset. ## Rules for every stage {#rules} This packet assigns one script-selected SDLC producer stage. The script owns the durable graph, action identit
+FAIL: test_a_blocked_discovery_result_that_carries_the_list_is_refused_by_the_done_only_rule (__main__.GateTests.test_a_blocked_discovery_result_that_carries_the_list_is_refused_by_the_done_only_rule)
+AssertionError: 'a blocked result does not carry needed_inputs' not found in 'ShipLoop navigator: result has unsupported fields: needed_inputs. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, break_checks, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge,
+FAIL: test_a_done_discovery_result_without_the_list_is_refused_and_the_refusal_holds_the_shape (__main__.GateTests.test_a_done_discovery_result_without_the_list_is_refused_and_the_refusal_holds_the_shape)
+AssertionError: 0 != 2 : ShipLoop navigator | research | revision 2
+FAIL: test_a_row_found_nowhere_without_looked_or_without_is_refused (__main__.GateTests.test_a_row_found_nowhere_without_looked_or_without_is_refused) (missing='looked')
+AssertionError: 'needed_inputs row "An API key for the second model provider" is found nowhere (found: none) and lacks looked' not found in 'ShipLoop navigator: result has unsupported fields: needed_inputs. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, break_checks, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expec
+FAIL: test_a_row_found_nowhere_without_looked_or_without_is_refused (__main__.GateTests.test_a_row_found_nowhere_without_looked_or_without_is_refused) (missing='without')
+AssertionError: 'needed_inputs row "An API key for the second model provider" is found nowhere (found: none) and lacks without' not found in 'ShipLoop navigator: result has unsupported fields: needed_inputs. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, break_checks, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expe
+FAIL: test_a_row_the_request_settles_is_accepted_and_one_naming_no_sentence_is_refused (__main__.GateTests.test_a_row_the_request_settles_is_accepted_and_one_naming_no_sentence_is_refused)
+AssertionError: 'needed_inputs row "An API key for the second model provider": request_says \'S7\' is not a sentence of the request (S1..S3, RUN/request.md)' not found in 'ShipLoop navigator: result has unsupported fields: needed_inputs. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, break_checks, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_r
+FAIL: test_the_empty_list_is_accepted (__main__.GateTests.test_the_empty_list_is_accepted)
+AssertionError: 2 != 0 : ShipLoop navigator: result has unsupported fields: needed_inputs. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, break_checks, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimu
+FAIL: test_the_list_belongs_to_a_done_discovery_result_only (__main__.GateTests.test_the_list_belongs_to_a_done_discovery_result_only)
+AssertionError: 'needed_inputs is allowed only on a done discovery result' not found in 'ShipLoop navigator: result has unsupported fields: needed_inputs. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, break_checks, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline,
+FAIL: test_the_whole_ask_path_on_a_real_run (__main__.GateTests.test_the_whole_ask_path_on_a_real_run)
+AssertionError: 'user_reply' not found in 'result has unsupported fields: needed_inputs'
+FAIL: test_two_unsettled_rows_are_refused_once_with_the_ask_first_and_the_ask_it_names_is_accepted (__main__.GateTests.test_two_unsettled_rows_are_refused_once_with_the_ask_first_and_the_ask_it_names_is_accepted)
+AssertionError: False is not true : result has unsupported fields: needed_inputs
+Ran 16 tests in 20.362s
+FAILED (failures=11, errors=5)
+### exit=1 seconds=21
+########################################################################
+### 2026-12-08 17:15:50 PST RED run of the FINAL test file on the unchanged scripts: a fresh export of HEAD 70e65a34e174a77f6022dbfc41394566134b3f10 (git -C NW archive HEAD | tar -x) with only test/shiploop-needed-inputs.test.py copied in
+### cmd: ( cd <export> && python3 -B test/shiploop-needed-inputs.test.py -v )
+test_the_packet_holds_the_duty_the_template_row_the_shape_line_and_the_gate_words (__main__.DiscoveryPacketTests.test_the_packet_holds_the_duty_the_template_row_the_shape_line_and_the_gate_words) ... FAIL
+test_the_texts_that_state_the_unattended_rule_carry_the_exception (__main__.DiscoveryPacketTests.test_the_texts_that_state_the_unattended_rule_carry_the_exception) ... FAIL
+test_a_blocked_discovery_result_that_carries_the_list_is_refused_by_the_done_only_rule (__main__.GateTests.test_a_blocked_discovery_result_that_carries_the_list_is_refused_by_the_done_only_rule) ... FAIL
+test_a_done_discovery_result_without_the_list_is_refused_and_the_refusal_holds_the_shape (__main__.GateTests.test_a_done_discovery_result_without_the_list_is_refused_and_the_refusal_holds_the_shape) ... FAIL
+test_a_found_row_is_accepted_and_each_fault_is_refused_naming_it (__main__.GateTests.test_a_found_row_is_accepted_and_each_fault_is_refused_naming_it) ... ERROR
+  test_a_row_found_nowhere_without_looked_or_without_is_refused (__main__.GateTests.test_a_row_found_nowhere_without_looked_or_without_is_refused) (missing='looked') ... FAIL
+  test_a_row_found_nowhere_without_looked_or_without_is_refused (__main__.GateTests.test_a_row_found_nowhere_without_looked_or_without_is_refused) (missing='without') ... FAIL
+test_a_row_the_request_settles_is_accepted_and_one_naming_no_sentence_is_refused (__main__.GateTests.test_a_row_the_request_settles_is_accepted_and_one_naming_no_sentence_is_refused) ... FAIL
+test_the_empty_list_is_accepted (__main__.GateTests.test_the_empty_list_is_accepted) ... FAIL
+test_the_list_belongs_to_a_done_discovery_result_only (__main__.GateTests.test_the_list_belongs_to_a_done_discovery_result_only) ... FAIL
+test_the_whole_ask_path_on_a_real_run (__main__.GateTests.test_the_whole_ask_path_on_a_real_run) ... FAIL
+test_two_unsettled_rows_are_refused_once_with_the_ask_first_and_the_ask_it_names_is_accepted (__main__.GateTests.test_two_unsettled_rows_are_refused_once_with_the_ask_first_and_the_ask_it_names_is_accepted) ... FAIL
+test_discovery_does_not_print_the_block_and_intake_has_no_list_to_print (__main__.LaterPacketTests.test_discovery_does_not_print_the_block_and_intake_has_no_list_to_print) ... ok
+test_every_stage_after_discovery_prints_the_rows_above_the_result_template (__main__.LaterPacketTests.test_every_stage_after_discovery_prints_the_rows_above_the_result_template) ... ERROR
+test_with_an_empty_or_absent_list_every_later_packet_is_byte_identical (__main__.LaterPacketTests.test_with_an_empty_or_absent_list_every_later_packet_is_byte_identical) ... ERROR
+test_the_field_its_stage_and_its_template_row (__main__.ShapeTests.test_the_field_its_stage_and_its_template_row) ... ERROR
+test_the_stored_shape_is_loose_and_a_non_list_is_refused (__main__.ShapeTests.test_the_stored_shape_is_loose_and_a_non_list_is_refused) ... ERROR
+ERROR: test_a_found_row_is_accepted_and_each_fault_is_refused_naming_it (__main__.GateTests.test_a_found_row_is_accepted_and_each_fault_is_refused_naming_it)
+ModuleNotFoundError: No module named 'shiploop_needed_inputs'
+ERROR: test_every_stage_after_discovery_prints_the_rows_above_the_result_template (__main__.LaterPacketTests.test_every_stage_after_discovery_prints_the_rows_above_the_result_template)
+shiploop_navigator.NavigatorError: result has unsupported fields: needed_inputs. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, break_checks, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, muta
+ERROR: test_with_an_empty_or_absent_list_every_later_packet_is_byte_identical (__main__.LaterPacketTests.test_with_an_empty_or_absent_list_every_later_packet_is_byte_identical)
+shiploop_navigator.NavigatorError: result has unsupported fields: needed_inputs. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, break_checks, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimum_na, muta
+ERROR: test_the_field_its_stage_and_its_template_row (__main__.ShapeTests.test_the_field_its_stage_and_its_template_row)
+ModuleNotFoundError: No module named 'shiploop_needed_inputs'
+ERROR: test_the_stored_shape_is_loose_and_a_non_list_is_refused (__main__.ShapeTests.test_the_stored_shape_is_loose_and_a_non_list_is_refused)
+ModuleNotFoundError: No module named 'shiploop_needed_inputs'
+FAIL: test_the_packet_holds_the_duty_the_template_row_the_shape_line_and_the_gate_words (__main__.DiscoveryPacketTests.test_the_packet_holds_the_duty_the_template_row_the_shape_line_and_the_gate_words)
+AssertionError: False is not true : e error signatures (status codes, error codes/subcodes, permission or license errors) that distinguish "not set up" from operational/transient errors under ## Platform facts or ## Access and accounts.
+FAIL: test_the_texts_that_state_the_unattended_rule_carry_the_exception (__main__.DiscoveryPacketTests.test_the_texts_that_state_the_unattended_rule_carry_the_exception)
+AssertionError: 'ShipLoop refuses a wait without it. One exception: discovery asks, once, for every input the request depends on that only the user can supply (`needed_inputs`).' not found in '<!-- shiploop-reference: --> # ShipLoop run reference Run r. Packets name a section as reference#<anchor>; open it only when the packet says to, or after a reset. ## Rules for every stage {#rules} This packet assigns one script-selected SDLC producer stage. The script owns the durable graph, action identit
+FAIL: test_a_blocked_discovery_result_that_carries_the_list_is_refused_by_the_done_only_rule (__main__.GateTests.test_a_blocked_discovery_result_that_carries_the_list_is_refused_by_the_done_only_rule)
+AssertionError: 'a blocked result does not carry needed_inputs' not found in 'ShipLoop navigator: result has unsupported fields: needed_inputs. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, break_checks, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge,
+FAIL: test_a_done_discovery_result_without_the_list_is_refused_and_the_refusal_holds_the_shape (__main__.GateTests.test_a_done_discovery_result_without_the_list_is_refused_and_the_refusal_holds_the_shape)
+AssertionError: 0 != 2 : ShipLoop navigator | research | revision 2
+FAIL: test_a_row_found_nowhere_without_looked_or_without_is_refused (__main__.GateTests.test_a_row_found_nowhere_without_looked_or_without_is_refused) (missing='looked')
+AssertionError: 'needed_inputs row "An API key for the second model provider" is found nowhere (found: none) and lacks looked' not found in 'ShipLoop navigator: result has unsupported fields: needed_inputs. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, break_checks, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expec
+FAIL: test_a_row_found_nowhere_without_looked_or_without_is_refused (__main__.GateTests.test_a_row_found_nowhere_without_looked_or_without_is_refused) (missing='without')
+AssertionError: 'needed_inputs row "An API key for the second model provider" is found nowhere (found: none) and lacks without' not found in 'ShipLoop navigator: result has unsupported fields: needed_inputs. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, break_checks, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expe
+FAIL: test_a_row_the_request_settles_is_accepted_and_one_naming_no_sentence_is_refused (__main__.GateTests.test_a_row_the_request_settles_is_accepted_and_one_naming_no_sentence_is_refused)
+AssertionError: 'needed_inputs row "An API key for the second model provider": request_says \'S7\' is not a sentence of the request (S1..S3, RUN/request.md)' not found in 'ShipLoop navigator: result has unsupported fields: needed_inputs. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, break_checks, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_r
+FAIL: test_the_empty_list_is_accepted (__main__.GateTests.test_the_empty_list_is_accepted)
+AssertionError: 2 != 0 : ShipLoop navigator: result has unsupported fields: needed_inputs. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, break_checks, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline, knowledge, learned, learned_from, lessons, lint_waivers, minimu
+FAIL: test_the_list_belongs_to_a_done_discovery_result_only (__main__.GateTests.test_the_list_belongs_to_a_done_discovery_result_only)
+AssertionError: 'needed_inputs is allowed only on a done discovery result' not found in 'ShipLoop navigator: result has unsupported fields: needed_inputs. Delete them and run the same callback again; a result carries only: added_tests, assumptions, awaiting, break_checks, check_na, choices, concerns, consumer_checks, consumer_checks_na, consumer_entry, criteria, decisions, defaults, delivery_assessment, evidence_refs, expectations, failed_expectations, follow_on, follows, harness_runs, headline,
+FAIL: test_the_whole_ask_path_on_a_real_run (__main__.GateTests.test_the_whole_ask_path_on_a_real_run)
+AssertionError: 'user_reply' not found in 'result has unsupported fields: needed_inputs'
+FAIL: test_two_unsettled_rows_are_refused_once_with_the_ask_first_and_the_ask_it_names_is_accepted (__main__.GateTests.test_two_unsettled_rows_are_refused_once_with_the_ask_first_and_the_ask_it_names_is_accepted)
+AssertionError: False is not true : result has unsupported fields: needed_inputs
+Ran 16 tests in 21.609s
+FAILED (failures=11, errors=5)
+### exit=1 seconds=22
+### WHY EACH TEST FAILED ON THE UNCHANGED SCRIPTS (read from the final red run above)
+### 15 of 16 fail; 1 passes before and after by design.

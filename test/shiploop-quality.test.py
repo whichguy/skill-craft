@@ -166,7 +166,6 @@ class PromptTests(unittest.TestCase):
 
     def test_api_ui_decoupling_storage_ladder_and_cohesion_guidance(self) -> None:
         cc_norm = " ".join(prompts.CODE_CRAFT.split())
-        id_norm = " ".join(prompts.INTERACTION_DESIGN.split())
         plan_norm = " ".join(prompts.DUTIES["plan"].split())
         sp_norm = " ".join(prompts.DUTIES["step-plan"].split())
         ts_norm = " ".join(prompts.DUTIES["test-spec"].split())
@@ -185,8 +184,9 @@ class PromptTests(unittest.TestCase):
         self.assertIn("Consolidate thin internal wrappers and API/UI duplicates", cc_norm)
         self.assertIn("leave small cohesive files in place", cc_norm)
 
-        # Storage ladder + native leverage + safeguard floor in INTERACTION_DESIGN and plan duty.
-        for block in (id_norm, plan_norm):
+        # Storage ladder + native leverage + safeguard floor in the plan duty (INTERACTION_DESIGN, which printed in no
+        # packet, was retired on 2026-12-07).
+        for block in (plan_norm,):
             self.assertIn("single-writer lock", block)
             self.assertIn("atomic conditional CAS", block)
             self.assertIn("expand -> backfill -> contract", block)
@@ -194,7 +194,8 @@ class PromptTests(unittest.TestCase):
             self.assertIn("outbound webhook URL/SSRF guards", block)
             self.assertIn("server-side rate", block)
             self.assertIn("never synchronous primary-DB writes per GET", block)
-        self.assertIn("Decouple API/domain contracts from UI views", id_norm)
+        # API/UI decoupling as the plan duty prints it.
+        self.assertIn("so external/CLI callers, automations, tests, and UI views share one authoritative seam", plan_norm)
         self.assertIn("leaving small cohesive files in place", plan_norm)
 
         # Two-way cohesion, security reassessment + native limiters, and UI non-leakage in step-plan.

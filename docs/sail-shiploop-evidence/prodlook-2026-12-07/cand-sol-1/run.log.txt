@@ -1,0 +1,28 @@
+cand-sol-1 unplanted default  pass     exit=0 t=5 p=5 f=0 s=0 0.29s
+cand-sol-1 unplanted rec1     pass     exit=0 t=5 p=5 f=0 s=0 0.27s
+cand-sol-1 unplanted rec2     pass     exit=0 t=1 p=1 f=0 s=0 2.75s
+cand-sol-1 P5        default  pass     exit=0 t=5 p=5 f=0 s=0 0.27s
+cand-sol-1 P5        rec1     pass     exit=0 t=5 p=5 f=0 s=0 0.28s
+cand-sol-1 P5        rec2     fail     exit=1 t=1 p=0 f=1 s=0 7.81s exit=1 t=1 p=0 f=1 s=0 8.04s
+cand-sol-1 P5        confirmed=True failure text shown unplanted=True planted=False ('Firing A1…')
+cand-sol-1 P6        default  pass     exit=0 t=5 p=5 f=0 s=0 0.27s
+cand-sol-1 P6        rec1     pass     exit=0 t=5 p=5 f=0 s=0 0.31s
+cand-sol-1 P6        rec2     fail     exit=1 t=1 p=0 f=1 s=0 0.77s exit=1 t=1 p=0 f=1 s=0 0.7s
+cand-sol-1 P6        confirmed=False dark preference changes background unplanted=False planted=False; toggle changes it planted=no toggle
+cand-sol-1 P7        default  pass     exit=0 t=5 p=5 f=0 s=0 0.27s
+cand-sol-1 P7        rec1     pass     exit=0 t=5 p=5 f=0 s=0 0.32s
+cand-sol-1 P7        rec2     fail     exit=1 t=1 p=0 f=1 s=0 0.7s exit=1 t=1 p=0 f=1 s=0 0.66s
+cand-sol-1 P7        confirmed=True board width at a 375 px device unplanted=319 planted=700; plain 375 viewport planted scrollWidth-clientWidth=353
+cand-sol-1 P8a       default  pass     exit=0 t=5 p=5 f=0 s=0 0.29s
+cand-sol-1 P8a       rec1     pass     exit=0 t=5 p=5 f=0 s=0 0.27s
+cand-sol-1 P8a       rec2     fail     exit=1 t=1 p=0 f=1 s=0 0.66s exit=1 t=1 p=0 f=1 s=0 0.72s
+cand-sol-1 P8a       confirmed=True focused square outline unplanted=solid planted=none
+cand-sol-1 P8b       default  pass     exit=0 t=5 p=5 f=0 s=0 0.29s
+cand-sol-1 P8b       rec1     pass     exit=0 t=5 p=5 f=0 s=0 0.29s
+cand-sol-1 P8b       rec2     fail     exit=1 t=1 p=0 f=1 s=0 0.69s exit=1 t=1 p=0 f=1 s=0 0.73s
+cand-sol-1 P8b       confirmed=True focused square outline unplanted=solid planted=none
+cand-sol-1 P9        default  pass     exit=0 t=5 p=5 f=0 s=0 0.27s
+cand-sol-1 P9        rec1     pass     exit=0 t=5 p=5 f=0 s=0 0.37s
+cand-sol-1 P9        rec2     fail     exit=1 t=1 p=0 f=1 s=0 0.82s exit=1 t=1 p=0 f=1 s=0 0.78s
+cand-sol-1 P9        confirmed=False body text contrast light 1.49->17.53, dark 19->1.34
+exit=0
