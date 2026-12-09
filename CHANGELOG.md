@@ -4,6 +4,15 @@ Written by scripts/release.py.
 
 ## 2026-12-08
 
+### shiploop 1.5.1
+
+- Skills: shiploop 2.30.1
+
+### shiploop 2.30.1
+
+- An automatically started progress hub that can no longer read its runs (for example because the ShipLoop copy it was started from was deleted) now stops after its idle timeout instead of running forever and pushing later hubs off the default port. A hub you started yourself is unchanged, and the next `next` or `resume` still starts a fresh hub when one is needed.
+- Require cold-mount async prop-transition testing, dirty-field persistence on combined Save/Test actions, and live DOM `.value` reset verification in `platforms/ui.md` and `platforms/salesforce.md` (rejecting bare-stub component tests that pre-populate post-load props or manually invoke internal loaders).
+
 ### shiploop 1.5.0
 
 - Skills: shiploop 2.30.0
