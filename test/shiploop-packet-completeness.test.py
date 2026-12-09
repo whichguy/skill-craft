@@ -250,6 +250,8 @@ class PacketCompletenessTests(unittest.TestCase):
         "lower_layer_check": {"product-acceptance"},
         # The answers the spec chose for the requester (shiploop_defaults); its refusals are the spec's gates.
         "defaults": {"spec"},
+        # The inputs the request depends on that the run cannot make (shiploop_needed_inputs): discovery's gate.
+        "needed_inputs": {"discovery"},
     }
 
     def test_a_producer_without_a_script_run_check_names_the_faults_complete_refuses(self) -> None:
@@ -343,6 +345,9 @@ class ObservedHarmPacketTests(unittest.TestCase):
             # The reflect-and-revise template's skill.index placeholder (packet re-cut) says "outside KNOWLEDGE/ and SHIPLOOP.md":
             # SHIPLOOP.md is ShipLoop's own run file named inside placeholder prose, not a product file.
             text = text.replace("SHIPLOOP.md", "<run file>")
+            # Discovery's needed_inputs row cites sentences of RUN/request.md, ShipLoop's own copy of the request
+            # (shiploop_needed_inputs.TEMPLATE_ROW): a run file named inside placeholder prose, not a product file.
+            text = text.replace("RUN/request.md", "<run file>")
             with self.subTest(stage):
                 self.assertNotRegex(text, r"(?i)readme")
                 self.assertNotRegex(text, r"[\w-]+\.(md|txt|py|js|json|html)\b")

@@ -798,6 +798,15 @@ def _canonical_result(
             result["defaults"] = _nav().defaults.canonical(value["defaults"])
         except _nav().defaults.DefaultsError as exc:
             raise _nav().NavigatorError(str(exc)) from exc
+    if _nav().needed_inputs.FIELD in value:
+        # Shape only, like defaults: the exact row keys, the request's sentences and the settling are checked at the
+        # CLI gates (``_check_submitted_needed_inputs``).
+        _nav()._need(stage in _nav().needed_inputs.STAGES and outcome == "done",
+                     "needed_inputs is allowed only on a done discovery result")
+        try:
+            result[_nav().needed_inputs.FIELD] = _nav().needed_inputs.canonical(value[_nav().needed_inputs.FIELD])
+        except _nav().needed_inputs.NeededInputsError as exc:
+            raise _nav().NavigatorError(str(exc)) from exc
     if _nav().owner_notes.FIELD in value:
         # Shape only, on a done result of any producer stage (a done-only field): the rows owed and their content are
         # checked when the result is admitted (``owner_notes.faults``), so a stored result reloads without a note file.

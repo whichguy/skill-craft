@@ -114,7 +114,7 @@ class PlanningLoopCliBase(unittest.TestCase):
         # 2. discovery
         (repo / "docs" / "shiploop").mkdir(parents=True, exist_ok=True)
         (repo / "docs" / "shiploop" / "environment.md").write_text("# Environment\n\n## Commands\n- python3 -m unittest\n", encoding="utf-8")
-        self.complete_stage(run_dir, {"outcome": "done", "summary": "Discovered baseline."})
+        self.complete_stage(run_dir, {"outcome": "done", "summary": "Discovered baseline.", **fx.fixture_discovery()})
         # 3. research
         self.complete_stage(run_dir, {"outcome": "done", "summary": "Researched unknowns."})
         # 4. spec
@@ -329,7 +329,7 @@ class IntakeExperimentHandoffTests(PlanningLoopCliBase):
         self.complete_stage(run_dir, intake_res)
         (repo / "docs" / "shiploop").mkdir(parents=True, exist_ok=True)
         (repo / "docs" / "shiploop" / "environment.md").write_text("# Environment\n\n## Commands\n- python3 -m unittest\n", encoding="utf-8")
-        self.complete_stage(run_dir, {"outcome": "done", "summary": "Discovered baseline."})
+        self.complete_stage(run_dir, {"outcome": "done", "summary": "Discovered baseline.", **fx.fixture_discovery()})
         research_pkt = self.cli("next", "--run-dir", run_dir, "--full").stdout
         self.assertIn("Q1: Does SQLite WAL allow concurrent readers?", research_pkt)
         self.assertNotIn("Q2: Which Python version", research_pkt)
@@ -580,7 +580,7 @@ class PlanningLoopStatusAndObservabilityTests(PlanningLoopCliBase):
         self.complete_stage(run_dir, intake_res)
         (repo / "docs" / "shiploop").mkdir(parents=True, exist_ok=True)
         (repo / "docs" / "shiploop" / "environment.md").write_text("# Env\n\n## Commands\n- true\n", encoding="utf-8")
-        self.complete_stage(run_dir, {"outcome": "done", "summary": "Discovered repo."})
+        self.complete_stage(run_dir, {"outcome": "done", "summary": "Discovered repo.", **fx.fixture_discovery()})
         self.complete_stage(run_dir, {"outcome": "done", "summary": "Researched."})
         spec_path = repo / "docs" / "shiploop" / "spec.md"
         spec_path.write_text("# Spec\n\n## R-1\nExport records.\n", encoding="utf-8")
@@ -765,7 +765,7 @@ class PlanningLoopStatusAndObservabilityTests(PlanningLoopCliBase):
         self.complete_stage(run_dir, intake_res)
         (repo / "docs" / "shiploop").mkdir(parents=True, exist_ok=True)
         (repo / "docs" / "shiploop" / "environment.md").write_text("# Env\n\n## Commands\n- true\n", encoding="utf-8")
-        self.complete_stage(run_dir, {"outcome": "done", "summary": "Discovered."})
+        self.complete_stage(run_dir, {"outcome": "done", "summary": "Discovered.", **fx.fixture_discovery()})
         self.complete_stage(run_dir, {"outcome": "done", "summary": "Researched."})
         spec_path = repo / "docs" / "shiploop" / "spec.md"
         spec_path.write_text("# Spec\n\n## R-1\nExport.\n", encoding="utf-8")

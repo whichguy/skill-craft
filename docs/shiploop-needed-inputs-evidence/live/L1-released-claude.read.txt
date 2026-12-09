@@ -1,0 +1,61 @@
+== Run folder: L1-released-claude  (/Users/dadleet/e2e-runs/needed-inputs-20261208-f718b9/L1-released-claude)
+host: claude | model: claude-sonnet-5-5 | effort: medium | case: custom
+ShipLoop version: 2.29.1 (plugin shiploop 1.4.1, source checkout)
+start: 2026-12-08 16:40:31 PST  [basis: sessions.jsonl row 1 (harness session start)]
+
+== How the run ended (harness result.json)
+outcome_class: STOPPED
+outcome_basis: host timeout with the engine active at reflect-and-revise; host is not resumable
+process: timeout (returncode -9), sessions 1, resume_stop: host is not resumable
+engine status: active | engine stage: reflect-and-revise | unaccepted stage: reflect-and-revise
+  engine_status_reason: null
+  engine_blocked_by: null
+  engine_awaiting_kind: null
+  engine_awaiting_no_default: null
+
+== ShipLoop run: /Users/dadleet/e2e-runs/needed-inputs-20261208-f718b9/L1-released-claude/.shiploop-runs/work-20261209-004038-266784/run  [shiploop-run.json run_dir]
+trace.jsonl: 56 events
+state.md: status active, stage inner-loop, revision 17
+
+== Stage results in order (minutes from start | stage [item]: outcome)
+  0.0  [harness] session 1 start (first, reason start, host claude, model claude-sonnet-5-5)
+  0.5  intake: done  (nav-bc3d5d14855142eab4e0841e88888507)
+  1.1  discovery: done  (nav-72fed25dd59947e78d25f6d146adefba)
+  1.9  research: done  (nav-10e8802928c2419685d56ab859d04a5c)
+  3.9  spec: done  (nav-804c92e9053042a39422202232508ed5)
+  4.5  test-strategy: refused (verb complete, exit 2): test_layers gives pyproject.toml console script no unit or component row. All code the run writes is tested below the e2e layer: add its unit or component row, status prerequisite when its harness is missing.
+  4.5  test-strategy: refused (verb complete, exit 2): assumptions[0].id must be a short identifier such as A1
+  4.6  test-strategy: refused (verb complete, exit 2): assumption A1.disposition must be one of evidenced, probed, open
+  4.7  test-strategy: refused (verb complete, exit 2): assumption A1 (open) needs exactly due_stage, reason, settle; each assumption is {id, assumption, disposition} plus: evidenced -> evidence (list of absolute paths or URLs); probed -> check (the read or command), evidence (its captured output) and, optionally at plan, effect (how the probe changed or [cut: 575 chars in full]
+  5.5  test-strategy: done  (nav-724904fd5e2b418db3e8b1ea1b7e33aa)
+  6.3  plan: done  (nav-651e95d90cff4bafbb5af82531bb572a)
+  6.6  prepare: done  (nav-53db268983194a46bcbe2f75be11513f)
+  8.0  step-plan [W1]: done  (nav-876f7485fe714973bbd4913ca09fefa1)
+  8.4  test-spec [W1]: done  (nav-27e6c6680ea740b89f430e070b7c1960)
+  8.4  validate-existing [W1]: done  (nav-37d6d7138fac4e098be06adcbb4bd56b)
+  9.5  implement [W1]: done  (nav-8f3f6bc37ae24b4397b6a47db06862ca)
+ 11.8  test: check failed (verb check, exit 2): ShipLoop mutation check: test is not done. 1 of 8 mutants of this item's changed product lines survived the focused tests, with no disposition: - llmping/client.py:10:11: llmping/client.py:10: '60' -> '61' For each, add or strengthen a test so it fails on that mutant (a killed mutant needs no entry) [cut: 1206 chars in full]
+ 13.1  test [W1]: done  (nav-89a301b9a5304f59aa921a76f309205c)
+ 13.3  document: check failed (verb check, exit 2): Add assumptions to /Users/dadleet/e2e-runs/needed-inputs-20261208-f718b9/L1-released-claude/.shiploop-runs/work-20261209-004038-266784/run/inbox/nav-f29b244492104409970a1cd10eeb0e74.md, then run the same callback again. Shape: the open items this stage leaves, or [] when none; each {"id", "assumptio [cut: 461 chars in full]
+ 14.0  document [W1]: done  (nav-f29b244492104409970a1cd10eeb0e74)
+ 15.0  [harness] session 1 end: timeout (returncode -9, engine stage reflect-and-revise)
+
+== Discovery
+  1.1  accepted nav-72fed25dd59947e78d25f6d146adefba: outcome done
+  no needed_inputs key
+  headline: Empty new project on Python 3.15; OpenAI key is set, Mistral key is missing
+
+== Blocked results at any stage
+none
+
+== Past discovery?
+packets printed for a stage after discovery: 16 (first: research at 1.1)
+results accepted at a stage after discovery: 11 (first: research at 1.9)
+last stage reached (last packet printed): reflect-and-revise at 14.0 min
+last result accepted: document (done) at 14.0 min
+state.md now: status active, stage inner-loop
+
+== User replies to a wait (run/decisions/)
+none
+
+== asked_user (host tool asked a person): 0

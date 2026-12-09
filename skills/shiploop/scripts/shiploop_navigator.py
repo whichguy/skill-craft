@@ -55,6 +55,7 @@ import shiploop_test_layers as layers
 import shiploop_unverified as unverified
 import shiploop_follow_on as follow_on
 import shiploop_defaults as defaults
+import shiploop_needed_inputs as needed_inputs
 import shiploop_planning_status as planning_status
 import shiploop_testing_status as testing_status  # noqa: F401 - accessed via extracted submodules
 import shiploop_prompts as guidance
@@ -108,7 +109,7 @@ _RESULT_KEYS = frozenset((
     "follows", "test_cases", "lessons", "not_covered", "concerns", "learned", "decisions", "learned_from",
     "test_layers", "test_layers_na", "targets", "harness_runs", "primary", "mutant_dispositions", "break_checks",
     "knowledge", "added_tests", "test_findings", "replan_remaining",
-    "question_categories", "questions", "defaults", "notes",
+    "question_categories", "questions", "defaults", "notes", "needed_inputs",
 ))
 # What each stage's packet quotes by value from earlier results (consumer contract section 4): every stage has a row.
 # ``spec_diff`` is the script's diff since the run baseline (knowledge_home.spec_diff), not a result key; the other keys
@@ -157,7 +158,7 @@ _DONE_ONLY_FIELDS = (
     "red_na", "lint_waivers", "unverified", "settled", "follow_on", "follows", "test_cases", "lessons", "not_covered", "concerns",
     "learned", "decisions", "learned_from", "test_layers", "test_layers_na", "targets", "harness_runs", "primary",
     "mutant_dispositions", "break_checks", "knowledge", "added_tests", "test_findings", "replan_remaining",
-    "question_categories", "questions", "defaults", "notes",
+    "question_categories", "questions", "defaults", "notes", "needed_inputs",
 )
 _STATE_KEYS = frozenset(
     (
@@ -1904,6 +1905,9 @@ def _stage_input_blocks(core: Any, root: Path, state: Mapping[str, Any], stage: 
         blocks.append(_Block("delivery", P1, _delivery_lines(core, root, state, stage)))
     blocks.append(_Block("lint-commands", P1, _lint_command_lines(core, root, state, stage, action_id)))
     blocks.append(_Block("improve-lessons", P1, _improve_lessons_lines(state, root)))
+    # Required text, last so it sits right above the result template: the inputs from outside the run that discovery
+    # settled, by value and whole (nothing for an empty or absent list, so such a packet is unchanged).
+    blocks.append(_Block("needed-inputs", P1, needed_inputs.packet_lines(state, stage)))
     return [block for block in blocks if block.lines]
 
 
@@ -4743,6 +4747,9 @@ def _result_template(state: Mapping[str, Any], stage: str, receipt: Path | None 
         result["primary"] = [primary.PLACEHOLDER]
     if stage in defaults.STAGES:
         result["defaults"] = [dict(defaults.TEMPLATE_ROW)]
+    if stage in needed_inputs.STAGES:
+        result[needed_inputs.FIELD] = [{key: list(value) if isinstance(value, list) else value
+                                        for key, value in needed_inputs.TEMPLATE_ROW.items()}]
     if stage == "intake":
         # The key-question ledger (intake duty 9), in the shape pilot X1 and X1-T measured (docs/experiments/
         # question-record-20261031): one row per catalog category, one per question.
@@ -5681,6 +5688,7 @@ def _result_contract_lines(root: Path, state: Mapping[str, Any], stage: str, act
         "Result template:",
         result_template,
         *_template_concern_lines(stage),
+        *_template_shape_lines(stage),
         *_allowed_outcome_lines(state, stage),
         *_outcome_shape_lines(stage),
         *_handoff_shape_lines(stage, result_template),
@@ -5695,6 +5703,12 @@ def _template_concern_lines(stage: str) -> list[str]:
     check printed themselves the packet from ``Result template:`` to ``Allowed outcomes`` and stopped there, so lines
     after it were not given to them (docs/message-design-journal.md section 7; 5.3 for the first round)."""
     return [concerns.MESSAGES_TEMPLATE_LINE, concerns.OBSERVABILITY_TEMPLATE_LINE] if stage == "plan" else []
+
+
+def _template_shape_lines(stage: str) -> list[str]:
+    """discovery only: what a ``needed_inputs`` row holds and how a row found nowhere is settled, right under the
+    template's closing fence for the reason ``_template_concern_lines`` gives."""
+    return [needed_inputs.SHAPE] if stage in needed_inputs.STAGES else []
 
 
 # How much of an entry the requirement list quotes after its ID: enough to tell the requirements apart.  A spec with so many
@@ -6509,6 +6523,8 @@ def _stage_gates(stage: str, state: Mapping[str, Any], *, notes_owed: bool = Fal
     if stage in defaults.STAGES:
         gates.append("a missing defaults list, an entry that is incomplete or still holds a template placeholder, or a "
                      "requirement with no current entry in KNOWLEDGE/spec.md")
+    if stage in needed_inputs.STAGES:
+        gates.append(needed_inputs.GATE_WORDS)
     if stage in follow_on.STAGES:
         gates.append("a missing follow_on list, an entry that is incomplete or still holds a template placeholder, a "
                      "class outside the list, a source that resolves to no record of this run, or a gap with no request "
@@ -7898,6 +7914,7 @@ def _evaluate(core: Any, root: Path, state: Mapping[str, Any], action_id: str, s
     _check_submitted_follow_on(state, current, submitted)
     _check_submitted_primary(root, state, current, submitted)
     _check_submitted_defaults(state, current, submitted)
+    _check_submitted_needed_inputs(root, state, current, submitted)
     _check_submitted_test_commands(current, submitted)
     _check_focused_ids_new(state, current, submitted)
     _check_focused_guards(current, submitted)
@@ -8032,6 +8049,7 @@ from shiploop_handoff_gates import (  # noqa: E402, F401
     _check_submitted_primary as _check_submitted_primary,
     _check_submitted_unverified as _check_submitted_unverified,
     _check_submitted_defaults as _check_submitted_defaults,
+    _check_submitted_needed_inputs as _check_submitted_needed_inputs,
     _check_submitted_follow_on as _check_submitted_follow_on,
     NextStep as NextStep,
     _next_step as _next_step,
@@ -8264,6 +8282,7 @@ def dispatch(core: Any, root: Path, state: Mapping[str, Any], args: Any,
                     _check_submitted_layers(state, child["stage"], effective_result)
                     _check_submitted_primary(root, state, child["stage"], effective_result)
                     _check_submitted_defaults(state, child["stage"], effective_result)
+                    _check_submitted_needed_inputs(root, state, child["stage"], effective_result)
                     _check_submitted_consumer_entry(state["repo"], child["stage"], effective_result)
                     _check_submitted_recorded_commands(child["stage"], effective_result)
                     _check_submitted_awaiting(effective_result)
@@ -8410,6 +8429,7 @@ def dispatch(core: Any, root: Path, state: Mapping[str, Any], args: Any,
                         _check_submitted_assumptions(state, cursor_stage, submitted)
                         _check_submitted_unverified(state, cursor_stage, submitted)
                         _check_submitted_defaults(state, cursor_stage, submitted)
+                        _check_submitted_needed_inputs(root, state, cursor_stage, submitted)
                     except NavigatorError as exc:
                         shiploop_check.record_answer(
                             root, action_id, cursor_stage, taken["key"], yes=False, reason=str(exc))

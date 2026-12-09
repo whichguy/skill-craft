@@ -25,7 +25,7 @@ import shiploop_stage_spec as spec_table  # noqa: E402
 import shiploop_store as store  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import shiploop_loop_support as loop_support  # noqa: E402
-from shiploop_inner_fixture import fixture_follows, fixture_intake, fixture_primary, no_concerns_map, fixture_test_layers  # noqa: E402,E501
+from shiploop_inner_fixture import fixture_discovery, fixture_follows, fixture_intake, fixture_primary, no_concerns_map, fixture_test_layers  # noqa: E402,E501
 from shiploop_packet_view import assert_top_block  # noqa: E402
 
 DONE = {"outcome": "done", "summary": "Synthetic declaration; no work executed."}
@@ -548,6 +548,8 @@ class CliRunCase(unittest.TestCase):
                 merged = loop_support.with_receipt(merged, loop_support.finish_loop(run))
         if state["stage"] == "intake":
             merged = fixture_intake(state, merged)                             # IN1
+        if state["stage"] == "discovery" and merged.get("outcome") == "done":
+            merged = {**fixture_discovery(), **merged}                         # shiploop_needed_inputs
         if state["stage"] == "spec" and merged.get("outcome") == "done":
             merged = {**fixture_primary(state), **merged}                      # run-5 batch F6
         if state["stage"] == "test-strategy" and merged.get("outcome") == "done":

@@ -554,8 +554,10 @@ without a person or an outside service, report blocked with `awaiting`: `{"kind"
 for a decision, `{"kind": "present", "steps": [...], "report": "...", "no_default": "..."}`
 for something only a person can do, or `{"kind": "service", "service": "...", "check": "...", "no_default": "..."}`
 for an outside service; `no_default` says why no recorded default
-would do, and ShipLoop refuses a wait without it. Ask one decision per question,
-in words the user can answer in one reply. Before declaring a live credential,
+would do, and ShipLoop refuses a wait without it. One exception: discovery asks,
+once, for every input the request depends on that only the user can supply
+(`needed_inputs`). Ask one decision per question, in words the user can answer
+in one reply. Before declaring a live credential,
 account, or runtime prerequisite missing, proactively inspect safe non-secret
 metadata (existing platform credential bindings, active grants, relevant
 environment variable names without reading or printing values, and authenticated
@@ -602,7 +604,7 @@ STAGE_RULES = """\
 RULES (each one fixes a failure live runs showed; the long form is reference#rules):
 - Do only this stage, then run its callback; ShipLoop picks the next stage.
 - Unattended: take the best default and record it as an assumption; a person-only step is an open item; report
-  blocked only when nothing can proceed without a person.
+  blocked only when nothing can proceed without a person (discovery also asks for an input only the user can supply).
 - Run ShipLoop commands in the foreground, unpiped, and never end the turn while one runs.
 - Temporary files go in RUN/scratch, never /tmp.
 - Record the PID of a background process you start and stop it by that PID, once you have confirmed it is still this
@@ -1065,6 +1067,16 @@ DUTIES = {
     integrations exist, record the observable error signatures (status codes, error codes/subcodes, permission or
     license errors) that distinguish "not set up" from operational/transient errors under ## Platform facts or
     ## Access and accounts.
+    Then set what the request depends on against that stock. List in `needed_inputs` every input the request depends
+    on that this run cannot make: an API key, an account, a sign-in, a licence, a device, a file or data only its
+    owner holds (`[]` when it depends on none). Per row: `input`, `needed_by` (the S<n> of RUN/request.md that
+    depend on it) and `found`: where it already is, or how this run can get it under authority it already has, by
+    name only; `none` when it is nowhere, then also `looked` and `without`. An input found nowhere is settled in one
+    of two ways: the request says what to do without it (`request_says`), or you ask the user for it now. Ask once,
+    for all of them together: report blocked with `awaiting` of kind `present`, one step per input (what it is,
+    where to get or create it, where to put it so this run finds it by name, never in a reply; or to answer "go on
+    without it"). After the reply, an input the user supplied is a found row; one they did not supply stays `none`
+    with `user_reply` (their words about it).
 13. Include the interaction baseline (Interaction design guide) in the selected baseline: actors, channels, events,
     connection lifecycle, state ownership, runtime and project-layer offers; synthesize missing parts in
     RUN/notes/current-system-baseline.md and cite them in `evidence_refs`. Affected UI:

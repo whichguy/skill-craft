@@ -299,6 +299,7 @@ class RealCliCase(unittest.TestCase):
             "break_checks": [],   # system-test-author's break proofs: this fixture's one system command is a plain check
             "primary": ["R-1"],   # the spec's primary requirements (run-5 batch F6); fill_done writes R-1's entry
             "defaults": [],       # the answers the spec chose for the requester: none in this fixture
+            "needed_inputs": [],  # what discovery found the request depends on and the run cannot make: none here
             # Intake's key-question ledger (duty 9): every catalog category once, and one routed question.
             "question_categories": [{"id": f"K{n}", "applies": "no", "reason": "Synthetic fixture."} for n in range(1, 13)],
             "questions": [{"id": "Q1", "category": "K3", "question": "Which file name does the build write?",
@@ -542,6 +543,30 @@ class RefusalRouteTests(RealCliCase):
             ("a default that keeps one template text", "spec",
              lambda block: {**block, "defaults": [dict(DEFAULT_ENTRY, why=nav.defaults.TEMPLATE_ROW["why"])]},
              "defaults[0].why still holds the template placeholder"),
+            # Discovery's needed_inputs gate (shiploop_needed_inputs): the request "add hello" has one sentence, S1.
+            ("no needed_inputs list", "discovery",
+             lambda block: {k: v for k, v in block.items() if k != "needed_inputs"},
+             "a done discovery result lists needed_inputs"),
+            ("a needed_inputs row that is incomplete", "discovery",
+             lambda block: {**block, "needed_inputs": [{"input": "An API key", "needed_by": ["S1"]}]},
+             'needed_inputs row "An API key" lacks found'),
+            ("a needed_inputs row that still holds a template placeholder", "discovery",
+             lambda block: {**block, "needed_inputs": [dict(nav.needed_inputs.TEMPLATE_ROW)]},
+             "needed_inputs[0]: input still holds the template placeholder"),
+            ("a needed_by that names no sentence of RUN/request.md", "discovery",
+             lambda block: {**block, "needed_inputs": [{"input": "An API key", "needed_by": ["S2"],
+                                                        "found": "the environment variable named API_KEY"}]},
+             "needed_by 'S2' is not a sentence of the request (S1..S1, RUN/request.md)"),
+            ("a request_says that names no sentence of RUN/request.md", "discovery",
+             lambda block: {**block, "needed_inputs": [{"input": "An API key", "needed_by": ["S1"], "found": "none",
+                                                        "looked": "environment variable names", "without": "the "
+                                                        "live check", "request_says": "S4"}]},
+             "request_says 'S4' is not a sentence of the request (S1..S1, RUN/request.md)"),
+            ("an input found nowhere that neither the request nor the user's reply settles", "discovery",
+             lambda block: {**block, "needed_inputs": [{"input": "An API key", "needed_by": ["S1"], "found": "none",
+                                                        "looked": "environment variable names",
+                                                        "without": "the live check"}]},
+             "Ask the user now for An API key: the request depends on it"),
             ("a default whose requirement has no entry in the living spec", "spec",
              lambda block: {**block, "defaults": [dict(DEFAULT_ENTRY, requirement="R-9")]},
              "defaults[0].requirement R-9 has no current entry in"),

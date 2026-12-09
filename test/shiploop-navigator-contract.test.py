@@ -3521,6 +3521,8 @@ class EightStageInnerLoopCliTests(unittest.TestCase):
                 result.setdefault("follows", [])
                 if "criteria" in result:
                     result["criteria"] = inner_fixture.executed_criteria(result["criteria"])
+            if stage == "discovery":
+                result = {**inner_fixture.fixture_discovery(), **result}       # shiploop_needed_inputs
             if stage == "spec":
                 result = {**inner_fixture.fixture_primary(state), **result}    # run-5 batch F6
             if stage == "test-strategy":
