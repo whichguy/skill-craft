@@ -359,6 +359,8 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "#prompt:",
             "Claude-Artifact-style split-screen side pane",
             "lightning-record-form",
+            "mouse-drag-resizable",
+            "pop-out viewer window",
         ):
             self.assertIn(clause, prompt)
 
@@ -493,6 +495,8 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "#prompt:",
             "Claude-Artifact-style split-screen side pane",
             "lightning-record-form",
+            "mouse-drag-resizable",
+            "pop-out viewer window",
         ):
             self.assertIn(clause, prompt)
 
