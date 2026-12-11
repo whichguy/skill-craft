@@ -18,9 +18,14 @@ errors. A single-record unit test cannot prove bulk safety.
 
 In LWC, preserve public and wire-data ownership and use the actual cache-refresh
 mechanism for the source. Check asynchronous success, failure, stale results,
-and rendered states. JavaScript doubles do not establish Apex execution,
-permission behavior, governor use, or org behavior; exercise those boundaries
-in an identified disposable org when required.
+and rendered states. When an LWC modal or child panel mounts before asynchronous
+readiness or permission checks resolve, react to `@api` property transitions via
+getter/setter pairs (or conditional mounting) so defaults and server records
+hydrate automatically on open instead of relying solely on a one-shot
+`connectedCallback()` check; sync native `<textarea>`/`<input>` DOM `.value`
+explicitly when clearing controlled drafts after submit. JavaScript doubles do
+not establish Apex execution, permission behavior, governor use, or org behavior;
+exercise those boundaries in an identified disposable org when required.
 
 Apex class, trigger and metadata API names are org-wide unless a package
 namespace prefix qualifies them; check the org and installed packages for a
@@ -115,7 +120,14 @@ waiving the gate) citing the failing validation output and why `NoTestRun` was
 used.
 [LWC testing](https://developer.salesforce.com/docs/platform/lwc/guide/testing)
 and the [deployment command's test-level contract](https://developer.salesforce.com/docs/platform/salesforce-cli-reference/guide/cli_reference_project_deploy_start.html)
-are starting points; verify the rules for the operation actually selected.
+are starting points; verify the rules for the operation actually selected. Local
+LWC unit tests must exercise cold-mount `@api` prop transitions (such as
+`isAdmin=false`, `isOpen=false` at `connectedCallback()` -> async readiness flips
+`isAdmin=true` -> user opens modal) without pre-setting post-load props prior to
+mount or manually calling internal loader methods from the test, verify that
+combined Save/Test actions persist dirty endpoint/model edits even when write-only
+key fields are empty, and assert that rendered composer/input DOM `.value` resets
+cleanly after submit.
 
 Unmanaged Salesforce DX projects (`NamespacePrefix = null`) cannot deploy `Protected` Custom Settings: store write-only admin secrets in an OWD-Private encrypted Custom Object (`Text(Encrypted)` or AES256) with zero tabs or PermissionSet grants and server-side `WITH SYSTEM_MODE` custody (never returning raw secrets to clients, logs, or exports).
 

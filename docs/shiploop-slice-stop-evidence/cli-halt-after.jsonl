@@ -1,0 +1,2 @@
+{"i": 0, "slice": "current", "status": "slice-complete", "wall": 6.52, "run_status": "halted", "journal": false, "read_error": null, "emissions_source": "trace", "halt_row_in_trace": true}
+{"i": 1, "slice": "current", "status": "slice-complete", "wall": 6.55, "run_status": "halted", "journal": false, "read_error": null, "emissions_source": "trace", "halt_row_in_trace": true}

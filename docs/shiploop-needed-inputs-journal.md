@@ -382,6 +382,13 @@ while a command holds the run's lock or a transaction file is present; and the t
 the slice stop ends a fake host that "keeps running as a model would", so one of its `next` commands may still be
 in flight. The failing output does not print the reader's error, so this is a candidate, not a finding.
 
+*Superseded in part, 2026-12-08 (same evening), by `docs/shiploop-slice-stop-journal.md` section 1:* the candidate
+was reproduced and fixed in `test/shiploop_e2e/`. A stop that lands inside a transaction (after `state.md` is
+written, before `transaction.md` is removed) leaves the journal pending, and the reader then refuses the run for good;
+with that timing forced, the test fails with CI's exact message. A real slice had the same exposure. The slice stop now
+waits while a command holds the run, and the fake hosts save under the run lock. Which of two windows CI hit is still
+not known; the fix closes both.
+
 Nothing in 2.30.0 touches the trace, its reader or the slice driver; outside discovery the change adds one imported
 module and an early return on each `complete`. Not shown: whether the change moves how often the test fails (one
 failure in one CI attempt with it, none found without it: too few to say either way). No fix is made in this

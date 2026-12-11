@@ -59,13 +59,19 @@ IDENTITY = ["-c", "user.name=Fake host", "-c", "user.email=fake-host@example.inv
 # argv: scripts dir, CLI, run dir, mode (normal | overrun | grow), stages to pause at, and, for a keepalive session, its id and
 # the hook payload fixtures' directory. Prints nothing: the harness reads files only.
 FAKE_HOST = textwrap.dedent('''
-    import json, os, subprocess, sys, time
+    import fcntl, json, os, subprocess, sys, time
     from pathlib import Path
     scripts, cli, run_dir, mode = sys.argv[1:5]
     pause_at = (sys.argv[5] if len(sys.argv) > 5 else "").split(",")  # stages to stay at once, e.g. "implement,test"
     session = sys.argv[6] if len(sys.argv) > 6 else ""
     sys.path.insert(0, scripts)
     import shiploop_navigator as nav, shiploop_stage_spec as spec, shiploop_store as store
+    def save(state):
+        # nav.save is for a caller holding the run lock, as each CLI command holds it: the slice stop waits while it is
+        # held (slice.hold_run), so it never ends this host inside the transaction, with transaction.md still pending.
+        with open(run_dir / ".lock", "a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            nav.save(run_dir, state)
     if session:
         # A host session of the keepalive: its first ShipLoop tool result binds it to the run and claims it (observe), a SIGTERM
         # runs its session-end hook as Claude Code does (the probe: docs/shiploop-owed-outcome-evidence/session_end_probe.out),
@@ -128,11 +134,32 @@ FAKE_HOST = textwrap.dedent('''
             if state.get("active_improve") is not None:
                 state = nav.finish_improve(state, outer, {"summary": "Fake review", "lessons": "x"})
             extra_outer -= 1
-        nav.save(run_dir, state)
+        save(state)
         # late-packet: wait past a poll before the next `next` writes the outer stage's packet, so the slice stop lands
         # between the saved state and its packet (the race a loaded machine hits now and then).
         time.sleep(2.5 if mode == "late-packet" and nav.current_stage(state) in spec.OUTER else 0.02)
     time.sleep(120)  # a model would go on to the next packet; only the slice stop ends this
+''')
+
+# argv: scripts dir, CLI, run dir, seconds. A host that runs the real CLI's `halt` on the run, then stays as a model would.
+# Inside that one command each transaction keeps its journal `seconds` after writing its targets (state.md among them), so
+# a slice poll that reads the halted state.md lands while the command still holds the run.
+HALTING_HOST = textwrap.dedent('''
+    import runpy, sys, time
+    scripts, cli, run_dir, seconds = sys.argv[1:5]
+    sys.path.insert(0, scripts)
+    import shiploop_store as store
+    remove_journal = store._remove_journal
+    def slow_remove_journal(root):
+        time.sleep(float(seconds))
+        remove_journal(root)
+    store._remove_journal = slow_remove_journal
+    sys.argv = [cli, "halt", "--run-dir=" + run_dir, "--reason", "slice stop test"]
+    try:
+        runpy.run_path(cli, run_name="__main__")
+    except SystemExit:
+        pass
+    time.sleep(120)
 ''')
 
 NODE_BASE = ROOT / "test" / "shiploop_e2e" / "fixtures" / "node-base"
@@ -332,13 +359,34 @@ class StopTests(SliceCase):
         archived = sorted(p.name for p in (self.out / packets.ARCHIVE).iterdir())
         report = packets.write_report(self.out)
         # The fake drives the real CLI, so the run has a trace (shiploop 1.12.0 and later): the report reads each packet as sent
-        # from it, and the archive the poll still writes covers only the packets the trace never printed.
-        self.assertTrue(report["emissions_source"].startswith("run trace"), report["emissions_source"])
+        # from it, and the archive the poll still writes covers only the packets the trace never printed. A failure names
+        # the trace reader's answer, which the report does not keep.
+        self.assertTrue(report["emissions_source"].startswith("run trace"),
+                        f"{report['emissions_source']}; {run_trace.why_not(run_trace.read(Path(seeded['run_dir'])))}")
         stages = {row["stage"] for row in report["packets"]}
         inner = {"step-plan", "test-spec", "validate-existing", "implement", "test", "document", "reflect-and-revise"}
         self.assertTrue(inner <= stages, stages)  # every inner stage printed at least once
         self.assertGreaterEqual(len(archived), len(inner))
         self.assertTrue((self.out / packets.REPORT_MD).is_file())
+
+    def test_the_stop_waits_for_a_command_that_holds_the_run(self):
+        """A command writes state.md inside its transaction and removes transaction.md last. A stop there left the journal
+        pending for good (no command follows a slice stop to finish it), so every trace reader refused the run, the packet
+        report fell back to the archive and the command's own trace row was lost: the CI failure of the test above on
+        2026-12-08 (docs/shiploop-slice-stop-journal.md). The transaction here outlasts a poll, so a poll always lands in it."""
+        seeded = self.seed()
+        run_dir = Path(seeded["run_dir"])
+        host = self.out / "halting_host.py"
+        host.write_text(HALTING_HOST)
+        argv = [sys.executable, str(host), str(CLI.parent), str(CLI), str(run_dir), str(run.POLL_SECONDS + 1)]
+        process = step_slice.drive(argv, work=self.work, out=self.out, env=GIT_ENV, run_dir=run_dir, timeout=90, watch=False)
+        self.assertEqual(process["status"], "slice-complete")
+        self.assertEqual(step_slice.read_state(run_dir)["status"], "halted")
+        self.assertFalse((run_dir / store.JOURNAL_NAME).exists())
+        traced = run_trace.read(run_dir)
+        self.assertNotIn("error", traced or {"error": "no trace"}, traced)
+        rows = [json.loads(line) for line in (run_dir / run_trace.FILE).read_text().splitlines() if line.strip()]
+        self.assertIn("halt", [row.get("verb") for row in rows if row.get("kind") == "command"])
 
 
 def load_test_loop_driver():
@@ -1007,7 +1055,7 @@ class SeedGapTests(unittest.TestCase):
 
 
 FAKE_CLAUDE = textwrap.dedent('''
-    import json, os, subprocess, sys, time
+    import fcntl, json, os, subprocess, sys, time
     from pathlib import Path
     cfg = json.loads(Path(os.environ["FAKE_SLICE_CONFIG"]).read_text())
     p_idx = sys.argv.index("-p")
@@ -1020,6 +1068,12 @@ FAKE_CLAUDE = textwrap.dedent('''
     sys.path.insert(0, cfg["scripts"])
     import shiploop_navigator as nav, shiploop_stage_spec as spec, shiploop_store as store
     cli, run_dir = cfg["cli"], Path(cfg["run_dir"])
+
+    def save(state):
+        # Under the run lock, as each CLI command saves (FAKE_HOST's save says why).
+        with open(run_dir / ".lock", "a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            nav.save(run_dir, state)
     worktree = run_dir.parent / "worktree"
     git = ["git", "-C", str(worktree), "-c", "user.name=Fake host", "-c", "user.email=fake-host@example.invalid"]
     memo = run_dir.parent / "fake-holds.json"
@@ -1058,7 +1112,7 @@ FAKE_CLAUDE = textwrap.dedent('''
         if child is not None:
             if child["stage"] == cfg["improve_of"] and hold("improve:" + child["action_id"], 1):
                 continue
-            nav.save(run_dir, nav.finish_improve(state, child["action_id"], {"summary": "Fake review", "lessons": "x"}))
+            save(nav.finish_improve(state, child["action_id"], {"summary": "Fake review", "lessons": "x"}))
             continue
         action = nav.current_action(state)["id"]
         if stage == "implement" and "read" not in here:
@@ -1074,7 +1128,7 @@ FAKE_CLAUDE = textwrap.dedent('''
             (worktree / "src" / "feature.js").write_text("module.exports = 1;\\n")
             subprocess.run([*git, "add", "src/feature.js"], check=True, capture_output=True)
             subprocess.run([*git, "commit", "-qm", "feature"], check=True, capture_output=True)
-        nav.save(run_dir, nav.apply(state, action, {"outcome": "done", "summary": "Fake host", **extra}))
+        save(nav.apply(state, action, {"outcome": "done", "summary": "Fake host", **extra}))
     time.sleep(120)
 ''')
 
