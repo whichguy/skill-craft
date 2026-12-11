@@ -486,6 +486,11 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "requires_tools",
             "tool_profile",
             "cursor_slice",
+            "Visual Bot Card",
+            "Auto-Pick Unique",
+            "Salesforce Cloud",
+            "image/gif",
+            "<= 64 KB",
         ):
             self.assertIn(clause, prompt)
 
@@ -746,6 +751,11 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "requires_tools",
             "tool_profile",
             "cursor_slice",
+            "Visual Bot Card",
+            "Auto-Pick Unique",
+            "Salesforce Cloud",
+            "image/gif",
+            "<= 64 KB",
         ):
             self.assertIn(clause, prompt)
 
