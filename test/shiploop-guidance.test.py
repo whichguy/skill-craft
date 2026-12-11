@@ -4276,6 +4276,17 @@ class ProgressiveStateArrivalElaborationTests(unittest.TestCase):
             with self.subTest(doc="platforms/salesforce.md", clause=clause):
                 self.assertIn(clause, sf_doc)
 
+    def test_ui_contextual_static_and_dynamic_tooltips_guidance(self) -> None:
+        ui_doc = normalized((REFERENCES / "platforms" / "ui.md").read_text(encoding="utf-8"))
+        for clause in (
+            "Supply concise contextual tooltips (static or dynamically derived from live entity/control state)",
+            "icon-only controls, compact status or governance badges, truncated labels and table cells, domain entity chips/rows, and disabled actions",
+            "stating why an action is unavailable and any modifier shortcut",
+            "without relying on hover-only tooltips as the sole accessible name or hiding essential touch/keyboard information",
+        ):
+            with self.subTest(doc="platforms/ui.md", clause=clause):
+                self.assertIn(clause, ui_doc)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

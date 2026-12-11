@@ -25,7 +25,12 @@ replacing the latest accepted state. Cancellation does not undo a server effect.
 Prefer native controls or maintained accessible primitives before custom
 interaction code. Verify accessible names, keyboard behavior, focus ownership
 and return, pending/error status, and applicable reduced-motion behavior in the
-composed UI. Exercise rendered outcomes through stable semantic queries and
+composed UI. Supply concise contextual tooltips (static or dynamically derived
+from live entity/control state) on icon-only controls, compact status or
+governance badges, truncated labels and table cells, domain entity chips/rows,
+and disabled actions (stating why an action is unavailable and any modifier
+shortcut), without relying on hover-only tooltips as the sole accessible name or
+hiding essential touch/keyboard information. Exercise rendered outcomes through stable semantic queries and
 controlled response completion; avoid arbitrary sleeps and implementation
 selectors where a user-facing contract exists. [Playwright's guidance](https://playwright.dev/docs/best-practices)
 supports isolated, user-visible checks, but DOM or ARIA assertions alone are
