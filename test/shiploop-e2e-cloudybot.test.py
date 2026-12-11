@@ -461,6 +461,27 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "Idempotency-Key",
             "Administrative Settings",
             "agent-card",
+            "sf_cursor",
+            "sf_operations",
+            "sf_operation_control",
+            "sf_batch",
+            "sf_analytics",
+            "sf_explain_access",
+            "sf_content_read",
+            "sf_content_write",
+            "sf_action_describe",
+            "sf_action_invoke",
+            "sf_lifecycle",
+            "sf_memory_read",
+            "sf_memory_write",
+            "web_fetch",
+            "web_research",
+            "sf_code_bundle",
+            "sf_test_and_trace",
+            "suppress_self_origin",
+            "requires_tools",
+            "tool_profile",
+            "cursor_slice",
         ):
             self.assertIn(clause, prompt)
 
@@ -696,6 +717,27 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "Idempotency-Key",
             "Administrative Settings",
             "agent-card",
+            "sf_cursor",
+            "sf_operations",
+            "sf_operation_control",
+            "sf_batch",
+            "sf_analytics",
+            "sf_explain_access",
+            "sf_content_read",
+            "sf_content_write",
+            "sf_action_describe",
+            "sf_action_invoke",
+            "sf_lifecycle",
+            "sf_memory_read",
+            "sf_memory_write",
+            "web_fetch",
+            "web_research",
+            "sf_code_bundle",
+            "sf_test_and_trace",
+            "suppress_self_origin",
+            "requires_tools",
+            "tool_profile",
+            "cursor_slice",
         ):
             self.assertIn(clause, prompt)
 
@@ -842,9 +884,33 @@ class CloudyBotCatalogTests(unittest.TestCase):
         start = next(i for i, line in enumerate(lines) if line.startswith("### 3.1"))
         end = next(i for i, line in enumerate(lines) if line.startswith("### 3.2"))
         registry = "\n".join(lines[start:end])
-        for tool in ("sf_list_skills", "sf_get_skill", "sf_save_skill", "sf_delete_skill", "sf_list_automations",
-                     "sf_manage_automation"):
+        for tool in (
+            "sf_list_skills",
+            "sf_get_skill",
+            "sf_save_skill",
+            "sf_delete_skill",
+            "sf_list_automations",
+            "sf_manage_automation",
+            "sf_cursor",
+            "sf_operations",
+            "sf_operation_control",
+            "sf_batch",
+            "sf_analytics",
+            "sf_explain_access",
+            "sf_content_read",
+            "sf_content_write",
+            "sf_action_describe",
+            "sf_action_invoke",
+            "sf_lifecycle",
+            "sf_memory_read",
+            "sf_memory_write",
+            "web_fetch",
+            "web_research",
+            "sf_code_bundle",
+            "sf_test_and_trace",
+        ):
             self.assertIn(tool, registry, f"CloudyBot's Section 3.1 registry must name {tool}: one registry names every tool")
+            self.assertIn(tool, breezy, f"BreezyBot must name {tool}")
         self.assertNotIn("`DirectCommit` / `Bidirectional`", cloudy,
                          "CloudyBot must not leave unclear whether `Bidirectional` is a fourth write-back mode")
         self.assertNotIn("approval-gated tool lifecycle", cloudy,
