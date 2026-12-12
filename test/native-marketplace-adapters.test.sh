@@ -304,6 +304,12 @@ expect_external_failure "external short sha" "full 40-character sha pin" \
   'plugins[0].source.sha = plugins[0].source.sha.slice(0, 12);'
 expect_external_failure "external two-part version" "needs a semantic version" \
   'plugins[0].version = "1.0";'
+expect_external_failure "external pinned entry without version" "needs a semantic version" \
+  'delete plugins.find((p) => "sha" in p.source).version;'
+expect_external_failure "external followed branch without ref" "must name the ref it follows" \
+  'delete plugins.find((p) => !("sha" in p.source)).source.ref;'
+expect_external_failure "external followed branch with version" "follows a branch takes no version" \
+  'plugins.find((p) => !("sha" in p.source)).version = "1.0.0";'
 expect_external_failure "duplicate external entry" "listed more than once" \
   'plugins.push(JSON.parse(JSON.stringify(plugins.find((p) => p.name === "lennox-s40") || plugins[0])));'
 expect_external_failure "external local source" "source.source must be url or git-subdir" \

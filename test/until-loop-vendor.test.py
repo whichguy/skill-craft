@@ -2,7 +2,8 @@
 """Narrow checks on the vendored Until Loop: each one fails for exactly one kind of drift, and none pins a release.
 
 1. Provenance: the manifest's hashes match the shipped files and its version matches the adapter card.
-2. Marketplace pin: catalog/external-plugins.json points at the commit and version the manifest vendors.
+2. Marketplace entry: catalog/external-plugins.json follows the vendored repository's main branch, unpinned
+   (owner, 2026-12-12: the until-loop plugin always uses the latest), while the vendored runtime keeps its own commit.
 3. Packet contract: every key the runtime prints is a key ShipLoop accepts (and the reverse), so a runtime change
    that adds a packet field cannot silently break ShipLoop's terminal-packet checks.
 4. No size cap: the runtime accepts a very long request, many exit checks and a very long report (owner, 2026-10-11).
@@ -60,11 +61,15 @@ class ProvenanceTests(unittest.TestCase):
             "scripts/until_loop_recover.py",
         }.issubset(entries))
 
-    def test_the_marketplace_pin_is_the_vendored_commit(self):
+    def test_the_marketplace_entry_follows_the_vendored_repository_main(self):
         catalog = json.loads((ROOT / "catalog/external-plugins.json").read_text())
-        pin = next(p for p in catalog["plugins"] if p["name"] == "until-loop")
-        self.assertEqual(pin["source"]["sha"], self.manifest["upstream"]["commit"])
-        self.assertEqual(pin["version"], self.manifest["upstream"]["version"])
+        entry = next(p for p in catalog["plugins"] if p["name"] == "until-loop")
+        self.assertEqual(entry["source"]["url"], self.manifest["upstream"]["repository"])
+        self.assertEqual(entry["source"]["ref"], "main")
+        # No sha and no version: a pinned commit or a fixed catalog version would
+        # hold hosts back from until-loop's later releases on main.
+        self.assertNotIn("sha", entry["source"])
+        self.assertNotIn("version", entry)
 
 
 class PacketContractTests(unittest.TestCase):

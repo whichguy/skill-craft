@@ -586,7 +586,7 @@ a fake Codex CLI that materializes a real package copy. It is hermetic coverage 
 the test apparatus and installed helper boundary. The opt-in target uses the real
 CLI; neither target invokes a model or proves native task return or published
 marketplace catalogs. Verify the published release commit, and each
-commit-pinned plugin in `catalog/external-plugins.json`, separately.
+plugin in `catalog/external-plugins.json` (commit-pinned, or following a branch), separately.
 
 ### Navigator protocol 4 and actual Improve
 

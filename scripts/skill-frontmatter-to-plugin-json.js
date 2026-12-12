@@ -527,7 +527,6 @@ function loadExternalPlugins(localNames) {
     for (const key of Object.keys(plugin)) {
       if (!EXTERNAL_KEYS.has(key)) fail(`${label}: unexpected key ${key}`);
     }
-    if (!SEMVER_RE.test(plugin.version || "")) fail(`${label}: needs a semantic version`);
     if (!nonEmptyString(plugin.description)) fail(`${label}: needs a description`);
     if (!nonEmptyString(plugin.category)) fail(`${label}: needs a category`);
     const policy = plugin.policy || {};
@@ -553,8 +552,19 @@ function loadExternalPlugins(localNames) {
       fail(`${label}: a url source takes no path`);
     }
     if ("ref" in source && !nonEmptyString(source.ref)) fail(`${label}: source.ref must be a non-empty string`);
-    if (!/^[0-9a-f]{40}$/.test(source.sha || "")) {
-      fail(`${label}: an external source needs a full 40-character sha pin`);
+    // An entry pins a full commit sha and states that commit's version, or it
+    // follows a branch: no sha, a ref, and no version, because a fixed version
+    // in the catalog would stop hosts from taking the branch's later releases
+    // (Claude moves an installed copy only when the plugin's version changes;
+    // the plugin's own manifest supplies it). Owner, 2026-12-12: until-loop
+    // follows main ("I don't want to pin to a specific version").
+    const follows = !("sha" in source);
+    if (follows) {
+      if (!nonEmptyString(source.ref)) fail(`${label}: an entry without a sha pin must name the ref it follows`);
+      if ("version" in plugin) fail(`${label}: an entry that follows a branch takes no version`);
+    } else {
+      if (!/^[0-9a-f]{40}$/.test(source.sha || "")) fail(`${label}: an external source needs a full 40-character sha pin`);
+      if (!SEMVER_RE.test(plugin.version || "")) fail(`${label}: needs a semantic version`);
     }
   }
   return plugins;
