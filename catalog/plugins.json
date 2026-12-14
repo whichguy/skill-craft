@@ -61,6 +61,7 @@
         "adversarial-review",
         "c-plan",
         "compare-prompts",
+        "plan-docs-review",
         "rubric-eval",
         "skill-interop"
       ]
