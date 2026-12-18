@@ -89,6 +89,7 @@
     "test/release-push.test.py": 4.195,
     "test/release-refresh.test.py": 5.104,
     "test/rubric-eval.test.py": 0.961,
+    "test/run-status.test.js": 0.4,
     "test/scaffold-skill.test.sh": 0.264,
     "test/shiploop-actual-improve-cli.test.py": 816.11,
     "test/shiploop-assumptions.test.py": 1.768,
