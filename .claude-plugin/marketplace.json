@@ -24,7 +24,7 @@
     {
       "name": "shiploop",
       "description": "ShipLoop delivery suite: markdown-authoritative SDLC harness with bundled Improve, Ask-Agent, In-Parallel, Plan Dispatcher, CI Strategy, and Test Harness.",
-      "version": "1.5.1",
+      "version": "1.6.0",
       "author": {
         "name": "whichguy",
         "url": "https://github.com/whichguy"
@@ -35,7 +35,7 @@
     {
       "name": "skill-craft",
       "description": "Skill Craft: portable multi-host skills for planning, prompt evaluation, adversarial review, and skill authoring (Antigravity, Claude Code, Codex, Cursor, Gemini CLI, Grok).",
-      "version": "6.0.1",
+      "version": "6.0.2",
       "author": {
         "name": "whichguy",
         "url": "https://github.com/whichguy"
@@ -46,7 +46,6 @@
     {
       "name": "until-loop",
       "description": "Interpret natural-language work and evidence-based exit conditions with a private callback state file and LLM judgment.",
-      "version": "0.10.1",
       "author": {
         "name": "whichguy"
       },
@@ -54,8 +53,7 @@
         "source": "git-subdir",
         "url": "https://github.com/whichguy/until-loop.git",
         "path": "plugins/until-loop",
-        "ref": "v0.10.1",
-        "sha": "332bd11cde1e280d9deaf47e30948a5f1ba0653c"
+        "ref": "main"
       },
       "category": "Productivity"
     },

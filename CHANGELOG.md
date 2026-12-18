@@ -2,6 +2,31 @@
 
 Written by scripts/release.py.
 
+## 2026-12-18
+
+### shiploop 1.6.0
+
+- Skills: shiploop 2.31.0
+
+### skill-craft 6.0.2
+
+- Skills: plan-docs-review 0.2.0, run-status 0.1.0
+
+### plan-docs-review 0.2.0
+
+- Add the portable `plan-docs-review` skill to the `skill-craft` plugin for pre-approval and pre-execution plan/design review against a repository's `docs/` via an independent read-only reviewer.
+
+### run-status 0.1.0
+
+- Add the portable `run-status` skill: a status board (state badge, weighted progress bar, phase roadmap, ETA, changes since the last board, what is running, what waits on the user, log tails) for work longer than about 2.5 minutes, refreshed every 3 minutes by a nested side session in the Claude Code desktop app or a model-free terminal loop elsewhere.
+
+### shiploop 2.31.0
+
+- The LLM and agentic systems guide gains a section, "Images, documents and voice", and one test case: fix the shape before the first such feature (turns and tool results as lists of typed content blocks, files stored by reference with bytes that never change, older images dropped only in batches at compaction because each drop is an edit of the history, a fetched file returned inside its tool's result, voice kept at the interface, text inside a file treated as data). The Salesforce guide gains one entry on keeping files in Salesforce Files and out of the stored conversation, with the callout size limit. The entries come from provider and platform documentation, not from a measured run. One sentence of the earlier section now says the per-turn facts go after any tool results in the user's turn.
+- The LLM and agentic systems guide gains two sections, "Tools the model calls" and "The request and the history", and three test cases; the Salesforce guide gains "Model-driven tools in Apex". They carry what a measured comparison of two tool sets for a CRM assistant showed (docs/sf-tooling-journal.md): few broad tools, batched atomic writes that can target a condition, the model's query run as written, failures returned as results with a hint, a preview built by the host rather than the model, and a request whose start does not change between calls. No script, packet or gate changes.
+- Add `--prompt-file <path>` (with `'-'` reading UTF-8 from `stdin`) to `shiploop workspace start` and `shiploop init` so arbitrarily large specification files never hit shell or OS argument-length limits.
+- Add concise static and dynamic contextual tooltip guidance (covering icon-only actions, compact status/governance badges, truncated labels/cells, domain entities, and disabled-reason explanations without relying on tooltips alone for accessible names) to `skills/shiploop/references/platforms/ui.md`.
+
 ## 2026-12-08
 
 ### shiploop 1.5.1

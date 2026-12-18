@@ -1,0 +1,25 @@
+{
+  "title": "Deploy release 2.4 to staging",
+  "icon": "🚀",
+  "state": "RUNNING",
+  "started": "2026-12-18T17:00:00Z",
+  "updated": "2026-12-18T17:19:00Z",
+  "eta": null,
+  "summary": "The app is deploying; the deploy lock is held.",
+  "phases": [
+    { "name": "Take the deploy lock", "status": "done", "started": "2026-12-18T17:00:00Z", "finished": "2026-12-18T17:02:00Z", "weight": 0.5 },
+    { "name": "Check-only validation", "status": "done", "started": "2026-12-18T17:02:00Z", "finished": "2026-12-18T17:09:00Z" },
+    { "name": "Deploy the app", "status": "running", "started": "2026-12-18T17:09:00Z", "progress": 0.6, "weight": 3, "detail": "412 / 680 components" },
+    { "name": "Integration tests", "status": "pending", "estimate_minutes": 12, "weight": 2 },
+    { "name": "Release the lock", "status": "pending", "weight": 0.5 }
+  ],
+  "recent": ["Validation passed: 0 component errors"],
+  "running": [
+    { "what": "Deploy job 4127", "since": "2026-12-18T17:09:00Z", "where": "staging" }
+  ],
+  "waiting_on_owner": [],
+  "next": ["Run the integration tests", "Release the lock and tag the release"],
+  "tails": [
+    { "label": "Deploy log", "file": "/tmp/does-not-exist-deploy.log", "lines": 6 }
+  ]
+}
