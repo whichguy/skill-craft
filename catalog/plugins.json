@@ -63,6 +63,7 @@
         "compare-prompts",
         "plan-docs-review",
         "rubric-eval",
+        "run-status",
         "skill-interop"
       ]
     }
