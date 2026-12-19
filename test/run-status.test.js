@@ -111,3 +111,56 @@ test('the header shows began, ended and last progress, and a moving log keeps a 
 		fs.rmSync(dir, { recursive: true, force: true });
 	}
 });
+
+test('ETA comes from phases that really ran, else from estimates, else it is left out', async () => {
+	const { eta } = await load();
+	const real = { phases: [
+		{ name: 'a', status: 'done', started: '2026-12-18T17:00:00Z', finished: '2026-12-18T17:10:00Z' },
+		{ name: 'b', status: 'running', started: '2026-12-18T17:10:00Z', progress: 0.5 },
+		{ name: 'c', status: 'pending' },
+	] };
+	// 10 minutes per unit of weight, 1.5 units left
+	assert.equal(eta(real, NOW).t - NOW, 15 * 60000);
+	assert.equal(eta(real, NOW).how, 'pace');
+	// Phases written all at once carry no real duration: no pace, so no made-up ETA.
+	const backfilled = { phases: [
+		{ name: 'a', status: 'done', started: '2026-12-18T17:19:00Z', finished: '2026-12-18T17:19:10Z' },
+		{ name: 'b', status: 'running' }, { name: 'c', status: 'pending' },
+	] };
+	assert.equal(eta(backfilled, NOW), null);
+	const estimated = { phases: [{ name: 'a', status: 'done' }, { name: 'b', status: 'pending', estimate_minutes: 8 }, { name: 'c', status: 'pending', estimate_minutes: 2 }] };
+	assert.deepEqual(eta(estimated, NOW), { t: NOW + 10 * 60000, how: 'estimates' });
+	assert.equal(eta({ eta: '2026-12-18T18:00:00Z', phases: [] }, NOW).how, 'set');
+});
+
+test('a RUNNING run whose listed phases are all done says the roadmap is missing the live work', async () => {
+	const { render } = await load();
+	const board = render({ title: 't', state: 'RUNNING', phases: [{ name: 'x', status: 'done' }] }, { now: NOW });
+	assert.match(board, /Every listed phase is done but the run is still RUNNING/);
+	assert.ok(!render({ title: 't', state: 'DONE', phases: [{ name: 'x', status: 'done' }] }, { now: NOW }).includes('Every listed phase'));
+});
+
+test('--heartbeat prints one line while nothing changed, and a full board on change, after 15 minutes, and when done', () => {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'run-status-'));
+	try {
+		const file = path.join(dir, 'status.json');
+		const base = { title: 'Deploy', started: '2026-12-18T17:00:00Z', updated: '2026-12-18T17:20:00Z', state: 'RUNNING', phases: [{ name: 'Build', status: 'running', progress: 0.4 }] };
+		const write = o => fs.writeFileSync(file, JSON.stringify({ ...base, ...o }));
+		const run = (now, ...extra) => execFileSync(process.execPath, [renderer, file, '--heartbeat', '--now', now, ...extra], { encoding: 'utf8' });
+		write({});
+		assert.match(run('2026-12-18T17:21:00Z'), /### 🗺️ Roadmap/, 'the first tick is a full board');
+		const quiet = run('2026-12-18T17:24:00Z');
+		assert.ok(!quiet.includes('Roadmap'), 'nothing changed: one line');
+		assert.match(quiet, /Deploy.*RUNNING.*40%.*🔄 Build.*no change since 17:21Z/);
+		assert.equal(quiet.trim().split('\n').length, 1);
+		write({ phases: [{ name: 'Build', status: 'running', progress: 0.8 }] });
+		assert.match(run('2026-12-18T17:27:00Z'), /Roadmap/, 'progress moved: full board');
+		assert.ok(!run('2026-12-18T17:30:00Z').includes('Roadmap'));
+		assert.match(run('2026-12-18T17:43:00Z'), /Roadmap/, 'a full board at least every 15 minutes');
+		write({ state: 'DONE', phases: [{ name: 'Build', status: 'done' }] });
+		assert.match(run('2026-12-18T17:46:00Z'), /DONE/);
+		assert.match(run('2026-12-18T17:49:00Z'), /Roadmap/, 'a finished run is always a full board');
+	} finally {
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});

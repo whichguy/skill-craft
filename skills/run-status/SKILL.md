@@ -43,8 +43,8 @@ than 2.5 minutes, before you wait on it. Shorter work gets no board.
 
 - a header with the run's state badge (🟢 RUNNING, 🟡 WAITING ON YOU, 🔴 BLOCKED, 🏁 DONE, 💥 FAILED);
 - a weighted progress bar with percent and a phase track (`✅━━✅━━🔄┄┄⏳`);
-- when the run began, when it ended (DONE or FAILED), elapsed or total time, an ETA (set by you, or estimated
-  from pace), how long ago the status file was updated, and 👀 last progress: how long ago anything last moved
+- when the run began, when it ended (DONE or FAILED), elapsed or total time, an ETA (the one you set, else the
+  pace of phases that really ran, else their estimates, else none), how long ago the status file was updated, and 👀 last progress: how long ago anything last moved
   (the file, a phase's or running item's `updated`, or a tailed log's modification time) and which;
 - a warning when a RUNNING run shows no progress for 10 minutes;
 - 🗺️ **Roadmap**: every phase with its icon, its own mini bar while running, time taken or estimated, and a note;
@@ -80,11 +80,15 @@ Never put tokens, credentials, session ids or private data in the file: the boar
 
 1. **Write the roadmap first.** Create the status file with every phase you
    plan, all `pending` except the one starting, and its `tails`. Rough weights
-   matter more than precise ones: they drive the percent.
+   matter more than precise ones: they drive the percent. List the whole run, including
+   the last steps (merge, tests, push, release): a board at 100% that still says RUNNING
+   means the roadmap left them out. Give a phase `started` when it begins and `finished`
+   when it ends, at the real times; phases written all at once get no ETA.
 2. **Start one refresher** right after the work starts, using the binding for
    your host in [references/hosts.md](references/hosts.md). Its job each tick:
    run the renderer and post its output exactly as printed, with at most one
-   plain sentence above it when the board shows a ⚠️ warning; change nothing,
+   plain sentence above it when the board shows a ⚠️ warning (run it with
+   `--heartbeat`: one line while nothing changed); change nothing,
    commit nothing, message no one; stop after posting a `DONE` or `FAILED` board.
 3. **Keep the file true.** At each milestone (an agent reports, a phase ends, a
    job id appears, something needs the user) rewrite it: move phase statuses,
@@ -99,8 +103,8 @@ Never put tokens, credentials, session ids or private data in the file: the boar
    have stopped it on purpose.
 6. **Finish.** Set `state` to `DONE` (or `FAILED`), mark every phase, fill
    `recent` with the outcome and `waiting_on_owner` with what is left. The
-   refresher posts the final board and stops. Delete the status file and its
-   `.last` file once the user has seen it.
+   refresher posts the final board and stops; archive the refresher once it has.
+   Delete the status file and its `.last` file once the user has seen it.
 
 ## Common mistakes
 
@@ -112,3 +116,7 @@ Never put tokens, credentials, session ids or private data in the file: the boar
 | Status file inside the repository | Use the state directory above |
 | Refresher never stops | Its task must say to stop after a DONE or FAILED board |
 | Refresher runs on the main session's model | Use Haiku (it only renders and posts), or the terminal loop |
+| Refresher reused for the next run, or left running for hours | One per run; its context grows about 3,000 tokens a tick (one refresher ran 285 ticks and read 144 million cached tokens) |
+| Phases backfilled with the same finish time | Stamp each phase when it really starts and ends, or the board shows no ETA |
+| Roadmap ends before the merge and push | List every step, or the board shows 100% while RUNNING |
+| Status file untouched while the run goes on (one sat 37 minutes at RUNNING) | Rewrite at each milestone; the ⚠️ mark fires after 10 minutes without progress |
