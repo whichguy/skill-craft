@@ -152,7 +152,8 @@ test('--heartbeat prints one line while nothing changed, and a full board on cha
 		const quiet = run('2026-12-18T17:24:00Z');
 		assert.ok(!quiet.includes('Roadmap'), 'nothing changed: one line');
 		assert.match(quiet, /Deploy.*RUNNING.*40%.*🔄 Build.*no change since 17:21Z/);
-		assert.equal(quiet.trim().split('\n').length, 1);
+		assert.match(quiet, /🖥️ status tick · display only/);
+		assert.equal(quiet.trim().split('\n').filter(l => l && !l.startsWith('🖥️')).length, 1);
 		write({ phases: [{ name: 'Build', status: 'running', progress: 0.8 }] });
 		assert.match(run('2026-12-18T17:27:00Z'), /Roadmap/, 'progress moved: full board');
 		assert.ok(!run('2026-12-18T17:30:00Z').includes('Roadmap'));
@@ -160,6 +161,19 @@ test('--heartbeat prints one line while nothing changed, and a full board on cha
 		write({ state: 'DONE', phases: [{ name: 'Build', status: 'done' }] });
 		assert.match(run('2026-12-18T17:46:00Z'), /DONE/);
 		assert.match(run('2026-12-18T17:49:00Z'), /Roadmap/, 'a finished run is always a full board');
+	} finally {
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('only a --heartbeat tick carries the display-only label', () => {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'run-status-'));
+	try {
+		const file = path.join(dir, 'status.json');
+		fs.writeFileSync(file, JSON.stringify({ title: 't', state: 'RUNNING', phases: [{ name: 'x', status: 'running' }] }));
+		const run = (...extra) => execFileSync(process.execPath, [renderer, file, ...extra], { encoding: 'utf8' });
+		assert.ok(!run().includes('status tick'), 'a direct "status?" board has no label');
+		assert.ok(run('--heartbeat').trim().endsWith('nothing for the parent to read or do'));
 	} finally {
 		fs.rmSync(dir, { recursive: true, force: true });
 	}
