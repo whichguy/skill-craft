@@ -2,6 +2,19 @@
 
 Written by scripts/release.py.
 
+## 2026-12-19
+
+### skill-craft 6.1.0
+
+- Skills: run-status 0.2.0
+
+### run-status 0.2.0
+
+- The board says when the run and each phase began and ended, and how long ago it last moved: a 👀 last progress
+  mark taken from the newest of the status file, a phase's or running item's new `updated` field, and the tailed logs'
+  modification times. A run whose logs are still being written no longer shows the stall warning. New optional fields:
+  `finished` on the run, `updated` on phases and running items. The Claude Code desktop refresher now runs on Haiku.
+
 ## 2026-12-18
 
 ### shiploop 1.6.0
