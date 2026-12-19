@@ -34,12 +34,14 @@ the terminal loop below costs the parent nothing.
   unattached and uncorrelated with the chat that started it (owner decision,
   2026-12-18). Keep it nested, then `open_session_in` with target `split` so the
   board sits beside the chat; if that is refused, say once where to find it.
-- A linked session notifies its parent at the end of each turn. When a
-  `<side-sessions-event>` turn carries only a status tick, end it at once with no
-  tool calls and no text (in practice parents reply with a sentence 94% of the time,
-  so say it as the first thing you do on such a wake: "status tick, nothing to do"
-  is not a reason to write). Act on a tick only when the board shows a ⚠️ warning or
-  a state that needs you.
+- The status chat is for display only; the parent does not need it. A linked session
+  still notifies its parent at the end of each turn and no setting stops that, so each
+  tick ends with the label `🖥️ status tick · display only · nothing for the parent to
+  read or do` (the renderer prints it under `--heartbeat`). **Parent:** when the quoted
+  output of a `<side-sessions-event>` ends with that label and shows no ⚠️ and no
+  waiting-on-you item, end the turn at once with no tool calls and no text; do not
+  summarise the board (before the label, parents replied with a sentence 94% of the
+  time). Act only on a ⚠️ warning, or a waiting item you have not yet told the user.
 - Check it at milestones with `get_session`. After its DONE board, archive it
   (`archive_session`), so finished refreshers do not pile up in the sidebar.
 

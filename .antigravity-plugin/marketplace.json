@@ -24,7 +24,7 @@
     {
       "name": "skill-craft",
       "description": "Skill Craft: portable multi-host skills for planning, prompt evaluation, adversarial review, and skill authoring (Antigravity, Claude Code, Codex, Cursor, Gemini CLI, Grok).",
-      "version": "6.2.0",
+      "version": "6.2.1",
       "author": {
         "name": "whichguy",
         "url": "https://github.com/whichguy"
@@ -32,8 +32,8 @@
       "category": "Productivity",
       "source": {
         "type": "archive",
-        "url": "https://github.com/whichguy/skill-craft/releases/download/skill-craft-v6.2.0/skill-craft-6.2.0.zip",
-        "sha256": "faef1aac56894a343d2e69c3d1573ac766c35ffa9bf0c565e56204fa939d45b6"
+        "url": "https://github.com/whichguy/skill-craft/releases/download/skill-craft-v6.2.1/skill-craft-6.2.1.zip",
+        "sha256": "d71accea272551d712d7a02cd9852e646562b9c702f5581589ef288b402eb6fe"
       }
     }
   ]

@@ -54,7 +54,7 @@ Use **skill-craft** for portable skill packages and their plugin distribution. U
 | [compare-prompts](skills/compare-prompts/SKILL.md) | 0.1.4 | Compare two prompt versions (A vs B) by running both against a directory of test input files, then evaluating results on three dimensions in priority order: quality > tokens >… |
 | [plan-docs-review](skills/plan-docs-review/SKILL.md) | 0.2.0 | Review any design spec, ADR/RFC, or implementation plan against the working repository's docs/ folder (use cases, anti-use cases, evidence/journals, architecture decisions, and… |
 | [rubric-eval](skills/rubric-eval/SKILL.md) | 0.2.1 | Evaluate a prompt change against a rubric over a scenario catalog: run arms on a subject model (Grok by default), grade blind with one evidence-first judge, and decide by… |
-| [run-status](skills/run-status/SKILL.md) | 0.3.0 | Show a status board for any work that runs longer than about 2.5 minutes (a deploy, a test or build run, a migration, a research or review agent, a merge-and-test cycle),… |
+| [run-status](skills/run-status/SKILL.md) | 0.3.1 | Show a status board for any work that runs longer than about 2.5 minutes (a deploy, a test or build run, a migration, a research or review agent, a merge-and-test cycle),… |
 | [skill-interop](skills/skill-interop/SKILL.md) | 0.2.7 | Use when authoring or reviewing a portable multi-host agent skill (Grok, Claude Code, Codex, Hermes): scaffold a prompt-only skill, make a skill host-agnostic, create skill… |
 
 ### Internal / repo-local skills (2 skills, not published in marketplace plugins)

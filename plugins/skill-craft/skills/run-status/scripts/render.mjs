@@ -162,6 +162,7 @@ function summarizeEvent(line) {
 }
 
 const FULL_EVERY_MS = 15 * 60000;
+export const TICK_LABEL = '🖥️ status tick · display only · nothing for the parent to read or do';
 
 // What counts as "the board changed": state, summary, each phase's status and progress (in 5% steps),
 // what is running, what waits on the owner, what is next, and the recent lines.
@@ -306,7 +307,10 @@ function main(argv) {
 	const sig = signature(status);
 	const terminal = ['DONE', 'FAILED'].includes(String(status.state || '').toUpperCase());
 	const quiet = args.includes('--heartbeat') && !noDiff && !terminal && last && last.sig === sig && last.fullAt && now - last.fullAt < FULL_EVERY_MS;
-	console.log(quiet ? heartbeat(status, { now, fullAt: last.fullAt }) : render(status, { now, last }));
+	const board = quiet ? heartbeat(status, { now, fullAt: last.fullAt }) : render(status, { now, last });
+	// A tick ends with a fixed label: the parent session is told of each turn the refresher ends, and
+	// this tells it the turn is display only, so it need not read, reply or act (see references/hosts.md).
+	console.log(args.includes('--heartbeat') && !noDiff ? `${board}\n\n${TICK_LABEL}` : board);
 	if (!noDiff) {
 		const fullAt = quiet ? last.fullAt : now;
 		fs.writeFileSync(lastFile, JSON.stringify({ state: status.state, sig, fullAt, phases: (status.phases || []).map(p => ({ name: p.name, status: p.status })) }));

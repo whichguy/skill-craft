@@ -7,7 +7,7 @@ description: >-
   progress bar, phase roadmap, ETA, what changed, what is running, what waits
   on the user, and log tails. Use when long work starts, or when the user asks
   for status, progress, completion, an ETA or "where are we".
-version: 0.3.0
+version: 0.3.1
 author: whichguy
 license: MIT
 platforms:
@@ -88,7 +88,8 @@ Never put tokens, credentials, session ids or private data in the file: the boar
    your host in [references/hosts.md](references/hosts.md). Its job each tick:
    run the renderer and post its output exactly as printed, with at most one
    plain sentence above it when the board shows a ⚠️ warning (run it with
-   `--heartbeat`: one line while nothing changed); change nothing,
+   `--heartbeat`: one line while nothing changed, and a closing display-only label
+   that tells the parent session it has nothing to do); change nothing,
    commit nothing, message no one; stop after posting a `DONE` or `FAILED` board.
 3. **Keep the file true.** At each milestone (an agent reports, a phase ends, a
    job id appears, something needs the user) rewrite it: move phase statuses,
