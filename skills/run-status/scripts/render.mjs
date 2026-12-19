@@ -66,13 +66,38 @@ function trackLine(phases) {
 	return parts.join('');
 }
 
-function phaseTime(p, now) {
+export function ago(t, now) {
+	return t ? `${minutes(now - t)} ago` : '';
+}
+
+// When a phase began and ended, how long it took, and how long ago it last moved:
+// ended (done or failed), last progress (running: its own `updated`, else the status file's), or an estimate.
+export function phaseTime(p, now, fileUpdated = null) {
 	const s = at(p.started);
 	const f = at(p.finished);
-	if (s && f) return minutes(f - s);
-	if (s && p.status === 'running') return `${minutes(now - s)} so far`;
+	const u = at(p.updated) || fileUpdated;
+	if (s && f) return `${clock(s)}→${clock(f)} · ${minutes(f - s)} · ended ${ago(f, now)}`;
+	if (f) return `ended ${clock(f)} · ${ago(f, now)}`;
+	if (s && p.status === 'running') {
+		return `since ${clock(s)} · ${minutes(now - s)} so far · last progress ${ago(u && u > s ? u : s, now)}`;
+	}
+	if (s) return `began ${clock(s)} · ${ago(s, now)}`;
 	if (p.estimate_minutes) return `~${p.estimate_minutes}m est.`;
 	return '';
+}
+
+function mtime(file) {
+	try { return fs.statSync(file).mtimeMs; } catch { return null; }
+}
+
+// The newest sign of progress: the status file's own time, any phase or running item's
+// `updated`, and the modification time of each tailed log or transcript.
+export function lastActivity(status) {
+	const marks = [{ t: at(status.updated), from: 'status file' }];
+	for (const p of status.phases || []) marks.push({ t: at(p.updated), from: p.name });
+	for (const r of status.running || []) marks.push({ t: at(r.updated), from: r.what });
+	for (const tl of status.tails || []) if (tl.file) marks.push({ t: mtime(tl.file), from: tl.label || path.basename(tl.file) });
+	return marks.filter(m => m.t).sort((a, b) => b.t - a.t)[0] || null;
 }
 
 function eta(status, fraction, now) {
@@ -138,32 +163,37 @@ export function render(status, { now = Date.now(), last = null } = {}) {
 	const pct = Math.round(fraction * 100);
 	const started = at(status.started);
 	const updated = at(status.updated);
+	const ended = state === 'DONE' || state === 'FAILED' ? (at(status.finished) || updated) : null;
+	const activity = lastActivity(status);
 	const out = [];
 
 	out.push(`## ${status.icon || '🛰️'} ${status.title || 'Long run'}  ·  ${STATE_BADGE[state] || state}`);
 	const stats = [];
-	if (started) stats.push(`⏱️ ${minutes((state === 'DONE' && updated ? updated : now) - started)} elapsed`);
-	const e = state === 'DONE' ? null : eta(status, fraction, now);
+	if (started) stats.push(`🚦 began ${clock(started)}`);
+	if (ended) stats.push(`🏁 ended ${clock(ended)} (${ago(ended, now)})`);
+	if (started) stats.push(`⏱️ ${minutes((ended || now) - started)} ${ended ? 'total' : 'elapsed'}`);
+	const e = ended ? null : eta(status, fraction, now);
 	if (e) stats.push(`🎯 ETA ${clock(e.t)} (~${minutes(e.t - now)}${e.how === 'pace' ? ', by pace' : ''})`);
-	if (updated) stats.push(`📝 updated ${minutes(now - updated)} ago`);
+	if (updated) stats.push(`📝 file updated ${ago(updated, now)}`);
+	if (activity && !ended) stats.push(`👀 last progress ${ago(activity.t, now)} (${activity.from})`);
 	out.push('```');
 	out.push(`${bar(fraction)}  ${String(pct).padStart(3)}%   ${trackLine(phases)}`);
 	out.push('```');
 	if (stats.length) out.push(stats.join('  ·  '));
 	if (status.summary) out.push('', `> ${status.summary}`);
 
-	if (state === 'RUNNING' && updated && now - updated > STALE_MINUTES * 60000) {
-		out.push('', `⚠️ **Status file not updated for ${minutes(now - updated)}.** The run may have stalled, or the main session has not written since. Check the tails below.`);
+	if (state === 'RUNNING' && activity && now - activity.t > STALE_MINUTES * 60000) {
+		out.push('', `⚠️ **No progress seen for ${minutes(now - activity.t)}** (newest: ${activity.from}). The run may have stalled, or the main session has not written since. Check the tails below.`);
 	}
 
 	if (phases.length) {
-		out.push('', '### 🗺️ Roadmap', '', '| | Phase | Progress | Time | Note |', '|---|---|---|---|---|');
+		out.push('', '### 🗺️ Roadmap', '', '| | Phase | Progress | When | Note |', '|---|---|---|---|---|');
 		for (const p of phases) {
 			const prog = p.status === 'running' && p.progress != null
 				? `\`${bar(Number(p.progress), 10)}\` ${Math.round(Number(p.progress) * 100)}%`
 				: p.status;
 			const name = p.status === 'running' ? `**${p.name}**` : p.name;
-			out.push(`| ${ICON[p.status] || '⏳'} | ${name} | ${prog} | ${phaseTime(p, now)} | ${p.detail || ''} |`);
+			out.push(`| ${ICON[p.status] || '⏳'} | ${name} | ${prog} | ${phaseTime(p, now, updated)} | ${p.detail || ''} |`);
 		}
 	}
 
@@ -175,7 +205,10 @@ export function render(status, { now = Date.now(), last = null } = {}) {
 		out.push('', '### ⚙️ Running now', '');
 		for (const r of status.running) {
 			const since = at(r.since);
-			out.push(`- 🔄 ${r.what}${since ? ` — for ${minutes(now - since)}` : ''}${r.where ? ` (${r.where})` : ''}`);
+			const seen = at(r.updated);
+			const when = since ? ` — since ${clock(since)}, for ${minutes(now - since)}` : '';
+			const moved = seen ? `, last progress ${ago(seen, now)}` : '';
+			out.push(`- 🔄 ${r.what}${when}${moved}${r.where ? ` (${r.where})` : ''}`);
 		}
 	}
 
@@ -187,7 +220,9 @@ export function render(status, { now = Date.now(), last = null } = {}) {
 
 	for (const t of status.tails || []) {
 		if (!t.file) continue;
-		out.push('', `### 📜 ${t.label || path.basename(t.file)}`, '', '```text', ...tailFile(t.file, t.lines || 6), '```');
+		const m = mtime(t.file);
+		const label = `${t.label || path.basename(t.file)}${m ? ` · last written ${ago(m, now)}` : ''}`;
+		out.push('', `### 📜 ${label}`, '', '```text', ...tailFile(t.file, t.lines || 6), '```');
 	}
 	return out.join('\n');
 }

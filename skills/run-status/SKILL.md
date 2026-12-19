@@ -43,8 +43,10 @@ than 2.5 minutes, before you wait on it. Shorter work gets no board.
 
 - a header with the run's state badge (🟢 RUNNING, 🟡 WAITING ON YOU, 🔴 BLOCKED, 🏁 DONE, 💥 FAILED);
 - a weighted progress bar with percent and a phase track (`✅━━✅━━🔄┄┄⏳`);
-- elapsed time, an ETA (set by you, or estimated from pace) and the status file's age;
-- a warning when a RUNNING file has not been updated for 10 minutes;
+- when the run began, when it ended (DONE or FAILED), elapsed or total time, an ETA (set by you, or estimated
+  from pace), how long ago the status file was updated, and 👀 last progress: how long ago anything last moved
+  (the file, a phase's or running item's `updated`, or a tailed log's modification time) and which;
+- a warning when a RUNNING run shows no progress for 10 minutes;
 - 🗺️ **Roadmap**: every phase with its icon, its own mini bar while running, time taken or estimated, and a note;
 - ✨ **Since last status**: phase changes since the previous board (diffed against `<status.json>.last`) plus your `recent` lines;
 - ⚙️ **Running now**, 🙋 **Waiting on you** (says "Nothing" plainly when empty), 🔭 **Then**;
@@ -63,11 +65,11 @@ with `umask 077`. Fields (all optional except `title`, `state`, `phases`):
 |---|---|
 | `title`, `icon` | What the run is, one emoji |
 | `state` | `RUNNING`, `WAITING`, `BLOCKED`, `DONE` or `FAILED` |
-| `started`, `updated`, `eta` | ISO UTC times; `eta` null lets the renderer estimate by pace |
+| `started`, `updated`, `finished`, `eta` | ISO UTC times; `finished` is when the run ended (defaults to `updated` once DONE or FAILED); `eta` null lets the renderer estimate by pace |
 | `summary` | One plain sentence on where it stands |
-| `phases[]` | `name`, `status` (`done`, `running`, `pending`, `blocked`, `failed`, `skipped`), `started`, `finished`, `progress` (0–1, running only), `weight` (default 1; give long phases more), `estimate_minutes`, `detail` |
+| `phases[]` | `name`, `status` (`done`, `running`, `pending`, `blocked`, `failed`, `skipped`), `started`, `finished`, `updated` (last progress on a running phase; defaults to the file's `updated`), `progress` (0–1, running only), `weight` (default 1; give long phases more), `estimate_minutes`, `detail` |
 | `recent[]` | Facts learned since the last board (results, counts, failures) |
-| `running[]` | `what`, `since`, `where` (a host, environment or worktree name; no tokens, no internal agent ids) |
+| `running[]` | `what`, `since`, `updated` (last progress seen), `where` (a host, environment or worktree name; no tokens, no internal agent ids) |
 | `waiting_on_owner[]` | Each decision or action the user must take |
 | `next[]` | What follows once the current phase ends |
 | `tails[]` | `label`, `file` (absolute path to a log or agent output), `lines` (default 6) |
@@ -86,7 +88,8 @@ Never put tokens, credentials, session ids or private data in the file: the boar
    commit nothing, message no one; stop after posting a `DONE` or `FAILED` board.
 3. **Keep the file true.** At each milestone (an agent reports, a phase ends, a
    job id appears, something needs the user) rewrite it: move phase statuses,
-   update `progress`, `updated`, `recent`, `running` and `waiting_on_owner`.
+   update `progress`, `updated` (the file's, and the running phase's when it moved), `recent`, `running` and
+   `waiting_on_owner`; stamp `finished` on each phase as it ends.
    Replace `recent` each time; it is "since last board", not a log. Rewrite
    immediately when an agent reports, or the board shows stale work as running.
 4. **When asked "status?" directly**, run the renderer yourself and paste the
@@ -108,4 +111,4 @@ Never put tokens, credentials, session ids or private data in the file: the boar
 | File left at RUNNING after the work ended | Step 6; the stale warning flags it after 10 minutes |
 | Status file inside the repository | Use the state directory above |
 | Refresher never stops | Its task must say to stop after a DONE or FAILED board |
-| Refresher runs on the main session's model | Use a small model, or the terminal loop |
+| Refresher runs on the main session's model | Use Haiku (it only renders and posts), or the terminal loop |
