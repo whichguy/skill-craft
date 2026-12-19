@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-19
 
+### skill-craft 6.1.1
+
+- Skills: run-status 0.2.1
+
+### run-status 0.2.1
+
+- The Claude Code desktop refresher defaults to Haiku at medium effort instead of low.
+
 ### skill-craft 6.1.0
 
 - Skills: run-status 0.2.0
