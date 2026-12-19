@@ -2,7 +2,8 @@
 // Render a long run's status file as a status board in markdown. Read-only, apart from
 // one small "last seen" file beside the status file, so each board can say what changed.
 //
-// Usage: node render.mjs <status.json> [--now <ISO time>] [--no-diff]
+// Usage: node render.mjs <status.json> [--now <ISO time>] [--no-diff] [--heartbeat]
+// --heartbeat prints one line when nothing changed since the last full board (a full board at least every 15 minutes).
 // Schema: ../SKILL.md; ../references/example-status.json is a filled-in example.
 
 import fs from 'node:fs';
@@ -100,13 +101,33 @@ export function lastActivity(status) {
 	return marks.filter(m => m.t).sort((a, b) => b.t - a.t)[0] || null;
 }
 
-function eta(status, fraction, now) {
+const REAL_PHASE_MS = 60000;
+
+// ETA, in order of trust: the one you set; the pace of phases that really ran (each with its own
+// start and finish, at least a minute long), applied to the weight still to do; the estimates of
+// every phase still to do. A run whose finished phases carry no real durations (written all at
+// once, or backfilled) gets no ETA rather than a made-up one.
+export function eta(status, now) {
 	const explicit = at(status.eta);
 	if (explicit) return { t: explicit, how: 'set' };
-	const started = at(status.started);
-	if (!started || fraction <= 0.05 || fraction >= 1) return null;
-	const elapsed = now - started;
-	return { t: now + elapsed * (1 - fraction) / fraction, how: 'pace' };
+	const phases = (status.phases || []).filter(p => p.status !== 'skipped');
+	const weight = p => (Number(p.weight) > 0 ? Number(p.weight) : 1);
+	const todo = phases.filter(p => p.status !== 'done');
+	if (!todo.length) return null;
+	const left = todo.reduce((n, p) => n + weight(p) * (p.status === 'running' ? 1 - Math.min(1, Math.max(0, Number(p.progress) || 0)) : 1), 0);
+	let ms = 0;
+	let w = 0;
+	for (const p of phases) {
+		const s = at(p.started);
+		const f = at(p.finished);
+		if (p.status === 'done' && s && f && f - s >= REAL_PHASE_MS) { ms += f - s; w += weight(p); }
+	}
+	if (w > 0) return { t: now + (ms / w) * left, how: 'pace' };
+	if (todo.every(p => Number(p.estimate_minutes) > 0)) {
+		const mins = todo.reduce((n, p) => n + p.estimate_minutes * (p.status === 'running' ? 1 - Math.min(1, Math.max(0, Number(p.progress) || 0)) : 1), 0);
+		return { t: now + mins * 60000, how: 'estimates' };
+	}
+	return null;
 }
 
 function tailFile(file, lines) {
@@ -138,6 +159,38 @@ function summarizeEvent(line) {
 		}
 	}
 	return out.length ? out.join(' · ') : null;
+}
+
+const FULL_EVERY_MS = 15 * 60000;
+
+// What counts as "the board changed": state, summary, each phase's status and progress (in 5% steps),
+// what is running, what waits on the owner, what is next, and the recent lines.
+export function signature(status) {
+	return JSON.stringify([
+		status.state, status.summary,
+		(status.phases || []).map(p => [p.name, p.status, Math.round((Number(p.progress) || 0) * 20)]),
+		(status.running || []).map(r => r.what), status.waiting_on_owner || [], status.next || [], status.recent || [],
+	]);
+}
+
+// One line for a tick when nothing changed since the last full board.
+export function heartbeat(status, { now = Date.now(), fullAt } = {}) {
+	const state = String(status.state || 'RUNNING').toUpperCase();
+	const phases = Array.isArray(status.phases) ? status.phases : [];
+	const running = phases.find(p => p.status === 'running');
+	const activity = lastActivity(status);
+	const parts = [
+		`${status.icon || '🛰️'} **${status.title || 'Long run'}**`, STATE_BADGE[state] || state,
+		`${Math.round(completion(phases) * 100)}%`,
+		running ? `🔄 ${running.name}` : null,
+		activity ? `👀 last progress ${ago(activity.t, now)}` : null,
+		`no change since ${clock(fullAt)}`,
+	].filter(Boolean);
+	let line = parts.join(' · ');
+	if (state === 'RUNNING' && activity && now - activity.t > STALE_MINUTES * 60000) {
+		line += `\n\n⚠️ **No progress seen for ${minutes(now - activity.t)}** (newest: ${activity.from}).`;
+	}
+	return line;
 }
 
 function readLast(file) {
@@ -172,8 +225,8 @@ export function render(status, { now = Date.now(), last = null } = {}) {
 	if (started) stats.push(`🚦 began ${clock(started)}`);
 	if (ended) stats.push(`🏁 ended ${clock(ended)} (${ago(ended, now)})`);
 	if (started) stats.push(`⏱️ ${minutes((ended || now) - started)} ${ended ? 'total' : 'elapsed'}`);
-	const e = ended ? null : eta(status, fraction, now);
-	if (e) stats.push(`🎯 ETA ${clock(e.t)} (~${minutes(e.t - now)}${e.how === 'pace' ? ', by pace' : ''})`);
+	const e = ended ? null : eta(status, now);
+	if (e) stats.push(`🎯 ETA ${clock(e.t)} (~${minutes(e.t - now)}${e.how === 'set' ? '' : `, by ${e.how}`})`);
 	if (updated) stats.push(`📝 file updated ${ago(updated, now)}`);
 	if (activity && !ended) stats.push(`👀 last progress ${ago(activity.t, now)} (${activity.from})`);
 	out.push('```');
@@ -184,6 +237,10 @@ export function render(status, { now = Date.now(), last = null } = {}) {
 
 	if (state === 'RUNNING' && activity && now - activity.t > STALE_MINUTES * 60000) {
 		out.push('', `⚠️ **No progress seen for ${minutes(now - activity.t)}** (newest: ${activity.from}). The run may have stalled, or the main session has not written since. Check the tails below.`);
+	}
+
+	if (state === 'RUNNING' && phases.length && phases.every(p => p.status === 'done' || p.status === 'skipped')) {
+		out.push('', 'ℹ️ Every listed phase is done but the run is still RUNNING: the roadmap is missing the work now under way (see Running now).');
 	}
 
 	if (phases.length) {
@@ -231,7 +288,7 @@ function main(argv) {
 	const args = argv.slice(2);
 	const file = args.find(a => !a.startsWith('--'));
 	if (!file) {
-		console.error('usage: node render.mjs <status.json> [--now <ISO>] [--no-diff]');
+		console.error('usage: node render.mjs <status.json> [--now <ISO>] [--no-diff] [--heartbeat]');
 		process.exit(2);
 	}
 	const nowIdx = args.indexOf('--now');
@@ -246,9 +303,13 @@ function main(argv) {
 	}
 	const lastFile = `${file}.last`;
 	const last = noDiff ? null : readLast(lastFile);
-	console.log(render(status, { now, last }));
+	const sig = signature(status);
+	const terminal = ['DONE', 'FAILED'].includes(String(status.state || '').toUpperCase());
+	const quiet = args.includes('--heartbeat') && !noDiff && !terminal && last && last.sig === sig && last.fullAt && now - last.fullAt < FULL_EVERY_MS;
+	console.log(quiet ? heartbeat(status, { now, fullAt: last.fullAt }) : render(status, { now, last }));
 	if (!noDiff) {
-		fs.writeFileSync(lastFile, JSON.stringify({ state: status.state, phases: (status.phases || []).map(p => ({ name: p.name, status: p.status })) }));
+		const fullAt = quiet ? last.fullAt : now;
+		fs.writeFileSync(lastFile, JSON.stringify({ state: status.state, sig, fullAt, phases: (status.phases || []).map(p => ({ name: p.name, status: p.status })) }));
 	}
 }
 

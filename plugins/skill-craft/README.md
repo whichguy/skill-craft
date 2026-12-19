@@ -36,7 +36,7 @@ Every skill is namespaced by this plugin: in Claude, invoke `/skill-craft:<skill
 | [compare-prompts](skills/compare-prompts/SKILL.md) | `/skill-craft:compare-prompts` | 0.1.4 | Compare two prompt versions (A vs B) by running both against a directory of test input files, then evaluating results… |
 | [plan-docs-review](skills/plan-docs-review/SKILL.md) | `/skill-craft:plan-docs-review` | 0.2.0 | Review any design spec, ADR/RFC, or implementation plan against the working repository's docs/ folder (use cases… |
 | [rubric-eval](skills/rubric-eval/SKILL.md) | `/skill-craft:rubric-eval` | 0.2.1 | Evaluate a prompt change against a rubric over a scenario catalog: run arms on a subject model (Grok by default)… |
-| [run-status](skills/run-status/SKILL.md) | `/skill-craft:run-status` | 0.2.1 | Show a status board for any work that runs longer than about 2.5 minutes (a deploy, a test or build run, a migration… |
+| [run-status](skills/run-status/SKILL.md) | `/skill-craft:run-status` | 0.3.0 | Show a status board for any work that runs longer than about 2.5 minutes (a deploy, a test or build run, a migration… |
 | [skill-interop](skills/skill-interop/SKILL.md) | `/skill-craft:skill-interop` | 0.2.7 | Use when authoring or reviewing a portable multi-host agent skill (Grok, Claude Code, Codex, Hermes): scaffold a… |
 
 ## Support
