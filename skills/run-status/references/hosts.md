@@ -7,7 +7,7 @@ binding your host supports.
 ## Claude Code desktop app: a nested side session (preferred there)
 
 - `start_session` with initiation `user_asked`, context `fresh`, a Haiku model
-  (`claude-haiku-5-5`: it only runs the renderer and posts its output), effort `low`, `use_worktree: false` (it only reads), a name `status-<slug>` and
+  (`claude-haiku-5-5`: it only runs the renderer and posts its output), effort `medium` (enough for Haiku to follow the tick task reliably, still cheap), `use_worktree: false` (it only reads), a name `status-<slug>` and
   a title such as "📊 Status: <run title>".
 - Its prompt says in plain words: "Use the Skill tool to run the `loop` skill with
   args `3m <tick task>`". A `/loop 3m` prefix at the start of the prompt does not
