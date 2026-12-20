@@ -48,6 +48,7 @@ import subprocess
 import sys
 import time
 from collections.abc import Callable, Iterator, Mapping
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -109,13 +110,14 @@ def _write_json(path: Path, data: Any) -> None:
 
 
 @contextlib.contextmanager
-def _locked(path: Path) -> Iterator[None]:
-    """Exclusive advisory lock for one record's read-modify-write."""
+def _locked(path: Path, *, read_only: bool = False) -> Iterator[None]:
+    """Exclusive lock for writes, or a nonblocking read of an already locked record."""
     lock = path.with_name(path.name + ".lock")
-    lock.parent.mkdir(parents=True, exist_ok=True)
-    fd = os.open(lock, os.O_RDWR | os.O_CREAT, 0o600)
+    if not read_only:
+        lock.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(lock, os.O_RDONLY if read_only else os.O_RDWR | os.O_CREAT, 0o600)
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX)
+        fcntl.flock(fd, (fcntl.LOCK_SH | fcntl.LOCK_NB) if read_only else fcntl.LOCK_EX)
         yield
     finally:
         fcntl.flock(fd, fcntl.LOCK_UN)
@@ -144,11 +146,11 @@ def _load_owner(run_dir: str, *, strict: bool = False) -> dict:
     return data if isinstance(data, dict) else {}
 
 
-def _processes() -> dict[int, dict]:
+def _processes(*, timeout: float = 10, check: bool = False) -> dict[int, dict]:
     """{pid: {ppid, age, start, name}} from one ``ps`` call; empty when it cannot run."""
     try:
         listing = subprocess.run(["ps", "-A", "-o", "pid=,ppid=,etime=,lstart=,comm="], capture_output=True, text=True,
-                                 timeout=10, check=False).stdout
+                                 timeout=timeout, check=check).stdout
     except (OSError, subprocess.SubprocessError):
         return {}
     table = {}
@@ -292,15 +294,18 @@ def claim_owner(run_dir: str, host: str, session: str, *, refresh_only: bool = F
         return _claim_locked(run_dir, host, session, refresh_only=refresh_only)
 
 
+def _launch_owns(launch: Mapping[str, Any], owner: Mapping[str, Any]) -> bool:
+    session = launch.get("session")
+    return (isinstance(session, str) and bool(session)
+            and owner.get("owner") == _owner_id(launch["host"], session)
+            and owner.get("launch") == launch["launch"] and owner.get("run_id") == launch["run_id"]
+            and owner.get("run_dir") == launch["run_dir"])
+
+
 def _release_launch_claim(launch: dict, *, end_admission: bool = True) -> bool:
     """Release only this launch's exact owner, with the owner lock already held."""
     run_dir = launch["run_dir"]
-    owner = _load_owner(run_dir, strict=True)
-    session = launch.get("session")
-    matched = (isinstance(session, str) and bool(session)
-               and owner.get("owner") == _owner_id(launch["host"], session)
-               and owner.get("launch") == launch["launch"] and owner.get("run_id") == launch["run_id"]
-               and owner.get("run_dir") == run_dir)
+    matched = _launch_owns(launch, _load_owner(run_dir, strict=True))
     if matched:
         _owner_path(run_dir).unlink(missing_ok=True)
     if end_admission and not launch.get("ended"):
@@ -1527,6 +1532,50 @@ def _host_session(env: Mapping[str, str]) -> tuple[str, str] | None:
     return None
 
 
+
+def _process_matches(process: Any, table: Mapping[int, dict]) -> bool:
+    if not isinstance(process, dict) or not isinstance(process.get("pid"), int):
+        return False
+    row = table.get(process["pid"])
+    return row is not None and row["start"] == process.get("start")
+
+
+def driver_owner_confirmed(env: Mapping[str, str]) -> bool:
+    """Read the current drive's exact ownership for the caller's native session."""
+    scope = {key: env.get(variable, "") for key, variable in LAUNCH_ENV.items()}
+    host = scope["host"]
+    run_dir = scope["run_dir"]
+    if host not in HOSTS or not all(scope.values()):
+        return False
+    if host == "codex":
+        session = env.get("CODEX_THREAD_ID", "")
+    else:
+        detected = _host_session(env)
+        session = detected[1] if detected and detected[0] == host else ""
+    if not session:
+        return False
+    try:
+        table = _processes(timeout=1, check=True)
+        if not table:
+            return False
+        with _locked(_binding_path(host, session), read_only=True), _locked(_owner_path(run_dir), read_only=True):
+            launch = _load_launch(run_dir)
+            binding = load_binding(host, session)
+            now = time.time()
+            deadline = launch.get("deadline")
+            if (binding is None or not _same_launch(binding, scope) or not _same_launch(launch, scope)
+                    or launch.get("session") != session or launch.get("ended")
+                    or not isinstance(deadline, (int, float)) or not now < deadline < float("inf")
+                    or not _process_matches(launch.get("driver"), table)):
+                return False
+            owner = _load_owner(run_dir, strict=True)
+            process = owner.get("process")
+            return (_launch_owns(launch, owner) and 0 <= now - owner.get("seen", 0) < OWNER_STALE_SECONDS
+                    and (process is None or _process_matches(process, table)))
+    except (OSError, OverflowError, RecursionError, TypeError, ValueError):
+        return False
+
+
 def health_notice(run_dir: str, env: Mapping[str, str] | None = None) -> str | None:
     """Warn once when this host session has printed packets but its keepalive never bound.
 
@@ -1650,9 +1699,12 @@ def _driver_prompt(
             f"`{repo_dir}/docs/shiploop/` (`spec.md`, `architecture.md` `### Design basis`, `environment.md`), "
             f"and `{run_dir}/request.md` before planning or editing. "
         )
-    return (f"First run `{status['next']}` once to recover the current action, existing artifacts and exit/repeat "
-            "conditions in this fresh session. Continue only its remaining work and exact callback; "
-            "do not restart, reissue or replay recorded work. " + handoff + _continue_reason(status))
+    check = shlex.join(["python3", str(SCRIPTS / "shiploop-child"), "--check-owner"])
+    return (f"First run `{status['next']}` once on its own to recover the current action, existing artifacts and "
+            "exit/repeat conditions in this fresh session. Continue only its remaining work and exact callback; "
+            "do not restart, reissue or replay recorded work. "
+            f"Before optional delegation, run `{check}`. Delegate optional work only if it reports confirmed. "
+            "Preserve issued assignments and required independent review. " + handoff + _continue_reason(status))
 
 
 def host_argv(host: str, prompt: str, session: str | None, extra: list[str]) -> list[str]:
@@ -1786,15 +1838,52 @@ def _reserve_launch(run_dir: str, run_id: str, host: str, resume: dict | None, *
     return launch
 
 
-def _finish_launch(launch: Mapping[str, Any]) -> None:
+def _finish_launch(launch: Mapping[str, Any]) -> dict | None:
     run_dir = launch["run_dir"]
     with _locked(_owner_path(run_dir)):
-        receipt = _load_launch(run_dir)
+        try:
+            receipt = _load_launch(run_dir)
+        except RecursionError:
+            return None
         if _same_launch(receipt, launch):
             try:
                 _release_launch_claim(receipt, end_admission=False)
             finally:
                 _launch_path(run_dir).unlink(missing_ok=True)
+            return receipt
+    return None
+
+
+def _output_text(output: str | bytes | None) -> str:
+    return output.decode("utf-8", errors="replace") if isinstance(output, bytes) else output or ""
+
+
+def _journal_ownership(host: str, extra: list[str], stdout: str, receipt: Mapping[str, Any] | None) -> str:
+    options = extra[:extra.index("--")] if "--" in extra else extra
+    if host != "codex" or "--json" not in options or receipt is None:
+        return "unverified"
+    thread_id = None
+    for line in stdout.splitlines():
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        except RecursionError:
+            return "unverified"
+        if not isinstance(event, dict) or event.get("type") != "thread.started":
+            continue
+        started = event.get("thread_id")
+        if not isinstance(started, str) or not started.strip() or thread_id not in (None, started):
+            return "unverified"
+        thread_id = started
+    if thread_id is None:
+        return "unverified"
+    if "session" not in receipt:
+        return "missing_claim"
+    claimed = receipt["session"]
+    if not isinstance(claimed, str) or not claimed or receipt.get("expected") not in (None, claimed):
+        return "unverified"
+    return "matched" if thread_id == claimed else "mismatch"
 
 
 def _drive_sessions(host: str, run_dir: str, run_id: str, logs: Path, journal: Path, *, deadline: float | None,
@@ -1904,14 +1993,15 @@ def _drive_sessions(host: str, run_dir: str, run_id: str, logs: Path, journal: P
                 out("shiploop-drive: the launch reservation expired before the host could start. Restart the driver.")
                 return EXIT_NEEDS_USER
             proc = runner(argv, timeout=timeout, **run_kwargs)
-            code, stdout, stderr = proc.returncode, proc.stdout or "", proc.stderr or ""
+            code, stdout, stderr = proc.returncode, _output_text(proc.stdout), _output_text(proc.stderr)
         except subprocess.TimeoutExpired as exc:
-            code, stdout, stderr = "timeout", str(exc.stdout or ""), str(exc.stderr or "")
+            code, stdout, stderr = "timeout", _output_text(exc.stdout), _output_text(exc.stderr)
         except OSError as exc:
             out(f"shiploop-drive: cannot start {argv[0]}: {exc}")
             return EXIT_NEEDS_USER
         finally:
-            _finish_launch(launch)
+            ended_at = datetime.now(timezone.utc).isoformat()  # noqa: UP017 - Python 3.9 floor
+            receipt = _finish_launch(launch)
         session_log = logs / f"session-{number}.log"
         session_log.write_text(f"$ {shlex.join(argv)}\n{stdout}\n--- stderr ---\n{stderr}", encoding="utf-8")
         after = run_status(run_dir)
@@ -1919,7 +2009,8 @@ def _drive_sessions(host: str, run_dir: str, run_id: str, logs: Path, journal: P
         entry: dict[str, Any] = {
             "session": number, "host": active_host, "resumed": session, "exit": code,
             "seconds": round(clock() - started), "revision": [before["revision"], after.get("revision")],
-            "status": after.get("status"), "log": str(session_log),
+            "status": after.get("status"), "log": str(session_log), "ended_at": ended_at,
+            "ownership": _journal_ownership(active_host, extra, stdout, receipt),
         }
         if target is not None:
             entry["profile"] = target.profile

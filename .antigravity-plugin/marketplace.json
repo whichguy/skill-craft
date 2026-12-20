@@ -9,7 +9,7 @@
     {
       "name": "shiploop",
       "description": "ShipLoop delivery suite: markdown-authoritative SDLC harness with bundled Improve, Ask-Agent, In-Parallel, Plan Dispatcher, CI Strategy, and Test Harness.",
-      "version": "1.6.2",
+      "version": "1.6.3",
       "author": {
         "name": "whichguy",
         "url": "https://github.com/whichguy"
@@ -17,8 +17,8 @@
       "category": "Productivity",
       "source": {
         "type": "archive",
-        "url": "https://github.com/whichguy/skill-craft/releases/download/shiploop-v1.6.2/shiploop-1.6.2.zip",
-        "sha256": "2d80f49b3aca90fd5d4a7aac6cf3c36b9f5ebf75af530c424c5a3e1001573b0d"
+        "url": "https://github.com/whichguy/skill-craft/releases/download/shiploop-v1.6.3/shiploop-1.6.3.zip",
+        "sha256": "f55c470f2bc0f0c362b93a4981570fd09ee51ce59f1bf00008fe44ace9814d9f"
       }
     },
     {

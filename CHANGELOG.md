@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-20
 
+### shiploop 1.6.3
+
+- Skills: shiploop 2.31.3
+
+### shiploop 2.31.3
+
+- Use `shiploop-child` to check driven ownership and start independent commands without inheriting the driver's launch identity. Fresh driven sessions recover their own action before dispatching work. Driver logs timestamp each session and report ownership evidence when explicit Codex JSON output identifies the native thread.
+
 ### shiploop 1.6.2
 
 - Skills: shiploop 2.31.2
