@@ -894,7 +894,12 @@ class PurposeCheckTest(unittest.TestCase):
                 self.assertEqual(agy_argv[agy_argv.index("--mode") + 1], "plan")
                 self.assertIn("--sandbox", agy_argv)
                 self.assertIn("--dangerously-skip-permissions", agy_argv)
-                self.assertIsNone(launch.call_args.kwargs["stdin_payload"])
+                self.assertEqual(agy_argv[agy_argv.index("--input-format") + 1], "text")
+                self.assertFalse(any(arg == "--print" or arg.startswith("--print=") for arg in agy_argv))
+                stdin_payload = launch.call_args.kwargs["stdin_payload"]
+                self.assertIsInstance(stdin_payload, bytes)
+                self.assertTrue(stdin_payload)
+                self.assertEqual(stdin_payload, (root / "s-agy" / "prompt.txt").read_bytes())
                 self.assertEqual(agy_res["validity"]["status"], "valid")
                 self.assertEqual(agy_res["verdict"], "aligned")
 

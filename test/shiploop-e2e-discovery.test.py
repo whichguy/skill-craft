@@ -92,7 +92,12 @@ class ReviewDiscoveryContractTest(unittest.TestCase):
             self.assertEqual(argv[argv.index("--mode") + 1], "plan")
             self.assertIn("--sandbox", argv)
             self.assertIn("--dangerously-skip-permissions", argv)
-            self.assertIsNone(launch.call_args.kwargs["stdin_payload"])
+            self.assertEqual(argv[argv.index("--input-format") + 1], "text")
+            self.assertFalse(any(arg == "--print" or arg.startswith("--print=") for arg in argv))
+            stdin_payload = launch.call_args.kwargs["stdin_payload"]
+            self.assertIsInstance(stdin_payload, bytes)
+            self.assertTrue(stdin_payload)
+            self.assertEqual(stdin_payload, (run_dir / "review" / "prompt.txt").read_bytes())
             self.assertEqual(verdict["driver"],
                              {"host": "antigravity", "model": "gemini-pro-orchestrator-neon", "effort": None})
 
@@ -307,7 +312,11 @@ class JudgeContractTest(unittest.TestCase):
         self.assertEqual(argv[argv.index("--mode") + 1], "plan")
         self.assertIn("--sandbox", argv)
         self.assertIn("--dangerously-skip-permissions", argv)
-        self.assertIsNone(stdin_payload)
+        self.assertEqual(argv[argv.index("--input-format") + 1], "text")
+        self.assertFalse(any(arg == "--print" or arg.startswith("--print=") for arg in argv))
+        self.assertIsInstance(stdin_payload, bytes)
+        self.assertTrue(stdin_payload)
+        self.assertEqual(stdin_payload, (self.run_dir / "review-judge-agy-default" / "prompt.txt").read_bytes())
         self.assertEqual(verdict["validity"]["status"], "valid")
         self.assertEqual(verdict["driver"],
                          {"host": "antigravity", "model": "gemini-pro-orchestrator-neon", "effort": None})
