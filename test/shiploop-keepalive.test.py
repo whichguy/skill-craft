@@ -8,6 +8,7 @@ Runs are real ShipLoop runs in temporary directories; no host CLI is launched.
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+import fcntl
 import hashlib
 import importlib.util
 import json
@@ -17,6 +18,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from threading import Event
 import unittest
 from unittest import mock
 
@@ -482,6 +484,10 @@ class HookDecisionTests(KeepaliveTestCase):
         binding = keepalive.load_binding("claude", "filtered-1")
         self.assertIsNotNone(binding)
         self.assertEqual(binding["run_id"], self.status()["run_id"])
+        payload["tool_input"]["command"] = f"python3 shiploop check --run-dir={self.run_dir}"
+        payload["session_id"] = "filtered-check"
+        self.hook("observe", "claude", payload)
+        self.assertEqual(keepalive.load_binding("claude", "filtered-check")["run_id"], binding["run_id"])
         for query in ("hook-status", "status", "report"):
             payload = {"hook_event_name": "PostToolUse", "session_id": f"reader-{query}",
                        "transcript_path": "/tmp/shiploop-keepalive-fixture", "prompt_id": "p-1",
@@ -784,13 +790,89 @@ class ConcurrencyTests(KeepaliveTestCase):
             self.assertEqual(self.stop_decision("codex", "fresh")["decision"], "continue")
 
     def test_owner_activity_without_a_marker_keeps_the_claim(self) -> None:
-        self.bind("claude", "owner")
-        plain = self.payload("claude", "observe", "owner")
-        plain["tool_response"]["stdout"] = "ran the tests"
-        with mock.patch.object(keepalive, "OWNER_STALE_SECONDS", 3600):
-            self.hook("observe", "claude", plain)
-            self.bind("codex", "late")
-            self.assertEqual(self.stop_decision("codex", "late")["why"], "another session owns this run")
+        run_dir = str(self.run_dir)
+        for host in keepalive.HOSTS:
+            with self.subTest(host=host):
+                session = f"owner-{host}"
+                if host == "opencode":
+                    # The OpenCode adapter forwards a marker without the command.
+                    payload = {"sessionID": session, "output": self.marker_line()}
+                    ordinary = {"sessionID": session, "output": "tests passed"}
+                else:
+                    payload = self.payload(host, "observe", session)
+                    ordinary = {
+                        key: value for key, value in payload.items()
+                        if isinstance(value, str) and "SHIPLOOP-RUN" not in value
+                    }
+                    ordinary["command"] = "ls"
+                with mock.patch.object(keepalive.time, "time", return_value=100):
+                    self.hook("observe", host, payload)
+                with mock.patch.object(keepalive.time, "time", return_value=1700):
+                    with mock.patch.object(keepalive, "last_marker", wraps=keepalive.last_marker) as scan:
+                        self.hook("observe", host, ordinary)
+                    if host != "opencode":
+                        scan.assert_not_called()
+                with mock.patch.object(keepalive.time, "time", return_value=2000):
+                    self.assertFalse(keepalive.claim_owner(run_dir, "codex", "late"))
+                self.assertEqual(keepalive._load_owner(run_dir)["seen"], 1700)
+                keepalive.release_owner(run_dir, host, session)
+
+    def test_session_end_serializes_with_observer_binding_and_heartbeat(self) -> None:
+        host, session = "codex", "owner"
+        run_dir = str(self.run_dir)
+        binding = keepalive._binding_path(host, session)
+        lock = binding.with_name(binding.name + ".lock")
+        claim_owner = keepalive.claim_owner
+
+        for marker in (True, False):
+            with self.subTest(marker=marker):
+                if not marker:
+                    self.bind(host, session)
+                payload = self.payload(host, "observe", session)
+                if not marker:
+                    payload["tool_input"]["command"] = "ls"
+                entered = Event()
+                proceed = Event()
+
+                def wait_before_claim(*args, **kwargs):
+                    entered.set()
+                    if not proceed.wait(5):
+                        raise TimeoutError("observer test did not resume")
+                    return claim_owner(*args, **kwargs)
+
+                with mock.patch.object(keepalive, "claim_owner", side_effect=wait_before_claim):
+                    with ThreadPoolExecutor(max_workers=2) as pool:
+                        observation = pool.submit(keepalive.observe, host, payload)
+                        try:
+                            self.assertTrue(entered.wait(5))
+                            with lock.open("r") as handle:
+                                with self.assertRaises(BlockingIOError):
+                                    fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                            cleanup = pool.submit(keepalive.session_end, host, {"session_id": session})
+                        finally:
+                            proceed.set()
+                        observation.result(timeout=5)
+                        self.assertTrue(cleanup.result(timeout=5)["released"])
+                self.assertIsNone(keepalive.load_binding(host, session))
+                self.assertEqual(keepalive._load_owner(run_dir), {})
+
+    def test_markerless_observer_does_not_reclaim_a_released_run(self) -> None:
+        host, session = "codex", "owner"
+        run_dir = str(self.run_dir)
+        self.bind(host, session)
+        payload = self.payload(host, "observe", session)
+        payload["tool_input"]["command"] = "ls"
+        claim_owner = keepalive.claim_owner
+
+        def release_then_refresh(*args, **kwargs):
+            self.assertTrue(keepalive.release_owner(run_dir, host, session))
+            return claim_owner(*args, **kwargs)
+
+        with mock.patch.object(keepalive, "claim_owner", side_effect=release_then_refresh) as refresh:
+            keepalive.observe(host, payload)
+        refresh.assert_called_once()
+        self.assertIsNotNone(keepalive.load_binding(host, session))
+        self.assertEqual(keepalive._load_owner(run_dir), {})
 
     def test_subagent_tool_calls_never_bind(self) -> None:
         payload = {**self.payload("claude", "observe", "child"), "agent_id": "a1", "agent_type": "general"}
@@ -888,6 +970,70 @@ class SessionEndTests(KeepaliveTestCase):
                 self.hook("session-end", "auto", self.payload(host, "session-end", session))
                 self.assertIsNone(keepalive.load_binding(host, session))
                 self.assertEqual(keepalive._load_owner(run_dir), {})
+
+    def test_paused_stop_keeps_binding_after_owner_release_timeout(self) -> None:
+        host, session = "codex", "owner"
+        run_dir = self.bind(host, session)
+        paused = shiploop("pause", "--run-dir", run_dir, "--reason", "test retry")
+        self.assertEqual(paused.returncode, 0, paused.stderr)
+        binding = keepalive.load_binding(host, session)
+        owner = keepalive._load_owner(run_dir)
+        self.assertEqual(owner.get("owner"), f"{host}:{session}")
+        payload = {**self.payload(host, "stop", session), "usage": {"input": 11}, "usage_basis": "delta"}
+
+        with mock.patch.object(keepalive, "release_owner", side_effect=TimeoutError) as release:
+            self.assertIsNone(self.hook("stop", host, payload))
+        release.assert_called_once_with(run_dir, host, session)
+        self.assertEqual(keepalive.load_binding(host, session), binding)
+        self.assertEqual(keepalive._load_owner(run_dir), owner)
+
+        self.assertIsNone(self.hook("stop", host, payload))
+        self.assertIsNone(keepalive.load_binding(host, session))
+        self.assertEqual(keepalive._load_owner(run_dir), {})
+        rows = (json.loads(line) for line in (self.run_dir / "trace.jsonl").read_text().splitlines())
+        usage_rows = [row for row in rows if row.get("hook") == "usage"]
+        self.assertEqual(len(usage_rows), 1)
+
+    def test_session_end_keeps_binding_after_owner_release_timeout(self) -> None:
+        host, session = "codex", "owner"
+        run_dir = self.bind(host, session)
+        binding = keepalive.load_binding(host, session)
+        owner = keepalive._load_owner(run_dir)
+        self.assertEqual(owner.get("owner"), f"{host}:{session}")
+        payload = self.payload(host, "session-end", session)
+
+        with mock.patch.object(keepalive, "release_owner", side_effect=TimeoutError) as release:
+            self.assertIsNone(self.hook("session-end", "auto", payload))
+        release.assert_called_once_with(run_dir, host, session)
+        self.assertEqual(keepalive.load_binding(host, session), binding)
+        self.assertEqual(keepalive._load_owner(run_dir), owner)
+
+        self.assertIsNone(self.hook("session-end", "auto", payload))
+        self.assertIsNone(keepalive.load_binding(host, session))
+        self.assertEqual(keepalive._load_owner(run_dir), {})
+        (row,) = self.session_end_rows()
+        self.assertTrue(row["released"])
+
+    def test_unreadable_owner_preserves_session_end_retry(self) -> None:
+        host, session = "codex", "owner"
+        run_dir = self.bind(host, session)
+        binding = keepalive.load_binding(host, session)
+        path = keepalive._owner_path(run_dir)
+        saved = path.read_bytes()
+        for bad in (b"{unreadable", b"null", b"{}"):
+            with self.subTest(record=bad):
+                path.write_bytes(bad)
+                payload = self.payload(host, "session-end", session)
+                self.assertIsNone(self.hook("session-end", "auto", payload))
+                self.assertEqual(keepalive.load_binding(host, session), binding)
+                self.assertEqual(path.read_bytes(), bad)
+                self.assertEqual(self.session_end_rows(), [])
+        path.write_bytes(saved)
+        self.hook("session-end", "auto", payload)
+        self.assertIsNone(keepalive.load_binding(host, session))
+        self.assertFalse(path.exists())
+        (row,) = self.session_end_rows()
+        self.assertTrue(row["released"])
 
     def test_the_next_session_takes_the_run_at_once(self) -> None:
         self.bind("claude", "cleared")
@@ -2178,6 +2324,19 @@ class TokenUsageObservationTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.base = Path(self.temp.name).resolve()
+
+    def test_codex_telemetry_reads_newest_rows_without_decoding_older_rows(self) -> None:
+        rollout = self.base / "rollout.jsonl"
+        old = json.dumps({"type": "turn_context", "payload": {"effort": "low", "model": "older-model"}})
+        latest_turn = json.dumps({"type": "turn_context", "payload": {"effort": "high", "model": "newer-model"}})
+        latest_usage = json.dumps({"type": "event_msg", "payload": {"type": "token_count", "info": {
+            "total_token_usage": {"total_tokens": 12}}}})
+        rollout.write_text("\n".join([old, latest_turn, latest_usage]) + "\n", encoding="utf-8")
+        payload = {"transcript_path": str(rollout)}
+        with mock.patch.object(keepalive.json, "loads", wraps=json.loads) as decode:
+            self.assertEqual(keepalive.observed_model("codex", payload), ("newer-model", "high"))
+            self.assertEqual(keepalive.observed_usage("codex", payload), ({"total": 12}, "session_cumulative"))
+        self.assertNotIn(mock.call(old), decode.call_args_list)
 
     def test_observed_usage_parses_codex_claude_generic_and_fails_open(self) -> None:
         codex_log = self.base / "codex-rollout.jsonl"

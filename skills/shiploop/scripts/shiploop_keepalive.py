@@ -49,11 +49,6 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Iterator, Mapping
 
-import shiploop_model_routing as model_routing
-import shiploop_skill_calls as skill_calls
-import shiploop_stage_spec as stage_spec
-import shiploop_trace as trace
-
 SCRIPTS = Path(__file__).resolve().parent
 SHIPLOOP = SCRIPTS / "shiploop"
 HOOK = SCRIPTS / "shiploop-hook"
@@ -133,11 +128,17 @@ def _owner_id(host: str, session: str) -> str:
     return f"{host}:{session}"
 
 
-def _load_owner(run_dir: str) -> dict:
+def _load_owner(run_dir: str, *, strict: bool = False) -> dict:
     try:
         data = _read_json(_owner_path(run_dir))
-    except (OSError, ValueError):
+    except FileNotFoundError:
         return {}
+    except (OSError, ValueError):
+        if strict:
+            raise
+        return {}
+    if strict and (not isinstance(data, dict) or not isinstance(data.get("owner"), str) or not data["owner"]):
+        raise ValueError("unreadable keepalive owner record")
     return data if isinstance(data, dict) else {}
 
 
@@ -189,13 +190,16 @@ def owner_process_alive(process: Any) -> bool | None:
     return row is not None and row["start"] == process.get("start")
 
 
-def claim_owner(run_dir: str, host: str, session: str) -> bool:
+def claim_owner(run_dir: str, host: str, session: str, *, refresh_only: bool = False) -> bool:
     """Take a free or stale run, or one whose owner's host process is gone, or refresh our own claim.  True when we
-    own it.  A live owner keeps the run however quiet it is (a long command sends no hook events) until it goes stale."""
+    own it. With refresh_only, only update this session's existing claim. A live owner keeps the run however quiet
+    it is (a long command sends no hook events) until it goes stale."""
     path = _owner_path(run_dir)
     my_owner_id = _owner_id(host, session)
     with _locked(path):
         owner = _load_owner(run_dir)
+        if refresh_only and owner.get("owner") != my_owner_id:
+            return False
         now = time.time()
         ours = owner.get("owner") in (None, my_owner_id)
         recorded = owner.get("process")
@@ -215,7 +219,7 @@ def release_owner(run_dir: str, host: str | None = None, session: str | None = N
     run no one owned, one already released, or one another session owns."""
     path = _owner_path(run_dir)
     with _locked(path):
-        owner = _load_owner(run_dir)
+        owner = _load_owner(run_dir, strict=session is not None)
         existed = path.exists()
         if session is None or owner.get("owner") == _owner_id(host or "", session):
             path.unlink(missing_ok=True)
@@ -399,13 +403,13 @@ def _is_subagent(payload: Mapping[str, Any]) -> bool:
     return any(payload.get(key) for key in ("subagentType", "agent_id", "agent_type"))
 
 
-def _tail_jsonl(path_value: Any, max_bytes: int = 262144) -> list[dict[str, Any]]:
-    """Read complete JSON lines from the tail of a transcript/rollout file; fail open."""
+def _newest_transcript_rows(path_value: Any, max_bytes: int = 262144) -> Iterator[dict[str, Any]]:
+    """Yield JSON rows from the transcript tail, newest first, parsing only as callers advance."""
     if not isinstance(path_value, str) or not path_value:
-        return []
+        return
     path = Path(path_value)
     if not path.is_file():
-        return []
+        return
     try:
         with path.open("rb") as handle:
             handle.seek(0, os.SEEK_END)
@@ -414,12 +418,11 @@ def _tail_jsonl(path_value: Any, max_bytes: int = 262144) -> list[dict[str, Any]
             handle.seek(offset)
             chunk = handle.read().decode("utf-8", errors="ignore")
     except OSError:
-        return []
+        return
     lines = chunk.splitlines()
     if offset > 0 and lines:
         lines = lines[1:]
-    rows: list[dict[str, Any]] = []
-    for line in lines:
+    for line in reversed(lines):
         s = line.strip()
         if not s.startswith("{"):
             continue
@@ -428,19 +431,26 @@ def _tail_jsonl(path_value: Any, max_bytes: int = 262144) -> list[dict[str, Any]
         except ValueError:
             continue
         if isinstance(obj, dict):
-            rows.append(obj)
-    return rows
+            yield obj
+
+
+def _telemetry_host(host: str) -> str:
+    if host in HOSTS:
+        return host
+    import shiploop_model_routing as model_routing
+    return model_routing.normalize_host(host)
 
 
 def observed_model(host: str, payload: Mapping[str, Any]) -> tuple[str | None, str | None]:
     """Extract ``(model, effort)`` observed from a host hook payload; fail open."""
-    norm = model_routing.normalize_host(host)
+    norm = _telemetry_host(host)
     if norm == "antigravity":
         model_name = payload.get("modelName")
         if not isinstance(model_name, str) or not model_name.strip():
             return None, None
         model_name = model_name.strip()
-        for suffix in model_routing.EFFORT_SUFFIXES:
+        from shiploop_model_routing import EFFORT_SUFFIXES
+        for suffix in EFFORT_SUFFIXES:
             if model_name.endswith(suffix):
                 return model_name, suffix[1:]
         return model_name, None
@@ -448,7 +458,7 @@ def observed_model(host: str, payload: Mapping[str, Any]) -> tuple[str | None, s
         model_name = payload.get("model") if isinstance(payload.get("model"), str) else None
         effort = payload.get("effort") if isinstance(payload.get("effort"), str) else None
         if not effort:
-            for row in reversed(_tail_jsonl(payload.get("transcript_path"))):
+            for row in _newest_transcript_rows(payload.get("transcript_path")):
                 if row.get("type") == "turn_context" and isinstance(row.get("payload"), Mapping):
                     tc = row["payload"]
                     effort = tc.get("effort") or tc.get("reasoning_effort")
@@ -460,7 +470,7 @@ def observed_model(host: str, payload: Mapping[str, Any]) -> tuple[str | None, s
         effort = payload.get("effort") if isinstance(payload.get("effort"), str) else None
         model_name = payload.get("model") if isinstance(payload.get("model"), str) else None
         if not model_name or not effort:
-            for row in reversed(_tail_jsonl(payload.get("transcript_path"))):
+            for row in _newest_transcript_rows(payload.get("transcript_path")):
                 msg = row.get("message")
                 if isinstance(msg, Mapping) and msg.get("role") == "assistant" and isinstance(msg.get("model"), str):
                     if not model_name:
@@ -514,19 +524,21 @@ def _record_observed_model(
                 reviewed_stage = st.get("reviewed_stage")
                 run_id = st.get("run_id")
         if stage:
-            routed_profile = model_routing.active_profile(
+            from shiploop_model_routing import active_profile
+            routed_profile = active_profile(
                 stage, run_id or binding.get("run_id"), reviewed_stage=reviewed_stage
             )
             if routed_profile is not None:
                 profile = routed_profile
         if profile is None and stage:
             try:
-                profile = stage_spec.stage_profile(stage, reviewed_stage=reviewed_stage)
+                from shiploop_stage_spec import stage_profile
+                profile = stage_profile(stage, reviewed_stage=reviewed_stage)
             except ValueError:
                 profile = None
         session_hash = hashlib.sha256(session.encode()).hexdigest()[:12]
-        trace.record_model(run_dir, host, session_hash, model=obs_model, effort=obs_effort,
-                           stage=stage, profile=profile)
+        from shiploop_trace import record_model
+        record_model(run_dir, host, session_hash, model=obs_model, effort=obs_effort, stage=stage, profile=profile)
     return True
 
 
@@ -536,7 +548,7 @@ def _int_or_none(value: Any) -> int | None:
 
 def _extract_codex_usage(path_value: Any) -> dict[str, int] | None:
     """Latest session-cumulative token_count snapshot from a Codex rollout JSONL; fail open."""
-    for row in reversed(_tail_jsonl(path_value)):
+    for row in _newest_transcript_rows(path_value):
         if row.get("type") != "event_msg" or not isinstance(row.get("payload"), Mapping):
             continue
         pl = row["payload"]
@@ -660,7 +672,7 @@ def observed_usage(host: str, payload: Mapping[str, Any]) -> tuple[dict[str, int
     transcript = payload.get("transcript_path")
     if not isinstance(transcript, str) or not transcript:
         return None
-    norm = model_routing.normalize_host(host)
+    norm = _telemetry_host(host)
     if norm == "codex":
         codex_usage = _extract_codex_usage(transcript)
         return (codex_usage, "session_cumulative") if codex_usage else None
@@ -699,7 +711,8 @@ def _record_observed_usage(
         return False
     try:
         session_hash = hashlib.sha256(session.encode()).hexdigest()[:12]
-        trace.record_usage(
+        from shiploop_trace import record_usage
+        record_usage(
             run_dir,
             host,
             session_hash,
@@ -726,41 +739,38 @@ def observe(host: str, payload: Mapping[str, Any]) -> dict | None:
     if session is None or _is_subagent(payload):
         # A subagent works for its parent; it never owns the parent's run.
         return None
-    marker = last_marker(payload)
     command = invoking_command(payload)
-    if marker is not None and command is not None and not DRIVING_COMMAND.search(command):
-        # A marker shown by some other command (cat of a packet file, a log, a
-        # transcript) is how a watching session got bound to a run it was only
-        # reading.  Hosts that do not report the command keep marker binding.
-        marker = None
-    if marker is None:
+    # A reading command cannot bind by printing a live marker. Commandless
+    # adapters still use markers, and check can bind via the command fallback.
+    marker = last_marker(payload) if command is None or DRIVING_COMMAND.search(command) else None
+    if marker is None and command is not None:
         run_dir = command_run_dir(payload)
         if run_dir is not None:
             status = run_status(run_dir)
             if not status.get("error") and status.get("run_id"):
                 marker = {"run_id": status["run_id"], "run_dir": status["run_dir"]}
+    path = _binding_path(host, session)
     if marker is None:
-        existing = load_binding(host, session)
-        if existing is not None:
-            _record_seen_session(existing.get("run_id"), host, session)
-            path = _binding_path(host, session)
-            with _locked(path):
-                current = load_binding(host, session)
-                if current is not None:
-                    changed_model = _record_observed_model(host, session, current, payload)
-                    changed_usage = _record_observed_usage(host, session, current, payload,
-                                                            action=current.get("observed_action"))
-                    if changed_model or changed_usage:
-                        _write_json(path, current)
-            owner = _load_owner(existing["run_dir"])
-            if owner.get("owner") == _owner_id(host, session):
-                claim_owner(existing["run_dir"], host, session)
+        if not path.exists():
+            return None
+        with _locked(path):
+            current = load_binding(host, session)
+            if current is None:
+                return None
+            _record_seen_session(current.get("run_id"), host, session)
+            changed_model = _record_observed_model(host, session, current, payload)
+            changed_usage = _record_observed_usage(host, session, current, payload,
+                                                   action=current.get("observed_action"))
+            if changed_model or changed_usage:
+                _write_json(path, current)
+            run_dir = current["run_dir"]
+            if _load_owner(run_dir).get("owner") == _owner_id(host, session):
+                claim_owner(run_dir, host, session, refresh_only=True)
         return None
     status = run_status(marker["run_dir"])
     if status.get("error") or status.get("run_id") != marker["run_id"]:
         # Marker text copied from a log or file does not name a live run here.
         return None
-    path = _binding_path(host, session)
     with _locked(path):
         previous = load_binding(host, session) or {}
         binding = {
@@ -790,8 +800,8 @@ def observe(host: str, payload: Mapping[str, Any]) -> dict | None:
         if isinstance(cur_action, str) and cur_action:
             binding["observed_action"] = cur_action
         _write_json(path, binding)
-    _record_seen_session(status.get("run_id"), host, session)
-    claim_owner(status["run_dir"], host, session)
+        _record_seen_session(status.get("run_id"), host, session)
+        claim_owner(status["run_dir"], host, session)
     try:
         import shiploop_registry as registry
         registry.register_from_hook(Path(status["run_dir"]), host=host)
@@ -835,7 +845,8 @@ def skill_call(host: str, payload: Mapping[str, Any]) -> bool:
     if binding is None or not isinstance(binding.get("run_dir"), str):
         return False
     tool_input = payload.get("tool_input")
-    return skill_calls.record_call(
+    from shiploop_skill_calls import record_call
+    return record_call(
         binding["run_dir"], tool_input, session=session, tool_use_id=payload.get("tool_use_id"),
         agent_id=payload.get("agent_id"))
 
@@ -938,40 +949,43 @@ def stop(host: str, payload: Mapping[str, Any]) -> dict:
             return {key: value for key, value in last.items() if key != "at"}
         if not _turn_continued(payload):
             binding["turn_blocks"] = 0
-        decision = _decide(host, session, binding, waiting=_background_tasks(payload), payload=payload)
+        status = run_status(binding["run_dir"])
+        decision = _decide(host, session, binding, waiting=_background_tasks(payload), status=status)
+        # Keep the binding available until the owner lock is acquired and release finishes.
+        if decision["decision"] == "allow":
+            release_owner(binding["run_dir"], host, session)
+        # A release interrupted by the host must not emit usage again on retry.
+        if not status.get("error") and status.get("run_id") == binding["run_id"]:
+            _record_observed_model(
+                host, session, binding, payload,
+                stage=status.get("stage"), profile=status.get("profile"),
+                reviewed_stage=status.get("reviewed_stage"), run_id=status.get("run_id"),
+            )
+            _record_observed_usage(host, session, binding, payload,
+                                   action=status.get("action") or binding.get("observed_action"),
+                                   stage=status.get("stage"))
+            if isinstance(status.get("action"), str) and status["action"]:
+                binding["observed_action"] = status["action"]
         if decision.pop("drop", False):
             path.unlink(missing_ok=True)
         else:
             binding["last_decision"] = {**decision, "at": time.time()}
             _write_json(path, binding)
-    if decision["decision"] == "allow":
-        # The owner's turn is over; another session may take the run.
-        release_owner(binding["run_dir"], host, session)
     # The bound run, so the hook can record the decision in that run's trace.
     return {**decision, "run_dir": binding["run_dir"]}
 
 
 def _decide(host: str, session: str, binding: dict, *, waiting: bool = False,
-            payload: Mapping[str, Any] | None = None) -> dict:
+            status: Mapping[str, Any] | None = None) -> dict:
     """Decide whether a stop hook lets the host stop or asks it to continue the run; stopping is allowed when the
     run is unreadable, not active, owned by another session, crossed a driver routing boundary, or made no progress
     without a pending completion.
     """
-    status = run_status(binding["run_dir"])
+    if status is None:
+        status = run_status(binding["run_dir"])
     if status.get("error") or status.get("run_id") != binding["run_id"]:
         return {"decision": "allow", "drop": True,
                 "why": f"run cannot be read: {status.get('error', 'run changed')}"}
-    if payload is not None:
-        _record_observed_model(
-            host, session, binding, payload,
-            stage=status.get("stage"), profile=status.get("profile"),
-            reviewed_stage=status.get("reviewed_stage"), run_id=status.get("run_id"),
-        )
-        _record_observed_usage(host, session, binding, payload,
-                               action=status.get("action") or binding.get("observed_action"),
-                               stage=status.get("stage"))
-        if isinstance(status.get("action"), str) and status["action"]:
-            binding["observed_action"] = status["action"]
     if status["status"] != "active":
         reason = status.get("status_reason")
         waiting = ((" (waiting on an outside service)" if status.get("awaiting") == "service" else " (waiting on the user)")
@@ -983,7 +997,8 @@ def _decide(host: str, session: str, binding: dict, *, waiting: bool = False,
                 "notice": ("ShipLoop keepalive: another session owns this run, so this one is not "
                            "kept going. Continue the run from that session, or close it and run: "
                            + status["next"])}
-    boundary = model_routing.active_boundary(
+    from shiploop_model_routing import active_boundary
+    boundary = active_boundary(
         status.get("stage"), status.get("run_id"), reviewed_stage=status.get("reviewed_stage")
     )
     if boundary is not None:
@@ -1057,14 +1072,17 @@ def session_end(host: str, payload: Mapping[str, Any]) -> dict | None:
     # which each host makes unique, is looked up under every host.
     for bound_host in dict.fromkeys((host, *HOSTS)):
         path = _binding_path(bound_host, session)
-        if not path.exists():
+        # A driving observer can hold the binding lock before publishing the binding.
+        if not path.exists() and not path.with_name(path.name + ".lock").exists():
             continue
         with _locked(path):
             binding = load_binding(bound_host, session)
+            # Keep the binding retryable if the host times out waiting for the owner lock.
+            if binding is not None:
+                released = release_owner(binding["run_dir"], bound_host, session)
             path.unlink(missing_ok=True)
         if binding is not None:
             _record_seen_session(binding.get("run_id"), bound_host, session)
-            released = release_owner(binding["run_dir"], bound_host, session)  # only this session's own claim
             return {"run_dir": binding["run_dir"], "host": bound_host, "released": released}
     return None
 
@@ -1095,14 +1113,16 @@ def run_hook(event: str, host: str, raw: str) -> str:
                 _log_decision(host, payload, {"decision": "release", "why": "the host ended the session"})
                 session = session_of(payload)
                 reason = payload.get("reason")
-                trace.record_session_end(ended["run_dir"], ended["host"], hashlib.sha256(session.encode()).hexdigest()[:12],
+                from shiploop_trace import record_session_end
+                record_session_end(ended["run_dir"], ended["host"], hashlib.sha256(session.encode()).hexdigest()[:12],
                                          released=ended["released"], reason=reason if isinstance(reason, str) else None)
             return ""
         decision = stop(host, payload)
         _log_decision(host, payload, decision)
-        session = session_of(payload)
-        trace.record_stop(decision.get("run_dir"), host,
-                          hashlib.sha256(session.encode()).hexdigest()[:12] if session else None, decision)
+        if run_dir := decision.get("run_dir"):
+            from shiploop_trace import record_stop
+            session = session_of(payload)
+            record_stop(run_dir, host, hashlib.sha256(session.encode()).hexdigest()[:12] if session else None, decision)
         reply = host_reply(host, decision)
         return json.dumps(reply) if reply else ""
     except Exception as exc:  # noqa: BLE001 - fail open by contract
@@ -1530,6 +1550,8 @@ def host_argv(host: str, prompt: str, session: str | None, extra: list[str]) -> 
     """Command line that starts a non-interactive ``host`` session with ``prompt`` (resuming ``session`` where the
     host supports it).
     """
+    import shiploop_model_routing as model_routing
+
     host = model_routing.normalize_host(host)
     if host == "antigravity":
         return ["agy", *(["--resume", session] if session else []), *extra, f"--print={prompt}"]
@@ -1561,6 +1583,8 @@ def drive(host: str, run_dir: str, *, session_timeout: int, extra: list[str], cw
     if session_timeout < 1 or (max_minutes is not None and max_minutes < 1):
         raise ValueError(f"shiploop-drive needs session_timeout >= 1 and, when given, max_minutes >= 1, "
                          f"got {session_timeout} and {max_minutes}")
+    import shiploop_model_routing as model_routing
+
     host = model_routing.normalize_host(host)
     normalized_routing = model_routing.load_config(routing) if routing is not None else None
     status = run_status(run_dir)
@@ -1638,6 +1662,8 @@ def _drive_sessions(host: str, run_dir: str, logs: Path, journal: Path, *, deadl
     needs the user or stalls, or when a given wall-clock ``deadline`` passes.  A session never runs past that deadline:
     its timeout is cut to the time left.
     """
+    import shiploop_model_routing as model_routing
+
     stalled = 0
     number = 0
     routing_file = logs / "routing.json"
@@ -1821,6 +1847,8 @@ def _positive_int(raw: str) -> int:
 
 def drive_main(argv: list[str] | None = None) -> int:
     """Entry point of ``shiploop-drive``: run host sessions until the run is done, paused, blocked or stuck."""
+    import shiploop_model_routing as model_routing
+
     parser = argparse.ArgumentParser(
         prog="shiploop-drive",
         description="Run host sessions until a ShipLoop run is done, paused, blocked or stuck. "

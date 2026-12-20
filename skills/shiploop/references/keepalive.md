@@ -145,9 +145,13 @@ only the run's owner session is ever kept alive.
   owner's next hook looks again.
 - Subagent tool calls (Claude `agent_id`, Grok `subagentType`) never bind; the
   parent owns the run.
-- Every read-modify-write of a binding or owner record holds an exclusive file
-  lock, and two registrations of one host for the same stop (for example a
-  plugin and `shiploop-hook install`) get the same answer.
+- Observer claims and refreshes hold the session binding lock through the
+  owner update. Stop and SessionEnd release this session's claim before removing
+  its binding. If release is interrupted or the owner record is unreadable,
+  the binding stays available for a subsequent cleanup event. Without another
+  event, the existing dead-process and stale-claim checks still apply.
+- Two registrations of one host for the same stop (for example a plugin and
+  `shiploop-hook install`) get the same answer.
 - Only one `shiploop-drive` runs per run; a second one exits with code 3.
 
 ## Hosts

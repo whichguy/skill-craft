@@ -125,9 +125,14 @@ host checkout into a tree that is bind-mounted into the container as `/opt/data`
 | `plugin.json` metadata/icon/hooks/prompts derived from `SKILL.md` + `catalog/plugins.json` | **implemented** (`scripts/skill-frontmatter-to-plugin-json.js`; sync exhaustively partitions `skills/`) |
 | Root catalogs in this repository, all named `whichguy` (install `shiploop@whichguy`, `skill-craft@whichguy`); external plugins pinned in `catalog/external-plugins.json` | **implemented** |
 | Release output (`plugins/`, catalogs, `gemini-extension.json`, versions) written only by `scripts/release.py`; enforced by `scripts/check-release-boundary.py`, which also re-verifies each release commit's output against its source | **implemented** |
-| Host hooks: a skill may declare `after-shell`, `turn-end` and (Claude Code only) `after-skill` hooks in `skills/<leaf>/host-hooks.json`; the generator merges each plugin's skill hooks into `plugins/<plugin>/hooks/` (Claude/Grok `hooks.json`, Codex `codex.json`, Cursor `cursor.json`) and root `hooks.json` (Antigravity) and points the Codex and Cursor manifests at theirs. A hook command may only run an executable in its skill's own `scripts/`; `scripts/check-marketplace-packages.py` enforces that on the package | **implemented** |
+| Host hooks: a skill may declare `after-shell`, `turn-end`, `session-end` (Claude Code, Codex, Cursor and Grok) and `after-skill` (Claude Code) in `skills/<leaf>/host-hooks.json`. The generator merges each plugin's skill hooks into `plugins/<plugin>/hooks/` (Claude/Grok `hooks.json`, Codex `codex.json`, Cursor `cursor.json`) and the plugin's root `hooks.json` (Antigravity). The Codex and Cursor manifests point at their respective hook files. Hook commands may only run executables in their skill's own `scripts/`, as enforced by `scripts/check-marketplace-packages.py` | **implemented** |
 | `install.sh --status` / `--uninstall` (owned only) | **implemented** |
 | skillctl | **optional / not planned** (use `install.sh`) |
+
+ShipLoop's Stop and SessionEnd cleanup holds the session binding lock while
+releasing that session's claim. If a hook is interrupted while waiting for the
+owner lock, the binding and claim remain available for a later cleanup attempt.
+See the [keepalive contract](../skills/shiploop/references/keepalive.md#hosts).
 
 ### Operator / CI (**implemented**)
 
