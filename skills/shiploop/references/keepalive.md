@@ -130,12 +130,13 @@ records the calls and the Improve stage's `complete` checks them.
 ShipLoop's run lock already serializes CLI commands. Keepalive adds one rule:
 only the run's owner session is ever kept alive.
 
-- The first session to bind a free run owns it. An implement or review worker, a
-  second terminal or any other session that binds the same run is let go at its
-  turn end ("another session owns this run").
+- Outside a driver reservation, the first session to bind a free run owns it.
+  An implement or review worker, a second terminal or any other session that
+  binds the same run is let go at its turn end ("another session owns this run").
 - Ownership is released when the owner's turn ends normally, when the host ends
-  the owner's session, when the driver finishes a session, when the owner's host
-  process is gone, or after 30 minutes with no hook activity from the owner.
+  the owner's session, when the driver finishes the launch that owns the claim,
+  when the owner's host process is gone, or after 30 minutes with no hook activity
+  from the owner.
   Any tool call by the owner refreshes the claim. A claim records the host session's process with its start time: the
   nearest ancestor of the hook that is not a shell or launcher, when it started
   at least 2 seconds before the hook. A session that finds that process gone, or
@@ -218,15 +219,37 @@ scripts/shiploop-drive --host claude --run-dir RUN -- --model sonnet --max-budge
 ```
 
 Arguments after `--` go to the host command unchanged; the driver adds no
-permission flags. Sessions run in the run's repository. Claude, Grok and Codex
-start a fresh session each time. Each fresh session must first run `next` once to
-recover the current action, existing artifacts and exit/repeat conditions, then
-continue only its remaining work and exact callback. This recovers the same
-action; it never restarts, reissues or replays recorded work. Cursor and OpenCode
-resume the session bound to the run and receive the direct same-session
-continuation; when no bound session exists, they receive the fresh-session
-instruction too. The same-session Stop reason keeps its direct completion
-instruction, with `next` available if context was lost.
+permission flags. Sessions run in the run's repository. Without routing, Claude,
+Grok and Codex start a fresh session each time. Each fresh session must first run
+`next` once to recover the current action, existing artifacts and exit/repeat
+conditions, then continue only its remaining work and exact callback. This
+recovers the same action; it never restarts, reissues or replays recorded work.
+Cursor and OpenCode can resume a session recorded by the driver for this run and
+host and receive the direct same-session continuation. Without that record, they
+receive the fresh-session instruction too. The same-session Stop reason keeps
+its direct completion instruction, with `next` available if context was lost.
+
+Before starting a host, the driver reserves the run so only that launch can
+claim it while the reservation is active. If an existing ownership claim is
+still live, the driver exits with code 3. Retry once that claim is released.
+Dead or stale claims are reclaimable under the ordinary ownership rules.
+
+A warm launch expects its recorded session. A fresh launch records the first
+successful claim from a non-subagent session whose hook matches the active
+launch, run and host. A later session cannot replace that attribution, even if
+it inherits the launch environment. If an unmarked descendant inherits that
+environment and claims first, the hooks cannot distinguish it from the intended
+session.
+
+When the attributed session releases its claim on Stop or SessionEnd, the
+reservation ends and an independent session can claim the run immediately. The
+driver can still remember the ended session for warm resume.
+On host exit or timeout, driver cleanup releases only the claim attributable to
+that launch. If the driver itself dies or the reservation expires, later
+sessions can claim the run under the ordinary ownership rules. Hooks that lose
+launch identity cannot supply a new session for warm resume. The driver ignores
+legacy session history and never guesses a resume session from recent bindings
+or session events.
 
 The driver stops when the run is not active (exit 0 when done, 3 when paused,
 blocked or halted), when a host exits non-zero without advancing the run (exit 4,
@@ -299,7 +322,8 @@ next packet) and `shiploop-hook stop` allows the turn to end. By default (`--res
 `shiploop-drive` starts a fresh session on a model/target switch (avoiding a full
 transcript cold-cache write on the new model while keeping durable `docs/shiploop/` and
 the recovery packet) and still warm-resumes (`--resume` / `codex exec resume`) when
-restarting the same target after a timeout. Pass `--resume-mode warm` (or `"resume": "warm"`
-in `routing.json`) to warm-resume across model switches as well. Keepalive hooks also
-passively log observed `(model, effort)` transitions to `RUN/trace.jsonl` whenever the host
-reports them.
+restarting the same target after a timeout and the driver recorded a session for
+it. Pass `--resume-mode warm` (or `"resume": "warm"` in `routing.json`) to
+warm-resume across model switches when the driver has a compatible recorded
+session. Keepalive hooks also passively log observed `(model, effort)`
+transitions to `RUN/trace.jsonl` whenever the host reports them.

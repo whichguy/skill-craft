@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 import fcntl
+from contextlib import contextmanager
 import hashlib
 import importlib.util
 import json
@@ -19,6 +20,7 @@ import subprocess
 import sys
 import tempfile
 from threading import Event
+from typing import ClassVar
 import unittest
 from unittest import mock
 
@@ -1404,7 +1406,8 @@ class DriverTests(KeepaliveTestCase):
             self.advance()
             return self.done(argv)
 
-        code, lines = self.drive("claude", runner, max_minutes=1, session_seconds=50, session_timeout=60)
+        with mock.patch.object(keepalive.time, "time", return_value=keepalive.time.time()):
+            code, lines = self.drive("claude", runner, max_minutes=1, session_seconds=50, session_timeout=60)
         self.assertEqual((code, timeouts), (keepalive.EXIT_CAP, [60, 10]))
         self.assertIn("reached --max-minutes 1 after 2 session(s)", lines[-1])
 
@@ -1433,7 +1436,8 @@ class DriverTests(KeepaliveTestCase):
 
         def runner(argv, **kwargs):
             session = f"driven-{len(owners)}"
-            self.hook("observe", "claude", self.payload("claude", "observe", session))
+            with mock.patch.dict(os.environ, kwargs.get("env", {})):
+                self.hook("observe", "claude", self.payload("claude", "observe", session))
             owners.append(keepalive._load_owner(str(self.run_dir)).get("owner"))
             self.advance()
             return self.done(argv)
@@ -1447,6 +1451,625 @@ class DriverTests(KeepaliveTestCase):
         journal = self.temp / "state" / "drive" / run_id / "drive.log"
         self.assertEqual(len(journal.read_text().splitlines()), 2)
         self.assertFalse(any(path.name.startswith("session-") for path in self.run_dir.rglob("*")))
+
+
+class DriverOwnershipTests(KeepaliveTestCase):
+    WARM: ClassVar[dict[str, str]] = {"resume": "warm"}
+
+    def run_host_hook(self, host, event, session, *, env=None, entry_host=None, fields=None):
+        if host == "codex" and event in ("stop", "observe"):
+            payload = self.payload(host, event, session)
+        elif event == "observe" and host == "opencode":
+            payload = {"sessionID": session, "tool": "bash", "output": self.marker_line()}
+        elif event == "observe" and host == "cursor":
+            payload = {
+                "conversation_id": session, "cursor_version": "test", "output": self.marker_line(),
+            }
+        else:
+            payload = {"session_id": session, "reason": "other"}
+        payload.update(fields or {})
+        result = subprocess.run(
+            [sys.executable, "-B", str(SCRIPTS / "shiploop-hook"), event, "--host", entry_host or host],
+            env=env, input=json.dumps(payload), capture_output=True, text=True, timeout=20, check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout) if result.stdout else None
+
+    def launch(self, host, routing, action, *, exit_after=2):
+        now = 0
+        argvs = []
+        messages = []
+
+        def runner(argv, **kwargs):
+            nonlocal now
+            argvs.append(argv)
+            if len(argvs) > exit_after:
+                self.fail("driver exceeded deterministic launch count")
+            try:
+                action(len(argvs), kwargs.get("env"), argv)
+            finally:
+                if len(argvs) == exit_after:
+                    now = 61
+            return subprocess.CompletedProcess(argv, 0, "", "")
+
+        code = keepalive.drive(
+            host, str(self.run_dir), session_timeout=60, extra=[], cwd=None, max_minutes=1,
+            routing=routing, runner=runner, clock=lambda: now, out=messages.append,
+        )
+        return code, argvs, messages
+
+    def resume_session(self, host, argv):
+        if host == "codex":
+            return argv[-2] if argv[2] == "resume" else None
+        flag = "--session" if host == "opencode" else "--resume"
+        return argv[argv.index(flag) + 1] if flag in argv else None
+
+    def test_routed_second_iteration_and_restart_use_attributed_session(self):
+        def child(launch, env, argv):
+            self.run_host_hook("codex", "observe", "driven", env=env)
+            self.run_host_hook("codex", "session-end", "driven", env=env)
+            # An unrelated session binds and exits during this same launcher call.
+            self.run_host_hook("codex", "observe", "foreign")
+            self.run_host_hook("codex", "session-end", "foreign")
+
+        first = self.launch("codex", self.WARM, child)
+        fresh = self.launch("codex", self.WARM, lambda *_: None, exit_after=1)
+        self.assertEqual(first[0], keepalive.EXIT_CAP, first[2])
+        self.assertEqual(fresh[0], keepalive.EXIT_CAP, fresh[2])
+        self.assertEqual([self.resume_session("codex", a) for a in first[1]], [None, "driven"])
+        self.assertEqual([self.resume_session("codex", a) for a in fresh[1]], ["driven"])
+
+    def test_hook_without_launch_env_cannot_claim_during_reservation(self):
+        def hookless_child(launch, env, argv):
+            if launch == 1:
+                self.run_host_hook("codex", "observe", "foreign")
+                self.assert_stop("foreign", blocked=False)
+                self.run_host_hook("codex", "session-end", "foreign")
+
+        first = self.launch("codex", self.WARM, hookless_child)
+        self.run_host_hook("codex", "observe", "foreign")
+        self.assert_stop("foreign", blocked=True)
+        self.run_host_hook("codex", "session-end", "foreign")
+        restarted = self.launch("codex", self.WARM, lambda *_: None, exit_after=1)
+        self.assertEqual(first[0], keepalive.EXIT_CAP, first[2])
+        self.assertEqual(restarted[0], keepalive.EXIT_CAP, restarted[2])
+        self.assertEqual([self.resume_session("codex", argv) for argv in first[1]], [None, None])
+        self.assertEqual([self.resume_session("codex", argv) for argv in restarted[1]], [None])
+
+    def test_resolved_host_and_launch_scope_gate_first_claim(self):
+        routing = {**self.WARM, "planning": {"host": "codex", "model": "planning"}}
+
+        def child(launch, env, argv):
+            self.assertEqual(argv[0], "codex")
+            mismatches = {
+                "SHIPLOOP_DRIVE_LAUNCH": "0" * 32,
+                "SHIPLOOP_DRIVE_LAUNCH_HOST": "claude",
+                "SHIPLOOP_DRIVE_RUN_DIR": str(self.temp / "another-run"),
+                "SHIPLOOP_DRIVE_RUN_ID": "another-run",
+            }
+            for number, (key, value) in enumerate(mismatches.items()):
+                with self.subTest(field=key):
+                    session = f"wrong-scope-{number}"
+                    self.run_host_hook("codex", "observe", session, env={**(env or {}), key: value})
+                    try:
+                        self.assert_stop(session, blocked=False, env=env)
+                    finally:
+                        keepalive.release_owner(str(self.run_dir), "codex", session)
+            self.run_host_hook("codex", "observe", "resolved", env=env)
+            self.assert_stop("resolved", blocked=True, env=env)
+
+        first = self.launch("claude", routing, child, exit_after=1)
+        self.assertEqual(first[0], keepalive.EXIT_CAP, first[2])
+        restarted = self.launch("claude", routing, lambda *_: None, exit_after=1)
+        self.assertEqual([self.resume_session("codex", argv) for argv in restarted[1]], ["resolved"])
+
+    def test_fresh_target_without_claim_does_not_resume_previous_target(self):
+        routing = {
+            "planning": {"codex": {"model": "planning"}},
+            "execution": {"codex": {"model": "execution"}},
+            "resume": "fresh",
+        }
+        status = keepalive.run_status(str(self.run_dir))
+        active = {**status, "stage": "prepare"}
+
+        def child(launch, env, argv):
+            if launch == 1:
+                self.run_host_hook("codex", "observe", "planned", env=env)
+                self.run_host_hook("codex", "session-end", "planned", env=env)
+                active.update(stage="step-plan", revision=active["revision"] + 1)
+
+        with mock.patch.object(keepalive, "run_status", side_effect=lambda _: dict(active)):
+            first = self.launch("codex", routing, child)
+            restarted = self.launch("codex", routing, lambda *_: None, exit_after=1)
+        self.assertEqual(first[0], keepalive.EXIT_CAP, first[2])
+        self.assertEqual(restarted[0], keepalive.EXIT_CAP, restarted[2])
+        self.assertEqual([self.resume_session("codex", argv) for argv in first[1]], [None, None])
+        self.assertEqual([self.resume_session("codex", argv) for argv in restarted[1]], [None])
+
+    def test_interactive_session_can_claim_after_driver_dies_with_reservation(self):
+        # Exit the driver while its runner is active, bypassing its normal cleanup.
+        crash = """
+import json
+import os
+import sys
+sys.path.insert(0, sys.argv[1])
+import shiploop_keepalive as keepalive
+
+def runner(*args, **kwargs):
+    keepalive.run_hook("observe", "codex", sys.argv[3])
+    answer = json.loads(keepalive.run_hook("stop", "codex", sys.argv[4]) or "{}")
+    os._exit(17 if answer.get("decision") != "block" else 18)
+
+keepalive.drive("codex", sys.argv[2], session_timeout=60, extra=[], cwd=None, max_minutes=None, runner=runner)
+"""
+        proc = subprocess.run(
+            [sys.executable, "-B", "-c", crash, str(SCRIPTS), str(self.run_dir),
+             json.dumps(self.payload("codex", "observe", "interactive")),
+             json.dumps(self.payload("codex", "stop", "interactive"))],
+            text=True, capture_output=True, timeout=20, check=False,
+        )
+        self.assertEqual(proc.returncode, 17, proc.stderr)
+        self.run_host_hook("codex", "observe", "interactive")
+        self.assert_stop("interactive", blocked=True)
+
+    def delay_first_owner_lock(self, after_lock):
+        owner_path = keepalive._owner_path(str(self.run_dir))
+        real_locked = keepalive._locked
+        waited = False
+
+        @contextmanager
+        def delayed_owner_lock(path):
+            nonlocal waited
+            with real_locked(path):
+                if path == owner_path and not waited:
+                    waited = True
+                    after_lock()
+                yield
+
+        return mock.patch.object(keepalive, "_locked", side_effect=delayed_owner_lock)
+
+    def test_owner_lock_delay_does_not_consume_the_reserved_session_timeout(self):
+        wall = keepalive.time.time()
+
+        def wait_on_owner():
+            nonlocal wall
+            wall += 61
+
+        def runner(argv, **kwargs):
+            receipt = keepalive._load_launch(str(self.run_dir))
+            self.assertGreater(receipt["deadline"], wall)
+            self.assertLessEqual(kwargs["timeout"], receipt["deadline"] - wall)
+            with mock.patch.dict(os.environ, kwargs["env"]):
+                self.hook("observe", "codex", self.payload("codex", "observe", "launched"))
+                reply = self.hook("stop", "codex", self.payload("codex", "stop", "launched"))
+            self.assertEqual((reply or {}).get("decision"), "block")
+            return DriverTests.done(argv, returncode=1)
+
+        with mock.patch.object(keepalive.time, "time", side_effect=lambda: wall), \
+                self.delay_first_owner_lock(wait_on_owner):
+            result = keepalive.drive("codex", str(self.run_dir), session_timeout=60, extra=[], cwd=None,
+                                     out=lambda _: None, runner=runner)
+        self.assertEqual(result, keepalive.EXIT_STUCK)
+
+    def test_overall_budget_exhausted_while_waiting_for_owner_lock_prevents_spawn(self):
+        elapsed = 0
+
+        def wait_on_owner():
+            nonlocal elapsed
+            elapsed = 61
+
+        runner = mock.Mock(side_effect=lambda argv, **_: DriverTests.done(argv, returncode=1))
+        with self.delay_first_owner_lock(wait_on_owner):
+            code = keepalive.drive("codex", str(self.run_dir), session_timeout=60, extra=[], cwd=None,
+                                   max_minutes=1, clock=lambda: elapsed, out=lambda _: None, runner=runner)
+        runner.assert_not_called()
+        self.assertEqual(code, keepalive.EXIT_CAP)
+        self.run_host_hook("codex", "observe", "interactive")
+        self.assert_stop("interactive", blocked=True)
+
+    def test_failed_warm_switch_does_not_make_prior_session_a_fresh_same_target_resume(self):
+        config = {
+            "planning": {"codex": {"model": "planning"}},
+            "execution": {"codex": {"model": "execution"}},
+        }
+        active = {**self.status(), "stage": "prepare"}
+
+        def planning(launch, env, argv):
+            self.assertIn("planning", argv)
+            self.run_host_hook("codex", "observe", "planned", env=env)
+            self.run_host_hook("codex", "session-end", "planned", env=env)
+
+        def failed_execution(launch, env, argv):
+            self.assertIn("execution", argv)
+            self.assertEqual(self.resume_session("codex", argv), "planned")
+            raise OSError("simulated startup failure")
+
+        with mock.patch.object(keepalive, "run_status", side_effect=lambda _: dict(active)):
+            first = self.launch("codex", config, planning, exit_after=1)
+            active.update(stage="step-plan", revision=active["revision"] + 1)
+            failed = self.launch("codex", {**config, "resume": "warm"}, failed_execution, exit_after=1)
+            restarted = self.launch("codex", {**config, "resume": "fresh"}, lambda *_: None, exit_after=1)
+        self.assertEqual(first[0], keepalive.EXIT_CAP, first[2])
+        self.assertEqual(failed[0], keepalive.EXIT_NEEDS_USER, failed[2])
+        self.assertEqual(restarted[0], keepalive.EXIT_CAP, restarted[2])
+        self.assertEqual([self.resume_session("codex", argv) for argv in restarted[1]], [None])
+
+    def test_fresh_return_to_previous_host_starts_without_its_cached_session(self):
+        routing = {
+            "planning": {"host": "codex", "model": "planning"},
+            "execution": {"host": "cursor", "model": "execution"},
+            "plan_reflect_and_improve": True,
+            "resume": "fresh",
+        }
+        active = {**self.status(), "stage": "plan"}
+
+        def child(launch, env, argv):
+            if launch == 1:
+                self.run_host_hook("codex", "observe", "planned", env=env)
+                self.run_host_hook("codex", "session-end", "planned", env=env)
+                stage = "implement"
+            elif launch == 2:
+                self.run_host_hook("cursor", "observe", "executed", env=env)
+                self.run_host_hook("cursor", "session-end", "executed", env=env)
+                stage = "reflect-and-revise"
+            else:
+                return
+            active.update(stage=stage, revision=active["revision"] + 1)
+
+        with mock.patch.object(keepalive, "run_status", side_effect=lambda _: dict(active)):
+            code, argvs, messages = self.launch("codex", routing, child, exit_after=3)
+        self.assertEqual(code, keepalive.EXIT_CAP, messages)
+        self.assertEqual([argv[0] for argv in argvs], ["codex", "cursor-agent", "codex"])
+        self.assertIsNone(self.resume_session("codex", argvs[-1]))
+
+    def test_failed_warm_return_to_previous_host_does_not_override_last_successful_target(self):
+        routing = {
+            "planning": {"host": "codex", "model": "planning"},
+            "execution": {"host": "cursor", "model": "execution"},
+        }
+        active = {**self.status(), "stage": "prepare"}
+
+        def claim(host, session):
+            def child(launch, env, argv):
+                self.run_host_hook(host, "observe", session, env=env)
+                self.run_host_hook(host, "session-end", session, env=env)
+            return child
+
+        def failed_return(launch, env, argv):
+            self.assertEqual(self.resume_session("codex", argv), "planned")
+            raise OSError("simulated startup failure")
+
+        with mock.patch.object(keepalive, "run_status", side_effect=lambda _: dict(active)):
+            planned = self.launch("codex", routing, claim("codex", "planned"), exit_after=1)
+            active.update(stage="step-plan", revision=active["revision"] + 1)
+            executed = self.launch("codex", routing, claim("cursor", "executed"), exit_after=1)
+            active.update(stage="prepare", revision=active["revision"] + 1)
+            failed = self.launch("codex", {**routing, "resume": "warm"}, failed_return, exit_after=1)
+            restarted = self.launch("codex", {**routing, "resume": "fresh"}, lambda *_: None, exit_after=1)
+        self.assertEqual([planned[0], executed[0], failed[0], restarted[0]],
+                         [keepalive.EXIT_CAP, keepalive.EXIT_CAP, keepalive.EXIT_NEEDS_USER, keepalive.EXIT_CAP])
+        self.assertEqual(self.released_events(), [True, True])
+        argv = restarted[1][0]
+        self.assertIsNone(self.resume_session("codex", argv))
+        self.assertIn("Profile handoff (cursor:execution -> codex:planning)", argv[-1])
+
+    def test_tagged_codex_hooks_resolve_auto_despite_inherited_plugin_roots(self):
+        roots = {"CURSOR_PLUGIN_ROOT": "cursor", "GROK_PLUGIN_ROOT": "grok"}
+        for root, ordinary_host in roots.items():
+            with self.subTest(root=root):
+                ordinary_env = {key: value for key, value in os.environ.items() if key not in roots}
+                ordinary_env[root] = str(self.temp / "inherited")
+                self.run_host_hook("codex", "observe", "ordinary", env=ordinary_env, entry_host="auto")
+                self.assertIsNotNone(keepalive.load_binding(ordinary_host, "ordinary"))
+                self.run_host_hook("codex", "session-end", "ordinary", env=ordinary_env, entry_host="auto")
+
+                def child(launch, env, argv, *, root=root, inherited_path=ordinary_env[root]):
+                    hook_env = {key: value for key, value in env.items() if key not in roots}
+                    hook_env[root] = inherited_path
+                    self.run_host_hook("codex", "observe", "native", env=hook_env, entry_host="auto")
+                    # A mismatched sender must not reach the lookup that can end the Codex binding.
+                    self.run_host_hook("codex", "session-end", "native", env=hook_env, entry_host="auto",
+                                       fields={"cursor_version": "test"})
+                    answer = self.run_host_hook("codex", "stop", "native", env=hook_env, entry_host="auto")
+                    self.assertEqual((answer or {}).get("decision"), "block")
+                    self.run_host_hook("codex", "session-end", "native", env=hook_env, entry_host="auto")
+
+                result = self.launch("codex", self.WARM, child, exit_after=1)
+                self.assertEqual(result[0], keepalive.EXIT_CAP, result[2])
+        self.assertEqual(self.released_events(), [True, True, True, True])
+
+    def test_delayed_finalizer_preserves_new_launch_owner_and_history(self):
+        history_path = keepalive.home() / "drive" / self.status()["run_id"] / "sessions.json"
+        real_finish = keepalive._finish_launch
+
+        def observe(launch, env, argv):
+            self.run_host_hook("codex", "observe", "first", env=env)
+
+        with mock.patch.object(keepalive, "_finish_launch", wraps=real_finish) as finish:
+            first = self.launch("codex", self.WARM, observe, exit_after=1)
+        self.assertEqual(first[0], keepalive.EXIT_CAP, first[2])
+        finish.assert_called_once()
+        previous_args, previous_kwargs = finish.call_args
+
+        fresh = {"planning": {"codex": {"model": "fresh"}}, "resume": "fresh"}
+
+        def successor(launch, env, argv):
+            self.assertIsNone(self.resume_session("codex", argv))
+            self.run_host_hook("codex", "observe", "new", env=env)
+            before = history_path.read_bytes()
+            receipt = keepalive._load_launch(str(self.run_dir))
+            real_finish(*previous_args, **previous_kwargs)
+            self.assertEqual(history_path.read_bytes(), before)
+            self.assertEqual(keepalive._load_launch(str(self.run_dir)), receipt)
+            self.assert_stop("new", blocked=True, env=env)
+
+        result = self.launch("codex", fresh, successor, exit_after=1)
+        self.assertEqual(result[0], keepalive.EXIT_CAP, result[2])
+        restarted = self.launch("codex", fresh, lambda *_: None, exit_after=1)
+        self.assertEqual([self.resume_session("codex", argv) for argv in restarted[1]], ["new"])
+
+    def crash_claimed_driver(self, *, end_before_crash):
+        # Terminate the driver's process in its runner, bypassing normal cleanup.
+        crash = """
+import json
+import os
+import sys
+from unittest import mock
+sys.path.insert(0, sys.argv[1])
+import shiploop_keepalive as keepalive
+
+def runner(*args, **kwargs):
+    child_env = kwargs["env"]
+    with mock.patch.dict(os.environ, child_env), mock.patch.object(keepalive, "host_process", return_value=None):
+        keepalive.run_hook("observe", "codex", sys.argv[3])
+        if sys.argv[5] == "end":
+            keepalive.run_hook("session-end", "codex", sys.argv[4])
+    print(json.dumps({key: value for key, value in child_env.items() if key.startswith("SHIPLOOP_DRIVE_")}), flush=True)
+    os._exit(17)
+
+keepalive.drive("codex", sys.argv[2], session_timeout=60, extra=[], cwd=None, runner=runner,
+                routing={"resume": "warm"}, out=lambda _: None)
+"""
+        proc = subprocess.run(
+            [sys.executable, "-B", "-c", crash, str(SCRIPTS), str(self.run_dir),
+             json.dumps(self.payload("codex", "observe", "driven")),
+             json.dumps({"session_id": "driven", "reason": "other"}), "end" if end_before_crash else "leave"],
+            text=True, capture_output=True, timeout=20, check=False,
+        )
+        self.assertEqual(proc.returncode, 17, proc.stderr)
+        return {**os.environ, **json.loads(proc.stdout)}
+
+    def test_warm_resume_after_driver_dies_following_session_end(self):
+        self.crash_claimed_driver(end_before_crash=True)
+        self.assertEqual(self.released_events(), [True])
+        restarted = self.launch("codex", self.WARM, lambda *_: None, exit_after=1)
+        self.assertEqual(restarted[0], keepalive.EXIT_CAP, restarted[2])
+        self.assertEqual([self.resume_session("codex", argv) for argv in restarted[1]], ["driven"])
+
+    def test_matching_session_end_releases_claim_after_driver_death(self):
+        child_env = self.crash_claimed_driver(end_before_crash=False)
+        run_dir = str(self.run_dir)
+        owner = keepalive._load_owner(run_dir)
+        self.assertEqual(owner["owner"], "codex:driven")
+        self.assertIsNone(owner["process"])
+        self.run_host_hook("codex", "observe", "driven", env=child_env)
+        self.assert_stop("driven", blocked=False, env=child_env)
+        self.assertEqual(keepalive._load_owner(run_dir), owner)
+        self.run_host_hook("codex", "session-end", "driven", env=child_env)
+        self.assertEqual(self.released_events(), [True])
+        self.assertIsNone(keepalive.load_binding("codex", "driven"))
+        self.run_host_hook("codex", "observe", "driven")  # Independent successor reuses the session ID.
+        self.run_host_hook("codex", "session-end", "driven", env=child_env)
+        self.assert_stop("driven", blocked=True)
+
+    def test_warm_resume_retains_no_progress_stop_memory_after_timeout(self):
+        active = self.status()
+        active.pop("completion", None)
+        observe = self.payload("codex", "observe", "resumed")
+        observe["usage"] = {"input": 100, "output": 20, "total": 120}
+        stop = self.payload("codex", "stop", "resumed")
+        resumed_stops = []
+
+        def child(launch, env, argv):
+            with mock.patch.dict(os.environ, env or {}):
+                self.hook("observe", "codex", observe)
+                before_stop = keepalive.load_binding("codex", "resumed")
+                if launch == 2:
+                    self.assertNotIn("last_decision", before_stop)
+                reply = self.hook("stop", "codex", stop)
+            if launch == 1:
+                self.assertEqual((reply or {}).get("decision"), "block")
+                observe["tool_input"]["command"] = f"python3 {SCRIPTS / 'shiploop'} next --run-dir {self.run_dir}"
+                raise subprocess.TimeoutExpired(argv, 60)
+            resumed_stops.append((before_stop.get("turn_blocks"), (reply or {}).get("decision")))
+
+        with mock.patch.object(keepalive, "run_status", return_value=active):
+            result = self.launch("codex", self.WARM, child)
+        self.assertEqual(result[0], keepalive.EXIT_STUCK, result[2])
+        self.assertEqual([self.resume_session("codex", argv) for argv in result[1]], [None, "resumed"])
+        with self.subTest(memory="continuation"):
+            self.assertEqual(resumed_stops, [(1, None)])
+        with self.subTest(memory="usage"):
+            rows = map(json.loads, (self.run_dir / "trace.jsonl").read_text().splitlines())
+            self.assertEqual([row["usage"]["total"] for row in rows if row.get("hook") == "usage"], [120])
+
+    def test_mismatched_prior_token_does_not_supply_warm_stop_memory(self):
+        active = self.status()
+        active.pop("completion", None)
+
+        def child(launch, env, argv):
+            self.run_host_hook("codex", "observe", "resumed", env=env)
+            with mock.patch.dict(os.environ, env or {}):
+                self.assertEqual(self.hook("stop", "codex", self.payload("codex", "stop", "resumed"))["decision"],
+                                 "block")
+            if launch == 1:
+                binding = keepalive.load_binding("codex", "resumed")
+                binding["launch"] = "different-prior-launch"
+                keepalive._write_json(keepalive._binding_path("codex", "resumed"), binding)
+                raise subprocess.TimeoutExpired(argv, 60)
+
+        with mock.patch.object(keepalive, "run_status", return_value=active):
+            result = self.launch("codex", self.WARM, child)
+        self.assertEqual(result[0], keepalive.EXIT_STUCK, result[2])
+        self.assertEqual([self.resume_session("codex", argv) for argv in result[1]], [None, "resumed"])
+
+    def test_identified_subagent_stop_cannot_act_as_driver_session(self):
+        def child(launch, env, argv):
+            self.run_host_hook("codex", "observe", "parent", env=env)
+            parent_stop = self.payload("codex", "stop", "parent")
+            with mock.patch.dict(os.environ, env or {}):
+                before = keepalive.load_binding("codex", "parent")
+                run_dir = str(self.run_dir)
+                owner = keepalive._load_owner(run_dir)
+                receipt = keepalive._load_launch(run_dir)
+                for field in ("agent_id", "agent_type", "subagentType"):
+                    with self.subTest(field=field):
+                        answer = self.hook("stop", "codex", {**parent_stop, field: "identified-child"})
+                        self.assertNotEqual((answer or {}).get("decision"), "block")
+                        self.assertEqual(keepalive.load_binding("codex", "parent"), before)
+                        self.assertEqual(keepalive._load_owner(run_dir), owner)
+                        self.assertEqual(keepalive._load_launch(run_dir), receipt)
+                answer = self.hook("stop", "codex", parent_stop)
+                self.assertEqual((answer or {}).get("decision"), "block")
+
+        result = self.launch("codex", self.WARM, child, exit_after=1)
+        self.assertEqual(result[0], keepalive.EXIT_CAP, result[2])
+
+    def test_legacy_driver_ignores_old_unattributed_binding(self):
+        self.run_host_hook("opencode", "observe", "old")
+        self.assertTrue(keepalive.release_owner(str(self.run_dir), "opencode", "old"))
+        first = self.launch("opencode", None, lambda *_: None, exit_after=1)
+        self.assertEqual(first[0], keepalive.EXIT_CAP, first[2])
+        self.assertEqual([self.resume_session("opencode", argv) for argv in first[1]], [None])
+
+    def test_old_unattributed_routing_state_ignored_on_restart(self):
+        # Simulate the exact previous-format state written by the routed driver.
+        state = keepalive.home() / "drive" / self.status()["run_id"] / "sessions.json"
+        state.parent.mkdir(parents=True)
+        state.write_text(json.dumps({
+            "codex": "old-foreign", "_last_target": "codex:default", "_last_label": "codex",
+        }), encoding="utf-8")
+        restarted = self.launch("codex", self.WARM, lambda *_: None, exit_after=1)
+        self.assertEqual(restarted[0], keepalive.EXIT_CAP, restarted[2])
+        self.assertEqual([self.resume_session("codex", argv) for argv in restarted[1]], [None])
+
+    def legacy_warm(self, host):
+        def child(launch, env, argv):
+            self.run_host_hook(host, "observe", "driven", env=env)
+            if host == "cursor":
+                self.run_host_hook(host, "session-end", "driven", env=env)
+
+        result = self.launch(host, None, child)
+        restarted = self.launch(host, None, lambda *_: None, exit_after=1)
+        self.assertEqual(result[0], keepalive.EXIT_CAP, result[2])
+        self.assertEqual(restarted[0], keepalive.EXIT_CAP, restarted[2])
+        self.assertEqual([self.resume_session(host, argv) for argv in result[1]], [None, "driven"])
+        self.assertEqual([self.resume_session(host, argv) for argv in restarted[1]], ["driven"])
+
+    def test_legacy_cursor_warm_across_session_end(self):
+        self.legacy_warm("cursor")
+
+    def test_legacy_opencode_warm_without_session_end(self):
+        self.legacy_warm("opencode")
+
+    def assert_stop(self, session, *, blocked, env=None):
+        outcome = self.run_host_hook("codex", "stop", session, env=env) or {}
+        self.assertEqual(outcome.get("decision") == "block", blocked, outcome.get("decision"))
+
+    def released_events(self):
+        return [row["released"] for line in (self.run_dir / "trace.jsonl").read_text().splitlines()
+                if (row := json.loads(line)).get("hook") == "session-end"]
+
+    def test_stale_hooks_cannot_mutate_warm_same_id_binding(self):
+        prior_env = None
+
+        def child(launch, env, argv):
+            nonlocal prior_env
+            if launch == 1:
+                prior_env = env
+                self.run_host_hook("codex", "observe", "same", env=env)
+                self.run_host_hook("codex", "session-end", "same", env=env)
+                return
+            self.assertEqual(self.resume_session("codex", argv), "same")
+            self.run_host_hook("codex", "observe", "same", env=env)
+            binding = keepalive.load_binding("codex", "same")
+            self.assertIsNotNone(binding)
+            # An ordinary tool completion from the matching launch is still a heartbeat.
+            run_dir = str(self.run_dir)
+            owner_before = keepalive._load_owner(run_dir)
+            ordinary = {"session_id": "same", "tool_name": "Bash", "tool_input": {"command": "ls"}}
+            with mock.patch.dict(os.environ, env or {}), \
+                    mock.patch.object(keepalive.time, "time", return_value=owner_before["seen"] + 1):
+                self.hook("observe", "codex", ordinary)
+            owner = keepalive._load_owner(run_dir)
+            self.assertGreater(owner["seen"], owner_before["seen"])
+            for event in ("observe", "stop", "session-end"):
+                with self.subTest(event=event):
+                    result = self.run_host_hook("codex", event, "same", env=prior_env)
+                    self.assertNotEqual((result or {}).get("decision"), "block")
+                    self.assertEqual(keepalive._load_owner(run_dir), owner)
+                    self.assertEqual(keepalive.load_binding("codex", "same"), binding)
+            self.assert_stop("same", blocked=True, env=env)
+            self.run_host_hook("codex", "session-end", "same", env=env)
+
+        first = self.launch("codex", self.WARM, child)
+        self.assertEqual(first[0], keepalive.EXIT_CAP, first[2])
+        self.assertEqual(self.released_events().count(True), 2)
+        restarted = self.launch("codex", self.WARM, lambda *_: None, exit_after=1)
+        self.assertEqual([self.resume_session("codex", argv) for argv in restarted[1]], ["same"])
+
+    def test_inherited_child_cannot_take_reservation_or_pollute_warm_history(self):
+        def child(launch, env, argv):
+            if launch == 2:
+                # The warm launch already identifies its intended session.
+                self.assertEqual(self.resume_session("codex", argv), "parent")
+                self.run_host_hook("codex", "observe", "early-child", env=env)
+                self.assert_stop("early-child", blocked=False, env=env)
+            self.run_host_hook("codex", "observe", "parent", env=env)
+            self.run_host_hook("codex", "observe", "late-child", env=env)
+            self.assert_stop("late-child", blocked=False, env=env)
+            self.assert_stop("parent", blocked=True, env=env)
+            self.run_host_hook("codex", "session-end", "parent", env=env)
+            self.run_host_hook("codex", "observe", "after-end-child", env=env)
+            self.assert_stop("after-end-child", blocked=False, env=env)
+
+        first = self.launch("codex", self.WARM, child)
+        self.assertEqual(first[0], keepalive.EXIT_CAP, first[2])
+        self.assertEqual(self.released_events().count(True), 2)
+        restarted = self.launch("codex", self.WARM, lambda *_: None, exit_after=1)
+        self.assertEqual([self.resume_session("codex", argv) for argv in restarted[1]], ["parent"])
+
+    def test_session_end_handoff_preserves_interactive_successor_stop(self):
+        def child(launch, env, argv):
+            self.run_host_hook("codex", "observe", "driven", env=env)
+            self.run_host_hook("codex", "session-end", "driven", env=env)
+            self.run_host_hook("codex", "observe", "driven")  # Same ID, independent launch.
+            self.run_host_hook("codex", "session-end", "driven", env=env)  # Late duplicate.
+            self.assert_stop("driven", blocked=True)
+
+        first = self.launch("codex", self.WARM, child, exit_after=1)
+        self.assertEqual(first[0], keepalive.EXIT_CAP, first[2])
+        self.run_host_hook("codex", "observe", "rival")
+        self.assert_stop("rival", blocked=False)
+        self.assert_stop("driven", blocked=True)
+        restarted = self.launch("codex", self.WARM, lambda *_: None, exit_after=1)
+        self.assertEqual(restarted[0], keepalive.EXIT_NEEDS_USER, restarted[2])
+        self.assertEqual(restarted[1], [])
+        self.run_host_hook("codex", "session-end", "driven")
+        self.assertEqual(self.released_events(), [True, True])
+
+    def test_timeout_clears_matching_claim_without_losing_warm_session(self):
+        def child(launch, env, argv):
+            self.run_host_hook("codex", "observe", "driven", env=env)
+            raise subprocess.TimeoutExpired(argv, 60)
+
+        first = self.launch("codex", self.WARM, child, exit_after=1)
+        self.assertEqual(first[0], keepalive.EXIT_CAP, first[2])
+        self.run_host_hook("codex", "observe", "successor")
+        self.assert_stop("successor", blocked=True)
+        self.run_host_hook("codex", "session-end", "successor")
+        restarted = self.launch("codex", self.WARM, lambda *_: None, exit_after=1)
+        self.assertEqual([self.resume_session("codex", argv) for argv in restarted[1]], ["driven"])
 
 
 class ModelTelemetryAndRoutingTests(KeepaliveTestCase):
@@ -1547,7 +2170,8 @@ class ModelTelemetryAndRoutingTests(KeepaliveTestCase):
         def runner(argv, **kwargs):
             calls.append((argv, kwargs.get("env", {})))
             if idx[0] == 0:
-                self.hook("observe", "antigravity", self.payload("antigravity", "observe", "agy-warm-1"))
+                with mock.patch.dict(os.environ, kwargs.get("env", {})):
+                    self.hook("observe", "antigravity", self.payload("antigravity", "observe", "agy-warm-1"))
             idx[0] += 1
             return DriverTests.done(argv)
 
@@ -1746,9 +2370,10 @@ class ModelTelemetryAndRoutingTests(KeepaliveTestCase):
 
             def runner(argv, **kwargs):
                 calls.append(argv)
-                self.hook("observe", host, self.payload(host, "observe", sid))
-                # Simulate Claude/Codex SessionEnd firing on clean exit, unlinking the binding file.
-                self.hook("session-end", host, {"session_id": sid, "reason": "other"})
+                with mock.patch.dict(os.environ, kwargs.get("env", {})):
+                    self.hook("observe", host, self.payload(host, "observe", sid))
+                    # Simulate Claude/Codex SessionEnd firing on clean exit, unlinking the binding file.
+                    self.hook("session-end", host, {"session_id": sid, "reason": "other"})
                 idx[0] += 1
                 return DriverTests.done(argv)
 
@@ -1804,8 +2429,9 @@ class ModelTelemetryAndRoutingTests(KeepaliveTestCase):
                     cur = idx[0]
                     calls.append(argv)
                     sid = sids[cur]
-                    self.hook("observe", host, self.payload(host, "observe", sid))
-                    self.hook("session-end", host, {"session_id": sid, "reason": "other"})
+                    with mock.patch.dict(os.environ, kwargs.get("env", {})):
+                        self.hook("observe", host, self.payload(host, "observe", sid))
+                        self.hook("session-end", host, {"session_id": sid, "reason": "other"})
                     idx[0] += 1
                     return DriverTests.done(argv)
 
@@ -1993,7 +2619,8 @@ class ThreeHostSmokeMatrixTests(unittest.TestCase):
                             host, "observe", sid, marker, run_dir,
                             effort=effort_in, obs_model=obs_m, transcript=transcript,
                         )
-                        keepalive.run_hook("observe", host, json.dumps(obs_payload))
+                        with mock.patch.dict(os.environ, kwargs.get("env", {})):
+                            keepalive.run_hook("observe", host, json.dumps(obs_payload))
                         if cur == 0:
                             idx[0] += 1
                             nxt = statuses[idx[0]]
@@ -2007,7 +2634,8 @@ class ThreeHostSmokeMatrixTests(unittest.TestCase):
                             if raw_out:
                                 self.assertEqual(json.loads(raw_out)["decision"], "allow")
                             if host in ("claude", "codex"):
-                                keepalive.run_hook("session-end", host, json.dumps({"session_id": sid, "reason": "other"}))
+                                with mock.patch.dict(os.environ, kwargs.get("env", {})):
+                                    keepalive.run_hook("session-end", host, json.dumps({"session_id": sid, "reason": "other"}))
                         else:
                             idx[0] += 1
                         return subprocess.CompletedProcess(argv, 0, "ok", "")
@@ -2091,7 +2719,8 @@ class ThreeHostSmokeMatrixTests(unittest.TestCase):
                                 raw_out = keepalive.run_hook("stop", host, json.dumps(stop_payload))
                             if raw_out:
                                 self.assertEqual(json.loads(raw_out)["decision"], "allow")
-                            keepalive.run_hook("session-end", host, json.dumps({"session_id": sid, "reason": "other"}))
+                            with mock.patch.dict(os.environ, kwargs.get("env", {})):
+                                keepalive.run_hook("session-end", host, json.dumps({"session_id": sid, "reason": "other"}))
                         else:
                             idx[0] += 1
                         return subprocess.CompletedProcess(argv, 0, "ok", "")
@@ -2134,7 +2763,8 @@ class ThreeHostSmokeMatrixTests(unittest.TestCase):
             idx = [0]
 
             def runner(argv, **kwargs):
-                keepalive.run_hook("observe", "codex", json.dumps(payload))
+                with mock.patch.dict(os.environ, kwargs.get("env", {})):
+                    keepalive.run_hook("observe", "codex", json.dumps(payload))
                 idx[0] = 1
                 return subprocess.CompletedProcess(argv, 0, "ok", "")
 
