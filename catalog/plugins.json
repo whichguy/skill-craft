@@ -62,6 +62,7 @@
         "c-plan",
         "compare-prompts",
         "plan-docs-review",
+        "project-chat-sync",
         "rubric-eval",
         "run-status",
         "skill-interop"

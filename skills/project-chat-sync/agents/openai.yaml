@@ -1,0 +1,4 @@
+interface:
+  display_name: "Claude → Codex Sync"
+  short_description: "Sync selected Claude chats to Codex projects"
+  default_prompt: "Use $project-chat-sync to preview changes from my Claude project in Codex."
