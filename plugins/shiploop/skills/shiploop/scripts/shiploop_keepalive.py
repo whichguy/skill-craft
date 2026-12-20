@@ -42,12 +42,14 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import shlex
 import subprocess
 import sys
 import time
+from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
-from typing import Any, Callable, Iterator, Mapping
+from typing import Any
 
 SCRIPTS = Path(__file__).resolve().parent
 SHIPLOOP = SCRIPTS / "shiploop"
@@ -190,40 +192,135 @@ def owner_process_alive(process: Any) -> bool | None:
     return row is not None and row["start"] == process.get("start")
 
 
-def claim_owner(run_dir: str, host: str, session: str, *, refresh_only: bool = False) -> bool:
-    """Take a free or stale run, or one whose owner's host process is gone, or refresh our own claim.  True when we
-    own it. With refresh_only, only update this session's existing claim. A live owner keeps the run however quiet
-    it is (a long command sends no hook events) until it goes stale."""
+def _launch_path(run_dir: str) -> Path:
+    return _owner_path(run_dir).with_suffix(".launch.json")
+
+
+LAUNCH_ENV = {
+    "launch": "SHIPLOOP_DRIVE_LAUNCH",
+    "host": "SHIPLOOP_DRIVE_LAUNCH_HOST",
+    "run_dir": "SHIPLOOP_DRIVE_RUN_DIR",
+    "run_id": "SHIPLOOP_DRIVE_RUN_ID",
+}
+
+
+def _load_launch(run_dir: str) -> dict:
+    try:
+        data = _read_json(_launch_path(run_dir))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _live_launch(launch: Mapping[str, Any]) -> bool:
+    deadline = launch.get("deadline")
+    return (not launch.get("ended") and isinstance(deadline, (int, float)) and time.time() < deadline
+            and owner_process_alive(launch.get("driver")) is not False)
+
+
+def _same_launch(launch: Mapping[str, Any], scope: Mapping[str, Any]) -> bool:
+    return all(scope.get(key) and launch.get(key) == scope[key] for key in LAUNCH_ENV)
+
+
+@contextlib.contextmanager
+def _hook_admission(binding: Mapping[str, Any], host: str, session: str, *,
+                    ending: bool = False, rebinding: bool = False) -> Iterator[dict | bool | None]:
+    """With the binding locked, guard tagged events under the owner lock through their writes.
+
+    Ordinary hooks still use the public claim/release path. Only an ordinary marker can
+    replace an old tagged binding, and it cannot claim while a reservation is live.
+    """
+    run_dir = binding["run_dir"]
+    token = os.environ.get(LAUNCH_ENV["launch"])
+    if not token:
+        if (not rebinding and binding.get("launch")) or _live_launch(_load_launch(run_dir)):
+            yield False
+        else:
+            yield None
+        return
+    scope = {"launch": token, "host": host, "run_dir": run_dir, "run_id": binding.get("run_id")}
+    if any(os.environ.get(env) != scope[key] for key, env in LAUNCH_ENV.items()):
+        yield False
+        return
+    with _locked(_owner_path(run_dir)):
+        launch = _load_launch(run_dir)
+        admitted = (_same_launch(launch, scope)
+                    and (launch.get("session") or launch.get("expected")) in (None, session)
+                    and (rebinding or (binding.get("launch") == token and launch.get("session") == session))
+                    and (ending or _live_launch(launch)))
+        yield launch if admitted else False
+
+
+def _owner_is_live(owner: Mapping[str, Any]) -> bool:
+    return (bool(owner.get("owner")) and time.time() - owner.get("seen", 0) < OWNER_STALE_SECONDS
+            and owner_process_alive(owner.get("process")) is not False)
+
+
+def _claim_locked(run_dir: str, host: str, session: str, *, refresh_only: bool = False,
+                  launch: dict | None = None) -> bool:
     path = _owner_path(run_dir)
+    owner = _load_owner(run_dir)
     my_owner_id = _owner_id(host, session)
-    with _locked(path):
-        owner = _load_owner(run_dir)
-        if refresh_only and owner.get("owner") != my_owner_id:
+    token = launch["launch"] if launch else None
+    same_owner = owner.get("owner") == my_owner_id and owner.get("launch") == token
+    if refresh_only and not same_owner:
+        return False
+    now = time.time()
+    recorded = owner.get("process")
+    alive = owner_process_alive(recorded)
+    if not same_owner and owner.get("owner") and now - owner.get("seen", 0) < OWNER_STALE_SECONDS and alive is not False:
+        return False
+    # A resumed session may have a different process, even if its session ID is unchanged.
+    kept = same_owner and alive is not False and isinstance(recorded, Mapping) and isinstance(recorded.get("pid"), int)
+    process = recorded if kept else host_process()
+    record = {"run_dir": run_dir, "owner": my_owner_id, "seen": now, "process": process}
+    if launch is not None:
+        record.update(launch=token, run_id=launch["run_id"])
+    _write_json(path, record)
+    if launch is not None and not launch.get("session"):
+        launch["session"] = session
+        _write_json(_launch_path(run_dir), launch)
+        _persist_launch_session(launch, session)
+    return True
+
+
+def claim_owner(run_dir: str, host: str, session: str, *, refresh_only: bool = False) -> bool:
+    """Take an unreserved free or stale run, or refresh an ordinary session's own claim."""
+    with _locked(_owner_path(run_dir)):
+        if _live_launch(_load_launch(run_dir)):
             return False
-        now = time.time()
-        ours = owner.get("owner") in (None, my_owner_id)
-        recorded = owner.get("process")
-        alive = owner_process_alive(recorded)
-        if not ours and now - owner.get("seen", 0) < OWNER_STALE_SECONDS and alive is not False:
-            return False
-        # Our own record keeps its process unless that process is known to be gone (a hook that cannot read the process
-        # table keeps it too); a new claim, a record with none yet, or a session resumed in another process looks it up.
-        kept = ours and alive is not False and isinstance(recorded, Mapping) and isinstance(recorded.get("pid"), int)
-        process = recorded if kept else host_process()
-        _write_json(path, {"run_dir": run_dir, "owner": my_owner_id, "seen": now, "process": process})
-        return True
+        return _claim_locked(run_dir, host, session, refresh_only=refresh_only)
+
+
+def _release_launch_claim(launch: dict, *, end_admission: bool = True) -> bool:
+    """Release only this launch's exact owner, with the owner lock already held."""
+    run_dir = launch["run_dir"]
+    owner = _load_owner(run_dir, strict=True)
+    session = launch.get("session")
+    matched = (isinstance(session, str) and bool(session)
+               and owner.get("owner") == _owner_id(launch["host"], session)
+               and owner.get("launch") == launch["launch"] and owner.get("run_id") == launch["run_id"]
+               and owner.get("run_dir") == run_dir)
+    if matched:
+        _owner_path(run_dir).unlink(missing_ok=True)
+    if end_admission and not launch.get("ended"):
+        launch["ended"] = True
+        _write_json(_launch_path(run_dir), launch)
+    return matched
 
 
 def release_owner(run_dir: str, host: str | None = None, session: str | None = None) -> bool:
-    """Release the run; with a session given, only if that session owns it.  True when a claim was removed: False for a
-    run no one owned, one already released, or one another session owns."""
+    """Release an ordinary session's claim or, without a session, clear the owner explicitly."""
     path = _owner_path(run_dir)
     with _locked(path):
         owner = _load_owner(run_dir, strict=session is not None)
-        existed = path.exists()
-        if session is None or owner.get("owner") == _owner_id(host or "", session):
+        if session is None:
+            existed = path.exists()
             path.unlink(missing_ok=True)
             return existed
+        if not owner.get("launch") and owner.get("owner") == _owner_id(host or "", session):
+            path.unlink(missing_ok=True)
+            return True
         return False
 
 
@@ -248,31 +345,6 @@ def bindings_for_run(host: str, run_dir: str) -> list[dict]:
         if isinstance(data, dict) and data.get("run_dir") == run_dir:
             found.append(data)
     return sorted(found, key=lambda item: item.get("bound_at", 0), reverse=True)
-
-
-def _seen_sessions_path(run_id: str) -> Path:
-    return home() / "drive" / run_id / "seen-sessions.json"
-
-
-def _record_seen_session(run_id: str | None, host: str, session: str) -> None:
-    """Remember ``session`` under ``home()/drive/<run_id>`` when a driver run is active so ``SessionEnd`` cleanup does not erase warm-``--resume`` history."""
-    if not isinstance(run_id, str) or not run_id or not isinstance(session, str) or not session:
-        return
-    path = _seen_sessions_path(run_id)
-    if not path.parent.is_dir():
-        return
-    try:
-        with _locked(path):
-            try:
-                data = _read_json(path)
-            except (OSError, ValueError):
-                data = {}
-            if not isinstance(data, dict):
-                data = {}
-            data[host] = {"session": session, "at": time.time()}
-            _write_json(path, data)
-    except OSError:
-        pass
 
 
 def run_status(run_dir: str) -> dict:
@@ -757,21 +829,27 @@ def observe(host: str, payload: Mapping[str, Any]) -> dict | None:
             current = load_binding(host, session)
             if current is None:
                 return None
-            _record_seen_session(current.get("run_id"), host, session)
-            changed_model = _record_observed_model(host, session, current, payload)
-            changed_usage = _record_observed_usage(host, session, current, payload,
-                                                   action=current.get("observed_action"))
-            if changed_model or changed_usage:
-                _write_json(path, current)
-            run_dir = current["run_dir"]
-            if _load_owner(run_dir).get("owner") == _owner_id(host, session):
-                claim_owner(run_dir, host, session, refresh_only=True)
+            with _hook_admission(current, host, session) as launch:
+                if launch is False:
+                    return None
+                changed_model = _record_observed_model(host, session, current, payload)
+                changed_usage = _record_observed_usage(host, session, current, payload,
+                                                       action=current.get("observed_action"))
+                if changed_model or changed_usage:
+                    _write_json(path, current)
+                run_dir = current["run_dir"]
+                if launch is not None:
+                    _claim_locked(run_dir, host, session, refresh_only=True, launch=launch)
+                elif _load_owner(run_dir).get("owner") == _owner_id(host, session):
+                    claim_owner(run_dir, host, session, refresh_only=True)
         return None
     status = run_status(marker["run_dir"])
     if status.get("error") or status.get("run_id") != marker["run_id"]:
         # Marker text copied from a log or file does not name a live run here.
         return None
-    with _locked(path):
+    with _locked(path), _hook_admission(status, host, session, rebinding=True) as launch:
+        if launch is False:
+            return None
         previous = load_binding(host, session) or {}
         binding = {
             "host": host,
@@ -782,7 +860,16 @@ def observe(host: str, payload: Mapping[str, Any]) -> dict | None:
             # Whether the hooks that bound this session also record its Skill calls (see skill_gate).
             "skill_hook": host == "claude" and skill_hook_registered(),
         }
-        if previous.get("run_id") == status["run_id"]:
+        token = launch["launch"] if launch else None
+        if token:
+            binding["launch"] = token
+        same_binding = previous.get("run_id") == status["run_id"] and previous.get("launch") == token
+        resumed_binding = (
+            launch is not None and launch.get("expected") == session and bool(launch.get("resume_launch"))
+            and previous.get("launch") == launch["resume_launch"] and previous.get("host") == host
+            and previous.get("run_dir") == status["run_dir"] and previous.get("run_id") == status["run_id"]
+        )
+        if same_binding or resumed_binding:
             # Binding the same run again keeps the stop memory: running `next` is not progress, and a turn's
             # continuation count is the host's, not this command's.
             binding.update({key: previous[key] for key in STOP_MEMORY if key in previous})
@@ -791,7 +878,7 @@ def observe(host: str, payload: Mapping[str, Any]) -> dict | None:
             stage=status.get("stage"), profile=status.get("profile"),
             reviewed_stage=status.get("reviewed_stage"), run_id=status.get("run_id"),
         )
-        prev_action = previous.get("observed_action") if previous.get("run_id") == status["run_id"] else None
+        prev_action = previous.get("observed_action") if same_binding or resumed_binding else None
         cur_action = status.get("action")
         usage_action = (prev_action if isinstance(prev_action, str) and prev_action and cur_action
                         and prev_action != cur_action and command and re.search(r"\bcomplete\b", command)
@@ -799,14 +886,17 @@ def observe(host: str, payload: Mapping[str, Any]) -> dict | None:
         _record_observed_usage(host, session, binding, payload, action=usage_action, stage=status.get("stage"))
         if isinstance(cur_action, str) and cur_action:
             binding["observed_action"] = cur_action
-        _write_json(path, binding)
-        _record_seen_session(status.get("run_id"), host, session)
-        claim_owner(status["run_dir"], host, session)
-    try:
+        if launch is not None:
+            if not _claim_locked(status["run_dir"], host, session, launch=launch):
+                return None
+            _write_json(path, binding)
+        else:
+            _write_json(path, binding)
+            claim_owner(status["run_dir"], host, session)
+    # Registry updates must never block keepalive.
+    with contextlib.suppress(Exception):
         import shiploop_registry as registry
         registry.register_from_hook(Path(status["run_dir"]), host=host)
-    except Exception:  # noqa: BLE001 - registry updates must never block keepalive
-        pass
     return binding
 
 
@@ -925,7 +1015,7 @@ def _background_tasks(payload: Mapping[str, Any]) -> bool:
 
 def stop(host: str, payload: Mapping[str, Any]) -> dict:
     """Decide one stop.  Returns {"decision": "continue"|"allow", ...}."""
-    if payload.get("reason") not in (None, "end_turn") or payload.get("subagentType"):
+    if payload.get("reason") not in (None, "end_turn") or _is_subagent(payload):
         # Grok's session-end stop and subagent stops never keep anything alive.
         return {"decision": "allow", "why": "not a turn end"}
     term_reason = payload.get("terminationReason")
@@ -943,40 +1033,46 @@ def stop(host: str, payload: Mapping[str, Any]) -> dict:
         binding = load_binding(host, session)
         if binding is None:
             return {"decision": "allow", "why": "no run bound to this session"}
-        last = binding.get("last_decision")
-        if isinstance(last, dict) and time.time() - last.get("at", 0) < DUPLICATE_WINDOW_SECONDS:
-            # A second registration of this host for the same stop.
-            return {key: value for key, value in last.items() if key != "at"}
-        if not _turn_continued(payload):
-            binding["turn_blocks"] = 0
-        status = run_status(binding["run_dir"])
-        decision = _decide(host, session, binding, waiting=_background_tasks(payload), status=status)
-        # Keep the binding available until the owner lock is acquired and release finishes.
-        if decision["decision"] == "allow":
-            release_owner(binding["run_dir"], host, session)
-        # A release interrupted by the host must not emit usage again on retry.
-        if not status.get("error") and status.get("run_id") == binding["run_id"]:
-            _record_observed_model(
-                host, session, binding, payload,
-                stage=status.get("stage"), profile=status.get("profile"),
-                reviewed_stage=status.get("reviewed_stage"), run_id=status.get("run_id"),
-            )
-            _record_observed_usage(host, session, binding, payload,
-                                   action=status.get("action") or binding.get("observed_action"),
-                                   stage=status.get("stage"))
-            if isinstance(status.get("action"), str) and status["action"]:
-                binding["observed_action"] = status["action"]
-        if decision.pop("drop", False):
-            path.unlink(missing_ok=True)
-        else:
-            binding["last_decision"] = {**decision, "at": time.time()}
-            _write_json(path, binding)
+        with _hook_admission(binding, host, session) as launch:
+            if launch is False:
+                return {"decision": "allow", "why": "driver launch does not own this session"}
+            last = binding.get("last_decision")
+            if isinstance(last, dict) and time.time() - last.get("at", 0) < DUPLICATE_WINDOW_SECONDS:
+                # A second registration of this host for the same stop.
+                return {key: value for key, value in last.items() if key != "at"}
+            if not _turn_continued(payload):
+                binding["turn_blocks"] = 0
+            status = run_status(binding["run_dir"])
+            decision = _decide(host, session, binding, waiting=_background_tasks(payload), status=status, launch=launch)
+            # Keep the binding available until the owner lock is acquired and release finishes.
+            if decision["decision"] == "allow":
+                if launch is None:
+                    release_owner(binding["run_dir"], host, session)
+                else:
+                    _release_launch_claim(launch)
+            # A release interrupted by the host must not emit usage again on retry.
+            if not status.get("error") and status.get("run_id") == binding["run_id"]:
+                _record_observed_model(
+                    host, session, binding, payload,
+                    stage=status.get("stage"), profile=status.get("profile"),
+                    reviewed_stage=status.get("reviewed_stage"), run_id=status.get("run_id"),
+                )
+                _record_observed_usage(host, session, binding, payload,
+                                       action=status.get("action") or binding.get("observed_action"),
+                                       stage=status.get("stage"))
+                if isinstance(status.get("action"), str) and status["action"]:
+                    binding["observed_action"] = status["action"]
+            if decision.pop("drop", False):
+                path.unlink(missing_ok=True)
+            else:
+                binding["last_decision"] = {**decision, "at": time.time()}
+                _write_json(path, binding)
     # The bound run, so the hook can record the decision in that run's trace.
     return {**decision, "run_dir": binding["run_dir"]}
 
 
 def _decide(host: str, session: str, binding: dict, *, waiting: bool = False,
-            status: Mapping[str, Any] | None = None) -> dict:
+            status: Mapping[str, Any] | None = None, launch: dict | None = None) -> dict:
     """Decide whether a stop hook lets the host stop or asks it to continue the run; stopping is allowed when the
     run is unreadable, not active, owned by another session, crossed a driver routing boundary, or made no progress
     without a pending completion.
@@ -992,7 +1088,9 @@ def _decide(host: str, session: str, binding: dict, *, waiting: bool = False,
                    if status.get("awaiting") else "")
         return {"decision": "allow", "drop": True,
                 "why": f"run is {status['status']}{waiting}" + (f": {reason}" if reason else "")}
-    if not claim_owner(binding["run_dir"], host, session):
+    claimed = (claim_owner(binding["run_dir"], host, session) if launch is None
+               else _claim_locked(binding["run_dir"], host, session, launch=launch))
+    if not claimed:
         return {"decision": "allow", "why": "another session owns this run",
                 "notice": ("ShipLoop keepalive: another session owns this run, so this one is not "
                            "kept going. Continue the run from that session, or close it and run: "
@@ -1077,12 +1175,17 @@ def session_end(host: str, payload: Mapping[str, Any]) -> dict | None:
             continue
         with _locked(path):
             binding = load_binding(bound_host, session)
+            if binding is None:
+                continue
             # Keep the binding retryable if the host times out waiting for the owner lock.
-            if binding is not None:
-                released = release_owner(binding["run_dir"], bound_host, session)
-            path.unlink(missing_ok=True)
-        if binding is not None:
-            _record_seen_session(binding.get("run_id"), bound_host, session)
+            with _hook_admission(binding, bound_host, session, ending=True) as launch:
+                if launch is False:
+                    continue
+                if launch is None:
+                    released = release_owner(binding["run_dir"], bound_host, session)
+                else:
+                    released = _release_launch_claim(launch)
+                path.unlink(missing_ok=True)
             return {"run_dir": binding["run_dir"], "host": bound_host, "released": released}
     return None
 
@@ -1097,7 +1200,13 @@ def run_hook(event: str, host: str, raw: str) -> str:
             return ""
         sender = detected_host(payload)
         if host == AUTO:
-            host = resolve_auto_host(payload)
+            if os.environ.get(LAUNCH_ENV["launch"]):
+                launch_host = os.environ.get(LAUNCH_ENV["host"])
+                if launch_host not in HOSTS or sender not in (None, launch_host):
+                    return ""
+                host = launch_host
+            else:
+                host = resolve_auto_host(payload)
         elif sender is not None and sender != host:
             # The sender's own registration handles this event.
             return ""
@@ -1110,7 +1219,7 @@ def run_hook(event: str, host: str, raw: str) -> str:
         if event == "session-end":
             ended = session_end(host, payload)
             if ended:
-                _log_decision(host, payload, {"decision": "release", "why": "the host ended the session"})
+                _log_decision(ended["host"], payload, {"decision": "release", "why": "the host ended the session"})
                 session = session_of(payload)
                 reason = payload.get("reason")
                 from shiploop_trace import record_session_end
@@ -1591,8 +1700,9 @@ def drive(host: str, run_dir: str, *, session_timeout: int, extra: list[str], cw
     if status.get("error"):
         out(f"shiploop-drive: cannot read the run: {status['error']}")
         return EXIT_NEEDS_USER
-    run_dir = status["run_dir"]
-    logs = home() / "drive" / status["run_id"]
+    run_dir = str(Path(status["run_dir"]).resolve())
+    run_id = status["run_id"]
+    logs = home() / "drive" / run_id
     logs.mkdir(parents=True, exist_ok=True)
     journal = logs / "drive.log"
     # One driver per run: a second one would start competing host sessions.
@@ -1605,7 +1715,7 @@ def drive(host: str, run_dir: str, *, session_timeout: int, extra: list[str], cw
         return EXIT_NEEDS_USER
     try:
         deadline = None if max_minutes is None else clock() + max_minutes * 60
-        return _drive_sessions(host, run_dir, logs, journal, deadline=deadline, max_minutes=max_minutes,
+        return _drive_sessions(host, run_dir, run_id, logs, journal, deadline=deadline, max_minutes=max_minutes,
                                session_timeout=session_timeout, extra=extra, cwd=cwd,
                                out=out, runner=runner, clock=clock, routing=normalized_routing)
     finally:
@@ -1613,48 +1723,81 @@ def drive(host: str, run_dir: str, *, session_timeout: int, extra: list[str], cw
         os.close(lock_fd)
 
 
-def _load_sessions(path: Path) -> dict[str, str]:
+def _sessions_path(run_id: str) -> Path:
+    return home() / "drive" / run_id / "sessions.json"
+
+
+def _load_sessions(path: Path, run_dir: str, run_id: str) -> dict | None:
     try:
         data = _read_json(path)
     except (OSError, ValueError):
-        return {}
-    if not isinstance(data, dict):
-        return {}
-    return {str(k): str(v) for k, v in data.items() if isinstance(k, str) and isinstance(v, str) and v}
+        return None
+    if (isinstance(data, dict) and data.get("version") == 1 and data.get("run_dir") == run_dir
+            and data.get("run_id") == run_id and isinstance(data.get("sessions"), dict)):
+        return data
+    return None
 
 
-def _capture_session(
-    host: str,
-    run_dir: str,
-    wall_started: float,
-    previous: str | None,
-    *,
-    run_id: str | None = None,
-) -> str | None:
-    bound = bindings_for_run(host, run_dir)
-    if bound:
-        newest = bound[0]
-        if previous and newest.get("session") == previous:
-            return previous
-        if float(newest.get("bound_at") or 0) >= wall_started - 2.0 and isinstance(newest.get("session"), str):
-            return newest["session"]
-    if isinstance(run_id, str) and run_id:
-        try:
-            seen = _read_json(_seen_sessions_path(run_id))
-        except (OSError, ValueError):
-            seen = {}
-        entry = seen.get(host) if isinstance(seen, Mapping) else None
-        if (
-            isinstance(entry, Mapping)
-            and isinstance(entry.get("session"), str)
-            and entry["session"]
-            and float(entry.get("at") or 0) >= wall_started - 2.0
-        ):
-            return entry["session"]
-    return previous
+def _persist_launch_session(launch: Mapping[str, Any], session: str) -> None:
+    """Persist the first verified claim while the matching reservation is held."""
+    run_id = launch["run_id"]
+    path = _sessions_path(run_id)
+    history = _load_sessions(path, launch["run_dir"], run_id)
+    if history is not None:
+        history["sessions"][launch["host"]] = {
+            "session": session, "launch": launch["launch"], "target": launch["target"],
+        }
+        history.update(last_target=launch["target"], last_label=launch["target_label"])
+        _write_json(path, history)
 
 
-def _drive_sessions(host: str, run_dir: str, logs: Path, journal: Path, *, deadline: float | None,
+def _resume_record(sessions: Mapping[str, Any], host: str) -> dict | None:
+    entry = sessions.get(host)
+    if isinstance(entry, dict) and all(isinstance(entry.get(key), str) and entry[key] for key in ("launch", "session")):
+        return entry
+    return None
+
+
+def _reserve_launch(run_dir: str, run_id: str, host: str, resume: dict | None, *,
+                    history: dict, target_key: str | None, target_label: str | None,
+                    remaining: Callable[[], float]) -> dict | None:
+    pid = os.getpid()
+    row = _processes().get(pid)
+    launch = {
+        "launch": secrets.token_hex(16), "host": host, "run_dir": run_dir, "run_id": run_id,
+        "expected": resume["session"] if resume else None, "resume_launch": resume["launch"] if resume else None,
+        "target": target_key, "target_label": target_label,
+        "driver": {"pid": pid, "start": row["start"]} if row else None,
+    }
+    with _locked(_owner_path(run_dir)):
+        if _live_launch(_load_launch(run_dir)) or _owner_is_live(_load_owner(run_dir, strict=True)):
+            return None
+        if remaining() <= 0:
+            return None
+        # Invalidate the prior session before asking a host to create a fresh one.
+        if resume is None:
+            history["sessions"].pop(host, None)
+        _write_json(_sessions_path(run_id), history)
+        timeout = remaining()
+        if timeout <= 0:
+            return None
+        launch["deadline"] = time.time() + timeout
+        _write_json(_launch_path(run_dir), launch)
+    return launch
+
+
+def _finish_launch(launch: Mapping[str, Any]) -> None:
+    run_dir = launch["run_dir"]
+    with _locked(_owner_path(run_dir)):
+        receipt = _load_launch(run_dir)
+        if _same_launch(receipt, launch):
+            try:
+                _release_launch_claim(receipt, end_admission=False)
+            finally:
+                _launch_path(run_dir).unlink(missing_ok=True)
+
+
+def _drive_sessions(host: str, run_dir: str, run_id: str, logs: Path, journal: Path, *, deadline: float | None,
                     max_minutes: int | None, session_timeout: int, extra: list[str], cwd: str | None,
                     out: Callable[[str], Any], runner: Callable[..., Any], clock: Callable[[], float],
                     routing: dict[str, Any] | None = None) -> int:
@@ -1667,22 +1810,21 @@ def _drive_sessions(host: str, run_dir: str, logs: Path, journal: Path, *, deadl
     stalled = 0
     number = 0
     routing_file = logs / "routing.json"
-    sessions_file = logs / "sessions.json"
-    sessions: dict[str, str] = {}
-    last_target_key: str | None = None
-    last_target_label: str | None = None
+    sessions_file = _sessions_path(run_id)
+
+    def remaining() -> float:
+        return session_timeout if deadline is None else min(session_timeout, deadline - clock())
+
     if routing is not None:
         _write_json(routing_file, routing)
-        sessions = _load_sessions(sessions_file)
-        if isinstance(sessions.get("_last_target"), str):
-            last_target_key = sessions["_last_target"]
-        if isinstance(sessions.get("_last_label"), str):
-            last_target_label = sessions["_last_label"]
     while deadline is None or clock() < deadline:
         number += 1
         before = run_status(run_dir)
         if before.get("error"):
             out(f"shiploop-drive: cannot read the run: {before['error']}")
+            return EXIT_NEEDS_USER
+        if before.get("run_id") != run_id:
+            out("shiploop-drive: the run identity changed. Restart the driver for the new run.")
             return EXIT_NEEDS_USER
         if before["status"] != "active":
             out(f"shiploop-drive: run is {before['status']} after {number - 1} session(s).")
@@ -1693,15 +1835,19 @@ def _drive_sessions(host: str, run_dir: str, logs: Path, journal: Path, *, deadl
             else None
         )
         active_host = target.host if target is not None else host
-        session = None
+        history = _load_sessions(sessions_file, run_dir, run_id)
+        if history is None:
+            history = {"version": 1, "run_dir": run_dir, "run_id": run_id, "sessions": {}}
+        resume = _resume_record(history["sessions"], active_host)
+        run_env = {key: value for key, value in os.environ.items() if not key.startswith("SHIPLOOP_DRIVE_")}
+        run_env["SHIPLOOP_KEEPALIVE_HOME"] = str(home().resolve())
         if target is not None:
+            last_target_key = history.get("last_target")
+            last_target_label = history.get("last_label")
             same_target = last_target_key is not None and last_target_key == target.target_key
-            should_resume = (target.resume == "warm") or same_target
-            if should_resume:
-                session = sessions.get(active_host)
-                if not session and active_host in RESUMING_HOSTS:
-                    bound = bindings_for_run(active_host, run_dir)
-                    session = bound[0]["session"] if bound else None
+            if resume and target.resume != "warm" and (not same_target or resume.get("target") != target.target_key):
+                resume = None
+            session = resume["session"] if resume else None
             switched = last_target_key is not None and last_target_key != target.target_key
             prompt = (
                 _continue_reason(before)
@@ -1713,55 +1859,59 @@ def _drive_sessions(host: str, run_dir: str, logs: Path, journal: Path, *, deadl
                 )
             )
             session_extra = [*extra, *model_routing.host_model_args(active_host, target)]
-            run_env = {
-                **os.environ,
-                "SHIPLOOP_DRIVE_ROUTING": str(routing_file),
+            run_env.update({
+                "SHIPLOOP_DRIVE_ROUTING": str(routing_file.resolve()),
                 "SHIPLOOP_DRIVE_HOST": host,
                 "SHIPLOOP_DRIVE_TARGET": target.target_key,
                 "SHIPLOOP_DRIVE_LABEL": target.label,
-                "SHIPLOOP_DRIVE_RUN_ID": str(before.get("run_id") or ""),
-            }
+            })
         else:
-            if active_host in RESUMING_HOSTS:
-                bound = bindings_for_run(active_host, run_dir)
-                session = bound[0]["session"] if bound else None
+            if active_host not in RESUMING_HOSTS:
+                resume = None
+            session = resume["session"] if resume else None
             prompt = _continue_reason(before) if session else _driver_prompt(before)
             session_extra = extra
-            run_env = None
         argv = host_argv(active_host, prompt, session, session_extra)
         started = clock()
-        wall_started = time.time()
-        timeout = session_timeout if deadline is None else max(1, min(session_timeout, round(deadline - started)))
         run_kwargs: dict[str, Any] = {
             "cwd": cwd or before.get("repo") or None,
             "capture_output": True,
             "text": True,
-            "timeout": timeout,
             "stdin": subprocess.DEVNULL,
         }
-        if run_env is not None:
-            run_kwargs["env"] = run_env
         try:
-            proc = runner(argv, **run_kwargs)
+            launch = _reserve_launch(
+                run_dir, run_id, active_host, resume, history=history, remaining=remaining,
+                target_key=target.target_key if target is not None else None,
+                target_label=target.label if target is not None else None,
+            )
+        except (OSError, ValueError) as exc:
+            out(f"shiploop-drive: cannot verify ownership of {run_dir}: {exc}")
+            return EXIT_NEEDS_USER
+        if launch is None:
+            if remaining() <= 0:
+                number -= 1
+                break
+            out(f"shiploop-drive: another session owns {run_dir}. Continue there or close it before restarting the driver.")
+            return EXIT_NEEDS_USER
+        run_kwargs["env"] = {**run_env, **{env: launch[key] for key, env in LAUNCH_ENV.items()}}
+        try:
+            timeout = min(remaining(), launch["deadline"] - time.time())
+            if timeout <= 0:
+                number -= 1
+                if remaining() <= 0:
+                    break
+                out("shiploop-drive: the launch reservation expired before the host could start. Restart the driver.")
+                return EXIT_NEEDS_USER
+            proc = runner(argv, timeout=timeout, **run_kwargs)
             code, stdout, stderr = proc.returncode, proc.stdout or "", proc.stderr or ""
         except subprocess.TimeoutExpired as exc:
             code, stdout, stderr = "timeout", str(exc.stdout or ""), str(exc.stderr or "")
         except OSError as exc:
             out(f"shiploop-drive: cannot start {argv[0]}: {exc}")
             return EXIT_NEEDS_USER
-        if target is not None:
-            captured = _capture_session(
-                active_host, run_dir, wall_started, session, run_id=str(before.get("run_id") or "")
-            )
-            if captured:
-                sessions[active_host] = captured
-            last_target_key = target.target_key
-            last_target_label = target.label
-            sessions["_last_target"] = last_target_key
-            sessions["_last_label"] = last_target_label
-            _write_json(sessions_file, sessions)
-        # The session is over however it ended; let the next one own the run.
-        release_owner(run_dir)
+        finally:
+            _finish_launch(launch)
         session_log = logs / f"session-{number}.log"
         session_log.write_text(f"$ {shlex.join(argv)}\n{stdout}\n--- stderr ---\n{stderr}", encoding="utf-8")
         after = run_status(run_dir)

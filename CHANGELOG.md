@@ -4,6 +4,15 @@ Written by scripts/release.py.
 
 ## 2026-12-20
 
+### shiploop 1.6.2
+
+- Skills: shiploop 2.31.2
+
+### shiploop 2.31.2
+
+- Reserve each unattended driver launch for its own session. On host exit or timeout, release only that launch's claim so a later session keeps its ownership. Warm resume uses sessions attributed to the driver, with fresh recovery when no eligible session was recorded.
+- Label SessionEnd entries in the keepalive decision log with the session's bound host, matching the run trace when Codex sends a payload without a turn ID.
+
 ### shiploop 1.6.1
 
 - Skills: shiploop 2.31.1
