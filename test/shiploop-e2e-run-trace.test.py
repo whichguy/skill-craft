@@ -332,6 +332,33 @@ class TracedRun(unittest.TestCase):
         self.assertEqual(found["lines"], [40, 41])
         self.assertEqual(found["evidence"], "freed the run at line 40 (claude, other); the next session continued it 30 s later")
 
+    def test_telemetry_does_not_determine_the_takeover_verdict(self):
+        model = {**NEXT_CLAIM, "i": 42, "ts": 5010.0, "hook": "model", "decision": None}
+        usage = {**NEXT_CLAIM, "i": 43, "ts": 5020.0, "hook": "usage", "decision": "observe"}
+        continued = {**NEXT_CLAIM, "i": 44}
+        refused = {**continued, "decision": "allow", "why": "another session owns this run"}
+        for verdict, tail, lines in (("pass", [continued], [40, 44]),
+                                     ("fail", [refused, {**continued, "i": 45}], [40, 44]),
+                                     ("not exercised", [], [40])):
+            with self.subTest(verdict=verdict):
+                found = self.session_end_check(RELEASED_END, model, usage, *tail)
+                self.assertEqual((found["verdict"], found["lines"]), (verdict, lines), found)
+
+    def test_untagged_stop_decisions_remain_usable_as_historical_evidence(self):
+        legacy = {key: value for key, value in NEXT_CLAIM.items() if key != "hook"}
+        for decision, verdict in (("continue", "pass"), ("allow", "fail")):
+            with self.subTest(decision=decision):
+                found = self.session_end_check(RELEASED_END, {**legacy, "decision": decision})
+                self.assertEqual((found["verdict"], found["lines"]), (verdict, [40, 41]), found)
+
+    def test_takeover_requires_a_stop_decision_from_an_identifiable_subsequent_session(self):
+        old = {**NEXT_CLAIM, "i": 39, "ts": RELEASED_END["ts"]}
+        anonymous = {**NEXT_CLAIM, "i": 42, "session": None}
+        incomplete = {**NEXT_CLAIM, "i": 43, "decision": None}
+        unknown_hook = {**NEXT_CLAIM, "i": 44, "hook": "future-event"}
+        found = self.session_end_check(old, RELEASED_END, anonymous, incomplete, unknown_hook)
+        self.assertEqual((found["verdict"], found["lines"]), ("not exercised", [40]), found)
+
     def test_a_release_the_next_session_never_claimed_is_a_failure_or_not_exercised(self):
         refused = {**NEXT_CLAIM, "decision": "allow", "why": "another session owns this run"}
         found = self.session_end_check(RELEASED_END, refused)

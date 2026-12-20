@@ -272,14 +272,18 @@ def session_end(traced: dict) -> dict:
         return _check("not exercised", f"{len(ends)} session end{'s' if len(ends) != 1 else ''} recorded, none freed a claim "
                                        "(released false: the stop hook had freed the run first, or the session owned nothing)",
                       [hook["i"] for hook in ends])
+    # Older evidence may omit the hook tag. Its allow/continue decisions still count, but tagged telemetry never does.
+    stops = [hook for hook in hooks if hook.get("hook") in ("stop", None)
+             and hook.get("decision") in ("allow", "continue") and hook.get("session")
+             and isinstance(hook.get("ts"), (int, float))]
     claimed, failed, unseen = [], [], []
     for end in freed:
-        later = [hook for hook in hooks if hook.get("hook") != "session-end" and isinstance(hook.get("ts"), (int, float))
-                 and hook["ts"] >= end["ts"] and hook.get("session") != end.get("session")]
+        later = [hook for hook in stops if (hook["ts"], hook["i"]) > (end["ts"], end["i"])
+                 and hook["session"] != end.get("session")]
         if not later:
             unseen.append(end)
             continue
-        first = min(later, key=lambda hook: hook["ts"])
+        first = min(later, key=lambda hook: (hook["ts"], hook["i"]))
         gap = first["ts"] - end["ts"]
         if first.get("decision") == "continue" and gap <= CLAIM_WITHIN_SECONDS:
             claimed.append((end, first, gap))
