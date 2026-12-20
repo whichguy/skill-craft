@@ -1110,7 +1110,7 @@ def run_hook(event: str, host: str, raw: str) -> str:
         if event == "session-end":
             ended = session_end(host, payload)
             if ended:
-                _log_decision(host, payload, {"decision": "release", "why": "the host ended the session"})
+                _log_decision(ended["host"], payload, {"decision": "release", "why": "the host ended the session"})
                 session = session_of(payload)
                 reason = payload.get("reason")
                 from shiploop_trace import record_session_end

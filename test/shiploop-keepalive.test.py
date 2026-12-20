@@ -1084,6 +1084,29 @@ class SessionEndTests(KeepaliveTestCase):
         self.assertEqual(keepalive._load_owner(run_dir), {})
         self.assertIn("session-end → release", trace.event_line({**row, "i": 1}))
 
+    def test_native_codex_session_end_logs_the_same_release_as_the_trace(self) -> None:
+        host = "codex"
+        self.bind("claude", "owner")
+        self.bind(host, "worker")
+        self.hook("session-end", "auto", self.payload(host, "session-end", "worker"))
+
+        keepalive.release_owner(str(self.run_dir), "claude", "owner")
+        self.bind(host, "next-owner")
+        self.hook("session-end", "auto", self.payload(host, "session-end", "next-owner"))
+
+        trace_rows = self.session_end_rows()
+        decision_path = keepalive.home() / "decisions.log"
+        decisions = [json.loads(line) for line in decision_path.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(len(trace_rows), 2)
+        self.assertEqual(len(decisions), 2)
+        for row, decision, (session, released) in zip(trace_rows, decisions, (("worker", False), ("next-owner", True))):
+            with self.subTest(released=released):
+                hashed_session = hashlib.sha256(session.encode()).hexdigest()[:12]
+                self.assertEqual((row["host"], row["session"], row["decision"], row["released"]),
+                                 (host, hashed_session, "release", released))
+                self.assertEqual((decision["host"], decision["session"], decision["decision"]),
+                                 (row["host"], row["session"], row["decision"]))
+
     def test_a_session_end_that_freed_nothing_records_released_false(self) -> None:
         run_dir = self.bind("claude", "owner")
         self.bind("codex", "worker")                       # bound to the run, owned by the claude session
