@@ -2,6 +2,24 @@
 
 Written by scripts/release.py.
 
+## 2026-12-20
+
+### shiploop 1.6.1
+
+- Skills: shiploop 2.31.1
+
+### skill-craft 6.2.2
+
+- Skills: project-chat-sync 0.1.0
+
+### project-chat-sync 0.1.0
+
+- Adds a portable skill to prepare, preview, and apply scoped Claude-to-Codex conversation handoffs.
+
+### shiploop 2.31.1
+
+- Keep the session binding available when an interrupted hook cannot release its claim. Run claims and observer refreshes now serialize with session cleanup. Idle shell hooks skip unused imports and marker searches, and transcript observers decode recent telemetry rows on demand.
+
 ## 2026-12-19
 
 ### skill-craft 6.2.1

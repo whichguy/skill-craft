@@ -30,7 +30,7 @@ Use **skill-craft** for portable skill packages and their plugin distribution. U
 
 <!-- skill-craft:inventory:start -->
 
-**17 skills (15 published across 2 plugins, 2 repo-local).** Generated from skill frontmatter and `catalog/plugins.json` by `scripts/sync-plugin-views.sh`.
+**18 skills (16 published across 2 plugins, 2 repo-local).** Generated from skill frontmatter and `catalog/plugins.json` by `scripts/sync-plugin-views.sh`.
 
 ### `shiploop` plugin (8 skills)
 
@@ -42,10 +42,10 @@ Use **skill-craft** for portable skill packages and their plugin distribution. U
 | [improve-agent](skills/improve-agent/SKILL.md) | 0.1.3 | Use when Improve should run in a fresh native agent instead of this conversation: start one agent that runs /improve in its own context, keep useful parent work going, then… |
 | [in-parallel](skills/in-parallel/SKILL.md) | 0.1.1 | Use for "in parallel" or when one goal should be divided among independent native agents and returned as one verified aggregate. One coordinator owns decomposition, progress,… |
 | [plan-dispatcher](skills/plan-dispatcher/SKILL.md) | 0.6.7 | Use when executing or resuming an agreed dependency graph with one main dispatcher and parallel native workers: claim ready steps, preserve launch state, collect result evidence,… |
-| [shiploop](skills/shiploop/SKILL.md) | 2.31.0 | Markdown-authoritative delivery harness. Start or resume once, follow the script's current action packet, and submit its exact callback until the script reports completion with… |
+| [shiploop](skills/shiploop/SKILL.md) | 2.31.1 | Markdown-authoritative delivery harness. Start or resume once, follow the script's current action packet, and submit its exact callback until the script reports completion with… |
 | [test-harness](skills/test-harness/SKILL.md) | 0.1.3 | Run a repository's test suite and audit what the run did beyond its exit code: unintended writes to tracked files, leftover artifacts, live service calls, secret-shaped or… |
 
-### `skill-craft` plugin (7 skills)
+### `skill-craft` plugin (8 skills)
 
 | Skill | Version | Purpose |
 |-------|---------|---------|
@@ -53,6 +53,7 @@ Use **skill-craft** for portable skill packages and their plugin distribution. U
 | [c-plan](skills/c-plan/SKILL.md) | 0.1.2 | Resolve ambiguous user prompts by choosing whether to answer now, answer with assumptions, ask 1–2 high-value clarification questions, replan, or stop. Use when the best response… |
 | [compare-prompts](skills/compare-prompts/SKILL.md) | 0.1.4 | Compare two prompt versions (A vs B) by running both against a directory of test input files, then evaluating results on three dimensions in priority order: quality > tokens >… |
 | [plan-docs-review](skills/plan-docs-review/SKILL.md) | 0.2.0 | Review any design spec, ADR/RFC, or implementation plan against the working repository's docs/ folder (use cases, anti-use cases, evidence/journals, architecture decisions, and… |
+| [project-chat-sync](skills/project-chat-sync/SKILL.md) | 0.1.0 | Bring selected regular Claude or Claude Code conversations into a Codex project, or refresh existing mirrors with new context. Use in Claude to prepare the handoff and in Codex… |
 | [rubric-eval](skills/rubric-eval/SKILL.md) | 0.2.1 | Evaluate a prompt change against a rubric over a scenario catalog: run arms on a subject model (Grok by default), grade blind with one evidence-first judge, and decide by… |
 | [run-status](skills/run-status/SKILL.md) | 0.3.1 | Show a status board for any work that runs longer than about 2.5 minutes (a deploy, a test or build run, a migration, a research or review agent, a merge-and-test cycle),… |
 | [skill-interop](skills/skill-interop/SKILL.md) | 0.2.7 | Use when authoring or reviewing a portable multi-host agent skill (Grok, Claude Code, Codex, Hermes): scaffold a prompt-only skill, make a skill host-agnostic, create skill… |
