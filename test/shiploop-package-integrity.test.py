@@ -369,6 +369,7 @@ elif 'commit' not in args:
     def test_spaced_paths_selected_python_clean_environment_and_optional_skip(self) -> None:
         done = self.run_probe()
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("PASS tree, 9 executable modes", done.stdout)
         self.assertIn("PASS five hooks quiet without Python", done.stdout)
         self.assertIn("SKIP real old-interpreter check: Docker daemon unavailable", done.stdout)
         self.assertNotIn("PASS real old-interpreter", done.stdout)
@@ -414,10 +415,10 @@ elif 'commit' not in args:
         self.assertFalse(self.scratch.exists())
 
     def test_installed_modes_are_checked(self) -> None:
-        (self.fixture / "skills/shiploop/scripts/shiploop-drive").chmod(0o644)
+        (self.fixture / "skills/shiploop/scripts/shiploop-child").chmod(0o644)
         done = self.run_probe()
         self.assertEqual(done.returncode, 1)
-        self.assertIn("shiploop-drive mode 644", done.stderr)
+        self.assertIn("shiploop-child mode 644", done.stderr)
 
     def test_published_guard_must_declare_one_two_part_floor(self) -> None:
         guard = self.fixture / "skills/shiploop/scripts/shiploop_pyfloor.py"

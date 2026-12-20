@@ -10,6 +10,7 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 import fcntl
 from contextlib import contextmanager
+from datetime import datetime, timezone
 import hashlib
 import importlib.util
 import json
@@ -1362,6 +1363,10 @@ class DriverTests(KeepaliveTestCase):
         fresh = keepalive._driver_prompt(status)
         recovery = f"First run `{status['next']}` once"
         self.assertTrue(fresh.startswith(recovery), fresh)
+        self.assertIn("once on its own to recover the current action", fresh)
+        self.assertIn("Delegate optional work only if it reports confirmed.", fresh)
+        self.assertIn("Preserve issued assignments and required independent review.", fresh)
+        self.assertNotIn("--check-owner", same_session)
         self.assertIn("current action, existing artifacts and exit/repeat conditions", fresh)
         self.assertIn("Continue only its remaining work", fresh)
         self.assertIn(status["completion"], fresh)
@@ -1456,7 +1461,7 @@ class DriverTests(KeepaliveTestCase):
 class DriverOwnershipTests(KeepaliveTestCase):
     WARM: ClassVar[dict[str, str]] = {"resume": "warm"}
 
-    def run_host_hook(self, host, event, session, *, env=None, entry_host=None, fields=None):
+    def run_host_hook(self, host, event, session, *, env=None, entry_host=None, fields=None, independent=False):
         if host == "codex" and event in ("stop", "observe"):
             payload = self.payload(host, event, session)
         elif event == "observe" and host == "opencode":
@@ -1468,14 +1473,16 @@ class DriverOwnershipTests(KeepaliveTestCase):
         else:
             payload = {"session_id": session, "reason": "other"}
         payload.update(fields or {})
+        argv = [sys.executable, "-B", str(SCRIPTS / "shiploop-hook"), event, "--host", entry_host or host]
+        if independent:
+            argv = [sys.executable, "-B", str(SCRIPTS / "shiploop-child"), "--", *argv]
         result = subprocess.run(
-            [sys.executable, "-B", str(SCRIPTS / "shiploop-hook"), event, "--host", entry_host or host],
-            env=env, input=json.dumps(payload), capture_output=True, text=True, timeout=20, check=False,
+            argv, env=env, input=json.dumps(payload), capture_output=True, text=True, timeout=20, check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(result.stdout) if result.stdout else None
 
-    def launch(self, host, routing, action, *, exit_after=2):
+    def launch(self, host, routing, action, *, exit_after=2, extra=()):
         now = 0
         argvs = []
         messages = []
@@ -1486,14 +1493,14 @@ class DriverOwnershipTests(KeepaliveTestCase):
             if len(argvs) > exit_after:
                 self.fail("driver exceeded deterministic launch count")
             try:
-                action(len(argvs), kwargs.get("env"), argv)
+                completed = action(len(argvs), kwargs.get("env"), argv)
             finally:
                 if len(argvs) == exit_after:
                     now = 61
-            return subprocess.CompletedProcess(argv, 0, "", "")
+            return completed or subprocess.CompletedProcess(argv, 0, "", "")
 
         code = keepalive.drive(
-            host, str(self.run_dir), session_timeout=60, extra=[], cwd=None, max_minutes=1,
+            host, str(self.run_dir), session_timeout=60, extra=list(extra), cwd=None, max_minutes=1,
             routing=routing, runner=runner, clock=lambda: now, out=messages.append,
         )
         return code, argvs, messages
@@ -1503,6 +1510,194 @@ class DriverOwnershipTests(KeepaliveTestCase):
             return argv[-2] if argv[2] == "resume" else None
         flag = "--session" if host == "opencode" else "--resume"
         return argv[argv.index(flag) + 1] if flag in argv else None
+
+    def child_operator(self, *args, env):
+        return subprocess.run(
+            [sys.executable, "-B", str(SCRIPTS / "shiploop-child"), *args],
+            env=env, text=True, capture_output=True, timeout=20, check=False,
+        )
+
+    def child_first_scenario(self, *, independent, winner):
+        def runner(launch, env, argv):
+            self.run_host_hook("codex", "observe", "nested", env=env, independent=independent, fields={
+                "tool_input": {"command": f"{SCRIPTS / 'shiploop'} check --run-dir {self.run_dir}"},
+                "tool_response": "",
+            })
+            self.run_host_hook("codex", "observe", "parent", env=env)
+            if independent:
+                self.run_host_hook("codex", "observe", "late-nested", env=env, independent=True)
+                self.assertIsNone(keepalive.load_binding("codex", "late-nested"))
+            claimed = keepalive._load_owner(str(self.run_dir))["owner"].removeprefix("codex:")
+            self.assertIn(claimed, ("nested", "parent"))
+            self.assert_stop(claimed, blocked=True, env=env)
+            self.assert_stop("nested" if claimed == "parent" else "parent", blocked=False, env=env)
+            self.run_host_hook("codex", "session-end", claimed, env=env)
+
+        first = self.launch("codex", self.WARM, runner, exit_after=1)
+        restarted = self.launch("codex", self.WARM, lambda *_: None, exit_after=1)
+        self.assertEqual(first[0], keepalive.EXIT_CAP, first[2])
+        self.assertEqual(restarted[0], keepalive.EXIT_CAP, restarted[2])
+        self.assertEqual(self.released_events(), [True])
+        self.assertEqual(self.resume_session("codex", restarted[1][0]), winner)
+
+    def test_unfiltered_child_first_is_the_persisted_warm_session(self):
+        self.child_first_scenario(independent=False, winner="nested")
+
+    def test_operator_child_filter_keeps_parent_as_warm_session(self):
+        self.child_first_scenario(independent=True, winner="parent")
+
+    def test_operator_child_preserves_state_environment_argv_and_child_exit(self):
+        snippet = (
+            "import json, os, sys; "
+            "keys = ('SHIPLOOP_STATE_HOME', 'SHIPLOOP_KEEPALIVE_HOME', 'XDG_STATE_HOME', 'CODEX_THREAD_ID'); "
+            "kept = {name: os.environ[name] for name in keys}; "
+            "kept.update({name: True for name in os.environ if name.startswith('SHIPLOOP_DRIVE_')}); "
+            "print(json.dumps([kept, sys.argv[1:]])); sys.exit(7)"
+        )
+        args = ["a b", "--log", "", "$literal"]
+        env = {
+            "SHIPLOOP_DRIVE_LAUNCH": "fake", "SHIPLOOP_DRIVE_FUTURE": "fake",
+            "SHIPLOOP_STATE_HOME": str(self.temp / "workflow-state"), "SHIPLOOP_KEEPALIVE_HOME": str(keepalive.home()),
+            "XDG_STATE_HOME": str(self.temp / "xdg-state"), "CODEX_THREAD_ID": "native-thread",
+        }
+        proc = self.child_operator("--", sys.executable, "-B", "-c", snippet, *args, env={**os.environ, **env})
+        self.assertEqual(proc.returncode, 7, proc.stderr)
+        actual_env, actual_args = json.loads(proc.stdout)
+        self.assertEqual(actual_args, args)
+        self.assertFalse(any(key.startswith("SHIPLOOP_DRIVE_") for key in actual_env))
+        for key in ("SHIPLOOP_STATE_HOME", "SHIPLOOP_KEEPALIVE_HOME", "XDG_STATE_HOME", "CODEX_THREAD_ID"):
+            self.assertEqual(actual_env[key], env[key])
+
+    def test_operator_owner_check_requires_real_claim_and_native_thread(self):
+        def check(env, expected):
+            proc = self.child_operator("--check-owner", env=env)
+            self.assertEqual(proc.returncode, 0 if expected == "confirmed" else 1, proc.stderr)
+            self.assertEqual(proc.stdout.strip(), expected)
+
+        def runner(launch, env, argv):
+            env = {**env, "CODEX_THREAD_ID": "driven"}
+            check(env, "unverified")
+            for session, fields in (
+                ("marked", {"agent_id": "worker"}),
+                ("passive", {"tool_input": {"command": f"{SCRIPTS / 'shiploop'} hook-status --run-dir {self.run_dir}"}}),
+            ):
+                self.run_host_hook("codex", "observe", session, env=env, fields=fields)
+                self.assertIsNone(keepalive.load_binding("codex", session))
+            check(env, "unverified")
+            self.run_host_hook("codex", "observe", "driven", env=env)
+            owner = keepalive._load_owner(str(self.run_dir))
+            binding = keepalive.load_binding("codex", "driven")
+            check(env, "confirmed")
+            check({**env, "CODEX_THREAD_ID": "foreign"}, "unverified")
+            check({**env, "CODEX_THREAD_ID": ""}, "unverified")
+            check({**env, "SHIPLOOP_DRIVE_RUN_ID": "other-run"}, "unverified")
+            self.assertEqual(keepalive._load_owner(str(self.run_dir)), owner)
+            self.assertEqual(keepalive.load_binding("codex", "driven"), binding)
+            owner_path = keepalive._owner_path(str(self.run_dir))
+            keepalive._write_json(owner_path, {**owner, "seen": 0})
+            check(env, "unverified")
+            keepalive._write_json(owner_path, owner)
+            self.run_host_hook("codex", "session-end", "driven", env=env)
+            check(env, "unverified")
+
+        outcome = self.launch("codex", self.WARM, runner, exit_after=1)
+        self.assertEqual(outcome[0], keepalive.EXIT_CAP, outcome[2])
+
+    def test_owner_confirmation_fails_without_process_evidence_before_locks(self):
+        real_locked = keepalive._locked
+        lock_depth = 0
+        observed_depths = []
+
+        @contextmanager
+        def tracked_lock(path, **kwargs):
+            nonlocal lock_depth
+            with real_locked(path, **kwargs):
+                lock_depth += 1
+                try:
+                    yield
+                finally:
+                    lock_depth -= 1
+
+        def unavailable_processes(*args, **kwargs):
+            observed_depths.append(lock_depth)
+            return {}
+
+        def runner(launch, env, argv):
+            self.run_host_hook("codex", "observe", "driven", env=env)
+            receipt = keepalive._load_launch(str(self.run_dir))
+            self.assertEqual(receipt["driver"]["pid"], os.getpid())
+            with mock.patch.object(keepalive, "_locked", side_effect=tracked_lock), \
+                    mock.patch.object(keepalive, "_processes", side_effect=unavailable_processes):
+                self.assertFalse(keepalive.driver_owner_confirmed({**env, "CODEX_THREAD_ID": "driven"}))
+            self.assertEqual(observed_depths, [0])
+
+        outcome = self.launch("codex", self.WARM, runner, exit_after=1)
+        self.assertEqual(outcome[0], keepalive.EXIT_CAP, outcome[2])
+
+    def test_driver_journal_leaves_unavailable_or_mismatched_receipt_unverified(self):
+        journal = keepalive.home() / "drive" / self.status()["run_id"] / "drive.log"
+        receipt = keepalive._launch_path(str(self.run_dir))
+        for kind in ("unreadable", "mismatch"):
+            with self.subTest(kind=kind):
+                def runner(launch, env, argv, *, kind=kind):
+                    if kind == "unreadable":
+                        receipt.write_text("{", encoding="utf-8")
+                    else:
+                        keepalive._write_json(receipt, {**keepalive._load_launch(str(self.run_dir)), "launch": "other"})
+                    output = json.dumps({"type": "thread.started", "thread_id": "observed"}) + "\n"
+                    return subprocess.CompletedProcess(argv, 0, output, "")
+
+                outcome = self.launch("codex", self.WARM, runner, exit_after=1, extra=["--json"])
+                self.assertEqual(outcome[0], keepalive.EXIT_CAP, outcome[2])
+                row = json.loads(journal.read_text().splitlines()[-1])
+                self.assertEqual(row.get("ownership"), "unverified")
+
+    def test_driver_journal_ownership_uses_actual_json_and_current_claim(self):
+        run_id = self.status()["run_id"]
+        path = keepalive.home() / "drive" / run_id / "drive.log"
+
+        def event(session):
+            return json.dumps({"type": "thread.started", "thread_id": session}) + "\n"
+
+        driven = event("driven")
+        cases = (
+            ("matched", driven + '{"type":"turn.started"}\n' + driven, True, True, False),
+            ("mismatch", event("foreign"), True, True, False),
+            ("missing_claim", driven, False, True, False),  # The prior warm session remains in history.
+            ("unverified", driven, True, False, False),    # Ordinary argv requests no JSON.
+            ("unverified", driven + event("foreign"), True, True, False),
+            ("unverified", driven + event(None), True, True, False),
+            ("unverified", '{"type":"turn.started"}\n', True, True, False),
+            ("matched", driven, True, True, True),
+        )
+        for index, case in enumerate(cases):
+            expected, output, claim, json_mode, timed_out = case
+            with self.subTest(index=index, expected=expected):
+                def runner(launch, env, argv, *, output=output, claim=claim, json_mode=json_mode, timed_out=timed_out):
+                    self.assertEqual("--json" in argv, json_mode)
+                    if claim:
+                        self.run_host_hook("codex", "observe", "driven", env=env)
+                        self.run_host_hook("codex", "session-end", "driven", env=env)
+                    if timed_out:
+                        raise subprocess.TimeoutExpired(argv, 60, output=output.encode(), stderr="late".encode())
+                    return subprocess.CompletedProcess(argv, 0, output, "")
+
+                utc = timezone.utc  # noqa: UP017 - Python 3.9 floor
+                before = datetime.now(utc)
+                code, argvs, messages = self.launch("codex", self.WARM, runner, exit_after=1,
+                                                      extra=["--json"] if json_mode else [])
+                self.assertEqual(code, keepalive.EXIT_CAP, messages)
+                self.assertEqual(self.resume_session("codex", argvs[0]), "driven" if index else None)
+                row = json.loads(path.read_text().splitlines()[-1])
+                self.assertEqual(row.get("ownership"), expected)
+                ended = datetime.fromisoformat(row["ended_at"])
+                self.assertEqual(ended.utcoffset(), utc.utcoffset(ended))
+                self.assertLessEqual(before, ended)
+                self.assertLessEqual(ended, datetime.now(utc))
+                self.assertEqual(row["exit"], "timeout" if timed_out else 0)
+                if timed_out:
+                    self.assertIn("\n" + output, Path(row["log"]).read_text())
+                    self.assertIn("--- stderr ---\nlate", Path(row["log"]).read_text())
 
     def test_routed_second_iteration_and_restart_use_attributed_session(self):
         def child(launch, env, argv):

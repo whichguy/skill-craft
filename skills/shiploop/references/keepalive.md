@@ -220,10 +220,10 @@ scripts/shiploop-drive --host claude --run-dir RUN -- --model sonnet --max-budge
 
 Arguments after `--` go to the host command unchanged; the driver adds no
 permission flags. Sessions run in the run's repository. Without routing, Claude,
-Grok and Codex start a fresh session each time. Each fresh session must first run
-`next` once to recover the current action, existing artifacts and exit/repeat
-conditions, then continue only its remaining work and exact callback. This
-recovers the same action; it never restarts, reissues or replays recorded work.
+Grok and Codex start a fresh session each time. In a fresh driven session, the
+parent must first run `next` once on its own, before dispatching work. This
+recovers the current action, existing artifacts and exit/repeat conditions.
+Continue only its remaining work and exact callback, preserving recorded work.
 Cursor and OpenCode can resume a session recorded by the driver for this run and
 host and receive the direct same-session continuation. Without that record, they
 receive the fresh-session instruction too. The same-session Stop reason keeps
@@ -264,6 +264,39 @@ ceiling by default: runs are meant to go on for a long time. It keeps one JSON l
 `drive.log` and each session's output under
 `${XDG_STATE_HOME:-~/.local/state}/shiploop/keepalive/drive/<run id>/`, never in
 the run directory.
+
+Each new `drive.log` row includes `ended_at` as an ISO UTC timestamp and an
+`ownership` diagnostic. For a Codex launch with an explicit `--json` and one
+usable `thread.started` identity, `matched` means the native thread matches the
+claim attributed to that launch, `mismatch` means it differs, and
+`missing_claim` means the launch recorded no claim. `unverified` covers other
+hosts, ordinary Codex output, and missing or ambiguous thread evidence. The
+diagnostic is for inspection only. Cleanup and resume still use the launch
+and claim records.
+
+### Independent commands during a drive
+
+From the installed skill directory, check the current driven session's owner
+before optional delegation.
+
+```sh
+python3 scripts/shiploop-child --check-owner
+```
+
+The read-only check prints `confirmed` (exit 0) when the host's session identity
+matches the live launch, binding and owner for the run. Otherwise it prints
+`unverified` (exit 1). If ownership is unverified, skip optional delegation.
+Keep issued assignments and required delegation or independent review in their
+original mode. Leave required work pending if its required capabilities are
+unavailable.
+
+For an independent command you start yourself from the driven environment, use
+`scripts/shiploop-child -- command arg`. It removes only variables whose names
+start with `SHIPLOOP_DRIVE_` and preserves all other variables, including
+shared state paths. Use it for
+independent operator commands only. The driven host and its hooks need the
+launch environment. An independent helper launched directly can still inherit
+that environment and claim before the parent if its hook is indistinguishable.
 
 ### Harness-to-model routing (`shiploop-drive`)
 

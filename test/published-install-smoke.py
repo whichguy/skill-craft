@@ -19,10 +19,9 @@ import sys
 import tarfile
 import time
 
-ENTRIES = ("shiploop", "shiploop-drive", "shiploop-hook", "shiploop-keepalive-observe",
-           "shiploop-keepalive-stop", "shiploop-keepalive-session-end", "shiploop-skill-call",
-           "shiploop-status-hook")
-HOOKS = ENTRIES[3:]
+HOOKS = ("shiploop-keepalive-observe", "shiploop-keepalive-stop",
+         "shiploop-keepalive-session-end", "shiploop-skill-call", "shiploop-status-hook")
+ENTRIES = ("shiploop", "shiploop-drive", "shiploop-hook", "shiploop-child", *HOOKS)
 MINIMUM = (3, 15)
 COMMAND_TIMEOUT = 180
 CLEANUP_GRACE = 0.2
@@ -205,7 +204,7 @@ def probe(scratch, checkout, python):
     floor = published_floor(scripts)
     if sys.version_info[:2] < floor:
         raise ValueError("selected interpreter is below the published FLOOR %s" % (floor,))
-    print("PASS tree, eight executable modes, FLOOR %d.%d" % floor, flush=True)
+    print(f"PASS tree, {len(ENTRIES)} executable modes, FLOOR {floor[0]}.{floor[1]}", flush=True)
     repo = scratch / "repo"
     home = scratch / "home"
     home.mkdir()
