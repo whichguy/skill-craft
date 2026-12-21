@@ -15,6 +15,28 @@ silent (94% of wakes). On a parent that is a large Opus session, that dwarfs the
 refresher. A tick that carries a one-line heartbeat keeps the parent's growth small;
 the terminal loop below costs the parent nothing.
 
+## Display recovery
+
+Give the single refresher the host's authorized publisher, plugin and skill identity,
+the absolute status path and the tick command. Keep those instructions in the
+session so losing the original install directory will not lose the procedure.
+
+Only if an upgrade removed the renderer entrypoint itself **before any board output**,
+the same running refresher may ask the host for its current enabled binding for
+that exact identity. Require one trusted install, a compatible status format and
+the original run still assigned to this refresher. Resolve `scripts/render.mjs`
+inside that install. Never pick a cache directory by version, glob, status contents
+or error text. Retry that tick once with the new path and otherwise identical
+arguments. Keep using it after success. Preserve the status file and its `.last`
+history. Only normal renderer bookkeeping may update `.last`. Honor DONE or FAILED
+even on the retry, then stop.
+
+On ambiguous ownership or binding, missing status, blank or invalid output,
+missing imports, partial output, or a failed retry, report the display failure
+and stop. An unavailable board can exit zero. Do not start a second refresher,
+revive a stopped one, change trust, migrate checkpoints or resume the underlying
+work. A terminal without a trusted resolver must stop visibly.
+
 ## Claude Code desktop app: a nested side session (preferred there)
 
 - `start_session` with initiation `user_asked`, context `fresh`, a Haiku model
@@ -23,9 +45,8 @@ the terminal loop below costs the parent nothing.
 - Its prompt says in plain words: "Use the Skill tool to run the `loop` skill with
   args `3m <tick task>`". A `/loop 3m` prefix at the start of the prompt does not
   run: the app puts a Background block ahead of it.
-- The tick task finds the newest installed renderer each time, so a running refresher
-  picks up fixes and never points at a removed plugin version:
-  `r=$(ls -d ~/.claude/plugins/cache/whichguy/skill-craft/*/skills/run-status/scripts/render.mjs | sort -V | tail -1); node "$r" <status file> --heartbeat`,
+- Include [display recovery](#display-recovery) in the tick task at launch.
+  Run `node "<authorized skill dir>/scripts/render.mjs" "<status file>" --heartbeat`,
   then "post its output exactly as printed; add nothing else except one plain sentence
   above a board that shows a ⚠️; change nothing, commit nothing, message no one; after
   posting a DONE or FAILED board, stop the loop and end". One refresher per run: do
@@ -48,11 +69,20 @@ the terminal loop below costs the parent nothing.
 ## Any host with a terminal the user can see: a model-free loop
 
 Cheapest, and works everywhere (Claude Code CLI, Codex, Grok, Cursor, OpenCode,
-Gemini CLI, Hermes). Open a terminal tab or pane the user watches and run:
+Gemini CLI, Hermes). Open a Bash terminal tab or pane the user watches and run:
 
 ```sh
 f="<status file>"; r="<skill dir>/scripts/render.mjs"
-while :; do clear; node "$r" "$f"; grep -Eq '"state": *"(DONE|FAILED)"' "$f" && break; sleep 180; done
+while :; do
+  board=$(node "$r" "$f") || { echo "Renderer failed" >&2; break; }
+  [[ "$board" == *$'\n### 🙋 Waiting on you\n\n- '* ]] || { echo "Board unavailable or incomplete" >&2; break; }
+  case "${board%%$'\n'*}" in
+    "## "*"  ·  🏁 DONE"|"## "*"  ·  💥 FAILED") printf '%s\n' "$board"; break ;;
+    "## "*"  ·  🟢 RUNNING"|"## "*"  ·  🟡 WAITING ON YOU"|"## "*"  ·  🔴 BLOCKED") printf '%s\n' "$board" ;;
+    *) echo "Board unavailable or unexpected renderer output" >&2; break ;;
+  esac
+  sleep 180
+done
 ```
 
 Markdown shows as plain text there, which still reads well. Tell the user which

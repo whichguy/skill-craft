@@ -178,3 +178,50 @@ test('only a --heartbeat tick carries the display-only label', () => {
 		fs.rmSync(dir, { recursive: true, force: true });
 	}
 });
+
+test('a replacement renderer uses the same status and heartbeat history after an upgrade', () => {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'board-'));
+	try {
+		const old = path.join(dir, 'old.mjs');
+		const linked = path.join(dir, 'enabled');
+		fs.mkdirSync(path.join(dir, 'new install'));
+		fs.symlinkSync(path.join(dir, 'new install'), linked, 'dir');
+		const current = path.join(linked, 'current renderer.mjs');
+		const file = path.join(dir, 'same run.json');
+		const status = { title: 'Upgrade', state: 'RUNNING', phases: [{ name: 'Build', status: 'running' }] };
+		const tick = r => execFileSync(process.execPath, [r, file, '--heartbeat'], { encoding: 'utf8', stdio: 'pipe' });
+		fs.copyFileSync(renderer, old);
+		fs.writeFileSync(file, JSON.stringify(status));
+		assert.match(tick(old), /Roadmap/);
+		const history = fs.readFileSync(file + '.last', 'utf8');
+		fs.renameSync(old, current);
+		assert.throws(() => tick(old), error => error.stdout === '' && error.stderr.includes('MODULE_NOT_FOUND'));
+		assert.equal(fs.readFileSync(file + '.last', 'utf8'), history);
+		// Fixture supplies the approved replacement. Host discovery remains a separate check.
+		assert.match(tick(current), /no change since/);
+		assert.equal(fs.readFileSync(file, 'utf8'), JSON.stringify(status));
+		fs.writeFileSync(file, JSON.stringify({ ...status, state: 'DONE' }));
+		assert.match(tick(current), /DONE/);
+	} finally {
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('display instructions stop on uncertainty and the terminal loop fails visibly', () => {
+	const guide = fs.readFileSync(path.join(skillDir, 'references', 'hosts.md'), 'utf8');
+	assert.doesNotMatch(guide, /sort -V|plugins\/cache/);
+	for (const rule of ['same running refresher', 'one trusted install', 'Retry that tick once',
+		'ambiguous ownership or binding', 'failed retry', 'Do not start a second refresher']) {
+		assert.ok(guide.includes(rule), rule);
+	}
+	const loop = guide.split('```sh\n')[1].split('```')[0];
+	const run = body => require('node:child_process').spawnSync('bash', ['-c',
+		`node() { ${body}; }\nsleep() { exit 42; }\n${loop}`], { encoding: 'utf8', timeout: 2000 });
+	for (const body of ['return 1', 'return 0', 'echo "## 🛰️ Status unavailable"', 'echo partial', 'echo "## 🧪 Test  ·  🟢 RUNNING"']) {
+		const result = run(body);
+		assert.notEqual(result.status, 42);
+		assert.match(result.stderr, /Renderer failed|Board unavailable/);
+	}
+	assert.equal(run('echo "## 🧪 Test  ·  🟢 RUNNING"; echo "### 🙋 Waiting on you"; echo; echo "- Nothing"').status, 42);
+	assert.equal(run('echo "## 🧪 Test  ·  🏁 DONE"; echo "### 🙋 Waiting on you"; echo; echo "- Nothing"').status, 0);
+});

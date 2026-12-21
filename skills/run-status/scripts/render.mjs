@@ -8,6 +8,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const ICON = { done: '✅', running: '🔄', pending: '⏳', blocked: '🚧', failed: '❌', skipped: '⏭️' };
 const STATE_BADGE = {
@@ -317,4 +318,6 @@ function main(argv) {
 	}
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main(process.argv);
+// Older Node releases lack import.meta.main. Account for linked installs and URL encoding.
+if (import.meta.main ?? (process.argv[1] && fs.existsSync(process.argv[1]) &&
+	import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href)) main(process.argv);
