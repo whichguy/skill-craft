@@ -71,7 +71,8 @@ If the working repository defines its own dedicated plan/design check skill or p
    - Verify the template contains only the known placeholders (`{{REPO_ROOT}}`, `{{GIT_HEAD}}`, `{{DOCS_DIR}}`, `{{PLAN_INPUT}}`, `{{DESIGN_INPUT}}`, `{{EXTRA_REPO_CHECKS}}`) **before** substituting user text (never scan substituted plan bodies for `{{...}}`, which breaks plans containing template syntax).
 
 3. **Dispatch to the fresh, strictly read-only leaf reviewer agent:**
-   - Pass only the rendered prompt (no leading summary or author defense).
+   - For standalone review, pass only the rendered prompt (no leading summary or author defense).
+   - When combined with a staged independent review, defer the entire rendered prompt, including any inline plan, until the same reviewer has derived cases from the original sources. Supply it at reconciliation by deferred path or follow-up. Keep one reviewer and one report. A self-review fallback cannot satisfy a requirement for independence.
 
 4. **Present the structured review (matching Sections 1–6):**
    1. **Provenance & Docs Inspected** (including `Reviewer mode: independent-subagent | [Self-Review Fallback — author context]`, commit, and sliced/full doc ranges inspected)

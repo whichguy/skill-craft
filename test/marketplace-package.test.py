@@ -2,6 +2,7 @@
 """Package acceptance must fail closed before a host tries to load a skill."""
 import importlib.util
 import json
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -280,6 +281,38 @@ class PackageTests(unittest.TestCase):
     def test_plan_dispatcher_declares_its_node_entrypoint(self):
         self.assertEqual({"scripts/dispatch.js": "node"}, CHECK.NATIVE_SCRIPT_ENTRYPOINTS["plan-dispatcher"])
         self.assertEqual([], CHECK.validate_package(PLUGINS / "shiploop"))
+
+    def test_finish_feature_review_packet_defers_author_material(self):
+        # Static package contract. Behavior and missed cases need a separate blind comparison.
+        root = PLUGINS / "skill-craft/skills/finish-feature"
+        prompt = (root / "references/contrarian-review.md").read_text(encoding="utf-8")
+        initial, boundary, deferred = prompt.partition("**Then reconcile.**")
+        self.assertTrue(boundary)
+
+        def fields(text):
+            return re.findall(r"(?m)^- \*\*(.+?)\*\* — \{\{.+?\}\}", text)
+
+        self.assertEqual(fields(initial), ["Outcome and boundaries", "Candidate", "Sources"])
+        self.assertEqual(fields(deferred), ["Decision", "Evidence"])
+        self.assertNotIn("diff", initial.lower())
+        self.assertIn("candidate diff", deferred)
+        alignment = (root.parent / "plan-docs-review/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("defer the entire rendered prompt", alignment)
+        self.assertIn("trace backward", deferred.lower())
+        self.assertIn("trace forward", deferred.lower())
+
+    def test_finish_feature_ships_one_complete_review_standard(self):
+        root = PLUGINS / "skill-craft/skills/finish-feature"
+        card = (root / "SKILL.md").read_text(encoding="utf-8")
+        prompt = (root / "references/contrarian-review.md").read_text(encoding="utf-8")
+        heading = "Let the scenario determine the standard"
+        self.assertIn("references/contrarian-review.md#" + heading.lower().replace(" ", "-"), card)
+        self.assertIn("## " + heading, prompt)
+        areas = re.findall(r"(?m)^\| (\d+)\. [^|]+\|", prompt)
+        self.assertEqual(areas, [str(i) for i in range(1, 13)])
+        self.assertIn("fresh independent challenge to closure", card)
+        for helper in ("scripts/checkpoint.py", "references/recovery.md", "references/iteration.md"):
+            self.assertTrue((root / helper).is_file(), helper)
 
     def test_skill_card_bodies_fit_antigravity_load_limit(self):
         # Antigravity loads only the first 24,000 bytes of each SKILL.md body.

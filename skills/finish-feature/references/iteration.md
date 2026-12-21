@@ -12,6 +12,10 @@ At start, after each rebase or interruption, and before landing and closure, rec
 
 Use open, blocked, proven or superseded with reason and authority. A deferred item stays open. Link the actual observation, build, environment, test and date. Retain failures beside repairs. Restore missing obligations from the original sources. Keep accepted findings until their named checks pass. Include cleanup, shared fixes and promised polish. A passing checkpoint closes only the obligations it proves.
 
+In the proof cell, link the result and tested revision, actor, environment, deciding dependencies and what would invalidate it. Prefer identifiers from existing receipts or manifests. Share a reference for common inputs. Distinguish live observation, deterministic test, demonstrated equivalence, inference and unknowns. Preserve the original observation when carrying evidence forward.
+
+When comparing runs, match the work and measurement boundaries. Separate elapsed time from overlapping worker time and distinguish parent, worker, cached and uncached usage where reported. Identify missing breakdowns and avoid attributing savings or shares across unlike measures.
+
 ## Spend the next iteration on the user outcome
 
 - Identify the earliest realistic check that could disprove the main journey. Test access, prerequisites and a representative path as soon as safe. Keep optional polish out of that path. Record an unproven step in the existing note.
