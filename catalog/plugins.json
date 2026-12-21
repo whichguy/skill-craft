@@ -45,7 +45,7 @@
       "name": "skill-craft",
       "displayName": "Skill Craft",
       "version": "6.2.2",
-      "description": "Skill Craft: portable multi-host skills for planning, prompt evaluation, adversarial review, and skill authoring (Antigravity, Claude Code, Codex, Cursor, Gemini CLI, Grok).",
+      "description": "Portable skills for decisions, plan review, delegation, focused testing, feature delivery, prompt evaluation and skill authoring.",
       "icon": "catalog/assets/skill-craft-icon.png",
       "featuredSkills": [
         "c-plan",
@@ -59,13 +59,18 @@
       ],
       "skills": [
         "adversarial-review",
+        "agentic-execution",
         "c-plan",
         "compare-prompts",
+        "converge",
+        "finish-feature",
         "plan-docs-review",
         "project-chat-sync",
         "rubric-eval",
         "run-status",
-        "skill-interop"
+        "scoped-test",
+        "skill-interop",
+        "test-runner"
       ]
     }
   ],
