@@ -1,7 +1,7 @@
 ---
 name: converge
 description: Resolve an open discussion or investigation through scenarios, alternatives, evidence and a readiness verdict. Use for a decision or implementation-ready plan before committing to delivery.
-version: 0.1.0
+version: 0.1.1
 license: MIT
 platforms:
   - linux

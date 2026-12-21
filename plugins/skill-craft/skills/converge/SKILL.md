@@ -1,7 +1,7 @@
 ---
 name: converge
 description: Resolve an open discussion or investigation through scenarios, alternatives, evidence and a readiness verdict. Use for a decision or implementation-ready plan before committing to delivery.
-version: 0.1.0
+version: 0.1.1
 license: MIT
 platforms:
   - linux
@@ -62,7 +62,7 @@ Work within the current authorization. Default to investigation, design, documen
 
 ## Adversarial review loop
 
-- Commission a **fresh independent read-only subagent** for each pass when allowed. Follow local reviewer routing. Give it the full current draft or path, revision, neutral change summary, original problem, constraints, affected case IDs, options and links to original evidence. Reuse unchanged records by reference. Let the reviewer inspect adjacent paths and challenge omissions independently. Exclude author advocacy. Combine adversarial and repo-native checks (including $plan-docs-review where applicable) in one assignment. Reviewer agents return findings directly without delegating further.
+- Commission a **fresh independent read-only subagent** for each pass when allowed. Follow local reviewer routing. Start with the original problem, authority, revision, neutral change scope and primary sources. Have it derive cases before seeing the draft, author-selected cases, options, conclusions and proposed checks. Supply those by deferred path or follow-up in the same assignment, including on revisions. Disclose unavoidable prior exposure. During delivery follow Finish Feature’s review procedure. Reuse unchanged records by reference. Let the reviewer inspect adjacent paths and challenge omissions independently. Exclude author advocacy. Combine adversarial and repo-native checks (including $plan-docs-review where applicable) in one assignment. Reviewer agents return findings directly without delegating further.
 - Request the strongest evidence-based case against the plan. Ask what could fail, what was overlooked, which assumption could invalidate it, and whether reuse, simplification or doing nothing is better. Test correctness, identity, privacy, concurrency, scale, performance, recovery and administrative burden where relevant. For each material finding request an affected case, consequence, severity, smallest discriminating check and what result would refute it. Label judgment calls. A clean review is a valid outcome.
 - Require a **proportionality check** in every review, even when the plan satisfies every constraint. Return separate findings for the following questions. Say when evidence supports no change.
   1. **What have we overcomplicated?** Identify unnecessary steps, abstractions, storage, coordination, configuration or maintenance. Propose the smallest workable alternative. Name the scenario that would fail if the mechanism were removed, or recommend removing or deferring it when none does.

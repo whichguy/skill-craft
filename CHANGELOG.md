@@ -4,6 +4,26 @@ Written by scripts/release.py.
 
 ## 2026-12-21
 
+### skill-craft 6.2.4
+
+- Skills: converge 0.1.1, finish-feature 0.1.1, plan-docs-review 0.2.1, scoped-test 0.1.1
+
+### converge 0.1.1
+
+- Give the same independent reviewer the original problem before the proposed answer, including on revisions.
+
+### finish-feature 0.1.1
+
+- Check authority and delayed effects in both directions. Derive cases before comparing proposed coverage, probe costly risks early and tie remaining gaps to release decisions.
+
+### plan-docs-review 0.2.1
+
+- In a combined staged review, send inline plans only after the reviewer has independently identified cases.
+
+### scoped-test 0.1.1
+
+- Select checks for late effects and valid recovery before committing to costly qualification.
+
 ### skill-craft 6.2.3
 
 - Skills: agentic-execution 0.1.0, converge 0.1.0, finish-feature 0.1.0, scoped-test 0.1.0, test-runner 0.1.0
