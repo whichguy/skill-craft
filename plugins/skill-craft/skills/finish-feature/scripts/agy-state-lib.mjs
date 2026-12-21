@@ -1,0 +1,267 @@
+import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+export function getStateDir() {
+	const override = process.env.FINISH_FEATURE_STATE_DIR;
+	if (typeof override === 'string' && override.trim()) {
+		return path.resolve(override.trim());
+	}
+	return path.join(os.homedir(), '.gemini', 'config', 'state', 'finish-feature');
+}
+
+export function sanitizeId(id) {
+	if (typeof id !== 'string') {
+		throw new Error('conversationId must be a string');
+	}
+	const trimmed = id.trim();
+	if (!trimmed || trimmed.includes('..') || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,159}$/.test(trimmed)) {
+		throw new Error(`Invalid conversationId: ${id}`);
+	}
+	return trimmed;
+}
+
+export function statePath(conversationId) {
+	const safeId = sanitizeId(conversationId);
+	return path.join(getStateDir(), `${safeId}.json`);
+}
+
+export function readState(conversationId) {
+	try {
+		const target = statePath(conversationId);
+		const raw = fs.readFileSync(target, 'utf8');
+		const parsed = JSON.parse(raw);
+		return parsed && typeof parsed === 'object' ? parsed : null;
+	} catch {
+		return null;
+	}
+}
+
+export function writeState(conversationId, state) {
+	const stateDir = getStateDir();
+	const target = statePath(conversationId);
+	fs.mkdirSync(stateDir, { recursive: true, mode: 0o700 });
+	try {
+		fs.chmodSync(stateDir, 0o700);
+	} catch {
+		// Best-effort permission tightening
+	}
+	const tmp = `${target}.${process.pid}.${Date.now()}.tmp`;
+	fs.writeFileSync(tmp, JSON.stringify(state, null, 2) + '\n', { encoding: 'utf8', mode: 0o600 });
+	fs.renameSync(tmp, target);
+	return state;
+}
+
+export function pruneOldStates(maxAgeDays = 14) {
+	try {
+		const stateDir = getStateDir();
+		if (!fs.existsSync(stateDir)) return;
+		const cutoffMs = Date.now() - maxAgeDays * 24 * 60 * 60 * 1000;
+		for (const entry of fs.readdirSync(stateDir)) {
+			if (!entry.endsWith('.json')) continue;
+			const full = path.join(stateDir, entry);
+			try {
+				const st = fs.statSync(full);
+				if (st.mtimeMs >= cutoffMs) continue;
+				const parsed = JSON.parse(fs.readFileSync(full, 'utf8'));
+				if (parsed?.status !== 'active' && parsed?.status !== 'paused') {
+					fs.unlinkSync(full);
+				}
+			} catch {
+				// Best-effort cleanup
+			}
+		}
+	} catch {
+		// Never throw
+	}
+}
+
+export function readStdinJson() {
+	try {
+		const raw = fs.readFileSync(0, 'utf8');
+		if (!raw || !raw.trim()) return {};
+		const parsed = JSON.parse(raw);
+		return parsed && typeof parsed === 'object' ? parsed : {};
+	} catch {
+		return {};
+	}
+}
+
+export function isFinishFeatureTrigger(text) {
+	if (typeof text !== 'string') return false;
+	return (
+		/^\s*(?:\/[a-z0-9_-]+\s+)*\/finish-feature(?:\s|$)/i.test(text) ||
+		/^\s*\/goal\b[\s\S]*?(?:\/|\$|\buse\s+(?:the\s+)?(?:skill\s+)?)finish-feature\b/i.test(text)
+	);
+}
+
+export function isCompactCommand(text) {
+	if (typeof text !== 'string') return false;
+	return /^\s*\/compact(?:\s|$)/i.test(text);
+}
+
+export function isCancelCommand(text) {
+	if (typeof text !== 'string') return false;
+	return (
+		/^\s*(?:stop|cancel|abort)\b(?:\s+(?:the\s+)?(?:current\s+)?(?:finish-feature|goal|loop))?\s*[.!]?$/i.test(
+			text
+		) ||
+		/\b(?:stop|cancel|abort)\s+(?:the\s+)?(?:current\s+)?(?:finish-feature|goal|loop)\b/i.test(text)
+	);
+}
+
+export function extractObjective(text) {
+	if (typeof text !== 'string') return 'Current conversation finish-feature objective';
+	let stripped = text.replace(/^(\s*\/[a-z0-9_-]+)+/i, '').trim();
+	stripped = stripped
+		.replace(/^(?:use\s+(?:the\s+)?(?:skill\s+)?)?(?:\$|\/)?finish-feature\b(?:\s+to\b)?[\s:,-]*/i, '')
+		.trim();
+	return stripped || 'Current conversation finish-feature objective';
+}
+
+export function nextCreatedEpoch(existing) {
+	const nowSec = Math.floor(Date.now() / 1000);
+	const prev = Number.isInteger(existing?.createdAtEpoch) ? existing.createdAtEpoch : 0;
+	return Math.max(nowSec, prev + 1);
+}
+
+export function formatCheckpointSummary(state) {
+	if (!state || typeof state !== 'object') return '';
+	const parts = [];
+	if (state.worktree) parts.push(`Worktree: ${state.worktree}`);
+	if (state.startingCheckout) parts.push(`StartingCheckout: ${state.startingCheckout}`);
+	if (state.targetRef) parts.push(`Target: ${state.targetRef}`);
+	if (state.planPath) parts.push(`Plan: ${state.planPath}`);
+	if (state.notePath) parts.push(`Note: ${state.notePath}`);
+	if (state.handoff) parts.push(`Handoff: ${state.handoff}`);
+	return parts.join(' | ');
+}
+
+export function runGitCleanEnv(repoPath, args) {
+	const env = { ...process.env };
+	delete env.GIT_DIR;
+	delete env.GIT_WORK_TREE;
+	delete env.GIT_COMMON_DIR;
+	delete env.GIT_INDEX_FILE;
+	try {
+		const stdout = execFileSync('git', ['-C', repoPath, ...args], {
+			encoding: 'utf8',
+			env,
+			stdio: ['ignore', 'pipe', 'pipe']
+		});
+		return { ok: true, stdout };
+	} catch (err) {
+		return {
+			ok: false,
+			stdout: typeof err?.stdout === 'string' ? err.stdout : '',
+			stderr: typeof err?.stderr === 'string' ? err.stderr : ''
+		};
+	}
+}
+
+export function inspectCheckpointRecord(repoPath, threadId, createdAtEpoch) {
+	if (!repoPath || !threadId || !Number.isInteger(createdAtEpoch) || createdAtEpoch <= 0) {
+		return { exists: false, pending: null, generation: null, historyCount: 0, path: null, error: null };
+	}
+	const commonRes = runGitCleanEnv(repoPath, ['rev-parse', '--path-format=absolute', '--git-common-dir']);
+	if (!commonRes.ok) {
+		return {
+			exists: false,
+			pending: null,
+			generation: null,
+			historyCount: 0,
+			path: null,
+			error: commonRes.stderr.trim() || 'Could not resolve git common dir'
+		};
+	}
+	const commonReal = fs.realpathSync(commonRes.stdout.trim());
+	const key = crypto.createHash('sha256').update(`${threadId}:${createdAtEpoch}`).digest('hex');
+	const recordPath = path.join(commonReal, 'finish-feature', `${key}.json`);
+	if (!fs.existsSync(recordPath)) {
+		return { exists: false, pending: null, generation: null, historyCount: 0, path: recordPath, error: null };
+	}
+	try {
+		const parsed = JSON.parse(fs.readFileSync(recordPath, 'utf8'));
+		if (!parsed || typeof parsed !== 'object') {
+			return {
+				exists: true,
+				pending: null,
+				generation: null,
+				historyCount: 0,
+				path: recordPath,
+				error: 'Invalid JSON object in checkpoint record'
+			};
+		}
+		return {
+			exists: true,
+			pending: parsed.pending ?? null,
+			generation: typeof parsed.generation === 'number' ? parsed.generation : null,
+			historyCount: Array.isArray(parsed.history) ? parsed.history.length : 0,
+			path: recordPath,
+			error: null
+		};
+	} catch (err) {
+		return {
+			exists: true,
+			pending: null,
+			generation: null,
+			historyCount: 0,
+			path: recordPath,
+			error: err instanceof Error ? err.message : String(err)
+		};
+	}
+}
+
+export function checkCompletionGates(state, { allowUnpushed = false, allowNonAncestor = false } = {}) {
+	const blockers = [];
+	const warnings = [];
+	if (!state || typeof state !== 'object') {
+		return { ok: true, blockers, warnings };
+	}
+
+	const worktree = typeof state.worktree === 'string' ? state.worktree.trim() : '';
+	const startingCheckout = typeof state.startingCheckout === 'string' ? state.startingCheckout.trim() : '';
+	const targetRef = (typeof state.targetRef === 'string' && state.targetRef.trim()) || 'origin/main';
+
+	if (worktree && fs.existsSync(worktree)) {
+		const tracked = runGitCleanEnv(worktree, ['status', '--porcelain', '--untracked-files=no']);
+		if (!tracked.ok) {
+			blockers.push(`Could not inspect git status in worktree ${worktree}.`);
+		} else if (tracked.stdout.trim().length > 0) {
+			blockers.push(`Worktree ${worktree} has uncommitted tracked changes (commit or revert before completing).`);
+		}
+
+		if (!allowUnpushed && !allowNonAncestor) {
+			const ancestor = runGitCleanEnv(worktree, ['merge-base', '--is-ancestor', 'HEAD', targetRef]);
+			if (!ancestor.ok) {
+				blockers.push(
+					`Worktree ${worktree} HEAD is not an ancestor of ${targetRef} (merge/push to ${targetRef} first, pass --allow-non-ancestor for verified squash-merge PRs, or pass --allow-unpushed for local-only runs).`
+				);
+			}
+		}
+	}
+
+	const repoForCheckpoint =
+		worktree && fs.existsSync(worktree)
+			? worktree
+			: startingCheckout && fs.existsSync(startingCheckout)
+				? startingCheckout
+				: '';
+
+	if (repoForCheckpoint && state.conversationId && Number.isInteger(state.createdAtEpoch)) {
+		const cp = inspectCheckpointRecord(repoForCheckpoint, state.conversationId, state.createdAtEpoch);
+		if (cp.error) {
+			blockers.push(`Could not inspect checkpoint.py record (${cp.path || repoForCheckpoint}): ${cp.error}`);
+		} else if (cp.exists && cp.pending !== null) {
+			const op = cp.pending?.operation || 'unknown';
+			const target = cp.pending?.target || 'unknown';
+			blockers.push(
+				`Unresolved pending submission in checkpoint.py: ${op} -> ${target}; settle it before completing.`
+			);
+		}
+	}
+
+	return { ok: blockers.length === 0, blockers, warnings };
+}

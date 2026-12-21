@@ -2,6 +2,32 @@
 
 Written by scripts/release.py.
 
+## 2026-12-21
+
+### skill-craft 6.2.3
+
+- Skills: agentic-execution 0.1.0, converge 0.1.0, finish-feature 0.1.0, scoped-test 0.1.0, test-runner 0.1.0
+
+### agentic-execution 0.1.0
+
+- Choose when to delegate bounded work and keep evidence handoffs compact without adding another orchestration loop.
+
+### converge 0.1.0
+
+- Recover the current decision from a conversation, compare alternatives against project scenarios and challenge the recommendation before handing it off.
+
+### finish-feature 0.1.0
+
+- Carry authorized conversation commitments through focused verification, publication and closure using one recoverable Goal.
+
+### scoped-test 0.1.0
+
+- Build a test selection from affected scenarios and dependencies, then narrow repairs or widen coverage as evidence changes.
+
+### test-runner 0.1.0
+
+- Run a selected set of checks or monitor an existing CI attempt with source identity, expected results and compact failure evidence.
+
 ## 2026-12-20
 
 ### shiploop 1.6.3

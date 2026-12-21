@@ -1,0 +1,42 @@
+---
+name: scoped-test
+description: Choose a focused test suite for a specific change using project use cases, requirements, evidence and the actual diff. Use for test impact analysis, regression selection or deciding what to rerun.
+version: 0.1.0
+license: MIT
+platforms:
+  - linux
+  - macos
+metadata:
+  skill_craft:
+    kind: prompt-only
+---
+
+# Scoped Test
+
+Select checks for this increment or repair. Return the selection to the owner of the plan. Execution requires authority. For CI pipeline design use ci-strategy where available. For suite side effects use test-harness. Neither is required for selection.
+
+## Resolve project evidence
+
+1. Read the active repository's instructions, documentation index and local testing procedure. Treat a repository skill with the same name as the project procedure. Apply its commands, safety requirements and gates once. Never dispatch this skill recursively.
+2. From the conversation, plan and issue, find the affected actors, entry points and outcomes. Follow links to use cases, prohibited outcomes, specifications, decision records, incidents, prior failures and test catalogs. Reuse stable IDs. When documentation is incomplete, cite the behavior source and flag assumptions. Propose missing cases in the existing catalog and update it only when authorized. Keep the selection read-only when requested.
+3. Independently inspect the intended base, actual diff including uncommitted and new files, configuration, fixtures and direct consumers. Follow changes in contracts, stored state, permissions, retries or ordering through indirect readers and writers. Verify impact reports for truncation or missed dependencies. Before code exists label the selection provisional.
+
+## Assemble one run list
+
+Join both sets of evidence. For each distinct outcome choose the cheapest layer that can expose its failure. Inspect assertions, including the nearest negative or recovery case. Select named methods, cases or files where supported. Include relevant neighboring behavior. For a large inventory the parent may use agentic-execution for one bounded read-only mapping pass. Keep selection and scope approval with the parent.
+
+Reuse the project's plan or coverage matrix. A single line is sufficient for one small change. Record the target revision or snapshot, environment and exact commands with expected identities. Use stable references for long lists.
+
+| Case and change | Risk and observable result | Selector and layer | When required | Evidence or gap |
+| --- | --- | --- | --- | --- |
+| Example: retry after a lost reply | A replay returns the original result with one write | Existing replay integration case | This increment | Verify the write count assertion |
+
+- Share a check only when its assertions prove each linked condition on the same inputs. Keep different actors, race orderings, environments and required repetitions distinct. Explain broader groups, grouped exclusions and what would trigger expansion.
+- Verify selector syntax and discovery against the actual runner. If an assertion is missing, name the gap and add it when authorized. A proposed test cannot count as executed evidence.
+- Preserve mandatory class, integration, browser, installation and publication checks at the required stages. A small diagnostic run cannot replace them. Include both missed failures and unnecessary checks in any existing plan review.
+
+## Reconcile outcomes
+
+Hand test-runner or the approved executor the commands, expected checks and target identity together. Match returned identities to the selection. Flag zero matches, skipped requirements, stale builds and unexplained omissions. Link actual results and remaining gaps to the affected rows. A suite total alone cannot establish individual coverage.
+
+After a repair, refresh affected rows and rerun the failure and relevant neighbors first. Expand for new risks, changed dependencies, uncertain impact or required gates. Reuse current evidence when inputs and rules permit. Return material discoveries to the plan owner. A required case without valid proof remains open.
