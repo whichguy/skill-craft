@@ -1,7 +1,7 @@
 ---
 name: test-runner
 description: Execute a supplied selection of established checks or monitor a specific CI run. Return compact evidence for the requested revision and flag missing results. Use scoped-test for selection.
-version: 0.1.0
+version: 0.1.1
 license: MIT
 platforms:
   - linux

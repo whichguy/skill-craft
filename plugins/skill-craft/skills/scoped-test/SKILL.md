@@ -1,7 +1,7 @@
 ---
 name: scoped-test
 description: Choose a focused test suite for a specific change using project use cases, requirements, evidence and the actual diff. Use for test impact analysis, regression selection or deciding what to rerun.
-version: 0.1.1
+version: 0.1.2
 license: MIT
 platforms:
   - linux
@@ -37,6 +37,6 @@ Reuse the project's plan or coverage matrix. A single line is sufficient for one
 
 ## Reconcile outcomes
 
-Hand test-runner or the approved executor the commands, expected checks and target identity together. Match returned identities to the selection. Flag zero matches, skipped requirements, stale builds and unexplained omissions. Link actual results and remaining gaps to the affected rows. A suite total alone cannot establish individual coverage.
+Hand test-runner or the approved executor the commands, expected checks and target identity together. When available, include the repository’s approved result reconciliation helper with its exact invocation, expected case inventory, setup and generated-case accounting rules, and evidence paths for each attempt. Match returned identities to the selection. Flag zero matches, skipped requirements, stale builds and unexplained omissions. Link actual results and remaining gaps to the affected rows. A suite total alone cannot establish individual coverage.
 
 After a repair, refresh affected rows and rerun the failure and relevant neighbors first. Expand for new risks, changed dependencies, uncertain impact or required gates. Reuse current evidence when inputs and rules permit. Return material discoveries to the plan owner. A required case without valid proof remains open.

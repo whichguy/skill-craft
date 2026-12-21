@@ -4,6 +4,26 @@ Written by scripts/release.py.
 
 ## 2026-12-21
 
+### skill-craft 6.3.0
+
+- Skills: finish-feature 0.2.0, run-status 0.3.2, scoped-test 0.1.2, test-runner 0.1.1
+
+### finish-feature 0.2.0
+
+- Pilot optional scenario impact advice after main changes. Compare advice with independent decisions while preserving all required checks.
+
+### run-status 0.3.2
+
+- Guide an active display session through one trusted renderer rebind after an upgrade. Stop visibly when the binding or tick is uncertain. Render correctly from linked install paths and paths containing spaces.
+
+### scoped-test 0.1.2
+
+- Pass repository reconciliation commands and expected result identities to the runner.
+
+### test-runner 0.1.1
+
+- Use the approved project helper to reconcile named, generated and setup results separately for each attempt. Surface unexplained differences.
+
 ### skill-craft 6.2.4
 
 - Skills: converge 0.1.1, finish-feature 0.1.1, plan-docs-review 0.2.1, scoped-test 0.1.1

@@ -7,7 +7,7 @@ description: >-
   progress bar, phase roadmap, ETA, what changed, what is running, what waits
   on the user, and log tails. Use when long work starts, or when the user asks
   for status, progress, completion, an ETA or "where are we".
-version: 0.3.1
+version: 0.3.2
 author: whichguy
 license: MIT
 platforms:
@@ -86,7 +86,7 @@ Never put tokens, credentials, session ids or private data in the file: the boar
    when it ends, at the real times; phases written all at once get no ETA.
 2. **Start one refresher** right after the work starts, using the binding for
    your host in [references/hosts.md](references/hosts.md). Its job each tick:
-   run the renderer and post its output exactly as printed, with at most one
+   follow the [display recovery rules](references/hosts.md#display-recovery) if the renderer disappears after an upgrade. For a successful tick, post the renderer output exactly as printed, with at most one
    plain sentence above it when the board shows a ⚠️ warning (run it with
    `--heartbeat`: one line while nothing changed, and a closing display-only label
    that tells the parent session it has nothing to do); change nothing,

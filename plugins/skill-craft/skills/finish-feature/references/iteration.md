@@ -42,6 +42,36 @@ When comparing runs, match the work and measurement boundaries. Separate elapsed
 
 For example, a guide-only change outside the build may let you omit a redundant exploratory pilot after verifying equivalent inputs. An approval rule in that same guide can change the expected refusal. Revisit the plan and replay both allowed and refused paths. A mandatory pilot runs in both cases.
 
+### Optional scenario comparison pilot
+
+When main moves, use `python3 scripts/requalify.py < scenario.json` from the skill directory for an expensive observation. It summarizes a human comparison. It cannot inspect builds, verify references, authorize reuse, modify evidence or waive any mandatory or exact-candidate check above. Keep the existing proof cell and review process. Use one JSON object per scenario.
+
+```json
+{
+  "scenario": "public-zero",
+  "prior": "snapshot-A",
+  "candidate": "snapshot-B",
+  "proof": "A/acceptance#zero",
+  "gates": ["current local gate"],
+  "inputs": {
+    "dependencies": ["equivalent", "diff#consumer-graph"],
+    "build": ["equivalent", "comparison#installed-bytes"],
+    "assertions": ["equivalent", "diff#test-logic"],
+    "settings": ["possible", "diff#inherited-format"],
+    "authority": ["equivalent", "comparison#viewer"],
+    "data": ["equivalent", "comparison#fixtures"],
+    "environment": ["equivalent", "comparison#runtime"],
+    "timing": ["equivalent", "comparison#validity"],
+    "policy": ["equivalent", "comparison#requirements"]
+  },
+  "focus": "Check the effective precision for the public viewer"
+}
+```
+
+Replace example references with verified comparisons for both snapshots, including why a dimension cannot apply. List all current gates, even when evidence is equivalent. Use an empty list only after confirming none apply. Use `changed` for a changed relevant input, including altered assertions with identical counts. Use `unknown` for unverified dependencies. Either calls for a rerun, as does missing comparison evidence. Reserve `possible` for a specific overlap with a named discriminating check. Prior proof stays invalid for acceptance while investigating. If the check cannot establish equivalence, rerun. Reject malformed advice or conflicting evidence and resolve the gap.
+
+For a pilot sample, record the reviewer’s independent decision before showing advice. Beside each proof cell retain the input, recommendation, actual checks, outcome and reviewer explanation. Count disagreements and missed invalidations. Count a repeat as unnecessary only when independent evidence shows it was optional and all relevant inputs were equivalent. Equal results alone do not establish waste. Report unresolved cases separately. Keep the pilot only if it improves decisions without missed invalidations.
+
 ## Shared resources and stalled work
 
 - While an external gate is closed, keep a dedicated candidate for the next delivery decision. Integrate upstream changes that affect its requirements, shared contracts or the gate. Batch other upstream integration when qualification can proceed. Before another diagnostic, name the unresolved acceptance or release decision it can change and the result you will act on. Use the full required checks at qualification and publication.
