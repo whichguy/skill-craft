@@ -1,7 +1,7 @@
 ---
 name: finish-feature
 description: Resume or deliver authorized work from a conversation under one durable Goal. Use for verified Git increments through publication and closure with Codex Goals or a configured Antigravity loop.
-version: 0.2.2
+version: 0.2.3
 license: MIT
 platforms:
   - linux

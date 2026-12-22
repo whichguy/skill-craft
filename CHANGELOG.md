@@ -2,6 +2,30 @@
 
 Written by scripts/release.py.
 
+## 2026-12-22
+
+### skill-craft 6.3.3
+
+- Skills: agentic-execution 0.1.1, finish-feature 0.2.3, rubric-eval 0.2.2, test-runner 0.1.2
+
+### agentic-execution 0.1.1
+
+- Compare optional execution routes by total cost per accepted feature. Account for model rates, shared work and retries while preserving independent reviews.
+
+### finish-feature 0.2.3
+
+- Batch routine checks, preserve fresh contrarian review and recover interrupted work from source-linked decisions and dated corrections.
+
+### rubric-eval 0.2.2
+
+- Default the rubric judge to Claude Opus 5.6 at medium effort. Use `opus55`
+  for the measured Opus 5.5 calibration. Measure Opus 5.6 reliability before
+  using it for calibrated equivalence decisions.
+
+### test-runner 0.1.2
+
+- Preserve failures and flag conflicting terminal observations or malformed attempt identities before accepting a result.
+
 ## 2026-12-21
 
 ### skill-craft 6.3.2

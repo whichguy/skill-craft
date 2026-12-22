@@ -1,7 +1,7 @@
 ---
 name: agentic-execution
 description: Decide what to keep in the main session and how much context to delegate for complex work. Use for delegation boundaries, effort selection and compact evidence handoffs.
-version: 0.1.0
+version: 0.1.1
 license: MIT
 platforms:
   - linux

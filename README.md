@@ -50,18 +50,18 @@ Use **skill-craft** for portable skill packages and their plugin distribution. U
 | Skill | Version | Purpose |
 |-------|---------|---------|
 | [adversarial-review](skills/adversarial-review/SKILL.md) | 0.1.1 | Have an independent model try to break a proposed change and return its findings as testable hypotheses, each with the smallest experiment that would refute it. Use before… |
-| [agentic-execution](skills/agentic-execution/SKILL.md) | 0.1.0 | Decide what to keep in the main session and how much context to delegate for complex work. Use for delegation boundaries, effort selection and compact evidence handoffs. |
+| [agentic-execution](skills/agentic-execution/SKILL.md) | 0.1.1 | Decide what to keep in the main session and how much context to delegate for complex work. Use for delegation boundaries, effort selection and compact evidence handoffs. |
 | [c-plan](skills/c-plan/SKILL.md) | 0.1.2 | Resolve ambiguous user prompts by choosing whether to answer now, answer with assumptions, ask 1–2 high-value clarification questions, replan, or stop. Use when the best response… |
 | [compare-prompts](skills/compare-prompts/SKILL.md) | 0.1.4 | Compare two prompt versions (A vs B) by running both against a directory of test input files, then evaluating results on three dimensions in priority order: quality > tokens >… |
 | [converge](skills/converge/SKILL.md) | 0.1.1 | Resolve an open discussion or investigation through scenarios, alternatives, evidence and a readiness verdict. Use for a decision or implementation-ready plan before committing… |
-| [finish-feature](skills/finish-feature/SKILL.md) | 0.2.2 | Resume or deliver authorized work from a conversation under one durable Goal. Use for verified Git increments through publication and closure with Codex Goals or a configured… |
+| [finish-feature](skills/finish-feature/SKILL.md) | 0.2.3 | Resume or deliver authorized work from a conversation under one durable Goal. Use for verified Git increments through publication and closure with Codex Goals or a configured… |
 | [plan-docs-review](skills/plan-docs-review/SKILL.md) | 0.2.3 | Review any design spec, ADR/RFC, or implementation plan against the working repository's docs/ folder (use cases, anti-use cases, evidence/journals, architecture decisions, and… |
 | [project-chat-sync](skills/project-chat-sync/SKILL.md) | 0.1.0 | Bring selected regular Claude or Claude Code conversations into a Codex project, or refresh existing mirrors with new context. Use in Claude to prepare the handoff and in Codex… |
-| [rubric-eval](skills/rubric-eval/SKILL.md) | 0.2.1 | Evaluate a prompt change against a rubric over a scenario catalog: run arms on a subject model (Grok by default), grade blind with one evidence-first judge, and decide by… |
+| [rubric-eval](skills/rubric-eval/SKILL.md) | 0.2.2 | Evaluate a prompt change against a rubric over a scenario catalog: run arms on a subject model (Grok by default), grade blind with one evidence-first judge, and decide by… |
 | [run-status](skills/run-status/SKILL.md) | 0.3.2 | Show a status board for any work that runs longer than about 2.5 minutes (a deploy, a test or build run, a migration, a research or review agent, a merge-and-test cycle),… |
 | [scoped-test](skills/scoped-test/SKILL.md) | 0.1.4 | Choose a focused test suite for a specific change using project use cases, requirements, evidence and the actual diff. Use for test impact analysis, regression selection or… |
 | [skill-interop](skills/skill-interop/SKILL.md) | 0.2.7 | Use when authoring or reviewing a portable multi-host agent skill (Grok, Claude Code, Codex, Hermes): scaffold a prompt-only skill, make a skill host-agnostic, create skill… |
-| [test-runner](skills/test-runner/SKILL.md) | 0.1.1 | Execute a supplied selection of established checks or monitor a specific CI run. Return compact evidence for the requested revision and flag missing results. Use scoped-test for… |
+| [test-runner](skills/test-runner/SKILL.md) | 0.1.2 | Execute a supplied selection of established checks or monitor a specific CI run. Return compact evidence for the requested revision and flag missing results. Use scoped-test for… |
 
 ### Internal / repo-local skills (2 skills, not published in marketplace plugins)
 
