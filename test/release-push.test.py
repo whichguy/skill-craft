@@ -331,7 +331,7 @@ if args[:2] == ["workflow", "run"]:
     raise SystemExit(0)
 if args[:2] == ["run", "list"]:
     last = states[-1]
-    print(json.dumps([{{"databaseId": 7, "headSha": head, "displayTitle": "CI workflow_dispatch full",
+    print(json.dumps([{{"databaseId": 7, "headSha": head, "displayTitle": "CI workflow_dispatch release",
                        "status": last["status"] if {existing!r} else "in_progress",
                        "conclusion": last["conclusion"] if {existing!r} else "",
                        "url": "https://example.invalid/runs/7"}}] if flag.exists() else []))
@@ -377,7 +377,7 @@ raise SystemExit(2)
         calls = self._gh_calls()
         dispatch = next(c for c in calls if c[:2] == ["workflow", "run"])
         self.assertEqual(dispatch[dispatch.index("--ref") + 1], "release-candidate/" + self.head[:12])
-        self.assertIn("tier=full", dispatch)
+        self.assertIn("tier=release", dispatch)
         order = [c[:2] for c in calls]
         self.assertLess(order.index(["run", "view"]), order.index(["release", "create"]))
         self.assertEqual(self._candidate_refs(), "")

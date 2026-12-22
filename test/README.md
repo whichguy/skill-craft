@@ -39,6 +39,7 @@ not enough, because `XDG_STATE_HOME` takes precedence over it.
 | Prompt | `bash test/run-all.sh --group prompt [--changed-from REF]` | The four packet-rendering suites (`packet-completeness`, `step-packets`, `packet-recut`, `head-order`) and the packet obligation ledger (`packet-obligations`, whose anchors are literal prompt phrases), about 25 s, plus the light suites whose own files changed since REF: the loop while editing a ShipLoop prompt or packet source; quick is still the gate before a push |
 | Ask-Agent component | `bash test/run-all.sh --group ask-agent` | Supported helper tests and ShipLoop consumers |
 | Composition component | `bash test/run-all.sh --group shiploop-composition` | Chain and Improve integration boundaries |
+| Release | `bash test/run-all.sh --group release` (`release-1` to `release-4` in CI) | Every suite but the 26 long ones in `_NIGHTLY_IDS`; what a release waits for |
 | Full hermetic | `bash test/run-all.sh` | Core, all ShipLoop suites and the source E2E apparatus |
 | Installed or live | `bash test/run-integration.sh --help` | Selected real host, engine, installed package or credentials; opt-in |
 
@@ -48,7 +49,8 @@ flowchart TD
     Local --> Push[Pull request or main push]
     Push --> Quick[Quick: baseline plus suites matching the changed files]
     Quick --> Release[scripts/release.py release commit]
-    Release --> Full[Full hermetic regression]
+    Release --> Gate[Release tier: every suite but the long ones]
+    Daily[Daily schedule] --> Full[Full hermetic regression]
     External[Current dependency or live boundary] --> Explicit[Separate explicit qualification]
 ```
 
@@ -77,8 +79,9 @@ manual quick without a parent also selects full. Exact CI infrastructure paths
 listed in `ci_policy.INFRASTRUCTURE_PATHS` select full, without broad runtime or
 protocol matching. A push that contains a release commit (its
 `Skill-Craft-Release:` trailer), even under later ordinary commits, runs the
-full tier, as does the weekly schedule. Manual dispatch offers `quick` (the last commit's
-changes, promoted to full for unknown ranges or CI infrastructure edits) or `full`. The `hermetic` aggregate requires both the planner and all
+release tier, unless the same push also changes CI infrastructure or a hub,
+which runs full. The daily schedule runs full. Manual dispatch offers `quick` (the last commit's
+changes, promoted to full for unknown ranges or CI infrastructure edits), `release` or `full`. The `hermetic` aggregate requires both the planner and all
 selected jobs to succeed; its summary states the tier and tested SHA.
 Quick runs stay one job unless the catalog-order FIFO estimate for four workers
 exceeds 600 seconds. That scheduling threshold is neither a timeout nor a test cap.
@@ -89,6 +92,15 @@ the ordinary full groups retain their membership. This is a scheduling pilot;
 projected times do not establish a measured CI speedup. The local `python-floor`
 selector retains all 76 legacy component suites using the caller's `python3`;
 it does not select a separate interpreter or establish minimum-version qualification.
+
+**What a release does not run.** The release tier leaves out the suites listed
+in `_NIGHTLY_IDS`: each took over two minutes, among them the keepalive, test
+loop, callback contract, navigator contract, several E2E apparatus suites and
+the Plan Dispatcher mutants. The owner chose this on 2026-12-22 to shorten
+releases, knowing a release can ship a break only those suites would catch; the
+next daily full run reports it. Watch that run. Before releasing a change to
+what a long suite covers, run its file locally. A new suite over two minutes
+needs an explicit entry ([measurements](../docs/release-ci-journal.md)).
 
 Checks start after planning; `release-boundary` runs independently of planning.
 GitHub runner isolation owns each job’s process lifecycle. Source guards run
@@ -476,9 +488,9 @@ not part of any test tier: no suite installs into or asserts on Hermes, even
 though `install.sh` still supports it.
 
 CI selects its tier with `test/ci_policy.py`, as described at the top of this
-guide: known ordinary PR/main ranges run `quick`; release-containing pushes,
-unknown ranges, exact CI infrastructure changes and weekly schedules run full. It ignores tag and feature-branch pushes. A manual dispatch accepts
-`tier=quick` (the default, promoted to full for unknown ranges or CI infrastructure edits) or `tier=full`. Full runs
+guide: known ordinary PR/main ranges run `quick`; release-containing pushes run
+`release`; unknown ranges, exact CI infrastructure changes and the daily schedule run full. It ignores tag and feature-branch pushes. A manual dispatch accepts
+`tier=quick` (the default, promoted to full for unknown ranges or CI infrastructure edits), `tier=release` or `tier=full`. Full runs
 `core`, the three deterministic ShipLoop shards and `e2e-apparatus`: five jobs
 covering all 196 unique suites once, plus the four parallel browser fixtures.
 The 76-suite local `python-floor` component selector is not a repeated CI group.

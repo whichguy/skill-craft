@@ -14,9 +14,9 @@ GitHub (or `--github-release require` is specified), builds:
     installs only public skills (excluding internalSkills).
 
 A gated push may hold only one release commit, and it must be the candidate: the run vouches for that commit
-alone. A release bound for GitHub is published only after the full tier of `ci.yml` passes on that exact commit
+alone. A release bound for GitHub is published only after the release tier of `ci.yml` (every suite but the long ones) passes on that exact commit
 (`--ci auto`, the default, when the candidate has the workflow). The commit is pushed to a `release-candidate/`
-branch, the full tier is dispatched there, and the target branch moves only on success. An earlier green or still
+branch, the release tier is dispatched there, and the target branch moves only on success. An earlier green or still
 running full dispatch of the same commit is reused, so a rerun resumes the wait. `--ci never` skips the gate.
 
 With `--refresh-hosts`, invokes `scripts/release-refresh.py` after publication.
@@ -48,8 +48,8 @@ SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
 CI_WORKFLOW = "ci.yml"
-# The run-name ci.yml gives a dispatched full tier.
-CI_FULL_TITLE = "CI workflow_dispatch full"
+# The run-names ci.yml gives the dispatched tiers that vouch for a release; a full run covers a release run.
+CI_GATE_TITLES = ("CI workflow_dispatch release", "CI workflow_dispatch full")
 CANDIDATE_PREFIX = "release-candidate/"
 # How long a dispatched run may take to appear in the run list.
 CI_APPEAR_SECONDS = 180
@@ -369,13 +369,13 @@ def run_host_refresh(repo: Path, args: argparse.Namespace) -> dict:
     return parsed if isinstance(parsed, dict) else {"status": "refreshed", "raw": raw}
 
 
-def find_full_run(gh_bin: str, gh_repo: str, head: str, *, repo: Path, timeout: float) -> dict | None:
-    """The newest full dispatch of exactly this commit that passed or is still running."""
+def find_gate_run(gh_bin: str, gh_repo: str, head: str, *, repo: Path, timeout: float) -> dict | None:
+    """The newest release or full dispatch of exactly this commit that passed or is still running."""
     raw = run([gh_bin, "run", "list", "--repo", gh_repo, "--workflow", CI_WORKFLOW, "--commit", head,
                "--event", "workflow_dispatch", "--limit", "20",
                "--json", "databaseId,headSha,displayTitle,status,conclusion,url"], cwd=repo, timeout=timeout)
     for found in json.loads(raw or "[]"):
-        if found.get("headSha") != head or found.get("displayTitle") != CI_FULL_TITLE:
+        if found.get("headSha") != head or found.get("displayTitle") not in CI_GATE_TITLES:
             continue
         if found.get("status") != "completed" or found.get("conclusion") == "success":
             return found
@@ -383,26 +383,26 @@ def find_full_run(gh_bin: str, gh_repo: str, head: str, *, repo: Path, timeout: 
 
 
 def wait_for_green_ci(repo: Path, url: str, gh_repo: str, head: str, args: argparse.Namespace) -> dict:
-    """Return the passing full run of `head`, dispatching one on a candidate branch when none exists."""
+    """Return the passing release or full run of `head`, dispatching one on a candidate branch when none exists."""
     gh_bin = resolve_gh_bin()
     if not gh_bin:
         raise ReleaseError("gh CLI binary not found on PATH; cannot wait for CI")
     branch = CANDIDATE_PREFIX + head[:12]
     deadline = time.monotonic() + args.ci_timeout
-    found = find_full_run(gh_bin, gh_repo, head, repo=repo, timeout=args.gh_timeout)
+    found = find_gate_run(gh_bin, gh_repo, head, repo=repo, timeout=args.gh_timeout)
     if found is None:
         git(repo, "-c", "push.followTags=false", "push", url, f"{head}:refs/heads/{branch}")
-        run([gh_bin, "workflow", "run", CI_WORKFLOW, "--repo", gh_repo, "--ref", branch, "-f", "tier=full"],
+        run([gh_bin, "workflow", "run", CI_WORKFLOW, "--repo", gh_repo, "--ref", branch, "-f", "tier=release"],
             cwd=repo, timeout=args.gh_timeout)
         appear_by = time.monotonic() + CI_APPEAR_SECONDS
         while found is None:
-            found = find_full_run(gh_bin, gh_repo, head, repo=repo, timeout=args.gh_timeout)
+            found = find_gate_run(gh_bin, gh_repo, head, repo=repo, timeout=args.gh_timeout)
             if found is None:
                 if time.monotonic() > appear_by:
-                    raise ReleaseError(f"no full CI run appeared for {head[:12]} on {branch}; no push attempted")
+                    raise ReleaseError(f"no release CI run appeared for {head[:12]} on {branch}; no push attempted")
                 time.sleep(args.ci_poll)
     run_id, run_url = str(found["databaseId"]), found.get("url", "")
-    print(f"release CI: full run {run_url or run_id} for {head[:12]}", file=sys.stderr, flush=True)
+    print(f"release CI: run {run_url or run_id} for {head[:12]}", file=sys.stderr, flush=True)
     failed_reads = 0
     while True:
         # A moved target means a re-cut whatever CI says, so do not sit out the run.
@@ -429,11 +429,11 @@ def wait_for_green_ci(repo: Path, url: str, gh_repo: str, head: str, args: argpa
             what = ", ".join(red) or state.get("conclusion")
             if done:
                 drop_candidate_branch(repo, url, branch)
-            raise ReleaseError(f"full CI is red ({what}): {run_url or run_id}; no push attempted")
+            raise ReleaseError(f"release CI is red ({what}): {run_url or run_id}; no push attempted")
         if done:
             break
         if time.monotonic() > deadline:
-            raise ReleaseError(f"full CI did not finish in {args.ci_timeout:g}s: {run_url or run_id}; "
+            raise ReleaseError(f"release CI did not finish in {args.ci_timeout:g}s: {run_url or run_id}; "
                                "no push attempted, and a rerun resumes the wait")
         time.sleep(args.ci_poll)
     return {"run_id": found["databaseId"], "url": run_url, "conclusion": "success", "candidate_branch": branch}
@@ -578,7 +578,7 @@ def main():
         "--ci",
         choices=("auto", "require", "never"),
         default="auto",
-        help="wait for a green full CI run of the candidate before pushing (default: auto, for releases on GitHub)",
+        help="wait for a green release CI run of the candidate before pushing (default: auto, for releases on GitHub)",
     )
     parser.add_argument("--ci-timeout", type=float, default=3600, help="seconds to wait for CI (default: 3600)")
     parser.add_argument("--ci-poll", type=float, default=30, help="seconds between CI status reads (default: 30)")

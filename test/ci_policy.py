@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CI tier selection (quick for ordinary changes, full for releases) and exact-checkout guards."""
+"""CI tier selection (quick for ordinary changes, release for releases, full daily) and exact-checkout guards."""
 import argparse
 import json
 import os
@@ -11,6 +11,8 @@ import subprocess
 FULL_GROUPS = ["core", "shiploop-1", "shiploop-2", "shiploop-3"]
 # A full run also gets the short suites in a job of their own, for an early red; FULL_GROUPS alone owns coverage.
 EARLY_GROUPS = ["fast"]
+# A release runs every suite but the long ones, which wait for the daily full run (suite_catalog.release).
+RELEASE_GROUPS = ["release-1", "release-2", "release-3", "release-4"]
 
 
 def git(root, *args):
@@ -38,7 +40,7 @@ def pushes_release(root, before):
     """Whether any commit in a verified before..HEAD range is a release commit.
 
     scripts/release.py never pushes, so a release commit can reach main under
-    a later ordinary commit; it still needs the full tier.
+    a later ordinary commit; it still needs the release tier.
     """
     if not ancestor(root, before):
         raise ValueError("release detection requires a verified ancestor base")
@@ -104,13 +106,13 @@ def known_changes(root, base, reason):
 def select(root, event_name, event, requested):
     """Select full whenever the complete change range cannot be established."""
     if event_name == "workflow_dispatch":
-        if requested not in {"quick", "full"}:
-            raise ValueError("manual CI requires an explicit quick or full tier")
-        if requested == "full":
-            return "full", "explicit manual selection", ""
+        if requested not in {"quick", "release", "full"}:
+            raise ValueError("manual CI requires an explicit quick, release or full tier")
+        if requested != "quick":
+            return requested, "explicit manual selection", ""
         return known_changes(root, parent(root), "explicit manual selection")
     if event_name == "schedule":
-        return "full", "scheduled weekly full run", ""
+        return "full", "scheduled daily full run", ""
     if event_name == "pull_request":
         try:
             pr = event["pull_request"]
@@ -127,9 +129,11 @@ def select(root, event_name, event, requested):
         if (not isinstance(before, str) or not re.fullmatch(r"[0-9a-fA-F]{40}", before)
                 or not ancestor(root, before)):
             return "full", "push base unknown or not an ancestor; safe full run", ""
-        if pushes_release(root, before):
-            return "full", "release commit", ""
-        return known_changes(root, before, "pushed changes")
+        tier, reason, base = known_changes(root, before, "pushed changes")
+        # A push that also edits CI infrastructure or a hub still runs full.
+        if tier != "full" and pushes_release(root, before):
+            return "release", "release commit", ""
+        return tier, reason, base
     return "full", "unclassified event; safe full run", ""
 
 
@@ -209,6 +213,8 @@ def main():
             groups = []
         elif tier == "full":
             groups = EARLY_GROUPS + FULL_GROUPS
+        elif tier == "release":
+            groups = RELEASE_GROUPS
         else:
             groups = list(planned_quick_groups(changed))
         result = {"tier": tier, "groups": groups, "source_sha": source, "base": base, "reason": reason}

@@ -227,8 +227,8 @@ bash test/run-all.sh --group ask-agent --group shiploop-composition --list
 
 Local and GitHub runs share one explicit catalog, and `test/run-all.sh` is the
 only runner command. Ordinary PRs and `main` pushes run `quick` against changed
-files; release pushes, weekly schedules, and CI/catalog infrastructure edits run
-`full`. Full includes the source E2E apparatus, with balanced ShipLoop shards.
+files; release pushes run `release` (every suite but the 26 long ones); a daily
+schedule and CI/catalog infrastructure edits run `full`. Full includes the source E2E apparatus, with balanced ShipLoop shards.
 CI uses latest stable runtimes and retains source/version/result receipts.
 Component unions execute shared entries once. See [test/README.md](test/README.md)
 for the exact policy, cleanup rules, current-Dispatcher qualification and the

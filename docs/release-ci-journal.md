@@ -51,3 +51,7 @@ Status: **interim** (a timing model, not CI runs). The owner approved "skip the 
 `shiploop-keepalive` (12 min) and `shiploop-actual-improve-cli` (9 min) are selected by 55 releases each, and one of them alone sets the wall time.
 
 **Alternative that keeps every suite.** The same model for the full catalog: 4 runners 13.1 min, 8 runners 12.7; with the 11 files over six minutes split by test class, 8 runners give 6.5 and 12 give 5.7. Untested: that class costs split evenly, and that real runs match (the model says 13 where the last full run took 17, with fixed, uneven groups). Free-plan public repositories run at most 20 jobs at once.
+
+## 2026-12-22: long suites run nightly, not at release
+
+Status: **firm** for the decision; timing not yet measured. The owner chose "slow tests nightly only" over splitting the long files across more machines. A release now waits for the `release` tier: 176 suites, four shards of 16.8 suite-minutes each, so about 5 minutes at four jobs a runner (estimated). The 26 long suites run in the full tier, now daily instead of weekly. Accepted risk, as put to the owner: a release can ship a break only those suites would catch, seen the next day. History behind it: main stayed red for up to 8 runs in a row, so the daily run has to be watched. The split-and-more-runners option stays open if the risk bites.

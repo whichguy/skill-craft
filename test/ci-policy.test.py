@@ -44,9 +44,9 @@ class CIPolicyTests(unittest.TestCase):
     def event(self, base=None, head=None):
         return {"pull_request": {"base": {"sha": base or self.base}, "head": {"sha": head or self.git("rev-parse", "HEAD")}}}
 
-    def test_manual_dispatch_requires_quick_or_full(self):
-        for tier in ("quick", "full"):
-            self.assertEqual(policy.select(self.root, "workflow_dispatch", {}, tier)[0], "full")
+    def test_manual_dispatch_requires_a_known_tier(self):
+        for tier, chosen in (("quick", "full"), ("release", "release"), ("full", "full")):
+            self.assertEqual(policy.select(self.root, "workflow_dispatch", {}, tier)[0], chosen)
         for tier in ("", "smoke"):
             with self.assertRaises(ValueError):
                 policy.select(self.root, "workflow_dispatch", {}, tier)
@@ -56,7 +56,7 @@ class CIPolicyTests(unittest.TestCase):
         self.assertEqual((tier, base), ("full", ""))
         self.assertIn("scheduled", reason)
 
-    def test_only_a_release_commit_push_runs_full(self):
+    def test_only_a_release_commit_push_runs_the_release_tier(self):
         self.write("code.py", "changed\n")
         change = self.commit()
         self.assertEqual(policy.select(self.root, "push", {"before": self.base}, ""),
@@ -64,17 +64,21 @@ class CIPolicyTests(unittest.TestCase):
         self.write("CHANGELOG.md", "release\n")
         self.git("add", ".")
         self.git("commit", "-qm", "release: demo 1.0.0\n\nSkill-Craft-Release: demo@1.0.0")
-        self.assertEqual(policy.select(self.root, "push", {"before": change}, "")[0], "full")
+        self.assertEqual(policy.select(self.root, "push", {"before": change}, "")[0], "release")
         self.assertTrue(policy.is_release(self.root))
         self.assertFalse(policy.is_release(self.root, change))
-        # A release pushed under a later ordinary commit still runs full.
+        # A release pushed under a later ordinary commit still runs the release tier.
         self.write("code.py", "after the release\n")
         after = self.commit()
-        self.assertEqual(policy.select(self.root, "push", {"before": change}, "")[0], "full")
+        self.assertEqual(policy.select(self.root, "push", {"before": change}, "")[0], "release")
         self.assertEqual(policy.select(self.root, "push", {}, "")[0], "full")
         self.write("code.py", "later again\n")
         self.commit()
         self.assertEqual(policy.select(self.root, "push", {"before": after}, "")[0], "quick")
+        # A release pushed together with a CI edit keeps the full run.
+        self.write("test/ci_policy.py", "edited\n")
+        self.commit()
+        self.assertEqual(policy.select(self.root, "push", {"before": change}, "")[0], "full")
 
     def test_push_without_a_known_previous_commit_runs_full(self):
         self.write("code.py", "changed\n")
@@ -256,7 +260,7 @@ class CIPolicyTests(unittest.TestCase):
         # One weekly drift canary: a floating runtime or runner image (python 3.x, node latest, ubuntu-latest) can break
         # CI with no commit, and a push is otherwise the only thing that finds out. Off the hour, on one weekday.
         self.assertEqual(workflow.count("cron:"), 1)
-        self.assertRegex(workflow, r"(?m)^  schedule:\n    - cron: '([1-9]|[1-5][0-9]) \d{1,2} \* \* [0-6]'$")
+        self.assertRegex(workflow, r"(?m)^  schedule:\n    - cron: '([1-9]|[1-5][0-9]) \d{1,2} \* \* \*'$")
         self.assertNotIn("secrets.", workflow)
         self.assertNotIn("run-integration", workflow)
         self.assertNotIn("--release-sync", workflow)
@@ -349,6 +353,21 @@ class CIPolicyTests(unittest.TestCase):
         result = subprocess.run([*command, "f" * 40], cwd=self.root, env=env, capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(output.exists())
+
+    def test_release_tier_plans_its_own_shards(self):
+        self.write("CHANGELOG.md", "release\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "release: demo 1.0.0\n\nSkill-Craft-Release: demo@1.0.0")
+        head = self.git("rev-parse", "HEAD")
+        event, output, summary = self.root / "event.json", self.root / "output", self.root / "summary"
+        event.write_text(json.dumps({"before": self.base}))
+        env = dict(os.environ, GITHUB_EVENT_PATH=str(event), GITHUB_EVENT_NAME="push",
+                   GITHUB_OUTPUT=str(output), GITHUB_STEP_SUMMARY=str(summary))
+        result = subprocess.run(["python3", "-B", str(ROOT / "test/ci_policy.py"), "plan",
+                                 "--expected-sha", head], cwd=self.root, env=env, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        planned = json.loads(result.stdout)
+        self.assertEqual((planned["tier"], planned["groups"]), ("release", policy.RELEASE_GROUPS))
 
     def test_plan_cli_emits_empty_groups_for_trivial_docs_changes(self):
         self.write("README.md", "docs update\n")

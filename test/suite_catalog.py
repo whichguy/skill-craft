@@ -360,6 +360,11 @@ GROUPS = (
     "affected",
     "prompt",
     "fast",
+    "release",
+    "release-1",
+    "release-2",
+    "release-3",
+    "release-4",
     "core",
     "shiploop",
     "shiploop-1",
@@ -435,13 +440,16 @@ def validate_catalog() -> None:
     if over_budget - _QUICK_OVER_BUDGET_IDS:
         raise ValueError("quick costs need an explicit coverage decision: " +
                          ", ".join(sorted(over_budget - _QUICK_OVER_BUDGET_IDS)))
+    unlisted = {suite.id for suite in release() if _DURATION_SECONDS.get(suite.path, 0.0) > QUICK_MAX_SECONDS}
+    if unlisted:
+        raise ValueError("release costs need an explicit coverage decision: " + ", ".join(sorted(unlisted)))
     slow_smoke = {suite.id for suite in smoke()
                   if _DURATION_SECONDS.get(suite.path, _FALLBACK_DURATION_SECONDS) > SMOKE_MAX_SECONDS}
     if slow_smoke:
         raise ValueError(f"smoke suites exceed {SMOKE_MAX_SECONDS:g}s budget: " + ", ".join(sorted(slow_smoke)))
     # A renamed suite would otherwise drop out of a selection rule without a word.
     named = {*_QUICK_CORE_IDS, *_HUB_SUITE_IDS, *_SHIPLOOP_PROMPT_IDS, *_SHIPLOOP_PACKET_IDS,
-             *_FULL_ONLY_IDS, *_QUICK_OVER_BUDGET_IDS, *_FAST_ALSO_IDS,
+             *_FULL_ONLY_IDS, *_QUICK_OVER_BUDGET_IDS, *_FAST_ALSO_IDS, *_NIGHTLY_IDS,
              *(i for ids in _PATH_SUITE_IDS.values() for i in ids),
              *(i for ids in _PREFIX_SUITE_IDS.values() for i in ids)}
     unknown = named - set(identifiers)
@@ -870,6 +878,26 @@ def fast() -> tuple[Suite, ...]:
                  or _DURATION_SECONDS.get(suite.path, _FALLBACK_DURATION_SECONDS) <= FAST_MAX_SECONDS)
 
 
+# What a release waits for: every suite but these long ones (owner decision 2026-12-22, docs/release-ci-journal.md).
+# They run only in the full tier: daily, on CI infrastructure and hub edits, and on request. So a release can ship a
+# break that only they would catch, found by the next full run. The list is explicit: a timing refresh never moves a
+# suite in or out, and validate_catalog refuses an unlisted suite over QUICK_MAX_SECONDS.
+_NIGHTLY_IDS = frozenset({
+    "ask-agent-parallel", "in-parallel-queue", "plan-dispatcher-mutants", "plan-dispatcher-scenarios",
+    "shiploop-actual-improve-cli", "shiploop-callback-contract", "shiploop-e2e-brownfield-tickets",
+    "shiploop-e2e-review-attribution", "shiploop-e2e-slice", "shiploop-e2e-stage-build",
+    "shiploop-e2e-stage-live", "shiploop-e2e-stages", "shiploop-e2e-test-adequacy", "shiploop-e2e-ticket-sla",
+    "shiploop-e2e-user-directory", "shiploop-full-runtime", "shiploop-handoff", "shiploop-keepalive",
+    "shiploop-loophole-gates", "shiploop-loops", "shiploop-navigator-contract", "shiploop-owner-notes",
+    "shiploop-skill-calls", "shiploop-step-edges", "shiploop-test-loop", "shiploop-workspace",
+})
+RELEASE_SHARD_COUNT = 4
+
+
+def release() -> tuple[Suite, ...]:
+    return tuple(suite for suite in SUITES if suite.id not in _NIGHTLY_IDS)
+
+
 def quick(changed: Iterable[str] = ()) -> tuple[Suite, ...]:
     """Baseline plus eligible targets; an exact catalog runner edit always runs itself."""
     paths = set(changed)
@@ -947,6 +975,11 @@ def select(groups: Iterable[str], changed: Iterable[str] = ()) -> tuple[Suite, .
             selected.update(suite.id for suite in quick(changed))
         elif group in {"quick-1", "quick-2"}:
             selected.update(suite.id for suite in _lpt_shards(quick(changed), count=2)[int(group[-1]) - 1])
+        elif group == "release":
+            selected.update(suite.id for suite in release())
+        elif group.startswith("release-"):
+            shards = _lpt_shards(release(), count=RELEASE_SHARD_COUNT)
+            selected.update(suite.id for suite in shards[int(group.removeprefix("release-")) - 1])
         elif group == "fast":
             selected.update(suite.id for suite in fast())
         elif group == "smoke":

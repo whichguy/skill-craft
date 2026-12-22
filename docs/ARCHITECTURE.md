@@ -162,9 +162,11 @@ See the [keepalive contract](../skills/shiploop/references/keepalive.md#hosts).
 - CI: `.github/workflows/ci.yml` (**implemented**); `test/ci_policy.py` selects
   the tier. Known ordinary PR/main ranges run quick against changed files; unknown
   or non-ancestor ranges and exact selection/runner/catalog infrastructure paths
-  run full. A push containing a release commit (including non-tip releases) and a weekly
-  scheduled run (Mondays 14:23 UTC, a drift canary for the floating runtimes and runner
-  image) run full. Manual dispatch requires an explicit `tier=quick` or `tier=full`.
+  run full. A push containing a release commit (including non-tip releases) runs the
+  release tier, every suite but the long ones in `suite_catalog._NIGHTLY_IDS`, in four
+  shards. A daily scheduled run (14:23 UTC) runs full: it covers the long suites and is
+  the drift canary for the floating runtimes and runner image. Manual dispatch requires
+  an explicit `tier=quick`, `tier=release` or `tier=full`.
   Manual quick is promoted to full for an unknown parent/range or CI infrastructure edits.
   Quick stays one job unless the committed-cost four-worker FIFO estimate exceeds
   600 seconds, then `quick-1` and `quick-2` use a deterministic LPT partition of the

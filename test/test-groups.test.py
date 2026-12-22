@@ -217,6 +217,30 @@ class TestGroupTests(unittest.TestCase):
         self.assertNotIn("fast", ci_policy.FULL_GROUPS)
         self.assertEqual(suite_catalog.select(ci_policy.FULL_GROUPS), suite_catalog.SUITES)
 
+    def test_a_release_runs_everything_but_the_listed_long_suites(self) -> None:
+        release = suite_catalog.select(("release",))
+        self.assertEqual(ci_policy.RELEASE_GROUPS,
+                         [f"release-{n}" for n in range(1, suite_catalog.RELEASE_SHARD_COUNT + 1)])
+        self.assertEqual({suite.id for suite in suite_catalog.SUITES} - {suite.id for suite in release},
+                         suite_catalog._NIGHTLY_IDS)
+        for suite in release:
+            self.assertLessEqual(suite_catalog._DURATION_SECONDS.get(suite.path, 0.0),
+                                 suite_catalog.QUICK_MAX_SECONDS, suite.id)
+        # Its CI shards cover exactly that set once; the full groups still run the long suites.
+        covered = Counter(suite.id for group in ci_policy.RELEASE_GROUPS
+                          for suite in suite_catalog.select((group,)))
+        self.assertEqual(covered, Counter(suite.id for suite in release))
+        for identifier in ("release-push", "release-flow", "marketplace-package", "sync-plugin-views",
+                           "skill-frontmatter"):
+            self.assertIn(identifier, {suite.id for suite in release})
+
+    def test_a_new_long_suite_needs_a_release_decision(self) -> None:
+        costs = dict(suite_catalog._DURATION_SECONDS)
+        costs["test/release-push.test.py"] = suite_catalog.QUICK_MAX_SECONDS + 1
+        with mock.patch.object(suite_catalog, "_DURATION_SECONDS", costs), \
+                self.assertRaisesRegex(ValueError, "explicit coverage decision.*release-push"):
+            suite_catalog.validate_catalog()
+
     def test_component_unions_are_catalog_ordered_and_current_ask_agent_is_distinct(self) -> None:
         combined = suite_catalog.select(("ask-agent", "shiploop-composition", "ask-agent"))
         self.assertEqual(
