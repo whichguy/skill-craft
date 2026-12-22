@@ -4,6 +4,22 @@ Written by scripts/release.py.
 
 ## 2026-12-21
 
+### skill-craft 6.3.1
+
+- Skills: finish-feature 0.2.1, plan-docs-review 0.2.2, scoped-test 0.1.3
+
+### finish-feature 0.2.1
+
+- Keep shared handoffs actionable without exposing private operations. Distinguish reconciliation from submission and preserve joint checks and evidence limits.
+
+### plan-docs-review 0.2.2
+
+- Check joint acceptance ownership and combined proof when parallel changes interact.
+
+### scoped-test 0.1.3
+
+- Keep results tied to tested revisions and distinguish committed, uncommitted and unresolved outcomes after a lost reply.
+
 ### skill-craft 6.3.0
 
 - Skills: finish-feature 0.2.0, run-status 0.3.2, scoped-test 0.1.2, test-runner 0.1.1

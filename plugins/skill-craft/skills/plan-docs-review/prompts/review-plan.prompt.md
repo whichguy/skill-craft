@@ -32,6 +32,8 @@ Repo-native check prompts (if present, treat as primary check rules and merge wi
 ## What to Check
 
 1. **Use Cases & Requirements:** Does the plan break, silently drop, or leave untested any settled use cases in its area? Distinguish `Settled` from `Proposed/Draft`.
+   - When parallel changes interact, check who inherits the joint acceptance case after a peer retires, when it is due and what proves it on the combined candidate. Distinguish test responsibility from authority over another feature or its operations. Flag missing evidence separately from a spec conflict.
+
 2. **Anti-Use Cases, Security & Invariants:** Does the plan allow any anti-use case, miss a caller/writer, rely on a non-falsifiable negative test, or weaken an `AGENTS.md`/security invariant?
 3. **Evidence, Journals & Platform Facts:** Does the plan contradict observed postmortems, benchmarks, or platform facts? Are unverified assumptions or untested boundary extrapolations gated on prerequisite spikes?
 4. **Architecture Decisions (ADRs / Design Docs):** Does the plan conflict with accepted ADRs or design specs (`{{DESIGN_INPUT}}`)?

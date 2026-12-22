@@ -4,6 +4,14 @@
 
 For a trusted POSIX checkout with Python 3.9+ and Git 2.31+, use the installed [checkpoint helper](../scripts/checkpoint.py) unless the repository already has a single equivalent durable coordinator. Choose once before any shared action. Use the same original clone across resumes. Identify the record by the live Goal's thread ID and creation timestamp, never by a branch or a summary. Keep the repository identity, approved destination, latest plan, independent review, scenario results and next step in a private companion note beside the record. Keep evidence identifiers short, stable and nonsecret. Do not write credentials, signed URLs, raw user content or tokens into arguments or records.
 
+### Shared restrictions
+
+At handoff or resume, check unresolved effects under the existing ownership and exclusion rules below. Keep identities, job details and evidence in the private record. On an authorized shared surface, distinguish each affected action. State what must wait, who can confirm clearance and what may continue. Keep the original scope and duration of any no-repeat instruction. State it as an action rule alongside the safe status. A restriction proves neither acceptance nor completion. For example:
+
+> Reconciliation is still pending. Continue the independent audit. Wait for operator clearance before editing the affected checkout. Do not resubmit, even after edits resume.
+
+An acknowledgement or a missing pending flag cannot establish completion. Check the original outcome, any continuing job and partial effects. After verified reconciliation, update the same surface promptly to lift only that restriction. Preserve independent holds and never infer permission to replay. If no safe channel is authorized, keep the conflicting action on hold and seek authorized coordination without disclosing details.
+
 ### Successor Goals and shared operations
 
 Before initializing a new Goal for related work, locate earlier records by thread, repo and affected target, including prior Goal creation times and any active peer claims. Check pending submissions and confirmed submissions whose jobs might still be running or partially failed. A new timestamp is a distinct run. Never rename, reset or inherit submission rights from another record.

@@ -1,7 +1,7 @@
 ---
 name: scoped-test
 description: Choose a focused test suite for a specific change using project use cases, requirements, evidence and the actual diff. Use for test impact analysis, regression selection or deciding what to rerun.
-version: 0.1.2
+version: 0.1.3
 license: MIT
 platforms:
   - linux
