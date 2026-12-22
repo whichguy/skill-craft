@@ -16,6 +16,7 @@ ATTEMPT_RECORD_NAME = "attempt.json"
 OPERATION_LOCK_NAME = "operation.lock"
 DELIVERY_DIRECTORY = "delivery"
 ASK_AGENT_TASK_SCRIPT = Path("scripts") / "ask_agent_task.py"
+ASK_AGENT_HOST_SCRIPT = Path("scripts") / "ask_agent_host.py"
 ASK_AGENT_WORKSPACE_SCRIPT = Path("scripts") / "ask_agent_workspace.py"
 DISPATCHER_SCRIPT = Path("scripts") / "dispatch.js"
 

@@ -1,4 +1,0 @@
----
-bump: patch
----
-The Salesforce guide gains one entry and corrects one sentence. New: scheduled Apex cannot make a synchronous callout, so a scheduled job that needs a model or HTTP call only enqueues a `Queueable` that implements `Database.AllowsCallouts`, and a test that calls the worker method directly does not prove the schedule works (a passing build ran its model call inside the scheduled transaction and never observed a real firing). Corrected: the guide said an unmanaged project cannot deploy a `Protected` Custom Setting; an earlier build deployed one, and Salesforce's documentation says that outside a managed package it behaves like a `Public` one and protects nothing. The advice that follows (keep write-only admin secrets in a private encrypted custom object) is unchanged; only its reason is.

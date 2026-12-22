@@ -36,13 +36,13 @@ Use **skill-craft** for portable skill packages and their plugin distribution. U
 
 | Skill | Version | Purpose |
 |-------|---------|---------|
-| [ask-agent](skills/ask-agent/SKILL.md) | 0.12.3 | A delegation skill, not an agent type. Ask native agents to work in the background, continue useful work in the main conversation, and incorporate their results when they return.… |
+| [ask-agent](skills/ask-agent/SKILL.md) | 0.12.4 | A delegation skill, not an agent type. Ask native agents to work in the background, continue useful work in the main conversation, and incorporate their results when they return.… |
 | [ci-strategy](skills/ci-strategy/SKILL.md) | 0.1.1 | Use when designing, auditing, or refactoring a repository's CI strategy and test-tier pipeline (for ShipLoop test-strategy/release-plan or standalone repos): stop overtesting… |
 | [improve](skills/improve/SKILL.md) | 0.7.7 | Use when a repository candidate needs a deliberate review-and-improvement loop: use recent Git history, make warranted changes, run meaningful checks, and repeat until a pass… |
 | [improve-agent](skills/improve-agent/SKILL.md) | 0.1.3 | Use when Improve should run in a fresh native agent instead of this conversation: start one agent that runs /improve in its own context, keep useful parent work going, then… |
-| [in-parallel](skills/in-parallel/SKILL.md) | 0.1.1 | Use for "in parallel" or when one goal should be divided among independent native agents and returned as one verified aggregate. One coordinator owns decomposition, progress,… |
+| [in-parallel](skills/in-parallel/SKILL.md) | 0.1.2 | Use for "in parallel" or when one goal should be divided among independent native agents and returned as one verified aggregate. One coordinator owns decomposition, progress,… |
 | [plan-dispatcher](skills/plan-dispatcher/SKILL.md) | 0.6.7 | Use when executing or resuming an agreed dependency graph with one main dispatcher and parallel native workers: claim ready steps, preserve launch state, collect result evidence,… |
-| [shiploop](skills/shiploop/SKILL.md) | 2.31.3 | Markdown-authoritative delivery harness. Start or resume once, follow the script's current action packet, and submit its exact callback until the script reports completion with… |
+| [shiploop](skills/shiploop/SKILL.md) | 2.31.4 | Markdown-authoritative delivery harness. Start or resume once, follow the script's current action packet, and submit its exact callback until the script reports completion with… |
 | [test-harness](skills/test-harness/SKILL.md) | 0.1.3 | Run a repository's test suite and audit what the run did beyond its exit code: unintended writes to tracked files, leftover artifacts, live service calls, secret-shaped or… |
 
 ### `skill-craft` plugin (13 skills)
@@ -57,10 +57,10 @@ Use **skill-craft** for portable skill packages and their plugin distribution. U
 | [finish-feature](skills/finish-feature/SKILL.md) | 0.3.0 | Resume or deliver authorized work from a conversation under one durable Goal. Use for verified Git increments through publication and closure with Codex Goals, Claude Code /goal… |
 | [plan-docs-review](skills/plan-docs-review/SKILL.md) | 0.2.3 | Review any design spec, ADR/RFC, or implementation plan against the working repository's docs/ folder (use cases, anti-use cases, evidence/journals, architecture decisions, and… |
 | [project-chat-sync](skills/project-chat-sync/SKILL.md) | 0.1.0 | Bring selected regular Claude or Claude Code conversations into a Codex project, or refresh existing mirrors with new context. Use in Claude to prepare the handoff and in Codex… |
-| [rubric-eval](skills/rubric-eval/SKILL.md) | 0.2.2 | Evaluate a prompt change against a rubric over a scenario catalog: run arms on a subject model (Grok by default), grade blind with one evidence-first judge, and decide by… |
+| [rubric-eval](skills/rubric-eval/SKILL.md) | 0.2.3 | Evaluate a prompt change against a rubric over a scenario catalog: run arms on a subject model (Grok by default), grade blind with one evidence-first judge, and decide by… |
 | [run-status](skills/run-status/SKILL.md) | 0.3.2 | Show a status board for any work that runs longer than about 2.5 minutes (a deploy, a test or build run, a migration, a research or review agent, a merge-and-test cycle),… |
 | [scoped-test](skills/scoped-test/SKILL.md) | 0.1.4 | Choose a focused test suite for a specific change using project use cases, requirements, evidence and the actual diff. Use for test impact analysis, regression selection or… |
-| [skill-interop](skills/skill-interop/SKILL.md) | 0.2.7 | Use when authoring or reviewing a portable multi-host agent skill (Grok, Claude Code, Codex, Hermes): scaffold a prompt-only skill, make a skill host-agnostic, create skill… |
+| [skill-interop](skills/skill-interop/SKILL.md) | 0.2.8 | Use when authoring or reviewing a portable multi-host agent skill (Claude Code, Codex, Grok, Cursor, Antigravity, OpenCode; Hermes opt-in): scaffold a prompt-only skill, make a… |
 | [test-runner](skills/test-runner/SKILL.md) | 0.1.2 | Execute a supplied selection of established checks or monitor a specific CI run. Return compact evidence for the requested revision and flag missing results. Use scoped-test for… |
 
 ### Internal / repo-local skills (2 skills, not published in marketplace plugins)

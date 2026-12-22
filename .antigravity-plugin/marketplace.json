@@ -9,7 +9,7 @@
     {
       "name": "shiploop",
       "description": "ShipLoop delivery suite: markdown-authoritative SDLC harness with bundled Improve, Ask-Agent, In-Parallel, Plan Dispatcher, CI Strategy, and Test Harness.",
-      "version": "1.6.3",
+      "version": "1.6.4",
       "author": {
         "name": "whichguy",
         "url": "https://github.com/whichguy"
@@ -17,14 +17,14 @@
       "category": "Productivity",
       "source": {
         "type": "archive",
-        "url": "https://github.com/whichguy/skill-craft/releases/download/shiploop-v1.6.3/shiploop-1.6.3.zip",
-        "sha256": "f55c470f2bc0f0c362b93a4981570fd09ee51ce59f1bf00008fe44ace9814d9f"
+        "url": "https://github.com/whichguy/skill-craft/releases/download/shiploop-v1.6.4/shiploop-1.6.4.zip",
+        "sha256": "8520eb286b32df6ecc4935f9f16a90ec78ac5b60da6ec00dc5f9f9d6cdb1492e"
       }
     },
     {
       "name": "skill-craft",
       "description": "Portable skills for decisions, plan review, delegation, focused testing, feature delivery, prompt evaluation and skill authoring.",
-      "version": "6.4.0",
+      "version": "6.4.1",
       "author": {
         "name": "whichguy",
         "url": "https://github.com/whichguy"
@@ -32,8 +32,8 @@
       "category": "Productivity",
       "source": {
         "type": "archive",
-        "url": "https://github.com/whichguy/skill-craft/releases/download/skill-craft-v6.4.0/skill-craft-6.4.0.zip",
-        "sha256": "d5f2a257c190470cda10393f834559ef0c2b34a1bef15a70cbca5b4dee6ab3f0"
+        "url": "https://github.com/whichguy/skill-craft/releases/download/skill-craft-v6.4.1/skill-craft-6.4.1.zip",
+        "sha256": "c4b6ce9bdf7c10ed929d1dbf64461966a5c9012c13f65f9b343ded984e88ba61"
       }
     }
   ]

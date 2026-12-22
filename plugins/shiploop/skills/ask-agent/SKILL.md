@@ -1,7 +1,7 @@
 ---
 name: ask-agent
 description: A delegation skill, not an agent type. Ask native agents to work in the background, continue useful work in the main conversation, and incorporate their results when they return. Use for "ask an agent", named agent roles, parallel delegation, or launch-and-notify work.
-version: 0.12.3
+version: 0.12.4
 license: MIT
 platforms:
   - linux
@@ -72,9 +72,8 @@ preparation or native dispatch:
 - **Legacy/orchestrated helper-managed** requires `workspace_route:
   helper-managed` or an invoking consumer's explicit contract. It retains its
   direct helper workflow and `patch`, `commits`, or `report-only` delivery
-  rules below. Plan Dispatcher, ShipLoop's parallel chain and a standalone
-  improve-agent request select this existing contract; do not silently route
-  them through the compact standalone interface.
+  rules below. Plan Dispatcher and a standalone improve-agent request select
+  this existing contract; do not silently route them through the compact standalone interface.
 - **Consumer-owned** requires an invoking consumer to explicitly set
   `workspace_route: consumer-owned` and `delivery_mode: in-place`, and to supply
   the complete workspace/ownership contract in
@@ -241,7 +240,7 @@ operation, acceptance or delivery.
 ## Helper-managed route: prepare, launch, continue, collect
 
 This six-step legacy direct-helper flow serves orchestrated helper-managed
-callers (`Plan Dispatcher`, `ShipLoop`, standalone `improve-agent`); compact
+callers (`Plan Dispatcher`, standalone `improve-agent`); compact
 worktree tasks instead use `ask_agent_task.py` (`prepare`, `worker-start`,
 `worker-finish`, `verify-return`) without repeating helper preparation or
 checks.
@@ -259,7 +258,7 @@ checks.
    snapshot layers and root `.gitignore`/`.claspignore`), keep the receipt and
    identity with the pending job, and record `inspect --phase prepared` before
    dispatch (stopping on baseline drift or non-Git/unsupported/no-write limits).
-   A Dispatcher or ShipLoop parent that already prepared before freezing context
+   A Dispatcher parent that already prepared before freezing context
    continues that same verified receipt and identity rather than preparing twice.
 2. **Give a fresh worker a complete assignment.** Put the objective, inputs,
    allowed actions, expected output, recorded package identity, and filled

@@ -19,9 +19,8 @@ user or an invoking skill explicitly selects another route: `workspace_route:
 helper-managed` or a separate or isolated worktree, or `workspace_route:
 consumer-owned`. Never create a second worktree or repository because a request
 asks for speed, fresh context or a code change. Orchestrated Git work (Plan
-Dispatcher, ShipLoop's parallel chain, improve-agent) explicitly selects the
-helper-managed or consumer-owned route and its capability gate, and never runs
-here.
+Dispatcher, improve-agent) explicitly selects the helper-managed or
+consumer-owned route and its capability gate, and never runs here.
 
 ## Delivery modes
 

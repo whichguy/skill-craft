@@ -9,7 +9,7 @@ locking and results as the CLI; it does not parse argv or print.
 | API | Result and effects |
 | --- | --- |
 | `harness.execute(command, *, run, **arguments)` | Returns an operation result. Validates required and unknown arguments before opening the run; locks mutations and leaves `status` read-only. Options use CLI names with underscores. Locators accept absolute strings or `Path` values. |
-| `harness.normalized_request(request)` | Returns `(request, warnings)` with detached nested lists and defaults. Resolves the source path; creates no files and leaves the caller's input untouched. |
+| `harness.normalized_request(request, host_capacity=None)` | Returns `(request, warnings)` with detached nested lists and defaults. `host_capacity` can only lower the default `capacity`. Resolves the source path; creates no files and leaves the caller's input untouched. |
 | `delivery.validate_request(request)` | Returns a detached delivery request with exactly `source`, `workspace`, `mode`, `integration`, and `checks`. Resolves the existing source path; creates no files. |
 | `delivery.capture(source)` | Reads the parent Git/filesystem snapshot for a later delivery. |
 | `delivery.deliver(run_dir, request, baseline, workers)` | Validates arguments before reserving an immutable delivery attempt, then verifies and optionally applies supplied contributions. It does not collect native results, accept workers, or remove worktrees. Use `execute("finish", ...)` for the complete coordinated delivery and cleanup. |

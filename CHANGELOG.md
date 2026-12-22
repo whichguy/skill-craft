@@ -4,6 +4,41 @@ Written by scripts/release.py.
 
 ## 2026-12-22
 
+### shiploop 1.6.4
+
+- Skills: ask-agent 0.12.4, in-parallel 0.1.2, shiploop 2.31.4
+
+### skill-craft 6.4.1
+
+- Skills: rubric-eval 0.2.3, skill-interop 0.2.8
+
+### ask-agent 0.12.4
+
+- The card no longer names ShipLoop, or its retired parallel chain, as a caller of the helper-managed worktree route. ShipLoop uses the consumer-owned route.
+
+### in-parallel 0.1.2
+
+- A request that omits `capacity` now defaults to the detected host's worker limit when that is below five: three on
+  Codex, whose fourth agent slot the coordinator holds. An explicit `capacity` is used as given, and other hosts keep the
+  default of five. Set 2 when the coordinator is itself a Codex sub-agent, which the script cannot detect.
+
+### rubric-eval 0.2.3
+
+- The architecture-v4 `review-packet` frame matches ShipLoop's current plan-stage Improve review again: its 19 guide
+  locators come from the review's handoff and its Improve prompt is current. Results on it are not comparable with rounds
+  that used the earlier frame (source a99ba114577c). `make_packet_frame.py` now writes the same bytes on every run and
+  stops without writing when it finds no guide locator.
+
+### shiploop 2.31.4
+
+- The planning guides no longer tell a run to prepare material for, bind to, or be verified by ShipLoop's implementation chain, which was retired on 2026-10-29.
+- The Salesforce guide gains one entry and corrects one sentence. New: scheduled Apex cannot make a synchronous callout, so a scheduled job that needs a model or HTTP call only enqueues a `Queueable` that implements `Database.AllowsCallouts`, and a test that calls the worker method directly does not prove the schedule works (a passing build ran its model call inside the scheduled transaction and never observed a real firing). Corrected: the guide said an unmanaged project cannot deploy a `Protected` Custom Setting; an earlier build deployed one, and Salesforce's documentation says that outside a managed package it behaves like a `Public` one and protects nothing. The advice that follows (keep write-only admin secrets in a private encrypted custom object) is unchanged; only its reason is.
+- The card now names the one supported state version, 11, instead of version 7 and a partial history of older refusals. A run saved at any other version is still refused with its reason. A test ties the card's number to the engine's.
+
+### skill-interop 0.2.8
+
+- The card, agent card, host paths, review prompt, checklist and scaffold matrix now cover Cursor, Antigravity and OpenCode, and give each host's real install route. Corrected: `./install.sh` alone installs for OpenCode only, and `--agents` needs `--claude-only`, `--grok-only` or `--all`. References to the retired Backchain skill are gone.
+
 ### skill-craft 6.4.0
 
 - Skills: finish-feature 0.3.0

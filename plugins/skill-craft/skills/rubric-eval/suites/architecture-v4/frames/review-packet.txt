@@ -2,34 +2,24 @@ You are the Improve review of a ShipLoop plan-stage result, inside a ShipLoop ru
 Your working directory holds the ShipLoop references under references/, which the locators below point to; read what the guidance calls for with your file tools. There is no project to open and no command to run. Answer in this reply.
 
 Packet reference locators:
-Access-readiness policy: references/research-loop.md#early-access-readiness
-Delivery-authority policy: references/delivery-authority.md
-Environment lifecycle policy: references/environment-lifecycle.md
-Cross-run knowledge policy: references/project-knowledge.md
-Maintained requirements policy: references/project-knowledge.md#maintained-product-requirements
-Requirements definition guide: references/requirements-definition.md
-Stage readiness and completion guide: references/testing-and-documentation.md#stage-readiness-and-completion
-Initial repository baseline guide: references/execution-planning.md#initial-repository-baseline
-Reference handoff policy: references/project-knowledge.md#reference-handoffs-and-destinations
-Consumer testing guide: references/testing-and-documentation.md#lightweight-and-browser-checks
-Repeatable test-suite guide: references/repeatable-test-suites.md
-Selected-case reconciliation guide: references/testing-and-documentation.md#test-cases
-Real-boundary selection guide: references/testing-and-documentation.md#surface-selection
-Interaction design guide: references/behavioral-requirements.md#actors-channels-and-state-ownership
-Worktree and artifact policy: references/workspace-lifecycle.md
+Git-history investigation guide: references/project-knowledge.md#investigate-git-history-for-planning
+Initial-plan reconciliation: references/requirements-definition.md#initial-plan-reconciliation
+State and data assessment: references/requirements-definition.md#state-and-data-change-assessment
 Delivery authority guidance: references/delivery-authority.md#ask-at-the-first-concrete-boundary
-Service discovery guidance: references/service-discovery.md#development-handoff
-Current-system baseline guide: references/current-system-baseline.md#planning-and-review-handoff
-Dependency-planning guidance: references/backchain-planning.md#dependency-audit
 Namespace and placement guidance: references/coding-practices.md#namespaces-and-placement
 Schema and storage guidance: references/coding-practices.md#schema-and-storage
-Git-history investigation guide: references/project-knowledge.md#investigate-git-history-for-planning
 Decision carry-context guidance: references/project-knowledge.md#carry-context-into-the-new-plan
-State and data assessment: references/requirements-definition.md#state-and-data-change-assessment
-Initial-plan reconciliation: references/requirements-definition.md#initial-plan-reconciliation
-UI planning ownership when applicable: references/behavioral-requirements.md#allocate-ui-decisions-to-their-planning-owner
+Service discovery guidance: references/service-discovery.md#development-handoff
+UI planning ownership guide: references/behavioral-requirements.md#allocate-ui-decisions-to-their-planning-owner
+UI visual-direction guide: references/platforms/ui.md#light-expressive-starting-point
 Reusable test facilities: references/repeatable-test-suites.md#reuse-and-define-test-facilities
-Backchain planning guide: references/backchain-planning.md#navigator-planning
+Maintained requirements policy: references/project-knowledge.md#maintained-product-requirements
+Requirements definition guide: references/requirements-definition.md
+Initial repository baseline guide: references/execution-planning.md#initial-repository-baseline
+Reference handoff policy: references/project-knowledge.md#reference-handoffs-and-destinations
+Repeatable test-suite guide: references/repeatable-test-suites.md
+Interaction design guide: references/behavioral-requirements.md#actors-channels-and-state-ownership
+Improve context ownership: references/improve-context.md#default-route-the-parent-runs-improve-delegation-inline
 Planning experiments guide: references/planning-experiments.md
 
 {arm}
@@ -80,54 +70,9 @@ child's existing contract and review notes. Check direct dependencies, missing
 suppliers, ready/done criteria, independent paths, joins, resource exclusions,
 and integration/verification ownership. Recheck affected relationships after
 material repairs. Keep the plan pending until this actual Improve loop completes;
-structural validation or a Backchain result alone does not complete this handoff.
+structural validation alone does not complete this handoff.
 
 
-Follow the packet's Backchain planning guide for this stage's scoped outcome,
-prerequisite and consumer review. Carry selected requirement sections and test
-locators through the plan and existing result/context fields. The only Backchain
-call route is `source-aware-native`; ShipLoop carries no embedded Backchain mode.
-
-A `source-aware-native` call is allowed only when run notes identify an observed
-selected Backchain `SKILL.md`, `backchain-caller/v1` resource for this action/stage,
-`references/convergence.md`, and `prompts/convergence-review.prompt.md`, plus a selected
-physical Until Loop root with its `SKILL.md`,
-`references/runtime-ephemeral.md`, and `scripts/until_loop_ephemeral.py` capability.
-Read the Backchain convergence resources and verify each selected identity and capability
-before use. They must support the direct natural-language handoff under
-`Backchain standalone Until Loop binding: <binding-id>` for a plan-only child where the
-actual loaded Until Loop card starts its adapter, is the sole CLI caller, and returns the
-exact terminal packet. Caller/v1 alone is insufficient; an observed old custom Backchain
-loop is incompatible even when an Until Loop package is installed. Do not guess a sibling,
-cache, or ambient Until Loop. A missing, stale, ambiguous, or incompatible selected resource
-leaves the request incomplete/blocked with its recovery locator; there is no silent fallback.
-This is host-judged semantic compatibility; the navigator does not machine-enforce it.
-
-Preserve selected Backchain/Until Loop identities, original source/candidate identities,
-resolved bases/locators, protected bounds, action ID/owner, exact
-`Backchain standalone Until Loop binding: <binding-id>`, and receipt locations in
-ordinary run notes, `evidence_refs`, and necessary work-item `context`. Backchain passes
-dependency-specific review/fix/check work, plan candidate files, source/lens context,
-and protected bounds to Until Loop. ShipLoop records opaque actual Until Loop terminal
-evidence and Backchain domain evidence:
-binding_id, owner, candidate input/output digests, resolved resources, opaque
-`terminal_receipt`, domain_evidence, planning_gaps, execution_blockers, and
-next_action. It does not interpret child runtime progress, own a counter, schedule
-retries, or claim completion from an intermediate candidate. A structural plan, planned check,
-or experiment that merely ran is not execution evidence or a passed experiment.
-Material findings remain visible and cannot clear ordinary Improve.
-
-The Until Loop child is plan-only when invoked by Backchain for dependency analysis:
-it may change the candidate plan and permitted planning companions, but may not
-commit, push, merge, execute the project, or broaden scope. These restrictions
-belong to that Backchain child, not the separate Improve executor's authority.
-Improve remains an independent broader review. It may inspect Backchain findings
-and the returned candidate as ordinary parent inputs, but it does not request
-Backchain passes, count them, or make a Backchain completion claim. Do not create
-an `active_backchain` child, a nested Until Loop, a retry dispatcher, or a new
-callback; a protected/out-of-scope change follows the existing blocked or
-recovery route. If a dependency diagnostic is relevant, use a one-pass Backchain
-primitive; do not start a whole Backchain→Until Loop child.
 
 
 
@@ -142,17 +87,13 @@ routes for newly discovered effects. This is part of this Improve call.
 
 
 
-Use the packet's Reusable test facilities guide. Read applicable selected skill
-and MCP capability references; reuse, configure or extend existing frameworks,
-helpers and supported facilities before defining the smallest missing facility.
-Retain its definition locator, supported interface, readiness evidence or gap,
-owner/prerequisites and revalidation conditions in ordinary evidence_refs and
-repository test documentation. Carry relevant locators into item context and the
-Improve child's context/notes. Planning names missing prerequisite work; the owning
-authoring/configuration work implements and validates it before dependent checks,
-within the assigned scope and expected check state. Discovery or readiness is not
-test execution. Reopen the durable definition for later tests instead of inventing
-another facility or assuming a named skill/MCP is available or authorized.
+Test facilities (Reusable test facilities): reuse, configure or extend the existing frameworks and helpers before
+defining the smallest missing facility. Read the selected skill and MCP references first; never assume a named skill
+or MCP is available or authorized. Record each facility's definition locator, interface, readiness or gap, owner and
+revalidation condition in the repository test documentation and in evidence_refs. A stage that writes work_items
+also puts the locator in the affected item's context. The stage that owns missing prerequisite work builds and
+validates it, within its scope, before the checks that depend on it. Readiness is not test execution; a later stage
+reopens the recorded definition instead of inventing another facility.
 
 
 
@@ -189,8 +130,8 @@ ledger, or an unverified summary.
 For every planning-producing candidate, author coherent supporting reference
 material with key accepted statements, decisions, constraints, acceptance context,
 and exact source locators. It supplies planning-pass context; it is neither the
-user prompt nor a second worker directive. The dispatch step's task/ready/done
-contract remains the sole assignment. Register every generated planning file in
+user prompt nor a second directive. Each reviewed step's task/ready/done
+criteria remain its sole assignment. Register every generated planning file in
 the producer result's `evidence_refs`. If this Improve result supplies a revised
 `final_result`, preserve the prior registered references and add its new planning
 files; do not discard evidence just because the reference material was consolidated.
@@ -215,7 +156,7 @@ into this child's contract/review notes. Review independent assertions,
 setup/test/teardown (including justified stateless cases), sharing noninterference,
 failure cleanup, repeatability, and focused/smoke/full-suite inclusion and cost.
 Improve the tests themselves and rerun affected checks after edits within the
-assigned stage's expected check state; authoring and expected RED do not require
+assigned stage's expected check state; authoring and an expected failure do not require
 future production behavior to pass. Keep unresolved coverage visible.
 Include remote-resident definitions, framework availability, authorized invocation,
 execution location and deployed/test revision evidence; a local pass does not
@@ -228,8 +169,7 @@ without treating facility readiness as a passing product test.
 Follow the selected Improve card's review, commit and completion policies under
 this binding's authority; preserve explicit task overrides and an existing child's
 frozen contract. The parent owns acceptance, callbacks and workspace return.
-For a RED-stage handoff, do not make production edits merely to turn the expected
-RED green. For release/verification handoffs, reconcile an uncertain external
+For a planning handoff (step-plan), change no product code. For release/verification handoffs, reconcile an uncertain external
 outcome rather than replaying it.
 
 Request: {request}

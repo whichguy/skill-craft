@@ -5,7 +5,7 @@ description: >-
   script's current action packet, and submit its exact callback until
   the script reports completion with an HTML achievement report. Use when the
   user says shiploop, ship the project, or requests a durable delivery loop.
-version: 2.31.3
+version: 2.31.4
 allowed-tools: all
 license: MIT
 platforms:
@@ -287,11 +287,8 @@ compatibility modes and no migration. `next` and every other verb refuse a saved
 run from navigator v1/v2/v3 or the removed managed and legacy modes with an error
 that names its protocol or mode, and refuse a protocol 4 state with unexpected or
 missing keys (including a missing `delegation`) with an error that names them.
-A run saved by the 17-stage inner loop (state version 4) is refused because its
-stages no longer exist, one saved before the consumer contract's hand-off
-fields (state version 5) because its version is not the supported state
-version 7, and one saved before each implementation step recorded its Proof
-(state version 6) because its step plans name no check for `implement` to run.
+Only state version 11 is supported: a run saved at any other version is refused
+with an error that gives the reason.
 Nothing is converted or partly resumed. Preserve the old run directory as
 evidence and start the same request again with a fresh `--run-dir` or workspace
 root; its product commits and worktrees are unaffected.
