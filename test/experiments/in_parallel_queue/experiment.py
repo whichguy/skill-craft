@@ -21,7 +21,7 @@ import uuid
 CASE_SCHEMA = "in-parallel-native-queue-case/v1"
 AGGREGATE_SCHEMA = "in-parallel-native-queue-aggregate/v1"
 SKILL_NAMES = ("in-parallel", "ask-agent", "plan-dispatcher")
-DEFAULT_CAPACITY = 5
+DEFAULT_CAPACITY = 3  # In Parallel's default on Codex, the only host whose rollouts this audits
 APPARATUS_REPO = Path(__file__).resolve().parents[3]
 PROOF_SCOPE = {
     "oracle": {

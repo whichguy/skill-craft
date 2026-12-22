@@ -64,8 +64,10 @@ absolute run directory. For this example, a request could be:
 }
 ```
 
-`capacity` is omitted, so it defaults to at most five workers (two for this
-two-task example). It caps simultaneous reservations, not total queued tasks. A current-workspace
+`capacity` is omitted, so it defaults to at most five workers, or three on
+Codex (two for this two-task example). Set 2 when the coordinator is itself a
+Codex sub-agent, which the script cannot detect. It caps simultaneous
+reservations, not total queued tasks. A current-workspace
 edit instead requires an exclusive writer and runs at capacity one. A
 report-only request uses empty write sets; an ephemeral request must use a
 worktree and its findings are not integrated.

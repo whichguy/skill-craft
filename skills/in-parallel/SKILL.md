@@ -75,7 +75,9 @@ goal. Preserve the full task list: a worker cap never truncates the work queue.
 Interpret “use at most N agents” as at most N concurrent **workers**, excluding
 the one coordinator. Set request `capacity` from that explicit positive integer.
 Otherwise the helper defaults to at most five workers, or fewer when there are
-fewer tasks. A seven-action goal with capacity three still has seven tasks and
+fewer tasks or the detected host allows fewer (three on Codex). It cannot detect
+that this coordinator is itself a Codex sub-agent; set `capacity` to 2 then.
+A seven-action goal with capacity three still has seven tasks and
 seven fresh worker contexts over its lifetime. Do not pool or resume a completed
 worker for a new action. A known lower host limit may reduce concurrency; state
 that limit instead of silently raising the user's cap. Use the smallest useful

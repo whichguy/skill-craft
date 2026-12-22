@@ -22,13 +22,14 @@ from typing import Any
 import uuid
 from delivery import DeliveryError
 from harness_paths import (
-    ASK_AGENT_TASK_SCRIPT, ASK_AGENT_WORKSPACE_SCRIPT, DELIVERY_DIRECTORY,
-    DISPATCHER_SCRIPT, OPERATION_LOCK_NAME, RESULT_RECORD_NAME, RUN_RECORD_NAME,
+    ASK_AGENT_HOST_SCRIPT, ASK_AGENT_TASK_SCRIPT, ASK_AGENT_WORKSPACE_SCRIPT,
+    DELIVERY_DIRECTORY, DISPATCHER_SCRIPT, OPERATION_LOCK_NAME, RESULT_RECORD_NAME, RUN_RECORD_NAME,
     SKILL_CARD_NAME, is_write_scope, scopes_overlap,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
 REFERENCE = str(ROOT / "references" / "contract.md")
+DEFAULT_CAPACITY = 5
 
 
 class HarnessError(Exception):
@@ -132,8 +133,26 @@ def package(card):
     return {"card": str(p), "root": str(root), "files": files}
 
 
-def normalized_request(raw: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+def host_worker_capacity(ask_agent_root):
+    """Concurrent workers the selected Ask Agent package measured for this host, or None.
+
+    The answer only lowers a default, so an unknown host, a host without a
+    measured limit and any failure to ask are all None, never a refusal.
+    """
+    try:
+        proc = subprocess.run([sys.executable, str(Path(ask_agent_root) / ASK_AGENT_HOST_SCRIPT)],
+                              capture_output=True, text=True, encoding="utf-8", timeout=10,
+                              env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+        workers = json.loads(proc.stdout)["binding"]["capacity"]["workers"]
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
+        return None
+    return workers if type(workers) is int and workers > 0 else None
+
+
+def normalized_request(raw: dict[str, Any], host_capacity: int | None = None) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Validate a batch and return detached defaults plus actionable warnings.
+
+    ``host_capacity`` lowers the default ``capacity`` only; an explicit value stands.
 
     This performs path resolution but creates no files. Caller-owned task and
     argv lists remain untouched, including when validation later fails.
@@ -184,7 +203,7 @@ def normalized_request(raw: dict[str, Any]) -> tuple[dict[str, Any], list[dict[s
             for old_id, old in scopes:
                 require(not scopes_overlap(scope, old) or old_id == task["id"], "TASK_SCOPE_OVERLAP", "independent write sets", [old_id, old, task["id"], scope], "A coordinator cannot safely combine separately based edits with overlapping ownership.")
             scopes.append((task["id"], scope))
-    r.setdefault("capacity", min(5, len(tasks)))
+    r.setdefault("capacity", min(DEFAULT_CAPACITY, host_capacity or DEFAULT_CAPACITY, len(tasks)))
     require(type(r["capacity"]) is int and r["capacity"] > 0, "CAPACITY", "positive integer", r["capacity"], "Capacity bounds active reservations, including unconfirmed launches.")
     warnings = []
     if r["workspace"] == "current" and r["mode"] == "edit" and r["capacity"] != 1:
@@ -284,11 +303,13 @@ class Run:
 
 def initialize(run_path, *, request, ask_agent_card, dispatcher_card):
     """Create one pinned run; use execute() for validated paths and CLI parity."""
-    request, warnings = normalized_request(read(request))
+    raw = read(request)
+    pins = {"harness": package(ROOT / SKILL_CARD_NAME), "ask_agent": package(ask_agent_card), "dispatcher": package(dispatcher_card)}
+    host_capacity = None if "capacity" in raw else host_worker_capacity(pins["ask_agent"]["root"])
+    request, warnings = normalized_request(raw, host_capacity)
     run = Path(run_path)
     require(run.is_absolute() and not run.exists() and not run.is_symlink(), "RUN_DESTINATION", "new absolute external directory", str(run), "Never overwrite a previous run or use a repository as run storage.")
     run = run.resolve()
-    pins = {"harness": package(ROOT / SKILL_CARD_NAME), "ask_agent": package(ask_agent_card), "dispatcher": package(dispatcher_card)}
     protected = [Path(request["source"]), *[Path(p["root"]) for p in pins.values()]]
     require(all(not run.is_relative_to(p) and not p.is_relative_to(run) for p in protected), "RUN_OVERLAP", "run disjoint from repositories and packages", str(run), "Workers must not edit coordinator state or evidence.", protected)
     node = shutil.which("node")
