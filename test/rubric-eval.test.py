@@ -309,13 +309,19 @@ class Statistics(unittest.TestCase):
         self.assertEqual(M.resolve("astra"), {"host": "codex", "model": "gpt-6.2-astra", "effort": "high", "spec": "codex:gpt-6.2-astra@high"})
         self.assertEqual(M.resolve("antigravity"), {"host": "antigravity", "model": "gemini-pro-orchestrator-neon", "effort": None, "spec": "antigravity:gemini-pro-orchestrator-neon"})
         self.assertEqual(M.resolve("carbon"), {"host": "antigravity", "model": "gemini-4-carbon-high", "effort": None, "spec": "antigravity:gemini-4-carbon-high"})
-        self.assertEqual(R.spec("opus"), "claude:claude-opus-5-5@medium")
+        self.assertEqual(R.spec("opus"), "claude:claude-opus-5-6@medium")
         self.assertEqual(M.resolve("claude:sonnet")["effort"], None)
         with self.assertRaises(ValueError):
             M.resolve("luna")
         with self.assertRaises(ValueError):
             M.resolve("gpt:foo")
-        self.assertEqual(R.judge_noise("claude:claude-opus-5-5@medium"), R.judge_noise("opus"))   # alias and spec are one judge
+
+    def test_opus_calibration_stays_with_55(self):
+        self.assertEqual(R.spec("opus55"), "claude:claude-opus-5-5@medium")
+        self.assertEqual(R.judge_noise("opus55"), 2.07)
+        self.assertEqual(R.judge_noise("claude:claude-opus-5-5@medium"), 2.07)
+        self.assertIsNone(R.judge_noise("opus"))
+        self.assertIsNone(R.judge_noise("claude:claude-opus-5-6@medium"))
 
     def test_antigravity_outside_and_stream_json_parsing(self):
         from unittest import mock

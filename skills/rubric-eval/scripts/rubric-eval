@@ -48,7 +48,7 @@ def main(argv=None):
     r.add_argument("--workspace", help="folder copied into every call's own directory (reference files), read with --tools Read")
     j = sub.add_parser("judge", help="grade finished outputs (evidence first)")
     j.add_argument("run_dir"); j.add_argument("--suite", default="architecture"); j.add_argument("--workers", type=int, default=10)
-    j.add_argument("--model", type=R.spec, default="opus", help="the single judge (default opus 5.5, medium effort; a round keeps one judge)")
+    j.add_argument("--model", type=R.spec, default="opus", help="the single judge (default Opus 5.6, medium effort; a round keeps one judge)")
     j.add_argument("--dest", default=None, help="verdict folder (default judge, or judge_<model> for a non-sonnet judge)")
     j.add_argument("--only-file", help="grade only the output stems listed in this file (a sample for a slow second judge)")
     a = sub.add_parser("analyze", help="composites, paired intervals and the quality > tokens > time decision")

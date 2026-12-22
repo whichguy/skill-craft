@@ -32,14 +32,17 @@ E=scripts/rubric-eval
 $E extract skills/shiploop/scripts/shiploop_prompts.py --symbol CODE_CRAFT
 $E build RUN --arm base=OLD.py::CODE_CRAFT --arm cand=NEW.py::CODE_CRAFT --trials 2
 $E run RUN --model grok             # execution: grok-4.7, medium effort (or sol, astra, antigravity, carbon, sonnet)
-$E judge RUN --model opus           # the one judge for the round: claude-opus-5-5, medium effort
+$E judge RUN --model opus           # the one judge for the round: claude-opus-5-6, medium effort
 $E analyze RUN --baseline base      # percent-of-points scores, paired tests, quality > tokens > time
-$E reliability RUN --model opus --n 30   # kappa and noise when the judge changes; record in references/judges.json
+$E reliability RUN --model opus --n 30   # measure 5.6 reliability before using a calibrated equivalence bound
 echo "prompt" | $E call --model grok
 ```
 
 Review experiments grade a review's revised plan: build with `--frame review
 --plans-from PLAN_RUN --plans-arm ARM` and one `--arm` per review focus.
+
+Opus 5.6 has no measured calibration in this package. Use `--model opus55`
+for comparisons pinned to the earlier Opus 5.5 calibration.
 
 ## Workflow for a change
 

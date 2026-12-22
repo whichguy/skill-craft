@@ -3,7 +3,8 @@
 A model is named by a spec, "host:model@effort" (effort optional), or by a short alias:
 
     grok         grok:grok-4.7@medium
-    opus         claude:claude-opus-5-5@medium
+    opus         claude:claude-opus-5-6@medium
+    opus55       claude:claude-opus-5-5@medium
     sonnet       claude:sonnet
     sol          codex:gpt-6.2-sol@xhigh
     astra        codex:gpt-6.2-astra@high
@@ -35,7 +36,8 @@ from pathlib import Path
 
 ALIASES = {
     "grok": "grok:grok-4.7@medium",
-    "opus": "claude:claude-opus-5-5@medium",
+    "opus": "claude:claude-opus-5-6@medium",
+    "opus55": "claude:claude-opus-5-5@medium",
     "sonnet": "claude:sonnet",
     "sol": "codex:gpt-6.2-sol@xhigh",
     "astra": "codex:gpt-6.2-astra@high",

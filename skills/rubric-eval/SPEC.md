@@ -133,7 +133,7 @@ than a run this round (the unreviewed plans of a review experiment) is marked
 
 Every model is named by a spec, `host:model@effort`, or by an alias that pins
 one (`scripts/model_call.py`): `grok` = `grok:grok-4.7@medium`, `opus` =
-`claude:claude-opus-5-5@medium`, `sonnet` = `claude:sonnet`, `sol` =
+`claude:claude-opus-5-6@medium`, `sonnet` = `claude:sonnet`, `sol` =
 `codex:gpt-6.2-sol@xhigh`, `astra` = `codex:gpt-6.2-astra@high`, `antigravity` =
 `antigravity:gemini-pro-orchestrator-neon`, `carbon` =
 `antigravity:gemini-4-carbon-high`. Manifests and verdicts record the resolved spec, so
