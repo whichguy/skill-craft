@@ -10,3 +10,12 @@ note), tiers and environments are in `scenarios.json`. `frames/plan.txt` wraps
 an arm's text around a scenario for plan-stage experiments; `frames/review.txt`
 wraps a review focus around an existing plan. The rubric's human-readable form
 and its history live in the repository's `docs/shiploop-architecture-rubric.md`.
+
+`frames/review-packet.txt` is the plan-stage Improve review as a ShipLoop run
+gives it: the handoff's guide locators, the arm in place of the review focus,
+and the Improve prompt. `make_packet_frame.py` generates it from ShipLoop's
+source and `frames/review-packet.source` records which text it came from; run
+the script again before a round that uses the frame. On 2026-12-22 the frame
+was regenerated from source `a99ba114577c` (29 locators read from the packet)
+to `f523af976dea` (19 read from the handoff, with a shorter Improve prompt).
+Results on the new frame are not comparable with rounds that used the old one.
