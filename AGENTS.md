@@ -58,7 +58,8 @@ Measurements: [release CI journal](docs/release-ci-journal.md). Tiers: [test gui
 - **Targeted while editing.** Run the test file for what you changed first. Before releasing a change to what a long
   file covers, run that file.
 - **Red first.** Fix a red `main` or daily full run before new work; a flaky test counts, so fix it or record why
-  not. Nothing alerts on a red daily run: look when you start work and before a release (`release-push.py` prints
+  not. Nothing in this repository alerts on a red daily run (GitHub may email whoever last
+  changed the schedule, depending on their settings): look when you start work and before a release (`release-push.py` prints
   the latest).
 - **Shrink, do not delete.** Cut a long file's cost one file at a time, keeping what it checks. Removing coverage is
   the owner's decision.
