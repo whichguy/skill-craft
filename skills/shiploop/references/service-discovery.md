@@ -260,10 +260,10 @@ not a remembered chat transcript or arbitrary whole documents. Retain their
 locators in the accepted result's existing `evidence_refs`; where an INNER work
 item needs them, put a compact locator and decision/revalidation summary in that
 item's existing `context`. The Navigator transports these host-authored
-locators; the selected chain collector can bind declared file content, but neither
-establishes its factual freshness or semantic sufficiency. Verify the
+locators; that does not establish their factual freshness or semantic
+sufficiency. Verify the
 [discovery evidence handoff](project-knowledge.md#discovery-evidence-handoff),
-including explicit file references for the selected transport. No new
+including explicit file references. No new
 result field, runtime projection, ledger, or stage is required.
 
 Discovery/research establishes observed facts and decisions; specification makes

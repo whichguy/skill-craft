@@ -35,16 +35,9 @@ A saved run from a retired protocol or mode is refused rather than read with
 older field names. A source path, matched label, or completed supplier declaration
 is not independent evidence that the needed state exists.
 
-For a context-capable implementation chain, author coherent supporting planning
-reference material before binding: key statements, decisions, constraints,
-acceptance context, and exact locators from the accepted planning pass. It does
-not replace the dispatch step's `task`/`ready`/`done` assignment or restate the
-user prompt. Register every generated planning file in that producer's ordinary
-`evidence_refs`.
+Register every generated planning file in that producer's ordinary `evidence_refs`.
 Keep external local documents as explicit references and URLs as citations until
-their material is supplied locally. This is planning context for the immutable
-chain manifest, not a new review machine or a substitute for the
-unchanged reviewed execution graph.
+their material is supplied locally.
 
 ## Owner binding
 
@@ -117,13 +110,11 @@ prerequisites and source/test locators in each ordered work item's
 Split independently schedulable work when prerequisites or deliverables diverge;
 do not require a separate work item for every assertion or cosmetic
 improvement. Local checks come from each step's own completion criteria and
-their `Confirm by:` confirmations: `implement` (or a chain worker) loops until
-each is confirmed as far as the environment allows, and the step's `document`
-stage and its Improve review (or chain parent verification) rerun or inspect
-them. A criterion without a
-confirmation has no local check. Plan a
-separate system/integration producer only when a check genuinely needs multiple
-steps, another environment, or a later lifecycle boundary.
+their `Confirm by:` confirmations: `implement` loops until each is confirmed as
+far as the environment allows, and the step's `document` stage and its Improve
+review rerun or inspect them. A criterion without a confirmation has no local
+check. Plan a separate system/integration producer only when a check genuinely
+needs multiple steps, another environment, or a later lifecycle boundary.
 
 Apply the dependency audit below to every draft step and new or widened supplier.
 Record the outcome/case mapping, evidence sources, missing producers and final
@@ -285,5 +276,5 @@ A valid graph with entries in `unresolved` is valid but incomplete; with
 In [experiment-informed planning](planning-experiments.md), the provisional delivery plan exposes
 assumptions to its existing Plan Improve owner (a `planning_review: none` run has none). That child may run bounded
 experiments and revise the candidate or return an upstream-reconciliation need.
-Do not launch a separate planning loop inside Plan Improve. Bind the accepted graph to the dispatcher only after the
-renewed planning suffix and preparation complete.
+Do not launch a separate planning loop inside Plan Improve. Implementation starts only after the renewed planning
+suffix and preparation complete.
