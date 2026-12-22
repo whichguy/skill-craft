@@ -1,14 +1,14 @@
 ---
 name: skill-interop
 description: >-
-  Use when authoring or reviewing a portable multi-host agent skill (Grok,
-  Claude Code, Codex, Hermes): scaffold a prompt-only skill, make a skill
-  host-agnostic, create skill layout, review skill for interop, or install
-  across hosts. Covers prompt-first design, host matrix, anti-patterns
+  Use when authoring or reviewing a portable multi-host agent skill (Claude
+  Code, Codex, Grok, Cursor, Antigravity, OpenCode; Hermes opt-in): scaffold a
+  prompt-only skill, make a skill host-agnostic, create skill layout, review
+  skill for interop, or install across hosts. Covers prompt-first design, host matrix, anti-patterns
   (divergent copies, silent mode fallback, abs symlinks), and script-backed
   CLI contracts.
 version: 0.2.7
-author: Backchain / interop
+author: whichguy
 license: MIT
 platforms:
   - linux
@@ -24,8 +24,6 @@ metadata:
       - multi-host
       - portable-skill
       - prompt-first
-    related_skills:
-      - backchain
 ---
 
 # skill-interop
@@ -39,7 +37,7 @@ Review or design **skills** so they work across hosts: **prompt-first**, optiona
 |------|------|-----|
 | **Review** | Existing skill tree needs an interop audit | Follow **Review procedure** below; load `prompts/review-skill.prompt.md` |
 | **Create (prompt-only)** | New portable skill from scratch | Run the bound `SCAFFOLD` helper (templates under `references/create-template/`) |
-| **Install** | Symlink this package into host skill homes (**skill-dir** side-load) | From **skill-craft** (or dual-home) repo root: `./install.sh --skill skill-interop` (or `--skill all` / any `skills/<name>` / `--from DIR`); optional `--agents` |
+| **Install** | Link a skill package into host skill homes (**skill-dir** side-load) | From a **skill-craft** checkout: `./install.sh --skill skill-interop` (or `--skill all` / any `skills/<name>` / `--from DIR`) installs for OpenCode; a host flag selects another host. `--agents` needs `--claude-only`, `--grok-only` or `--all` |
 | **Marketplace** | List/add marketplaces or install/uninstall **plugins** on Claude / Grok / Codex | Bound `MARKETPLACE_RUN` helper (see **Marketplace procedure** below) |
 
 Host skill-dir destinations: `references/host-paths.md`.  
@@ -72,7 +70,7 @@ changing modes.
 ## Triggers
 
 - “Make this skill portable / host-agnostic”
-- “Review skill for Grok + Claude + Codex + Hermes”
+- “Review skill for Claude + Codex + Grok + Cursor + Antigravity”
 - “Scaffold / create a prompt-only skill”
 - “Prompt-only or needs scripts?”
 - “Design a skill that works without the harness”
@@ -88,7 +86,7 @@ changing modes.
 4. **Layer 2 scripts** — one CLI family, injectable seams, document checkout requirement.
 5. **Skill card** — short router: native default vs script optional; honest claims.
 6. **Runtime binding** — package root, write-safe/runtime home/transport bins as separate surfaces; Hermes install is materialize-copy (not abs-symlink to external checkout).
-7. **Host matrix** — fill Grok / Claude Code / Codex / Hermes for prompt-only and scripts; engines: discovery ≠ execution.
+7. **Host matrix** — fill Claude Code / Codex / Grok / Cursor / Antigravity / OpenCode (and Hermes when the skill targets it) for prompt-only and scripts; engines: discovery ≠ execution.
 8. **Anti-patterns** — fail review if present (see `references/anti-patterns.md`).
 9. **Output** — material/minor findings, proposed tree, migration steps.
 
@@ -117,19 +115,24 @@ Name rules: `^[a-z0-9]([a-z0-9-]*[a-z0-9])?$`, length 2–64.
 ## Install procedure
 
 This is a **checkout-only** skill-dir side-load, not a marketplace-package
-operation. From an explicitly chosen **skill-craft** monorepo root (or
-dual-home checkout; never overwrite foreign trees):
+operation. From an explicitly chosen **skill-craft** monorepo root (it never
+overwrites foreign trees):
 
 ```sh
-./install.sh --skill skill-interop
+./install.sh --skill skill-interop                          # OpenCode only (the default host)
+./install.sh --claude-only --skill skill-interop --agents   # Claude Code, plus the thin agent card
 # --skill all|skill-interop|<name>              # any skills/<name> with SKILL.md
 # --from /abs/path/to/skill                     # leaf = basename; exclusive with --skill
-# --agents                                      # thin agents/<leaf>.md for Claude + Grok only
-# host filters: --claude-only | --grok-only | --codex-only | --hermes-only | --cursor-only | --opencode-only | --all
+# --agents                                      # agents/<leaf>.md; needs --claude-only, --grok-only or --all
+# host flags: --claude-only | --grok-only | --codex-only | --cursor-only | --opencode-only | --hermes-only | --all
 # preview: --dry-run
 ```
 
-See `references/host-paths.md` for skill and agent destinations (Claude, Grok, Codex, Hermes).
+OpenCode is the default because it has no skill marketplace. Claude Code, Codex,
+Grok, Cursor and Antigravity get the public skills from the marketplace plugins.
+Link a skill into Claude Code, Codex, Grok or Cursor only to develop it, with its
+plugin disabled, or it loads twice; `install.sh` has no Antigravity route. Hermes is opt-in (`--hermes-only` or `--all`).
+See `references/host-paths.md` for every host's route and destinations.
 
 This path is **not** the plugin marketplace. For host plugins use **Marketplace** below.
 skill-craft itself is the marketplace (catalog name `whichguy`, after its publisher), shipping
@@ -140,7 +143,8 @@ from other repositories are pinned by commit in `catalog/external-plugins.json`.
 
 ## Marketplace procedure
 
-Generic facade over Claude / Grok / Codex **plugin** marketplaces (not skill-dir symlinks):
+Generic facade over Claude / Grok / Codex **plugin** marketplaces (not skill-dir symlinks). It does not
+drive Cursor or Antigravity; their routes are in `references/host-paths.md`:
 
 ```sh
 bash "$MARKETPLACE_RUN" hosts --json

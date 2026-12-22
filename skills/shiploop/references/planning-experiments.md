@@ -205,8 +205,8 @@ rather than receive a fabricated stopped-child settlement.
    stage. Reuse still-applicable evidence explicitly. The returned plan action's
    current source/action view is authoritative for currentness only; reports
    remain evidence, not user authority. Fully revalidate the current work-item
-   queue before preparation or supplying required dispatcher context. Exact
-   callback replay has no second effect; conflicting/stale callbacks are rejected.
+   queue before preparation. Exact callback replay has no second effect;
+   conflicting/stale callbacks are rejected.
 
 If the parent call was interrupted, recover using the same run's `next` packet.
 Do not recreate the child or repeat its experiments merely because the parent

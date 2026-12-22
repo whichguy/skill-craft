@@ -6,8 +6,10 @@ from __future__ import annotations
 import importlib.util
 import json
 from pathlib import Path
+import shutil
 import sys
 import unittest
+from unittest import mock
 from typing import Any, Mapping
 
 
@@ -393,7 +395,52 @@ class InParallelQueueTests(unittest.TestCase):
             accepted = next(item for item in finished["workers"] if item["id"] == worker["id"])
             self._git(self.source, "show-ref", "--verify", "refs/heads/" + accepted["branch"])
 
+    def _set_host(self, **markers: str) -> None:
+        """Give the CLI exactly these host markers, whatever host runs this suite."""
+        bindings = json.loads((ROOT / "skills/ask-agent/references/host-bindings.json").read_text(encoding="utf-8"))
+        for names in bindings["detect"]["markers"].values():
+            for name in names:
+                self.env.pop(name, None)
+        self.env.update(markers)
+
+    def _recorded_capacity(self, name: str, *, capacity: int | None = None) -> int:
+        run = self._new_run(self._tasks(name, 7), name, capacity=capacity)
+        return json.loads((run / "run.json").read_text(encoding="utf-8"))["request"]["capacity"]
+
+    def test_omitted_capacity_follows_the_detected_host(self) -> None:
+        for name, markers, expected in (
+            ("codex", {"CODEX_THREAD_ID": "t"}, 3),
+            ("codex-inside-claude", {"CODEX_THREAD_ID": "t", "CLAUDECODE": "1"}, 3),
+            ("null-capacity", {"CLAUDECODE": "1"}, 5),
+            ("unknown", {}, 5),
+        ):
+            with self.subTest(host=name):
+                self._set_host(**markers)
+                self.assertEqual(self._recorded_capacity(name), expected)
+
+    def test_explicit_capacity_wins_over_the_codex_limit(self) -> None:
+        self._set_host(CODEX_THREAD_ID="t")
+        self.assertEqual(self._recorded_capacity("codex-explicit", capacity=5), 5)
+
+    def test_capacity_comes_from_the_selected_package_and_a_failed_detection_keeps_five(self) -> None:
+        self._set_host(CODEX_THREAD_ID="t")
+        package = self.root / "selected-ask-agent"
+        shutil.copytree(ROOT / "skills/ask-agent", package, ignore=shutil.ignore_patterns("__pycache__"))
+        detector, bindings = package / "scripts/ask_agent_host.py", package / "references/host-bindings.json"
+        with mock.patch.object(_FIXTURES, "ASK_AGENT_CARD", package / "SKILL.md"):
+            data = json.loads(bindings.read_text(encoding="utf-8"))
+            data["hosts"]["codex"]["capacity"]["workers"] = 4
+            self._write_json(bindings, data)
+            self.assertEqual(self._recorded_capacity("selected-package"), 4)
+            bindings.write_text("not json", encoding="utf-8")
+            self.assertEqual(self._recorded_capacity("unreadable-bindings"), 5)
+            detector.write_text("print('[]')\n", encoding="utf-8")
+            self.assertEqual(self._recorded_capacity("unexpected-shape"), 5)
+            detector.unlink()
+            self.assertEqual(self._recorded_capacity("no-detector"), 5)
+
     def test_omitted_capacity_defaults_to_five_for_seven_tasks(self) -> None:
+        self._set_host()
         tasks = [self._task(f"review-{number}", write_set=[]) for number in range(1, 8)]
         request = self._request(tasks, workspace="current", mode="report-only")
         self.assertNotIn("capacity", request)

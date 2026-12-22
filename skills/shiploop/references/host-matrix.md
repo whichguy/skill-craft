@@ -19,7 +19,7 @@ start` or `init` instructions and each returned command exactly.
 | Grok | Select the installed plugin's ShipLoop skill | Native marketplace package |
 | Cursor | Select the installed plugin's ShipLoop skill | Native marketplace package |
 | Antigravity | `/shiploop` (or select the installed ShipLoop skill) | Native Antigravity plugin (`1.1.2`, `1.5.16`; keepalive via `hooks.json`) |
-| Gemini CLI | Select the installed ShipLoop skill (`gemini extensions install https://github.com/whichguy/skill-craft`) | `gemini-extension.json` skill discovery (all 13 public skills; no keepalive hooks or `host-bindings.json` subagent profile) |
+| Gemini CLI | Select the installed ShipLoop skill (`gemini extensions install https://github.com/whichguy/skill-craft`) | `gemini-extension.json` skill discovery (all public skills; no keepalive hooks or `host-bindings.json` subagent profile) |
 | Hermes | Select the installed ShipLoop card | Host-supported materialized package |
 
 The marketplace name identifies the catalog; the plugin name supplies the

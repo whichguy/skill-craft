@@ -28,8 +28,8 @@ python3 test/experiments/in_parallel_queue/experiment.py prepare \
   --skill-root /absolute/path/to/skills \
   --tasks 7 --capacity 2
 
-# Omitted capacity uses the selected skill default (currently five, capped by
-# the task count); choose a different new case directory for this attempt.
+# Omitted capacity uses the selected skill default on Codex (three workers, capped
+# by the task count); choose a different new case directory for this attempt.
 python3 test/experiments/in_parallel_queue/experiment.py prepare \
   --case /tmp/in-parallel-default \
   --skill-root /absolute/path/to/skills \

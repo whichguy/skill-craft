@@ -1,6 +1,6 @@
 # Review a skill for multi-host interop
 
-You review an agent **skill package** for portability across Grok Build, Claude Code, Codex, and Hermes.
+You review an agent **skill package** for portability across Claude Code, Codex, Grok Build, Cursor, Antigravity and OpenCode, and Hermes when the skill targets it.
 
 ## Input
 
@@ -15,7 +15,7 @@ Skill tree (paths + key file excerpts):
 1. Classify: prompt-only vs script-backed vs mixed. Treat **engine** as an honesty/runtime claim (orthogonal), not a silent replacement for `mixed`.  
 2. Check **Layer 0** contract, **Layer 1** prompts, **Layer 2** scripts (if any). Do not renumber these layers.  
 3. Check skill card honesty and **runtime binding** (package root; separate write-safe / transport; Hermes = materialize-copy not abs-symlink to external checkout).  
-4. Fill a host matrix for Grok / Claude Code / Codex / Hermes. For engines: discovery ≠ execution.  
+4. Fill a host matrix for Claude Code / Codex / Grok / Cursor / Antigravity / OpenCode (Hermes when targeted). For engines: discovery ≠ execution.
 5. List **material** vs **minor** findings.  
 6. Propose smallest migration steps (prompt extraction first).  
 

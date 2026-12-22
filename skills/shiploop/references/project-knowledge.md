@@ -186,8 +186,7 @@ external-source quota or an inventory of every account.
 Use the [existing discovery handoff](#discovery-evidence-handoff): index selected
 notes, declare permitted evidence explicitly, and carry relevant definitions,
 decisions and open questions into affected work-item context. Remote URLs/resource
-URIs remain source locators; they are not automatically fetched by the local-file
-planning collector. Supply permitted local material or an authorized retrieval
+URIs remain source locators; ShipLoop does not fetch them automatically. Supply permitted local material or an authorized retrieval
 route when a consumer needs it. No new source schema, stage, connector adapter or
 knowledge database is required.
 
@@ -218,15 +217,13 @@ independent discovery or planning eligible under its own prerequisites.
 
 Record the necessary decision and evidence locators in accepted `evidence_refs`,
 and a compact decision/prerequisite/revalidation summary in the affected item's
-`context`. For local files entering the selected chain planning collector, use
-absolute file paths (with `#heading` for a note section), or its explicit
-resolution mechanism; a repository-relative Markdown link alone is insufficient.
-Declare required supporting receipt files too: the collector does not recursively
-follow links inside an index or decision note. The index remains the human entry
-point, while declared references supply the existing transport. At planning,
+`context`. Give local files as absolute paths (with `#heading` for a note
+section); a repository-relative link alone is not checked as a file. Declare
+required supporting receipt files too: a link inside an index
+or decision note does not by itself bring in the file it points to. At planning,
 step planning and the affected operation, the consuming host reopens the selected
-sections and revalidates volatile facts before relying on them. File collection
-does not prove that reading, review or runtime verification occurred.
+sections and revalidates volatile facts before relying on them. A recorded
+locator does not prove that reading, review or runtime verification occurred.
 
 ## Investigate Git history for planning
 

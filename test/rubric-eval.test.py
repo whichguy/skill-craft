@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Hermetic checks for the rubric-eval and adversarial-review skills; no model calls."""
 import json
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -18,6 +20,39 @@ SUITE = ROOT / "skills" / "rubric-eval" / "suites" / "architecture"
 
 def verdict(grades, tier="client-only"):
     return {"tier_chosen": tier, "grades": grades, "criteria": {c: {"evidence": "x", "grade": g} for c, g in grades.items()}}
+
+
+class PacketFrame(unittest.TestCase):
+    """make_packet_frame.py, run on a copy so the committed frame is never rewritten."""
+    SCRIPTS = ROOT / "skills" / "shiploop" / "scripts"
+
+    def generate(self, folder, prelude=""):
+        script = Path(folder) / "make_packet_frame.py"
+        (Path(folder) / "frames").mkdir(parents=True)
+        shutil.copy2(ROOT / "skills/rubric-eval/suites/architecture-v4/make_packet_frame.py", script)
+        code = (f"import runpy, sys; sys.path.insert(0, {str(self.SCRIPTS)!r}); sys.argv = [{str(script)!r}, {str(self.SCRIPTS)!r}]\n"
+                f"{prelude}\nrunpy.run_path({str(script)!r}, run_name='__main__')")
+        done = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True)
+        return done, {f.name: f.read_bytes() for f in (Path(folder) / "frames").iterdir()}
+
+    def test_two_runs_write_the_same_frame_and_every_locator_names_a_guide(self):
+        with tempfile.TemporaryDirectory() as d:
+            (first, a), (second, b) = self.generate(Path(d) / "one"), self.generate(Path(d) / "two")
+            self.assertEqual((first.returncode, second.returncode), (0, 0), first.stderr + second.stderr)
+            self.assertEqual(a, b)
+            block = a["review-packet.txt"].decode().split("Packet reference locators:\n")[1].split("\n\n")[0].splitlines()
+            self.assertTrue(block)
+            for line in block:
+                self.assertTrue((self.SCRIPTS.parent / line.split(": ", 1)[1].split("#")[0]).is_file(), line)
+
+    def test_no_locator_or_a_missing_guide_fails_before_writing(self):
+        for text in ("no guide here", "Some guide: GUIDES/not-a-guide.md"):
+            with self.subTest(handoff=text), tempfile.TemporaryDirectory() as d:
+                done, files = self.generate(Path(d) / "suite", "import shiploop_improve_flow as flow\n"
+                                            f"flow.improve_handoff_text = lambda *a: {text!r}")
+                self.assertNotEqual(done.returncode, 0)
+                self.assertIn("nothing written", done.stderr)
+                self.assertEqual(files, {})
 
 
 class Extract(unittest.TestCase):

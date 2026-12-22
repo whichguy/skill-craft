@@ -103,17 +103,17 @@ class PrepareTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def test_omitted_capacity_normalizes_to_five_and_keeps_oracle_external(self):
-        case_dir = self.root / "default-five"
+    def test_omitted_capacity_normalizes_to_the_codex_default_and_keeps_oracle_external(self):
+        case_dir = self.root / "default-codex"
         result = experiment.prepare_case(str(case_dir), str(self.skills), 7, None)
-        self.assertEqual(result["expected_capacity"], 5)
+        self.assertEqual(result["expected_capacity"], 3)
         case = experiment._read_json(case_dir / "case.json")
         prompt = (case_dir / "prompt.txt").read_text(encoding="utf-8")
-        self.assertEqual(case["configuration"]["effective_capacity"], 5)
+        self.assertEqual(case["configuration"]["effective_capacity"], 3)
         self.assertEqual(case["configuration"]["result_evidence_role"], "coordinator-response")
         self.assertIn("Omit capacity entirely", prompt)
         self.assertIn("result_evidence_role=coordinator-response", prompt)
-        self.assertIn("normalized effective capacity as 5", prompt)
+        self.assertIn("normalized effective capacity as 3", prompt)
         self.assertNotIn("7 * value +", prompt)
         self.assertFalse((case_dir / "fixture" / "expected.json").exists())
         self.assertTrue((case_dir / "expected.json").is_file())
