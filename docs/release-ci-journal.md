@@ -61,3 +61,7 @@ Status: **firm** for the decision; timing not yet measured. The owner chose "slo
 ## 2026-12-22: short suites on every push
 
 Status: **firm**; owner: "this would be valuable". A quick run now adds the `fast` group (suites recorded at 15 s or less, plus `shiploop-head-order`) as its own job. Of the 29 red runs reviewed above, 24 failed in a suite this group holds (reviewer's replay of the logs, not rerun). Quick pushes had a 1.8 minute median longest job; `fast` takes about 3 minutes, so a push's answer may arrive a minute or so later. The summary step passes that job no change base, because the group takes none.
+
+## 2026-12-22: the testing rule
+
+Status: **firm** (owner: "write the rule"). Recorded in `AGENTS.md`, Testing. Two limits known at writing: nothing alerts on a red daily run, and the local `quick` gate still takes 6 to 8 minutes on this Mac when its selection includes `shiploop-keepalive` (measured in this round's four local runs, 381 to 465 s).

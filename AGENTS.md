@@ -43,6 +43,26 @@ OpenCode (`${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills`), Hermes (`~/.herm
 - Unit of a skill: agentskills.io-style package (`SKILL.md` + optional tree).
 - Discovery ≠ execution for engine multi-host claims.
 
+## Testing
+
+Owner, 2026-12-22: CI should be efficient and still effective, with small or targeted tests finding problems early.
+Measurements: [release CI journal](docs/release-ci-journal.md). Tiers: [test guide](test/README.md).
+
+- **Small by default.** A new test checks one behavior directly, in-process where it can. Start a real repository,
+  process or host only when that is the behavior under test. Aim under 15 s a file (the `fast` group, on every push).
+  A file over two minutes does not run at release, only in the daily full run: it needs an entry in
+  `suite_catalog._NIGHTLY_IDS` and a reason in its commit.
+- **Test behavior.** Do not assert wording, host names, counts or file lists unless that text or list is itself the
+  contract (a line a gate reads, a generated catalog). In the 100 runs to 2026-12-22 no red was a product defect;
+  most were stale assertions of this kind.
+- **Targeted while editing.** Run the test file for what you changed first. Before releasing a change to what a long
+  file covers, run that file.
+- **Red first.** Fix a red `main` or daily full run before new work; a flaky test counts, so fix it or record why
+  not. Nothing alerts on a red daily run: look when you start work and before a release (`release-push.py` prints
+  the latest).
+- **Shrink, do not delete.** Cut a long file's cost one file at a time, keeping what it checks. Removing coverage is
+  the owner's decision.
+
 ## Decisions
 
 Owner, 2026-10-30: before each subsequent change and commit, read the full relevant Git commit messages, including
