@@ -409,9 +409,30 @@ raise SystemExit(2)
         self._release_with_workflow()
         other = self.git(self.repo, "commit-tree", self.base + "^{tree}", "-p", self.base, "-m", "peer")
         hook = ["git", "-C", str(self.repo), "push", "-q", "origin", other + ":refs/heads/main"]
-        res = self._release(self._fake_ci_gh([self.GREEN], on_view=hook))
+        res = self._release(self._fake_ci_gh([self.RUNNING], on_view=hook))
         self.assert_blocked(res, expected_remote=other)
+        self.assertIn("moved while CI ran", res.stderr)
         self.assertNotIn(["release", "create"], [c[:2] for c in self._gh_calls()])
+
+    def test_an_earlier_release_commit_without_its_own_run_blocks_publication(self):
+        self._release_with_workflow()
+        (self.repo / "data").write_text("fix after a red release\n")
+        self.git(self.repo, "commit", "-qam", "fix")
+        self.head = self.git(self.repo, "rev-parse", "HEAD")
+        self.tree = self.git(self.repo, "rev-parse", "HEAD^{tree}")
+        res = self._release(self._fake_ci_gh([self.GREEN]))
+        self.assert_blocked(res)
+        self.assertIn("never had its own CI run", res.stderr)
+        self.assertEqual(self._gh_calls(), [])
+
+    def test_a_failed_status_read_does_not_end_the_wait(self):
+        self._release_with_workflow()
+        once = self.root / "failed-once"
+        flaky = [sys.executable, "-c",
+                 f"import pathlib,sys; p=pathlib.Path({str(once)!r}); seen=p.exists(); p.touch(); sys.exit(0 if seen else 1)"]
+        res = self._release(self._fake_ci_gh([self.GREEN], on_view=flaky))
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(self.remote_head(), self.head)
 
     def test_ci_never_skips_the_gate_and_require_needs_the_workflow(self):
         self._release_with_workflow()

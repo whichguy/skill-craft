@@ -13,7 +13,8 @@ GitHub (or `--github-release require` is specified), builds:
     creating/updating `gemini-v<version>` marked `--latest` so Gemini CLI
     installs only public skills (excluding internalSkills).
 
-A release bound for GitHub is published only after the full tier of `ci.yml` passes on that exact commit
+A gated push may hold only one release commit, and it must be the candidate: the run vouches for that commit
+alone. A release bound for GitHub is published only after the full tier of `ci.yml` passes on that exact commit
 (`--ci auto`, the default, when the candidate has the workflow). The commit is pushed to a `release-candidate/`
 branch, the full tier is dispatched there, and the target branch moves only on success. An earlier green or still
 running full dispatch of the same commit is reused, so a rerun resumes the wait. `--ci never` skips the gate.
@@ -52,6 +53,8 @@ CI_FULL_TITLE = "CI workflow_dispatch full"
 CANDIDATE_PREFIX = "release-candidate/"
 # How long a dispatched run may take to appear in the run list.
 CI_APPEAR_SECONDS = 180
+# Consecutive failed status reads before the wait gives up.
+CI_READ_ATTEMPTS = 5
 
 
 class ReleaseError(Exception):
@@ -400,9 +403,22 @@ def wait_for_green_ci(repo: Path, url: str, gh_repo: str, head: str, args: argpa
                 time.sleep(args.ci_poll)
     run_id, run_url = str(found["databaseId"]), found.get("url", "")
     print(f"release CI: full run {run_url or run_id} for {head[:12]}", file=sys.stderr, flush=True)
+    failed_reads = 0
     while True:
-        state = json.loads(run([gh_bin, "run", "view", run_id, "--repo", gh_repo, "--json",
-                                "status,conclusion,headSha,jobs"], cwd=repo, timeout=args.gh_timeout))
+        # A moved target means a re-cut whatever CI says, so do not sit out the run.
+        try:
+            moved_to = git(repo, "ls-remote", url, f"refs/heads/{args.branch}").split("\t")[0]
+            state = json.loads(run([gh_bin, "run", "view", run_id, "--repo", gh_repo, "--json",
+                                    "status,conclusion,headSha,jobs"], cwd=repo, timeout=args.gh_timeout))
+        except (ReleaseError, OSError, ValueError, subprocess.TimeoutExpired):
+            failed_reads += 1
+            if failed_reads >= CI_READ_ATTEMPTS or time.monotonic() > deadline:
+                raise
+            time.sleep(args.ci_poll)
+            continue
+        failed_reads = 0
+        if moved_to != args.expected_base:
+            raise ReleaseError(f"remote {args.branch} moved while CI ran; no push attempted: {run_url or run_id}")
         if state.get("headSha") != head:
             raise ReleaseError(f"CI run {run_id} is not for the candidate commit; no push attempted")
         # Stop at the first red job: the short-suite job reports long before the matrix ends.
@@ -425,10 +441,14 @@ def wait_for_green_ci(repo: Path, url: str, gh_repo: str, head: str, args: argpa
 
 def drop_candidate_branch(repo: Path, url: str, branch: str) -> None:
     """Best effort: a leftover candidate branch never blocks or fails a publication."""
-    done = subprocess.run(["git", "push", url, f":refs/heads/{branch}"], cwd=repo, capture_output=True,
-                          text=True, timeout=120, check=False)
-    if done.returncode and "remote ref does not exist" not in done.stderr:
-        print(f"release CI: could not delete {branch}: {done.stderr.strip()}", file=sys.stderr, flush=True)
+    try:
+        done = subprocess.run(["git", "push", url, f":refs/heads/{branch}"], cwd=repo, capture_output=True,
+                              text=True, timeout=120, check=False)
+        failure = "" if not done.returncode or "remote ref does not exist" in done.stderr else done.stderr.strip()
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        failure = str(exc)
+    if failure:
+        print(f"release CI: could not delete {branch}: {failure}", file=sys.stderr, flush=True)
 
 
 def publish(args):
@@ -481,6 +501,9 @@ def publish(args):
         gate_on_ci = True
     elif args.ci == "auto":
         gate_on_ci = bool(releases and gh_repo and has_workflow)
+    if gate_on_ci and any(release["commit"] != args.expected_head for release in releases):
+        raise ReleaseError("an earlier release commit in the range never had its own CI run; drop it and cut one "
+                           "release at --expected-head")
 
     tmp_ctx = tempfile.TemporaryDirectory(prefix="release-push-assets-") if should_publish_gh else None
     try:
@@ -518,7 +541,6 @@ def publish(args):
             "push_receipt": receipt_line,
         }
         if ci:
-            drop_candidate_branch(repo, url, ci["candidate_branch"])
             out["ci"] = ci
         if should_publish_gh:
             uploaded = [upload_github_release(p, timeout=args.gh_timeout) for p in gh_plans]
@@ -527,6 +549,9 @@ def publish(args):
                 out["github_release"] = uploaded[0]
         if args.refresh_hosts:
             out["host_refresh"] = run_host_refresh(repo, args)
+        # Last, so nothing that is only tidying can come between the push and the publication.
+        if ci:
+            drop_candidate_branch(repo, url, ci["candidate_branch"])
         return out
     finally:
         if tmp_ctx is not None:

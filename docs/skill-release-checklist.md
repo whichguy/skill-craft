@@ -120,9 +120,14 @@ passes on that exact commit (`--ci auto`, the default). After the local checks,
 hosts change only on success. It stops at the first red job, which the `fast`
 job of short suites usually reports within minutes. A timeout (`--ci-timeout`,
 default one hour) publishes nothing, and running the same command again resumes
-the wait. If `main` moved while CI ran, drop the unpublished release commit
-(`git reset --keep HEAD~1`), fast-forward and cut again; a new commit needs a
-new run. `--ci never` publishes without the gate: record why. A plain `git push`
+the wait. If CI is red or `main` moves (the wait stops at once), drop the
+unpublished release commit (`git reset --keep HEAD~1`), fix or fast-forward,
+and cut again: a gated push holds one release commit, at the head, so a release
+that never passed cannot ride along. Ask other sessions to hold pushes to
+`main` for the length of the run. A red or abandoned run can leave its
+`release-candidate/` branch behind; delete it once the run has ended. A failure
+after `main` moved (a GitHub upload or host refresh) is not resumed by this
+script: finish those steps by hand. `--ci never` publishes without the gate: record why. A plain `git push`
 of a release commit is not held by it.
 
 The checks are operator-selected argument arrays, executed sequentially without
