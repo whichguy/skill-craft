@@ -199,7 +199,7 @@ def guard(root, expected):
 ALERT_TITLE = "Daily full run is red"
 
 
-def alert(sha, plan, checks, run_url, gh="gh"):
+def alert(sha, plan, checks, run_url, gh="gh", owner=""):
     """Keep one issue open for as long as the daily full run is red; return what was done.
 
     A release does not run the long suites, so a red daily run has to reach someone. The repository is public:
@@ -218,6 +218,9 @@ def alert(sha, plan, checks, run_url, gh="gh"):
     body = (f"The daily full run did not pass at {sha} (plan: {plan}, test jobs: {checks}): {run_url}\n\n"
             "Fix it before new work (AGENTS.md, Testing). This closes itself when a daily run passes.")
     if number is None:
+        # A bot's issue reaches only watchers; a mention notifies the owner either way.
+        if owner:
+            body += f"\n\ncc @{owner}"
         call("issue", "create", "--title", ALERT_TITLE, "--body", body)
         return "opened"
     call("issue", "comment", number, "--body", body)
@@ -233,7 +236,8 @@ def main():
     try:
         if args.command == "alert":
             done = alert(args.expected_sha, os.environ["PLAN_RESULT"], os.environ["CHECKS_RESULT"],
-                         os.environ["RUN_URL"], os.environ.get("GH_BIN", "gh"))
+                         os.environ["RUN_URL"], os.environ.get("GH_BIN", "gh"),
+                         os.environ.get("GITHUB_REPOSITORY_OWNER", ""))
             print("daily alert: " + done)
             return 0
         if args.command == "guard":

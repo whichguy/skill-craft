@@ -388,12 +388,16 @@ if args[:2] == ["issue", "close"]:
     issues.write_text("[]")
 """)
         fake.chmod(0o755)
-        run = lambda plan, checks: policy.alert("a" * 40, plan, checks, "https://example.invalid/r/1", str(fake))
+        run = lambda plan, checks: policy.alert("a" * 40, plan, checks, "https://example.invalid/r/1", str(fake),
+                                                "someone")
         self.assertEqual(run("success", "success"), "green")
         self.assertEqual(run("success", "failure"), "opened")
         self.assertEqual(run("failure", "skipped"), "commented")
         self.assertEqual(run("success", "success"), "closed")
-        calls = [json.loads(line)[:2] for line in log.read_text().splitlines()]
+        calls = [json.loads(line) for line in log.read_text().splitlines()]
+        created = next(c for c in calls if c[:2] == ["issue", "create"])
+        self.assertIn("@someone", created[-1])
+        calls = [c[:2] for c in calls]
         self.assertEqual([c for c in calls if c != ["issue", "list"]],
                          [["issue", "create"], ["issue", "comment"], ["issue", "close"]])
         workflow = (ROOT / ".github/workflows/ci.yml").read_text()
