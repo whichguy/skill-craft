@@ -330,6 +330,19 @@ Decisions: fix fixtures (different-length keep; cleanup scenario 4s cap only); a
 and status-digest ContextError text; do not split smoke/long suites; do not retry-until-pass;
 do not widen every cap (162d8b6e1, b64b17160).
 
+## Round 10 - publication barriers (2026-12-22)
+
+[Release CI](https://github.com/whichguy/skill-craft/actions/runs/51062587242) missed the
+symlink race barrier on attempt 1 and the published barrier on attempt 2. Both left 135 staged
+bytes. Three local repeats passed. A temporary wrapper that slept 350 ms before calling the
+real fsync reproduced all three link barrier misses at 1 s. All three passed at 4 s with the
+same delay. This demonstrates sensitivity to delay. The hosted stall location remains unknown.
+
+Extend Round 9's 4 s fixture cap to the three link scenarios that follow fsync. This costs
+several seconds per suite and moves raced collision coverage to 4 s. Keep both interrupted
+writes at 1 s, the bundled 1 s publication and existing collision checks, all barriers and
+assertions, and production limits. Investigate any further miss without automatic retries.
+
 ## Findings register
 
 | ID | Finding | Status | Evidence |

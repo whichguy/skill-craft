@@ -288,11 +288,11 @@ while True:
         self.assertIn("elapsed=1.020s", msg)
 
     def test_evidence_precedes_deadline_consuming_cleanup(self):
-        # Only this scenario gets a larger cap. At a 1s cap the supervisor has the
-        # ~0.2s cleanup reserve between deciding the timeout and the hard alarm to
+        # At a 1s cap the supervisor has a ~0.2s cleanup reserve
+        # between deciding the timeout and the hard alarm to
         # write and fsync the evidence; a stalled runner left the staging file empty
         # and the cleanup barrier was never reached (CI 45134262405 attempt 1). A 4s
-        # cap widens that one reserve to ~0.9s without widening every scenario's cap,
+        # cap widens that reserve to ~0.9s without widening every scenario's cap,
         # changing any production limit, or retrying until a pass.
         self.scenario("cleanup", timeout_secs=4)
 
@@ -302,9 +302,12 @@ while True:
                 self.scenario(name)
 
     def test_atomic_publication_and_raced_collisions(self):
+        # All three link barriers follow fsync. CI 51062587242 missed two of
+        # them on separate attempts with staged bytes. Use the cleanup cap
+        # here too, leaving both interrupted writes at 1s.
         for name in ("published", "collision-file", "collision-symlink"):
             with self.subTest(scenario=name):
-                self.scenario(name)
+                self.scenario(name, timeout_secs=4)
 
 
 class SelfTest(unittest.TestCase):
