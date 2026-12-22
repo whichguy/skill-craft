@@ -1,7 +1,7 @@
 ---
 name: scoped-test
 description: Choose a focused test suite for a specific change using project use cases, requirements, evidence and the actual diff. Use for test impact analysis, regression selection or deciding what to rerun.
-version: 0.1.3
+version: 0.1.4
 license: MIT
 platforms:
   - linux
@@ -25,7 +25,7 @@ Select checks for this increment or repair. Return the selection to the owner of
 
 Join both sets of evidence. For each distinct outcome choose the cheapest layer that can expose its failure. Inspect assertions, including the nearest negative or recovery case. Where delayed work can undo a result, check the final effect after that work settles and the neighboring legitimate recovery. Prioritize probes that could invalidate expensive checks without postponing the first useful live observation. Select named methods, cases or files where supported. Include relevant neighboring behavior. For a large inventory the parent may use agentic-execution for one bounded read-only mapping pass. Keep selection and scope approval with the parent.
 
-Reuse the project's plan or coverage matrix. A single line is sufficient for one small change. Record the target revision or snapshot, environment and exact commands with expected identities. Use stable references for long lists.
+Reconcile the project's existing plan or coverage matrix against that inspection. Retain valid rows once, correct stale or irrelevant selections with reasons and add missing checks. If none exists, return one selection. A matching case ID alone cannot transfer a pass across builds, targets, permissions or required stages. A single line is sufficient for one small change. Record the target revision or snapshot, environment and exact commands with expected identities. Use stable references for long lists.
 
 | Case and change | Risk and observable result | Selector and layer | When required | Evidence or gap |
 | --- | --- | --- | --- | --- |

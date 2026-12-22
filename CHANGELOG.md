@@ -4,6 +4,22 @@ Written by scripts/release.py.
 
 ## 2026-12-21
 
+### skill-craft 6.3.2
+
+- Skills: finish-feature 0.2.2, plan-docs-review 0.2.3, scoped-test 0.1.4
+
+### finish-feature 0.2.2
+
+- Carry the reasons behind rejected UI choices through handoffs and keep unknown actors and builds explicit when interpreting receipts.
+
+### plan-docs-review 0.2.3
+
+- Combine repository checks and requested challenges per material revision while preserving required independent opinions and closure review.
+
+### scoped-test 0.1.4
+
+- Correct gaps in a supplied coverage matrix without duplicating valid selections or treating a matching case ID as proof on another target.
+
 ### skill-craft 6.3.1
 
 - Skills: finish-feature 0.2.1, plan-docs-review 0.2.2, scoped-test 0.1.3
