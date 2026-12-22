@@ -19,14 +19,15 @@ The primary session owns user intent, scope, permissions, decisions, coverage, a
 
 ## Decision Rule
 
-Consider delegating when at least one is true:
-- the task has multiple separable areas of investigation or implementation
-- the task is risky enough to need independent review
-- the codebase area is unfamiliar
-- the user asks for deep, agentic, parallel, autonomous, or thorough work
-- a plan, diff, or final answer would benefit from adversarial review
+Keep required independent contrarian reviews fresh and read-only. Their value is independent judgment. Count their cost and preserve their scope, isolation and designated route.
 
-Keep quick checks and small edits local. For optional work, delegate only when isolation, parallel progress or compacting a large investigation justifies startup and repeated reading. Reuse valid evidence first. Combine related questions sharing the same inputs. One worker can be enough.
+For optional execution, start with one capable permitted executor. Keep quick checks local. Reuse valid evidence and batch questions sharing inputs. Prefer existing scripts for deterministic collection, waits and reconciliation. Delegate a bounded investigation when isolation or reduced context justifies it. Parallelize independent work when the time saved warrants startup, repeated reads, coordination and integration. Check actual overlap before claiming a speedup.
+
+## Cost per completed feature
+
+Compare routes at equal scope, quality and required proof. Divide total cost across all attempts by accepted features. With zero accepted, report spend and no completion. Include parent, workers, independent reviews, retries, recovery, verification and cleanup. Count shared overhead once and disclose allocation. Report elapsed time separately.
+
+When routing is discretionary, choose the lowest expected total cost among capable routes. Use available charges or estimate with the applicable model, tier and rates for uncached input, cache reads, cache writes and output. Count each unit once. A cheaper model can use more tokens and still cost less. Label estimates and unknown costs. When rates are unavailable, report usage without claiming monetary savings. Use existing records, without adding a metering step to every task. Keep even small supported net gains after maintenance costs. Prefer the simpler route when evidence is mixed.
 
 ## Context and effort
 

@@ -282,6 +282,20 @@ class PackageTests(unittest.TestCase):
         self.assertEqual({"scripts/dispatch.js": "node"}, CHECK.NATIVE_SCRIPT_ENTRYPOINTS["plan-dispatcher"])
         self.assertEqual([], CHECK.validate_package(PLUGINS / "shiploop"))
 
+    def test_delivery_cost_and_review_contract(self):
+        # Package guard only. Exercise decisions separately with fresh readers.
+        skills = PLUGINS / "skill-craft/skills"
+        shared = (skills / "agentic-execution/SKILL.md").read_text(encoding="utf-8")
+        delivery = (skills / "finish-feature/SKILL.md").read_text(encoding="utf-8")
+        for rule in ("accepted features", "all attempts", "shared overhead once",
+                     "cache reads", "unknown costs", "small supported net gains",
+                     "independent contrarian reviews fresh and read-only"):
+            self.assertIn(rule, shared)
+        for rule in ("$agentic-execution", "cost per completed feature",
+                     "separate closure challenge", "dated corrections",
+                     "authoritative reconciliation"):
+            self.assertIn(rule, delivery)
+
     def test_result_reconciliation_contract(self):
         skills = PLUGINS / "skill-craft/skills"
         selector = (skills / "scoped-test/SKILL.md").read_text()
@@ -289,7 +303,9 @@ class PackageTests(unittest.TestCase):
         self.assertIn("approved result reconciliation helper", selector)
         for rule in ("each attempt separately", "already in the named set once",
                      "duplicate cannot replace an absent case", "missing required setup",
-                     "observed failures as FAIL", "Use only the supplied procedure"):
+                     "observed failures as FAIL", "Use only the supplied procedure",
+                     "preflight and all terminal observations", "malformed IDs",
+                     "INCOMPLETE in either order", "later authorized attempt"):
             self.assertIn(rule, runner)
 
     def test_scenario_impact_advice_on_packaged_example(self):
