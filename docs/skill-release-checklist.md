@@ -113,6 +113,18 @@ python3 scripts/release-push.py --repo /absolute/release/worktree \
   --refresh-hosts
 ```
 
+**CI gate.** A release bound for GitHub is published only after the full tier
+passes on that exact commit (`--ci auto`, the default). After the local checks,
+`release-push.py` pushes the commit to `release-candidate/<sha12>`, dispatches
+`ci.yml` with `tier=full` there and waits; `main`, the GitHub releases and the
+hosts change only on success. It stops at the first red job, which the `fast`
+job of short suites usually reports within minutes. A timeout (`--ci-timeout`,
+default one hour) publishes nothing, and running the same command again resumes
+the wait. If `main` moved while CI ran, drop the unpublished release commit
+(`git reset --keep HEAD~1`), fast-forward and cut again; a new commit needs a
+new run. `--ci never` publishes without the gate: record why. A plain `git push`
+of a release commit is not held by it.
+
 The checks are operator-selected argument arrays, executed sequentially without
 a shell. They supplement the recorded qualification evidence; the helper does
 not select tests or independently certify that evidence. A failing check stops

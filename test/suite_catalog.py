@@ -359,6 +359,7 @@ GROUPS = (
     "smoke",
     "affected",
     "prompt",
+    "fast",
     "core",
     "shiploop",
     "shiploop-1",
@@ -440,7 +441,7 @@ def validate_catalog() -> None:
         raise ValueError(f"smoke suites exceed {SMOKE_MAX_SECONDS:g}s budget: " + ", ".join(sorted(slow_smoke)))
     # A renamed suite would otherwise drop out of a selection rule without a word.
     named = {*_QUICK_CORE_IDS, *_HUB_SUITE_IDS, *_SHIPLOOP_PROMPT_IDS, *_SHIPLOOP_PACKET_IDS,
-             *_FULL_ONLY_IDS, *_QUICK_OVER_BUDGET_IDS,
+             *_FULL_ONLY_IDS, *_QUICK_OVER_BUDGET_IDS, *_FAST_ALSO_IDS,
              *(i for ids in _PATH_SUITE_IDS.values() for i in ids),
              *(i for ids in _PREFIX_SUITE_IDS.values() for i in ids)}
     unknown = named - set(identifiers)
@@ -475,6 +476,8 @@ _QUICK_OVER_BUDGET_IDS = frozenset({
     "shiploop-e2e-slice", "shiploop-e2e-platform",
     "shiploop-e2e-stages", "shiploop-e2e-stage-live", "shiploop-e2e-brownfield-tickets",
     "shiploop-callback-contract",
+    # Over the estimate in the 2026-12-22 receipt (997d4a02d); kept in quick as before.
+    "shiploop-step-edges", "shiploop-e2e-review-attribution",
 })
 _QUICK_CORE_IDS = frozenset({"ci-policy", "skill-frontmatter"})
 
@@ -854,6 +857,19 @@ def smoke() -> tuple[Suite, ...]:
     return tuple(suite for suite in SUITES if suite.id in ids and _light(suite))
 
 
+# The full tier's early warning: the short suites again, in their own CI job, so most reds show in minutes rather
+# than at the end of a long shard. It repeats suites the full groups already run, so it never owns coverage, and a
+# timing refresh may move a suite in or out of it.
+FAST_MAX_SECONDS = 15.0
+# Longer than the cap, and red in 9 full runs between 2026-11-28 and 2026-12-22 (docs/release-ci-journal.md).
+_FAST_ALSO_IDS = frozenset({"shiploop-head-order"})
+
+
+def fast() -> tuple[Suite, ...]:
+    return tuple(suite for suite in SUITES if suite.id in _FAST_ALSO_IDS
+                 or _DURATION_SECONDS.get(suite.path, _FALLBACK_DURATION_SECONDS) <= FAST_MAX_SECONDS)
+
+
 def quick(changed: Iterable[str] = ()) -> tuple[Suite, ...]:
     """Baseline plus eligible targets; an exact catalog runner edit always runs itself."""
     paths = set(changed)
@@ -931,6 +947,8 @@ def select(groups: Iterable[str], changed: Iterable[str] = ()) -> tuple[Suite, .
             selected.update(suite.id for suite in quick(changed))
         elif group in {"quick-1", "quick-2"}:
             selected.update(suite.id for suite in _lpt_shards(quick(changed), count=2)[int(group[-1]) - 1])
+        elif group == "fast":
+            selected.update(suite.id for suite in fast())
         elif group == "smoke":
             selected.update(suite.id for suite in smoke())
         elif group == "affected":

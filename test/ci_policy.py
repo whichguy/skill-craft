@@ -9,6 +9,8 @@ import subprocess
 
 # Four disjoint groups cover the full catalog once on CI's latest stable Python.
 FULL_GROUPS = ["core", "shiploop-1", "shiploop-2", "shiploop-3"]
+# A full run also gets the short suites in a job of their own, for an early red; FULL_GROUPS alone owns coverage.
+EARLY_GROUPS = ["fast"]
 
 
 def git(root, *args):
@@ -206,7 +208,7 @@ def main():
         if tier == "trivial":
             groups = []
         elif tier == "full":
-            groups = FULL_GROUPS
+            groups = EARLY_GROUPS + FULL_GROUPS
         else:
             groups = list(planned_quick_groups(changed))
         result = {"tier": tier, "groups": groups, "source_sha": source, "base": base, "reason": reason}

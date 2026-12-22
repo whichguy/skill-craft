@@ -341,10 +341,10 @@ class CIPolicyTests(unittest.TestCase):
         result = subprocess.run([*command, self.base], cwd=self.root, env=env, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("tier=full", output.read_text())
-        self.assertIn('groups=["core",', output.read_text())
+        self.assertIn('groups=["fast", "core",', output.read_text())
         self.assertEqual(json.loads(result.stdout)["source_sha"], self.base)
         self.assertEqual(json.loads(result.stdout)["groups"],
-                         ["core", "shiploop-1", "shiploop-2", "shiploop-3"])
+                         ["fast", "core", "shiploop-1", "shiploop-2", "shiploop-3"])
         output.unlink()
         result = subprocess.run([*command, "f" * 40], cwd=self.root, env=env, capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)

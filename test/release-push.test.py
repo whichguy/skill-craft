@@ -300,6 +300,131 @@ raise SystemExit(2)
         self.assertIn("sha256", res.stderr)
         self.assertFalse(gh_log.exists())
 
+    def _release_with_workflow(self):
+        workflow = self.repo / ".github" / "workflows" / "ci.yml"
+        workflow.parent.mkdir(parents=True, exist_ok=True)
+        workflow.write_text("name: ci\n", encoding="utf-8")
+        self._prepare_release_candidate()
+
+    def _fake_ci_gh(self, states, *, existing=False, on_view=None):
+        """A gh whose full run reports `states` in turn (the last one repeats) once dispatched."""
+        log, flag, count = self.root / "gh-calls.jsonl", self.root / "dispatched", self.root / "views"
+        if existing:
+            flag.write_text("yes")
+        fake = self.root / "gh"
+        fake.write_text(
+            f"""#!{sys.executable} -B
+import json, subprocess, sys
+from pathlib import Path
+args = sys.argv[1:]
+with Path({str(log)!r}).open("a", encoding="utf-8") as out:
+    out.write(json.dumps(args) + "\\n")
+flag, count = Path({str(flag)!r}), Path({str(count)!r})
+states = {states!r}
+head = {self.head!r}
+if args[:2] == ["release", "view"]:
+    raise SystemExit(1)
+if args[:2] == ["release", "create"]:
+    raise SystemExit(0)
+if args[:2] == ["workflow", "run"]:
+    flag.write_text("yes")
+    raise SystemExit(0)
+if args[:2] == ["run", "list"]:
+    last = states[-1]
+    print(json.dumps([{{"databaseId": 7, "headSha": head, "displayTitle": "CI workflow_dispatch full",
+                       "status": last["status"] if {existing!r} else "in_progress",
+                       "conclusion": last["conclusion"] if {existing!r} else "",
+                       "url": "https://example.invalid/runs/7"}}] if flag.exists() else []))
+    raise SystemExit(0)
+if args[:2] == ["run", "view"]:
+    seen = int(count.read_text()) if count.exists() else 0
+    count.write_text(str(seen + 1))
+    hook = {on_view!r}
+    if hook:
+        subprocess.run(hook, check=True)
+    print(json.dumps(dict(states[min(seen, len(states) - 1)], headSha=head)))
+    raise SystemExit(0)
+raise SystemExit(2)
+""",
+            encoding="utf-8",
+        )
+        fake.chmod(0o755)
+        return dict(self.env, GH_BIN=str(fake))
+
+    def _gh_calls(self):
+        log = self.root / "gh-calls.jsonl"
+        if not log.exists():
+            return []
+        return [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
+
+    def _candidate_refs(self):
+        return self.git(self.remote, "for-each-ref", "--format=%(refname)", "refs/heads/release-candidate")
+
+    def _release(self, env, *extra):
+        return self.invoke("--github-repo", "whichguy/skill-craft", "--ci-poll", "0", *extra, env=env)
+
+    GREEN = {"status": "completed", "conclusion": "success", "jobs": [{"name": "full / fast", "status": "completed",
+                                                                       "conclusion": "success"}]}
+    RUNNING = {"status": "in_progress", "conclusion": "", "jobs": []}
+
+    def test_release_waits_for_green_full_ci_then_pushes_and_drops_the_candidate_branch(self):
+        self._release_with_workflow()
+        env = self._fake_ci_gh([self.RUNNING, self.GREEN])
+        res = self._release(env)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(self.remote_head(), self.head)
+        self.assertEqual(json.loads(res.stdout)["ci"]["run_id"], 7)
+        calls = self._gh_calls()
+        dispatch = next(c for c in calls if c[:2] == ["workflow", "run"])
+        self.assertEqual(dispatch[dispatch.index("--ref") + 1], "release-candidate/" + self.head[:12])
+        self.assertIn("tier=full", dispatch)
+        order = [c[:2] for c in calls]
+        self.assertLess(order.index(["run", "view"]), order.index(["release", "create"]))
+        self.assertEqual(self._candidate_refs(), "")
+
+    def test_first_red_job_blocks_publication_before_the_run_ends(self):
+        self._release_with_workflow()
+        red = {"status": "in_progress", "conclusion": "", "jobs": [{"name": "full / fast", "status": "completed",
+                                                                    "conclusion": "failure"}]}
+        res = self._release(self._fake_ci_gh([red]))
+        self.assert_blocked(res)
+        self.assertIn("full / fast", res.stderr)
+        self.assertNotIn(["release", "create"], [c[:2] for c in self._gh_calls()])
+        self.assertNotEqual(self._candidate_refs(), "")  # the run still needs its commit
+
+    def test_unfinished_ci_times_out_without_publishing(self):
+        self._release_with_workflow()
+        res = self._release(self._fake_ci_gh([self.RUNNING]), "--ci-timeout", "0.5")
+        self.assert_blocked(res)
+        self.assertIn("a rerun resumes the wait", res.stderr)
+        self.assertNotEqual(self._candidate_refs(), "")
+
+    def test_an_earlier_green_full_run_of_the_commit_is_reused(self):
+        self._release_with_workflow()
+        res = self._release(self._fake_ci_gh([self.GREEN], existing=True))
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertNotIn(["workflow", "run"], [c[:2] for c in self._gh_calls()])
+
+    def test_a_remote_that_moves_while_ci_runs_blocks_publication(self):
+        self._release_with_workflow()
+        other = self.git(self.repo, "commit-tree", self.base + "^{tree}", "-p", self.base, "-m", "peer")
+        hook = ["git", "-C", str(self.repo), "push", "-q", "origin", other + ":refs/heads/main"]
+        res = self._release(self._fake_ci_gh([self.GREEN], on_view=hook))
+        self.assert_blocked(res, expected_remote=other)
+        self.assertNotIn(["release", "create"], [c[:2] for c in self._gh_calls()])
+
+    def test_ci_never_skips_the_gate_and_require_needs_the_workflow(self):
+        self._release_with_workflow()
+        res = self._release(self._fake_ci_gh([self.RUNNING]), "--ci", "never")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertNotIn(["run", "list"], [c[:2] for c in self._gh_calls()])
+        self.git(self.remote, "update-ref", "refs/heads/main", self.base)
+        self.git(self.repo, "rm", "-q", ".github/workflows/ci.yml")
+        self.git(self.repo, "commit", "-q", "-m", "drop workflow")
+        self.head = self.git(self.repo, "rev-parse", "HEAD")
+        self.tree = self.git(self.repo, "rev-parse", "HEAD^{tree}")
+        self.assert_blocked(self._release(self._fake_ci_gh([self.GREEN]), "--ci", "require"))
+
     def test_refresh_hosts_flag_runs_release_refresh_after_push(self):
         refresh_log = self.root / "refresh-args.json"
         (self.repo / "scripts").mkdir(exist_ok=True)

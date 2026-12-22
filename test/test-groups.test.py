@@ -203,6 +203,20 @@ class TestGroupTests(unittest.TestCase):
         self.assertEqual(full[-1].family, "e2e-apparatus")
         self.assertEqual({suite.family for suite in full}, {"core", "shiploop", "e2e-apparatus"})
 
+    def test_the_fast_group_repeats_short_suites_and_owns_no_coverage(self) -> None:
+        costs = suite_catalog._DURATION_SECONDS
+        fast = suite_catalog.select(("fast",))
+        self.assertEqual(fast, suite_catalog.fast())
+        for suite in fast:
+            if suite.id not in suite_catalog._FAST_ALSO_IDS:
+                self.assertLessEqual(costs[suite.path], suite_catalog.FAST_MAX_SECONDS, suite.id)
+        self.assertLessEqual(suite_catalog._FAST_ALSO_IDS, {suite.id for suite in fast})
+        self.assertIn("shiploop-e2e-learning-records", {suite.id for suite in fast})
+        # Its CI job is an early warning beside the full groups, which still cover every suite without it.
+        self.assertEqual(ci_policy.EARLY_GROUPS, ["fast"])
+        self.assertNotIn("fast", ci_policy.FULL_GROUPS)
+        self.assertEqual(suite_catalog.select(ci_policy.FULL_GROUPS), suite_catalog.SUITES)
+
     def test_component_unions_are_catalog_ordered_and_current_ask_agent_is_distinct(self) -> None:
         combined = suite_catalog.select(("ask-agent", "shiploop-composition", "ask-agent"))
         self.assertEqual(
