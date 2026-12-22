@@ -16,6 +16,14 @@ In the proof cell, link the result and tested revision, actor, environment, deci
 
 When comparing runs, match the work and measurement boundaries. Separate elapsed time from overlapping worker time and distinguish parent, worker, cached and uncached usage where reported. Identify missing breakdowns and avoid attributing savings or shares across unlike measures.
 
+## Hand off parallel work
+
+Read the existing shared plan as a teammate without the chat, private note or retired branch. Where authorized, keep the controlling decision and reason, rejected alternatives, current limits and next permitted action there. Name the feature responsible for each joint check and when it is due. Test ownership grants no control over another feature. Verify inclusion in the candidate separately from a peer landing and from combined test success.
+
+Keep each case’s actor, surface, tested revision and actual outcome together. Preserve historical passes with their limits. Mark missing observations explicitly, even when listed in the test plan. Leave unaffected closed work closed.
+
+If a private operation constrains others, include its [safe handoff restriction](recovery.md#shared-restrictions) in the same update. Check that a public reader can distinguish permission to edit from permission to resubmit. Preserve explicit no-repeat instructions for the original action. Use existing records. Do not copy private notes into shared files.
+
 ## Spend the next iteration on the user outcome
 
 - Identify the earliest realistic check that could disprove the main journey. Test access, prerequisites and a representative path as soon as safe. Keep optional polish out of that path. Record an unproven step in the existing note.
