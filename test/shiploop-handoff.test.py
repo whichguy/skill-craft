@@ -1043,6 +1043,13 @@ class HandoffShapeTests(unittest.TestCase):
             if version == 10:  # design T §9.1 2c-1: an ask-agent run's one implement action built every step
                 self.assertIn("issued one implement action for every step", str(caught.exception))
 
+    def test_the_skill_card_names_only_the_supported_state_version(self) -> None:
+        # The card said "the supported state version 7" while the engine was at 11 (found 2026-12-22).
+        card = (ROOT / "skills/shiploop/SKILL.md").read_text(encoding="utf-8")
+        section = card.split("## Saved runs the current code cannot load\n", 1)[1].split("\n## ", 1)[0]
+        named = re.findall(r"state\s+version\s+(\d+)", section)
+        self.assertEqual(set(named), {str(navigator.STATE_VERSION)}, named)
+
     def test_each_key_is_accepted_only_on_a_done_result_of_its_stage(self) -> None:
         for key, (stage, value) in GOOD.items():
             with self.subTest(key):
