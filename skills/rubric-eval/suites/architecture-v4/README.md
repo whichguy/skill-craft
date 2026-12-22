@@ -12,8 +12,10 @@ wraps a review focus around an existing plan. The rubric's human-readable form
 and its history live in the repository's `docs/shiploop-architecture-rubric.md`.
 
 `frames/review-packet.txt` is the plan-stage Improve review as a ShipLoop run
-gives it: the handoff's guide locators, the arm in place of the review focus,
-and the Improve prompt. `make_packet_frame.py` generates it from ShipLoop's
+gives it, in outline: the handoff's guide locators, the arm in place of the
+review focus, and the Improve prompt (a real review gets most of that prompt
+through Improve's `shiploop-review-inputs.md`, and also gets planning-experiment
+and callback text the frame leaves out). `make_packet_frame.py` generates it from ShipLoop's
 source and `frames/review-packet.source` records which text it came from; run
 the script again before a round that uses the frame. On 2026-12-22 the frame
 was regenerated from source `a99ba114577c` (29 locators read from the packet)

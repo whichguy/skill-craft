@@ -3,8 +3,8 @@
 
 It takes a synthetic run to the plan stage's Improve review with the bundled Improve card bound, reads the guide
 locators from the handoff ShipLoop writes for that review (rewritten to the references/ folder the call's workspace
-holds), and places the arm where the handoff places the review focus, before the plan-stage Improve prompt, which is
-included verbatim. Run it after ShipLoop's plan-stage review changes; review-packet.source records a hash of what the
+holds), and places the arm after them in place of the review focus, followed by the plan-stage Improve prompt,
+included verbatim; a real review gets most of that prompt through Improve's shiploop-review-inputs.md. Run it after ShipLoop's plan-stage review changes; review-packet.source records a hash of what the
 frame took from ShipLoop, so it changes only when that text does. It writes nothing when the handoff names no guide
 or names one that does not exist.
 
