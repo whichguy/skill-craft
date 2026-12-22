@@ -129,7 +129,7 @@ after `main` moved (a GitHub upload or host refresh) is not resumed by this
 script: finish those steps by hand. `--ci never` publishes without the gate: record why. A plain `git push`
 of a release commit is not held by it. The release tier leaves
 out the long suites (`suite_catalog._NIGHTLY_IDS`), which run in the daily full
-run: check that run before and after a release, and for a change to what a long
+run (a red one opens the issue "Daily full run is red"): check it before and after a release, and for a change to what a long
 suite covers run its file first.
 
 The checks are operator-selected argument arrays, executed sequentially without

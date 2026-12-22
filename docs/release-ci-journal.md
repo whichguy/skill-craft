@@ -65,3 +65,7 @@ Status: **firm**; owner: "this would be valuable". A quick run now adds the `fas
 ## 2026-12-22: the testing rule
 
 Status: **firm** (owner: "write the rule"). Recorded in `AGENTS.md`, Testing. Two limits known at writing: nothing alerts on a red daily run, and the local `quick` gate still takes 6 to 8 minutes on this Mac when its selection includes `shiploop-keepalive` (measured in this round's four local runs, 381 to 465 s).
+
+## 2026-12-22: alert on a red daily run
+
+Status: **built, never fired**. Owner: "add the alert". A scheduled run now ends with a job that opens one public issue, "Daily full run is red", adds to it while runs stay red, and closes it on a green one. It holds the run link, the commit and the two job results. Unit tested against a fake `gh`; the job runs only on the schedule, so its permission to write issues is untested until a scheduled run.

@@ -196,13 +196,46 @@ def guard(root, expected):
     print(f"Checkout unchanged: {actual}")
 
 
+ALERT_TITLE = "Daily full run is red"
+
+
+def alert(sha, plan, checks, run_url, gh="gh"):
+    """Keep one issue open for as long as the daily full run is red; return what was done.
+
+    A release does not run the long suites, so a red daily run has to reach someone. The repository is public:
+    the issue holds only the run link, the commit and the two job results.
+    """
+    def call(*args):
+        return subprocess.check_output([gh, *args], text=True)
+
+    listed = json.loads(call("issue", "list", "--state", "open", "--limit", "200", "--json", "number,title"))
+    number = next((str(issue["number"]) for issue in listed if issue["title"] == ALERT_TITLE), None)
+    if plan == checks == "success":
+        if number is None:
+            return "green"
+        call("issue", "close", number, "--comment", f"A daily run passed at {sha}: {run_url}")
+        return "closed"
+    body = (f"The daily full run did not pass at {sha} (plan: {plan}, test jobs: {checks}): {run_url}\n\n"
+            "Fix it before new work (AGENTS.md, Testing). This closes itself when a daily run passes.")
+    if number is None:
+        call("issue", "create", "--title", ALERT_TITLE, "--body", body)
+        return "opened"
+    call("issue", "comment", number, "--body", body)
+    return "commented"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("plan", "guard", "boundary"))
+    parser.add_argument("command", choices=("plan", "guard", "boundary", "alert"))
     parser.add_argument("--expected-sha", required=True)
     args = parser.parse_args()
     root = Path.cwd()
     try:
+        if args.command == "alert":
+            done = alert(args.expected_sha, os.environ["PLAN_RESULT"], os.environ["CHECKS_RESULT"],
+                         os.environ["RUN_URL"], os.environ.get("GH_BIN", "gh"))
+            print("daily alert: " + done)
+            return 0
         if args.command == "guard":
             guard(root, args.expected_sha)
             return 0

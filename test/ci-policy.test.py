@@ -7,6 +7,7 @@ import os
 import re
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -246,7 +247,7 @@ class CIPolicyTests(unittest.TestCase):
         self.assertIn("node-version: '*'", workflow)
         self.assertEqual(workflow.count("check-latest: true"), 4)
         runners = re.findall(r"(?m)^    runs-on: (.+)$", workflow)
-        self.assertEqual(len(runners), 2)
+        self.assertEqual(len(runners), 3)  # plan, the check matrix and the daily alert
         self.assertEqual(set(runners), {"ubuntu-latest"})
         self.assertIn("fail-fast: false", workflow)
         self.assertIn('--output "$RUNNER_TEMP/hermetic-$TEST_GROUP"', workflow)
@@ -368,6 +369,38 @@ class CIPolicyTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         planned = json.loads(result.stdout)
         self.assertEqual((planned["tier"], planned["groups"]), ("release", policy.RELEASE_GROUPS))
+
+    def test_a_red_daily_run_keeps_one_issue_open_until_a_green_one(self):
+        log, issues = self.root / "gh.jsonl", self.root / "issues.json"
+        issues.write_text("[]")
+        fake = self.root / "gh"
+        fake.write_text(f"""#!{sys.executable} -B
+import json, sys
+from pathlib import Path
+args, issues = sys.argv[1:], Path({str(issues)!r})
+with Path({str(log)!r}).open("a") as out:
+    out.write(json.dumps(args) + "\\n")
+if args[:2] == ["issue", "list"]:
+    print(issues.read_text())
+if args[:2] == ["issue", "create"]:
+    issues.write_text(json.dumps([{{"number": 4, "title": args[args.index("--title") + 1]}}]))
+if args[:2] == ["issue", "close"]:
+    issues.write_text("[]")
+""")
+        fake.chmod(0o755)
+        run = lambda plan, checks: policy.alert("a" * 40, plan, checks, "https://example.invalid/r/1", str(fake))
+        self.assertEqual(run("success", "success"), "green")
+        self.assertEqual(run("success", "failure"), "opened")
+        self.assertEqual(run("failure", "skipped"), "commented")
+        self.assertEqual(run("success", "success"), "closed")
+        calls = [json.loads(line)[:2] for line in log.read_text().splitlines()]
+        self.assertEqual([c for c in calls if c != ["issue", "list"]],
+                         [["issue", "create"], ["issue", "comment"], ["issue", "close"]])
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text()
+        job = workflow[workflow.index("\n  alert:\n"):]
+        self.assertIn("if: ${{ always() && github.event_name == 'schedule' }}", job)
+        self.assertIn("issues: write", job)
+        self.assertEqual(workflow.count("issues: write"), 1)
 
     def test_plan_cli_emits_empty_groups_for_trivial_docs_changes(self):
         self.write("README.md", "docs update\n")

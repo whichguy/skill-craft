@@ -100,8 +100,9 @@ in `_NIGHTLY_IDS`: each took over two minutes, among them the keepalive, test
 loop, callback contract, navigator contract, several E2E apparatus suites and
 the Plan Dispatcher mutants. The owner chose this on 2026-12-22 to shorten
 releases, knowing a release can ship a break only those suites would catch; the
-next daily full run reports it. GitHub starts that run up to a day late, so watch
-it; `release-push.py` prints the latest result. Before releasing a change to
+next daily full run reports it. GitHub starts that run up to a day late. A red one
+opens the issue "Daily full run is red", which a later green one closes;
+`release-push.py` also prints the latest result. Before releasing a change to
 what a long suite covers, run its file locally. A suite whose recorded duration
 is over two minutes needs an explicit entry ([measurements](../docs/release-ci-journal.md)).
 
