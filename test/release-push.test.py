@@ -329,6 +329,10 @@ if args[:2] == ["release", "create"]:
 if args[:2] == ["workflow", "run"]:
     flag.write_text("yes")
     raise SystemExit(0)
+if args[:2] == ["run", "list"] and "schedule" in args:
+    print(json.dumps([{{"headSha": "0" * 40, "status": "completed", "conclusion": "failure",
+                       "createdAt": "2026-12-21T22:08:05Z", "url": "https://example.invalid/runs/1"}}]))
+    raise SystemExit(0)
 if args[:2] == ["run", "list"]:
     last = states[-1]
     print(json.dumps([{{"databaseId": 7, "headSha": head, "displayTitle": "CI workflow_dispatch release",
@@ -404,6 +408,18 @@ raise SystemExit(2)
         res = self._release(self._fake_ci_gh([self.GREEN], existing=True))
         self.assertEqual(res.returncode, 0, res.stderr)
         self.assertNotIn(["workflow", "run"], [c[:2] for c in self._gh_calls()])
+
+    def test_a_failed_full_run_of_the_commit_blocks_and_a_red_daily_run_is_reported(self):
+        self._release_with_workflow()
+        failed = {"status": "completed", "conclusion": "failure", "jobs": []}
+        env = self._fake_ci_gh([failed], existing=True)
+        fake = self.root / "gh"
+        fake.write_text(fake.read_text().replace("CI workflow_dispatch release", "CI workflow_dispatch full"))
+        res = self._release(env)
+        self.assert_blocked(res)
+        self.assertIn("a full CI run", res.stderr)
+        self.assertNotIn(["workflow", "run"], [c[:2] for c in self._gh_calls()])
+        self.assertIn("latest daily full run failure", res.stderr)
 
     def test_a_remote_that_moves_while_ci_runs_blocks_publication(self):
         self._release_with_workflow()

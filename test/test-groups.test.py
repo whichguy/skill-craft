@@ -234,6 +234,16 @@ class TestGroupTests(unittest.TestCase):
                            "skill-frontmatter"):
             self.assertIn(identifier, {suite.id for suite in release})
 
+    def test_a_release_pushed_with_a_long_suites_edit_runs_full(self) -> None:
+        for changed, tier in ((["CHANGELOG.md", "plugins/shiploop/scripts/shiploop_test_loop.py"], "release"),
+                              (["test/shiploop-keepalive.test.py"], "full")):
+            with self.subTest(changed=changed), \
+                    mock.patch.object(ci_policy, "ancestor", return_value=True), \
+                    mock.patch.object(ci_policy, "pushes_release", return_value=True), \
+                    mock.patch.object(ci_policy, "known_changes", return_value=("quick", "pushed changes", "a" * 40)), \
+                    mock.patch.object(ci_policy, "git", return_value="\n".join(changed)):
+                self.assertEqual(ci_policy.select(suite_catalog._ROOT, "push", {"before": "a" * 40}, "")[0], tier)
+
     def test_a_new_long_suite_needs_a_release_decision(self) -> None:
         costs = dict(suite_catalog._DURATION_SECONDS)
         costs["test/release-push.test.py"] = suite_catalog.QUICK_MAX_SECONDS + 1

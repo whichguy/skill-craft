@@ -79,8 +79,8 @@ manual quick without a parent also selects full. Exact CI infrastructure paths
 listed in `ci_policy.INFRASTRUCTURE_PATHS` select full, without broad runtime or
 protocol matching. A push that contains a release commit (its
 `Skill-Craft-Release:` trailer), even under later ordinary commits, runs the
-release tier, unless the same push also changes CI infrastructure or a hub,
-which runs full. The daily schedule runs full. Manual dispatch offers `quick` (the last commit's
+release tier, unless the same push also changes CI infrastructure, a hub or
+anything that selects a long suite, which runs full. The daily schedule runs full. Manual dispatch offers `quick` (the last commit's
 changes, promoted to full for unknown ranges or CI infrastructure edits), `release` or `full`. The `hermetic` aggregate requires both the planner and all
 selected jobs to succeed; its summary states the tier and tested SHA.
 Quick runs stay one job unless the catalog-order FIFO estimate for four workers
@@ -98,9 +98,10 @@ in `_NIGHTLY_IDS`: each took over two minutes, among them the keepalive, test
 loop, callback contract, navigator contract, several E2E apparatus suites and
 the Plan Dispatcher mutants. The owner chose this on 2026-12-22 to shorten
 releases, knowing a release can ship a break only those suites would catch; the
-next daily full run reports it. Watch that run. Before releasing a change to
-what a long suite covers, run its file locally. A new suite over two minutes
-needs an explicit entry ([measurements](../docs/release-ci-journal.md)).
+next daily full run reports it. GitHub starts that run up to a day late, so watch
+it; `release-push.py` prints the latest result. Before releasing a change to
+what a long suite covers, run its file locally. A suite whose recorded duration
+is over two minutes needs an explicit entry ([measurements](../docs/release-ci-journal.md)).
 
 Checks start after planning; `release-boundary` runs independently of planning.
 GitHub runner isolation owns each job’s process lifecycle. Source guards run

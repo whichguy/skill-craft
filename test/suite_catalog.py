@@ -879,7 +879,8 @@ def fast() -> tuple[Suite, ...]:
 
 
 # What a release waits for: every suite but these long ones (owner decision 2026-12-22, docs/release-ci-journal.md).
-# They run only in the full tier: daily, on CI infrastructure and hub edits, and on request. So a release can ship a
+# They run in the full tier (daily, on CI infrastructure and hub edits, on request) and in quick when a change
+# selects them; never at release. So a release can ship a
 # break that only they would catch, found by the next full run. The list is explicit: a timing refresh never moves a
 # suite in or out, and validate_catalog refuses an unlisted suite over QUICK_MAX_SECONDS.
 _NIGHTLY_IDS = frozenset({

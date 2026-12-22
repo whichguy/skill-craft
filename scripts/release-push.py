@@ -49,7 +49,8 @@ SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 
 CI_WORKFLOW = "ci.yml"
 # The run-names ci.yml gives the dispatched tiers that vouch for a release; a full run covers a release run.
-CI_GATE_TITLES = ("CI workflow_dispatch release", "CI workflow_dispatch full")
+CI_FULL_TITLE = "CI workflow_dispatch full"
+CI_GATE_TITLES = ("CI workflow_dispatch release", CI_FULL_TITLE)
 CANDIDATE_PREFIX = "release-candidate/"
 # How long a dispatched run may take to appear in the run list.
 CI_APPEAR_SECONDS = 180
@@ -374,12 +375,37 @@ def find_gate_run(gh_bin: str, gh_repo: str, head: str, *, repo: Path, timeout: 
     raw = run([gh_bin, "run", "list", "--repo", gh_repo, "--workflow", CI_WORKFLOW, "--commit", head,
                "--event", "workflow_dispatch", "--limit", "20",
                "--json", "databaseId,headSha,displayTitle,status,conclusion,url"], cwd=repo, timeout=timeout)
-    for found in json.loads(raw or "[]"):
-        if found.get("headSha") != head or found.get("displayTitle") not in CI_GATE_TITLES:
-            continue
+    found_runs = [found for found in json.loads(raw or "[]")
+                  if found.get("headSha") == head and found.get("displayTitle") in CI_GATE_TITLES]
+    # A full run that failed on this commit saw something a release run cannot; the newest finished one decides.
+    for found in found_runs:
+        if found["displayTitle"] == CI_FULL_TITLE and found.get("status") == "completed" \
+                and found.get("conclusion") != "cancelled":
+            if found.get("conclusion") != "success":
+                raise ReleaseError(f"a full CI run of {head[:12]} failed: {found.get('url')}; no push attempted")
+            break
+    for found in found_runs:
         if found.get("status") != "completed" or found.get("conclusion") == "success":
             return found
     return None
+
+
+def latest_daily_run(gh_bin: str, gh_repo: str, *, repo: Path, timeout: float) -> dict | None:
+    """Report the newest scheduled full run. A release does not run the long suites, so its result matters here.
+
+    Advisory only: a read that fails says nothing and blocks nothing.
+    """
+    try:
+        raw = run([gh_bin, "run", "list", "--repo", gh_repo, "--workflow", CI_WORKFLOW, "--event", "schedule",
+                   "--limit", "1", "--json", "headSha,status,conclusion,createdAt,url"], cwd=repo, timeout=timeout)
+        latest = (json.loads(raw or "[]") or [None])[0]
+    except (ReleaseError, OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+    if latest:
+        print(f"release CI: latest daily full run {latest.get('conclusion') or latest.get('status')} "
+              f"({latest.get('createdAt')}, {str(latest.get('headSha'))[:12]}): {latest.get('url')}",
+              file=sys.stderr, flush=True)
+    return latest
 
 
 def wait_for_green_ci(repo: Path, url: str, gh_repo: str, head: str, args: argparse.Namespace) -> dict:
@@ -387,6 +413,7 @@ def wait_for_green_ci(repo: Path, url: str, gh_repo: str, head: str, args: argpa
     gh_bin = resolve_gh_bin()
     if not gh_bin:
         raise ReleaseError("gh CLI binary not found on PATH; cannot wait for CI")
+    daily = latest_daily_run(gh_bin, gh_repo, repo=repo, timeout=args.gh_timeout)
     branch = CANDIDATE_PREFIX + head[:12]
     deadline = time.monotonic() + args.ci_timeout
     found = find_gate_run(gh_bin, gh_repo, head, repo=repo, timeout=args.gh_timeout)
@@ -421,7 +448,7 @@ def wait_for_green_ci(repo: Path, url: str, gh_repo: str, head: str, args: argpa
             raise ReleaseError(f"remote {args.branch} moved while CI ran; no push attempted: {run_url or run_id}")
         if state.get("headSha") != head:
             raise ReleaseError(f"CI run {run_id} is not for the candidate commit; no push attempted")
-        # Stop at the first red job: the short-suite job reports long before the matrix ends.
+        # Stop at the first red job rather than at the end of the matrix.
         red = sorted(job.get("name", "?") for job in state.get("jobs") or []
                      if job.get("status") == "completed" and job.get("conclusion") not in ("success", "skipped"))
         done = state.get("status") == "completed"
@@ -436,7 +463,7 @@ def wait_for_green_ci(repo: Path, url: str, gh_repo: str, head: str, args: argpa
             raise ReleaseError(f"release CI did not finish in {args.ci_timeout:g}s: {run_url or run_id}; "
                                "no push attempted, and a rerun resumes the wait")
         time.sleep(args.ci_poll)
-    return {"run_id": found["databaseId"], "url": run_url, "conclusion": "success", "candidate_branch": branch}
+    return {"run_id": found["databaseId"], "url": run_url, "conclusion": "success", "candidate_branch": branch, "daily_full_run": daily}
 
 
 def drop_candidate_branch(repo: Path, url: str, branch: str) -> None:

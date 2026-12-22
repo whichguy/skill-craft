@@ -132,6 +132,13 @@ def select(root, event_name, event, requested):
         tier, reason, base = known_changes(root, before, "pushed changes")
         # A push that also edits CI infrastructure or a hub still runs full.
         if tier != "full" and pushes_release(root, before):
+            # Never test less than an ordinary push of the same edits would: source commits bundled with the
+            # release can select long suites. plugins/ is generated from that source, so it selects nothing itself.
+            import suite_catalog
+            changed = [p for p in git(root, "diff", "--no-renames", "--name-only", before, "HEAD").splitlines()
+                       if not p.startswith("plugins/")]
+            if suite_catalog._NIGHTLY_IDS & {suite.id for suite in suite_catalog.quick(changed)}:
+                return "full", "release commit pushed with edits that select long suites", ""
             return "release", "release commit", ""
         return tier, reason, base
     return "full", "unclassified event; safe full run", ""

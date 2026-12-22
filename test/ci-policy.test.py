@@ -257,8 +257,8 @@ class CIPolicyTests(unittest.TestCase):
         self.assertIn("if-no-files-found: error", workflow)
         self.assertIn("uses: actions/upload-artifact@v7", workflow)
         self.assertIn("cancel-in-progress: ${{ github.event_name == 'pull_request' }}", workflow)
-        # One weekly drift canary: a floating runtime or runner image (python 3.x, node latest, ubuntu-latest) can break
-        # CI with no commit, and a push is otherwise the only thing that finds out. Off the hour, on one weekday.
+        # One daily full run: it covers the suites a release skips, and a floating runtime or runner image
+        # (python 3.x, node latest, ubuntu-latest) can break CI with no commit. Off the hour.
         self.assertEqual(workflow.count("cron:"), 1)
         self.assertRegex(workflow, r"(?m)^  schedule:\n    - cron: '([1-9]|[1-5][0-9]) \d{1,2} \* \* \*'$")
         self.assertNotIn("secrets.", workflow)
