@@ -170,14 +170,14 @@ gemini extensions install https://github.com/whichguy/skill-craft
 ```
 
 Two public plugins ship from `catalog/plugins.json`: `shiploop@whichguy` (ShipLoop
-and its 7 companion delivery skills plus hooks: `/shiploop:shiploop` in Claude,
-`$shiploop:shiploop` in Codex) and `skill-craft@whichguy` (5 standalone
+and its companion delivery skills plus hooks: `/shiploop:shiploop` in Claude,
+`$shiploop:shiploop` in Codex) and `skill-craft@whichguy` (standalone
 skills for planning, prompt evaluation, adversarial review, and skill authoring:
 `/skill-craft:skill-interop` in Claude, `$skill-craft:skill-interop` in Codex).
-Two repo-internal maintainer skills (`sail-shiploop`,
-`shiploop-run-review`) stay outside `plugins/` and are
-exposed inside this checkout via `.agents/skills/` and `.claude/skills/`. Moving
-from the earlier single-plugin layout (`skill-craft@whichguy` 4.x) is covered in
+The repo-internal maintainer skills (`internalSkills` in that file) stay outside
+`plugins/` and are exposed inside this checkout via `.agents/skills/` and
+`.claude/skills/`. Moving from the earlier single-plugin layout
+(`skill-craft@whichguy` 4.x) is covered in
 [distribution.md](docs/distribution.md#moving-from-per-skill-plugins).
 Register a local checkout by passing its absolute root to `marketplace add`.
 Do not also link the same skills by skill-dir. Start a new Codex thread after
