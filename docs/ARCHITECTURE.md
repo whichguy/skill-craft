@@ -160,7 +160,7 @@ See the [keepalive contract](../skills/shiploop/references/keepalive.md#hosts).
   merge candidate's validated first parent. Manual/scheduled checks are explicitly
   not applicable.
 - CI: `.github/workflows/ci.yml` (**implemented**); `test/ci_policy.py` selects
-  the tier. Known ordinary PR/main ranges run quick against changed files; unknown
+  the tier. Known ordinary PR/main ranges run quick against changed files, with every short suite (`fast`) in a job beside it; unknown
   or non-ancestor ranges and exact selection/runner/catalog infrastructure paths
   run full. A push containing a release commit (including non-tip releases) runs the
   release tier, every suite but the long ones in `suite_catalog._NIGHTLY_IDS`, in four

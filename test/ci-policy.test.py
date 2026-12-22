@@ -305,7 +305,7 @@ class CIPolicyTests(unittest.TestCase):
                                  "--expected-sha", head], cwd=self.root, env=env, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         planned = json.loads(result.stdout)
-        self.assertEqual(planned["groups"], ["quick-1", "quick-2"])
+        self.assertEqual(planned["groups"], ["fast", "quick-1", "quick-2"])
         self.assertEqual(planned["base"], self.base)
         self.assertEqual(policy.FULL_GROUPS,
                          ["core", "shiploop-1", "shiploop-2", "shiploop-3"])

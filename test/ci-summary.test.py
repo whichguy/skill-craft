@@ -217,7 +217,7 @@ class SummaryTests(unittest.TestCase):
         self.assertIn('EXPECTED_SHA: ${{ needs.plan.outputs.source_sha }}', step)
         self.assertIn('JOB_STATUS: ${{ job.status }}', step)
         self.assertIn('--expected-sha "$EXPECTED_SHA"', step)
-        self.assertIn('BASE: ${{ needs.plan.outputs.base }}', step)
+        self.assertIn("BASE: ${{ matrix.group != 'fast' && needs.plan.outputs.base || '' }}", step)
         self.assertIn('--base "$BASE"', step)
         self.assertIn('--job-status "$JOB_STATUS"', step)
         self.assertLess(workflow.index('      - name: Checkout unchanged'),

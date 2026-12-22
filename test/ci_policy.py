@@ -9,7 +9,8 @@ import subprocess
 
 # Four disjoint groups cover the full catalog once on CI's latest stable Python.
 FULL_GROUPS = ["core", "shiploop-1", "shiploop-2", "shiploop-3"]
-# A full run also gets the short suites in a job of their own, for an early red; FULL_GROUPS alone owns coverage.
+# A quick or full run also gets the short suites in a job of their own, for an early red; the other groups of the
+# tier are unchanged by it.
 EARLY_GROUPS = ["fast"]
 # A release runs every suite but the long ones, which wait for the daily full run (suite_catalog.release).
 RELEASE_GROUPS = ["release-1", "release-2", "release-3", "release-4"]
@@ -223,7 +224,8 @@ def main():
         elif tier == "release":
             groups = RELEASE_GROUPS
         else:
-            groups = list(planned_quick_groups(changed))
+            # The short suites run on every push too: a stale test elsewhere turns red in minutes, not at release.
+            groups = EARLY_GROUPS + list(planned_quick_groups(changed))
         result = {"tier": tier, "groups": groups, "source_sha": source, "base": base, "reason": reason}
         print(json.dumps(result, indent=2))
         with open(os.environ["GITHUB_OUTPUT"], "a") as output:

@@ -125,7 +125,8 @@ jobs:
           EXPECTED_SHA: ${{ needs.plan.outputs.source_sha }}
           TEST_GROUP: ${{ matrix.group }}
           JOB_STATUS: ${{ job.status }}
-          BASE: ${{ needs.plan.outputs.base }}
+          # The fast group takes no change base, so its receipt records none.
+          BASE: ${{ matrix.group != 'fast' && needs.plan.outputs.base || '' }}
         run: python3 -B test/ci_summary.py --receipt "$RUNNER_TEMP/hermetic-$TEST_GROUP/receipt.json" --expected-sha "$EXPECTED_SHA" --group "$TEST_GROUP" --job-status "$JOB_STATUS" --base "$BASE"
       - name: Retain suite evidence
         if: ${{ always() }}

@@ -33,6 +33,7 @@ not enough, because `XDG_STATE_HOME` takes precedence over it.
 |---|---|---|
 | Focused | `python3 -B test/<name>.test.py` | One module; useful while changing its contract |
 | Quick | `bash test/run-all.sh --group quick [--changed-from REF]` | A fixed light baseline (3 core, the mock replay, 10 ShipLoop boundary suites) plus light suites matching files changed since REF and directly changed heavy suites, uncommitted and untracked included |
+| Short | `bash test/run-all.sh --group fast` | Every suite recorded at 15 s or less, plus `head-order`; CI runs it on every push and pull request |
 | Quick shard | `bash test/run-all.sh --group quick-1 --changed-from REF` (or `quick-2`) | Deterministic balanced half of the same quick selection; together exhaustive and disjoint, in catalog order |
 | Smoke | `bash test/run-all.sh --group smoke` | The fixed quick baseline, independent of changed paths |
 | Affected | `bash test/run-all.sh --group affected --changed-from REF` | Quick minus smoke; disjoint from smoke and their union equals quick |
@@ -47,14 +48,15 @@ not enough, because `XDG_STATE_HOME` takes precedence over it.
 flowchart TD
     Change[Change under test] --> Local[Focused or quick checks locally]
     Local --> Push[Pull request or main push]
-    Push --> Quick[Quick: baseline plus suites matching the changed files]
+    Push --> Quick[Short suites, and quick: baseline plus suites matching the changed files]
     Quick --> Release[scripts/release.py release commit]
     Release --> Gate[Release tier: every suite but the long ones]
     Daily[Daily schedule] --> Full[Full hermetic regression]
     External[Current dependency or live boundary] --> Explicit[Separate explicit qualification]
 ```
 
-Pull requests and ordinary `main` pushes run the quick tier: the fixed baseline
+Pull requests and ordinary `main` pushes run the short suites (the `fast` group,
+about 3 minutes in CI) and, beside them, the quick tier: the fixed baseline
 plus the suites that match the changed files (a changed suite runs itself; a
 changed file selects the suites named after it, so `shiploop_lint.py` selects
 the `shiploop-lint` suite; a change under `skills/<leaf>/` selects the core
