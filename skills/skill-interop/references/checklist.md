@@ -65,10 +65,13 @@ See also the [published skill-craft architecture](https://github.com/whichguy/sk
 
 | Host | Prompt-only | Scripts | Install |
 |------|-------------|---------|---------|
-| Grok Build | | | symlink skill-dir |
-| Claude Code | | | symlink skill-dir and/or plugin view |
-| Codex | | | symlink skill-dir |
-| Hermes | | | **materialized copy** (not abs-symlink to external checkout); materialization ≠ synced content |
+| Claude Code | | | plugin, or symlink skill-dir for development |
+| Codex | | | plugin, or symlink skill-dir for development |
+| Grok Build | | | plugin, or symlink skill-dir for development |
+| Cursor | | | Claude Code's imported plugin, or symlink skill-dir for development |
+| Antigravity | | | plugin |
+| OpenCode | | | symlink skill-dir |
+| Hermes (opt-in) | | | **materialized copy** (not abs-symlink to external checkout); materialization ≠ synced content |
 
 ## Anti-patterns absent
 
