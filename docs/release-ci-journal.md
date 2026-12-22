@@ -36,3 +36,18 @@ Status: **exploratory**; nothing about coverage is decided. Proof of the changes
 **What red runs caught** (independent Opus reading of the logs and fixing commits of the last 100 runs: 29 failures): no product defect. 27 runs were red for four stale tests, mostly a test expecting the old prompt delivery (14 runs, fixed in b7287b516, test files only) and a hard-coded host name (9 runs, 456b73ddf, test files only). Flaky timing or environment accounts for the rest, plus four first attempts that passed on rerun. The suites over two minutes were never the only one to report a defect in CI. Limit: it could not see what they catch on an author's machine before a push; 23814d2fe credits `shiploop-keepalive` with one such catch. Six quick runs passed while `main` was broken.
 
 **Proposed, not decided.** (1) A release gates on the other 176 suites (67 suite-minutes, an estimated 5 minutes) plus any slow suite whose sources changed, and everything runs nightly; `plan-dispatcher-mutants` (679 s), which tests the tests, goes nightly first. (2) `fast` runs on every push. (3) Fix the flaky 1 s barrier cases in `test-harness`.
+
+## 2026-12-22: replaying the slimmer release gate before building it
+
+Status: **interim** (a timing model, not CI runs). The owner approved "skip the 26 suites over two minutes unless the release changes their code; run everything nightly", on an estimate of about 5 minutes a release. **That estimate is wrong for the rule as stated.** Replayed over the 74 releases of the four weeks to `origin/main`, each against its previous release, `plugins/` excluded, four runners of four jobs, costs from `suite_durations.json`:
+
+| Which slow suites a release runs | median min | releases at 7 min or less |
+|---|---|---|
+| today's changed-file rule (`suite_catalog.targeted`) | 14.1 | 12 of 74 |
+| the same without hub expansion | 13.2 | 12 |
+| only those whose own test file changed, or same name | 8.6 | 34 |
+| none (nightly only) | 5.2 | 74 |
+
+`shiploop-keepalive` (12 min) and `shiploop-actual-improve-cli` (9 min) are selected by 55 releases each, and one of them alone sets the wall time.
+
+**Alternative that keeps every suite.** The same model for the full catalog: 4 runners 13.1 min, 8 runners 12.7; with the 11 files over six minutes split by test class, 8 runners give 6.5 and 12 give 5.7. Untested: that class costs split evenly, and that real runs match (the model says 13 where the last full run took 17, with fixed, uneven groups). Free-plan public repositories run at most 20 jobs at once.
