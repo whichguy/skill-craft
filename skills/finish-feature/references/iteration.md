@@ -18,9 +18,9 @@ When comparing runs, match the work and measurement boundaries. Separate elapsed
 
 ## Hand off parallel work
 
-Read the existing shared plan as a teammate without the chat, private note or retired branch. Where authorized, keep the controlling decision and reason, rejected alternatives, current limits and next permitted action there. Name the feature responsible for each joint check and when it is due. Test ownership grants no control over another feature. Verify inclusion in the candidate separately from a peer landing and from combined test success.
+Read the existing shared plan as a teammate without the chat, private note or retired branch. Where authorized, link the decision to its source and keep the reason for rejecting alternatives, including UI choices. For example, “Keep the list visible during edits so users can compare rows.” Carry forward current limits and the next permitted action. Name the feature responsible for each joint check and when it is due. Test ownership grants no control over another feature. Verify inclusion in the candidate separately from a peer landing and from combined test success.
 
-Keep each case’s actor, surface, tested revision and actual outcome together. Preserve historical passes with their limits. Mark missing observations explicitly, even when listed in the test plan. Leave unaffected closed work closed.
+Keep each case’s actor, surface, tested revision and actual outcome together. Check the source before carrying a claim forward. Mark missing links unknown. Event order alone cannot establish which build handled an operation or who carried it out. Preserve ambiguous wording until verified. Keep restrictions in force even when attribution is unknown. Preserve historical passes with their limits. Mark missing observations explicitly, even when listed in the test plan. Leave unaffected closed work closed.
 
 If a private operation constrains others, include its [safe handoff restriction](recovery.md#shared-restrictions) in the same update. Check that a public reader can distinguish permission to edit from permission to resubmit. Preserve explicit no-repeat instructions for the original action. Use existing records. Do not copy private notes into shared files.
 

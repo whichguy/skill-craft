@@ -51,7 +51,7 @@ Always advise and default to delegating the review to a **fresh, strictly read-o
 
 If the working repository defines its own dedicated plan/design check skill or prompt (for example `.claude/skills/use-case-check/` + `docs/foundations/plan-check.md` or `design-check.md`):
 
-1. **Run ONE combined review** (do not run two redundant full reviews).
+1. **Run ONE combined review** per material revision. Include the contrarian challenge in that assignment when requested. Preserve any separately required independent opinion and fresh closure review.
 2. Pass the repo-native check path in `{{EXTRA_REPO_CHECKS}}` and any implemented design doc path in `{{DESIGN_INPUT}}` so the repo-native check runs as primary, appending the `plan-docs-review` delta sections (`Counter-Proposed Plan`, `Override & Spec-Update Package`, `Spec Additions`).
 3. If the repo specifies an evidence output path (e.g., `docs/evidence/foundations/<YYYY-MM-DD>-<name>-plan-check.md`), the **orchestrator** (not the read-only reviewer) writes the returned report to that path in the active worktree.
 
