@@ -1,7 +1,7 @@
 ---
 name: scoped-test
 description: Choose a focused test suite for a specific change using project use cases, requirements, evidence and the actual diff. Use for test impact analysis, regression selection or deciding what to rerun.
-version: 0.1.4
+version: 0.1.5
 license: MIT
 platforms:
   - linux
@@ -43,4 +43,10 @@ Keep actor, surface, revision and observed outcome together for each case. Separ
 
 For a lost reply, check both sides of commit. After commit, verify the original effect occurred exactly once without an unauthorized disclosure or second write. Before commit, verify recovery respects current authority. While the outcome is unknown, reconcile before any retry. Exercise these cases with controlled fixtures, never by replaying an unresolved real operation.
 
-After a repair, refresh affected rows and rerun the failure and relevant neighbors first. Expand for new risks, changed dependencies, uncertain impact or required gates. Reuse current evidence when inputs and rules permit. Return material discoveries to the plan owner. A required case without valid proof remains open.
+## Select a retry
+
+Use existing guarded filters to extract affected IDs. Check linked outcomes when a summary hides lower-priority failures. Reconcile stale or ambiguous evidence, pending jobs and cleanup before suggesting a live retry. Keep every unresolved obligation open.
+
+- Diagnose the first actionable failure. Group only supported common causes. After repair, select the failure, affected neighbors and checks that never ran or lost proof. A missing assertion needs new proof.
+- Check what the selector actually launches, including whole classes, files, fixtures and teardown. Prefer a focused reproducer when it changes the next decision. If a due qualifying run covers the same work more cheaply overall, run it once. Preserve separately required invocations.
+- Reuse unaffected valid results where allowed. Widen for changed dependencies, uncertain impact, new risk or mandatory gates. Reconcile named outcomes per attempt. Return material discoveries to the plan owner.

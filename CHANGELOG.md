@@ -4,6 +4,18 @@ Written by scripts/release.py.
 
 ## 2026-12-22
 
+### skill-craft 6.4.2
+
+- Skills: finish-feature 0.3.1, scoped-test 0.1.5
+
+### finish-feature 0.3.1
+
+- Recover failed checks from targeted evidence and keep unrelated repairs with their owners while preserving release gates.
+
+### scoped-test 0.1.5
+
+- Choose retries by affected checks and actual execution cost, including hidden failures, setup and required qualification.
+
 ### shiploop 1.6.4
 
 - Skills: ask-agent 0.12.4, in-parallel 0.1.2, shiploop 2.31.4
