@@ -26,3 +26,13 @@
 **Independent review** (Opus, 2026-12-22, of ffb6e3959): "fix first". Fixed: a release commit below the head could be published without its own run (reproduced by the reviewer with the test fixture); a timeout in candidate-branch deletion could stop publication after `main` moved (reproduced by injection); the wait did not notice a moved `main`; one failed `gh` read ended it. Not fixed, and older than this change: a failure after the `main` push cannot be resumed by the script. The reviewer counted, over the last 200 `main` push runs, 31 of 86 release pushes followed by another push within 20 minutes, a proxy for how often a gated release will need a re-cut.
 
 **Live runs of the gate, 2026-12-22.** Run 51084807642 (ffb6e3959): `fast` passed in 2 minutes, `core` in 11, `shiploop-3` in 13; `shiploop-1` and `shiploop-2` were still running when it was cancelled as superseded. Run 51087999631 (7ff6e0d3a): the gate stopped without pushing because nine commits reached `main` during the run. Both match the design and show its cost: with several sessions landing work, a release can be blocked within 15 minutes of starting.
+
+## 2026-12-22: does the long CI earn its time?
+
+Status: **exploratory**; nothing about coverage is decided. Proof of the changes above first: run 51090379893 (59813aaae) passed all jobs; `fast` 3 minutes, `core` 11, `shiploop-3` 11, `shiploop-1` 16, `shiploop-2` 17. The new timing table did not shorten the run against the last green one (about 17.5 minutes).
+
+**Time.** 209 suite-minutes in 202 suites; ShipLoop is 173; the 10 slowest take 45% and the 26 over two minutes take 68%.
+
+**What red runs caught** (independent Opus reading of the logs and fixing commits of the last 100 runs: 29 failures): no product defect. 27 runs were red for four stale tests, mostly a test expecting the old prompt delivery (14 runs, fixed in b7287b516, test files only) and a hard-coded host name (9 runs, 456b73ddf, test files only). Flaky timing or environment accounts for the rest, plus four first attempts that passed on rerun. The suites over two minutes were never the only one to report a defect in CI. Limit: it could not see what they catch on an author's machine before a push; 23814d2fe credits `shiploop-keepalive` with one such catch. Six quick runs passed while `main` was broken.
+
+**Proposed, not decided.** (1) A release gates on the other 176 suites (67 suite-minutes, an estimated 5 minutes) plus any slow suite whose sources changed, and everything runs nightly; `plan-dispatcher-mutants` (679 s), which tests the tests, goes nightly first. (2) `fast` runs on every push. (3) Fix the flaky 1 s barrier cases in `test-harness`.
