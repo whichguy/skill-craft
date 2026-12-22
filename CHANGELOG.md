@@ -4,6 +4,16 @@ Written by scripts/release.py.
 
 ## 2026-12-22
 
+### skill-craft 6.4.0
+
+- Skills: finish-feature 0.3.0
+
+### finish-feature 0.3.0
+
+- Claude Code is a supported delivery host: the user's own `/goal` owns continuation, with a host guide for
+  record identity, completion evidence, blocks, review and companion skills. Before this, Claude Code was limited to
+  read-only planning.
+
 ### skill-craft 6.3.3
 
 - Skills: agentic-execution 0.1.1, finish-feature 0.2.3, rubric-eval 0.2.2, test-runner 0.1.2
