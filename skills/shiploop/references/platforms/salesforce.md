@@ -93,6 +93,14 @@ facts:
   `ContentVersion`, store its Id, media type, size and checksum on the
   message, and build the provider's block when the request is built. Apex has
   no image library, so size an image in the browser before it is uploaded.
+- **A scheduled job cannot call out itself.** Synchronous callouts are not
+  supported from scheduled Apex
+  ([Apex Scheduler](https://developer.salesforce.com/docs/platform/apex-dev/references/apex-dev/apex-scheduler.html)).
+  A `Schedulable` whose work needs a model or HTTP call only enqueues a
+  `Queueable` that implements `Database.AllowsCallouts`, and that job makes
+  the call. A test that calls the worker method directly does not prove the
+  schedule works: observe one real scheduled firing and what its queued job
+  did.
 - **One step per test method.** A callout after DML fails inside a test too,
   so seed the stored conversation before `Test.startTest()` and run one step.
 - **Text search.** In SOSL a trailing `*` switches spelling correction off, so
@@ -190,7 +198,7 @@ combined Save/Test actions persist dirty endpoint/model edits even when write-on
 key fields are empty, and assert that rendered composer/input DOM `.value` resets
 cleanly after submit.
 
-Unmanaged Salesforce DX projects (`NamespacePrefix = null`) cannot deploy `Protected` Custom Settings: store write-only admin secrets in an OWD-Private encrypted Custom Object (`Text(Encrypted)` or AES256) with zero tabs or PermissionSet grants and server-side `WITH SYSTEM_MODE` custody (never returning raw secrets to clients, logs, or exports).
+`Protected` visibility hides a Custom Setting only inside a managed package: in an unmanaged Salesforce DX project (`NamespacePrefix = null`) a `Protected` Custom Setting behaves like a `Public` one and protects nothing, even where the org accepts the deploy ([Salesforce's visibility rules](https://help.salesforce.com/s/articleView?id=platform.cs_schema_settings.htm&type=5)). Store write-only admin secrets in an OWD-Private encrypted Custom Object (`Text(Encrypted)` or AES256) with zero tabs or PermissionSet grants and server-side `WITH SYSTEM_MODE` custody (never returning raw secrets to clients, logs, or exports).
 
 ShipLoop reads a focused Apex test's outcome from the runner's own pass or fail
 mark on the line that names it, so record the command with a reporter it can

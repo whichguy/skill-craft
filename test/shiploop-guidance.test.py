@@ -3905,10 +3905,14 @@ class ProgressiveStateArrivalElaborationTests(unittest.TestCase):
             "@container",
             "<actionOverrides>",
             "Duplicate PermissionSetAssignment",
+            "A scheduled job cannot call out itself",
+            "`Queueable` that implements `Database.AllowsCallouts`",
+            "behaves like a `Public` one and protects nothing",
             "- `.xml`",
         ):
             with self.subTest(doc="platforms/salesforce.md", clause=clause):
                 self.assertIn(clause, sf_doc if "\n" in clause or clause.startswith("- ") else sf_norm)
+        self.assertNotIn("cannot deploy `Protected` Custom Settings", sf_norm)
 
     def test_case_spec_delta_and_anti_reimplementation_contracts(self) -> None:
         spec = normalized(prompts.prompt("spec"))

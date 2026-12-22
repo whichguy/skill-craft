@@ -42,3 +42,9 @@ commits reran the eight suites they touch. `check-release-boundary.py` and lint 
   until an E2E round or an owner waiver.
 - No release or host refresh. The change notes are pending, so the next release will include them.
 - Skill merges or retirements, dropping hosts, and moving evidence out of the repository are owner decisions.
+
+## Round 2, 2026-12-22
+
+- **Superseded:** Round 1's first "Not done" item. The owner waived the E2E round in chat ("Waive and land"), and
+  the Salesforce guide correction from `acead742` is applied with that waiver recorded on its commit.
+- Both of its Salesforce claims are supported by Salesforce's own documentation; neither was tried in an org.
