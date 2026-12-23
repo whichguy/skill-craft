@@ -498,6 +498,8 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "Salesforce Cloud",
             "image/gif",
             "<= 64 KB",
+            "Test Bot Model",
+            "create API key",
         ):
             self.assertIn(clause, prompt)
 
@@ -770,6 +772,8 @@ class CloudyBotCatalogTests(unittest.TestCase):
             "Salesforce Cloud",
             "image/gif",
             "<= 64 KB",
+            "Test Bot Model",
+            "create API key",
         ):
             self.assertIn(clause, prompt)
 
