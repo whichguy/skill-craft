@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-22
 
+### skill-craft 6.4.3
+
+- Skills: finish-feature 0.3.2
+
+### finish-feature 0.3.2
+
+- Record out-of-scope findings once, with evidence, impact, next action and owner when known. Finding one does not widen the work, open an external issue or start another review or test cycle.
+
 ### skill-craft 6.4.2
 
 - Skills: finish-feature 0.3.1, scoped-test 0.1.5
