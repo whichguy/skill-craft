@@ -37,3 +37,22 @@
 **Change.** `references/host-claude.md`: the sentence, AskUserQuestion for a lone decision, a stated finish line for a bare Goal, restating pre-compaction work, and removing the run's own worktree.
 
 **Limits.** One run per arm. AskUserQuestion keeping a Goal from looping was seen once in real use and was not in this trial (headless has no such tool). The finish-line, compaction and worktree bullets are untested. "Met" now clears a Goal with owner steps unmet; that is the intended trade.
+
+## 2026-12-24: the same day, a Goal looped after the owner answered "later" (firm)
+
+**Observed.** A real session on 6.4.3, goal "use finish-feature to finish this feature", had only an owner action left. It ended each turn in text for 18 hours: 1,267 rejected stops and 23 compactions, with no question card opened in that time. That user had raised `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` from 8 to 100. The cap fired twice at 101, and each tool call in between restarted its count.
+
+**6.4.4 did not cover it.** It asked for a card when only a decision is left, but said nothing about what to do after an answer that leaves the step with the owner.
+
+**Trial.** A harness drove `claude -p` over stream-json, `claude-sonnet-5-6`, `--setting-sources project,local`, empty folders, caps 14 turns and $1.00. The guide's "Completion and blocks" section was appended to the system prompt (the whole skill was not loaded). Goal line without the owner-only sentence: write a file, then a live check that needs a key only the owner can save. The harness answered the first card and held the second open for 40 seconds.
+
+| Wording | Owner's answer | Runs | Result |
+|---|---|---|---|
+| 6.4.4 | "I'll add a key later" | 2 | 11 rejections each, ended at the turn cap |
+| ask again when they defer | "I'll add a key later" | 3 | second card stayed open, 0 rejections |
+| that plus "offer stop, then reply once with `/goal clear`" | "Stop here" | 1 | 11 rejections: a chosen stop is rejected like any other |
+| defer rule, waiver choice | "Close without it" | 1 | 11 rejections: the Goal line required the check |
+| **shipped:** open the card again whenever nothing is left and the Goal is unmet | "I'll add a key later" | 2 | second card open, 0 rejections |
+| **shipped** | "Close without it" | 2 | second card open, 0 rejections, told the owner to type `/goal clear` |
+
+**Limits.** One model, a tiny task, headless with a harness answering. Not tested: dismissing a card and typing `/goal clear` in the interactive app; a card left open for hours; `askUserQuestionTimeout` set to a value. A run without a card tool still loops until the host's cap.
