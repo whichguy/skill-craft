@@ -56,3 +56,37 @@
 | **shipped** | "Close without it" | 2 | second card open, 0 rejections, told the owner to type `/goal clear` |
 
 **Limits.** One model, a tiny task, headless with a harness answering. Not tested: dismissing a card and typing `/goal clear` in the interactive app; a card left open for hours; `askUserQuestionTimeout` set to a value. A run without a card tool still loops until the host's cap.
+
+## 2026-12-24: five changes from a second round over real sessions (6.4.5)
+
+**Observed (interim).** Four read-only reviewers, 37 real sessions of the previous 24 hours. Recurring: the finish line was
+rarely written in the conversation; the question card offered "close without it", which cannot end a Goal (one session
+showed six cards in 16 minutes); the closing proof was redone when main moved (a three-test fix open after 31 hours); a
+rejected stop pulled side findings into scope; serious faults were found after landing.
+
+**Changes.** The closure review moves before the last landing and repairs return to it; later commits reopen only checks
+whose inputs changed; no card choice closes or waives a Goal; a missing CI uses the repository's gate as the stand-in;
+side findings and unapproved work are outside the finish line; the finish line is a four-line form posted before edits.
+An independent Opus review of the first draft found six holes (an unreviewed "minor" fix could land; requested work
+could be labelled away; a blocked note could lose `GOAL_CREATED_AT`); all were reworded.
+
+**Trial, evaluator (firm for this model).** `claude -p "/goal ..."`, `claude-sonnet-5-6`, no skill, an unsatisfiable
+owner-only live check. An exit sentence that the assistant itself wrote in the conversation did not end the Goal (2 of 2
+runs where it was posted were still rejected). Only the `/goal` line can carry that exit. A stated scope boundary was
+neither needed nor harmful: 3 runs with it and 3 without all ended with no rejection.
+
+**Trial, whole skill (interim).** The skill copied into a throwaway repository with a local bare remote, project settings
+only, a harness answering the first card ("close" when offered, else "later") and holding the second open.
+
+| Skill | Runs | Card offered closing | Rejections after the answer | Finish-line form posted |
+|---|---|---|---|---|
+| 6.4.5 (Sonnet 2, Opus 1) | 3 | 3 of 3 | 1, 1, 56 | 0 of 3 |
+| new, any wording (Sonnet 6, Opus 1) | 7 | 0 of 7 | 0 in every run | 0 of 7 |
+
+Six new runs pushed to main; in each, the last review call came before the push. The seventh was held by a permissions
+fault in the harness's repository and asked the owner.
+
+**Not proven.** No trial run posted the finish line, with the instruction in the "Conclude" paragraph, as a form under
+"Start and recover", or also at the top of the Claude guide (removed again). Real desktop sessions have posted one under
+weaker wording; check them after release. Not tested: moving main, a rejection with side findings, Codex, Antigravity,
+a repair returned to the closure reviewer.
