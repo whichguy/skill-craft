@@ -2,6 +2,16 @@
 
 Written by scripts/release.py.
 
+## 2026-12-24
+
+### skill-craft 6.4.4
+
+- Skills: finish-feature 0.3.3
+
+### finish-feature 0.3.3
+
+- The Claude Code guide's `/goal` line can now end when only the owner's steps are left, listed as unmet. It also says how to ask for a decision, how to name a finish line, and how to remove the run's own worktree.
+
 ## 2026-12-22
 
 ### skill-craft 6.4.3
