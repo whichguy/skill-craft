@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-24
 
+### skill-craft 6.4.5
+
+- Skills: finish-feature 0.3.4
+
+### finish-feature 0.3.4
+
+- Under Claude Code, a step that waits on the owner now waits inside an open question card, so a `/goal` cannot loop on it. This holds when the owner answers "later" or waives a step the Goal line does not let them waive.
+
 ### skill-craft 6.4.4
 
 - Skills: finish-feature 0.3.3
