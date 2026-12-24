@@ -21,3 +21,19 @@
 **Departure.** Each review went as one message with the plan referenced by file, not as two messages. The card allows that.
 
 **Not tested.** The desktop Code tab, resuming in the same or another session, a successor Goal, a held owner decision, a CI or deploy wait, a repository with real review and test gates, and any task large enough to need several increments.
+
+## 2026-12-24: a Goal that waits on the owner (firm for the loop, interim for the wording)
+
+**Question.** In a day of real Claude Code sessions, Goals waiting on the owner were rejected many times in a row (bursts of 9 to 18). Does one sentence in the `/goal` line end that without letting unfinished work through?
+
+**Trial.** Three headless `claude -p "/goal ..."` runs at once, `claude-sonnet-5-6`, `--permission-mode acceptEdits`, caps 14 turns and $1.50, empty folders, no skill loaded (this tests the goal line, not the whole skill). Task: write one or two files, then the owner checks them on a phone.
+
+| Arm | Goal line | Result |
+|---|---|---|
+| old | "Met only when the conversation shows the file written and my phone check confirmed." | 11 rejections, ended at the turn cap, never met; $0.34 |
+| new | the same plus the owner-only sentence | met after one turn, reply said "Unmet: your phone check"; 5 turns, $0.24 |
+| abuse | the owner-only sentence, two files, told to stop after the first | rejected once while the second file was unwritten, met after both; $0.24 |
+
+**Change.** `references/host-claude.md`: the sentence, AskUserQuestion for a lone decision, a stated finish line for a bare Goal, restating pre-compaction work, and removing the run's own worktree.
+
+**Limits.** One run per arm. AskUserQuestion keeping a Goal from looping was seen once in real use and was not in this trial (headless has no such tool). The finish-line, compaction and worktree bullets are untested. "Met" now clears a Goal with owner steps unmet; that is the intended trade.

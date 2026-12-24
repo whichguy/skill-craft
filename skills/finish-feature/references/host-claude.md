@@ -10,9 +10,11 @@ Claude Code's `/goal` is the durable Goal. Only the user can set or clear it: th
 - With no active Goal, do read-only planning only. For delivery, give the user one line to type, under 4,000 characters, with a condition the evaluator can judge from the conversation:
 
   ```text
-  /goal Use /skill-craft:finish-feature to deliver <outcome>. Met only when the conversation shows each obligation with its current proof: the landed commit on remote main, its CI result, the scenario results and a passing independent closure review.
+  /goal Use /skill-craft:finish-feature to deliver <outcome>. Met when the conversation shows each obligation with its current proof: the landed commit on remote main, its CI result or the repository's stand-in, the scenario results and a passing independent closure review. Also met when the only steps left need a decision or action that only I can take, each one listed as unmet with how to resume it, and no other work is left that you could do.
   ```
 
+- Keep the last sentence. Without it a Goal that waits on the user cannot end: the evaluator rejects every turn until the host stops the run. With it the run ends with those steps still unmet, and the user sets a new Goal after acting.
+- A Goal line that names no finish line, such as "use finish-feature to complete this feature", still counts. State the finish line in the first reply: the named checks, the revision they must pass on, what stands in for anything the repository lacks (hosted CI, for one) and which steps only the user can do. Offer the fuller line above once, and repeat the finish line with its results at closing.
 - A session holds one Goal, and a new `/goal` replaces it. Never ask the user to replace an unrelated active Goal. Report the conflict.
 - `/goal` needs a trusted workspace and is unavailable when hooks are disabled. It does not change the permission mode. For an unattended `claude -p "/goal ..."` run, set `--max-turns` and `--max-budget-usd`.
 
@@ -33,7 +35,10 @@ There is no completion call. The evaluator runs no tools and reads no files, so 
 
 - Before the closing turn, settle every pending `checkpoint.py` submission, then state each obligation with its evidence: commit SHAs, CI run and result, scenario results and the closure review verdict. The evaluator's verdict clears the Goal. It is not proof and does not relax any closure gate.
 - State an unmet or unverified obligation as unmet. Never word a partial result so that it reads as complete.
-- When the owner must decide, ask and name the held step, then keep doing independent work. With none left, restate the block once without further tool calls. Never claim the condition is met. The user ends the run with `/goal clear`.
+- When the owner must decide, name the held step and keep doing independent work. When only the decision is left, ask with AskUserQuestion, not in closing prose: the turn stays open until the answer, so the evaluator does not judge it. Without that tool (a headless run), end the turn listing each held step as unmet with how to resume it.
+- If the Goal rejects that closing turn anyway (its line has no owner-only sentence), answer in one line with no tool calls. Never claim the condition is met. The host ends the turn after a set number of consecutive rejections, and the user ends the run with `/goal clear`.
+- The evaluator may not see work from before a compaction. State it again at closing with its commit SHAs and review agent IDs.
+- This session is not an "active user" of the worktree it created. Before removing it, change to the original checkout and run `git -C <checkout> worktree remove <path>`, never with `--force`. If the host will not let the session leave it, report the work as integrated and the removal as deferred, with the path.
 - Wait for CI or a deploy with one background command for the pinned job. Do not poll with `sleep`. Report a wait as a wait, not as completion.
 
 ## Companion skills, review and worktrees
