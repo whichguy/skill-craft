@@ -48,6 +48,12 @@ OpenCode (`${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills`), Hermes (`~/.herm
 Owner, 2026-12-22: CI should be efficient and still effective, with small or targeted tests finding problems early.
 Measurements: [release CI journal](docs/release-ci-journal.md). Tiers: [test guide](test/README.md).
 
+```sh
+bash test/run-all.sh --group quick --changed-from origin/main   # baseline + targeted suites for your diff
+bash test/run-all.sh --group fast                               # <=15s/file suites + shiploop-head-order (early push/PR check)
+bash test/run-all.sh --group release                            # release tier (excludes _NIGHTLY_IDS)
+```
+
 - **Small by default.** A new test checks one behavior directly, in-process where it can. Start a real repository,
   process or host only when that is the behavior under test. Aim under 15 s a file (the `fast` group, on every push).
   A file over two minutes does not run at release, only in the daily full run: it needs an entry in
