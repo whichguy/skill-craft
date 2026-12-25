@@ -4,6 +4,18 @@ Written by scripts/release.py.
 
 ## 2026-12-25
 
+### skill-craft 6.6.1
+
+- Skills: finish-feature 0.4.2, run-status 0.4.1
+
+### finish-feature 0.4.2
+
+- Classify detached-HEAD worktrees at base as `detached_check` instead of `landed_droppable` in `worktree-inventory.mjs`.
+
+### run-status 0.4.1
+
+- Harden `status.mjs` CLI with `--help`, flag-shaped file rejection, `--` value support, strict ISO-8601 `--eta`/`--clear-eta`, `--estimate`, `--tail`/`--clear-tails`, and `done` pending-phase warning with `--complete-pending`.
+
 ### skill-craft 6.6.0
 
 - Skills: finish-feature 0.4.1, run-status 0.4.0

@@ -169,6 +169,7 @@ for (const w of worktrees) {
 	else if (counts === null) w.classification = 'probe_failed';
 	else if (counts.ahead > 0) w.classification = 'unmerged_keep';
 	else if (isCwd) w.classification = 'active_cwd';
+	else if (w.branch === null) w.classification = 'detached_check';
 	else w.classification = 'landed_droppable';
 
 	if (w.branch) wtByBranch.set(w.branch, w);

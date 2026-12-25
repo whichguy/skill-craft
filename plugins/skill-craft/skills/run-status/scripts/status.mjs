@@ -3,10 +3,10 @@
 // Newly created parent directories use mode 0700; written status files always use mode 0600 via O_EXCL temp + rename.
 //
 // Commands:
-//   node status.mjs init   <file> [--title "..."] [--icon "🚀"] [--phases "A:1,B:2,C:1"] [--summary "..."]
-//   node status.mjs phase  <file> "<name>" [--status done|running|pending|blocked|failed|skipped] [--progress 0..1] [--detail "..."] [--summary "..."] [--recent "..."] [--append-recent "..."] [--clear-recent]
-//   node status.mjs tick   <file> [--summary "..."] [--state RUNNING|WAITING|BLOCKED|DONE|FAILED] [--recent "..."] [--append-recent "..."] [--clear-recent] [--running "..."] [--clear-running] [--waiting "..."] [--clear-waiting]
-//   node status.mjs done   <file> [--state DONE|FAILED] [--summary "..."] [--recent "..."] [--append-recent "..."] [--clear-recent] [--waiting "..."] [--clear-waiting]
+//   node status.mjs init   <file> [--title "..."] [--icon "🛰️"] [--phases "A:1,B:2,C:1"] [--summary "..."] [--eta <ISO>] [--tail <spec> ...]
+//   node status.mjs phase  <file> "<name>" [--status done|running|pending|blocked|failed|skipped] [--progress 0..1] [--estimate <min>] [--detail "..."] [--summary "..."] [--recent "..."] [--append-recent "..."] [--clear-recent]
+//   node status.mjs tick   <file> [--summary "..."] [--state RUNNING|WAITING|BLOCKED|DONE|FAILED] [--eta <ISO>] [--clear-eta] [--tail <spec> ...] [--clear-tails] [--recent "..."] [--append-recent "..."] [--clear-recent] [--running "..."] [--clear-running] [--waiting "..."] [--clear-waiting]
+//   node status.mjs done   <file> [--state DONE|FAILED] [--summary "..."] [--complete-pending] [--recent "..."] [--append-recent "..."] [--clear-recent] [--waiting "..."] [--clear-waiting]
 //   node status.mjs clean  <file>
 //   node status.mjs render <file> [--heartbeat] [--no-diff] [--now <ISO>]
 
@@ -20,6 +20,23 @@ const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const SIBLING_RENDER = path.join(SCRIPT_DIR, 'render.mjs');
 const VALID_STATES = new Set(['RUNNING', 'WAITING', 'BLOCKED', 'DONE', 'FAILED']);
 const VALID_PHASE_STATUSES = new Set(['done', 'running', 'pending', 'blocked', 'failed', 'skipped']);
+const ISO_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+const HELP_TEXT = `Usage: node status.mjs <command> <status.json> [flags]
+
+Commands:
+  init   <file> [--title "..."] [--icon "🛰️"] [--phases "A:1,B:2"] [--summary "..."] [--eta <ISO>] [--tail <spec> ...]
+  phase  <file> "<name>" [--status done|running|pending|blocked|failed|skipped] [--progress 0..1] [--estimate <min>] [--detail "..."] [--summary "..."] [--recent "..."] [--append-recent "..."] [--clear-recent]
+  tick   <file> [--summary "..."] [--state RUNNING|WAITING|BLOCKED|DONE|FAILED] [--eta <ISO>] [--clear-eta] [--tail <spec> ...] [--clear-tails] [--recent "..."] [--append-recent "..."] [--clear-recent] [--running "..."] [--clear-running] [--waiting "..."] [--clear-waiting]
+  done   <file> [--state DONE|FAILED] [--summary "..."] [--complete-pending] [--recent "..."] [--append-recent "..."] [--clear-recent] [--waiting "..."] [--clear-waiting]
+  render <file> [--heartbeat] [--no-diff] [--now <ISO>]
+  clean  <file>
+
+Notes:
+  - <spec> for --tail: /abs/path, label:/abs/path, or either followed by :<positive-int lines>.
+  - On tick, --tail / --recent / --running / --waiting replace their arrays (matching SKILL.md).
+  - done auto-closes only running phases unless --complete-pending is passed.
+`;
 
 function parseFlags(args, valueFlags, boolFlags) {
 	const values = {};
@@ -29,11 +46,16 @@ function parseFlags(args, valueFlags, boolFlags) {
 		if (boolFlags.has(a)) {
 			bools.add(a);
 		} else if (valueFlags.has(a)) {
-			if (i + 1 >= args.length || args[i + 1].startsWith('--')) {
+			if (i + 1 >= args.length) {
 				console.error(`missing value for ${a}`);
 				process.exit(2);
 			}
-			(values[a] = values[a] || []).push(args[i + 1]);
+			const next = args[i + 1];
+			if (next === '--help' || next === '-h' || valueFlags.has(next) || boolFlags.has(next)) {
+				console.error(`missing value for ${a}`);
+				process.exit(2);
+			}
+			(values[a] = values[a] || []).push(next);
 			i++;
 		} else {
 			console.error(`unknown flag: ${a}`);
@@ -50,6 +72,71 @@ function lastVal(values, name, fallback = undefined) {
 
 function nowIso() {
 	return new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+}
+
+function validateEta(raw) {
+	const m = ISO_RE.exec(raw);
+	if (!m || !Number.isFinite(Date.parse(raw))) {
+		console.error(`invalid --eta (expected ISO-8601 timestamp, e.g. 2026-12-25T18:00:00Z): ${raw}`);
+		process.exit(2);
+	}
+	const [, ys, mos, ds, hs, mins, ss] = m;
+	const y = Number(ys);
+	const mo = Number(mos);
+	const day = Number(ds);
+	const h = Number(hs);
+	const min = Number(mins);
+	const sec = ss !== undefined ? Number(ss) : 0;
+	if (h > 23 || min > 59 || sec > 59) {
+		console.error(`invalid --eta time component: ${raw}`);
+		process.exit(2);
+	}
+	const cal = new Date(Date.UTC(y, mo - 1, day));
+	if (cal.getUTCFullYear() !== y || cal.getUTCMonth() !== mo - 1 || cal.getUTCDate() !== day) {
+		console.error(`invalid --eta calendar date: ${raw}`);
+		process.exit(2);
+	}
+	return raw;
+}
+
+function parseTailSpec(spec) {
+	let rest = spec;
+	let lines;
+	const lineMatch = rest.match(/:(-?\d+)$/);
+	if (lineMatch) {
+		const n = Number(lineMatch[1]);
+		if (!Number.isSafeInteger(n) || n < 1) {
+			console.error(`invalid --tail line count (expected positive integer): ${spec}`);
+			process.exit(2);
+		}
+		lines = n;
+		rest = rest.slice(0, lineMatch.index);
+	}
+	let label;
+	let file;
+	if (rest.startsWith('/')) {
+		file = rest;
+	} else {
+		const idx = rest.indexOf(':/');
+		if (idx <= 0) {
+			console.error(`invalid --tail (expected /abs/path or label:/abs/path, optional :<lines>): ${spec}`);
+			process.exit(2);
+		}
+		label = rest.slice(0, idx).trim();
+		if (!label) {
+			console.error(`invalid --tail (empty label before :/): ${spec}`);
+			process.exit(2);
+		}
+		file = rest.slice(idx + 1);
+	}
+	if (!path.isAbsolute(file)) {
+		console.error(`invalid --tail path (must be absolute): ${spec}`);
+		process.exit(2);
+	}
+	const entry = { file };
+	if (label) entry.label = label;
+	if (lines !== undefined) entry.lines = lines;
+	return entry;
 }
 
 function writeAtomic(file, obj) {
@@ -91,32 +178,42 @@ function applyRecent(obj, values, bools) {
 }
 
 const [, , cmd, file, ...rest] = process.argv;
+if (cmd === '-h' || cmd === '--help' || cmd === 'help') {
+	process.stdout.write(HELP_TEXT);
+	process.exit(0);
+}
 if (!cmd || !file) {
 	console.error('usage: node status.mjs <init|phase|tick|done|clean|render> <status.json> [flags]');
 	process.exit(2);
 }
+if (file.startsWith('-')) {
+	console.error(`invalid status file path (looks like a flag): ${file}`);
+	process.exit(2);
+}
 
 if (cmd === 'init') {
-	const { values } = parseFlags(rest, new Set(['--title', '--icon', '--phases', '--summary']), new Set());
+	const { values } = parseFlags(rest, new Set(['--title', '--icon', '--phases', '--summary', '--eta', '--tail']), new Set());
 	const ts = nowIso();
 	const phasesRaw = lastVal(values, '--phases', '');
 	const phases = phasesRaw
 		? phasesRaw.split(',').map(s => s.trim()).filter(Boolean).map(parsePhaseSpec)
 		: [];
+	const etaRaw = lastVal(values, '--eta');
+	const tails = (values['--tail'] || []).map(parseTailSpec);
 	const obj = {
 		title: lastVal(values, '--title', 'Long run'),
 		icon: lastVal(values, '--icon', '🛰️'),
 		state: 'RUNNING',
 		started: ts,
 		updated: ts,
-		eta: null,
+		eta: etaRaw !== undefined ? validateEta(etaRaw) : null,
 		summary: lastVal(values, '--summary', ''),
 		phases,
 		recent: [],
 		running: [],
 		waiting_on_owner: [],
 		next: [],
-		tails: [],
+		tails,
 	};
 	writeAtomic(file, obj);
 	console.log(`Initialized ${file} (${phases.length} phases)`);
@@ -128,11 +225,12 @@ if (cmd === 'init') {
 	}
 	const { values, bools } = parseFlags(
 		rest.slice(1),
-		new Set(['--status', '--progress', '--detail', '--summary', '--recent', '--append-recent']),
+		new Set(['--status', '--progress', '--estimate', '--detail', '--summary', '--recent', '--append-recent']),
 		new Set(['--clear-recent']),
 	);
 	const status = lastVal(values, '--status');
 	const progressRaw = lastVal(values, '--progress');
+	const estimateRaw = lastVal(values, '--estimate');
 	const detail = lastVal(values, '--detail');
 	const summary = lastVal(values, '--summary');
 	const obj = readJson(file);
@@ -169,6 +267,14 @@ if (cmd === 'init') {
 		}
 		p.progress = num;
 	}
+	if (estimateRaw !== undefined) {
+		const est = Number(estimateRaw);
+		if (!Number.isFinite(est) || est <= 0) {
+			console.error(`invalid --estimate (expected > 0 minutes): ${estimateRaw}`);
+			process.exit(2);
+		}
+		p.estimate_minutes = est;
+	}
 	if (detail !== undefined) p.detail = detail;
 	p.updated = ts;
 	if (summary !== undefined) obj.summary = summary;
@@ -179,8 +285,8 @@ if (cmd === 'init') {
 } else if (cmd === 'tick') {
 	const { values, bools } = parseFlags(
 		rest,
-		new Set(['--summary', '--state', '--recent', '--append-recent', '--running', '--waiting']),
-		new Set(['--clear-recent', '--clear-running', '--clear-waiting']),
+		new Set(['--summary', '--state', '--eta', '--tail', '--recent', '--append-recent', '--running', '--waiting']),
+		new Set(['--clear-eta', '--clear-tails', '--clear-recent', '--clear-running', '--clear-waiting']),
 	);
 	const obj = readJson(file);
 	const ts = nowIso();
@@ -188,7 +294,13 @@ if (cmd === 'init') {
 	const running = values['--running'] || [];
 	const waiting = values['--waiting'] || [];
 	const stateRaw = lastVal(values, '--state');
+	const etaRaw = lastVal(values, '--eta');
+	const tailsRaw = values['--tail'] || [];
 	if (summary !== undefined) obj.summary = summary;
+	if (bools.has('--clear-eta')) obj.eta = null;
+	if (etaRaw !== undefined) obj.eta = validateEta(etaRaw);
+	if (bools.has('--clear-tails')) obj.tails = [];
+	if (tailsRaw.length) obj.tails = tailsRaw.map(parseTailSpec);
 	if (stateRaw !== undefined) {
 		const up = stateRaw.toUpperCase();
 		if (!VALID_STATES.has(up)) {
@@ -218,7 +330,7 @@ if (cmd === 'init') {
 	const { values, bools } = parseFlags(
 		rest,
 		new Set(['--state', '--summary', '--recent', '--append-recent', '--waiting']),
-		new Set(['--clear-recent', '--clear-waiting']),
+		new Set(['--complete-pending', '--clear-recent', '--clear-waiting']),
 	);
 	const obj = readJson(file);
 	const ts = nowIso();
@@ -236,14 +348,24 @@ if (cmd === 'init') {
 	if (bools.has('--clear-waiting')) obj.waiting_on_owner = [];
 	if ((values['--waiting'] || []).length) obj.waiting_on_owner = values['--waiting'];
 	applyRecent(obj, values, bools);
+	if (bools.has('--complete-pending') && state !== 'DONE') {
+		console.error('warning: --complete-pending ignored when --state is not DONE');
+	}
 	if (state === 'DONE') {
+		const completePending = bools.has('--complete-pending');
+		const remainingPending = [];
 		for (const p of obj.phases || []) {
-			if (p.status === 'running') {
+			if (p.status === 'running' || (completePending && p.status === 'pending')) {
 				p.status = 'done';
 				p.finished = ts;
 				p.progress = 1;
 				p.updated = ts;
+			} else if (p.status === 'pending') {
+				remainingPending.push(p.name);
 			}
+		}
+		if (remainingPending.length) {
+			console.error(`warning: ${remainingPending.length} pending phase(s) left unstarted on DONE: ${remainingPending.join(', ')} (pass --complete-pending to mark them done)`);
 		}
 	}
 	writeAtomic(file, obj);
