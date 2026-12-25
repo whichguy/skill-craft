@@ -2,6 +2,20 @@
 
 Written by scripts/release.py.
 
+## 2026-12-25
+
+### skill-craft 6.6.0
+
+- Skills: finish-feature 0.4.1, run-status 0.4.0
+
+### finish-feature 0.4.1
+
+- Add `scripts/worktree-inventory.mjs`, a fail-closed read-only git worktree and branch inventory helper (`--json`, `GIT_OPTIONAL_LOCKS=0`, active-CWD guard, untracked detection, and `unknown_base`/`probe_failed` safety states) referenced from `Starting on main? Create a worktree first`.
+
+### run-status 0.4.0
+
+- Add `scripts/status.mjs`, an atomic CLI (`init`, `phase`, `tick`, `done`, `render`, `clean`) matching the `render.mjs` schema with `0700`/`0600` permissions, flag validation, `--recent` replacement semantics, and `--now` forwarding. Reduces ad-hoc inline JSON patching errors and cost when maintaining status boards.
+
 ## 2026-12-24
 
 ### skill-craft 6.5.0

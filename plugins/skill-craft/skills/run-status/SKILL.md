@@ -7,7 +7,7 @@ description: >-
   progress bar, phase roadmap, ETA, what changed, what is running, what waits
   on the user, and log tails. Use when long work starts, or when the user asks
   for status, progress, completion, an ETA or "where are we".
-version: 0.3.2
+version: 0.4.0
 author: whichguy
 license: MIT
 platforms:
@@ -59,7 +59,22 @@ Render [references/example-status.json](references/example-status.json) with
 
 Keep it outside any repository, so no checkout gets untracked files:
 `${XDG_STATE_HOME:-$HOME/.local/state}/run-status/<slug>-<rand>.json`, written
-with `umask 077`. Fields (all optional except `title`, `state`, `phases`):
+with `umask 077`.
+
+### Atomic updates with `scripts/status.mjs`
+
+Prefer `node scripts/status.mjs` over ad-hoc `python3`/`jq` edits (creates new parent dirs with `0700`, writes status files atomically with `0600`, validates flags, and `--recent` replaces `recent[]` as required; capped at 6 entries):
+
+```sh
+node scripts/status.mjs init   <file> --title "..." --phases "Lock:1,Build:3,Verify:2" [--icon "🚀"] [--summary "..."]
+node scripts/status.mjs phase  <file> "<name>" --status running|done|failed|pending|skipped [--progress 0.5] [--detail "..."] [--recent "..."]
+node scripts/status.mjs tick   <file> [--summary "..."] [--state RUNNING|WAITING|BLOCKED|DONE|FAILED] [--recent "..."] [--waiting "..."] [--clear-waiting] [--running "..."] [--clear-running]
+node scripts/status.mjs done   <file> [--state DONE|FAILED] [--summary "..."]
+node scripts/status.mjs render <file> [--heartbeat] [--no-diff] [--now <ISO>]
+node scripts/status.mjs clean  <file>
+```
+
+Fields (all optional except `title`, `state`, `phases`):
 
 | Field | Meaning |
 |---|---|
