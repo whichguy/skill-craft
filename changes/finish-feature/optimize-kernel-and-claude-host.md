@@ -1,4 +1,0 @@
----
-bump: minor
----
-Restructure `finish-feature` into a leaner kernel (`SKILL.md` `23.8 KB` -> `12.7 KB`, `references/` `66.6 KB` -> `33.7 KB`, `11.6 KB` headroom under Antigravity's `24 KB` limit) while preserving all twelve review areas, `worktree-inventory.mjs` (`detached_check`), and `2f78f3ed5` safety rules: inline symmetric 3-host loop/card/escalation rules (Claude Code, Codex, Antigravity), add unified Run Ledger (`0700`/`0600`) and domain-skill composition contract, add synchronous deferred-file review option with strict wait-before-edit and fresh-closure rules, support multi-slice single-closure batching and demonstrably-equivalent busy-`main` carryover, align Antigravity stop/pre-invocation hooks to check `checkpoint.py` only when initialized (skipping only for an equivalent durable coordinator), and retire unused `scripts/requalify.py`.

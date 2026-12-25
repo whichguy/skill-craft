@@ -110,11 +110,12 @@ function run() {
 			`Thread: ${conversationId} | CreatedEpoch: ${state.createdAtEpoch}. ` +
 			`Objective: ${objective}.` +
 			(checkpointSummary ? ` Checkpoint — ${checkpointSummary}.` : '') +
-			` Do not stop early. Recover current obligations from the private companion note and \`checkpoint.py show\`. ` +
+			` Do not stop early. Recover current obligations from the private Run Ledger` +
+			` (and \`checkpoint.py show\` if initialized — skip only when the repo uses an equivalent durable coordinator). ` +
 			`Ensure every new or materially changed plan (and final closure) is challenged read-only by an independent reviewer, ` +
 			`verified checkpoints are landed and CI-verified on remote main, ` +
 			`and milestones are recorded with \`node "${GOAL_STATE_SCRIPT}" checkpoint\`. ` +
-			`Only when all closure gates pass (clean worktree, landed/ancestor on target ref or verified squash PR, settled checkpoint.py records, and cleanup), ` +
+			`Only when all closure gates pass (clean worktree, landed/ancestor on target ref or verified squash PR, settled checkpoint.py records if initialized, and cleanup), ` +
 			`run \`node "${GOAL_STATE_SCRIPT}" complete --summary "<summary>"\` (or \`pause --reason "..."\` if blocked on an owner decision, or \`cancel\` if asked to stop).`
 	};
 	process.stdout.write(JSON.stringify(result));
