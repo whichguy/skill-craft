@@ -56,7 +56,7 @@ Only you: <steps only the owner can take, or "nothing">
 
 ## Starting on main? Create a worktree first
 
-**Leave the original checkout on `main`.** Before any feature edits, including docs, check the repository root, branch, status and `git worktree list --porcelain`. For a new delivery from `main`, fetch the approved remote and use `git worktree add --no-track -b <unique-feature-branch> <new-path> <remote>/main` following host and repository conventions. Attach the worktree to the chat when supported. Never switch, stash, reset, rebase or commit in the original checkout. Preserve local-only work and surface any dependency on it.
+**Leave the original checkout on `main`.** Before any feature edits, including docs, check the repository root, branch, status and `git worktree list --porcelain` (or `node scripts/worktree-inventory.mjs`). For a new delivery from `main`, fetch the approved remote and use `git worktree add --no-track -b <unique-feature-branch> <new-path> <remote>/main` following host and repository conventions. Attach the worktree to the chat when supported. Never switch, stash, reset, rebase or commit in the original checkout. Preserve local-only work and surface any dependency on it.
 
 Record the starting checkout, worktree path, branch and base SHA. Announce where work will happen and how it will merge back. On resume or when already in an isolated feature worktree, verify ownership and reuse it. If isolation fails, resolve that before editing. Run edits, tests, reviews, rebases and commits in the owned worktree, checking the root, explicit paths and staged diff.
 

@@ -463,6 +463,72 @@ class PackageTests(unittest.TestCase):
         gem_errs = CHECK.validate_gemini_extension(build_root, catalog_stub)
         self.assertTrue(any("version" in e for e in gem_errs), gem_errs)
 
+    def test_worktree_inventory_is_fail_closed(self):
+        script = ROOT / "skills/finish-feature/scripts/worktree-inventory.mjs"
+        self.assertTrue(script.is_file(), script)
+        base_dir = Path(self.temp.name) / "wt_inv"
+        base_dir.mkdir(parents=True, exist_ok=True)
+        non_git = subprocess.run(["node", str(script), "--cwd", str(base_dir)], capture_output=True, text=True)
+        self.assertNotEqual(non_git.returncode, 0)
+
+        def g(cwd, *args):
+            subprocess.run(["git", "-C", str(cwd), *args], check=True, capture_output=True, text=True)
+
+        repo = base_dir / "repo"
+        repo.mkdir()
+        g(repo, "init", "-b", "trunk")
+        g(repo, "config", "user.email", "t@t.com")
+        g(repo, "config", "user.name", "T")
+        (repo / "a.txt").write_text("hi\n", encoding="utf-8")
+        g(repo, "add", "a.txt")
+        g(repo, "commit", "-m", "init")
+        wt_trunk = base_dir / "wt_clean_unknown"
+        g(repo, "worktree", "add", str(wt_trunk), "-b", "br/unknown")
+        # No origin/main or main -> must fail closed as unknown_base, never landed_droppable.
+        res_u = subprocess.run(["node", str(script), "--cwd", str(repo), "--json"], capture_output=True, text=True, check=True)
+        data_u = json.loads(res_u.stdout)
+        by_br_u = {w["branch"]: w["classification"] for w in data_u["worktrees"]}
+        self.assertEqual(by_br_u["br/unknown"], "unknown_base")
+
+        # Now add main + origin/main equivalent and exercise landed/dirty/unmerged/active_cwd.
+        g(repo, "branch", "main", "HEAD")
+        wt_landed = base_dir / "wt_landed"
+        wt_dirty = base_dir / "wt_dirty"
+        wt_unmerged = base_dir / "wt_unmerged"
+        g(repo, "worktree", "add", str(wt_landed), "-b", "br/landed", "main")
+        g(repo, "worktree", "add", str(wt_dirty), "-b", "br/dirty", "main")
+        (wt_dirty / "untracked.txt").write_text("x\n", encoding="utf-8")
+        g(repo, "worktree", "add", str(wt_unmerged), "-b", "br/unmerged", "main")
+        (wt_unmerged / "new.txt").write_text("y\n", encoding="utf-8")
+        g(wt_unmerged, "add", "new.txt")
+        g(wt_unmerged, "commit", "-m", "wip")
+
+        res = subprocess.run(["node", str(script), "--cwd", str(wt_landed), "--json"], capture_output=True, text=True, check=True)
+        data = json.loads(res.stdout)
+        by_br = {w["branch"]: w["classification"] for w in data["worktrees"]}
+        self.assertEqual(by_br["br/landed"], "active_cwd")
+        self.assertEqual(by_br["br/dirty"], "dirty")
+        self.assertEqual(by_br["br/unmerged"], "unmerged_keep")
+
+        res2 = subprocess.run(["node", str(script), "--cwd", str(repo), "--json"], capture_output=True, text=True, check=True)
+        by_br2 = {w["branch"]: w["classification"] for w in json.loads(res2.stdout)["worktrees"]}
+        self.assertEqual(by_br2["br/landed"], "landed_droppable")
+
+        # Inherited GIT_DIR / GIT_WORK_TREE must NOT trick classification into reporting dirty/unmerged as droppable.
+        import os
+        poisoned_env = dict(os.environ, GIT_DIR=str(repo / ".git"), GIT_WORK_TREE=str(repo))
+        res_env = subprocess.run(["node", str(script), "--cwd", str(repo), "--json"], env=poisoned_env, capture_output=True, text=True, check=True)
+        by_br_env = {w["branch"]: w["classification"] for w in json.loads(res_env.stdout)["worktrees"]}
+        self.assertEqual(by_br_env["br/dirty"], "dirty")
+        self.assertEqual(by_br_env["br/unmerged"], "unmerged_keep")
+
+        # Explicit invalid --base must exit non-zero, and --base HEAD resolves against mainRepo (not per-worktree HEAD).
+        bad_base = subprocess.run(["node", str(script), "--cwd", str(repo), "--base", "does-not-exist"], capture_output=True, text=True)
+        self.assertNotEqual(bad_base.returncode, 0)
+        rel_base = subprocess.run(["node", str(script), "--cwd", str(repo), "--base", "HEAD", "--json"], capture_output=True, text=True, check=True)
+        by_br_rel = {w["branch"]: w["classification"] for w in json.loads(rel_base.stdout)["worktrees"]}
+        self.assertEqual(by_br_rel["br/unmerged"], "unmerged_keep")
+
     def write_manifest_at(self, target: Path, value: dict):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(value), encoding="utf-8")

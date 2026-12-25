@@ -225,3 +225,55 @@ test('display instructions stop on uncertainty and the terminal loop fails visib
 	assert.equal(run('echo "## 🧪 Test  ·  🟢 RUNNING"; echo "### 🙋 Waiting on you"; echo; echo "- Nothing"').status, 42);
 	assert.equal(run('echo "## 🧪 Test  ·  🏁 DONE"; echo "### 🙋 Waiting on you"; echo; echo "- Nothing"').status, 0);
 });
+
+test('status.mjs updates atomically with private modes, validates flags, replaces recent, and forwards --now', () => {
+	const statusCli = path.join(skillDir, 'scripts', 'status.mjs');
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'run-status-cli-'));
+	const file = path.join(dir, 'sub', 'status.json');
+	const run = (...args) => execFileSync(process.execPath, [statusCli, ...args], { encoding: 'utf8', stdio: 'pipe' });
+	try {
+		run('init', file, '--title', 'Deploy v2', '--phases', 'Step 1: Lock:1,Build:3,Verify:2', '--summary', 'Starting');
+		if (process.platform !== 'win32') {
+			assert.equal(fs.statSync(path.dirname(file)).mode & 0o777, 0o700);
+			assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+		}
+		let data = JSON.parse(fs.readFileSync(file, 'utf8'));
+		assert.deepEqual(data.phases.map(p => [p.name, p.weight]), [['Step 1: Lock', 1], ['Build', 3], ['Verify', 2]]);
+		assert.equal(data.state, 'RUNNING');
+
+		run('phase', file, 'Step 1: Lock', '--status', 'done', '--recent', 'Lock acquired');
+		run('phase', file, 'Build', '--status', 'running', '--progress', '0.5', '--detail', '5/10', '--recent', 'Halfway');
+		data = JSON.parse(fs.readFileSync(file, 'utf8'));
+		assert.deepEqual(data.recent, ['Halfway'], '--recent must replace, not append');
+
+		run('tick', file, '--append-recent', 'Note 2', '--waiting', 'Approve push');
+		data = JSON.parse(fs.readFileSync(file, 'utf8'));
+		assert.equal(data.state, 'WAITING');
+		assert.deepEqual(data.recent, ['Halfway', 'Note 2']);
+
+		const futureIso = new Date(Date.now() + 20 * 60000).toISOString().replace(/\.\d{3}Z$/, 'Z');
+		const rendered = run('render', file, '--now', futureIso, '--heartbeat');
+		assert.match(rendered, /Deploy v2/);
+		assert.match(rendered, /Approve push/);
+		assert.match(rendered, /20m ago/);
+		assert.match(rendered, /status tick · display only/);
+
+		assert.throws(() => run('phase', file, 'Build', '--progress', 'abc'));
+		assert.throws(() => run('phase', file, 'Build', '--progress', '1.5'));
+		assert.throws(() => run('phase', file, 'Build', '--progres', '0.5'));
+		assert.throws(() => run('tick', file, '--state', 'BOGUS'));
+		assert.throws(() => run('done', file, '--state', 'RUNNING'));
+
+		run('done', file, '--summary', 'Shipped', '--recent', 'All green');
+		data = JSON.parse(fs.readFileSync(file, 'utf8'));
+		assert.equal(data.state, 'DONE');
+		assert.deepEqual(data.recent, ['All green']);
+		assert.equal(data.phases.find(p => p.name === 'Build').status, 'done');
+
+		run('clean', file);
+		assert.equal(fs.existsSync(file), false);
+		assert.equal(fs.existsSync(file + '.last'), false);
+	} finally {
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});
