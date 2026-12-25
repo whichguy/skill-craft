@@ -109,6 +109,12 @@ class FinishFeatureAgyHooksTest(unittest.TestCase):
             ("conv-qual", "/skill-craft:finish-feature ship widget", "ship widget"),
             ("conv-goal-qual", "/goal Use /skill-craft:finish-feature to ship widget", "ship widget"),
             ("conv-goal-bare", "/goal /finish-feature ship widget", "ship widget"),
+            ("conv-goal-using-lead", "/goal using finish-feature to ship widget", "ship widget"),
+            ("conv-goal-using-mid", "/goal approved ; complete using finish-feature", "approved ; complete using finish-feature"),
+            ("conv-goal-using-qual", "/goal Using the skill skill-craft:finish-feature to ship widget", "ship widget"),
+            ("conv-direct-quotes-neg", '/finish-feature fix negation for "stop using finish-feature"', 'fix negation for "stop using finish-feature"'),
+            ("conv-qual-quotes-neg", '/skill-craft:finish-feature handle "without using finish-feature"', 'handle "without using finish-feature"'),
+            ("conv-goal-slash-quotes-neg", '/goal /finish-feature add test for "do not ship using finish-feature"', 'add test for "do not ship using finish-feature"'),
         ]
         for conv, prompt, expected_obj in cases:
             with self.subTest(conv=conv):
@@ -118,11 +124,20 @@ class FinishFeatureAgyHooksTest(unittest.TestCase):
                 self.assertEqual(st["status"], "active")
                 self.assertEqual(st["objective"], expected_obj)
 
-        # Non-triggers must not arm (including hyphenated skill suffixes)
+        # Non-triggers must not arm (hyphenated suffixes, bare prose, negated using, smart apostrophe, word boundaries)
         for non_trigger in (
             "please explain how finish-feature works",
+            "complete using finish-feature",
             "/goal /skill-craft:finish-feature-other do x",
             "/goal /skill-craft:finish-feature-v2 do x",
+            "/goal using finish-feature-v2",
+            "/goal stop using finish-feature",
+            "/goal without using finish-feature, do x",
+            "/goal do not ship using finish-feature",
+            "/goal don\u2019t use finish-feature",
+            "/goal refusing finish-feature",
+            "/goal-other using finish-feature",
+            "/goal:other using finish-feature",
         ):
             with self.subTest(non_trigger=non_trigger):
                 self.assertEqual(self._pre("conv-noop", non_trigger), {})

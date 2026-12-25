@@ -80,7 +80,7 @@ Minimize **cost per completed feature** (parent, workers, reviews, retries, veri
 ## Delivery Loop
 
 1. **Isolate & confirm authority.** Verify repo, authority, remote `main`, merge route, and CI/repo-gate. **Publishing means landing on remote `main` and verifying CI/gate. Releases, production deploys, public-site edits, and messages to people require explicit authority unless a repo rule makes them routine; a yes covers only what it named (batch new asks).** Leave original checkout on `main`; inspect with `git worktree list --porcelain` (or `node "$SKILL_DIR/scripts/worktree-inventory.mjs"`); create worktree (`git worktree add --no-track -b <branch> <path> <remote>/main`) or reuse owned worktree. Init Run Ledger (+ `checkpoint.py` if needed).
-2. **Ground.** Consult use cases, anti-use cases, specs, ADRs, and [scenario journal](references/scenario-journal.md). Surface settled-rule conflicts with IDs and alternatives; never silently override.
+2. **Ground.** Consult use cases, anti-use cases, specs, ADRs, and [scenario history](references/iteration.md#scenario-history-and-investigations). Surface settled-rule conflicts with IDs and alternatives; never silently override.
 3. **Plan.** Fill obligations (actors, states, expected/forbidden outcomes, named checks) and apply the two-direction trace.
 4. **Review (fresh read-only — challenge every new or materially changed plan BEFORE acting/editing).** Default for unchanged routine slices: 1 combined plan+docs review (unless composed domain skill already ran one) + **1 separate closure challenge** (always a **fresh** agent, never the plan reviewer). **A counterproposal that drops something the owner asked for is the owner's decision.** Re-review on material scope/design/authority changes; return closure repairs to that same closure reviewer. **Verify actual reviewer model/effort through session metadata when exposed (treat self-reports as unverified); no self-review substitution.**
    - **Wait for the plan-review verdict BEFORE editing any file.**
@@ -106,5 +106,4 @@ Minimize **cost per completed feature** (parent, workers, reviews, retries, veri
 - [host-antigravity.md](references/host-antigravity.md) — Antigravity CLI, hooks, state dir
 - [contrarian-review.md](references/contrarian-review.md) — 2-part prompt & 12-area table
 - [recovery.md](references/recovery.md) — parallel handoffs (no-repeat), successor Goals, `checkpoint.py`
-- [iteration.md](references/iteration.md) — moved `main` / rebase equivalence, failed checks, shared resources
-- [scenario-journal.md](references/scenario-journal.md) — scenario history & investigation records
+- [iteration.md](references/iteration.md) — moved `main` / rebase equivalence, failed checks, shared resources, scenario history & investigations
