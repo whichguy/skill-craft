@@ -7,7 +7,7 @@ description: >-
   progress bar, phase roadmap, ETA, what changed, what is running, what waits
   on the user, and log tails. Use when long work starts, or when the user asks
   for status, progress, completion, an ETA or "where are we".
-version: 0.4.1
+version: 0.5.0
 author: whichguy
 license: MIT
 platforms:

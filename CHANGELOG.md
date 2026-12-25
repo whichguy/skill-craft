@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-25
 
+### skill-craft 6.8.0
+
+- Skills: run-status 0.5.0
+
+### run-status 0.5.0
+
+- Auto-stop `run-status` refreshers when `WAITING` has no `running[]` items (after posting the full board once) or when any non-terminal state shows no progress (status file, phases, running items, tailed logs, start time, or file mtime) for more than 60 minutes. Exports `DEAD_STALE_MINUTES`, `STOP_CUE`, and `autoStopReason()`, flattens multiline `summary` lines to prevent banner truncation/spoofing, forwards `fileMtime` into `render()`, and updates `SKILL.md`, `references/hosts.md` (banner-scoped terminal loop break + Desktop Haiku prompt + Display Recovery), and `test/run-status.test.js`.
+
 ### skill-craft 6.7.3
 
 - Skills: finish-feature 0.5.3, plan-docs-review 0.2.4

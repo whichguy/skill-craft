@@ -16,6 +16,8 @@ const STATE_BADGE = {
 	DONE: '🏁 DONE', FAILED: '💥 FAILED',
 };
 const STALE_MINUTES = 10;
+export const DEAD_STALE_MINUTES = 60;
+export const STOP_CUE = '— refresher stopping.';
 const BAR_WIDTH = 24;
 
 export function minutes(ms) {
@@ -94,11 +96,15 @@ function mtime(file) {
 
 // The newest sign of progress: the status file's own time, any phase or running item's
 // `updated`, and the modification time of each tailed log or transcript.
+function oneLine(value) {
+	return String(value ?? '').replace(/\s+/g, ' ').trim();
+}
+
 export function lastActivity(status) {
 	const marks = [{ t: at(status.updated), from: 'status file' }];
-	for (const p of status.phases || []) marks.push({ t: at(p.updated), from: p.name });
-	for (const r of status.running || []) marks.push({ t: at(r.updated), from: r.what });
-	for (const tl of status.tails || []) if (tl.file) marks.push({ t: mtime(tl.file), from: tl.label || path.basename(tl.file) });
+	for (const p of status.phases || []) marks.push({ t: at(p.updated), from: oneLine(p.name) });
+	for (const r of status.running || []) marks.push({ t: at(r.updated), from: oneLine(r.what) });
+	for (const tl of status.tails || []) if (tl.file) marks.push({ t: mtime(tl.file), from: oneLine(tl.label || path.basename(tl.file)) });
 	return marks.filter(m => m.t).sort((a, b) => b.t - a.t)[0] || null;
 }
 
@@ -211,7 +217,32 @@ function changesSince(last, status) {
 	return out;
 }
 
-export function render(status, { now = Date.now(), last = null } = {}) {
+// When a refresher should stop automatically without waiting for DONE/FAILED:
+// - WAITING with nothing running (after posting the board once)
+// - any non-terminal state with no progress (status, phase, running item, tailed log, started, or file mtime) for strictly > 60m
+export function autoStopReason(status, { now = Date.now(), fileMtime = null } = {}) {
+	const state = String(status?.state || 'RUNNING').toUpperCase();
+	if (state === 'DONE' || state === 'FAILED') return null;
+	if (state === 'WAITING' && (!Array.isArray(status?.running) || status.running.length === 0)) {
+		return { kind: 'waiting_idle' };
+	}
+	let activity = lastActivity(status || {});
+	if (!activity) {
+		// Prefer explicit `started` over filesystem mtime so touch/cp cannot mask a dead run.
+		const started = at(status?.started);
+		if (started) activity = { t: started, from: 'run start' };
+		else if (Number.isFinite(fileMtime)) activity = { t: fileMtime, from: 'status file mtime' };
+	}
+	if (activity && Number.isFinite(activity.t)) {
+		const ageMs = now - activity.t;
+		if (ageMs > DEAD_STALE_MINUTES * 60000) {
+			return { kind: 'dead_stale', ageMs, from: activity.from };
+		}
+	}
+	return null;
+}
+
+export function render(status, { now = Date.now(), last = null, fileMtime = null } = {}) {
 	const phases = Array.isArray(status.phases) ? status.phases : [];
 	const state = String(status.state || 'RUNNING').toUpperCase();
 	const fraction = state === 'DONE' ? 1 : completion(phases);
@@ -220,9 +251,10 @@ export function render(status, { now = Date.now(), last = null } = {}) {
 	const updated = at(status.updated);
 	const ended = state === 'DONE' || state === 'FAILED' ? (at(status.finished) || updated) : null;
 	const activity = lastActivity(status);
+	const stop = autoStopReason(status, { now, fileMtime });
 	const out = [];
 
-	out.push(`## ${status.icon || '🛰️'} ${status.title || 'Long run'}  ·  ${STATE_BADGE[state] || state}`);
+	out.push(`## ${oneLine(status.icon || '🛰️')} ${oneLine(status.title || 'Long run')}  ·  ${STATE_BADGE[state] || state}`);
 	const stats = [];
 	if (started) stats.push(`🚦 began ${clock(started)}`);
 	if (ended) stats.push(`🏁 ended ${clock(ended)} (${ago(ended, now)})`);
@@ -235,9 +267,16 @@ export function render(status, { now = Date.now(), last = null } = {}) {
 	out.push(`${bar(fraction)}  ${String(pct).padStart(3)}%   ${trackLine(phases)}`);
 	out.push('```');
 	if (stats.length) out.push(stats.join('  ·  '));
-	if (status.summary) out.push('', `> ${status.summary}`);
+	if (status.summary) {
+		const summaryLine = oneLine(status.summary);
+		if (summaryLine) out.push('', `> ${summaryLine}`);
+	}
 
-	if (state === 'RUNNING' && activity && now - activity.t > STALE_MINUTES * 60000) {
+	if (stop?.kind === 'dead_stale') {
+		out.push('', `⚠️ **No progress seen for ${minutes(stop.ageMs)} (newest: ${stop.from}) ${STOP_CUE}** Check the tails below and restart a refresher if work resumes.`);
+	} else if (stop?.kind === 'waiting_idle') {
+		out.push('', `⏸️ **Waiting on you with nothing running ${STOP_CUE}** Restart once work resumes.`);
+	} else if (state === 'RUNNING' && activity && now - activity.t > STALE_MINUTES * 60000) {
 		out.push('', `⚠️ **No progress seen for ${minutes(now - activity.t)}** (newest: ${activity.from}). The run may have stalled, or the main session has not written since. Check the tails below.`);
 	}
 
@@ -306,9 +345,11 @@ function main(argv) {
 	const lastFile = `${file}.last`;
 	const last = noDiff ? null : readLast(lastFile);
 	const sig = signature(status);
+	const fileMtime = mtime(file);
+	const stop = autoStopReason(status, { now, fileMtime });
 	const terminal = ['DONE', 'FAILED'].includes(String(status.state || '').toUpperCase());
-	const quiet = args.includes('--heartbeat') && !noDiff && !terminal && last && last.sig === sig && last.fullAt && now - last.fullAt < FULL_EVERY_MS;
-	const board = quiet ? heartbeat(status, { now, fullAt: last.fullAt }) : render(status, { now, last });
+	const quiet = args.includes('--heartbeat') && !noDiff && !terminal && !stop && last && last.sig === sig && last.fullAt && now - last.fullAt < FULL_EVERY_MS;
+	const board = quiet ? heartbeat(status, { now, fullAt: last.fullAt }) : render(status, { now, last, fileMtime });
 	// A tick ends with a fixed label: the parent session is told of each turn the refresher ends, and
 	// this tells it the turn is display only, so it need not read, reply or act (see references/hosts.md).
 	console.log(args.includes('--heartbeat') && !noDiff ? `${board}\n\n${TICK_LABEL}` : board);

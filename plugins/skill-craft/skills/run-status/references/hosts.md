@@ -1,8 +1,11 @@
 # Refresher bindings by host
 
 Every binding runs the same tick: `node <skill dir>/scripts/render.mjs <status file> --heartbeat`,
-post the output as printed, stop after a `DONE` or `FAILED` board. `--heartbeat` prints
-one line while nothing has changed (and a full board on any change, at least every
+post the output as printed, and stop after a `DONE`, `FAILED`, or `— refresher stopping.`
+board (`render.mjs` emits `— refresher stopping.` in the top banner when `WAITING` has
+no `running[]` items or when no progress — status file, phases, running items, tailed logs,
+start time, or file mtime — has moved for more than 60 minutes). `--heartbeat` prints
+one line while nothing has changed (and a full board on any change, auto-stop, at least every
 15 minutes, and always once the run is done), so a long run does not fill the
 refresher's and its parent's context with the same board. Pick the first binding
 your host supports.
@@ -28,7 +31,7 @@ the original run still assigned to this refresher. Resolve `scripts/render.mjs`
 inside that install. Never pick a cache directory by version, glob, status contents
 or error text. Retry that tick once with the new path and otherwise identical
 arguments. Keep using it after success. Preserve the status file and its `.last`
-history. Only normal renderer bookkeeping may update `.last`. Honor DONE or FAILED
+history. Only normal renderer bookkeeping may update `.last`. Honor DONE, FAILED, or `— refresher stopping.`
 even on the retry, then stop.
 
 On ambiguous ownership or binding, missing status, blank or invalid output,
@@ -49,7 +52,7 @@ work. A terminal without a trusted resolver must stop visibly.
   Run `node "<authorized skill dir>/scripts/render.mjs" "<status file>" --heartbeat`,
   then "post its output exactly as printed; add nothing else except one plain sentence
   above a board that shows a ⚠️; change nothing, commit nothing, message no one; after
-  posting a DONE or FAILED board, stop the loop and end". One refresher per run: do
+  posting a DONE, FAILED, or `— refresher stopping.` board, stop the loop and end". One refresher per run: do
   not reuse a refresher for the next run (its context only grows).
 - **Do not detach it.** A detached session moves to the top of the sidebar,
   unattached and uncorrelated with the chat that started it (owner decision,
@@ -78,7 +81,16 @@ while :; do
   [[ "$board" == *$'\n### 🙋 Waiting on you\n\n- '* ]] || { echo "Board unavailable or incomplete" >&2; break; }
   case "${board%%$'\n'*}" in
     "## "*"  ·  🏁 DONE"|"## "*"  ·  💥 FAILED") printf '%s\n' "$board"; break ;;
-    "## "*"  ·  🟢 RUNNING"|"## "*"  ·  🟡 WAITING ON YOU"|"## "*"  ·  🔴 BLOCKED") printf '%s\n' "$board" ;;
+    "## "*"  ·  🟢 RUNNING"|"## "*"  ·  🟡 WAITING ON YOU"|"## "*"  ·  🔴 BLOCKED")
+      printf '%s\n' "$board"
+      banner="${board%%$'\n### '*}"
+      while IFS= read -r line; do
+        case "$line" in
+          "⏸️ **Waiting on you with nothing running — refresher stopping.** Restart once work resumes.") break 2 ;;
+          "⚠️ **No progress seen for "*" (newest: "*") — refresher stopping.** Check the tails below and restart a refresher if work resumes.") break 2 ;;
+        esac
+      done <<< "$banner"
+      ;;
     *) echo "Board unavailable or unexpected renderer output" >&2; break ;;
   esac
   sleep 180
