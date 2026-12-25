@@ -67,8 +67,8 @@ function run() {
 			`Thread: ${conversationId} | CreatedEpoch: ${state.createdAtEpoch}. ` +
 			`Objective: ${objective}.` +
 			(summary ? ` Saved state — ${summary}.` : '') +
-			` Reload finish-feature SKILL.md if missing from context, inspect the private companion note and run checkpoint.py show ` +
-			`(--thread ${conversationId} --created ${state.createdAtEpoch}) before external actions, update milestones via ` +
+			` Reload finish-feature SKILL.md if missing from context, inspect the private Run Ledger (and run checkpoint.py show ` +
+			`with --thread ${conversationId} --created ${state.createdAtEpoch} if initialized — skip only when the repo uses an equivalent durable coordinator) before external actions, update milestones via ` +
 			`\`node "${GOAL_STATE_SCRIPT}" checkpoint\`, and run \`complete\` only after closure gates pass.`;
 		process.stdout.write(
 			JSON.stringify({

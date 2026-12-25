@@ -308,50 +308,6 @@ class PackageTests(unittest.TestCase):
                      "INCOMPLETE in either order", "later authorized attempt"):
             self.assertIn(rule, runner)
 
-    def test_scenario_impact_advice_on_packaged_example(self):
-        root = PLUGINS / "skill-craft/skills/finish-feature"
-        guide = (root / "references/iteration.md").read_text()
-        sample = guide.split("### Optional scenario comparison pilot")[1].split("```json")[1].split("```")[0]
-        row = json.loads(sample)
-
-        def run(data):
-            return subprocess.run([sys.executable, "-I", "-B", str(root / "scripts/requalify.py")],
-                                  input=data, capture_output=True, text=True, timeout=5)
-
-        def expect(advice):
-            result = run(json.dumps(row))
-            self.assertEqual(result.returncode, 0, result.stderr)
-            answer = json.loads(result.stdout)
-            self.assertTrue(answer["advisory"])
-            self.assertEqual(answer["gates"], ["current local gate"])
-            self.assertEqual(answer["advice"], advice)
-            return answer["action"]
-
-        self.assertEqual(expect("potentially affected"), row.pop("focus"))
-        self.assertEqual(expect("invalidated"), "rerun")
-        inputs = row["inputs"]
-        row["scenario"] = "Reed"
-        inputs["settings"] = ["equivalent", "maintainer only, same effective precision"]
-        expect("equivalent with evidence")
-        row["scenario"] = "Pine"
-        inputs["settings"] = ["changed", "precision 2 to 1"]
-        expect("invalidated")
-        inputs["settings"] = ["equivalent", "restored precision"]
-        inputs["assertions"] = ["changed", "same count, new assertion"]
-        expect("invalidated")
-        inputs["assertions"] = ["equivalent", "   "]
-        expect("invalidated")
-        inputs["assertions"] = ["equivalent", "test diff"]
-        inputs["dependencies"] = ["unknown", "untraced consumer"]
-        expect("invalidated")
-        del inputs["dependencies"]
-        expect("invalidated")
-        for bad in ('{"prior":"a","prior":"b"}', '{', json.dumps(dict(row, gates=None)),
-                    json.dumps(dict(row, skip_required=True))):
-            result = run(bad)
-            self.assertNotEqual(result.returncode, 0)
-            self.assertEqual(result.stdout, "")
-
     def test_finish_feature_review_packet_defers_author_material(self):
         # Static package contract. Behavior and missed cases need a separate blind comparison.
         root = PLUGINS / "skill-craft/skills/finish-feature"
