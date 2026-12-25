@@ -107,18 +107,24 @@ Never put tokens, credentials, session ids or private data in the file: the boar
    plain sentence above it when the board shows a ⚠️ warning (run it with
    `--heartbeat`: one line while nothing changed, and a closing display-only label
    that tells the parent session it has nothing to do); change nothing,
-   commit nothing, message no one; stop after posting a `DONE` or `FAILED` board.
+   commit nothing, message no one; stop after posting a `DONE`, `FAILED`, or
+   `— refresher stopping.` board (emitted automatically when `WAITING` has nothing
+   running or when no progress has been seen for more than 60 minutes).
 3. **Keep the file true.** At each milestone (an agent reports, a phase ends, a
    job id appears, something needs the user) rewrite it: move phase statuses,
    update `progress`, `updated` (the file's, and the running phase's when it moved), `recent`, `running` and
    `waiting_on_owner`; stamp `finished` on each phase as it ends.
+   When setting `state` to `WAITING` with no active background work, pass
+   `--clear-running` so the refresher posts the waiting board once and stops.
    Replace `recent` each time; it is "since last board", not a log. Rewrite
    immediately when an agent reports, or the board shows stale work as running.
 4. **When asked "status?" directly**, run the renderer yourself and paste the
    board in your reply. Do not start a refresher for a direct question.
-5. **Check the refresher** at each milestone. If it stopped while the run is
-   still going, tell the user rather than silently starting another; they may
-   have stopped it on purpose.
+5. **Check the refresher** at each milestone. When >2.5m work resumes after an
+   automatic `WAITING`-idle or `>60m` dead-stale stop (`— refresher stopping.`),
+   archive the stopped refresher and start a fresh one. If it stopped
+   unexpectedly while the run was still actively progressing, tell the user
+   rather than silently starting another; they may have stopped it on purpose.
 6. **Finish.** Set `state` to `DONE` (or `FAILED`), mark every phase, fill
    `recent` with the outcome and `waiting_on_owner` with what is left. The
    refresher posts the final board and stops; archive the refresher once it has.
@@ -132,7 +138,7 @@ Never put tokens, credentials, session ids or private data in the file: the boar
 | One giant phase called "Deploy and test" | Split into phases the user recognises, with weights |
 | File left at RUNNING after the work ended | Step 6; the stale warning flags it after 10 minutes |
 | Status file inside the repository | Use the state directory above |
-| Refresher never stops | Its task must say to stop after a DONE or FAILED board |
+| Refresher never stops | Its task must say to stop after a DONE, FAILED, or `— refresher stopping.` board (`WAITING` idle / `>60m` dead-stale) |
 | Refresher runs on the main session's model | Use Haiku (it only renders and posts), or the terminal loop |
 | Refresher reused for the next run, or left running for hours | One per run; its context grows about 3,000 tokens a tick (one refresher ran 285 ticks and read 144 million cached tokens) |
 | Phases backfilled with the same finish time | Stamp each phase when it really starts and ends, or the board shows no ETA |

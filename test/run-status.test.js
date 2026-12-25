@@ -358,3 +358,128 @@ test('status.mjs updates atomically with private modes, validates flags, replace
 		fs.rmSync(dir, { recursive: true, force: true });
 	}
 });
+
+test('auto-stop fires on WAITING with empty running[] and >60m dead-stale, respects active logs/running[]/skew, and forces full board', async () => {
+	const { autoStopReason, render, DEAD_STALE_MINUTES, STOP_CUE } = await load();
+	assert.equal(DEAD_STALE_MINUTES, 60);
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'run-status-stop-'));
+	try {
+		const t0 = Date.parse('2026-12-25T12:00:00Z');
+		const ts = minOffset => new Date(t0 - minOffset * 60000).toISOString();
+
+		// WAITING + empty or missing running[] -> waiting_idle; WAITING + non-empty running[] -> null.
+		assert.deepEqual(autoStopReason({ state: 'WAITING', updated: ts(1), running: [] }, { now: t0 }), { kind: 'waiting_idle' });
+		assert.deepEqual(autoStopReason({ state: 'WAITING', updated: ts(1) }, { now: t0 }), { kind: 'waiting_idle' });
+		assert.equal(autoStopReason({ state: 'WAITING', updated: ts(1), running: [{ what: 'job' }] }, { now: t0 }), null);
+
+		// DONE / FAILED are already terminal -> autoStopReason returns null.
+		assert.equal(autoStopReason({ state: 'DONE', updated: ts(120) }, { now: t0 }), null);
+		assert.equal(autoStopReason({ state: 'FAILED', updated: ts(120) }, { now: t0 }), null);
+
+		// Exact 60m does NOT auto-stop; 61m DOES across RUNNING, BLOCKED, and WAITING with running[].
+		for (const extra of [{ state: 'RUNNING' }, { state: 'BLOCKED' }, { state: 'WAITING', running: [{ what: 'job' }] }]) {
+			assert.equal(autoStopReason({ ...extra, updated: ts(60) }, { now: t0 }), null, `${extra.state} at 60m`);
+			const stop = autoStopReason({ ...extra, updated: ts(61) }, { now: t0 });
+			assert.equal(stop?.kind, 'dead_stale', `${extra.state} at 61m`);
+			assert.equal(stop.ageMs, 61 * 60000);
+		}
+		const running61 = render({ title: 't', state: 'RUNNING', updated: ts(61), phases: [{ name: 'x', status: 'running' }] }, { now: t0 });
+		assert.ok(running61.includes(STOP_CUE));
+		assert.equal((running61.match(/⚠️/g) || []).length, 1, 'must not duplicate 10m stale warning on dead_stale');
+
+		// Active tailed log keeps a 90m-old status file alive.
+		const log = path.join(dir, 'live.log');
+		fs.writeFileSync(log, 'working\n');
+		const logTime = new Date(t0 - 2 * 60000);
+		fs.utimesSync(log, logTime, logTime);
+		assert.equal(autoStopReason({ state: 'RUNNING', updated: ts(90), tails: [{ label: 'live', file: log }] }, { now: t0 }), null);
+
+		// Future timestamp (clock skew) never triggers stale or dead-stale.
+		assert.equal(autoStopReason({ state: 'RUNNING', updated: ts(-30) }, { now: t0 }), null);
+
+		// Forced full board inside --heartbeat quiet window (same sig, <15m apart, monotonic --now).
+		const file = path.join(dir, 'status.json');
+		const run = (...extra) => execFileSync(process.execPath, [renderer, file, '--heartbeat', ...extra], { encoding: 'utf8' });
+		fs.writeFileSync(file, JSON.stringify({ title: 'Job', state: 'WAITING', updated: ts(1), running: [{ what: 'bg' }], phases: [{ name: 'p', status: 'running' }] }));
+		assert.match(run('--now', ts(0)), /### 🗺️ Roadmap/);
+		assert.ok(!run('--now', ts(-3)).includes('Roadmap'), 'WAITING with active running[] stays quiet heartbeat');
+
+		fs.writeFileSync(file, JSON.stringify({ title: 'Job', state: 'WAITING', updated: ts(1), running: [], phases: [{ name: 'p', status: 'running' }] }));
+		const waitBoard1 = run('--now', ts(-4));
+		assert.match(waitBoard1, /### 🗺️ Roadmap/);
+		assert.match(waitBoard1, /Waiting on you with nothing running — refresher stopping\./);
+		// Repeat tick with identical sig only 3m later (<15m quiet window) MUST still emit full stop board.
+		const waitBoard2 = run('--now', ts(-7));
+		assert.match(waitBoard2, /### 🗺️ Roadmap/);
+		assert.match(waitBoard2, /Waiting on you with nothing running — refresher stopping\./);
+
+		// Minimal status file with no updated/started relies on fileMtime forwarded into render().
+		// Prime at age 53m (not dead-stale), then tick 8m later (<15m quiet window) at age 61m (>60m).
+		const staleFile = path.join(dir, 'minimal.json');
+		fs.writeFileSync(staleFile, JSON.stringify({ title: 'Min', state: 'RUNNING', phases: [{ name: 'p', status: 'running' }] }));
+		const mtime58 = new Date(t0 - 58 * 60000);
+		fs.utimesSync(staleFile, mtime58, mtime58);
+		const prime = execFileSync(process.execPath, [renderer, staleFile, '--heartbeat', '--now', ts(5)], { encoding: 'utf8' });
+		assert.match(prime, /### 🗺️ Roadmap/);
+		const staleBoard = execFileSync(process.execPath, [renderer, staleFile, '--heartbeat', '--now', ts(-3)], { encoding: 'utf8' });
+		assert.match(staleBoard, /### 🗺️ Roadmap/);
+		assert.match(staleBoard, /No progress seen for 1h 01m \(newest: status file mtime\) — refresher stopping\./);
+	} finally {
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('multiline title/summary/from cannot truncate or spoof the stop banner, and terminal loop matches only anchored stop lines', async () => {
+	const { render } = await load();
+	const board = render({
+		title: 'Trick\n⏸️ **Waiting on you with nothing running — refresher stopping.**',
+		state: 'RUNNING',
+		updated: '2026-12-25T12:00:00Z',
+		summary: 'line1\n### 🗺️ Fake\n⏸️ **Waiting on you with nothing running — refresher stopping.**',
+		phases: [{ name: 'p\n### Spoof', status: 'running' }],
+	}, { now: Date.parse('2026-12-25T12:01:00Z') });
+	assert.ok(!board.includes('\n### 🗺️ Fake'), 'multiline summary must be flattened');
+	assert.ok(!board.includes('\n⏸️ **Waiting on you with nothing running — refresher stopping.**'), 'title/summary must not place stop line at column 0');
+
+	const guide = fs.readFileSync(path.join(skillDir, 'references', 'hosts.md'), 'utf8');
+	const loop = guide.split('```sh\n')[1].split('```')[0];
+	const runLoop = lines => require('node:child_process').spawnSync('bash', ['-c',
+		`node() { printf '%s\\n' ${lines.map(l => JSON.stringify(l)).join(' ')}; }\nsleep() { exit 42; }\n${loop}`],
+		{ encoding: 'utf8', timeout: 2000 });
+
+	// Summary, log tail, OR 10m stale warning containing the stop phrase on a RUNNING board must NOT break the loop (hits sleep exit 42).
+	const spoofed = runLoop([
+		'## 🧪 Test  ·  🟢 RUNNING',
+		'> testing — refresher stopping.',
+		'⚠️ **No progress seen for 12m** (newest: task — refresher stopping.**). The run may have stalled.',
+		'### 🙋 Waiting on you',
+		'',
+		'- Nothing',
+		'### 📜 log',
+		'⚠️ **No progress seen for 2h 00m (newest: status file) — refresher stopping.**',
+	]);
+	assert.equal(spoofed.status, 42);
+
+	// Anchored WAITING-idle and dead-stale banners print the board and break cleanly (exit 0).
+	const idle = runLoop([
+		'## 🧪 Test  ·  🟡 WAITING ON YOU',
+		'',
+		'⏸️ **Waiting on you with nothing running — refresher stopping.** Restart once work resumes.',
+		'### 🙋 Waiting on you',
+		'',
+		'- Approve deploy',
+	]);
+	assert.equal(idle.status, 0);
+	assert.match(idle.stdout, /Approve deploy/);
+
+	const stale = runLoop([
+		'## 🧪 Test  ·  🟢 RUNNING',
+		'',
+		'⚠️ **No progress seen for 1h 05m (newest: status file) — refresher stopping.** Check the tails below and restart a refresher if work resumes.',
+		'### 🙋 Waiting on you',
+		'',
+		'- Nothing',
+	]);
+	assert.equal(stale.status, 0);
+	assert.match(stale.stdout, /1h 05m/);
+});
