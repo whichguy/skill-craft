@@ -4,6 +4,18 @@ Written by scripts/release.py.
 
 ## 2026-12-25
 
+### skill-craft 6.7.3
+
+- Skills: finish-feature 0.5.3, plan-docs-review 0.2.4
+
+### finish-feature 0.5.3
+
+- Document in `references/host-claude.md` that `~/.claude/settings.json` `env.CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` overrides child shell env vars (so unattended headless `claude -p "/goal ..."` runs must enforce `--max-turns` and `--max-budget-usd`).
+
+### plan-docs-review 0.2.4
+
+- Update the Antigravity global rule reference in `references/host-matrix.md` to `~/.gemini/config/rules/neon-contrarian-review.md`.
+
 ### skill-craft 6.7.2
 
 - Skills: finish-feature 0.5.2
