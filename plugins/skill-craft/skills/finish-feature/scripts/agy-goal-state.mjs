@@ -1,8 +1,10 @@
+import fs from 'node:fs';
 import {
 	checkCompletionGates,
 	nextCreatedEpoch,
 	pruneOldStates,
 	readState,
+	runGitCleanEnv,
 	sanitizeId,
 	writeState
 } from './agy-state-lib.mjs';
@@ -133,6 +135,25 @@ function main() {
 		setOrClearStringField(updated, 'planPath', flags.plan);
 		setOrClearStringField(updated, 'notePath', flags.note);
 		setOrClearStringField(updated, 'handoff', flags.handoff);
+		if (flags['head-sha'] !== undefined) {
+			const trimmedSha = String(flags['head-sha']).trim();
+			if (trimmedSha && !/^[0-9a-f]{7,64}$/i.test(trimmedSha)) {
+				throw new Error(`Invalid --head-sha: expected 7-64 hex chars, got: ${flags['head-sha']}`);
+			}
+			setOrClearStringField(updated, 'worktreeHeadSha', trimmedSha);
+		} else {
+			if (flags.worktree !== undefined && updated.worktree !== existing.worktree) {
+				delete updated.worktreeHeadSha;
+			}
+			if (updated.worktree && fs.existsSync(updated.worktree)) {
+				const shaRes = runGitCleanEnv(updated.worktree, ['rev-parse', 'HEAD']);
+				if (shaRes.ok && shaRes.stdout.trim()) {
+					updated.worktreeHeadSha = shaRes.stdout.trim();
+				} else {
+					delete updated.worktreeHeadSha;
+				}
+			}
+		}
 
 		writeState(conversationId, updated);
 		process.stdout.write(JSON.stringify(updated, null, 2) + '\n');

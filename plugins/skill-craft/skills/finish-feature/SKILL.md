@@ -1,7 +1,7 @@
 ---
 name: finish-feature
 description: Resume or deliver authorized work from a conversation under one durable Goal. Use for verified Git increments through publication and closure with Codex Goals, Claude Code /goal or a configured Antigravity loop.
-version: 0.5.0
+version: 0.5.1
 license: MIT
 platforms:
   - linux
@@ -15,9 +15,9 @@ metadata:
 
 Deliver authorized work under one durable Goal (**Codex Goals**, **Claude Code `/goal`**, or **configured Antigravity loop**). On other hosts stay read-only.
 
-## Gate 0 — Post the Finish Line Before Your First Tool Call
+## Gate 0 — Post the Finish Line Early
 
-In your **very first text line** (before ANY tool call or edit), post these exact four lines to the owner:
+Post these exact four lines at turn 1 (before planning or editing) and record them in the Run Ledger:
 
 ```text
 In: <what will be delivered>
@@ -41,8 +41,8 @@ Omitted scope ("to conclude") covers established active commitments; explicit na
 | Host | Arm / Continue | Owner waits & blocks | Complete |
 | --- | --- | --- | --- |
 | **Claude Code** ([host-claude](references/host-claude.md)) | Active user `/goal` only (bare `/goal` counts). Else stay read-only and print the `/goal` line from `host-claude.md`. | Hold owner-only steps **inside an open `AskUserQuestion` card** with **work-continuing choices only** ("I did it, check again", "I have another request"). **Never offer "close", "accept as is", "waive", or "end goal"** — tell them to dismiss and run `/goal clear`. Reopen the card if they defer/waive in chat under a bare `/goal`. Headless (no card tool): list held steps as unmet + how to resume (never claim met); on rejected stop, reply in 1 line with **zero tool calls** so the cap triggers cleanly. | Stateless evaluator reads only chat. Settle pending submissions and **restate pre-compaction proof** (Run Ledger summary, landed SHAs, CI/stand-in, scenario outcomes, closure review ID). |
-| **Codex** | Call `get_goal`; reuse matching active native Goal. Never substitute a one-turn run or replace an unrelated Goal. | Hold only dependent work; keep independent work moving. | Parent-only `update_goal` after all gates pass. |
-| **Antigravity** ([host-antigravity](references/host-antigravity.md)) | `scripts/agy-goal-state.mjs` (`status`/`start`/`checkpoint`). On read-only requests, run `cancel` immediately if auto-armed. Never overwrite a paused Goal. | `pause --reason "..."` when blocked on owner; `resume` after answer. | Parent-only `complete --summary "..."` after clean worktree, ancestor/squash check, and settled coordinator. |
+| **Codex** | Call `get_goal`; reuse matching active native Goal, or create one only on explicit request when none is outstanding. Never substitute a one-turn run or replace an unrelated Goal. `THREAD_ID`: native thread/session ID (`get_goal` or `CODEX_THREAD_ID`). `GOAL_CREATED_AT`: native Goal creation Unix epoch (or `date +%s`, captured once per Goal and recorded in the Run Ledger when `get_goal` is absent in `codex exec`). | Hold only dependent work; keep independent work moving. | Parent-only `update_goal` after all gates pass. |
+| **Antigravity** ([host-antigravity](references/host-antigravity.md)) | `$SKILL_DIR/scripts/agy-goal-state.mjs` (`status`/`start`/`checkpoint`). On read-only requests, run `cancel` immediately if auto-armed. Never overwrite a paused Goal. | `pause --reason "..."` when blocked on owner; `resume` after answer. | Parent-only `complete --summary "..."` after clean worktree, ancestor/squash check (checkpoint `worktreeHeadSha` before removing the worktree, or complete before removing), and settled coordinator. |
 
 ## Unified Run Ledger & Coordinator
 
@@ -61,7 +61,12 @@ Worktree: <path> | Branch: <branch> | Base: <sha> | Starting checkout: <path>
 ## History (archive settled/proven rows only)
 ```
 
-Use `scripts/checkpoint.py` (`init`/`show`/`reserve`/`settle`) **unless** the repo has a single **equivalent durable coordinator** providing **(1) single-flight pre-submit reservation, (2) durable pending state across crashes, and (3) post-outcome reconciliation**. A plain push script is **not** equivalent. Keep **dated corrections** and require **authoritative reconciliation** of partial writes/stale summaries before retry.
+Set `SKILL_DIR` to this loaded skill's base directory before invoking bundled scripts (never bare `scripts/...`, which can collide with a repository's own `./scripts/`). Use `$SKILL_DIR/scripts/checkpoint.py` **unless** the repo has a single **equivalent durable coordinator** providing **(1) single-flight pre-submit reservation, (2) durable pending state across crashes, and (3) post-outcome reconciliation**. A plain push script is **not** equivalent. Keep **dated corrections** and require **authoritative reconciliation** of partial writes/stale summaries before retry.
+
+```text
+python3 "$SKILL_DIR/scripts/checkpoint.py" --repo <path> --thread <id> --created <epoch> <init|show|reserve <gen> <op> <target> <sha>|settle <gen> <op> <target> <confirmed|not-submitted|failed> <evidence> [--reconciled]>
+```
+*(Labels for `--thread`, `<op>`, `<target>`, and `<evidence>` must match `^[A-Za-z0-9][A-Za-z0-9_.-]{0,159}$` — e.g. `origin-main`, never `/`.)*
 
 ## Core Invariants (Inlined)
 
@@ -74,13 +79,13 @@ Minimize **cost per completed feature** (parent, workers, reviews, retries, veri
 
 ## Delivery Loop
 
-1. **Isolate & confirm authority.** Verify repo, authority, remote `main`, merge route, and CI/repo-gate. **Publishing means landing on remote `main` and verifying CI/gate. Releases, production deploys, public-site edits, and messages to people require explicit authority unless a repo rule makes them routine; a yes covers only what it named (batch new asks).** Leave original checkout on `main`; inspect with `git worktree list --porcelain` (or `node scripts/worktree-inventory.mjs`); create worktree (`git worktree add --no-track -b <branch> <path> <remote>/main`) or reuse owned worktree. Init Run Ledger (+ `checkpoint.py` if needed).
+1. **Isolate & confirm authority.** Verify repo, authority, remote `main`, merge route, and CI/repo-gate. **Publishing means landing on remote `main` and verifying CI/gate. Releases, production deploys, public-site edits, and messages to people require explicit authority unless a repo rule makes them routine; a yes covers only what it named (batch new asks).** Leave original checkout on `main`; inspect with `git worktree list --porcelain` (or `node "$SKILL_DIR/scripts/worktree-inventory.mjs"`); create worktree (`git worktree add --no-track -b <branch> <path> <remote>/main`) or reuse owned worktree. Init Run Ledger (+ `checkpoint.py` if needed).
 2. **Ground.** Consult use cases, anti-use cases, specs, ADRs, and [scenario journal](references/scenario-journal.md). Surface settled-rule conflicts with IDs and alternatives; never silently override.
 3. **Plan.** Fill obligations (actors, states, expected/forbidden outcomes, named checks) and apply the two-direction trace.
 4. **Review (fresh read-only — challenge every new or materially changed plan BEFORE acting/editing).** Default for unchanged routine slices: 1 combined plan+docs review (unless composed domain skill already ran one) + **1 separate closure challenge** (always a **fresh** agent, never the plan reviewer). **A counterproposal that drops something the owner asked for is the owner's decision.** Re-review on material scope/design/authority changes; return closure repairs to that same closure reviewer. **Verify actual reviewer model/effort through session metadata when exposed (treat self-reports as unverified); no self-review substitution.**
    - **Wait for the plan-review verdict BEFORE editing any file.**
-   - **Preferred (synchronous, 1 call):** write proposed plan/diff/evidence to `$COMMON_DIR/finish-feature/<THREAD_ID>-<GOAL_CREATED_AT>-plan.md` (`0700` dir / `0600` file, no secrets) and spawn **one synchronous read-only reviewer** instructed to derive and record independent failure cases *before* opening that file, then reconcile against [contrarian review](references/contrarian-review.md) and all 12 areas ([standard](references/contrarian-review.md#let-the-scenario-determine-the-standard)).
-   - **Alternative (2-message `SendMessage`):** Msg 1 neutral (NO plan, diff, or conclusions → derive cases); after it replies, send deferred Msg 2 (plan/changes, coverage, prior findings, evidence, 3-question proportionality check) — **wait for Msg 2's reply before editing**.
+   - **Primary (2-message `SendMessage` / subagent messaging):** Msg 1 neutral (objective, boundaries, candidate repo/worktree, raw source paths — **NO** plan, diff, or author conclusions → derive independent failure cases); after Msg 1 replies, send deferred Msg 2 (proposed plan/changes, coverage, prior findings, evidence, 3-question proportionality check) to that **same** reviewer against [contrarian review](references/contrarian-review.md) and all 12 areas ([standard](references/contrarian-review.md#let-the-scenario-determine-the-standard)) — **wait for Msg 2's verdict before editing**.
+   - **Fallback (only when subagent messaging is unavailable):** write proposed plan/diff/evidence to `$COMMON_DIR/finish-feature/<THREAD_ID>-<GOAL_CREATED_AT>-plan.md` (`0700` dir / `0600` file, no secrets) and spawn one synchronous read-only reviewer instructed to read raw sources and **emit its independent failure-case list visibly in Turn 1 BEFORE opening that file**, then reconcile against [contrarian review](references/contrarian-review.md) and all 12 areas.
 5. **Spike if needed.** Smallest isolated experiment (synthetic data, disposable env, pre-declared comparison, cleanup, stop rule). Keep spikes out of `main`.
 6. **Build & prove.** Probe highest-risk cases early. Focused tests → docs → clean commit → exact SHA/tree checks (refusals, retries, concurrency, recovery, terminal async, no duplicate effects). Keep failed attempts in Run Ledger.
 7. **Land.** For multi-slice Goals, intermediate slices use plan review + candidate/CI gates; run the **fresh independent challenge to closure** **once** on the integrated diff before the **final** slice lands (unless an earlier slice is hard to reverse). Land via approved FF/PR/queue ([recovery](references/recovery.md)); branch push or open PR alone is unfinished.
@@ -90,7 +95,7 @@ Minimize **cost per completed feature** (parent, workers, reviews, retries, veri
 1. **Pre-land closure challenge:** fresh read-only reviewer gets Goal, specs, docs, accepted findings, exact candidate diff, and evidence. Run it before hard-to-reverse landings too; if nothing is left to land, review the landed revision. Repairs return to that **same** closure reviewer (**if it cannot be resumed, e.g. after compaction, give a fresh reviewer its prior report and the repair diff**). A merge changing the reviewed diff is a repair. After "close", list minor findings or fix only those marked no-second-look; **mandatory candidate checks still run even after a no-second-look minor fix.**
 2. **Pre-land carryover:** pre-land closure review and exact-candidate E2E proof carry across landing when *(a)* FF lands `landed^{tree} == reviewed^{tree}`, **or** *(b)* `origin/main` moved, the feature's own reviewed diff is unchanged (conflict resolutions that alter it are repairs for step 1), policy permits, and input reassessment ([iteration](references/iteration.md#rebase-and-evidence)) confirms every relevant input (incl. dependencies, build, tests, settings, authority, data, environment, runtime versions, deployment identity, timing, and policy) is demonstrably equivalent (state intervening commits and equivalence basis at close-out; re-test and return a repair diff to the closure reviewer for any changed or unknown input).
 3. **CI / stand-in / missing gate:** verify terminal-green required CI on landed SHA. If no hosted CI exists, run the repo's own test/merge gate on landed commit and state explicitly **what it does not cover**. If **no repository test gate exists either**, hold and ask the owner rather than treating an ad-hoc check as CI.
-4. **Worktree cleanup:** inspect with `node scripts/worktree-inventory.mjs` when available.
+4. **Worktree cleanup:** inspect with `node "$SKILL_DIR/scripts/worktree-inventory.mjs"` when available. Record a final `checkpoint` (capturing `worktreeHeadSha`) before removing the worktree on Antigravity.
    - **Created from outer checkout:** after publication, CI/stand-in, and `merge --ff-only` of clean idle `main`, return outside and run `git -C <starting-checkout> worktree remove <path>` (never `--force`).
    - **Session started inside worktree:** defer **only** if persistent cwd is inside it and cannot leave — report `"deferred (session cwd)"` with path and removal command. Never force-remove dirty/untracked worktrees.
 5. **Close:** echo Run Ledger summary (Finish Line, all landed SHAs, CI/stand-in, scenario outcomes, closure review agent ID/verdict, cleanup, residual gaps, lessons, cost). Complete host Goal.

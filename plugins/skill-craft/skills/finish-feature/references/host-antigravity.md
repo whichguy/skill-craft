@@ -10,8 +10,8 @@ Set `SKILL_DIR` to the absolute directory of the loaded skill. Verify Node and t
 
 Antigravity does not expose `get_goal` or `update_goal` tools; `/goal` is a user-only chat command, and `~/.gemini/config/hooks.json` (`finish-feature-loop`) pairs `PreInvocation` and `Stop` hooks with `scripts/agy-goal-state.mjs` so continuation works reliably:
 
-- **Direct invocation:** `/finish-feature <outcome>` (or bare `/finish-feature` mid-conversation to finish active work).
-- **Combined with `/goal`:** `/goal Use /finish-feature to deliver <outcome> for <users>. ...`
+- **Direct invocation:** `/finish-feature <outcome>` or `/skill-craft:finish-feature <outcome>` (or bare `/finish-feature` mid-conversation to finish active work).
+- **Combined with `/goal`:** `/goal Use /skill-craft:finish-feature to deliver <outcome> for <users>. ...`
 - **Read-only planning or advice alone:** If the `PreInvocation` hook auto-armed a loop on a read-only planning/advice prompt, immediately cancel it before replying:
   ```sh
   node "$SKILL_DIR/scripts/agy-goal-state.mjs" cancel
@@ -37,7 +37,7 @@ node "$SKILL_DIR/scripts/agy-goal-state.mjs" checkpoint \
   --starting-checkout "<repo-path>" \
   --target-ref "origin/main" \
   --plan "<plan-path>" \
-  --note "<companion-note-path>" \
+  --note "<run-ledger-path>" \
   --handoff "<what is done and next>"
 
 # Pause for an explicit human decision, then resume once answered
@@ -52,12 +52,13 @@ node "$SKILL_DIR/scripts/agy-goal-state.mjs" complete --summary "<summary>"
 ```
 
 Completion gates on `complete`:
-- If `worktree` is recorded and exists, tracked files must be clean, and `HEAD` must be an ancestor of `targetRef` (defaults to `origin/main`). Pass `--allow-non-ancestor` only after verifying a squash-merge PR landed the exact tree on remote main, or `--allow-unpushed` for an authorized local-only run.
+- If `worktree` is recorded and exists, tracked files must be clean, and `HEAD` must be an ancestor of `targetRef` (defaults to `origin/main`).
+- If `worktree` was recorded and already removed before `complete`, `startingCheckout` must exist and be clean, and both `worktreeHeadSha` (auto-captured by `checkpoint` while the worktree exists, or passed via `--head-sha <sha>`) and `startingCheckout` `HEAD` must be ancestors of `targetRef`. If `worktreeHeadSha` is missing, `complete` fails closed unless `--allow-non-ancestor` (verified squash-merge PR) or `--allow-unpushed` (authorized local-only run) is passed.
 - If a `scripts/checkpoint.py` record exists for `(conversationId, createdAtEpoch)`, it must have no unresolved `pending` submission.
 
 Runtime state is stored outside tracked source at `~/.gemini/config/state/finish-feature/<conversationId>.json` (`0700` dir, `0600` files; overrideable via `FINISH_FEATURE_STATE_DIR` for tests).
 
-## Mapping to `scripts/checkpoint.py` and companion note
+## Mapping to `scripts/checkpoint.py` and private Run Ledger
 
 Use the `conversationId` and `createdAtEpoch` from `agy-goal-state.mjs status` as `--thread` and `--created` for `scripts/checkpoint.py`:
 
@@ -65,7 +66,7 @@ Use the `conversationId` and `createdAtEpoch` from `agy-goal-state.mjs status` a
 THREAD_ID="<conversationId>"
 GOAL_CREATED_AT="<createdAtEpoch>"
 COMMON_DIR="$(git -C "$OWNED_CHECKOUT" rev-parse --path-format=absolute --git-common-dir)"
-# Keep the private companion note beside the checkpoint record under "$COMMON_DIR/finish-feature/" (0600), outside tracked source.
+# Keep the private Run Ledger beside the checkpoint record under "$COMMON_DIR/finish-feature/" (0700 dir, 0600 file), outside tracked source.
 
 python3 "$SKILL_DIR/scripts/checkpoint.py" \
   --repo "$OWNED_CHECKOUT" \
@@ -78,7 +79,7 @@ Each `--reset` increments `createdAtEpoch` strictly above the prior record so a 
 
 ## Independent contrarian review
 
-Use the project's authorized independent read-only reviewer. Preserve host permission checks and record the actual route, reviewed revision, evidence and verdict. If unavailable, report the gap and hold the affected work. Fill [contrarian-review.md](contrarian-review.md) with the live objective, active worktree, diff, evidence and applicable project review questions.
+Use the project's authorized independent read-only reviewer (`invoke_subagent` with `TypeName: "research"`). Preserve host permission checks and record the actual route, reviewed revision, evidence and verdict. If unavailable, report the gap and hold the affected work. Use the **2-message flow** in [contrarian-review.md](contrarian-review.md): send Msg 1 neutral (outcome, boundaries, candidate repo/worktree, raw source paths — **no** plan, diff, or author evidence) to derive independent failure cases; once Msg 1 replies, send deferred Msg 2 via `send_message` with the proposed plan/changes, candidate diff, evidence, and reconciliation questions, and **wait for Msg 2's verdict before editing**.
 
 ## Worktrees, UI E2E, and async waits in Antigravity
 
@@ -89,5 +90,5 @@ Use the project's authorized independent read-only reviewer. Preserve host permi
 ## Hook configuration reference
 
 `~/.gemini/config/hooks.json` must register `finish-feature-loop`:
-- `PreInvocation`: `node $SKILL_DIR/scripts/agy-pre-invocation-hook.mjs`
-- `Stop`: `node $SKILL_DIR/scripts/agy-stop-hook.mjs`
+- `PreInvocation`: `node "$SKILL_DIR/scripts/agy-pre-invocation-hook.mjs"`
+- `Stop`: `node "$SKILL_DIR/scripts/agy-stop-hook.mjs"`

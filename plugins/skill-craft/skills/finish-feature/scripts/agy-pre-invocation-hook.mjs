@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import {
 	extractObjective,
 	formatCheckpointSummary,
+	inspectCheckpointRecord,
 	isCancelCommand,
 	isCompactCommand,
 	isFinishFeatureTrigger,
@@ -10,6 +11,7 @@ import {
 	pruneOldStates,
 	readState,
 	readStdinJson,
+	resolveExistingRepo,
 	sanitizeId,
 	writeState
 } from './agy-state-lib.mjs';
@@ -101,6 +103,33 @@ function run() {
 		}
 
 		const createdAtEpoch = nextCreatedEpoch(state);
+		let priorCheckpointNotice = '';
+		if (Number.isInteger(state?.createdAtEpoch)) {
+			const priorRepo = resolveExistingRepo(state);
+			if (priorRepo) {
+				const priorCp = inspectCheckpointRecord(priorRepo, conversationId, state.createdAtEpoch);
+				if (priorCp.error) {
+					priorCheckpointNotice =
+						` [Prior Goal checkpoint warning] Could not inspect checkpoint.py record for previous ` +
+						`CreatedEpoch ${state.createdAtEpoch} (${priorCp.path || priorRepo}): ${priorCp.error}. Reconcile before external submissions.`;
+				} else if (priorCp.exists && priorCp.pending !== null) {
+					const op = priorCp.pending?.operation || 'unknown';
+					const target = priorCp.pending?.target || 'unknown';
+					priorCheckpointNotice =
+						` [Prior Goal pending submission] Previous CreatedEpoch ${state.createdAtEpoch} has an unresolved ` +
+						`checkpoint.py submission (${op} -> ${target}). Follow references/recovery.md to reconcile before submitting.`;
+				} else if (priorCp.exists && priorCp.historyCount > 0) {
+					priorCheckpointNotice =
+						` [Prior Goal reminder] Previous CreatedEpoch ${state.createdAtEpoch} has ${priorCp.historyCount} ` +
+						`recorded checkpoint.py submission(s); check for confirmed jobs still running before related external submissions.`;
+				}
+			} else if (state.worktree || state.startingCheckout) {
+				priorCheckpointNotice =
+					` [Prior Goal checkpoint warning] Previous CreatedEpoch ${state.createdAtEpoch} recorded checkout path(s) ` +
+					`that no longer exist (${state.worktree || state.startingCheckout}); verify prior submissions before external actions.`;
+			}
+		}
+
 		writeState(conversationId, {
 			status: 'active',
 			conversationId,
@@ -121,8 +150,9 @@ function run() {
 
 		const msg =
 			`[finish-feature loop armed] Goal stop-hook is active for this conversation ` +
-			`(Thread: ${conversationId}, CreatedEpoch: ${createdAtEpoch} for checkpoint.py --thread / --created). ` +
-			`If the user asked for planning or advice alone (read-only), immediately run \`node "${GOAL_STATE_SCRIPT}" cancel\` without editing or publishing. ` +
+			`(Thread: ${conversationId}, CreatedEpoch: ${createdAtEpoch} for checkpoint.py --thread / --created).` +
+			priorCheckpointNotice +
+			` If the user asked for planning or advice alone (read-only), immediately run \`node "${GOAL_STATE_SCRIPT}" cancel\` without editing or publishing. ` +
 			`Otherwise read finish-feature SKILL.md and references/host-antigravity.md, sync the exact objective via ` +
 			`\`node "${GOAL_STATE_SCRIPT}" start --objective "<objective>"\`, record worktree/plan/note/target via ` +
 			`\`checkpoint\`, challenge every new or materially changed plan (and closure) through independent read-only review, ` +
