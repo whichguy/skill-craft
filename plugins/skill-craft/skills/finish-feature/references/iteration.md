@@ -37,3 +37,12 @@ Write shared plans so a teammate without chat/private note can act safely: link 
 
 - Keep a dedicated candidate while an external gate is closed; integrate only changes affecting requirements, shared contracts, or the gate.
 - At a stall, record exact prerequisite, unblocking signal, and owner. On resume check that signal with the smallest read. Reopen only when the signal or a relevant input changes; churn, elapsed time, or a quiet review never prove completion.
+
+## Scenario history and investigations
+
+Keep **one durable history per scenario** inside the repository's own docs/test catalog/journals (if none exists, one `docs/<feature>.md` page). Assign stable, searchable IDs linked from the affected use case; reuse existing IDs.
+
+- **Pre-plan search:** Search by actor, task, entry point, state, failure mode, and IDs — including adjacent workflows and earlier failures even when the latest run passed. Compare revision, environment, role, and assumptions against the current task; after a rebase, resolve overlapping doc edits without erasing another contributor's work.
+- **Operating limits:** Link approved use cases, canonical rules, decisions, and key scenario results bidirectionally with dates and superseded markers; keep missing policy clearly marked *proposed* (never apply as a release gate until decided).
+- **Investigation records:** For plan-changing uncertainty, record (1) question & stakes, (2) evidence so far, (3) discriminating method & decision rule (safe boundary, cost limit, cleanup, next step per outcome), (4) outcome (`supported`, `contradicted`, or `inconclusive`, with limits, evidence links, cleanup status) & regression check, and (5) retry decision (attempts, cumulative cost/time, what makes the next run decisive — never repeat an equivalent trial).
+- **Reusable scenario entries:** Record reproducible steps, actor/role, surface/env, initial state, expected visible/durable & forbidden outcomes, and one dated row per attempt (with tested revision and env) using explicit states (`pass`, `fail`, `flaky`, `blocked`, `not run`; skipped/blocked is not passing). Keep original failures beside later passes, reconcile concurrent edits by scenario and attempt, retain sanitized reproduction detail if artifacts expire, and keep **secrets, private data, and raw production logs out of repo docs**. Batch journal edits with the next candidate before freezing qualification — never mint a new candidate solely to log a passing run.

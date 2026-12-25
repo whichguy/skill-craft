@@ -91,13 +91,22 @@ export function readStdinJson() {
 
 export function isFinishFeatureTrigger(text) {
 	if (typeof text !== 'string') return false;
-	return (
+	if (
 		/^\s*(?:\/(?:[a-z0-9_-]+:)?[a-z0-9_-]+\s+)*\/(?:[a-z0-9_-]+:)?finish-feature(?![a-z0-9_-])(?:\s|$)/i.test(
 			text
-		) ||
-		/^\s*\/goal\b[\s\S]*?(?:\/|\$|\buse\s+(?:the\s+)?(?:skill\s+)?)(?:[a-z0-9_-]+:)?finish-feature(?![a-z0-9_-])/i.test(
+		)
+	) {
+		return true;
+	}
+	if (
+		/\b(?:don['’]t|do\s+not|without|stop|avoid|never|instead\s+of)(?:\s+\w+){0,3}\s+us(?:e|ing)\s+(?:the\s+)?(?:skill\s+)?(?:\$|\/)?(?:[a-z0-9_-]+:)?finish-feature(?![a-z0-9_-])/i.test(
 			text
 		)
+	) {
+		return false;
+	}
+	return /^\s*\/goal(?![a-z0-9_:-])[\s\S]*?(?:\/|\$|\bus(?:e|ing)\s+(?:the\s+)?(?:skill\s+)?)(?:[a-z0-9_-]+:)?finish-feature(?![a-z0-9_-])/i.test(
+		text
 	);
 }
 
@@ -121,7 +130,7 @@ export function extractObjective(text) {
 	let stripped = text.replace(/^(\s*\/(?:[a-z0-9_-]+:)?[a-z0-9_-]+)+/i, '').trim();
 	stripped = stripped
 		.replace(
-			/^(?:use\s+(?:the\s+)?(?:skill\s+)?)?(?:\$|\/)?(?:[a-z0-9_-]+:)?finish-feature\b(?:\s+to\b)?[\s:,-]*/i,
+			/^(?:us(?:e|ing)\s+(?:the\s+)?(?:skill\s+)?)?(?:\$|\/)?(?:[a-z0-9_-]+:)?finish-feature\b(?:\s+to\b)?[\s:,-]*/i,
 			''
 		)
 		.trim();

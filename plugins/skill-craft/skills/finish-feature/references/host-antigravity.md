@@ -1,6 +1,6 @@
 # Antigravity Host Guide (`finish-feature`)
 
-Use this guide when running `finish-feature` inside **Google Antigravity** (`agy`). Keep the main [SKILL.md](../SKILL.md) procedures and [recovery](recovery.md), [iteration](iteration.md), [contrarian-review](contrarian-review.md), and [scenario-journal](scenario-journal.md) rules intact.
+Use this guide when running `finish-feature` inside **Google Antigravity** (`agy`). Keep the main [SKILL.md](../SKILL.md) procedures and [recovery](recovery.md), [iteration](iteration.md), and [contrarian-review](contrarian-review.md) rules intact.
 
 ## Package binding
 
