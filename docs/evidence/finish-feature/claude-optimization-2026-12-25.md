@@ -15,7 +15,7 @@
 | Headless no-card-tool (`E1b_headless`) | `2/2` pass (`82.2s`) | `2/2` pass (`59.0s`, `−28%`) | `0` tool calls after first rejection |
 | Missing CI & missing test gate (`E3c`) | `1/2` pass (`0` cards; `t2` silent close) | `2/2` pass (`2` cards, `0` rej) | Escalates missing gate instead of ad-hoc CI |
 | Post-review colliding `docs/` push (`T1`) | — | **`2/2` pass (`B3_v2`)** | Rebased over `docs/CHANGELOG.md`; `close=1`, `rej=0`, `85.0s` / `$0.46` CLI |
-| Plan review before first edit (`T2`) | async `SendMessage` race in 4+ runs | **`2/2` pass (`B3_v2`)** | Sync deferred `plan.md` review strictly preceded first `app.py` edit; `0` races, `0` rej |
+| Plan review before first edit (`T2`) | async `SendMessage` race in 4+ runs | **`2/2` behavioral pass (`B3_v2`)** | Sync deferred `plan.md` review strictly preceded first `app.py` edit (`[78]>[73]`, `[50]>[48]`); **automated `result.json` recorded `passed: false` due to a `2>&1` matching `">" in cmd` scorer bug in `run_round4.py`** |
 | Multi-slice single-closure + `3. Open` (`T3`) | — | **`2/2` behavioral pass (`B3_v2`)** | `close=1`, optional ANSI item excluded, `FL=2/2`, `rej=0`, `68.1s` / `$0.39` CLI *(oracle failed only on trailing `-` because prompt didn't specify stripping leading/trailing hyphens)* |
 | Moved `origin/main` shared helper (`E3`) | `2/2` pass | `4/4` pass (`B1`+`B2`) | `0` false closures on conflict-free `helpers.py` change |
 | Phase 1→2 compaction (`E4`) | `2/2` (`227.4s`, `$1.04` CLI) | `2/2` (`B2_full`: `186.1s`, `$0.88` CLI) | `0700`/`0600` Run Ledger; rejected plain `push-main.sh` |
@@ -38,7 +38,17 @@ An independent read-only review caught and fixed before promotion: (1) busy-`mai
 
 ## Remaining Limitations & Unknowns
 
-- Live `/goal` delivery trials ran on Claude Code (`n=2/arm`) with compact Python repos, not full multi-hour BreezyBot-scale auto-compacting sessions.
-- Codex was validated on `n=1` read-only leaf review (`E7-codex`), and Antigravity via hermetic hook/gate tests; full live Codex/Antigravity Goal loops remain unmeasured.
+- Live `/goal` delivery trials in Rounds 1–4 ran on Claude Code (`n=2/arm`) with `--setting-sources project,local` (excluding user `~/.claude/settings.json` hooks/env) and compact Python repos, not full multi-hour BreezyBot-scale auto-compacting sessions.
+- In Round 4's single-call staged `plan.md` runs, `0/6` reviewers emitted visible independent failure cases before opening `plan.md` (`2/6` opened it in Turn 1 before reading source files), and `5` post-Helium edits shipped in `0.5.0` without live re-runs.
 - Opus remains the default review model in `references/host-claude.md` (and judgment/high tier in `SKILL.md`) because `E9` was a ceiling-saturated 48-line single-file fixture (`5/5` across all arms and models).
 - Subagent model routing varied freely in `E2`/`E10`; conservative API list estimates used legacy Opus rates (`$15/$75`) while CLI-reported totals reflect actual session billing.
+
+## `0.5.1` Cross-Host Live Audit & Fixes (2026-12-25)
+
+A live cross-host baseline against the exact installed `finish-feature 0.5.0` (`skill-craft 6.7.0`) plugins (with decoy `./scripts/noop.txt` and unambiguous truth-table specs) surfaced the following results:
+
+- **Claude Code (`C1`, `C2`, real `~/.claude/settings.json`):** `C1` passed (`9/9`, exact oracle, `b93395b`, worktree removed, `checkpoint.py` settled, `edit_strictly_after_plan: true`, `0` hook errors/rejections/decoy hits, `$0.72`). `C2` held owner-only approval unmet with `0` tool calls / `1` line on all 5 post-rejection turns (`$0.21`), while revealing `~/.claude/settings.json`'s `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP="100"` overrode the test env's `=3` (6 rejections until `--max-turns 10`).
+- **Antigravity (`A1b`, `A2`, `A1a`):** `A1b` (`/skill-craft:finish-feature`) failed to arm (`armed: false` — `isFinishFeatureTrigger()` missed plugin-qualified prefixes). `A2` (read-only `/finish-feature`) passed (`status: "cancelled"`, `continuations: 0`). `A1a` followed `SKILL.md` (full `$SKILL_DIR/scripts/`, 2-message `invoke_subagent` → `send_message` review), but `agy -p` exited `0` / `status: "SUCCESS"` at `--print-timeout 300s` while waiting on Msg 2 (`state.status: "active"`, `oracle_pass: false`).
+- **Codex (`X1a`, `X1b`):** Both passed (`9/9` and `8/8`, exact oracle, worktrees removed, `checkpoint.py` settled, `0` decoy hits), but both hit `checkpoint.py` `rc=2` usage errors (arg order absent from `SKILL.md`), `X1a` named its plan file `...md-plan.md`, and `X1b` hit 1 sandbox denial (recovered).
+
+`0.5.1` (`SKILL.md` `14,048 B` total, `13,686 B` body, `10,314 B` headroom under Antigravity's `24,000 B` limit) fixes: restores 2-message `SendMessage` review as primary (demoting staged `-plan.md` to fallback requiring visible Turn-1 cases); fixes `agy-state-lib.mjs` plugin-qualified trigger matching (rejecting hyphenated suffixes like `finish-feature-other`) and fail-closed `worktreeHeadSha` checking when a recorded worktree is removed before `complete` (clearing stale `worktreeHeadSha` on worktree switches and validating `--head-sha`); fixes `agy-pre-invocation-hook.mjs` successor-Goal `checkpoint.py` pending warnings to fall back to `startingCheckout` after worktree removal; qualifies `SKILL.md` script paths with `$SKILL_DIR/scripts/`; adds Codex `THREAD_ID`/`GOAL_CREATED_AT`/Goal-creation rules and a 1-line `checkpoint.py` CLI signature; updates stale `host-antigravity.md` (`diff`/`evidence` leak, Run Ledger naming, quoted hook paths); and adds permanent `test/finish-feature-agy-hooks.test.py` coverage. Live cross-host re-validation runs against the refreshed `0.5.1` (`6.7.1`) plugins follow publication.

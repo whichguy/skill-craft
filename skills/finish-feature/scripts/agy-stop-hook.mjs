@@ -114,7 +114,7 @@ function run() {
 			` (and \`checkpoint.py show\` if initialized — skip only when the repo uses an equivalent durable coordinator). ` +
 			`Ensure every new or materially changed plan (and final closure) is challenged read-only by an independent reviewer, ` +
 			`verified checkpoints are landed and CI-verified on remote main, ` +
-			`and milestones are recorded with \`node "${GOAL_STATE_SCRIPT}" checkpoint\`. ` +
+			`and milestones are recorded with \`node "${GOAL_STATE_SCRIPT}" checkpoint\` (record final \`checkpoint\` capturing worktreeHeadSha before removing a worktree). ` +
 			`Only when all closure gates pass (clean worktree, landed/ancestor on target ref or verified squash PR, settled checkpoint.py records if initialized, and cleanup), ` +
 			`run \`node "${GOAL_STATE_SCRIPT}" complete --summary "<summary>"\` (or \`pause --reason "..."\` if blocked on an owner decision, or \`cancel\` if asked to stop).`
 	};

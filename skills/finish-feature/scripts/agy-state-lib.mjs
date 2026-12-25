@@ -92,8 +92,12 @@ export function readStdinJson() {
 export function isFinishFeatureTrigger(text) {
 	if (typeof text !== 'string') return false;
 	return (
-		/^\s*(?:\/[a-z0-9_-]+\s+)*\/finish-feature(?:\s|$)/i.test(text) ||
-		/^\s*\/goal\b[\s\S]*?(?:\/|\$|\buse\s+(?:the\s+)?(?:skill\s+)?)finish-feature\b/i.test(text)
+		/^\s*(?:\/(?:[a-z0-9_-]+:)?[a-z0-9_-]+\s+)*\/(?:[a-z0-9_-]+:)?finish-feature(?![a-z0-9_-])(?:\s|$)/i.test(
+			text
+		) ||
+		/^\s*\/goal\b[\s\S]*?(?:\/|\$|\buse\s+(?:the\s+)?(?:skill\s+)?)(?:[a-z0-9_-]+:)?finish-feature(?![a-z0-9_-])/i.test(
+			text
+		)
 	);
 }
 
@@ -114,9 +118,12 @@ export function isCancelCommand(text) {
 
 export function extractObjective(text) {
 	if (typeof text !== 'string') return 'Current conversation finish-feature objective';
-	let stripped = text.replace(/^(\s*\/[a-z0-9_-]+)+/i, '').trim();
+	let stripped = text.replace(/^(\s*\/(?:[a-z0-9_-]+:)?[a-z0-9_-]+)+/i, '').trim();
 	stripped = stripped
-		.replace(/^(?:use\s+(?:the\s+)?(?:skill\s+)?)?(?:\$|\/)?finish-feature\b(?:\s+to\b)?[\s:,-]*/i, '')
+		.replace(
+			/^(?:use\s+(?:the\s+)?(?:skill\s+)?)?(?:\$|\/)?(?:[a-z0-9_-]+:)?finish-feature\b(?:\s+to\b)?[\s:,-]*/i,
+			''
+		)
 		.trim();
 	return stripped || 'Current conversation finish-feature objective';
 }
@@ -214,6 +221,15 @@ export function inspectCheckpointRecord(repoPath, threadId, createdAtEpoch) {
 	}
 }
 
+export function resolveExistingRepo(state) {
+	if (!state || typeof state !== 'object') return '';
+	const worktree = typeof state.worktree === 'string' ? state.worktree.trim() : '';
+	if (worktree && fs.existsSync(worktree)) return worktree;
+	const startingCheckout = typeof state.startingCheckout === 'string' ? state.startingCheckout.trim() : '';
+	if (startingCheckout && fs.existsSync(startingCheckout)) return startingCheckout;
+	return '';
+}
+
 export function checkCompletionGates(state, { allowUnpushed = false, allowNonAncestor = false } = {}) {
 	const blockers = [];
 	const warnings = [];
@@ -222,6 +238,7 @@ export function checkCompletionGates(state, { allowUnpushed = false, allowNonAnc
 	}
 
 	const worktree = typeof state.worktree === 'string' ? state.worktree.trim() : '';
+	const worktreeHeadSha = typeof state.worktreeHeadSha === 'string' ? state.worktreeHeadSha.trim() : '';
 	const startingCheckout = typeof state.startingCheckout === 'string' ? state.startingCheckout.trim() : '';
 	const targetRef = (typeof state.targetRef === 'string' && state.targetRef.trim()) || 'origin/main';
 
@@ -241,14 +258,51 @@ export function checkCompletionGates(state, { allowUnpushed = false, allowNonAnc
 				);
 			}
 		}
+	} else if (worktree) {
+		// Worktree was recorded and removed before complete: fail closed instead of skipping Git gates.
+		if (!startingCheckout || !fs.existsSync(startingCheckout)) {
+			blockers.push(
+				`Recorded worktree ${worktree} was removed and startingCheckout (${startingCheckout || 'unset'}) is unavailable to verify landed state.`
+			);
+		} else {
+			const tracked = runGitCleanEnv(startingCheckout, ['status', '--porcelain', '--untracked-files=no']);
+			if (!tracked.ok) {
+				blockers.push(`Could not inspect git status in startingCheckout ${startingCheckout}.`);
+			} else if (tracked.stdout.trim().length > 0) {
+				blockers.push(
+					`Starting checkout ${startingCheckout} has uncommitted tracked changes (commit or revert before completing).`
+				);
+			}
+
+			if (!allowUnpushed && !allowNonAncestor) {
+				if (!/^[0-9a-f]{7,64}$/i.test(worktreeHeadSha)) {
+					blockers.push(
+						`Recorded worktree ${worktree} was removed without a checkpointed worktreeHeadSha; cannot verify it landed on ${targetRef} (run checkpoint with worktree present or complete before removal, pass --allow-non-ancestor for verified squash-merge PRs, or pass --allow-unpushed for local-only runs).`
+					);
+				} else {
+					const wtAncestor = runGitCleanEnv(startingCheckout, [
+						'merge-base',
+						'--is-ancestor',
+						worktreeHeadSha,
+						targetRef
+					]);
+					if (!wtAncestor.ok) {
+						blockers.push(
+							`Checkpointed worktree HEAD ${worktreeHeadSha} is not an ancestor of ${targetRef} (merge/push first, pass --allow-non-ancestor for verified squash-merge PRs, or pass --allow-unpushed for local-only runs).`
+						);
+					}
+				}
+				const scAncestor = runGitCleanEnv(startingCheckout, ['merge-base', '--is-ancestor', 'HEAD', targetRef]);
+				if (!scAncestor.ok) {
+					blockers.push(
+						`Starting checkout ${startingCheckout} HEAD is not an ancestor of ${targetRef}.`
+					);
+				}
+			}
+		}
 	}
 
-	const repoForCheckpoint =
-		worktree && fs.existsSync(worktree)
-			? worktree
-			: startingCheckout && fs.existsSync(startingCheckout)
-				? startingCheckout
-				: '';
+	const repoForCheckpoint = resolveExistingRepo(state);
 
 	if (repoForCheckpoint && state.conversationId && Number.isInteger(state.createdAtEpoch)) {
 		const cp = inspectCheckpointRecord(repoForCheckpoint, state.conversationId, state.createdAtEpoch);
