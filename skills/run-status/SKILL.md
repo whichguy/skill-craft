@@ -63,16 +63,18 @@ with `umask 077`.
 
 ### Atomic updates with `scripts/status.mjs`
 
-Prefer `node scripts/status.mjs` over ad-hoc `python3`/`jq` edits (creates new parent dirs with `0700`, writes status files atomically with `0600`, validates flags, and `--recent` replaces `recent[]` as required; capped at 6 entries):
+Prefer `node scripts/status.mjs` over ad-hoc `python3`/`jq` edits (creates new parent dirs with `0700`, writes status files atomically with `0600`, validates flags, supports `--help`, and replaces arrays on `--recent`, `--tail`, `--running`, and `--waiting`; `recent[]` capped at 6 entries):
 
 ```sh
-node scripts/status.mjs init   <file> --title "..." --phases "Lock:1,Build:3,Verify:2" [--icon "🚀"] [--summary "..."]
-node scripts/status.mjs phase  <file> "<name>" --status running|done|failed|pending|skipped [--progress 0.5] [--detail "..."] [--recent "..."]
-node scripts/status.mjs tick   <file> [--summary "..."] [--state RUNNING|WAITING|BLOCKED|DONE|FAILED] [--recent "..."] [--waiting "..."] [--clear-waiting] [--running "..."] [--clear-running]
-node scripts/status.mjs done   <file> [--state DONE|FAILED] [--summary "..."]
+node scripts/status.mjs init   <file> --title "..." --phases "Lock:1,Build:3,Verify:2" [--icon "🛰️"] [--summary "..."] [--eta <ISO>] [--tail <spec> ...]
+node scripts/status.mjs phase  <file> "<name>" --status running|done|failed|pending|skipped [--progress 0.5] [--estimate <min>] [--detail "..."] [--recent "..."]
+node scripts/status.mjs tick   <file> [--summary "..."] [--state RUNNING|WAITING|BLOCKED|DONE|FAILED] [--eta <ISO>] [--clear-eta] [--tail <spec> ...] [--clear-tails] [--recent "..."] [--waiting "..."] [--clear-waiting] [--running "..."] [--clear-running]
+node scripts/status.mjs done   <file> [--state DONE|FAILED] [--summary "..."] [--complete-pending]
 node scripts/status.mjs render <file> [--heartbeat] [--no-diff] [--now <ISO>]
 node scripts/status.mjs clean  <file>
 ```
+
+`--tail <spec>` accepts `/abs/path`, `label:/abs/path`, or either followed by `:<lines>` (positive integer `>= 1`). `--eta` requires a valid ISO-8601 timestamp (e.g. `2026-12-25T18:00:00Z`). On `done`, only `running` phases auto-close unless `--complete-pending` is passed.
 
 Fields (all optional except `title`, `state`, `phases`):
 

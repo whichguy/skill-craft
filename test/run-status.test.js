@@ -264,11 +264,92 @@ test('status.mjs updates atomically with private modes, validates flags, replace
 		assert.throws(() => run('tick', file, '--state', 'BOGUS'));
 		assert.throws(() => run('done', file, '--state', 'RUNNING'));
 
-		run('done', file, '--summary', 'Shipped', '--recent', 'All green');
+		// --help exits 0 and prints usage; flag-shaped file path exits 2 without creating a stray file.
+		const helpOut = run('--help');
+		assert.match(helpOut, /Usage: node status\.mjs/);
+		const runInDir = (...args) => execFileSync(process.execPath, [statusCli, ...args], { cwd: dir, encoding: 'utf8', stdio: 'pipe' });
+		assert.throws(() => runInDir('init', '--help'));
+		assert.throws(() => runInDir('init', '--clear-tails'));
+		assert.throws(() => runInDir('init', 'never.json', '--title', '--help'));
+		assert.equal(fs.existsSync(path.join(dir, '--help')), false);
+		assert.equal(fs.existsSync(path.join(dir, '--clear-tails')), false);
+
+		// init rejects invalid --eta / --tail without writing the file, and accepts valid ones.
+		const badInitFile = path.join(dir, 'bad-init.json');
+		assert.throws(() => run('init', badInitFile, '--eta', '2026-02-31T18:00:00Z'));
+		assert.throws(() => run('init', badInitFile, '--tail', 'rel/path.log'));
+		assert.equal(fs.existsSync(badInitFile), false);
+
+		// Values starting with -- are allowed; --eta validates strict ISO-8601 + calendar bounds; --estimate validates > 0.
+		run('phase', file, 'Build', '--detail', '--dry-run failed', '--estimate', '12');
+		data = JSON.parse(fs.readFileSync(file, 'utf8'));
+		assert.equal(data.phases.find(p => p.name === 'Build').detail, '--dry-run failed');
+		assert.equal(data.phases.find(p => p.name === 'Build').estimate_minutes, 12);
+		assert.throws(() => run('phase', file, 'Build', '--estimate', '0'));
+		assert.throws(() => run('phase', file, 'Build', '--estimate', '-5'));
+
+		assert.throws(() => run('tick', file, '--eta', '12'));
+		assert.throws(() => run('tick', file, '--eta', 'phase 2'));
+		assert.throws(() => run('tick', file, '--eta', '2026-02-29T12:00:00Z'));
+		assert.throws(() => run('tick', file, '--eta', '2026-12-25T24:00:00Z'));
+		run('tick', file, '--eta', '2026-12-25T18:00:00Z');
+		assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).eta, '2026-12-25T18:00:00Z');
+		const renderedEta = run('render', file, '--now', '2026-12-25T17:00:00Z', '--no-diff');
+		assert.match(renderedEta, /ETA 18:00Z/);
+		run('tick', file, '--clear-eta');
+		assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).eta, null);
+
+		// --tail parsing: bare /abs/path, label with colon, ISO timestamp colon, optional :<lines>, invalid specs rejected.
+		assert.throws(() => run('tick', file, '--tail', 'Deploy:/tmp/deploy.log:0'));
+		assert.throws(() => run('tick', file, '--tail', 'Deploy:/tmp/deploy.log:-5'));
+		assert.throws(() => run('tick', file, '--tail', '/tmp/deploy.log:999999999999999999999'));
+		assert.throws(() => run('tick', file, '--tail', ':/tmp/deploy.log'));
+		assert.throws(() => run('tick', file, '--tail', 'missing-slash.log'));
+		run('tick', file,
+			'--tail', '/tmp/raw.log',
+			'--tail', 'Step 1: Deploy:/tmp/deploy.log:10',
+			'--tail', '/tmp/deploy-2026-12-25T16:00:00Z.log',
+		);
+		assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).tails, [
+			{ file: '/tmp/raw.log' },
+			{ file: '/tmp/deploy.log', label: 'Step 1: Deploy', lines: 10 },
+			{ file: '/tmp/deploy-2026-12-25T16:00:00Z.log' },
+		]);
+		const renderedTail = run('render', file, '--now', '2026-12-25T17:00:00Z', '--no-diff');
+		assert.match(renderedTail, /Step 1: Deploy/);
+		run('tick', file, '--clear-tails');
+		assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).tails, []);
+
+		// done leaves pending phases pending with a stderr warning unless --complete-pending is passed.
+		const doneRes = require('node:child_process').spawnSync(
+			process.execPath,
+			[statusCli, 'done', file, '--summary', 'Shipped', '--recent', 'All green'],
+			{ encoding: 'utf8' },
+		);
+		assert.equal(doneRes.status, 0);
+		assert.match(doneRes.stderr, /warning: 1 pending phase\(s\) left unstarted/);
 		data = JSON.parse(fs.readFileSync(file, 'utf8'));
 		assert.equal(data.state, 'DONE');
 		assert.deepEqual(data.recent, ['All green']);
 		assert.equal(data.phases.find(p => p.name === 'Build').status, 'done');
+		assert.equal(data.phases.find(p => p.name === 'Verify').status, 'pending');
+
+		// done --state FAILED warns that --complete-pending is ignored.
+		const failRes = require('node:child_process').spawnSync(
+			process.execPath,
+			[statusCli, 'done', file, '--state', 'FAILED', '--complete-pending'],
+			{ encoding: 'utf8' },
+		);
+		assert.equal(failRes.status, 0);
+		assert.match(failRes.stderr, /--complete-pending ignored/);
+		assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).phases.find(p => p.name === 'Verify').status, 'pending');
+
+		// done --complete-pending directly from RUNNING closes both running and pending phases.
+		const runFile = path.join(dir, 'run-direct.json');
+		run('init', runFile, '--title', 'Direct', '--phases', 'A:1,B:1');
+		run('phase', runFile, 'A', '--status', 'running');
+		run('done', runFile, '--complete-pending');
+		assert.deepEqual(JSON.parse(fs.readFileSync(runFile, 'utf8')).phases.map(p => p.status), ['done', 'done']);
 
 		run('clean', file);
 		assert.equal(fs.existsSync(file), false);

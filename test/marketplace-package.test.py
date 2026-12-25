@@ -514,6 +514,15 @@ class PackageTests(unittest.TestCase):
         by_br2 = {w["branch"]: w["classification"] for w in json.loads(res2.stdout)["worktrees"]}
         self.assertEqual(by_br2["br/landed"], "landed_droppable")
 
+        # Detached-HEAD worktree at base must classify as detached_check (not landed_droppable).
+        wt_detached = base_dir / "wt_detached"
+        g(repo, "worktree", "add", "--detach", str(wt_detached), "main")
+        res_det = subprocess.run(["node", str(script), "--cwd", str(repo), "--json"], capture_output=True, text=True, check=True)
+        det_wts = [w for w in json.loads(res_det.stdout)["worktrees"] if w["path"].endswith("wt_detached")]
+        self.assertEqual(len(det_wts), 1)
+        self.assertIsNone(det_wts[0]["branch"])
+        self.assertEqual(det_wts[0]["classification"], "detached_check")
+
         # Inherited GIT_DIR / GIT_WORK_TREE must NOT trick classification into reporting dirty/unmerged as droppable.
         import os
         poisoned_env = dict(os.environ, GIT_DIR=str(repo / ".git"), GIT_WORK_TREE=str(repo))
