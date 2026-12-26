@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import {
 	extractObjective,
 	formatCheckpointSummary,
+	inspectCheckpointInCommonDir,
 	inspectCheckpointRecord,
 	isCancelCommand,
 	isCompactCommand,
@@ -11,6 +12,7 @@ import {
 	pruneOldStates,
 	readState,
 	readStdinJson,
+	resolveCheckpointTarget,
 	resolveExistingRepo,
 	sanitizeId,
 	writeState
@@ -105,19 +107,23 @@ function run() {
 		const createdAtEpoch = nextCreatedEpoch(state);
 		let priorCheckpointNotice = '';
 		if (Number.isInteger(state?.createdAtEpoch)) {
-			const priorRepo = resolveExistingRepo(state);
-			if (priorRepo) {
-				const priorCp = inspectCheckpointRecord(priorRepo, conversationId, state.createdAtEpoch);
+			const target = resolveCheckpointTarget(state, process.cwd());
+			const priorRepo = target.repoPath;
+			const priorCommon = target.commonDir;
+			if (priorRepo || priorCommon) {
+				const priorCp = priorRepo
+					? inspectCheckpointRecord(priorRepo, conversationId, state.createdAtEpoch)
+					: inspectCheckpointInCommonDir(priorCommon, conversationId, state.createdAtEpoch);
 				if (priorCp.error) {
 					priorCheckpointNotice =
 						` [Prior Goal checkpoint warning] Could not inspect checkpoint.py record for previous ` +
-						`CreatedEpoch ${state.createdAtEpoch} (${priorCp.path || priorRepo}): ${priorCp.error}. Reconcile before external submissions.`;
+						`CreatedEpoch ${state.createdAtEpoch} (${priorCp.path || priorRepo || priorCommon}): ${priorCp.error}. Reconcile before external submissions.`;
 				} else if (priorCp.exists && priorCp.pending !== null) {
 					const op = priorCp.pending?.operation || 'unknown';
-					const target = priorCp.pending?.target || 'unknown';
+					const targetName = priorCp.pending?.target || 'unknown';
 					priorCheckpointNotice =
 						` [Prior Goal pending submission] Previous CreatedEpoch ${state.createdAtEpoch} has an unresolved ` +
-						`checkpoint.py submission (${op} -> ${target}). Follow references/recovery.md to reconcile before submitting.`;
+						`checkpoint.py submission (${op} -> ${targetName}). Follow references/recovery.md to reconcile before submitting.`;
 				} else if (priorCp.exists && priorCp.historyCount > 0) {
 					priorCheckpointNotice =
 						` [Prior Goal reminder] Previous CreatedEpoch ${state.createdAtEpoch} has ${priorCp.historyCount} ` +

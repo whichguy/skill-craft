@@ -4,6 +4,19 @@ Written by scripts/release.py.
 
 ## 2026-12-25
 
+### skill-craft 6.9.1
+
+- Skills: finish-feature 0.6.1, plan-docs-review 0.2.5
+
+### finish-feature 0.6.1
+
+- Check the Run Ledger before repeating overlapping plan reviews after recovery. Keep separate reviews, precommit requirements and fresh closure intact.
+- Harden Antigravity trigger negation matching and fail-closed completion gates when worktree or startingCheckout is unset, missing, non-Git, or inside .git; harden finish-feature-live-smoke.py Claude sandbox path confinement, timeouts, fixture reuse, and structured infra_ok/ok evaluation.
+
+### plan-docs-review 0.2.5
+
+- Mark Hermes as opt-in in host-matrix.md and include the required --hermes-only flag in the install command.
+
 ### skill-craft 6.9.0
 
 - Skills: finish-feature 0.6.0, scoped-test 0.1.6

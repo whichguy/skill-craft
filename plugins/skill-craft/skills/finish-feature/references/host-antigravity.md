@@ -52,8 +52,10 @@ node "$SKILL_DIR/scripts/agy-goal-state.mjs" complete --summary "<summary>"
 ```
 
 Completion gates on `complete`:
-- If `worktree` is recorded and exists, tracked files must be clean, and `HEAD` must be an ancestor of `targetRef` (defaults to `origin/main`).
+- If `worktree` is recorded and exists, tracked files must be clean, and `HEAD` must be an ancestor of `targetRef` (defaults to `origin/main`) unless `--allow-non-ancestor` or `--allow-unpushed` is passed.
 - If `worktree` was recorded and already removed before `complete`, `startingCheckout` must exist and be clean, and both `worktreeHeadSha` (auto-captured by `checkpoint` while the worktree exists, or passed via `--head-sha <sha>`) and `startingCheckout` `HEAD` must be ancestors of `targetRef`. If `worktreeHeadSha` is missing, `complete` fails closed unless `--allow-non-ancestor` (verified squash-merge PR) or `--allow-unpushed` (authorized local-only run) is passed.
+- If `worktree` is unset and `startingCheckout` is recorded, `startingCheckout` must exist and be a clean Git repository (non-Git or missing paths fail closed even with `--allow-unpushed`), and its `HEAD` must be an ancestor of `targetRef` unless `--allow-non-ancestor` or `--allow-unpushed` is passed.
+- If neither `worktree` nor `startingCheckout` is recorded and `complete` runs inside a Git repository, `.git/`, or bare repo, `complete` checks any `scripts/checkpoint.py` pending submission and tracked cleanliness (in a worktree) and fails closed unless `--allow-unpushed` is passed (`--allow-non-ancestor` does not waive recording a checkout). Outside any Git repository, `complete` succeeds for non-Git goals.
 - If a `scripts/checkpoint.py` record exists for `(conversationId, createdAtEpoch)`, it must have no unresolved `pending` submission.
 
 Runtime state is stored outside tracked source at `~/.gemini/config/state/finish-feature/<conversationId>.json` (`0700` dir, `0600` files; overrideable via `FINISH_FEATURE_STATE_DIR` for tests).
