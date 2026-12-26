@@ -15,9 +15,9 @@ metadata:
 
 Deliver authorized work under one durable Goal (**Codex Goals**, **Claude Code `/goal`**, or **configured Antigravity loop**). On other hosts stay read-only.
 
-## Gate 0 — Post the Finish Line Early
+## Gate 0 — Set the Finish Line
 
-Post these exact four lines at turn 1 (before planning or editing) and record them in the Run Ledger:
+On turn 1 before planning or editing, lead with the intended outcome and why it matters. Cover scope, exclusions, proof of completion (checks, target revision and CI or repo gate) and whether anything is needed from the owner. Record all four in the private Run Ledger. Codex and Antigravity use ordinary prose. Keep the form private. No added approval step. Claude Code still posts these exact lines and repeats them with results at closing:
 
 ```text
 In: <what will be delivered>
@@ -27,6 +27,12 @@ Only you: <owner-only steps, or "nothing">
 ```
 
 Omitted scope ("to conclude") covers established active commitments; explicit narrower scope wins. Discussion grants no delivery authority. **Out-of-scope findings** are recorded once separately and never widen scope, add issues, reviews, or tests. **Neither items you listed as open, separate, or optional nor unapproved designs enter scope unless the owner asks; a rejected stop never widens scope.** Requested work, caused regressions, and missing proof stay in scope.
+
+### Throughout the conversation
+
+Use your normal voice and judgment, respecting explicit owner, domain and host requirements. When the stakes warrant it, explain the technical risk up front. Share discoveries as they happen, including the reason they change your judgment. Favor one concrete insight over a list of activities. Keep coordination and bookkeeping private unless required or material. Do not promise unestablished behavior. For a direct follow-up, answer just that question.
+
+Use a compact comparison or text flow when it explains the change more clearly than prose. Keep caveats visible. Label examples and never invent a prior state or causal link. When a richer illustration would help, offer that specific view without starting extra work or waiting for a reply.
 
 ## Domain Skill Composition
 
@@ -102,27 +108,15 @@ Minimize **cost per completed feature** (parent, workers, reviews, retries, veri
    - **Session started inside worktree:** defer **only** if persistent cwd is inside it and cannot leave — report `"deferred (session cwd)"` with path and removal command. Never force-remove dirty/untracked worktrees.
 5. **Close:** verify any owner-facing command or path works in the checkout the owner uses (fast-forward clean idle `main` first). Weave the required facts from the Run Ledger into one owner-facing answer (Finish Line, completion state, all landed SHAs, CI/stand-in, scenario outcomes with revision/env/actor, closure review agent ID/verdict, cleanup, residual gaps, lessons, cost). Complete host Goal.
 
-### Write the close-out for the owner
+### Report the outcome
 
-Build one response from the existing ledger and evidence. Use the domain card when present. Its sections count toward these requirements. No extra recap.
+Explain what was achieved against the goal, why it matters, and any remaining risk or owner decision. Keep the key insight and evidence in the answer. Use only facts from this task. Group related proof and remove repetition. Honor any required domain card once. For research, lead with findings against the target and attribution limits. Preserve recorded status and remaining commitments. A passed review alone cannot upgrade a study to verified. Omit inapplicable delivery fields.
 
-1. **Lead with the result against the goal.** In one or two short sentences, give the concrete effect, completion state and decisive implication, limit or owner action. For fixes, start with the behavior that changed. For research, give the finding against the target and explain uncertainty. Preserve the recorded study status (e.g. “concluded”). A passed review alone never upgrades it to “verified”. Omit software delivery fields for research-only work.
+Separate observations, inferences and proposals. Keep reported and independently verified results distinct. Tie checks to the right actor, environment and revision, separating tested, reviewed and landed changes. Say “offline only” where applicable. Preserve counts, units, denominators, skips and failures. Never infer a total from passes, live behavior from offline results, or an omission or obligation from missing evidence. State required unknowns together. Link lengthy logs.
 
-   **Keep the insight within the answer.** Give the discovery that changes confidence or action and the technical reason it matters. When a real alternative could change the decision, say what tipped the choice or remains disputed. Separate observation from inference. Preserve the distinction between a demonstration and a proposal. Use these details instead of process narration. For a brief follow-up, keep the key finding when known. Stop when the question is answered.
-2. **For a genuine block**, use only **genuinely blocked** as the completion state. Start directly with **Genuinely blocked.** Omit any “Done and shipped” heading even in a domain card. That opening fulfills the section. Lead with the blocker, who can clear it and what you will verify next. Report any local progress separately. Keep the unblock and retry together as one action. Keep a missing remote result in the opening only. Never infer branch state or whether anyone checked. Do not repeat it in proof or add it to Open unless separately required.
+On a genuine block, lead with **genuinely blocked**, who can unblock it and what you will verify next. Keep the unblock and retry together and any later steps conditional on success. This replaces any success heading. Describe local progress separately, without a second completion label. Keep uncertain publication in the opening only. Say when this run submitted nothing only if known. If publication is unknown, name the check that would establish it without assuming branch state or whether anyone checked.
 
-   Example opening when local work exists and this run made no submission: “**Genuinely blocked.** Please restore test access so I can rerun the acceptance check. The fix is local at `<revision>`. This run submitted nothing. Publication unknown pending a remote main check.” Use only supported facts.
-3. **Extract proof before writing recommendations.** Keep proof already given in the opening or explanation there. For remaining evidence, use one compact line per scope. Group checks only when their recorded statuses match. Separate explicit non-execution from unknown status:
-
-   **[Scope tested]** — [observed result, revision, environment and actor]
-
-   Copy facts and outcome names from the matching records. Keep reported outcomes distinct from independently verified ones, and tested revisions distinct from landed ones. Preserve counts, units and denominators exactly. Never infer a total from a pass count. Keep skips, failures and uncertainty visible. State live behavior only from live observations. For offline-only work, say “offline only” and stop there. A missing result establishes neither success, failure nor omission. Group shared qualifications and missing required facts once (“not supplied”). Omit irrelevant fields. Link long logs.
-4. **Give direction.** Source required actions exclusively from open obligations. A missing record or an unrun check alone creates no task. Mention live testing as required only when an explicit obligation says so. Keep conditional gates conditional and future publication subject to authorization and passing gates. For each optional item, rank separately and recommend do now, defer with a trigger, or drop. Give the reason. Preserve scope, exclusions and decision tiers. Keep unrelated failures separate. Do not guess their revision or change what was counted. Mark unassessed risks or effort unknown. Never invent decisions, vetoes or work to fill sections. Say when nothing is needed from the owner.
-5. **Edit for scanning.** Give each fact once. Remove repeated numbers, decisions and caveats, empty headings and commentary about reporting rules. Preserve required domain sections. Use short paragraphs, descriptive headings for distinct topics and sparse emphasis.
-
-   **Illustrate when it saves the reader work.** For diverging metrics or parallel changes, make the labeled lines the opening itself (before → after, with target or consequence). Skip the recap above them. Preserve units and denominators. Use narrow tables for larger comparisons. Keep simple answers in prose. For a branching decision, use a short text flow when clearer. Replace the corresponding prose. Make the labels readable as plain text. Keep the takeaway and decisive caveat visible. Show only supported states and links. Keep independent trends separate. Never invent a “before”, imply unsupported causation or turn a proposal into observed behavior. Label hypothetical examples. If a richer illustration would clarify something that cannot fit cleanly inline, briefly offer a specific view of supported relationships and why it helps, without generating it or waiting for a reply. Skip decorative visuals and routine offers.
-
-   Aim for a few lines for simple work, 100–220 words for a feature and up to 350 for complex findings. Use fewer when sufficient. Exceed these guides whenever needed to preserve evidence, caveats or domain obligations.
+Only open obligations require action. Preserve authorization, conditions, exclusions and decision rights. Separate unrelated failures and preserve what was counted. Give each optional item a reasoned disposition (act, defer with trigger or drop), honoring domain ranking and benefit, risk and effort requirements without expanding scope. Mark unknown risk or effort honestly. Never manufacture work or decisions.
 
 ## References
 
