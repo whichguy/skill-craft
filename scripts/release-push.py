@@ -62,6 +62,27 @@ class ReleaseError(Exception):
     pass
 
 
+class HostRefreshFailed(ReleaseError):
+    """The host refresh process returned a nonzero status."""
+
+
+class PostPushError(ReleaseError):
+    def __init__(self, args, phase, uploaded, *, refresh_failed=False):
+        error = "host refresh failed after push:" if refresh_failed else "release step failed after push"
+        super().__init__(error)
+        self.receipt = {
+            "status": "blocked",
+            "error": error,
+            "head": args.expected_head,
+            "tree": args.expected_tree,
+            "failed_phase": phase,
+            "completed_release_tags": [release["tag"] for release in uploaded],
+        }
+
+
+RELEASE_FAILURES = (ReleaseError, OSError, ValueError, subprocess.TimeoutExpired)
+
+
 def run(argv, *, cwd, timeout=120, env=None):
     result = subprocess.run(argv, cwd=cwd, env=env, text=True, capture_output=True, timeout=timeout)
     if result.returncode:
@@ -359,14 +380,13 @@ def run_host_refresh(repo: Path, args: argparse.Namespace) -> dict:
         capture_output=True, text=True,
         timeout=max(args.refresh_timeout * 5, 60.0), check=False,
     )
+    if done.returncode != 0:
+        raise HostRefreshFailed()
     raw = (done.stdout or done.stderr).strip()
     try:
         parsed = json.loads(raw) if raw else None
     except ValueError:
         parsed = None
-    if done.returncode != 0:
-        detail = raw or f"exit {done.returncode}"
-        raise ReleaseError(f"host refresh failed after push:\n{detail}")
     return parsed if isinstance(parsed, dict) else {"status": "refreshed", "raw": raw}
 
 
@@ -471,11 +491,11 @@ def drop_candidate_branch(repo: Path, url: str, branch: str) -> None:
     try:
         done = subprocess.run(["git", "push", url, f":refs/heads/{branch}"], cwd=repo, capture_output=True,
                               text=True, timeout=120, check=False)
-        failure = "" if not done.returncode or "remote ref does not exist" in done.stderr else done.stderr.strip()
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        failure = str(exc)
-    if failure:
-        print(f"release CI: could not delete {branch}: {failure}", file=sys.stderr, flush=True)
+        failed = done.returncode != 0 and "remote ref does not exist" not in done.stderr
+    except (OSError, subprocess.TimeoutExpired):
+        failed = True
+    if failed:
+        print(f"release CI: could not delete {branch}", file=sys.stderr, flush=True)
 
 
 def publish(args):
@@ -533,6 +553,8 @@ def publish(args):
                            "release at --expected-head")
 
     tmp_ctx = tempfile.TemporaryDirectory(prefix="release-push-assets-") if should_publish_gh else None
+    phase = None
+    uploaded = []
     try:
         gh_plans = (
             prepare_github_releases(repo, releases, gh_repo, Path(tmp_ctx.name))
@@ -558,6 +580,7 @@ def publish(args):
             repo, "-c", "push.followTags=false", "push", "--porcelain", url,
             f"{args.expected_head}:refs/heads/{args.branch}",
         )
+        phase = "github_release_upload"
         out = {
             "status": "pushed",
             "head": args.expected_head,
@@ -570,19 +593,34 @@ def publish(args):
         if ci:
             out["ci"] = ci
         if should_publish_gh:
-            uploaded = [upload_github_release(p, timeout=args.gh_timeout) for p in gh_plans]
+            for plan in gh_plans:
+                uploaded.append(upload_github_release(plan, timeout=args.gh_timeout))
             out["github_releases"] = uploaded
             if len(uploaded) == 1:
                 out["github_release"] = uploaded[0]
         if args.refresh_hosts:
+            phase = "host_refresh"
             out["host_refresh"] = run_host_refresh(repo, args)
         # Last, so nothing that is only tidying can come between the push and the publication.
         if ci:
+            phase = "candidate_branch_cleanup"
             drop_candidate_branch(repo, url, ci["candidate_branch"])
         return out
+    except RELEASE_FAILURES as exc:
+        if phase is None:
+            raise
+        raise PostPushError(args, phase, uploaded, refresh_failed=isinstance(exc, HostRefreshFailed)) from None
     finally:
         if tmp_ctx is not None:
-            tmp_ctx.cleanup()
+            # A cleanup failure must not replace the original failure.
+            primary_failure = sys.exc_info()[0] is not None
+            try:
+                tmp_ctx.cleanup()
+            except RELEASE_FAILURES:
+                if not primary_failure:
+                    if phase is None:
+                        raise
+                    raise PostPushError(args, "asset_cleanup", uploaded) from None
 
 
 def main():
@@ -630,7 +668,10 @@ def main():
             raise ReleaseError("--ci-timeout must be positive and --ci-poll must not be negative")
         print(json.dumps(publish(args), sort_keys=True))
         return 0
-    except (ReleaseError, OSError, ValueError, subprocess.TimeoutExpired) as exc:
+    except PostPushError as exc:
+        print(json.dumps(exc.receipt, sort_keys=True), file=sys.stderr)
+        return 1
+    except RELEASE_FAILURES as exc:
         print(json.dumps({"status": "blocked", "error": str(exc)}, sort_keys=True), file=sys.stderr)
         return 1
 

@@ -125,8 +125,8 @@ and cut again: a gated push holds one release commit, at the head, so a release
 that never passed cannot ride along. Ask other sessions to hold pushes to
 `main` for the length of the run. A red or abandoned run can leave its
 `release-candidate/` branch behind; delete it once the run has ended. A failure
-after `main` moved (a GitHub upload or host refresh) is not resumed by this
-script: finish those steps by hand. `--ci never` publishes without the gate: record why. A plain `git push`
+after `main` moved requires [manual reconciliation](#reconcile-a-partial-publication).
+`--ci never` publishes without the gate: record why. A plain `git push`
 of a release commit is not held by it. The release tier leaves
 out the long suites (`suite_catalog._NIGHTLY_IDS`), which run in the daily full
 run (a red one opens the issue "Daily full run is red"): check it before and after a release, and for a change to what a long
@@ -147,3 +147,37 @@ before one non-forced push of the frozen commit. A divergent remote update racin
 the push is rejected by Git. It does not bypass hooks, server policy, or required
 reviews; use the host's approved merge path where direct pushes are prohibited.
 If a push result is uncertain, inspect the remote ref before retrying.
+
+### Reconcile a partial publication
+
+If `release-push.py` catches a failure after Git acknowledges the push, it exits
+with a blocked receipt on stderr. The receipt records the candidate commit and
+tree, the failed phase, and the GitHub release tags whose upload calls returned
+success. The failed step may already have changed remote or installed state.
+
+Sail still reports `push_succeeded: false` after an upload failure or a refresh
+failure with an unknown outcome. It recognizes the existing refresh-failure
+marker only when the refresh subprocess returns nonzero and Sail can verify the
+remote branch tip. Sail also has a 1,800-second timeout for the whole release
+command. An interruption can leave side effects without a blocked receipt.
+
+1. Read the remote branch ref and compare it with the intended commit. If the
+   branch advanced, check whether it contains the release commit and coordinate
+   against the current tip before changing any host.
+2. For each planned GitHub release, check the tag resolves to its intended
+   commit and verify the downloaded asset's SHA-256. Compare plugin archives
+   with the release commit's Antigravity catalog and the Gemini archive with a
+   deterministic rebuild from that commit. Repair only the verified omissions
+   or mismatches. Keep the push and completed uploads out of the recovery run.
+3. From a clean canonical checkout matching the release you intend to verify,
+   inspect the affected host and plugin, then refresh only the affected scope
+   if needed. Keep the live-run guard in force and repeat the read-back after
+   any refresh. For example, to inspect the ShipLoop install on Codex:
+
+   ```sh
+   python3 scripts/release-refresh.py --repo /Users/dadleet/src/skill-craft \
+     --host codex --plugin shiploop --check-only
+   ```
+
+   Record fresh-session activation evidence separately from the installed
+   versions and file digests.

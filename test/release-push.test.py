@@ -11,6 +11,15 @@ import unittest
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/release-push.py"
+SECRET = "synthetic-secret"
+REFRESH_FAILURE_MARKER = "host refresh failed after push:"
+FAIL_ASSET_CLEANUP = f"""
+import runpy, sys, tempfile
+from unittest.mock import patch
+
+with patch.object(tempfile.TemporaryDirectory, "cleanup", side_effect=OSError({SECRET!r})):
+    runpy.run_path(sys.argv.pop(1), run_name="__main__")
+"""
 
 
 class ReleasePushTests(unittest.TestCase):
@@ -47,9 +56,10 @@ class ReleasePushTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         return result.stdout.strip()
 
-    def invoke(self, *extra, checks=None, env=None):
+    def invoke(self, *extra, checks=None, env=None, bootstrap=None):
         commands = checks if checks is not None else [[sys.executable, "-c", "pass"]]
-        argv = [sys.executable, str(SCRIPT), "--repo", str(self.repo),
+        python = [sys.executable, "-c", bootstrap] if bootstrap else [sys.executable]
+        argv = [*python, str(SCRIPT), "--repo", str(self.repo),
                 "--expected-head", self.head, "--expected-tree", self.tree,
                 "--expected-base", self.base]
         for command in commands:
@@ -63,6 +73,20 @@ class ReleasePushTests(unittest.TestCase):
     def assert_blocked(self, result, *, expected_remote=None):
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(self.remote_head(), expected_remote or self.base)
+
+    def assert_post_push_blocked(self, result, phase, tags, *, refresh_failed=False):
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(self.remote_head(), self.head)
+        self.assertNotIn(SECRET, result.stderr)
+        self.assertEqual(REFRESH_FAILURE_MARKER in result.stderr, refresh_failed)
+        receipt = json.loads(result.stderr.splitlines()[-1])
+        self.assertEqual(set(receipt), {"status", "error", "head", "tree", "failed_phase", "completed_release_tags"})
+        self.assertEqual(receipt["status"], "blocked")
+        self.assertEqual(receipt["head"], self.head)
+        self.assertEqual(receipt["tree"], self.tree)
+        self.assertEqual(receipt["failed_phase"], phase)
+        self.assertEqual(receipt["completed_release_tags"], tags)
 
     def test_pushes_exact_candidate_after_success(self):
         result = self.invoke()
@@ -223,7 +247,7 @@ class ReleasePushTests(unittest.TestCase):
         self.tree = self.git(self.repo, "rev-parse", "HEAD^{tree}")
         return shas
 
-    def _write_fake_gh(self, *, release_exists=False):
+    def _write_fake_gh(self, *, release_exists=False, fail_tag=None):
         gh_log = self.root / "gh-calls.jsonl"
         fake_gh = self.root / "gh"
         fake_gh.write_text(
@@ -238,6 +262,9 @@ if args[:2] == ["release", "view"]:
 if args[:2] in (["release", "create"], ["release", "upload"]):
     asset = Path(args[3])
     assert asset.is_file(), f"missing asset: {{asset}}"
+    if args[2] == {fail_tag!r}:
+        print({(REFRESH_FAILURE_MARKER + " " + SECRET)!r}, file=sys.stderr)
+        raise SystemExit(42)
     raise SystemExit(0)
 raise SystemExit(2)
 """,
@@ -298,7 +325,28 @@ raise SystemExit(2)
         res = self.invoke("--github-release", "require", "--github-repo", "whichguy/skill-craft", env=env)
         self.assert_blocked(res)
         self.assertIn("sha256", res.stderr)
+        receipt = json.loads(res.stderr.splitlines()[-1])
+        self.assertEqual(set(receipt), {"status", "error"})
         self.assertFalse(gh_log.exists())
+
+    def test_second_asset_upload_failure_reports_only_completed_tag_and_keeps_primary_error(self):
+        self._prepare_release_candidate()
+        env, gh_log = self._write_fake_gh(release_exists=True, fail_tag="skill-craft-v5.0.0")
+        res = self.invoke(
+            "--github-release", "require", "--github-repo", "whichguy/skill-craft", env=env, bootstrap=FAIL_ASSET_CLEANUP
+        )
+        self.assert_post_push_blocked(res, "github_release_upload", ["shiploop-v1.0.0"])
+        calls = [json.loads(line) for line in gh_log.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([c[2] for c in calls if c[:2] == ["release", "upload"]],
+                         ["shiploop-v1.0.0", "skill-craft-v5.0.0"])
+
+    def test_asset_cleanup_failure_reports_completed_tags(self):
+        self._prepare_release_candidate()
+        env, _ = self._write_fake_gh()
+        res = self.invoke(
+            "--github-release", "require", "--github-repo", "whichguy/skill-craft", env=env, bootstrap=FAIL_ASSET_CLEANUP
+        )
+        self.assert_post_push_blocked(res, "asset_cleanup", ["shiploop-v1.0.0", "skill-craft-v5.0.0", "gemini-v5.0.0"])
 
     def _release_with_workflow(self):
         workflow = self.repo / ".github" / "workflows" / "ci.yml"
@@ -462,24 +510,23 @@ raise SystemExit(2)
         self.tree = self.git(self.repo, "rev-parse", "HEAD^{tree}")
         self.assert_blocked(self._release(self._fake_ci_gh([self.GREEN]), "--ci", "require"))
 
-    def test_refresh_hosts_flag_runs_release_refresh_after_push(self):
-        refresh_log = self.root / "refresh-args.json"
+    def _commit_fake_refresh(self, body):
         (self.repo / "scripts").mkdir(exist_ok=True)
-        refresh_script = self.repo / "scripts" / "release-refresh.py"
-        refresh_script.write_text(
-            f"""#!/usr/bin/env python3
-import json, sys
-from pathlib import Path
-Path({str(refresh_log)!r}).write_text(json.dumps(sys.argv[1:]), encoding="utf-8")
-print(json.dumps({{"status": "refreshed", "hosts": {{"claude": {{"status": "ok"}}}}}}))
-""",
-            encoding="utf-8",
-        )
-        refresh_script.chmod(0o755)
+        (self.repo / "scripts" / "release-refresh.py").write_text(body, encoding="utf-8")
         self.git(self.repo, "add", "scripts/release-refresh.py")
         self.git(self.repo, "commit", "-q", "-m", "chore: stub refresh")
         self.head = self.git(self.repo, "rev-parse", "HEAD")
         self.tree = self.git(self.repo, "rev-parse", "HEAD^{tree}")
+
+    def test_refresh_hosts_flag_runs_release_refresh_after_push(self):
+        refresh_log = self.root / "refresh-args.json"
+        self._commit_fake_refresh(
+            f"""import json, sys
+from pathlib import Path
+Path({str(refresh_log)!r}).write_text(json.dumps(sys.argv[1:]), encoding="utf-8")
+print(json.dumps({{"status": "refreshed", "hosts": {{"claude": {{"status": "ok"}}}}}}))
+"""
+        )
 
         res = self.invoke("--refresh-hosts", "--refresh-host", "claude", "--allow-live")
         self.assertEqual(res.returncode, 0, res.stderr)
@@ -490,6 +537,43 @@ print(json.dumps({{"status": "refreshed", "hosts": {{"claude": {{"status": "ok"}
         self.assertIn("claude", recorded)
         self.assertIn("--allow-live", recorded)
         self.assertEqual(self.remote_head(), self.head)
+
+
+    def test_refresh_refusal_preserves_marker_without_diagnostics(self):
+        self._commit_fake_refresh(
+            f"import sys\nprint({SECRET!r})\nprint({SECRET!r}, file=sys.stderr)\nraise SystemExit(42)\n"
+        )
+        res = self.invoke("--refresh-hosts")
+        self.assert_post_push_blocked(res, "host_refresh", [], refresh_failed=True)
+
+    def test_refresh_timeout_after_side_effect_does_not_claim_refusal_or_retry(self):
+        effects = self.root / "refresh-effects"
+        self._commit_fake_refresh(
+            f"with open({str(effects)!r}, 'a', encoding='utf-8') as stream:\n    stream.write('refreshed\\n')\n"
+        )
+        bootstrap = f"""
+import runpy, subprocess, sys
+from unittest.mock import patch
+
+real_run = subprocess.run
+
+def run(argv, **kwargs):
+    completed = real_run(argv, **kwargs)
+    if any(arg.endswith("/scripts/release-refresh.py") for arg in argv):
+        raise subprocess.TimeoutExpired(argv, kwargs["timeout"], stderr={SECRET!r})
+    return completed
+
+with patch.object(subprocess, "run", run):
+    runpy.run_path(sys.argv.pop(1), run_name="__main__")
+"""
+        res = self.invoke("--refresh-hosts", bootstrap=bootstrap)
+        self.assert_post_push_blocked(res, "host_refresh", [])
+        self.assertEqual(effects.read_text(encoding="utf-8"), "refreshed\n")
+
+    def test_unknown_refresh_failure_does_not_emit_refusal_marker(self):
+        self._commit_fake_refresh("raise AssertionError('refresh should never run')\n")
+        res = self.invoke("--refresh-hosts", "--refresh-repo", str(self.root / SECRET))
+        self.assert_post_push_blocked(res, "host_refresh", [])
 
 
 if __name__ == "__main__":
