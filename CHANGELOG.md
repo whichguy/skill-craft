@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-26
 
+### skill-craft 6.9.4
+
+- Skills: finish-feature 0.6.4
+
+### finish-feature 0.6.4
+
+- Use compact comparisons or text flows where they clarify a change. Offer a specific richer view when useful, keeping the evidence and its limits in the answer.
+
 ### skill-craft 6.9.3
 
 - Skills: finish-feature 0.6.3
