@@ -1,7 +1,7 @@
 ---
 name: finish-feature
 description: Resume or deliver authorized work from a conversation under one durable Goal. Use for verified Git increments through publication and closure with Codex Goals, Claude Code /goal or a configured Antigravity loop.
-version: 0.6.1
+version: 0.6.2
 license: MIT
 platforms:
   - linux
@@ -75,7 +75,7 @@ Minimize **cost per completed feature** (parent, workers, reviews, retries, veri
 - **Simplify:** name the case that fails without each new mechanism; drop unsupported complexity.
 - **Tiering:** primary session owns authority/scope/integration/closure. Standard/medium tier for bounded mapping & routine edits; judgment/high tier for subtle concurrency/security diagnosis and fresh read-only reviews. Depth = 1.
 - **Strict verification:** map actual diff (plus config/indirect consumers) to named checks. **Never accept exit code 0 or aggregate totals if any required test was skipped, omitted, or unmatched — mark `INCOMPLETE` and resolve before landing. Within one attempt, a duplicate or late PASS never erases an observed FAIL.** On failure, diagnose linked evidence and run the smallest discriminating retry first, then due qualifying checks.
-- **Completion states (never conflate):** distinguish `implementation complete` (unlanded branch), `published` (landed on remote `main` — **never implies verification**), `verified` (all required obligations proven on target revision/env or demonstrably carried over + fresh closure review before publication + cleanup done), and `genuinely blocked` (owner decision, auth boundary, or unresolvable blocker **after** checking feasible automated/synthetic equivalents). Never ask to waive a check before checking feasible synthetic/automated proof, and never pause for an owner nudge while authorized work remains.
+- **Completion states (never conflate):** distinguish `implementation complete` (local work done, branch confirmed unlanded), `published` (landed on remote `main` — **never implies verification**), `verified` (all required obligations proven on target revision/env or demonstrably carried over + fresh closure review before publication + cleanup done), and `genuinely blocked` (owner decision, auth boundary, or unresolvable blocker **after** checking feasible automated/synthetic equivalents). Never ask to waive a check before checking feasible synthetic/automated proof, and never pause for an owner nudge while authorized work remains.
 - **Two-direction trace:** trace an accepted example and its closest refused counterpart through affected editors, saves, execution, and feedback; check retry eligibility after lost acknowledgement (committed vs uncommitted).
 
 ## Delivery Loop
@@ -100,7 +100,23 @@ Minimize **cost per completed feature** (parent, workers, reviews, retries, veri
 4. **Worktree cleanup:** inspect with `node "$SKILL_DIR/scripts/worktree-inventory.mjs"` when available. Record a final `checkpoint` (capturing `worktreeHeadSha`) before removing the worktree on Antigravity.
    - **Created from outer checkout:** after publication, CI/stand-in, and `merge --ff-only` of clean idle `main`, return outside and run `git -C <starting-checkout> worktree remove <path>` (never `--force`).
    - **Session started inside worktree:** defer **only** if persistent cwd is inside it and cannot leave — report `"deferred (session cwd)"` with path and removal command. Never force-remove dirty/untracked worktrees.
-5. **Close:** verify any owner-facing command or path works in the checkout the owner uses (fast-forward clean idle `main` first). Echo Run Ledger summary (Finish Line, completion state, all landed SHAs, CI/stand-in, scenario outcomes with revision/env/actor, closure review agent ID/verdict, cleanup, residual gaps, lessons, cost). Complete host Goal.
+5. **Close:** verify any owner-facing command or path works in the checkout the owner uses (fast-forward clean idle `main` first). Weave the required facts from the Run Ledger into one owner-facing answer (Finish Line, completion state, all landed SHAs, CI/stand-in, scenario outcomes with revision/env/actor, closure review agent ID/verdict, cleanup, residual gaps, lessons, cost). Complete host Goal.
+
+### Write the close-out for the owner
+
+Build one response from the existing ledger and evidence. Use the domain card when present. Its sections count toward these requirements. No extra recap.
+
+1. **Answer first.** Give the concrete effect, completion state and most important limit or decision in one or two sentences. For research, lead with the finding against the target and explain uncertainty. Preserve the recorded study status (e.g. “concluded”). A passed review alone never upgrades it to “verified”. Omit software delivery fields for research-only work. For fixes, say what now works. Even a brief follow-up should carry the finding when known.
+2. **For a genuine block**, use only **genuinely blocked** as the completion state. Lead with the blocker, who can clear it and what you will verify next. Report any local progress separately. Keep a missing remote result in the opening only. Never infer branch state or whether anyone checked. Do not repeat it in proof or add it to Open unless separately required.
+
+   Example opening when local work exists and this run made no submission: “**Genuinely blocked.** Please restore test access so I can rerun the acceptance check. The fix is local at `<revision>`. This run submitted nothing. Publication unknown pending a remote main check.” Use only supported facts.
+3. **Extract proof before writing recommendations.** Use this compact line per scope. Group checks only when their recorded statuses match. Separate explicit non-execution from unknown status:
+
+   **[Scope tested]** — [observed result, revision, environment and actor]
+
+   Copy facts and outcome names from the matching records. Keep reported outcomes distinct from independently verified ones, and tested revisions distinct from landed ones. Preserve counts and their units, skips, failures and uncertainty. State live behavior only from live observations. For offline-only work, say “offline only” and stop there. A missing result establishes neither success, failure nor omission. Use “not supplied” for missing required facts. Omit irrelevant fields. Link long logs.
+4. **Give direction.** Source required actions exclusively from open obligations. A missing record or an unrun check alone creates no task. Mention live testing as required only when an explicit obligation says so. Keep conditional gates conditional and future publication subject to authorization and passing gates. For each optional item, rank separately and recommend do now, defer with a trigger, or drop. Give the reason. Preserve scope, exclusions and decision tiers. Keep unrelated failures separate. Never invent decisions, vetoes or work to fill sections. Say when nothing is needed from the owner.
+5. **Edit for scanning.** Give each fact once. Use short paragraphs, descriptive headings for distinct topics, sparse emphasis and tables only for useful comparisons. Aim for 75–150 words for simple work, 150–300 for a feature and up to 600 for complex findings. Use fewer when sufficient. Exceed these guides whenever needed to preserve evidence, caveats or domain obligations.
 
 ## References
 

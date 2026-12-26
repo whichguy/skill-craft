@@ -2,6 +2,16 @@
 
 Written by scripts/release.py.
 
+## 2026-12-26
+
+### skill-craft 6.9.2
+
+- Skills: finish-feature 0.6.2
+
+### finish-feature 0.6.2
+
+- Lead close-outs with the outcome, key finding and remaining decision. Keep proof, verification limits and next actions together in one readable response.
+
 ## 2026-12-25
 
 ### skill-craft 6.9.1
