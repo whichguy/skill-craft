@@ -1,7 +1,7 @@
 ---
 name: finish-feature
 description: Resume or deliver authorized work from a conversation under one durable Goal. Use for verified Git increments through publication and closure with Codex Goals, Claude Code /goal or a configured Antigravity loop.
-version: 0.5.3
+version: 0.6.0
 license: MIT
 platforms:
   - linux
@@ -49,7 +49,7 @@ Omitted scope ("to conclude") covers established active commitments; explicit na
 One private file outside tracked source: `$COMMON_DIR/finish-feature/<THREAD_ID>-<GOAL_CREATED_AT>.md` (`mkdir -m 0700`, `chmod 600`; no secrets). On resume/compaction, read it **first**.
 
 ```markdown
-# Run Ledger · <THREAD_ID>-<GOAL_CREATED_AT>
+# Run Ledger · <THREAD_ID>-<GOAL_CREATED_AT> · finish-feature <frontmatter-version>
 Finish Line: In: ... | Out: ... | Closes when: ... | Only you: ...
 Worktree: <path> | Branch: <branch> | Base: <sha> | Starting checkout: <path>
 ## Obligations (target ~60 lines active; NEVER drop open items, unresolved findings, or failed/active receipts)
@@ -75,6 +75,7 @@ Minimize **cost per completed feature** (parent, workers, reviews, retries, veri
 - **Simplify:** name the case that fails without each new mechanism; drop unsupported complexity.
 - **Tiering:** primary session owns authority/scope/integration/closure. Standard/medium tier for bounded mapping & routine edits; judgment/high tier for subtle concurrency/security diagnosis and fresh read-only reviews. Depth = 1.
 - **Strict verification:** map actual diff (plus config/indirect consumers) to named checks. **Never accept exit code 0 or aggregate totals if any required test was skipped, omitted, or unmatched — mark `INCOMPLETE` and resolve before landing. Within one attempt, a duplicate or late PASS never erases an observed FAIL.** On failure, diagnose linked evidence and run the smallest discriminating retry first, then due qualifying checks.
+- **Completion states (never conflate):** distinguish `implementation complete` (unlanded branch), `published` (landed on remote `main` — **never implies verification**), `verified` (all required obligations proven on target revision/env or demonstrably carried over + fresh closure review before publication + cleanup done), and `genuinely blocked` (owner decision, auth boundary, or unresolvable blocker **after** checking feasible automated/synthetic equivalents). Never ask to waive a check before checking feasible synthetic/automated proof, and never pause for an owner nudge while authorized work remains.
 - **Two-direction trace:** trace an accepted example and its closest refused counterpart through affected editors, saves, execution, and feedback; check retry eligibility after lost acknowledgement (committed vs uncommitted).
 
 ## Delivery Loop
@@ -93,12 +94,12 @@ Minimize **cost per completed feature** (parent, workers, reviews, retries, veri
 ## Close Once
 
 1. **Pre-land closure challenge:** fresh read-only reviewer gets Goal, specs, docs, accepted findings, exact candidate diff, and evidence. Run it before hard-to-reverse landings too; if nothing is left to land, review the landed revision. Repairs return to that **same** closure reviewer (**if it cannot be resumed, e.g. after compaction, give a fresh reviewer its prior report and the repair diff**). A merge changing the reviewed diff is a repair. After "close", list minor findings or fix only those marked no-second-look; **mandatory candidate checks still run even after a no-second-look minor fix.**
-2. **Pre-land carryover:** pre-land closure review and exact-candidate E2E proof carry across landing when *(a)* FF lands `landed^{tree} == reviewed^{tree}`, **or** *(b)* `origin/main` moved, the feature's own reviewed diff is unchanged (conflict resolutions that alter it are repairs for step 1), policy permits, and input reassessment ([iteration](references/iteration.md#rebase-and-evidence)) confirms every relevant input (incl. dependencies, build, tests, settings, authority, data, environment, runtime versions, deployment identity, timing, and policy) is demonstrably equivalent (state intervening commits and equivalence basis at close-out; re-test and return a repair diff to the closure reviewer for any changed or unknown input).
+2. **Pre-land carryover:** when `main` or the branch moved since testing, run `node "$SKILL_DIR/scripts/evidence-diff.mjs" --repo <path> --tested <sha> --json` (post-land, pass pre-land `--old-base`/`--new-base` such as Run Ledger Base and pre-merge `onto`; never post-land `origin/main`). Reuse prior closure review and exact-candidate proof on *(a)* `SAME_COMMIT` / `IDENTICAL_TREE` (`landed^{tree} == reviewed^{tree}`), or *(b)* `MAIN_MOVED_FEATURE_UNCHANGED` (`provesEquivalence: false`) only when the feature's reviewed diff is unchanged, policy permits, and input reassessment ([iteration](references/iteration.md#rebase-and-evidence)) confirms every relevant input (dependencies, build, tests, settings, authority, data, env, runtime versions, deployment identity, timing, policy) is demonstrably equivalent (state intervening commits and basis at close-out). Treat `FEATURE_CHANGED`, `DIRTY_WORKTREE`, or `UNKNOWN_REV` as requiring candidate verification and returning any repair diff to the closure reviewer.
 3. **CI / stand-in / missing gate:** verify terminal-green required CI on landed SHA. If no hosted CI exists, run the repo's own test/merge gate on landed commit and state explicitly **what it does not cover**. If **no repository test gate exists either**, hold and ask the owner rather than treating an ad-hoc check as CI.
 4. **Worktree cleanup:** inspect with `node "$SKILL_DIR/scripts/worktree-inventory.mjs"` when available. Record a final `checkpoint` (capturing `worktreeHeadSha`) before removing the worktree on Antigravity.
    - **Created from outer checkout:** after publication, CI/stand-in, and `merge --ff-only` of clean idle `main`, return outside and run `git -C <starting-checkout> worktree remove <path>` (never `--force`).
    - **Session started inside worktree:** defer **only** if persistent cwd is inside it and cannot leave — report `"deferred (session cwd)"` with path and removal command. Never force-remove dirty/untracked worktrees.
-5. **Close:** echo Run Ledger summary (Finish Line, all landed SHAs, CI/stand-in, scenario outcomes, closure review agent ID/verdict, cleanup, residual gaps, lessons, cost). Complete host Goal.
+5. **Close:** verify any owner-facing command or path works in the checkout the owner uses (fast-forward clean idle `main` first). Echo Run Ledger summary (Finish Line, completion state, all landed SHAs, CI/stand-in, scenario outcomes with revision/env/actor, closure review agent ID/verdict, cleanup, residual gaps, lessons, cost). Complete host Goal.
 
 ## References
 

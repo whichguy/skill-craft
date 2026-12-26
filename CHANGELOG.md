@@ -4,6 +4,18 @@ Written by scripts/release.py.
 
 ## 2026-12-25
 
+### skill-craft 6.9.0
+
+- Skills: finish-feature 0.6.0, scoped-test 0.1.6
+
+### finish-feature 0.6.0
+
+- Add fail-closed `scripts/evidence-diff.mjs` for revision-aware carryover checks (with post-land collapse, dirty-worktree, and base-ancestry guards), distinguish implementation-complete/published/verified/blocked states, stamp the loaded frontmatter version in Run Ledger headers, and warn (non-blocking) when `startingCheckout` is behind `targetRef` at completion.
+
+### scoped-test 0.1.6
+
+- Clarify pre-build coverage dimensions (paired actions, roles, permissions, surfaces, failures, concurrency, recovery), bind outcomes to revision/environment/actor, check feasible synthetic/automated proof before waivers, and require effective runtime-state inspection before blaming defaults/caches or writing workarounds.
+
 ### skill-craft 6.8.0
 
 - Skills: run-status 0.5.0
