@@ -10,4 +10,4 @@
 | Grok Build | Configured | None | Plugin `skill-craft@whichguy` |
 | Cursor | Configured | None | Plugin `skill-craft@whichguy` |
 | OpenCode | Configured | None | Symlink via `skill-craft/install.sh --skill plan-docs-review` (`~/.config/opencode/skills/plan-docs-review`) |
-| Hermes | Configured | None | Materialized copy via `skill-craft/install.sh --skill plan-docs-review` (`~/.hermes/skills/software-development/plan-docs-review` with `.skill-craft/plan-docs-review.json` provenance marker; never external symlink) |
+| Hermes | Opt-in | None | Materialized copy via `skill-craft/install.sh --hermes-only --skill plan-docs-review` (`~/.hermes/skills/software-development/plan-docs-review` with `.skill-craft/plan-docs-review.json` provenance marker; never external symlink) |

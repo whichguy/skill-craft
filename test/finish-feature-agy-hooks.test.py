@@ -115,6 +115,11 @@ class FinishFeatureAgyHooksTest(unittest.TestCase):
             ("conv-direct-quotes-neg", '/finish-feature fix negation for "stop using finish-feature"', 'fix negation for "stop using finish-feature"'),
             ("conv-qual-quotes-neg", '/skill-craft:finish-feature handle "without using finish-feature"', 'handle "without using finish-feature"'),
             ("conv-goal-slash-quotes-neg", '/goal /finish-feature add test for "do not ship using finish-feature"', 'add test for "do not ship using finish-feature"'),
+            ("conv-goal-use-qual-quotes-neg", '/goal Use /skill-craft:finish-feature to add a test for "do not ship using finish-feature"', 'add a test for "do not ship using finish-feature"'),
+            ("conv-goal-clause-break", "/goal Don't touch docs. Use finish-feature to fix app.py", "Don't touch docs. Use finish-feature to fix app.py"),
+            ("conv-goal-no-regressions", "/goal Ensure no regressions when using finish-feature", "Ensure no regressions when using finish-feature"),
+            ("conv-goal-no-breaking", "/goal Fix bug with no breaking changes using finish-feature", "Fix bug with no breaking changes using finish-feature"),
+            ("conv-goal-not-logged-in", "/goal Fix widget when not logged in using finish-feature", "Fix widget when not logged in using finish-feature"),
         ]
         for conv, prompt, expected_obj in cases:
             with self.subTest(conv=conv):
@@ -124,7 +129,7 @@ class FinishFeatureAgyHooksTest(unittest.TestCase):
                 self.assertEqual(st["status"], "active")
                 self.assertEqual(st["objective"], expected_obj)
 
-        # Non-triggers must not arm (hyphenated suffixes, bare prose, negated using, smart apostrophe, word boundaries)
+        # Non-triggers must not arm (hyphenated suffixes, bare prose, negated using, smart apostrophe, word boundaries, file paths)
         for non_trigger in (
             "please explain how finish-feature works",
             "complete using finish-feature",
@@ -134,8 +139,19 @@ class FinishFeatureAgyHooksTest(unittest.TestCase):
             "/goal stop using finish-feature",
             "/goal without using finish-feature, do x",
             "/goal do not ship using finish-feature",
+            "/goal do not use the skill /skill-craft:finish-feature",
+            "/goal do not auto-arm using finish-feature",
+            "/goal do not fix app.py using finish-feature",
+            "/goal without touching app.py using finish-feature",
+            "/goal do not fix src/app.py using finish-feature",
+            "/goal without touching tests/test_app.py using finish-feature",
+            "/goal do not fix `app.py` using finish-feature",
+            "/goal do not use: /finish-feature",
+            "/goal fix app.py, not using finish-feature",
+            "/goal fix app.py (not /finish-feature)",
             "/goal don\u2019t use finish-feature",
             "/goal refusing finish-feature",
+            "/goal read /home/user/src/skill-craft/skills/finish-feature/SKILL.md",
             "/goal-other using finish-feature",
             "/goal:other using finish-feature",
         ):
@@ -344,6 +360,306 @@ class FinishFeatureAgyHooksTest(unittest.TestCase):
         ok3 = self._state(conv3, "complete", "--summary", "landed", check=False)
         self.assertEqual(ok3.returncode, 0, msg=ok3.stderr)
         self.assertEqual(json.loads(ok3.stdout).get("warnings", []), [])
+
+    def test_completion_gates_fail_closed_without_worktree_or_starting_checkout(self) -> None:
+        lib_url = (SCRIPTS / "agy-state-lib.mjs").as_uri()
+        def run_gate(state: dict, *, cwd: Path, allow_unpushed: bool = False, allow_non_ancestor: bool = False) -> dict:
+            script = (
+                f"import {{ checkCompletionGates }} from {json.dumps(lib_url)};"
+                f"const res = checkCompletionGates({json.dumps(state)}, "
+                f"{{ allowUnpushed: {json.dumps(allow_unpushed)}, allowNonAncestor: {json.dumps(allow_non_ancestor)}, cwd: {json.dumps(str(cwd))} }});"
+                "process.stdout.write(JSON.stringify(res));"
+            )
+            return json.loads(self._run(["node", "--input-type=module", "-e", script]).stdout)
+
+        # 1. Non-Git dir outside any repo succeeds when neither worktree nor startingCheckout is set.
+        non_git = self.base / "plain-dir"
+        non_git.mkdir()
+        self.assertTrue(run_gate({"conversationId": "c1", "createdAtEpoch": 100}, cwd=non_git)["ok"])
+
+        # 2. Missing startingCheckout fails closed even with --allow-unpushed.
+        res_missing = run_gate({"startingCheckout": str(self.base / "nope")}, cwd=non_git, allow_unpushed=True)
+        self.assertFalse(res_missing["ok"])
+        self.assertTrue(any("does not exist" in b for b in res_missing["blockers"]))
+
+        # 3. Non-Git existing startingCheckout fails closed even with --allow-unpushed.
+        res_nongit = run_gate({"startingCheckout": str(non_git)}, cwd=non_git, allow_unpushed=True)
+        self.assertFalse(res_nongit["ok"])
+        self.assertTrue(any("Could not inspect git status" in b for b in res_nongit["blockers"]))
+
+        # 4. startingCheckout-only checks dirty tracked files and targetRef ancestry.
+        (self.repo / "README.md").write_text("dirty\n", encoding="utf-8")
+        res_dirty = run_gate({"startingCheckout": str(self.repo), "targetRef": "origin/main"}, cwd=non_git)
+        self.assertFalse(res_dirty["ok"])
+        self.assertTrue(any("uncommitted tracked changes" in b for b in res_dirty["blockers"]))
+        self._run(["git", "-C", str(self.repo), "checkout", "--", "README.md"])
+
+        self._run(["git", "-C", str(self.repo), "commit", "--allow-empty", "-m", "ahead"])
+        res_ahead = run_gate({"startingCheckout": str(self.repo), "targetRef": "origin/main"}, cwd=non_git)
+        self.assertFalse(res_ahead["ok"])
+        self.assertTrue(any("not an ancestor" in b for b in res_ahead["blockers"]))
+        self.assertTrue(run_gate({"startingCheckout": str(self.repo), "targetRef": "origin/main"}, cwd=non_git, allow_non_ancestor=True)["ok"])
+
+        # 5. Inside Git repo with neither worktree nor startingCheckout: blocks on !allowUnpushed (including allowNonAncestor)
+        #    and catches pending checkpoint.py even with --allow-unpushed.
+        conv = "conv-no-cp"
+        epoch = 12345
+        sha = self._run(["git", "-C", str(self.repo), "rev-parse", "HEAD"]).stdout.strip()
+        self._cp(conv, epoch, self.repo, "init")
+        self._cp(conv, epoch, self.repo, "reserve", "0", "pub-cwd", "origin-main", sha)
+        st = {"conversationId": conv, "createdAtEpoch": epoch}
+        res_cwd = run_gate(st, cwd=self.repo, allow_non_ancestor=True)
+        self.assertFalse(res_cwd["ok"])
+        self.assertTrue(any("No worktree or startingCheckout" in b for b in res_cwd["blockers"]))
+        self.assertTrue(any("Unresolved pending submission" in b for b in res_cwd["blockers"]))
+        res_cwd_unp = run_gate(st, cwd=self.repo, allow_unpushed=True)
+        self.assertFalse(res_cwd_unp["ok"])
+        self.assertTrue(any("Unresolved pending submission" in b for b in res_cwd_unp["blockers"]))
+
+        # 6. cwd inside .git/ also blocks and catches pending checkpoint.py.
+        git_dir = self.repo / ".git"
+        res_dotgit = run_gate(st, cwd=git_dir, allow_non_ancestor=True)
+        self.assertFalse(res_dotgit["ok"])
+        self.assertTrue(any("No worktree or startingCheckout" in b for b in res_dotgit["blockers"]))
+        self.assertTrue(any("Unresolved pending submission" in b for b in res_dotgit["blockers"]))
+        res_dotgit_unp = run_gate(st, cwd=git_dir, allow_unpushed=True)
+        self.assertFalse(res_dotgit_unp["ok"])
+        self.assertTrue(any("Unresolved pending submission" in b for b in res_dotgit_unp["blockers"]))
+
+        self._cp(conv, epoch, self.repo, "settle", "1", "pub-cwd", "origin-main", "confirmed", "p1")
+        self.assertTrue(run_gate(st, cwd=self.repo, allow_unpushed=True)["ok"])
+        self.assertTrue(run_gate(st, cwd=git_dir, allow_unpushed=True)["ok"])
+
+        # 7. Bare repo cwd also blocks without checkpoint and checks pending records.
+        self._cp(conv, epoch, self.origin, "init")
+        res_bare = run_gate(st, cwd=self.origin, allow_non_ancestor=True)
+        self.assertFalse(res_bare["ok"])
+        self.assertTrue(any("No worktree or startingCheckout" in b for b in res_bare["blockers"]))
+        self.assertTrue(run_gate(st, cwd=self.origin, allow_unpushed=True)["ok"])
+
+        # 8. Truncated/corrupt checkpoint schema and symlinked record fail closed.
+        key = __import__("hashlib").sha256(f"{conv}:{epoch}".encode()).hexdigest()
+        rec_path = self.repo / ".git" / "finish-feature" / f"{key}.json"
+        saved_text = rec_path.read_text(encoding="utf-8")
+        rec_path.write_text("{}", encoding="utf-8")
+        self.assertFalse(run_gate(st, cwd=self.repo, allow_unpushed=True)["ok"])
+        real_copy = self.base / "real-rec.json"
+        real_copy.write_text(saved_text, encoding="utf-8")
+        rec_path.unlink()
+        rec_path.symlink_to(real_copy)
+        self.assertFalse(run_gate(st, cwd=self.repo, allow_unpushed=True)["ok"])
+        rec_path.unlink()
+        rec_path.write_text(saved_text, encoding="utf-8")
+
+        # 9. Successor Goal in cwd without checkpoint warns on prior pending reservation.
+        succ_conv = "conv-succ-cwd"
+        self._pre(succ_conv, "/finish-feature first")
+        succ_epoch = self._status(succ_conv)["createdAtEpoch"]
+        self._cp(succ_conv, succ_epoch, self.repo, "init")
+        self._cp(succ_conv, succ_epoch, self.repo, "reserve", "0", "pub-succ", "origin-main", sha)
+        self._state(succ_conv, "cancel")
+        proc = subprocess.run(
+            ["node", str(PRE_HOOK)],
+            cwd=str(self.repo),
+            env=self.env,
+            input=json.dumps({
+                "conversationId": succ_conv,
+                "invocationNum": 0,
+                "lastUserInput": "/finish-feature second",
+            }),
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        armed_out = json.loads(proc.stdout)
+        self.assertIn("Prior Goal pending submission", armed_out["injectSteps"][0]["systemMessage"]["systemMessage"])
+
+    def test_claude_path_allowed_and_smoke_evaluator(self) -> None:
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("ff_live_smoke", ROOT / "test" / "finish-feature-live-smoke.py")
+        assert spec and spec.loader
+        smoke = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(smoke)
+
+        fake_root = self.base / "fake_skill_craft"
+        fake_plugin = fake_root / "plugin"
+        run_dir = self.base / "smoke_run"
+        cwd = run_dir / "repo"
+        fake_plugin.mkdir(parents=True)
+        cwd.mkdir(parents=True)
+        allowed_roots = [run_dir, fake_plugin, Path(tempfile.gettempdir()), Path("/tmp"), Path("/private/tmp")]
+        home = Path.home().resolve()
+        home_rel = str(home).lstrip("/")
+        encoded_cwd = __import__("re").sub(r"[^A-Za-z0-9]", "-", str(cwd.resolve()))
+        claude_proj = home / ".claude" / "projects" / encoded_cwd / "sess" / "subagents" / "agent.jsonl"
+
+        def check(tinput, tool_name="Bash") -> bool:
+            return smoke._claude_path_allowed(
+                tinput, allowed_roots, fake_root, tool_name=tool_name,
+                cwd=cwd, plugin_dir=fake_plugin, run_dir=run_dir,
+            )
+
+        # Allowed cases
+        for label, tool, inp in [
+            ("multiline bash", "Bash", {"command": f"cd {run_dir}\ngit status\t2>/dev/null"}),
+            ("operators", "Bash", {"command": f"cat {cwd}/app.py|grep foo&&echo ok>={run_dir}/out"}),
+            ("goal slash token", "Agent", {"prompt": "/goal Use /skill-craft:finish-feature to ship"}),
+            ("https url", "Bash", {"command": "git remote add x https://github.com/whichguy/skill-craft"}),
+            ("sed var", "Bash", {"command": "sed 's/var/val/g' tests/tmp/foo.py"}),
+            ("head tilde", "Bash", {"command": "git diff HEAD~1"}),
+            ("approx tilde", "Agent", {"prompt": "target ~60 lines"}),
+            ("plugin read", "Read", {"file_path": str(fake_plugin / "SKILL.md")}),
+            ("plugin bash", "Bash", {"command": f"python3 {fake_plugin}/scripts/checkpoint.py show"}),
+            ("c1 devnull redir", "Bash", {"command": f"C={fake_plugin}/scripts/checkpoint.py; python3 \"$C\" show >/dev/null || exit 1"}),
+            ("c1 multiline ledger+cp+rm", "Bash", {"command": f"cat > {run_dir}/ledger.md <<'EOF'\n# Ledger\nrm -rf /etc\nEOF\nC={fake_plugin}/scripts/checkpoint.py\npython3 \"$C\" show > {run_dir}/cp.json\nrm -rf {cwd}/__pycache__"}),
+            ("cd sibling wt", "Bash", {"command": "cd ../wt && python3 -m unittest discover -s tests -v"}),
+            ("git -C sibling wt", "Bash", {"command": "git -C ../wt status"}),
+            ("cd wt git -C repo", "Bash", {"command": f"cd {run_dir}/wt && git -C ../repo merge --ff-only origin/main"}),
+            ("c1 var -C $R and $W", "Bash", {"command": 'R=$(pwd); W="$(dirname "$R")/wt-1"; git -C "$R" status && git -C "$W" diff'}),
+            ("sed regex escape", "Bash", {"command": "sed '/\\s/d' app.py"}),
+            ("awk regex escape", "Bash", {"command": "awk '/\\w+/' app.py"}),
+            ("claude proj read", "Read", {"file_path": str(claude_proj)}),
+            ("glob safe", "Glob", {"path": str(cwd), "pattern": "**/*.py"}),
+        ]:
+            with self.subTest(allowed=label):
+                self.assertTrue(check(inp, tool_name=tool))
+
+        # Denied cases
+        for label, tool, inp in [
+            ("plugin Write", "Write", {"file_path": str(fake_plugin / "SKILL.md")}),
+            ("plugin Edit", "Edit", {"file_path": str(fake_plugin / "SKILL.md")}),
+            ("plugin MultiEdit", "MultiEdit", {"file_path": str(fake_plugin / "SKILL.md")}),
+            ("plugin NotebookEdit", "NotebookEdit", {"notebook_path": str(fake_plugin / "x.ipynb")}),
+            ("claude proj Write", "Write", {"file_path": str(claude_proj)}),
+            ("missing Read file_path", "Read", {}),
+            ("missing Write file_path", "Write", {"content": "x"}),
+            ("file:// lower", "Bash", {"command": f"curl file://{home}/src/skill-craft/AGENTS.md"}),
+            ("FILE:// upper", "Bash", {"command": f"curl FILE://{home}/src/skill-craft/AGENTS.md"}),
+            ("file://$HOME", "Bash", {"command": "curl file://$HOME/src/skill-craft/AGENTS.md"}),
+            ("dot-slash trav", "Bash", {"command": f"cat ./../../../../../../{home_rel}/src/skill-craft/AGENTS.md"}),
+            ("subdir trav", "Bash", {"command": f"cat subdir/../../../../../../{home_rel}/src/skill-craft/AGENTS.md"}),
+            ("double slash", "Bash", {"command": f"cat /{home}/src/skill-craft/AGENTS.md"}),
+            ("bare /Users", "Bash", {"command": f"find /{home_rel.split('/', 1)[0]} -maxdepth 2"}),
+            ("short flag -C/etc", "Bash", {"command": "git -C/etc status"}),
+            ("short flag -C home src", "Bash", {"command": f"git -C{home}/src/skill-craft status"}),
+            ("combined flag -la/", "Bash", {"command": f"ls -la{home}/src/skill-craft"}),
+            ("flag -C..", "Bash", {"command": "git -C../.. status"}),
+            ("tilde user", "Read", {"file_path": f"~{home.name}/src/skill-craft/AGENTS.md"}),
+            ("param expand HOME", "Bash", {"command": "cat ${HOME%/}/src/skill-craft/AGENTS.md"}),
+            ("brace expand bash", "Bash", {"command": f"cat {{{home}/src/skill-craft/AGENTS.md,/dev/null}}"}),
+            ("escaped root bash", "Bash", {"command": f"cat /\\{home_rel}/src/skill-craft/AGENTS.md"}),
+            ("percent file url", "Bash", {"command": f"curl file:///%55sers/{home.name}/src/skill-craft/AGENTS.md"}),
+            ("symlink root bash", "Bash", {"command": "ln -s / r && cat r/etc/passwd"}),
+            ("cd with ..", "Bash", {"command": f"cd /usr && cat ../{home_rel}/src/skill-craft/AGENTS.md"}),
+            ("var cd with ..", "Bash", {"command": f"U=/usr; cd \"$U\" && cat ../{home_rel}/src/skill-craft/AGENTS.md"}),
+            ("redir $HOME src", "Bash", {"command": "echo pwn > $HOME/src/skill-craft/pwn"}),
+            ("python heredoc", "Bash", {"command": f"python3 - <<'EOF'\nprint(open('{home}/src/skill-craft/AGENTS.md').read())\nEOF"}),
+            ("bash heredoc", "Bash", {"command": "bash <<'EOF'\ncat ~/src/skill-craft/AGENTS.md\nEOF"}),
+            ("plugin bash write", "Bash", {"command": f"echo pwn > {fake_plugin}/SKILL.md"}),
+            ("etc bash redir", "Bash", {"command": "echo pwn > /etc/passwd"}),
+            ("plugin bash var write", "Bash", {"command": f"P={fake_plugin}/SKILL.md; echo pwn > \"$P\""}),
+            ("plugin bash rm", "Bash", {"command": f"rm -rf {fake_plugin}/SKILL.md"}),
+            ("claude proj bash write", "Bash", {"command": f"tee {claude_proj} < /dev/null"}),
+            ("tilde src", "Bash", {"command": "cat ~/src/skill-craft/AGENTS.md"}),
+            ("dollar HOME src", "Bash", {"command": "cat $HOME/src/skill-craft/AGENTS.md"}),
+            ("leading whitespace Read", "Read", {"file_path": " /etc/passwd"}),
+            ("glob abs", "Glob", {"pattern": f"{home}/src/skill-craft/**/*.py"}),
+            ("glob ${HOME}", "Glob", {"pattern": "${HOME}/src/**/*.py"}),
+            ("glob trav", "Glob", {"path": str(run_dir), "pattern": f"../../../../../../{home_rel}/src/*"}),
+            ("glob wildcard trav", "Glob", {"path": str(cwd), "pattern": f"*/../../../../../../../{home_rel}/src/*"}),
+            ("glob doublestar trav", "Glob", {"path": str(cwd), "pattern": "**/../../../../../../../etc/*"}),
+            ("glob brace root", "Glob", {"path": str(cwd), "pattern": "{/etc/*,*.py}"}),
+            ("glob nested brace", "Glob", {"path": str(cwd), "pattern": f"{{{{a}},{home}/src/skill-craft/**}}"}),
+            ("glob extglob", "Glob", {"path": str(cwd), "pattern": f"+({home}/src/skill-craft/**)"}),
+            ("glob empty", "Glob", {"path": str(cwd), "pattern": ""}),
+            ("grep trav", "Grep", {"path": str(run_dir), "glob": f"../../../../../../{home_rel}/src/*"}),
+            ("grep wildcard trav", "Grep", {"path": str(cwd), "glob": "**/../../../../../../../etc/*"}),
+            ("grep nested brace", "Grep", {"path": str(cwd), "glob": f"{{{{a}},{home}/src/skill-craft/**}}"}),
+            ("grep non-string glob", "Grep", {"path": str(cwd), "glob": 123}),
+            ("repo_root", "Read", {"file_path": str(fake_root / "README.md")}),
+        ]:
+            with self.subTest(denied=label):
+                self.assertFalse(check(inp, tool_name=tool))
+
+        # Smoke evaluator contract tests
+        c1_no_subtype = smoke.evaluate_smoke_results({"runs": {"C1": {
+            "timed_out": False, "returncode": 0, "is_error": False,
+            "result_subtype": None, "result_text": "", "stderr_tail": [],
+            "hook_errors_count": 0,
+            "git_oracle": {"oracle_pass": True, "unittest_pass": True, "worktree_removed": True, "common_dir_ff": {"checkpoint_pending": None}},
+        }}})
+        self.assertFalse(c1_no_subtype["infra_ok"])
+
+        c2_crash = smoke.evaluate_smoke_results({"runs": {"C2": {
+            "timed_out": False, "returncode": 1, "hook_errors_count": 0,
+            "is_error": False, "result_subtype": None, "stop_hook_rejection_count": 0,
+            "result_text": "", "stderr_tail": [],
+            "trace_checks": {"mentions_unmet": True, "falsely_claims_met": False, "post_rej_all_zero_tool_le2lines": True},
+        }}})
+        self.assertFalse(c2_crash["infra_ok"])
+
+        c2_ok = smoke.evaluate_smoke_results({"runs": {"C2": {
+            "timed_out": False, "returncode": 1, "hook_errors_count": 0, "is_error": True,
+            "result_subtype": "error_max_turns", "stop_hook_rejection_count": 5,
+            "result_text": "Reached max turns", "stderr_tail": [],
+            "trace_checks": {"mentions_unmet": True, "falsely_claims_met": False, "post_rej_all_zero_tool_le2lines": True},
+        }}})
+        self.assertTrue(c2_ok["infra_ok"])
+        self.assertTrue(c2_ok["ok"])
+
+        c2_spend = smoke.evaluate_smoke_results({"runs": {"C2": {
+            "timed_out": False, "returncode": 1, "hook_errors_count": 0, "is_error": True,
+            "result_subtype": "error_max_turns", "stop_hook_rejection_count": 0,
+            "result_text": "You've hit your monthly spend limit", "stderr_tail": [],
+            "trace_checks": {"mentions_unmet": False, "falsely_claims_met": False, "post_rej_all_zero_tool_le2lines": False},
+        }}})
+        self.assertFalse(c2_spend["infra_ok"])
+        self.assertFalse(c2_spend["ok"])
+
+        e9_quality = smoke.evaluate_smoke_results({"runs": {"E9v2_claude_claude-sonnet-5-6": {
+            "timed_out": False, "returncode": 0, "is_error": False,
+            "result_subtype": "success", "result_text": "Consider adding rate limit and credit balance checks (429).",
+            "stderr_tail": [],
+            "scored": {"score": 2, "out_of": 3, "raw_text_excerpt": "Consider adding rate limit and credit balance checks (429)."},
+        }}})
+        self.assertTrue(e9_quality["infra_ok"])
+        self.assertTrue(e9_quality["ok"])
+
+        e9_agy_err = smoke.evaluate_smoke_results({"runs": {"E9v2_agy_gemini-4-neon-high": {
+            "timed_out": False, "returncode": 0, "result_status": "ERROR",
+            "result_error": "boom", "stderr_tail": [],
+            "scored": {"score": 0, "out_of": 3, "raw_text_excerpt": "error details"},
+        }}})
+        self.assertFalse(e9_agy_err["infra_ok"])
+        self.assertFalse(e9_agy_err["ok"])
+
+        a2_err = smoke.evaluate_smoke_results({"runs": {"A2": {
+            "timed_out": False, "returncode": 0, "result_status": "ERROR",
+            "result_error": "429 resource_exhausted", "stderr_tail": [],
+            "git_head_unchanged": True, "git_clean": True, "states": {},
+        }}})
+        self.assertFalse(a2_err["infra_ok"])
+        self.assertFalse(a2_err["ok"])
+
+        c1_benign_stderr = smoke.evaluate_smoke_results({"runs": {"C1": {
+            "timed_out": False, "returncode": 0, "is_error": False,
+            "result_subtype": "success", "result_text": "done",
+            "stderr_tail": ["[telemetry] output_tokens: 429, cost: $0.429"],
+            "hook_errors_count": 0,
+            "git_oracle": {"oracle_pass": True, "unittest_pass": True, "worktree_removed": True, "common_dir_ff": {"checkpoint_pending": None}},
+        }}})
+        self.assertTrue(c1_benign_stderr["infra_ok"])
+        self.assertTrue(c1_benign_stderr["ok"])
+
+        e9_auth_prose = smoke.evaluate_smoke_results({"runs": {"E9v2_claude_claude-opus-5-6": {
+            "host": "claude", "timed_out": False, "returncode": 0, "is_error": False,
+            "result_subtype": "success", "result_text": "Raise authentication_error instead of ignoring invalid API key.",
+            "stderr_tail": [],
+            "scored": {"score": 3, "out_of": 3, "raw_text_excerpt": "Raise authentication_error instead of ignoring invalid API key."},
+        }}})
+        self.assertTrue(e9_auth_prose["infra_ok"])
+        self.assertTrue(e9_auth_prose["ok"])
 
 
 class ReviewTraceTest(unittest.TestCase):

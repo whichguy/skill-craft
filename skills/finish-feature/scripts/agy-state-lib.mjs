@@ -92,22 +92,35 @@ export function readStdinJson() {
 export function isFinishFeatureTrigger(text) {
 	if (typeof text !== 'string') return false;
 	if (
-		/^\s*(?:\/(?:[a-z0-9_-]+:)?[a-z0-9_-]+\s+)*\/(?:[a-z0-9_-]+:)?finish-feature(?![a-z0-9_-])(?:\s|$)/i.test(
+		/^\s*(?:\/(?:[a-z0-9_-]+:)?[a-z0-9_-]+\s+)*\/(?:[a-z0-9_-]+:)?finish-feature(?![a-z0-9_/-])(?:\s|$)/i.test(
 			text
 		)
 	) {
 		return true;
 	}
-	if (
-		/\b(?:don['’]t|do\s+not|without|stop|avoid|never|instead\s+of)(?:\s+\w+){0,3}\s+us(?:e|ing)\s+(?:the\s+)?(?:skill\s+)?(?:\$|\/)?(?:[a-z0-9_-]+:)?finish-feature(?![a-z0-9_-])/i.test(
-			text
-		)
-	) {
+	if (!/^\s*\/goal(?![a-z0-9_:-])(?:\s|$)/i.test(text)) {
 		return false;
 	}
-	return /^\s*\/goal(?![a-z0-9_:-])[\s\S]*?(?:\/|\$|\bus(?:e|ing)\s+(?:the\s+)?(?:skill\s+)?)(?:[a-z0-9_-]+:)?finish-feature(?![a-z0-9_-])/i.test(
-		text
-	);
+	const triggerRe =
+		/\bus(?:e|ing)\s+(?:the\s+)?(?:skill\s+)?(?:\$|\/)?(?:[a-z0-9_-]+:)?finish-feature(?![a-z0-9_/-])|(?<![\w/.-])(?:\/|\$)(?:[a-z0-9_-]+:)?finish-feature(?![a-z0-9_/-])/gi;
+	const negationRe =
+		/(?:\b(?:don['’]t|do\s+not|without|stop|avoid|never|refrain\s+from|instead\s+of)(?:[\s:]+[\w./'`"’-]+){0,3}|\b(?:not|no))[\s:("'`]*$/i;
+	const sentenceBoundaryRe = /[.!?](?:\s|$)|[;\n]/g;
+	let match;
+	while ((match = triggerRe.exec(text)) !== null) {
+		const before = text.slice(0, match.index);
+		let boundaryEnd = 0;
+		sentenceBoundaryRe.lastIndex = 0;
+		let bm;
+		while ((bm = sentenceBoundaryRe.exec(before)) !== null) {
+			boundaryEnd = bm.index + bm[0].length;
+		}
+		const clause = before.slice(boundaryEnd);
+		if (!negationRe.test(clause)) {
+			return true;
+		}
+	}
+	return false;
 }
 
 export function isCompactCommand(text) {
@@ -178,30 +191,41 @@ export function runGitCleanEnv(repoPath, args) {
 	}
 }
 
-export function inspectCheckpointRecord(repoPath, threadId, createdAtEpoch) {
-	if (!repoPath || !threadId || !Number.isInteger(createdAtEpoch) || createdAtEpoch <= 0) {
+export function inspectCheckpointInCommonDir(commonDir, threadId, createdAtEpoch) {
+	if (!commonDir || !threadId || !Number.isInteger(createdAtEpoch) || createdAtEpoch <= 0) {
 		return { exists: false, pending: null, generation: null, historyCount: 0, path: null, error: null };
 	}
-	const commonRes = runGitCleanEnv(repoPath, ['rev-parse', '--path-format=absolute', '--git-common-dir']);
-	if (!commonRes.ok) {
+	let commonReal;
+	try {
+		commonReal = fs.realpathSync(commonDir);
+	} catch (err) {
 		return {
 			exists: false,
 			pending: null,
 			generation: null,
 			historyCount: 0,
-			path: null,
-			error: commonRes.stderr.trim() || 'Could not resolve git common dir'
+			path: commonDir,
+			error: err instanceof Error ? err.message : String(err)
 		};
 	}
-	const commonReal = fs.realpathSync(commonRes.stdout.trim());
 	const key = crypto.createHash('sha256').update(`${threadId}:${createdAtEpoch}`).digest('hex');
 	const recordPath = path.join(commonReal, 'finish-feature', `${key}.json`);
 	if (!fs.existsSync(recordPath)) {
 		return { exists: false, pending: null, generation: null, historyCount: 0, path: recordPath, error: null };
 	}
 	try {
+		if (fs.lstatSync(recordPath).isSymbolicLink()) {
+			return {
+				exists: true,
+				pending: null,
+				generation: null,
+				historyCount: 0,
+				path: recordPath,
+				error: 'Unsafe symlink checkpoint record'
+			};
+		}
 		const parsed = JSON.parse(fs.readFileSync(recordPath, 'utf8'));
-		if (!parsed || typeof parsed !== 'object') {
+		if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
 			return {
 				exists: true,
 				pending: null,
@@ -211,11 +235,40 @@ export function inspectCheckpointRecord(repoPath, threadId, createdAtEpoch) {
 				error: 'Invalid JSON object in checkpoint record'
 			};
 		}
+		const ident = parsed.identity;
+		const validIdentity =
+			ident &&
+			typeof ident === 'object' &&
+			!Array.isArray(ident) &&
+			ident.version === 1 &&
+			ident.thread === threadId &&
+			ident.created === createdAtEpoch &&
+			ident.common === commonReal;
+		const validHistory = Array.isArray(parsed.history);
+		const hasPendingKey = Object.prototype.hasOwnProperty.call(parsed, 'pending');
+		const validPending =
+			hasPendingKey &&
+			(parsed.pending === null || (typeof parsed.pending === 'object' && !Array.isArray(parsed.pending)));
+		const validGeneration =
+			Number.isInteger(parsed.generation) &&
+			validHistory &&
+			validPending &&
+			parsed.generation === 2 * parsed.history.length + (parsed.pending !== null ? 1 : 0);
+		if (!validIdentity || !validHistory || !validPending || !validGeneration) {
+			return {
+				exists: true,
+				pending: null,
+				generation: null,
+				historyCount: Array.isArray(parsed.history) ? parsed.history.length : 0,
+				path: recordPath,
+				error: 'Corrupt or incompatible checkpoint record schema'
+			};
+		}
 		return {
 			exists: true,
-			pending: parsed.pending ?? null,
-			generation: typeof parsed.generation === 'number' ? parsed.generation : null,
-			historyCount: Array.isArray(parsed.history) ? parsed.history.length : 0,
+			pending: parsed.pending,
+			generation: parsed.generation,
+			historyCount: parsed.history.length,
 			path: recordPath,
 			error: null
 		};
@@ -231,6 +284,46 @@ export function inspectCheckpointRecord(repoPath, threadId, createdAtEpoch) {
 	}
 }
 
+export function resolveCheckpointTarget(state, cwd = process.cwd()) {
+	const existing = resolveExistingRepo(state);
+	if (existing) {
+		return { repoPath: existing, commonDir: '' };
+	}
+	if (!state || typeof state !== 'object') {
+		return { repoPath: '', commonDir: '' };
+	}
+	if (state.worktree || state.startingCheckout) {
+		return { repoPath: '', commonDir: '' };
+	}
+	const topRes = runGitCleanEnv(cwd, ['rev-parse', '--show-toplevel']);
+	if (topRes.ok && topRes.stdout.trim()) {
+		return { repoPath: topRes.stdout.trim(), commonDir: '' };
+	}
+	const commonRes = runGitCleanEnv(cwd, ['rev-parse', '--path-format=absolute', '--git-common-dir']);
+	if (commonRes.ok && commonRes.stdout.trim()) {
+		return { repoPath: '', commonDir: commonRes.stdout.trim() };
+	}
+	return { repoPath: '', commonDir: '' };
+}
+
+export function inspectCheckpointRecord(repoPath, threadId, createdAtEpoch) {
+	if (!repoPath || !threadId || !Number.isInteger(createdAtEpoch) || createdAtEpoch <= 0) {
+		return { exists: false, pending: null, generation: null, historyCount: 0, path: null, error: null };
+	}
+	const commonRes = runGitCleanEnv(repoPath, ['rev-parse', '--path-format=absolute', '--git-common-dir']);
+	if (!commonRes.ok) {
+		return {
+			exists: false,
+			pending: null,
+			generation: null,
+			historyCount: 0,
+			path: null,
+			error: commonRes.stderr.trim() || 'Could not resolve git common dir'
+		};
+	}
+	return inspectCheckpointInCommonDir(commonRes.stdout.trim(), threadId, createdAtEpoch);
+}
+
 export function resolveExistingRepo(state) {
 	if (!state || typeof state !== 'object') return '';
 	const worktree = typeof state.worktree === 'string' ? state.worktree.trim() : '';
@@ -240,7 +333,10 @@ export function resolveExistingRepo(state) {
 	return '';
 }
 
-export function checkCompletionGates(state, { allowUnpushed = false, allowNonAncestor = false } = {}) {
+export function checkCompletionGates(
+	state,
+	{ allowUnpushed = false, allowNonAncestor = false, cwd = process.cwd() } = {}
+) {
 	const blockers = [];
 	const warnings = [];
 	if (!state || typeof state !== 'object') {
@@ -251,6 +347,8 @@ export function checkCompletionGates(state, { allowUnpushed = false, allowNonAnc
 	const worktreeHeadSha = typeof state.worktreeHeadSha === 'string' ? state.worktreeHeadSha.trim() : '';
 	const startingCheckout = typeof state.startingCheckout === 'string' ? state.startingCheckout.trim() : '';
 	const targetRef = (typeof state.targetRef === 'string' && state.targetRef.trim()) || 'origin/main';
+	let fallbackCheckpointRepo = '';
+	let fallbackCheckpointCommonDir = '';
 
 	if (worktree && fs.existsSync(worktree)) {
 		const tracked = runGitCleanEnv(worktree, ['status', '--porcelain', '--untracked-files=no']);
@@ -310,15 +408,71 @@ export function checkCompletionGates(state, { allowUnpushed = false, allowNonAnc
 				}
 			}
 		}
+	} else if (startingCheckout && fs.existsSync(startingCheckout)) {
+		const tracked = runGitCleanEnv(startingCheckout, ['status', '--porcelain', '--untracked-files=no']);
+		if (!tracked.ok) {
+			blockers.push(`Could not inspect git status in startingCheckout ${startingCheckout}.`);
+		} else {
+			if (tracked.stdout.trim().length > 0) {
+				blockers.push(
+					`Starting checkout ${startingCheckout} has uncommitted tracked changes (commit or revert before completing).`
+				);
+			}
+			if (!allowUnpushed && !allowNonAncestor) {
+				const scAncestor = runGitCleanEnv(startingCheckout, ['merge-base', '--is-ancestor', 'HEAD', targetRef]);
+				if (!scAncestor.ok) {
+					blockers.push(
+						`Starting checkout ${startingCheckout} HEAD is not an ancestor of ${targetRef} (merge/push to ${targetRef} first, pass --allow-non-ancestor for verified squash-merge PRs, or pass --allow-unpushed for local-only runs).`
+					);
+				}
+			}
+		}
+	} else if (startingCheckout) {
+		blockers.push(`Recorded startingCheckout ${startingCheckout} does not exist; cannot verify landed state.`);
+	} else {
+		const topRes = runGitCleanEnv(cwd, ['rev-parse', '--show-toplevel']);
+		const cwdTop = topRes.ok ? topRes.stdout.trim() : '';
+		if (cwdTop) {
+			fallbackCheckpointRepo = cwdTop;
+			const tracked = runGitCleanEnv(cwdTop, ['status', '--porcelain', '--untracked-files=no']);
+			if (!tracked.ok) {
+				blockers.push(`Could not inspect git status in repository ${cwdTop}.`);
+			} else if (tracked.stdout.trim().length > 0) {
+				blockers.push(
+					`Repository ${cwdTop} has uncommitted tracked changes (commit or revert before completing).`
+				);
+			}
+			if (!allowUnpushed) {
+				blockers.push(
+					`No worktree or startingCheckout was checkpointed for Git repository ${cwdTop}; run checkpoint --worktree <path> --starting-checkout <path> before completing, or pass --allow-unpushed for local-only runs.`
+				);
+			}
+		} else {
+			const commonRes = runGitCleanEnv(cwd, ['rev-parse', '--path-format=absolute', '--git-common-dir']);
+			const commonDir = commonRes.ok ? commonRes.stdout.trim() : '';
+			if (commonDir) {
+				fallbackCheckpointCommonDir = commonDir;
+				if (!allowUnpushed) {
+					blockers.push(
+						`No worktree or startingCheckout was checkpointed for Git repository (${commonDir}); run checkpoint --worktree <path> --starting-checkout <path> before completing, or pass --allow-unpushed for local-only runs.`
+					);
+				}
+			}
+		}
 	}
 
-	const repoForCheckpoint = resolveExistingRepo(state);
-
-	if (repoForCheckpoint && state.conversationId && Number.isInteger(state.createdAtEpoch)) {
-		const cp = inspectCheckpointRecord(repoForCheckpoint, state.conversationId, state.createdAtEpoch);
-		if (cp.error) {
-			blockers.push(`Could not inspect checkpoint.py record (${cp.path || repoForCheckpoint}): ${cp.error}`);
-		} else if (cp.exists && cp.pending !== null) {
+	const repoForCheckpoint = resolveExistingRepo(state) || fallbackCheckpointRepo;
+	if (state.conversationId && Number.isInteger(state.createdAtEpoch)) {
+		const cp = repoForCheckpoint
+			? inspectCheckpointRecord(repoForCheckpoint, state.conversationId, state.createdAtEpoch)
+			: fallbackCheckpointCommonDir
+				? inspectCheckpointInCommonDir(fallbackCheckpointCommonDir, state.conversationId, state.createdAtEpoch)
+				: null;
+		if (cp?.error) {
+			blockers.push(
+				`Could not inspect checkpoint.py record (${cp.path || repoForCheckpoint || fallbackCheckpointCommonDir}): ${cp.error}`
+			);
+		} else if (cp?.exists && cp.pending !== null) {
 			const op = cp.pending?.operation || 'unknown';
 			const target = cp.pending?.target || 'unknown';
 			blockers.push(

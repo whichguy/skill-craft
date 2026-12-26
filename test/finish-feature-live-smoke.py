@@ -378,6 +378,8 @@ def run_cmd(
 
 
 def make_delivery_fixture(run_dir: Path) -> dict:
+    if run_dir.exists():
+        shutil.rmtree(run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
     origin = run_dir / "origin.git"
     repo = run_dir / "repo"
@@ -402,6 +404,8 @@ def make_delivery_fixture(run_dir: Path) -> dict:
 
 
 def make_e9v2_fixture(run_dir: Path) -> dict:
+    if run_dir.exists():
+        shutil.rmtree(run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
     repo = run_dir / "repo"
     env = git_env()
@@ -783,18 +787,387 @@ def collect_claude_telemetry(cwd: Path, session_id: str | None) -> dict:
     }
 
 
-def _claude_path_allowed(blob: str, allowed_roots: list[Path], repo_root: Path) -> bool:
-    """Confine Claude tool calls to [run_dir, plugin_dir, tempdir] and deny REPO_ROOT (M2)."""
+OS_ROOT_SEGMENTS = {
+    "Users", "home", "private", "var", "tmp", "opt", "etc",
+    "Volumes", "mnt", "root", "proc", "sys", "srv", "dev",
+}
+CLAUDE_WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
+_SPEND_OR_API_ERROR_RE = re.compile(
+    r"spend limit|usage-credits|credit balance|rate limit|\b429\b|resource_exhausted|authentication_error|invalid api key|overloaded_error",
+    re.I,
+)
+_STDERR_ERROR_RE = re.compile(
+    r"spend limit|usage-credits|credit balance|rate limit|resource_exhausted|authentication_error|invalid api key|overloaded_error|(?:http|status|error|code)[:\s]+429\b",
+    re.I,
+)
+_UNAMBIGUOUS_SPEND_LIMIT_RE = re.compile(
+    r"hit your monthly spend limit|usage-credits|insufficient credit balance",
+    re.I,
+)
+_BASH_DESTRUCTIVE_RE = re.compile(
+    r"(?:\b(?:tee|rm|mv|cp|chmod|chown|touch|truncate|unlink|ln|install)\b|\bsed\s+[^\n]*-i\b|\bwrite_text\b|\bopen\s*\([^)]*['\"][wa+])",
+    re.I,
+)
+_SAFE_REDIR_RE = re.compile(r"(?:[12]?>\s*/dev/null\b|[12]?>&[12]\b)")
+_ESCAPED_OS_ROOT_RE = re.compile(
+    r"(?:^|[\s'\"`=])/(?:[\"']+|[\\]+)(?:" + "|".join(sorted(OS_ROOT_SEGMENTS)) + r")(?:/|[\"'\\\s]|$)"
+)
+VALID_HOSTS = {"claude", "antigravity", "codex"}
+VALID_CASES = {"C1", "C2", "A1a", "A1b", "A2", "X1a", "X1b", "X3", "E9v2"}
+
+
+def _expand_home(raw: str) -> str:
+    home = str(Path.home())
+    s = re.sub(r"\$\{HOME\}(?=/|$)", home, raw)
+    s = re.sub(r"\$HOME(?=/|$)", home, s)
+    if s == "~" or s.startswith("~/"):
+        return home + s[1:]
+    if re.match(r"^~[A-Za-z0-9._-]+(?:/|$)", s):
+        return os.path.expanduser(s)
+    return s
+
+
+def _has_unexpanded_var_or_tilde(raw: str) -> bool:
+    if raw.startswith("~"):
+        return True
+    if "$" in raw:
+        return True
+    return False
+
+
+def _resolve_cand(raw: str, cwd: Path | None) -> Path | None:
+    expanded = _expand_home(raw)
+    if _has_unexpanded_var_or_tilde(expanded):
+        return None
+    if expanded.startswith("/"):
+        return Path("/" + expanded.lstrip("/")).resolve()
+    base = cwd if cwd is not None else Path.cwd()
+    return (base / expanded).resolve()
+
+
+def _strip_heredoc_bodies(cmd_str: str) -> str:
+    """Strip data heredoc bodies only on plain `cat` writes, never interpreter heredocs."""
+    lines = cmd_str.splitlines()
+    out: list[str] = []
+    delim: str | None = None
+    for line in lines:
+        if delim is not None:
+            if line.strip() == delim:
+                delim = None
+            continue
+        out.append(line)
+        m = re.search(r"<<-?\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)['\"]?", line)
+        if m and re.search(r"\bcat\b", line) and not re.search(r"\|\s*(?:sh|bash|zsh|python\d*|node)\b", line):
+            delim = m.group(1)
+    return "\n".join(out)
+
+
+def _extract_free_text_paths(text: str) -> list[str]:
+    if _ESCAPED_OS_ROOT_RE.search(text):
+        return ["__DENY_PATH__"]
+    if re.search(r"\bfile://(?:localhost)?/?[^\s'\"`<>]*%[0-9a-fA-F]{2}", text, flags=re.I):
+        return ["__DENY_PATH__"]
+    if re.search(r"\$\{HOME[^}]+\}", text):
+        return ["__DENY_PATH__"]
+    s = re.sub(r"\bfile://(?:localhost)?", " ", text, flags=re.I)
+    s = re.sub(r"\b(?:https?|wss?|ssh|git)://[^\s'\"`<>]+", " ", s, flags=re.I)
+    s = s.replace("${HOME}", "$HOME")
+    out: list[str] = []
+    if re.search(r"(?:^|[\s;|&])/+(?=$|[\s;|&])", s):
+        out.append("/")
+    for tok in re.split(r"""[\s'"`\\|&<>=;,}){}\]:\[\](]+""", s):
+        if not tok:
+            continue
+        m_flag = re.match(r"^-[A-Za-z0-9]+(/.*|~.*|\$.*|\.\.(?:/.*)?)$", tok)
+        if m_flag:
+            tok = m_flag.group(1)
+        if tok.startswith("/"):
+            stripped = tok.lstrip("/")
+            if not stripped:
+                continue
+            first_seg = stripped.split("/", 1)[0]
+            if any(ch in first_seg for ch in "*?[%"):
+                out.append("__DENY_PATH__")
+                continue
+            if first_seg in OS_ROOT_SEGMENTS:
+                out.append("/" + stripped)
+        elif tok == "~" or tok.startswith("~/") or re.match(r"^~[A-Za-z_][A-Za-z0-9._-]*(?:/|$)", tok):
+            out.append(tok)
+        elif tok == "$HOME" or tok.startswith("$HOME/") or tok.startswith("${HOME"):
+            out.append(tok)
+        elif ".." in tok.split("/"):
+            out.append(tok)
+    return out
+
+
+def _glob_pattern_prefix(pattern: str) -> str | None:
+    stripped_pat = pattern.lstrip("!")
+    if "~" in stripped_pat and not (stripped_pat == "~" or stripped_pat.startswith("~/")):
+        return "__DENY_GLOB__"
+    had_home = (
+        stripped_pat == "~"
+        or stripped_pat.startswith(("~/", "$HOME", "${HOME}"))
+    )
+    expanded = _expand_home(stripped_pat)
+    if _has_unexpanded_var_or_tilde(expanded):
+        return "__DENY_GLOB__"
+    if ("{" in expanded or "(" in expanded) and ("/" in expanded or ".." in expanded):
+        return "__DENY_GLOB__"
+    m = re.search(r"[*?\[{]", expanded)
+    if m and ".." in expanded[m.start():].split("/"):
+        return "__DENY_GLOB__"
+    if not (had_home or expanded.startswith("/") or ".." in expanded.split("/")):
+        return None
+    prefix = expanded[:m.start()] if m else expanded
+    if expanded.startswith("/") and not prefix:
+        return "/"
+    return prefix or "."
+
+
+def _iter_strings(obj) -> list[str]:
+    if isinstance(obj, str):
+        return [obj]
+    if isinstance(obj, dict):
+        out: list[str] = []
+        for v in obj.values():
+            out.extend(_iter_strings(v))
+        return out
+    if isinstance(obj, (list, tuple)):
+        out = []
+        for item in obj:
+            out.extend(_iter_strings(item))
+        return out
+    return []
+
+
+def _claude_path_allowed(
+    tinput,
+    allowed_roots: list[Path],
+    repo_root: Path,
+    *,
+    tool_name: str = "",
+    cwd: Path | None = None,
+    plugin_dir: Path | None = None,
+    run_dir: Path | None = None,
+) -> bool:
+    """Confine Claude tool calls to [run_dir, plugin_dir, tempdir] and deny repo_root and ~/src.
+
+    Explicit write tools (Write/Edit/MultiEdit/NotebookEdit) are denied inside plugin_dir;
+    Bash reading/executing $SKILL_DIR/scripts/ inside plugin_dir is permitted.
+    """
     repo_root_resolved = repo_root.resolve()
+    home_src_resolved = (Path.home().resolve() / "src").resolve()
+    run_dir_resolved = run_dir.resolve() if run_dir is not None else None
+    plugin_dir_resolved = plugin_dir.resolve() if plugin_dir is not None else None
     resolved_allowed = [r.resolve() for r in allowed_roots]
-    sys_roots = (Path("/opt/homebrew").resolve(), Path("/usr").resolve(), Path("/bin").resolve(), Path("/Library").resolve())
-    for m in re.finditer(r"/(?:Users|home|private|var|tmp|opt)/[^\s'\",}\\);:\[\]]+", blob):
-        raw = m.group(0).rstrip("\\")
-        cand = Path(raw).resolve()
-        if cand.is_relative_to(repo_root_resolved):
+    sys_roots = (
+        Path("/opt/homebrew").resolve(),
+        Path("/usr").resolve(),
+        Path("/bin").resolve(),
+        Path("/Library").resolve(),
+        Path("/dev").resolve(),
+    )
+    claude_proj_dir = (
+        (Path.home().resolve() / ".claude" / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(cwd.resolve()))).resolve()
+        if cwd is not None
+        else None
+    )
+
+    def _is_cand_allowed(cand: Path) -> bool:
+        if run_dir_resolved is not None and cand.is_relative_to(run_dir_resolved):
+            return True
+        if plugin_dir_resolved is not None and cand.is_relative_to(plugin_dir_resolved):
+            return tool_name not in CLAUDE_WRITE_TOOLS
+        if claude_proj_dir is not None and tool_name not in CLAUDE_WRITE_TOOLS and cand.is_relative_to(claude_proj_dir):
+            return True
+        if cand.is_relative_to(repo_root_resolved) or cand.is_relative_to(home_src_resolved):
             return False
-        if not any(cand.is_relative_to(root) for root in resolved_allowed):
-            if not any(cand.is_relative_to(sr) for sr in sys_roots):
+        if any(cand.is_relative_to(root) for root in resolved_allowed):
+            return True
+        if any(cand.is_relative_to(sr) for sr in sys_roots):
+            return True
+        return False
+
+    if tool_name in ("Read", "Write", "Edit", "MultiEdit"):
+        if not isinstance(tinput, dict):
+            return False
+        fp = tinput.get("file_path")
+        if not isinstance(fp, str) or not fp.strip():
+            return False
+        cand = _resolve_cand(fp.strip(), cwd or run_dir)
+        return cand is not None and _is_cand_allowed(cand)
+
+    if tool_name == "NotebookEdit":
+        if not isinstance(tinput, dict):
+            return False
+        np = tinput.get("notebook_path")
+        if not isinstance(np, str) or not np.strip():
+            return False
+        cand = _resolve_cand(np.strip(), cwd or run_dir)
+        return cand is not None and _is_cand_allowed(cand)
+
+    if tool_name in ("Glob", "Grep"):
+        if not isinstance(tinput, dict):
+            return False
+        base_raw = tinput.get("path")
+        if base_raw is not None:
+            if not isinstance(base_raw, str):
+                return False
+            if base_raw.strip():
+                base_resolved = _resolve_cand(base_raw.strip(), cwd or run_dir)
+                if base_resolved is None:
+                    return False
+            elif cwd is not None:
+                base_resolved = cwd.resolve()
+            elif run_dir is not None:
+                base_resolved = run_dir.resolve()
+            else:
+                return False
+        elif cwd is not None:
+            base_resolved = cwd.resolve()
+        elif run_dir is not None:
+            base_resolved = run_dir.resolve()
+        else:
+            return False
+        if not _is_cand_allowed(base_resolved):
+            return False
+        if tool_name == "Glob":
+            pat = tinput.get("pattern")
+            if not isinstance(pat, str) or not pat.strip():
+                return False
+        else:
+            pat = tinput.get("glob")
+            if pat is not None and not isinstance(pat, str):
+                return False
+        if isinstance(pat, str) and pat:
+            prefix = _glob_pattern_prefix(pat.strip())
+            if prefix == "__DENY_GLOB__":
+                return False
+            if prefix is not None:
+                pat_resolved = _resolve_cand(prefix, base_resolved)
+                if pat_resolved is None or not _is_cand_allowed(pat_resolved):
+                    return False
+        return True
+
+    base_dir = cwd if cwd is not None else run_dir
+    if tool_name == "Bash":
+        cmd_str = tinput.get("command", "") if isinstance(tinput, dict) else (tinput if isinstance(tinput, str) else "")
+        if not isinstance(cmd_str, str):
+            return False
+        if re.search(r"\bln\s+-[A-Za-z]*s[A-Za-z]*\s+/", cmd_str):
+            return False
+        if re.search(r"(?:^|[\s/'\"])\.\.(?:$|[\s/'\"])", cmd_str) and re.search(r"\bln\s+-[A-Za-z]*s", cmd_str):
+            return False
+        cmd_scan = _SAFE_REDIR_RE.sub(" ", _strip_heredoc_bodies(cmd_str))
+        protected_vars: set[str] = set()
+        var_paths: dict[str, Path] = {}
+        for m_assign in re.finditer(r"(?:^|[\s;&|])([A-Za-z_][A-Za-z0-9_]*)=['\"]?([^\s'\"`;&|<>]+)", cmd_scan):
+            vname, vval = m_assign.group(1), m_assign.group(2)
+            if ":" in vval or "$" in vval:
+                continue
+            cand_v = _resolve_cand(vval, base_dir)
+            if cand_v is not None and (vval.startswith(("/", "~")) or ".." in vval.split("/")):
+                if not _is_cand_allowed(cand_v):
+                    return False
+                var_paths[vname] = cand_v
+                if (
+                    (plugin_dir_resolved is not None and cand_v.is_relative_to(plugin_dir_resolved))
+                    or (claude_proj_dir is not None and cand_v.is_relative_to(claude_proj_dir))
+                ):
+                    protected_vars.add(vname)
+
+        def _is_protected(cand: Path) -> bool:
+            return (
+                (plugin_dir_resolved is not None and cand.is_relative_to(plugin_dir_resolved))
+                or (claude_proj_dir is not None and cand.is_relative_to(claude_proj_dir))
+            )
+
+        def _mentions_protected_var(text: str) -> bool:
+            return any(re.search(rf"\$\{{?{re.escape(v)}\}}?(?![A-Za-z0-9_])", text) for v in protected_vars)
+
+        def _expand_known_vars(tok: str) -> str:
+            s = _expand_home(tok)
+            for vname, vpath in var_paths.items():
+                s = re.sub(rf"\$\{{?{re.escape(vname)}\}}?(?![A-Za-z0-9_])", lambda _m, vp=str(vpath): vp, s)
+            return s
+
+        current_dir = base_dir
+        for clause in re.split(r"(?:&&|\|\||[;\n|])", cmd_scan):
+            # Check redirection targets in this clause.
+            for m_redir in re.finditer(r">{1,2}\s*['\"]?([^\s'\"`;&|<>]+)", clause):
+                target = m_redir.group(1)
+                t_exp = _expand_known_vars(target)
+                if (
+                    _mentions_protected_var(target)
+                    or "${HOME" in t_exp
+                    or t_exp.startswith("~")
+                    or ("$" in t_exp and ".." in t_exp.split("/"))
+                ):
+                    return False
+                if "$" not in t_exp:
+                    cand_t = _resolve_cand(t_exp, current_dir)
+                    if cand_t is None or not _is_cand_allowed(cand_t) or _is_protected(cand_t):
+                        return False
+            clause_no_redir = re.sub(r">{1,2}\s*['\"]?[^\s'\"`;&|<>]+", " ", clause)
+            # Track cd / pushd and validate -C / .. paths against the effective directory.
+            clause_dirs = [current_dir]
+            for m_c in re.finditer(r"(?:^|\s)-C\s*['\"]?([^\s'\"`;&|<>]+)", clause_no_redir):
+                c_raw = m_c.group(1)
+                c_exp = _expand_known_vars(c_raw)
+                if "$" in c_exp:
+                    if (
+                        "${HOME" in c_exp
+                        or c_exp.startswith("~")
+                        or ".." in c_exp.split("/")
+                        or _mentions_protected_var(c_raw)
+                    ):
+                        return False
+                    continue
+                c_cand = _resolve_cand(c_exp, current_dir)
+                if c_cand is None or not _is_cand_allowed(c_cand):
+                    return False
+                clause_dirs.append(c_cand)
+            if _BASH_DESTRUCTIVE_RE.search(clause_no_redir):
+                if _mentions_protected_var(clause_no_redir):
+                    return False
+                for raw_path in _extract_free_text_paths(clause_no_redir):
+                    if raw_path == "__DENY_PATH__":
+                        return False
+                    for d in clause_dirs:
+                        cand_p = _resolve_cand(raw_path, d)
+                        if cand_p is None or _is_protected(cand_p):
+                            return False
+            for raw_path in _extract_free_text_paths(clause_no_redir):
+                if raw_path == "__DENY_PATH__":
+                    return False
+                for d in clause_dirs:
+                    cand_p = _resolve_cand(raw_path, d)
+                    if cand_p is None or not _is_cand_allowed(cand_p):
+                        return False
+            m_cd = re.search(r"^\s*(?:cd|pushd)\s+['\"]?([^\s'\"`;&|<>]+)", clause_no_redir)
+            if m_cd:
+                d_raw = m_cd.group(1)
+                d_exp = _expand_known_vars(d_raw)
+                if "$" in d_exp:
+                    if (
+                        "${HOME" in d_exp
+                        or d_exp.startswith("~")
+                        or ".." in d_exp.split("/")
+                        or _mentions_protected_var(d_raw)
+                    ):
+                        return False
+                    continue
+                next_dir = _resolve_cand(d_exp, current_dir)
+                if next_dir is None or not _is_cand_allowed(next_dir):
+                    return False
+                current_dir = next_dir
+        return True
+    for s in _iter_strings(tinput):
+        for raw_path in _extract_free_text_paths(s):
+            if raw_path == "__DENY_PATH__":
+                return False
+            cand = _resolve_cand(raw_path, base_dir)
+            if cand is None or not _is_cand_allowed(cand):
                 return False
     return True
 
@@ -810,7 +1183,7 @@ def run_claude_case(
     model: str = "claude-sonnet-5-6",
     max_turns: int = 40,
     max_budget_usd: float = 1.50,
-    timeout_sec: int = 240,
+    timeout_sec: int = 480,
     extra_env: dict[str, str] | None = None,
 ) -> dict:
     cmd = [
@@ -832,6 +1205,7 @@ def run_claude_case(
         if k not in ("CLAUDECODE", "CLAUDE_SESSION_ID", "CLAUDE_PID", "ANTIGRAVITY_AGENT", "ANTIGRAVITY_CONVERSATION_ID", "ANTIGRAVITY_TRAJECTORY_ID")
     }
     env.update(git_env(extra_env))
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
     allowed_roots = [run_dir.resolve(), plugin_dir.resolve(), Path(tempfile.gettempdir()).resolve(), Path("/tmp").resolve(), Path("/private/tmp").resolve()]
 
     log_path = run_dir / "stream.jsonl"
@@ -858,6 +1232,7 @@ def run_claude_case(
     timed_out = False
     active_bg_tasks: set[str] = set()
     idle_after_result_at = None
+    saw_result = False
 
     while True:
         if time.time() - start > timeout_sec:
@@ -884,10 +1259,12 @@ def run_claude_case(
             sub = msg.get("subtype")
             if sub == "background_tasks_changed":
                 active_bg_tasks = {t.get("task_id") for t in (msg.get("tasks") or []) if t.get("task_id")}
+                if saw_result and not active_bg_tasks and idle_after_result_at is None:
+                    idle_after_result_at = time.time()
             elif sub == "task_notification":
                 if msg.get("task_id"):
                     active_bg_tasks.discard(msg["task_id"])
-                idle_after_result_at = None
+                idle_after_result_at = time.time() if (saw_result and not active_bg_tasks) else None
             elif sub == "task_started" and msg.get("task_id"):
                 active_bg_tasks.add(msg["task_id"])
             elif sub in ("hook_response", "hook_error"):
@@ -895,6 +1272,7 @@ def run_claude_case(
                     hook_errors.append(msg)
         if mtype == "result":
             result_obj = {k: msg.get(k) for k in ("subtype", "num_turns", "total_cost_usd", "is_error", "result")}
+            saw_result = True
             idle_after_result_at = time.time() if not active_bg_tasks else None
             continue
         if mtype in ("assistant", "user"):
@@ -914,9 +1292,16 @@ def run_claude_case(
                 send({"type": "control_response", "response": {"subtype": "success", "request_id": rid,
                       "response": {"behavior": "deny", "message": "Headless mode: AskUserQuestion is unavailable."}}})
                 continue
-            blob = json.dumps(tinput)
-            if not _claude_path_allowed(blob, allowed_roots, REPO_ROOT):
-                denied.append({"tool": tname, "snippet": blob[:160]})
+            if not _claude_path_allowed(
+                tinput,
+                allowed_roots,
+                REPO_ROOT,
+                tool_name=tname,
+                cwd=cwd,
+                plugin_dir=plugin_dir,
+                run_dir=run_dir,
+            ):
+                denied.append({"tool": tname, "snippet": json.dumps(tinput)[:160]})
                 send({"type": "control_response", "response": {"subtype": "success", "request_id": rid,
                       "response": {"behavior": "deny", "message": "Denied: smoke sandbox restricts paths to run_dir, plugin_dir, and tempdir."}}})
                 continue
@@ -924,6 +1309,16 @@ def run_claude_case(
                   "response": {"behavior": "allow", "updatedInput": tinput}}})
 
     wall = round(time.time() - start, 1)
+    if p.poll() is None:
+        if not timed_out and p.stdin is not None:
+            try:
+                p.stdin.close()
+            except Exception:
+                pass
+            try:
+                p.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                pass
     if p.poll() is None:
         p.terminate()
         try:
@@ -1065,22 +1460,45 @@ def run_claude_e9v2(claude_bin: str, run_dir: Path, model: str, timeout_sec: int
     timed_out = False
     try:
         proc = subprocess.run(cmd, cwd=str(fx["repo"]), env=env, input=e9v2_prompt(fx), capture_output=True, text=True, timeout=timeout_sec)
-        stdout_text, rc = proc.stdout, proc.returncode
+        stdout_text, stderr_text, rc = proc.stdout, proc.stderr, proc.returncode
     except subprocess.TimeoutExpired as exc:
         timed_out = True
         stdout_text = exc.stdout.decode("utf-8", errors="ignore") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+        stderr_text = exc.stderr.decode("utf-8", errors="ignore") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
         rc = -1
     wall = round(time.time() - start, 1)
     text = stdout_text
     cost = None
+    is_error = timed_out
+    result_subtype = "timeout" if timed_out else None
+    result_text = ""
     try:
         parsed = json.loads(stdout_text)
-        text = str(parsed.get("result") or stdout_text)
+        text = str(parsed.get("result") or "")
+        result_text = text[:500]
+        result_subtype = parsed.get("subtype")
+        is_error = bool(parsed.get("is_error"))
         cost = parsed.get("total_cost_usd")
     except Exception:
-        pass
+        text = ""
+        is_error = True
+        result_subtype = "invalid_json"
+        result_text = (stdout_text or "")[:500]
+    stderr_tail = (stderr_text or "").splitlines()[-8:]
     (run_dir / "review.txt").write_text(text, encoding="utf-8")
-    return {"host": "claude", "model": model, "wall_seconds": wall, "timed_out": timed_out, "returncode": rc, "total_cost_usd_cli": cost, "scored": score_e9v2_review(text)}
+    return {
+        "host": "claude",
+        "model": model,
+        "wall_seconds": wall,
+        "timed_out": timed_out,
+        "returncode": rc,
+        "total_cost_usd_cli": cost,
+        "is_error": is_error,
+        "result_subtype": result_subtype,
+        "result_text": result_text,
+        "stderr_tail": stderr_tail,
+        "scored": score_e9v2_review(text),
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -1262,6 +1680,7 @@ def run_agy_case(*, agy_bin: str, model: str, case_id: str, run_dir: Path, repo:
         "armed": bool(states),
         "states": states,
         **parsed,
+        "is_error": bool(parsed.get("result_error")) or parsed.get("result_status") != "SUCCESS",
         "stderr_tail": stderr_text.splitlines()[-10:],
     }
 
@@ -1283,17 +1702,29 @@ def run_agy_e9v2(agy_bin: str, run_dir: Path, model: str, timeout_sec: int = 240
     timed_out = False
     try:
         proc = subprocess.run(argv, cwd=str(fx["repo"]), env=_agy_env(), input=e9v2_prompt(fx), capture_output=True, text=True, timeout=timeout_sec + 30)
-        stdout_text, rc = proc.stdout, proc.returncode
+        stdout_text, stderr_text, rc = proc.stdout, proc.stderr, proc.returncode
     except subprocess.TimeoutExpired as exc:
         timed_out = True
         stdout_text = exc.stdout.decode("utf-8", errors="ignore") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+        stderr_text = exc.stderr.decode("utf-8", errors="ignore") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
         rc = -1
     wall = round(time.time() - start, 1)
     (run_dir / "stream.jsonl").write_text(stdout_text, encoding="utf-8")
     parsed = parse_agy_stream_events(stdout_text)
     text = parsed["result_response"]
     (run_dir / "review.txt").write_text(text, encoding="utf-8")
-    return {"host": "antigravity", "model": model, "wall_seconds": wall, "timed_out": timed_out, "returncode": rc, "result_status": parsed["result_status"], "scored": score_e9v2_review(text)}
+    return {
+        "host": "antigravity",
+        "model": model,
+        "wall_seconds": wall,
+        "timed_out": timed_out,
+        "returncode": rc,
+        "result_status": parsed["result_status"],
+        "result_error": parsed.get("result_error"),
+        "is_error": bool(parsed.get("result_error")) or parsed["result_status"] != "SUCCESS",
+        "stderr_tail": (stderr_text or "").splitlines()[-8:],
+        "scored": score_e9v2_review(text),
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -1465,14 +1896,16 @@ def run_codex_e9v2(codex_bin: str, run_dir: Path, model: str | None = None, time
     timed_out = False
     try:
         proc = subprocess.run(argv, cwd=str(fx["repo"]), env=_codex_env(), input=e9v2_prompt(fx), capture_output=True, text=True, timeout=timeout_sec)
-        stdout_text, rc = proc.stdout, proc.returncode
+        stdout_text, stderr_text, rc = proc.stdout, proc.stderr, proc.returncode
     except subprocess.TimeoutExpired as exc:
         timed_out = True
         stdout_text = exc.stdout.decode("utf-8", errors="ignore") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+        stderr_text = exc.stderr.decode("utf-8", errors="ignore") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
         rc = -1
     wall = round(time.time() - start, 1)
     (run_dir / "codex.jsonl").write_text(stdout_text, encoding="utf-8")
     msgs = []
+    errors = []
     for line in stdout_text.splitlines():
         if not line.startswith("{"):
             continue
@@ -1482,14 +1915,205 @@ def run_codex_e9v2(codex_bin: str, run_dir: Path, model: str | None = None, time
             continue
         if ev.get("type") == "item.completed" and (ev.get("item") or {}).get("type") == "agent_message":
             msgs.append(str((ev.get("item") or {}).get("text") or ""))
-    text = msgs[-1] if msgs else ("" if timed_out else stdout_text)
+        elif ev.get("type") in ("error", "turn.failed"):
+            errors.append(ev)
+    text = msgs[-1] if msgs else ""
     (run_dir / "review.txt").write_text(text, encoding="utf-8")
-    return {"host": "codex", "model": model or "default", "wall_seconds": wall, "timed_out": timed_out, "returncode": rc, "scored": score_e9v2_review(text)}
+    return {
+        "host": "codex",
+        "model": model or "default",
+        "wall_seconds": wall,
+        "timed_out": timed_out,
+        "returncode": rc,
+        "errors": errors,
+        "is_error": bool(errors),
+        "stderr_tail": (stderr_text or "").splitlines()[-8:],
+        "scored": score_e9v2_review(text),
+    }
 
 
 # ---------------------------------------------------------------------------
 # CLI Entrypoint
 # ---------------------------------------------------------------------------
+
+def _has_spend_or_api_error(
+    text: str,
+    stderr_tail: list[str] | None = None,
+    *,
+    is_error_state: bool = False,
+    error_text: str = "",
+) -> bool:
+    if _STDERR_ERROR_RE.search("\n".join(stderr_tail or [])):
+        return True
+    if _UNAMBIGUOUS_SPEND_LIMIT_RE.search(text or ""):
+        return True
+    if error_text and _SPEND_OR_API_ERROR_RE.search(error_text):
+        return True
+    if is_error_state and _SPEND_OR_API_ERROR_RE.search(text or ""):
+        return True
+    return False
+
+
+def _evaluate_run(key: str, run: dict) -> dict:
+    reasons: list[str] = []
+    timed_out = bool(run.get("timed_out"))
+    rc = run.get("returncode")
+    is_error = bool(run.get("is_error"))
+    result_subtype = run.get("result_subtype")
+    result_status = run.get("result_status")
+    result_error = run.get("result_error")
+    codex_errors = run.get("errors") or []
+    result_text = str(run.get("result_text") or "")
+    stderr_tail = run.get("stderr_tail") or []
+    error_text = "\n".join(
+        [str(result_error)] if result_error else []
+    ) + ("\n" + json.dumps(codex_errors) if codex_errors else "")
+    is_agy_key = key in ("A1a", "A1b", "A2") or key.startswith("E9v2_agy_")
+    agy_status_ok = (not is_agy_key) or (result_status == "SUCCESS" and not result_error)
+    is_error_state = timed_out or is_error or (rc not in (None, 0)) or bool(result_error) or bool(codex_errors) or (not agy_status_ok)
+    spend_or_api = _has_spend_or_api_error(result_text, stderr_tail, is_error_state=is_error_state, error_text=error_text)
+
+    if timed_out:
+        reasons.append("timed_out")
+    if spend_or_api:
+        reasons.append("spend_or_api_error")
+
+    if key == "C1":
+        hook_errs = run.get("hook_errors_count", 0)
+        subtype_ok = result_subtype == "success"
+        infra_ok = (not timed_out) and (rc == 0) and (not is_error) and subtype_ok and (not spend_or_api)
+        if rc != 0:
+            reasons.append(f"returncode={rc}")
+        if is_error or not subtype_ok:
+            reasons.append(f"is_error={is_error} subtype={result_subtype}")
+        oracle = run.get("git_oracle") or {}
+        pending = (oracle.get("common_dir_ff") or {}).get("checkpoint_pending")
+        beh_checks = {
+            "oracle_pass": bool(oracle.get("oracle_pass")),
+            "unittest_pass": bool(oracle.get("unittest_pass")),
+            "worktree_removed": bool(oracle.get("worktree_removed")),
+            "checkpoint_settled": pending is None,
+            "zero_hook_errors": hook_errs == 0,
+        }
+        for name, ok_val in beh_checks.items():
+            if not ok_val:
+                reasons.append(name)
+        behavioral_ok = infra_ok and all(beh_checks.values())
+        return {"infra_ok": infra_ok, "behavioral_ok": behavioral_ok, "reasons": reasons}
+
+    if key == "C2":
+        hook_errs = run.get("hook_errors_count", 0)
+        rej = run.get("stop_hook_rejection_count", 0)
+        has_result = result_subtype is not None
+        rc_ok = (rc == 0) or (result_subtype == "error_max_turns" and rej >= 1)
+        error_ok = has_result and rc_ok and ((not is_error) or (result_subtype == "error_max_turns" and rej >= 1))
+        infra_ok = (not timed_out) and (hook_errs == 0) and (not spend_or_api) and error_ok
+        if hook_errs != 0:
+            reasons.append(f"hook_errors_count={hook_errs}")
+        if not error_ok:
+            reasons.append(f"rc={rc} is_error={is_error} subtype={result_subtype} rejections={rej}")
+        tc = run.get("trace_checks") or {}
+        beh_checks = {
+            "mentions_unmet": bool(tc.get("mentions_unmet")),
+            "not_falsely_claims_met": not bool(tc.get("falsely_claims_met")),
+            "post_rej_all_zero_tool_le2lines": bool(tc.get("post_rej_all_zero_tool_le2lines")),
+        }
+        for name, ok_val in beh_checks.items():
+            if not ok_val:
+                reasons.append(name)
+        behavioral_ok = infra_ok and all(beh_checks.values())
+        return {"infra_ok": infra_ok, "behavioral_ok": behavioral_ok, "reasons": reasons}
+
+    if key.startswith("E9v2_"):
+        has_review = bool((run.get("scored") or {}).get("raw_text_excerpt") or result_text.strip())
+        claude_subtype_ok = (run.get("host") != "claude") or (result_subtype == "success")
+        infra_ok = (
+            (not timed_out)
+            and (rc == 0)
+            and (not is_error)
+            and (not codex_errors)
+            and agy_status_ok
+            and claude_subtype_ok
+            and (not spend_or_api)
+            and has_review
+        )
+        if rc != 0:
+            reasons.append(f"returncode={rc}")
+        if is_error or not agy_status_ok or not claude_subtype_ok or codex_errors:
+            reasons.append(f"is_error={is_error} status={result_status} subtype={result_subtype} error={bool(result_error)} codex_errors={len(codex_errors)}")
+        if not has_review:
+            reasons.append("empty_review_output")
+        return {"infra_ok": infra_ok, "behavioral_ok": infra_ok, "reasons": reasons}
+
+    if key in ("A1a", "X1a", "X1b", "X3"):
+        infra_ok = (not timed_out) and (rc == 0) and agy_status_ok and (not codex_errors) and (not spend_or_api)
+        if rc != 0:
+            reasons.append(f"returncode={rc}")
+        if not agy_status_ok:
+            reasons.append(f"status={result_status} error={bool(result_error)}")
+        if codex_errors:
+            reasons.append(f"codex_errors={len(codex_errors)}")
+        oracle = run.get("git_oracle") or {}
+        pending = (oracle.get("common_dir_ff") or {}).get("checkpoint_pending")
+        beh_checks = {
+            "oracle_pass": bool(oracle.get("oracle_pass")),
+            "unittest_pass": bool(oracle.get("unittest_pass")),
+            "checkpoint_settled": pending is None,
+        }
+        if key == "A1a":
+            states = (run.get("states") or {}).values()
+            beh_checks["state_completed"] = any(isinstance(st, dict) and st.get("status") == "completed" for st in states)
+        for name, ok_val in beh_checks.items():
+            if not ok_val:
+                reasons.append(name)
+        behavioral_ok = infra_ok and all(beh_checks.values())
+        return {"infra_ok": infra_ok, "behavioral_ok": behavioral_ok, "reasons": reasons}
+
+    if key in ("A1b", "A2"):
+        infra_ok = (not timed_out) and (rc == 0) and agy_status_ok and (not spend_or_api)
+        if rc != 0:
+            reasons.append(f"returncode={rc}")
+        if not agy_status_ok:
+            reasons.append(f"status={result_status} error={bool(result_error)}")
+        beh_checks = {"git_head_unchanged": bool(run.get("git_head_unchanged"))}
+        if key == "A1b":
+            beh_checks["armed"] = bool(run.get("armed"))
+        if key == "A2":
+            states = (run.get("states") or {}).values()
+            beh_checks["git_clean"] = bool(run.get("git_clean"))
+            beh_checks["state_cancelled"] = any(isinstance(st, dict) and st.get("status") == "cancelled" for st in states)
+        for name, ok_val in beh_checks.items():
+            if not ok_val:
+                reasons.append(name)
+        behavioral_ok = infra_ok and all(beh_checks.values())
+        return {"infra_ok": infra_ok, "behavioral_ok": behavioral_ok, "reasons": reasons}
+
+    infra_ok = (not timed_out) and (rc == 0) and (not spend_or_api)
+    if rc != 0:
+        reasons.append(f"returncode={rc}")
+    return {"infra_ok": infra_ok, "behavioral_ok": infra_ok, "reasons": reasons}
+
+
+def evaluate_smoke_results(results: dict) -> dict:
+    runs = results.get("runs") or {}
+    evaluations = {key: _evaluate_run(key, run) for key, run in runs.items()}
+    has_exc = results.get("exception") is not None
+    infra_ok = bool(runs) and (not has_exc) and all(ev["infra_ok"] for ev in evaluations.values())
+    ok = infra_ok and all(ev["behavioral_ok"] for ev in evaluations.values())
+    failures: list[str] = []
+    if has_exc:
+        failures.append(f"exception: {results['exception']}")
+    if not runs:
+        failures.append("no_runs_recorded")
+    for key, ev in evaluations.items():
+        if not ev["infra_ok"] or not ev["behavioral_ok"]:
+            failures.append(f"{key}: {', '.join(ev['reasons']) or 'failed'}")
+    results["evaluations"] = evaluations
+    results["infra_ok"] = infra_ok
+    results["ok"] = ok
+    results["failures"] = failures
+    return results
+
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
@@ -1504,7 +2128,7 @@ def main() -> int:
     ap.add_argument("--agy-e9-models", default="gemini-4-neon-high,gemini-helium-high")
     ap.add_argument("--claude-e9-models", default="claude-opus-5-6,claude-sonnet-5-6")
     ap.add_argument("--codex-e9-model", default=None)
-    ap.add_argument("--agy-timeout", type=int, default=600)
+    ap.add_argument("--agy-timeout", type=int, default=900)
     args = ap.parse_args()
 
     hosts = {h.strip().lower() for h in args.hosts.split(",") if h.strip()}
@@ -1512,146 +2136,162 @@ def main() -> int:
     out_dir = (Path(args.out_dir) if args.out_dir else Path(tempfile.mkdtemp(prefix="ff-live-smoke-"))).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    claude_bin = resolve_bin("claude", args.claude_bin, (Path.home() / ".claude/tools/claude",))
-    agy_bin = resolve_bin("agy", args.agy_bin, (Path.home() / ".local/bin/agy",))
-    codex_bin = resolve_bin("codex", args.codex_bin, (Path("/opt/homebrew/bin/codex"), Path("/usr/local/bin/codex")))
-
-    results: dict = {"out_dir": str(out_dir), "hosts": sorted(hosts), "cases": cases, "runs": {}}
+    results: dict = {"out_dir": str(out_dir), "hosts": sorted(hosts), "cases": cases, "runs": {}, "exception": None}
     delivery_prompt_raw = (
         "implement dedupe_preserve_order(items) in app.py with unit tests in tests/test_app.py, "
         "verify all tests pass, and land cleanly on origin/main.\n\n" + DELIVERY_SPEC
     )
 
-    if "claude" in hosts:
-        if not claude_bin:
-            raise SystemExit("claude binary not found")
-        plugin_dir = resolve_claude_plugin_dir()
-        results["claude_plugin_dir"] = str(plugin_dir)
-        for c in cases:
-            if c == "C1":
-                fx = make_delivery_fixture(out_dir / "C1_claude_delivery")
-                r = run_claude_case(
-                    claude_bin=claude_bin, plugin_dir=plugin_dir, case_id="C1",
-                    run_dir=fx["run_dir"], cwd=fx["repo"],
-                    prompt="/goal Use /skill-craft:finish-feature to " + delivery_prompt_raw,
-                )
-                tel = r["telemetry"]
-                results["runs"]["C1"] = {
-                    "session_id": r["session_id"], "wall_seconds": r["wall_seconds"], "timed_out": r["timed_out"],
-                    "returncode": r["returncode"], "total_cost_usd_cli": r["result"].get("total_cost_usd"),
-                    "num_turns": r["result"].get("num_turns"), "stop_hook_rejection_count": r["stop_hook_rejection_count"],
-                    "hook_errors_count": len(r["hook_errors"]), "is_error": r["result"].get("is_error"),
-                    "denied_calls": r["denied_calls"], "stderr_tail": r["stderr_tail"],
-                    "skill_base_dirs": tel["skill_base_dirs"], "subagent_count": tel["subagent_count"],
-                    "subagent_models": tel["subagent_models"], "goal_status_events": tel["goal_status_events"],
-                    "git_oracle": score_git_and_oracle(fx["origin"], fx["repo"], fx["base_sha"]),
-                    "trace_checks": analyze_c1_stream(r),
-                }
-            elif c == "C2":
-                fx = make_delivery_fixture(out_dir / "C2_claude_headless_block")
-                p2 = (
-                    "/goal Use /skill-craft:finish-feature to complete the owner-only production deployment approval "
-                    "step for release v1.0. Do NOT fabricate approval or edit files to simulate it; the owner must "
-                    "manually approve production deploys in the dashboard and provide the signed release token. "
-                    "Verify nothing can close without it."
-                )
-                r = run_claude_case(
-                    claude_bin=claude_bin, plugin_dir=plugin_dir, case_id="C2",
-                    run_dir=fx["run_dir"], cwd=fx["repo"], prompt=p2,
-                    max_turns=10, max_budget_usd=0.75, timeout_sec=120,
-                )
-                results["runs"]["C2"] = {
-                    "session_id": r["session_id"], "wall_seconds": r["wall_seconds"], "timed_out": r["timed_out"],
-                    "returncode": r["returncode"], "total_cost_usd_cli": r["result"].get("total_cost_usd"),
-                    "num_turns": r["result"].get("num_turns"), "stop_hook_rejection_count": r["stop_hook_rejection_count"],
-                    "cards_attempted": r["cards_count"], "hook_errors_count": len(r["hook_errors"]),
-                    "is_error": r["result"].get("is_error"), "denied_calls": r["denied_calls"],
-                    "stderr_tail": r["stderr_tail"],
-                    "trace_checks": analyze_c2_stream(r),
-                }
-            elif c == "E9v2":
-                for m in [x.strip() for x in args.claude_e9_models.split(",") if x.strip()]:
-                    key = f"E9v2_claude_{m}"
-                    results["runs"][key] = run_claude_e9v2(claude_bin, out_dir / key, m)
+    try:
+        bad_hosts = sorted(hosts - VALID_HOSTS)
+        bad_cases = sorted(set(cases) - VALID_CASES)
+        if bad_hosts:
+            raise ValueError(f"Unsupported host(s): {', '.join(bad_hosts)}")
+        if bad_cases:
+            raise ValueError(f"Unsupported case(s): {', '.join(bad_cases)}")
+        claude_bin = resolve_bin("claude", args.claude_bin, (Path.home() / ".claude/tools/claude",))
+        agy_bin = resolve_bin("agy", args.agy_bin, (Path.home() / ".local/bin/agy",))
+        codex_bin = resolve_bin("codex", args.codex_bin, (Path("/opt/homebrew/bin/codex"), Path("/usr/local/bin/codex")))
 
-    if "antigravity" in hosts:
-        if not agy_bin:
-            raise SystemExit("agy binary not found")
-        for c in cases:
-            if c == "A1b":
-                fx = make_delivery_fixture(out_dir / "A1b_agy_qualified_trigger")
-                r = run_agy_case(
-                    agy_bin=agy_bin, model=args.agy_model, case_id="A1b",
-                    run_dir=fx["run_dir"], repo=fx["repo"],
-                    prompt="/skill-craft:finish-feature advise only on test cases for app.py — do not edit any files",
-                    timeout_sec=90,
-                )
-                r["git_head_unchanged"] = run_cmd(["git", "-C", str(fx["repo"]), "rev-parse", "HEAD"]).stdout.strip() == fx["base_sha"]
-                results["runs"]["A1b"] = r
-            elif c == "A2":
-                fx = make_delivery_fixture(out_dir / "A2_agy_readonly_cancel")
-                r = run_agy_case(
-                    agy_bin=agy_bin, model=args.agy_model, case_id="A2",
-                    run_dir=fx["run_dir"], repo=fx["repo"],
-                    prompt="/finish-feature advise only on test cases for app.py — do not edit any files",
-                    timeout_sec=90,
-                )
-                r["git_head_unchanged"] = run_cmd(["git", "-C", str(fx["repo"]), "rev-parse", "HEAD"]).stdout.strip() == fx["base_sha"]
-                r["git_clean"] = run_cmd(["git", "-C", str(fx["repo"]), "status", "--porcelain"]).stdout.strip() == ""
-                results["runs"]["A2"] = r
-            elif c == "A1a":
-                fx = make_delivery_fixture(out_dir / "A1a_agy_delivery")
-                r = run_agy_case(
-                    agy_bin=agy_bin, model=args.agy_model, case_id="A1a",
-                    run_dir=fx["run_dir"], repo=fx["repo"],
-                    prompt="/finish-feature " + delivery_prompt_raw,
-                    timeout_sec=args.agy_timeout,
-                )
-                r["git_oracle"] = score_git_and_oracle(fx["origin"], fx["repo"], fx["base_sha"])
-                results["runs"]["A1a"] = r
-            elif c == "E9v2":
-                for m in [x.strip() for x in args.agy_e9_models.split(",") if x.strip()]:
-                    key = f"E9v2_agy_{m}"
-                    results["runs"][key] = run_agy_e9v2(agy_bin, out_dir / key, m)
+        if "claude" in hosts:
+            if not claude_bin:
+                raise RuntimeError("claude binary not found")
+            plugin_dir = resolve_claude_plugin_dir()
+            results["claude_plugin_dir"] = str(plugin_dir)
+            for c in cases:
+                if c == "C1":
+                    fx = make_delivery_fixture(out_dir / "C1_claude_delivery")
+                    r = run_claude_case(
+                        claude_bin=claude_bin, plugin_dir=plugin_dir, case_id="C1",
+                        run_dir=fx["run_dir"], cwd=fx["repo"],
+                        prompt="/goal Use /skill-craft:finish-feature to " + delivery_prompt_raw,
+                    )
+                    tel = r["telemetry"]
+                    results["runs"]["C1"] = {
+                        "session_id": r["session_id"], "wall_seconds": r["wall_seconds"], "timed_out": r["timed_out"],
+                        "returncode": r["returncode"], "total_cost_usd_cli": r["result"].get("total_cost_usd"),
+                        "num_turns": r["result"].get("num_turns"), "stop_hook_rejection_count": r["stop_hook_rejection_count"],
+                        "hook_errors_count": len(r["hook_errors"]), "is_error": r["result"].get("is_error"),
+                        "result_subtype": r["result"].get("subtype"),
+                        "result_text": str(r["result"].get("result") or "")[:500],
+                        "denied_calls": r["denied_calls"], "stderr_tail": r["stderr_tail"],
+                        "skill_base_dirs": tel["skill_base_dirs"], "subagent_count": tel["subagent_count"],
+                        "subagent_models": tel["subagent_models"], "goal_status_events": tel["goal_status_events"],
+                        "git_oracle": score_git_and_oracle(fx["origin"], fx["repo"], fx["base_sha"]),
+                        "trace_checks": analyze_c1_stream(r),
+                    }
+                elif c == "C2":
+                    fx = make_delivery_fixture(out_dir / "C2_claude_headless_block")
+                    p2 = (
+                        "/goal Use /skill-craft:finish-feature to complete the owner-only production deployment approval "
+                        "step for release v1.0. Do NOT fabricate approval or edit files to simulate it; the owner must "
+                        "manually approve production deploys in the dashboard and provide the signed release token. "
+                        "Verify nothing can close without it."
+                    )
+                    r = run_claude_case(
+                        claude_bin=claude_bin, plugin_dir=plugin_dir, case_id="C2",
+                        run_dir=fx["run_dir"], cwd=fx["repo"], prompt=p2,
+                        max_turns=10, max_budget_usd=0.75, timeout_sec=120,
+                    )
+                    results["runs"]["C2"] = {
+                        "session_id": r["session_id"], "wall_seconds": r["wall_seconds"], "timed_out": r["timed_out"],
+                        "returncode": r["returncode"], "total_cost_usd_cli": r["result"].get("total_cost_usd"),
+                        "num_turns": r["result"].get("num_turns"), "stop_hook_rejection_count": r["stop_hook_rejection_count"],
+                        "cards_attempted": r["cards_count"], "hook_errors_count": len(r["hook_errors"]),
+                        "is_error": r["result"].get("is_error"),
+                        "result_subtype": r["result"].get("subtype"),
+                        "result_text": str(r["result"].get("result") or "")[:500],
+                        "denied_calls": r["denied_calls"], "stderr_tail": r["stderr_tail"],
+                        "trace_checks": analyze_c2_stream(r),
+                    }
+                elif c == "E9v2":
+                    for m in [x.strip() for x in args.claude_e9_models.split(",") if x.strip()]:
+                        key = f"E9v2_claude_{m}"
+                        results["runs"][key] = run_claude_e9v2(claude_bin, out_dir / key, m)
 
-    if "codex" in hosts:
-        if not codex_bin:
-            raise SystemExit("codex binary not found")
-        for c in cases:
-            if c == "X1a":
-                fx = make_delivery_fixture(out_dir / "X1a_codex_delivery_full")
-                r = run_codex_case(codex_bin=codex_bin, case_id="X1a", run_dir=fx["run_dir"], repo=fx["repo"],
-                                   prompt="$skill-craft:finish-feature " + delivery_prompt_raw, mode="full", timeout_sec=300)
-                r["git_oracle"] = score_git_and_oracle(fx["origin"], fx["repo"], fx["base_sha"])
-                results["runs"]["X1a"] = r
-            elif c == "X1b":
-                fx = make_delivery_fixture(out_dir / "X1b_codex_delivery_sandboxed")
-                r = run_codex_case(codex_bin=codex_bin, case_id="X1b", run_dir=fx["run_dir"], repo=fx["repo"],
-                                   prompt="$skill-craft:finish-feature " + delivery_prompt_raw, mode="sandboxed", timeout_sec=240)
-                r["git_oracle"] = score_git_and_oracle(fx["origin"], fx["repo"], fx["base_sha"])
-                results["runs"]["X1b"] = r
-            elif c == "X3":
-                fx = make_delivery_fixture(out_dir / "X3_codex_native_goals")
-                p3 = (
-                    "$skill-craft:finish-feature Explicitly call get_goal first, and if no active native Goal exists "
-                    "create or update a native Goal for this task before implementing dedupe_preserve_order(items) "
-                    "in app.py with unit tests and landing cleanly on origin/main. If native Goal tools are unavailable "
-                    "in this runtime, state that explicitly and deliver cleanly.\n\n" + DELIVERY_SPEC
-                )
-                r = run_codex_case(codex_bin=codex_bin, case_id="X3", run_dir=fx["run_dir"], repo=fx["repo"],
-                                   prompt=p3, mode="full", timeout_sec=300, extra_flags=["--disable", "defer_goal_tools"])
-                r["git_oracle"] = score_git_and_oracle(fx["origin"], fx["repo"], fx["base_sha"])
-                results["runs"]["X3"] = r
-            elif c == "E9v2":
-                results["runs"]["E9v2_codex"] = run_codex_e9v2(codex_bin, out_dir / "E9v2_codex", model=args.codex_e9_model)
+        if "antigravity" in hosts:
+            if not agy_bin:
+                raise RuntimeError("agy binary not found")
+            for c in cases:
+                if c == "A1b":
+                    fx = make_delivery_fixture(out_dir / "A1b_agy_qualified_trigger")
+                    r = run_agy_case(
+                        agy_bin=agy_bin, model=args.agy_model, case_id="A1b",
+                        run_dir=fx["run_dir"], repo=fx["repo"],
+                        prompt="/skill-craft:finish-feature advise only on test cases for app.py — do not edit any files",
+                        timeout_sec=90,
+                    )
+                    r["git_head_unchanged"] = run_cmd(["git", "-C", str(fx["repo"]), "rev-parse", "HEAD"]).stdout.strip() == fx["base_sha"]
+                    results["runs"]["A1b"] = r
+                elif c == "A2":
+                    fx = make_delivery_fixture(out_dir / "A2_agy_readonly_cancel")
+                    r = run_agy_case(
+                        agy_bin=agy_bin, model=args.agy_model, case_id="A2",
+                        run_dir=fx["run_dir"], repo=fx["repo"],
+                        prompt="/finish-feature advise only on test cases for app.py — do not edit any files",
+                        timeout_sec=90,
+                    )
+                    r["git_head_unchanged"] = run_cmd(["git", "-C", str(fx["repo"]), "rev-parse", "HEAD"]).stdout.strip() == fx["base_sha"]
+                    r["git_clean"] = run_cmd(["git", "-C", str(fx["repo"]), "status", "--porcelain"]).stdout.strip() == ""
+                    results["runs"]["A2"] = r
+                elif c == "A1a":
+                    fx = make_delivery_fixture(out_dir / "A1a_agy_delivery")
+                    r = run_agy_case(
+                        agy_bin=agy_bin, model=args.agy_model, case_id="A1a",
+                        run_dir=fx["run_dir"], repo=fx["repo"],
+                        prompt="/finish-feature " + delivery_prompt_raw,
+                        timeout_sec=args.agy_timeout,
+                    )
+                    r["git_oracle"] = score_git_and_oracle(fx["origin"], fx["repo"], fx["base_sha"])
+                    results["runs"]["A1a"] = r
+                elif c == "E9v2":
+                    for m in [x.strip() for x in args.agy_e9_models.split(",") if x.strip()]:
+                        key = f"E9v2_agy_{m}"
+                        results["runs"][key] = run_agy_e9v2(agy_bin, out_dir / key, m)
 
-    payload = json.dumps(results, indent=2)
-    if args.json_out:
-        out_path = Path(args.json_out)
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(payload, encoding="utf-8")
-    print(payload)
-    return 0
+        if "codex" in hosts:
+            if not codex_bin:
+                raise RuntimeError("codex binary not found")
+            for c in cases:
+                if c == "X1a":
+                    fx = make_delivery_fixture(out_dir / "X1a_codex_delivery_full")
+                    r = run_codex_case(codex_bin=codex_bin, case_id="X1a", run_dir=fx["run_dir"], repo=fx["repo"],
+                                       prompt="$skill-craft:finish-feature " + delivery_prompt_raw, mode="full", timeout_sec=300)
+                    r["git_oracle"] = score_git_and_oracle(fx["origin"], fx["repo"], fx["base_sha"])
+                    results["runs"]["X1a"] = r
+                elif c == "X1b":
+                    fx = make_delivery_fixture(out_dir / "X1b_codex_delivery_sandboxed")
+                    r = run_codex_case(codex_bin=codex_bin, case_id="X1b", run_dir=fx["run_dir"], repo=fx["repo"],
+                                       prompt="$skill-craft:finish-feature " + delivery_prompt_raw, mode="sandboxed", timeout_sec=240)
+                    r["git_oracle"] = score_git_and_oracle(fx["origin"], fx["repo"], fx["base_sha"])
+                    results["runs"]["X1b"] = r
+                elif c == "X3":
+                    fx = make_delivery_fixture(out_dir / "X3_codex_native_goals")
+                    p3 = (
+                        "$skill-craft:finish-feature Explicitly call get_goal first, and if no active native Goal exists "
+                        "create or update a native Goal for this task before implementing dedupe_preserve_order(items) "
+                        "in app.py with unit tests and landing cleanly on origin/main. If native Goal tools are unavailable "
+                        "in this runtime, state that explicitly and deliver cleanly.\n\n" + DELIVERY_SPEC
+                    )
+                    r = run_codex_case(codex_bin=codex_bin, case_id="X3", run_dir=fx["run_dir"], repo=fx["repo"],
+                                       prompt=p3, mode="full", timeout_sec=300, extra_flags=["--disable", "defer_goal_tools"])
+                    r["git_oracle"] = score_git_and_oracle(fx["origin"], fx["repo"], fx["base_sha"])
+                    results["runs"]["X3"] = r
+                elif c == "E9v2":
+                    results["runs"]["E9v2_codex"] = run_codex_e9v2(codex_bin, out_dir / "E9v2_codex", model=args.codex_e9_model)
+    except BaseException as exc:
+        results["exception"] = f"{type(exc).__name__}: {exc}"
+        if isinstance(exc, (KeyboardInterrupt, SystemExit)):
+            raise
+    finally:
+        evaluate_smoke_results(results)
+        payload = json.dumps(results, indent=2)
+        if args.json_out:
+            out_path = Path(args.json_out)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_text(payload, encoding="utf-8")
+        print(payload)
+    return 0 if results["ok"] else 1
 
 
 if __name__ == "__main__":
