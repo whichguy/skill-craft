@@ -24,7 +24,7 @@ Write shared plans so a teammate without chat/private note can act safely: link 
 - Batch related repairs, freeze inputs (SHA/tree or dirty fingerprint), and give one observer each live job ID with a bounded wait. Stop identical retries that add no new diagnostic signal; isolate the cause or coordinate a stable window.
 - Before claiming shared environments, inspect actual locks, owner, jobs, installed build, and remaining capacity (counting baseline + delta + peer reservations once each). Release only your claim; never clear someone else's.
 - Separate feature regressions from pre-existing failures, competing changes, exhausted budgets, or broken harnesses. Coordinate shared repairs once with an owner and check.
-- State each iteration's change, moved obligation, next discriminating check, and cost. Compare runs on equal work/boundaries (separating wall time from worker time, parent/worker/cached/uncached usage).
+- In the private Run Ledger, keep each meaningful iteration's change, moved obligation, next discriminating check, and cost. Compare runs on equal work/boundaries (separating wall time from worker time, parent/worker/cached/uncached usage).
 
 ## Rebase and evidence
 
