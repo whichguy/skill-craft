@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-26
 
+### skill-craft 6.9.3
+
+- Skills: finish-feature 0.6.3
+
+### finish-feature 0.6.3
+
+- Lead close-outs with the outcome and its significance. Preserve technical discoveries, tradeoffs and dissent that affect the decision, then group supporting evidence without adding a fixed set of headings.
+
 ### skill-craft 6.9.2
 
 - Skills: finish-feature 0.6.2
