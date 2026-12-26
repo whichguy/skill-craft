@@ -32,7 +32,7 @@ Omitted scope ("to conclude") covers established active commitments; explicit na
 
 - **Loop-owning delivery harness** (e.g., ShipLoop): keep its coordinator; **do not** wrap in `finish-feature`.
 - **Domain workflow skill** (no Goal loop, e.g., `repo-flow`): domain skill owns intake, design docs, scoped tests, landing command, and close-out card; `finish-feature` owns the Goal envelope (Finish Line, worktree, Run Ledger, closure gate, Goal exit).
-  - A domain skill's combined design check (e.g., use-case check + fresh independent review) satisfies Step 4 without a redundant plan review; **preserve domain pre-publication holds** (e.g., visible-default flags).
+  - Combine the domain design check (use cases + independent challenge) with Step 4 under its review rules; **preserve domain pre-publication holds** (e.g., visible-default flags).
   - **The closure challenge MUST be a fresh independent agent (never reuse the plan reviewer); only repairs after a closure challenge return to that same closure reviewer.**
   - Embed Finish Line, landed SHA, CI/repo-gate result, scenario proof, and **closure review agent ID/verdict** inside the domain close-out card.
 
@@ -55,7 +55,7 @@ Worktree: <path> | Branch: <branch> | Base: <sha> | Starting checkout: <path>
 ## Obligations (target ~60 lines active; NEVER drop open items, unresolved findings, or failed/active receipts)
 | ID | Status | Proof / Next Action |
 ## Reviews (fresh read-only)
-| ID / Route | Scope | Verdict |
+| ID / Route | Plan revision and obligations covered | Verdict / open findings |
 ## Submissions
 | Op | Target | SHA / Tree | Status | Receipt |
 ## History (archive settled/proven rows only)
@@ -84,6 +84,7 @@ Minimize **cost per completed feature** (parent, workers, reviews, retries, veri
 2. **Ground.** Consult use cases, anti-use cases, specs, ADRs, and [scenario history](references/iteration.md#scenario-history-and-investigations). Surface settled-rule conflicts with IDs and alternatives; never silently override.
 3. **Plan.** Fill obligations (actors, states, expected/forbidden outcomes, named checks) and apply the two-direction trace.
 4. **Review (fresh read-only — challenge every new or materially changed plan BEFORE acting/editing).** Default for unchanged routine slices: 1 combined plan+docs review (unless composed domain skill already ran one) + **1 separate closure challenge** (always a **fresh** agent, never the plan reviewer). **A counterproposal that drops something the owner asked for is the owner's decision.** Re-review on material scope/design/authority changes; return closure repairs to that same closure reviewer. **Verify actual reviewer model/effort through session metadata when exposed (treat self-reports as unverified); no self-review substitution.**
+   - **Before dispatch, check the Run Ledger, including after recovery.** One plan reviewer can cover overlapping memory, domain, docs and Step 4 obligations when all permit it. Count an existing review only for this Goal and unchanged decision, inputs and scope, with recorded proof of the required route, independence, case-first sequence, coverage and verdict. Carry open findings forward. If uncertain, obtain the missing review. Honor separate or additional challenges, required precommit checks and the fresh closure reviewer. Never infer acceptance from a sent message.
    - **Wait for the plan-review verdict BEFORE editing any file.**
    - **Primary (2-message `SendMessage` / subagent messaging):** Msg 1 neutral (objective, boundaries, candidate repo/worktree, raw source paths — **NO** plan, diff, or author conclusions → derive independent failure cases); after Msg 1 replies, send deferred Msg 2 (proposed plan/changes, coverage, prior findings, evidence, 3-question proportionality check) to that **same** reviewer against [contrarian review](references/contrarian-review.md) and all 12 areas ([standard](references/contrarian-review.md#let-the-scenario-determine-the-standard)) — **wait for Msg 2's verdict before editing**.
    - **Fallback (only when subagent messaging is unavailable):** write proposed plan/diff/evidence to `$COMMON_DIR/finish-feature/<THREAD_ID>-<GOAL_CREATED_AT>-plan.md` (`0700` dir / `0600` file, no secrets) and spawn one synchronous read-only reviewer instructed to read raw sources and **emit its independent failure-case list visibly in Turn 1 BEFORE opening that file**, then reconcile against [contrarian review](references/contrarian-review.md) and all 12 areas.

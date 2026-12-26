@@ -1128,6 +1128,7 @@ def parse_agy_stream_events(stdout_text: str) -> dict:
                     p_txt = str(entry.get("initial_prompt") or "")
                     subagents.append({
                         "step": sidx,
+                        "state": su["state"],
                         "type_name": entry.get("type_name"),
                         "role": entry.get("role"),
                         "conversation_id": cid,
@@ -1143,8 +1144,9 @@ def parse_agy_stream_events(stdout_text: str) -> dict:
                 params = info.get("parameters") or {}
                 send_messages.append({
                     "step": sidx,
+                    "state": su["state"],
                     "recipient": params.get("Recipient"),
-                    "msg_len": len(str(params.get("Message") or "")),
+                    "msg_len": len(str(params.get("Message") or "").strip()),
                 })
             elif tname == "run_command":
                 info = su.get("tool_info") or {}
@@ -1161,11 +1163,27 @@ def parse_agy_stream_events(stdout_text: str) -> dict:
         elif kind == "result":
             result_obj = ev.get("result") or {}
 
-    sub_ids = {s["conversation_id"] for s in subagents if s.get("conversation_id")}
+    # Role labels are hints, never proof of independence, model identity or a verdict.
+    # Match by step order, not arrival order. Ignore messages to other workers.
+    plans = [s for s in subagents if re.search(
+        r"\b(?:plan|design)\b.*\breview(?:er)?\b|\breview(?:er)?\b.*\b(?:plan|design)\b",
+        s["role"] or "", re.I)]
+    for agent in plans:
+        agent["has_followup"] = any(
+            agent["state"] == sm["state"] == "DONE"
+            and agent["conversation_id"] and agent["conversation_id"] == sm["recipient"]
+            and type(agent["step"]) is int and type(sm["step"]) is int
+            and 0 <= agent["step"] < sm["step"] and sm["msg_len"] > 0
+            for sm in send_messages
+        )
     roles = [s.get("role") or "" for s in subagents]
     helium_spawned = any(re.search(r"\b(?:helium|pre-?commit)\b", r, re.I) for r in roles)
+    # Retain historical fields for comparison only. Use plan_followups_observed for new runs.
+    sub_ids = {s["conversation_id"] for s in subagents if s.get("conversation_id")}
     two_msg_paired = any(sm.get("recipient") in sub_ids for sm in send_messages)
+    plan_followups = bool(plans) and all(s["has_followup"] for s in plans)
     msg1_mentions_diff = bool(subagents[0]["prompt_mentions_diff"]) if subagents else False
+    plan_mentions_diff = any(s["prompt_mentions_diff"] for s in plans) if plans else None
 
     return {
         "conversation_id": conv_id,
@@ -1178,6 +1196,9 @@ def parse_agy_stream_events(stdout_text: str) -> dict:
         "helium_precommit_spawned": helium_spawned,
         "msg1_mentions_diff": msg1_mentions_diff,
         "two_message_paired": two_msg_paired,
+        "plan_review_count": len(plans),
+        "plan_followups_observed": plan_followups,
+        "plan_prompt_mentions_diff": plan_mentions_diff,
         "subagents": subagents,
         "send_messages": send_messages,
         "worktree_remove_step": worktree_remove_step,

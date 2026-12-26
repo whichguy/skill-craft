@@ -346,5 +346,50 @@ class FinishFeatureAgyHooksTest(unittest.TestCase):
         self.assertEqual(json.loads(ok3.stdout).get("warnings", []), [])
 
 
+class ReviewTraceTest(unittest.TestCase):
+    """Exercise offline telemetry only. No model calls or installed plugins."""
+
+    @staticmethod
+    def event(step, role=None, cid="p", state="DONE", message="Reconcile plan", prompt="Inspect sources"):
+        update = dict(step_index=step, state=state)
+        if role:
+            update.update(tool_name="invoke_subagent", subagent_info={"subagents": [
+                dict(conversation_id=cid, role=role, initial_prompt=prompt)
+            ]})
+        else:
+            update.update(tool_name="send_message", tool_info={
+                "parameters": dict(Recipient=cid, Message=message)
+            })
+        return json.dumps(dict(event="step_update", step_update=update))
+
+    def test_plan_followup(self):
+        import runpy
+        from itertools import product
+
+        parse = runpy.run_path(str(ROOT / "test/finish-feature-live-smoke.py"))["parse_agy_stream_events"]
+        plan = "Neon Contrarian Plan Reviewer"
+        # Exactly one valid combination. A successful send is not proof of a verdict.
+        for role, start, send, cid, idx, msg in product(
+            [plan, "Closure Challenge Reviewer", "Worker"], ["DONE", "ERROR"],
+            ["DONE", "ERROR"], ["p", "other"], [1, 3], ["Review plan.md", " "]
+        ):
+            spawn = self.event(2, role, state=start)
+            reply = self.event(idx, cid=cid, state=send, message=msg)
+            expected = (role, start, send, cid, idx, msg) == (plan, "DONE", "DONE", "p", 3, "Review plan.md")
+            self.assertEqual(parse(reply + "\n" + spawn)["plan_followups_observed"], expected, (spawn, reply))
+
+        rows = [self.event(1, "Worker", "w", prompt="diff"), self.event(2, plan), self.event(3)]
+        result = parse("\n".join(rows + rows))
+        self.assertEqual(result["plan_review_count"], 1)
+        self.assertFalse(result["plan_prompt_mentions_diff"])
+        self.assertTrue(result["plan_followups_observed"])
+        rows.append(self.event(4, "Design Reviewer", "d", prompt="diff"))
+        self.assertFalse(parse("\n".join(rows))["plan_followups_observed"])
+        rows.append(self.event(5, cid="d"))
+        result = parse("\n".join(rows))
+        self.assertTrue(result["plan_prompt_mentions_diff"])
+        self.assertTrue(result["plan_followups_observed"])
+
+
 if __name__ == "__main__":
     unittest.main()
