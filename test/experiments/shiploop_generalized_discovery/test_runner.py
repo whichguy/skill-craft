@@ -113,10 +113,10 @@ class DefaultLaunchTest(unittest.TestCase):
         self.assertEqual(command[command.index("-m") + 1], "gpt-6-astra", "input argv remains untouched")
         self.assertEqual(actual[-1], "-")
         self.assertEqual(actual.count("-m"), 1)
-        self.assertEqual(actual[actual.index("-m") + 1], "gpt-6.1-sol")
+        self.assertEqual(actual[actual.index("-m") + 1], "gpt-6.2-sol")
         settings = [actual[i + 1] for i, arg in enumerate(actual[:-1]) if arg == "-c"]
         self.assertIn("model_reasoning_effort=medium", settings)
-        self.assertIn('agents.default_subagent_model="gpt-6.1-sol"', settings)
+        self.assertIn('agents.default_subagent_model="gpt-6.2-sol"', settings)
         self.assertIn("agents.default_subagent_reasoning_effort=medium", settings)
         self.assertIn("features.shell_tool=false", settings)
         self.assertIn('tools.enabled_tools=["workspace"]', settings)
@@ -155,7 +155,7 @@ class ArmOutcomeTest(unittest.TestCase):
         result, metadata = self.run_case({"context": 1, "exit_code": 0, "termination_reason": None})
         self.assertEqual(result["status"], "completed")
         selection = metadata["model_selection"]
-        self.assertEqual((selection["requested"], selection["requested_effort"]), ("gpt-6.1-sol", "medium"))
+        self.assertEqual((selection["requested"], selection["requested_effort"]), ("gpt-6.2-sol", "medium"))
         self.assertIsNone(selection["observed"], "requested flags are not served identity")
         self.assertEqual(metadata["completion"], {"status": "completed", "reasons": [],
                                                      "exit_code": 0, "termination_reason": None})
