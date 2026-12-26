@@ -310,6 +310,41 @@ class FinishFeatureAgyHooksTest(unittest.TestCase):
         self.assertEqual(ok.returncode, 0, msg=ok.stderr)
         self.assertEqual(self._status(conv)["status"], "completed")
 
+    def test_starting_checkout_behind_target_ref_warns_without_blocking(self) -> None:
+        conv = "conv-stale-sc"
+        self._pre(conv, "/finish-feature stale checkout")
+        wt = self.base / "wt-stale-sc"
+        self._run(["git", "-C", str(self.repo), "worktree", "add", "--no-track", "-b", "feat/stale-sc", str(wt), "origin/main"])
+        (wt / "feat.txt").write_text("ok\n", encoding="utf-8")
+        self._run(["git", "-C", str(wt), "add", "feat.txt"])
+        self._run(["git", "-C", str(wt), "commit", "-m", "feat"])
+        self._run(["git", "-C", str(wt), "push", "origin", "HEAD:refs/heads/main"])
+        self._run(["git", "-C", str(self.repo), "fetch", "origin", "main"])
+        self._state(conv, "checkpoint", "--worktree", str(wt), "--starting-checkout", str(self.repo), "--target-ref", "origin/main")
+
+        # Warning emitted on normal complete when startingCheckout main is behind origin/main.
+        ok = self._state(conv, "complete", "--summary", "landed", check=False)
+        self.assertEqual(ok.returncode, 0, msg=ok.stderr)
+        payload = json.loads(ok.stdout)
+        self.assertTrue(any("1 commit(s) behind origin/main" in w for w in payload.get("warnings", [])), msg=str(payload))
+
+        # No warning when --allow-unpushed is passed.
+        conv2 = "conv-stale-sc-unpushed"
+        self._pre(conv2, "/finish-feature local only")
+        self._state(conv2, "checkpoint", "--worktree", str(wt), "--starting-checkout", str(self.repo), "--target-ref", "origin/main")
+        ok2 = self._state(conv2, "complete", "--allow-unpushed", "--summary", "local", check=False)
+        self.assertEqual(ok2.returncode, 0, msg=ok2.stderr)
+        self.assertEqual(json.loads(ok2.stdout).get("warnings", []), [])
+
+        # No warning once startingCheckout is fast-forwarded.
+        self._run(["git", "-C", str(self.repo), "merge", "--ff-only", "origin/main"])
+        conv3 = "conv-fresh-sc"
+        self._pre(conv3, "/finish-feature fresh checkout")
+        self._state(conv3, "checkpoint", "--worktree", str(wt), "--starting-checkout", str(self.repo), "--target-ref", "origin/main")
+        ok3 = self._state(conv3, "complete", "--summary", "landed", check=False)
+        self.assertEqual(ok3.returncode, 0, msg=ok3.stderr)
+        self.assertEqual(json.loads(ok3.stdout).get("warnings", []), [])
+
 
 if __name__ == "__main__":
     unittest.main()

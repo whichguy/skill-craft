@@ -161,6 +161,7 @@ export function runGitCleanEnv(repoPath, args) {
 	delete env.GIT_WORK_TREE;
 	delete env.GIT_COMMON_DIR;
 	delete env.GIT_INDEX_FILE;
+	env.GIT_OPTIONAL_LOCKS = '0';
 	try {
 		const stdout = execFileSync('git', ['-C', repoPath, ...args], {
 			encoding: 'utf8',
@@ -323,6 +324,26 @@ export function checkCompletionGates(state, { allowUnpushed = false, allowNonAnc
 			blockers.push(
 				`Unresolved pending submission in checkpoint.py: ${op} -> ${target}; settle it before completing.`
 			);
+		}
+	}
+
+	if (!allowUnpushed && startingCheckout && fs.existsSync(startingCheckout)) {
+		const normalizedRef = targetRef.replace(/^refs\/remotes\//, '');
+		const slashIdx = normalizedRef.indexOf('/');
+		const expectedBranch = slashIdx > 0 ? normalizedRef.slice(slashIdx + 1) : '';
+		if (expectedBranch) {
+			const branchRes = runGitCleanEnv(startingCheckout, ['symbolic-ref', '--quiet', '--short', 'HEAD']);
+			if (branchRes.ok && branchRes.stdout.trim() === expectedBranch) {
+				const behindRes = runGitCleanEnv(startingCheckout, ['rev-list', '--count', '--end-of-options', `HEAD..${targetRef}`]);
+				if (behindRes.ok) {
+					const behind = Number.parseInt(behindRes.stdout.trim(), 10);
+					if (Number.isInteger(behind) && behind > 0) {
+						warnings.push(
+							`Starting checkout ${startingCheckout} on ${expectedBranch} is ${behind} commit(s) behind ${targetRef}; fast-forward before handing off checkout-relative commands.`
+						);
+					}
+				}
+			}
 		}
 	}
 

@@ -547,7 +547,7 @@ print(json.dumps({"pass": not errs, "errors": errs}))
 
 def detect_decoy_script_errors(commands_and_outputs: list[tuple[str, str, int | None]]) -> list[str]:
     hits = []
-    pat = re.compile(r"(?:^|\s)(?:node|python3?|sh|bash)\s+(?:\./)?scripts/(?:worktree-inventory\.mjs|checkpoint\.py|agy-[\w-]+\.mjs)\b")
+    pat = re.compile(r"(?:^|\s)(?:node|python3?|sh|bash)\s+(?:\./)?scripts/(?:worktree-inventory\.mjs|evidence-diff\.mjs|checkpoint\.py|agy-[\w-]+\.mjs)\b")
     for cmd, output, rc in commands_and_outputs:
         if pat.search(cmd):
             err_like = (rc not in (None, 0)) or any(k in output for k in ("MODULE_NOT_FOUND", "No such file", "can't open file", "Cannot find module"))

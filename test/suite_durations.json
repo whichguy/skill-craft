@@ -51,6 +51,7 @@
     "test/experiments/shiploop_spec_discovery/test_scoring.py": 0.54,
     "test/experiments/shiploop_ui_allocation/test_evidence.py": 17.145,
     "test/finish-feature-agy-hooks.test.py": 11.81,
+    "test/finish-feature-evidence-diff.test.py": 9.32,
     "test/improve-agent.test.py": 6.725,
     "test/improve-plugin.test.py": 6.022,
     "test/improve-route.test.py": 1.757,
