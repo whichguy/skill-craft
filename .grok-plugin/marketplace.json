@@ -17,7 +17,7 @@
     },
     {
       "name": "skill-craft",
-      "version": "6.9.4",
+      "version": "6.9.5",
       "description": "Portable skills for decisions, plan review, delegation, focused testing, feature delivery, prompt evaluation and skill authoring.",
       "category": "productivity",
       "source": {

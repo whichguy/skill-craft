@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-26
 
+### skill-craft 6.9.5
+
+- Skills: finish-feature 0.6.5
+
+### finish-feature 0.6.5
+
+- Explain the goal, tradeoffs and discoveries throughout the conversation. Codex and Antigravity can state the scope and checks naturally without a fixed opening form. Keep completion evidence and owner decisions visible.
+
 ### skill-craft 6.9.4
 
 - Skills: finish-feature 0.6.4
