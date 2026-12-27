@@ -54,13 +54,6 @@ if [[ ${#all_leaves[@]} -eq 0 ]]; then
   exit 1
 fi
 
-# The generated inventory also includes the Codex-only hooks companion.
-catalog_plugins=()
-generated_names="$(node "$derive_js" --package --list)"
-while IFS= read -r line; do
-  [[ -n "$line" ]] && catalog_plugins+=("$line")
-done <<< "$generated_names"
-
 fail=0
 
 validate_skill_package_symlinks() {
@@ -160,6 +153,13 @@ for name in "${all_leaves[@]}"; do
     fi
   fi
 done
+
+# The generated inventory also includes the Codex-only hooks companion.
+catalog_plugins=()
+generated_names="$(node "$derive_js" --package --list)"
+while IFS= read -r line; do
+  [[ -n "$line" ]] && catalog_plugins+=("$line")
+done <<< "$generated_names"
 
 # Remove any plugins/<name> outside the generated inventory.
 while IFS= read -r entry; do
