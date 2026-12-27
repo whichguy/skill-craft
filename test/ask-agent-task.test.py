@@ -59,6 +59,9 @@ class AskAgentTaskTests(unittest.TestCase):
         (self.repo / "README.md").write_text("fixture\n")
         git(self.repo, "init", "-q", "-b", "main")
         git(self.repo, "add", ".")
+        # The isolated HOME hides CI’s maintenance setting. Keep a detached Git
+        # maintenance lock from racing the full before/after repository snapshot.
+        git(self.repo, "config", "--local", "maintenance.auto", "false")
         git(self.repo, "commit", "-qm", "fixture baseline")
         self.other = self.base / "other"
         self.other.mkdir()
