@@ -4,6 +4,18 @@ Written by scripts/release.py.
 
 ## 2026-12-26
 
+### skill-craft 6.9.8
+
+- Skills: finish-feature 0.6.8, scoped-test 0.1.7
+
+### finish-feature 0.6.8
+
+- Challenge the proposed coverage before qualification and reconcile results with the same closure reviewer.
+
+### scoped-test 0.1.7
+
+- Build temporary test groups from native selectors and match assertions to the actual actor, layer and repetition.
+
 ### skill-craft 6.9.7
 
 - Skills: finish-feature 0.6.7
