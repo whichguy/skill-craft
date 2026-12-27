@@ -4,6 +4,18 @@ Written by scripts/release.py.
 
 ## 2026-12-27
 
+### skill-craft 6.11.0
+
+- Skills: question-cards 0.1.0, shape-and-ship 0.2.0
+
+### question-cards 0.1.0
+
+- Compare options in inline cards, a native picker or chat. See why the recommendation leads, how reliable the evidence is and when each alternative wins. Resume after a review without treating previews as decisions.
+
+### shape-and-ship 0.2.0
+
+- Use Question Cards by default for open owner decisions. Carry confirmed answers and corrections into project records and delivery while preserving pacing and approval boundaries.
+
 ### skill-craft 6.10.6
 
 - Skills: finish-feature 0.7.2

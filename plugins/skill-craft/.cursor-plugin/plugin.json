@@ -1,6 +1,6 @@
 {
   "name": "skill-craft",
-  "version": "6.10.6",
+  "version": "6.11.0",
   "description": "Portable skills for decisions, plan review, delegation, focused testing, feature delivery, prompt evaluation and skill authoring.",
   "author": {
     "name": "whichguy"
@@ -20,6 +20,7 @@
     "finish-feature",
     "plan-docs-review",
     "project-chat-sync",
+    "question-cards",
     "rubric-eval",
     "run-status",
     "scoped-test",
