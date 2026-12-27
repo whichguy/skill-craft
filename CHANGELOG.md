@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-26
 
+### skill-craft 6.10.2
+
+- Skills: shape-and-ship 0.1.0
+
+### shape-and-ship 0.1.0
+
+- Shape and Ship carries a feature conversation into verified delivery, preserving project decisions, approval boundaries and existing Goal coordination.
+
 ### skill-craft 6.10.1
 
 - Skills: finish-feature 0.7.1

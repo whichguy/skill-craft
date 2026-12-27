@@ -30,7 +30,7 @@ Use **skill-craft** for portable skill packages and their plugin distribution. U
 
 <!-- skill-craft:inventory:start -->
 
-**24 skills (22 published across 2 plugins, 2 repo-local).** Generated from skill frontmatter and `catalog/plugins.json` by `scripts/sync-plugin-views.sh`.
+**25 skills (23 published across 2 plugins, 2 repo-local).** Generated from skill frontmatter and `catalog/plugins.json` by `scripts/sync-plugin-views.sh`.
 
 ### `shiploop` plugin (8 skills)
 
@@ -45,7 +45,7 @@ Use **skill-craft** for portable skill packages and their plugin distribution. U
 | [shiploop](skills/shiploop/SKILL.md) | 2.31.4 | Markdown-authoritative delivery harness. Start or resume once, follow the script's current action packet, and submit its exact callback until the script reports completion with… |
 | [test-harness](skills/test-harness/SKILL.md) | 0.1.3 | Run a repository's test suite and audit what the run did beyond its exit code: unintended writes to tracked files, leftover artifacts, live service calls, secret-shaped or… |
 
-### `skill-craft` plugin (14 skills)
+### `skill-craft` plugin (15 skills)
 
 | Skill | Version | Purpose |
 |-------|---------|---------|
@@ -61,6 +61,7 @@ Use **skill-craft** for portable skill packages and their plugin distribution. U
 | [rubric-eval](skills/rubric-eval/SKILL.md) | 0.2.3 | Evaluate a prompt change against a rubric over a scenario catalog: run arms on a subject model (Grok by default), grade blind with one evidence-first judge, and decide by… |
 | [run-status](skills/run-status/SKILL.md) | 0.5.0 | Show a status board for any work that runs longer than about 2.5 minutes (a deploy, a test or build run, a migration, a research or review agent, a merge-and-test cycle),… |
 | [scoped-test](skills/scoped-test/SKILL.md) | 0.1.7 | Choose a focused test suite for a specific change using project use cases, requirements, evidence and the actual diff. Use for test impact analysis, regression selection or… |
+| [shape-and-ship](skills/shape-and-ship/SKILL.md) | 0.1.0 | Shape a feature idea with the user and carry agreed work through verified delivery. |
 | [skill-interop](skills/skill-interop/SKILL.md) | 0.2.8 | Use when authoring or reviewing a portable multi-host agent skill (Claude Code, Codex, Grok, Cursor, Antigravity, OpenCode; Hermes opt-in): scaffold a prompt-only skill, make a… |
 | [test-runner](skills/test-runner/SKILL.md) | 0.1.2 | Execute a supplied selection of established checks or monitor a specific CI run. Return compact evidence for the requested revision and flag missing results. Use scoped-test for… |
 
