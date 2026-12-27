@@ -358,6 +358,28 @@ adding the companion. It checks the compatibility marker and the companion’s
 files against the release. Even a selective marketplace upgrade can update
 an installed ShipLoop pair. Review any new or changed entries in `/hooks` yourself.
 
+A targeted Codex check also verifies other installed packages in the
+release catalog, including the ShipLoop pair. On POSIX
+the marketplace upgrade and plugin installation children use a creation
+mask of `022`. Private logs keep the caller’s mask. Under `077`, a new
+checkout can produce owner-only executables. Refreshing the same revision
+can leave those modes unchanged.
+
+If the installed hook scripts match the published bytes but lack the
+published executable bits, the following opt-in pilot can restore those
+bits in the private Codex installation. Use a clean released checkout,
+wait for live runs to finish and keep trust settings unchanged.
+
+```sh
+python3 scripts/release-refresh.py --host codex --plugin skill-craft --repair-codex-hook-modes
+python3 scripts/release-refresh.py --host codex --check-only
+```
+
+The first command runs a marketplace refresh. The second checks the
+installed files. If content, ownership or paths differ, investigate the
+installation before attempting another repair. Review hook definitions
+and trust in `/hooks` and verify activation in a fresh session.
+
 Under the hood, each host refreshes and reads back differently:
 
 | Host | Refresh the catalog | Move the installed plugins (`skill-craft` first, then `shiploop`) | Read back |

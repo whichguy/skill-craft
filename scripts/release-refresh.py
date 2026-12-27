@@ -25,12 +25,14 @@ For each plugin:
 from __future__ import annotations
 
 import argparse
+from contextlib import ExitStack
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import subprocess
 import sys
 
@@ -125,7 +127,7 @@ def expected_release(repo: Path, *, allow_unreleased: bool, selected_plugins: li
     chosen = ordered_catalog_plugins(catalog, selected_plugins)
     codex_pair = {"shiploop", CODEX_HOOKS_PLUGIN} if has_companion else set()
     target_names = {p["name"] for p in chosen}
-    candidates = ordered_catalog_plugins(catalog, sorted(target_names | codex_pair))
+    candidates = ordered_catalog_plugins(catalog, None)
     plugins_expected: list[dict] = []
     for p in candidates:
         pname = p["name"]
@@ -166,6 +168,7 @@ def expected_release(repo: Path, *, allow_unreleased: bool, selected_plugins: li
     return {
         "repo": str(repo),
         "plugins": [p for p in plugins_expected if p["plugin"] in target_names],
+        "all_plugins": plugins_expected,
         "codex_pair": [p for p in plugins_expected if p["plugin"] in codex_pair],
     }
 
@@ -192,15 +195,23 @@ def resolve_bin(host: str, env: dict[str, str]) -> str | None:
 def read_process_lines(env: dict[str, str]) -> list[tuple[int, str]]:
     ps_file = env.get("RELEASE_REFRESH_PS_FILE", "").strip()
     if ps_file:
-        raw = Path(ps_file).read_text(encoding="utf-8")
+        try:
+            raw = Path(ps_file).read_text(encoding="utf-8")
+        except OSError as exc:
+            raise RefreshError("cannot establish live plugin process state from the requested process snapshot") from exc
     else:
-        done = subprocess.run(
-            ["ps", "-ax", "-ww", "-o", "pid=,command="],
-            capture_output=True,
-            text=True,
-            timeout=30,
-            check=False,
-        )
+        try:
+            done = subprocess.run(
+                ["ps", "-ax", "-ww", "-o", "pid=,command="],
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise RefreshError(f"cannot establish live plugin process state: {exc}") from exc
+        if done.returncode != 0:
+            raise RefreshError(f"cannot establish live plugin process state (ps exit {done.returncode})")
         raw = done.stdout
     rows: list[tuple[int, str]] = []
     self_pid = os.getpid()
@@ -261,9 +272,18 @@ def live_grok_processes(grok_dir: Path, plugin_names: list[str], env: dict[str, 
     return hits
 
 
-def run_cmd(argv: list[str], *, env: dict[str, str], timeout: float) -> subprocess.CompletedProcess[str]:
+def run_cmd(
+    argv: list[str], *, env: dict[str, str], timeout: float, umask: int | None = None,
+) -> subprocess.CompletedProcess[str]:
     try:
-        done = subprocess.run(argv, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout)
+        kwargs = {}
+        if umask is not None:
+            if os.name != "posix" or not 0 <= umask <= 0o777:
+                raise RefreshError("a child umask requires a POSIX host and a valid permission mask")
+            kwargs["umask"] = umask
+        done = subprocess.run(
+            argv, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout, **kwargs,
+        )
     except subprocess.TimeoutExpired as exc:
         raise RefreshError(f"command timed out after {timeout}s: {' '.join(argv)}") from exc
     if done.returncode != 0:
@@ -420,6 +440,89 @@ def verify_codex_tree(package_dir: Path, exp: dict) -> dict:
     if any(mismatches.values()):
         tree.update(ok=False, hook_payload_mismatches={k: v for k, v in mismatches.items() if v})
     return tree
+
+
+def repair_codex_hook_modes(expected: dict, env: dict[str, str]) -> list[str]:
+    """Opt-in repair of execute bits on byte-identical hook files in private roots."""
+    home = codex_home_dir(env).resolve(strict=True)
+    candidates = (
+        (
+            home / "plugins" / "cache" / DEFAULT_MARKETPLACE / CODEX_HOOKS_PLUGIN,
+            lambda exp: home / "plugins" / "cache" / DEFAULT_MARKETPLACE / CODEX_HOOKS_PLUGIN
+            / exp["plugin_version"],
+        ),
+        (
+            home / ".tmp" / "marketplaces" / DEFAULT_MARKETPLACE / "plugins",
+            lambda exp: home / ".tmp" / "marketplaces" / DEFAULT_MARKETPLACE / "plugins" / CODEX_HOOKS_PLUGIN,
+        ),
+    )
+    wanted_plugins = [
+        exp for exp in expected["plugins"] if exp["plugin"] == CODEX_HOOKS_PLUGIN
+    ]
+    if not wanted_plugins:
+        return []
+    changes: list[tuple[int, str, int]] = []
+    with ExitStack() as descriptors:
+        for root, package_for in candidates:
+            if not root.exists():
+                continue
+            if root.is_symlink() or root.resolve(strict=True) != root or not root.is_dir():
+                raise RefreshError(f"refusing executable-mode repair outside a direct Codex plugin root: {root}")
+            if root.stat().st_uid != os.getuid() or root.stat().st_mode & 0o077:
+                raise RefreshError(f"refusing executable-mode repair outside a private user-owned root: {root}")
+            for exp in wanted_plugins:
+                package = package_for(exp)
+                if not package.exists():
+                    continue
+                if package.is_symlink() or package.resolve(strict=True) != package:
+                    raise RefreshError(f"refusing executable-mode repair through a linked plugin path: {package}")
+                if package.stat().st_uid != os.getuid() or package.stat().st_mode & 0o077:
+                    raise RefreshError(f"refusing executable-mode repair outside a private user-owned package: {package}")
+                source = exp["package_dir"].resolve(strict=True)
+                wanted = codex_hook_payload(source, companion_version=None)
+                actual = codex_hook_payload(package, companion_version=None)
+                if wanted.keys() != actual.keys():
+                    raise RefreshError(f"refusing executable-mode repair on a partial Codex hook payload: {package}")
+                for rel, source_value in wanted.items():
+                    source_digest, source_exec = source_value.rsplit(":", 1)
+                    actual_digest, actual_exec = actual[rel].rsplit(":", 1)
+                    if actual_digest != source_digest:
+                        raise RefreshError(f"refusing executable-mode repair on changed hook bytes: {package / rel}")
+                    if source_exec == actual_exec:
+                        continue
+                    if (source_exec, actual_exec) != ("111", "100"):
+                        raise RefreshError(f"refusing executable-mode repair on unexpected mode mismatch: {package / rel}")
+                    target = package / rel
+                    if target.is_symlink() or target.resolve(strict=True) != target:
+                        raise RefreshError(f"refusing executable-mode repair on linked or special file: {target}")
+                    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
+                    try:
+                        fd = os.open(target, flags)
+                    except OSError as exc:
+                        raise RefreshError(f"refusing executable-mode repair on unsafe hook file {target}: {exc}") from exc
+                    descriptors.callback(os.close, fd)
+                    st = os.fstat(fd)
+                    if (not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid() or st.st_nlink != 1
+                            or st.st_mode & 0o077 or stat.S_IMODE(st.st_mode) != 0o700):
+                        raise RefreshError(f"refusing executable-mode repair on shared or unexpected mode: {target}")
+                    digest = hashlib.sha256()
+                    while chunk := os.read(fd, 1024 * 1024):
+                        digest.update(chunk)
+                    if digest.hexdigest() != source_digest:
+                        raise RefreshError(f"refusing executable-mode repair on changed hook bytes: {target}")
+                    changes.append((fd, str(target), stat.S_IMODE(st.st_mode) | 0o011))
+        # Validate all descriptors before changing any file, then chmod by descriptor.
+        for fd, target, mode in changes:
+            st = os.fstat(fd)
+            if (not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid() or st.st_nlink != 1
+                    or stat.S_IMODE(st.st_mode) != 0o700 or mode != stat.S_IMODE(st.st_mode) | 0o011):
+                raise RefreshError(f"Codex hook file changed during mode repair preflight: {target}")
+        try:
+            for fd, _, mode in changes:
+                os.fchmod(fd, mode)
+        except OSError as exc:
+            raise RefreshError(f"Codex hook executable-mode repair failed: {exc}") from exc
+    return [target for _, target, _ in changes]
 
 
 def verify_codex_main_runtime(cache_path: Path) -> None:
@@ -855,6 +958,7 @@ def refresh_host(
     check_only: bool,
     dry_run: bool,
     allow_live: bool,
+    repair_codex_modes: bool,
     env: dict[str, str],
     timeout: float,
 ) -> dict:
@@ -890,9 +994,11 @@ def refresh_host(
         }
 
     live_hits: list[dict] = []
+    codex_installed_names: set[str] = set()
     if host == "codex":
         prefixes = []
-        for pname in set(plugin_names) | {"skill-craft", "shiploop", CODEX_HOOKS_PLUGIN}:
+        known_names = {exp["plugin"] for exp in expected.get("all_plugins", targets)}
+        for pname in set(plugin_names) | known_names | {"skill-craft", "shiploop", CODEX_HOOKS_PLUGIN}:
             prefixes.append(codex_home_dir(env) / "plugins" / "cache" / marketplace / pname)
             prefixes.append(codex_home_dir(env) / ".tmp" / "marketplaces" / marketplace / "plugins" / pname)
         live_hits = live_processes_under(prefixes, env)
@@ -912,14 +1018,15 @@ def refresh_host(
             "live_processes": live_hits,
         }
 
+    if host == "codex" and not dry_run:
+        installed_rows, _ = _codex_rows(binary, marketplace, env, timeout)
+        codex_installed_names = {
+            row.get("name") for row in installed_rows if isinstance(row.get("name"), str)
+        }
+
     if host == "codex" and expected["codex_pair"]:
         pair_names = {exp["plugin"] for exp in expected["codex_pair"]}
-        include_pair = bool(pair_names.intersection(plugin_names))
-        if not include_pair and not (check_only or dry_run):
-            # Marketplace upgrade acts on every installed plugin, even under --plugin.
-            installed, _ = _codex_rows(binary, marketplace, env, timeout)
-            include_pair = any(row.get("name") in pair_names for row in installed)
-        if include_pair:
+        if pair_names.intersection(set(plugin_names) | codex_installed_names):
             hook_version = next(
                 exp["plugin_version"] for exp in expected["codex_pair"] if exp["plugin"] == CODEX_HOOKS_PLUGIN
             )
@@ -935,6 +1042,15 @@ def refresh_host(
                 })
             expected["plugins"] = [exp for exp in targets if exp["plugin"] not in pair_names] + pair
             plugin_names = [exp["plugin"] for exp in expected["plugins"]]
+
+    # Marketplace upgrade affects every installed package. Include all known
+    # installed release packages in readback, while the install/add list remains
+    # limited to the explicit selection and the required ShipLoop companion.
+    if host == "codex":
+        known_by_name = {exp["plugin"]: exp for exp in expected.get("all_plugins", targets)}
+        known_by_name.update({exp["plugin"]: exp for exp in expected["plugins"]})
+        verify_names = set(plugin_names) | codex_installed_names
+        expected["plugins"] = [known_by_name[name] for name in known_by_name if name in verify_names]
 
     if check_only:
         if host == "claude":
@@ -989,7 +1105,7 @@ def refresh_host(
             commands_run.append(pcmd)
     elif host == "codex":
         cmd = [binary, "plugin", "marketplace", "upgrade", marketplace]
-        run_cmd(cmd, env=env, timeout=timeout)
+        run_cmd(cmd, env=env, timeout=timeout, umask=0o022)
         commands_run.append(cmd)
         installed_rows, _ = _codex_rows(binary, marketplace, env, timeout)
         installed_names = {r.get("name") for r in installed_rows}
@@ -1007,8 +1123,22 @@ def refresh_host(
                             "commands_run": commands_run,
                         }
                 pcmd = [binary, "plugin", "add", pid]
-                run_cmd(pcmd, env=env, timeout=timeout)
+                run_cmd(pcmd, env=env, timeout=timeout, umask=0o022)
                 commands_run.append(pcmd)
+        installed_names = {
+            row.get("name") for row in _codex_rows(binary, marketplace, env, timeout)[0]
+            if isinstance(row.get("name"), str)
+        }
+        if expected["codex_pair"] and pair_names.intersection(installed_names) and not pair_names <= verify_names:
+            raise RefreshError("ShipLoop appeared during marketplace upgrade. Verify the pair before proceeding.")
+        verify_names.update(installed_names)
+        expected["plugins"] = [exp for name, exp in known_by_name.items() if name in verify_names]
+        repaired_modes = repair_codex_hook_modes(expected, env) if repair_codex_modes else []
+        result = readback_codex(binary, marketplace, expected, env, timeout)
+        result["commands_run"] = commands_run
+        if repaired_modes:
+            result["repaired_executable_modes"] = repaired_modes
+        return result
     elif host == "antigravity":
         for pname in plugin_names:
             pcmd = [binary, "plugin", "install", antigravity_target(antigravity_source_base, pname)]
@@ -1067,6 +1197,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--check-only", action="store_true", help="verify installed host versions and skills without updating")
     parser.add_argument("--dry-run", action="store_true", help="validate preconditions and print planned commands only")
+    parser.add_argument(
+        "--repair-codex-hook-modes", action="store_true",
+        help="repair verified 700-to-711 modes on byte-identical hook files in private Codex roots",
+    )
     parser.add_argument("--allow-live", action="store_true", help="allow refreshing Codex/Antigravity/Grok despite live runs")
     parser.add_argument(
         "--allow-unreleased",
@@ -1079,6 +1213,20 @@ def main(argv: list[str] | None = None) -> int:
     if args.check_only and args.dry_run:
         print(json.dumps({"status": "blocked", "error": "--check-only and --dry-run are mutually exclusive"}, sort_keys=True),
               file=sys.stderr)
+        return 1
+    if args.repair_codex_hook_modes and (args.check_only or args.dry_run or args.allow_live or args.allow_unreleased):
+        print(json.dumps({
+            "status": "blocked",
+            "error": "--repair-codex-hook-modes requires a guarded released Codex refresh",
+        }, sort_keys=True), file=sys.stderr)
+        return 1
+    if args.repair_codex_hook_modes and (
+        args.marketplace != DEFAULT_MARKETPLACE or not args.host or any(host != "codex" for host in args.host)
+    ):
+        print(json.dumps({
+            "status": "blocked",
+            "error": "--repair-codex-hook-modes requires --host codex and the whichguy marketplace",
+        }, sort_keys=True), file=sys.stderr)
         return 1
     if args.timeout <= 0:
         print(json.dumps({"status": "blocked", "error": "--timeout must be positive"}, sort_keys=True), file=sys.stderr)
@@ -1103,6 +1251,7 @@ def main(argv: list[str] | None = None) -> int:
                     check_only=args.check_only,
                     dry_run=args.dry_run,
                     allow_live=args.allow_live,
+                    repair_codex_modes=args.repair_codex_hook_modes,
                     env=env,
                     timeout=args.timeout,
                 )

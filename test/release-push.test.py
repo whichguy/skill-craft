@@ -250,24 +250,93 @@ class ReleasePushTests(unittest.TestCase):
         self.tree = self.git(self.repo, "rev-parse", "HEAD^{tree}")
         return shas
 
-    def _write_fake_gh(self, *, release_exists=False, fail_tag=None):
+    def _write_fake_gh(self, *, release_exists=False, fail_tag=None, asset_digest=None, view_error=None,
+                       draft=False, tag_sha=None, failures=None, asset_digests=None):
         gh_log = self.root / "gh-calls.jsonl"
+        state_path = self.root / "gh-state.json"
+        state_path.write_text(json.dumps({"releases": {}, "tags": {}, "writes": [],
+                                          "failures": failures or {}}), encoding="utf-8")
         fake_gh = self.root / "gh"
         fake_gh.write_text(
             f"""#!{sys.executable} -B
-import json, os, sys
+import hashlib, json, sys
 from pathlib import Path
 args = sys.argv[1:]
+state_path = Path({str(state_path)!r})
+state = json.loads(state_path.read_text(encoding="utf-8"))
+def save(): state_path.write_text(json.dumps(state), encoding="utf-8")
+def missing():
+    print("gh: Not Found (HTTP 404)", file=sys.stderr)
+    raise SystemExit(1)
 with Path({str(gh_log)!r}).open("a", encoding="utf-8") as log:
     log.write(json.dumps(args) + "\\n")
-if args[:2] == ["release", "view"]:
-    raise SystemExit(0 if {release_exists!r} else 1)
+if args[:2] == ["api", "repos/whichguy/skill-craft"]:
+    print(json.dumps({{"full_name": "whichguy/skill-craft", "permissions": {{"push": True}}}}))
+    raise SystemExit(0)
+if args[:1] == ["api"] and any(a.endswith("/releases?per_page=100") for a in args):
+    print(json.dumps([list(state["releases"].values())]))
+    raise SystemExit(0)
+if args[:1] == ["api"] and any("/releases/tags/" in a for a in args):
+    tag = next(a for a in args if "/releases/tags/" in a).rsplit("/", 1)[-1]
+    if {view_error!r}:
+        print({view_error!r}, file=sys.stderr)
+        raise SystemExit(1)
+    if tag not in state["releases"] and {release_exists!r}:
+        name = {{"shiploop-v1.0.0": "shiploop-1.0.0.zip", "skill-craft-v5.0.0": "skill-craft-5.0.0.zip",
+                "gemini-v5.0.0": "skill-craft-gemini-5.0.0.tar.gz"}}.get(tag)
+        digest = ({asset_digests!r} or {{}}).get(tag, {asset_digest!r})
+        assets = [{{"name": name, "state": "uploaded", "digest": digest}}] if name and digest else []
+        state["releases"][tag] = {{"tag_name": tag, "draft": {draft!r}, "assets": assets}}
+        state["tags"][tag] = {{"ref": "refs/tags/" + tag, "object": {{"type": "commit", "sha": {tag_sha or self.head!r}}}}}
+        save()
+    if tag not in state["releases"]: missing()
+    print(json.dumps(state["releases"][tag]))
+    raise SystemExit(0)
+if args[:1] == ["api"] and any("/git/ref/tags/" in a for a in args):
+    tag = next(a for a in args if "/git/ref/tags/" in a).rsplit("/", 1)[-1]
+    if tag not in state["tags"] and {release_exists!r}:
+        state["tags"][tag] = {{"ref": "refs/tags/" + tag, "object": {{"type": "commit", "sha": {tag_sha or self.head!r}}}}}
+        save()
+    if tag not in state["tags"]: missing()
+    print(json.dumps(state["tags"][tag]))
+    raise SystemExit(0)
+if args[:2] == ["release", "download"]:
+    tag, name = args[2], args[args.index("-p") + 1]
+    record = state["releases"].get(tag, {{}})
+    asset = next((a for a in record.get("assets", []) if a.get("name") == name), None)
+    if not asset or "bytes_hex" not in asset: raise SystemExit(44)
+    sys.stdout.buffer.write(bytes.fromhex(asset["bytes_hex"]))
+    raise SystemExit(0)
 if args[:2] in (["release", "create"], ["release", "upload"]):
-    asset = Path(args[3])
+    tag, asset = args[2], Path(args[3])
     assert asset.is_file(), f"missing asset: {{asset}}"
-    if args[2] == {fail_tag!r}:
+    state["writes"].append({{"action": args[1], "tag": tag, "asset": asset.name}})
+    failures = state["failures"].get(tag, [])
+    if failures:
+        failure = failures.pop(0)
+        state["failures"][tag] = failures
+        if failure == "lost_ack":
+            payload = asset.read_bytes()
+            state["releases"][tag] = {{"tag_name": tag, "draft": False, "assets": [
+                {{"name": asset.name, "state": "uploaded", "digest": "sha256:" + hashlib.sha256(payload).hexdigest(),
+                  "bytes_hex": payload.hex()}}]}}
+            state["tags"][tag] = {{"ref": "refs/tags/" + tag, "object": {{"type": "commit", "sha": {self.head!r}}}}}
+        save()
+        print("gh: Bad Gateway (HTTP 502)", file=sys.stderr)
+        raise SystemExit(1)
+    if tag == {fail_tag!r}:
         print({(REFRESH_FAILURE_MARKER + " " + SECRET)!r}, file=sys.stderr)
         raise SystemExit(42)
+    payload = asset.read_bytes()
+    record = state["releases"].setdefault(tag, {{"tag_name": tag, "draft": False, "assets": []}})
+    if args[1] == "create":
+        target = args[args.index("--target") + 1]
+        state["tags"][tag] = {{"ref": "refs/tags/" + tag, "object": {{"type": "commit", "sha": target}}}}
+    record["draft"] = False
+    record["assets"] = [a for a in record.get("assets", []) if a.get("name") != asset.name]
+    record["assets"].append({{"name": asset.name, "state": "uploaded",
+                             "digest": "sha256:" + hashlib.sha256(payload).hexdigest(), "bytes_hex": payload.hex()}})
+    save()
     raise SystemExit(0)
 raise SystemExit(2)
 """,
@@ -277,7 +346,7 @@ raise SystemExit(2)
         env = dict(self.env, GH_BIN=str(fake_gh))
         return env, gh_log
 
-    def test_github_release_creates_and_clobber_updates_asset(self):
+    def test_github_release_creates_and_safely_fills_missing_asset(self):
         # The Codex-only companion must not produce a fourth archive or upload.
         shas = self._prepare_release_candidate(codex_hooks=True)
         env, gh_log = self._write_fake_gh(release_exists=False)
@@ -309,19 +378,68 @@ raise SystemExit(2)
         gem_call = next(c for c in create_calls if c[2] == "gemini-v5.0.0")
         self.assertIn("--latest", gem_call)
 
-        # Existing tag/release uses idempotent `gh release upload --clobber`.
+        # Existing tag/release has a missing asset, so a non-clobbering upload is safe.
         self.git(self.remote, "update-ref", "refs/heads/main", self.base)
         env2, gh_log2 = self._write_fake_gh(release_exists=True)
         gh_log2.unlink()
         res2 = self.invoke("--github-release", "require", "--github-repo", "whichguy/skill-craft", env=env2)
         self.assertEqual(res2.returncode, 0, res2.stderr)
         rels2 = json.loads(res2.stdout)["github_releases"]
-        self.assertTrue(all(r["action"] == "updated" for r in rels2))
+        self.assertTrue(all(r["action"] == "uploaded" for r in rels2))
         calls2 = [json.loads(line) for line in gh_log2.read_text(encoding="utf-8").splitlines()]
         upload_calls = [c for c in calls2 if c[:2] == ["release", "upload"]]
         self.assertEqual(len(upload_calls), 3)
         self.assertEqual({c[2]: Path(c[3]).name for c in upload_calls}, expected_assets)
-        self.assertTrue(all("--clobber" in c for c in upload_calls))
+        self.assertTrue(all("--clobber" not in c for c in upload_calls))
+
+    def test_matching_existing_asset_is_skipped_and_draft_is_rejected(self):
+        shas = self._prepare_release_candidate()
+        digests = {"shiploop-v1.0.0": "sha256:" + shas["shiploop"],
+                   "skill-craft-v5.0.0": "sha256:" + shas["skill-craft"],
+                   "gemini-v5.0.0": "sha256:" + shas["gemini"]}
+        env, _ = self._write_fake_gh(release_exists=True, asset_digests=digests)
+        result = self.invoke("--github-release", "require", "--github-repo", "whichguy/skill-craft", env=env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads((self.root / "gh-state.json").read_text())["writes"], [])
+        self.git(self.remote, "update-ref", "refs/heads/main", self.base)
+        env, _ = self._write_fake_gh(release_exists=True, draft=True, asset_digests=digests)
+        result = self.invoke("--github-release", "require", "--github-repo", "whichguy/skill-craft", env=env)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("ambiguous_release", result.stderr)
+        self.assertEqual(self.remote_head(), self.head)  # post-push checks are after the branch push
+        state = json.loads((self.root / "gh-state.json").read_text())
+        self.assertEqual(state["writes"], [])
+
+    def test_release_tag_for_different_commit_is_rejected_without_upload(self):
+        self._prepare_release_candidate()
+        env, _ = self._write_fake_gh(release_exists=True, tag_sha=self.base)
+        result = self.invoke("--github-release", "require", "--github-repo", "whichguy/skill-craft", env=env)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(json.loads((self.root / "gh-state.json").read_text())["writes"], [])
+
+    def test_recovery_reconciles_lost_create_ack_without_repeating_write(self):
+        self._prepare_release_candidate()
+        tag = "skill-craft-v5.0.0"
+        env, _ = self._write_fake_gh(failures={tag: ["lost_ack"]})
+        result = self.invoke("--github-release", "require", "--github-repo", "whichguy/skill-craft",
+                             "--recover-upload", env=env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        state = json.loads((self.root / "gh-state.json").read_text())
+        self.assertEqual([w["tag"] for w in state["writes"]].count(tag), 1)
+        self.assertEqual(state["tags"][tag]["object"]["sha"], self.head)
+        self.assertEqual(state["releases"][tag]["assets"][0]["digest"],
+                         "sha256:" + json.loads(result.stdout)["github_releases"][1]["sha256"])
+
+    def test_recovery_retries_proven_missing_asset_once(self):
+        self._prepare_release_candidate()
+        tag = "skill-craft-v5.0.0"
+        env, _ = self._write_fake_gh(release_exists=True, failures={tag: ["transient"]})
+        result = self.invoke("--github-release", "require", "--github-repo", "whichguy/skill-craft",
+                             "--recover-upload", env=env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        state = json.loads((self.root / "gh-state.json").read_text())
+        self.assertEqual([w["tag"] for w in state["writes"]].count(tag), 2)
+        self.assertEqual(state["releases"][tag]["assets"][0]["state"], "uploaded")
 
     def test_github_release_sha_mismatch_blocks_before_push(self):
         self._prepare_release_candidate(bad_sha=True)
@@ -332,6 +450,17 @@ raise SystemExit(2)
         receipt = json.loads(res.stderr.splitlines()[-1])
         self.assertEqual(set(receipt), {"status", "error"})
         self.assertFalse(gh_log.exists())
+
+    def test_release_view_permission_failure_does_not_attempt_create_and_receipt_is_safe(self):
+        self._prepare_release_candidate()
+        env, gh_log = self._write_fake_gh(view_error=f"(HTTP 403) {SECRET}")
+        result = self.invoke("--github-release", "require", "--github-repo", "whichguy/skill-craft", env=env)
+        self.assertEqual(result.returncode, 1)
+        self.assertNotIn(SECRET, result.stderr)
+        self.assertIn('"stage": "view"', result.stderr)
+        self.assertIn('"category": "http_403"', result.stderr)
+        calls = [json.loads(line) for line in gh_log.read_text().splitlines()]
+        self.assertFalse(any(c[:2] == ["release", "create"] for c in calls))
 
     def test_second_asset_upload_failure_reports_only_completed_tag_and_keeps_primary_error(self):
         self._prepare_release_candidate()
@@ -363,21 +492,22 @@ raise SystemExit(2)
         log, flag, count = self.root / "gh-calls.jsonl", self.root / "dispatched", self.root / "views"
         if existing:
             flag.write_text("yes")
+        self._write_fake_gh()
         fake = self.root / "gh"
+        release_fake = self.root / "release-gh"
+        fake.replace(release_fake)
         fake.write_text(
             f"""#!{sys.executable} -B
-import json, subprocess, sys
+import json, os, subprocess, sys
 from pathlib import Path
 args = sys.argv[1:]
+if args[0] in ("api", "release"):
+    os.execv({str(release_fake)!r}, [{str(release_fake)!r}, *args])
 with Path({str(log)!r}).open("a", encoding="utf-8") as out:
     out.write(json.dumps(args) + "\\n")
 flag, count = Path({str(flag)!r}), Path({str(count)!r})
 states = {states!r}
 head = {self.head!r}
-if args[:2] == ["release", "view"]:
-    raise SystemExit(1)
-if args[:2] == ["release", "create"]:
-    raise SystemExit(0)
 if args[:2] == ["workflow", "run"]:
     flag.write_text("yes")
     raise SystemExit(0)
@@ -454,6 +584,43 @@ raise SystemExit(2)
         self.assert_blocked(res)
         self.assertIn("a rerun resumes the wait", res.stderr)
         self.assertNotEqual(self._candidate_refs(), "")
+
+    def test_reused_green_run_keeps_unowned_ref_even_at_same_commit(self):
+        self._release_with_workflow()
+        ref = "refs/heads/release-candidate/" + self.head[:12]
+        self.git(self.repo, "push", "origin", self.head + ":" + ref)
+        res = self._release(self._fake_ci_gh([self.GREEN], existing=True))
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(self._candidate_refs(), ref)
+
+    def test_unowned_candidate_cannot_be_advanced_before_dispatch(self):
+        self._release_with_workflow()
+        ref = "refs/heads/release-candidate/" + self.head[:12]
+        self.git(self.repo, "push", "origin", self.base + ":" + ref)
+        res = self._release(self._fake_ci_gh([self.GREEN]))
+        self.assert_blocked(res)
+        self.assertEqual(self.git(self.remote, "rev-parse", ref), self.base)
+        self.assertNotIn(["workflow", "run"], [c[:2] for c in self._gh_calls()])
+
+    def test_cleanup_leaves_an_owned_candidate_that_moved(self):
+        self._release_with_workflow()
+        ref = "refs/heads/release-candidate/" + self.head[:12]
+        peer = self.git(self.repo, "commit-tree", self.tree, "-p", self.head, "-m", "peer")
+        hook = ["git", "-C", str(self.repo), "push", "-q", "origin", peer + ":" + ref]
+        res = self._release(self._fake_ci_gh([self.GREEN], on_view=hook))
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(self.remote_head(), self.head)
+        self.assertEqual(self.git(self.remote, "rev-parse", ref), peer)
+        self.assertIn("could not delete", res.stderr)
+
+    def test_same_commit_without_a_matched_run_does_not_confer_ownership(self):
+        self._release_with_workflow()
+        ref = "refs/heads/release-candidate/" + self.head[:12]
+        self.git(self.repo, "push", "origin", self.head + ":" + ref)
+        res = self._release(self._fake_ci_gh([self.GREEN]))
+        self.assert_blocked(res)
+        self.assertEqual(self._candidate_refs(), ref)
+        self.assertNotIn(["workflow", "run"], [c[:2] for c in self._gh_calls()])
 
     def test_an_earlier_green_full_run_of_the_commit_is_reused(self):
         self._release_with_workflow()

@@ -124,8 +124,13 @@ the wait. If CI is red or `main` moves (the wait stops at once), drop the
 unpublished release commit (`git reset --keep HEAD~1`), fix or fast-forward,
 and cut again: a gated push holds one release commit, at the head, so a release
 that never passed cannot ride along. Ask other sessions to hold pushes to
-`main` for the length of the run. A red or abandoned run can leave its
-`release-candidate/` branch behind; delete it once the run has ended. A failure
+`main` for the length of the run. The helper creates the candidate ref only if absent. Reusing an existing CI
+run gives no ownership. If the ref exists without a matching run, inspect
+it and wait for the original dispatch. Successful cleanup deletes only a
+branch this invocation created, with a lease on the original commit. A
+moved, reused, failed or interrupted candidate can remain. Its owner should
+verify that all runs ended and reconcile publication before deleting it
+with an exact lease. Never delete another session’s branch. A failure
 after `main` moved requires [manual reconciliation](#reconcile-a-partial-publication).
 `--ci never` publishes without the gate: record why. A plain `git push`
 of a release commit is not held by it. The release tier leaves
@@ -139,7 +144,7 @@ not select tests or independently certify that evidence. A failing check stops
 the operation. When pushing a `Skill-Craft-Release:` commit to GitHub,
 `release-push.py` also builds deterministic `<plugin>-<version>.zip` archives via
 `scripts/antigravity-zip.py` for each released plugin, verifies their `sha256`
-matches `.antigravity-plugin/marketplace.json` before pushing, creates/updates
+matches `.antigravity-plugin/marketplace.json` before pushing, creates or completes
 `<plugin>-v<version>` GitHub Releases (`--latest=false`) after pushing, builds
 `skill-craft-gemini-<version>.tar.gz` via `scripts/gemini-archive.py` for
 `gemini-v<version>` (`--latest`) when `gemini@<version>` is in the release, and with
@@ -149,12 +154,30 @@ the push is rejected by Git. It does not bypass hooks, server policy, or require
 reviews; use the host's approved merge path where direct pushes are prohibited.
 If a push result is uncertain, inspect the remote ref before retrying.
 
+### Recover a missing asset during publication
+
+For a release where you want one bounded recovery attempt, add
+`--recover-upload` to the guarded command above. Keep the same base,
+commit, tree and CI requirements. The pilot acts within that invocation
+only, for one release commit at HEAD. After a timeout or HTTP 500, 502,
+503 or 504 during a write, recheck the remote revision and GitHub state.
+Skip an accepted write, retry a confirmed missing asset at most once,
+and verify the tag and asset digest. This cannot resume a failed push or
+authorize a second push.
+
+Treat a failed lookup as unknown unless absence is confirmed. A matching
+asset needs no replacement. Never overwrite a different asset to make
+the readback green. If the tag, release state or asset identity conflicts
+with the plan, stop and follow the checks below. Keep the final blocked
+receipt with the preceding diagnostic showing the tag, stage, failure
+category and available exit code. A command exit alone
+cannot tell you whether the service accepted a write.
+
 ### Reconcile a partial publication
 
 If `release-push.py` catches a failure after Git acknowledges the push, it exits
 with a blocked receipt on stderr. The receipt records the candidate commit and
-tree, the failed phase, and the GitHub release tags whose upload calls returned
-success. The failed step may already have changed remote or installed state.
+tree, the failed phase, and the GitHub release tags with verified assets. The failed step may already have changed remote or installed state.
 
 Sail still reports `push_succeeded: false` after an upload failure or a refresh
 failure with an unknown outcome. It recognizes the existing refresh-failure

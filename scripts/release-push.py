@@ -6,11 +6,11 @@ When the pushed range includes Skill-Craft-Release commits and the target is
 GitHub (or `--github-release require` is specified), builds:
   - deterministic `<plugin>-<version>.zip` per released Antigravity plugin via
     scripts/antigravity-zip.py, verifying sha256 against
-    .antigravity-plugin/marketplace.json before pushing, then creates/updates
+    .antigravity-plugin/marketplace.json before pushing, then creates or completes
     `<plugin>-v<version>` GitHub Releases with `--latest=false`;
   - deterministic `skill-craft-gemini-<version>.tar.gz` via
     scripts/gemini-archive.py when `gemini@<version>` is in the release,
-    creating/updating `gemini-v<version>` marked `--latest` so Gemini CLI
+    creating or completing `gemini-v<version>` marked `--latest` so Gemini CLI
     installs only public skills (excluding internalSkills).
 
 The Codex-only shiploop-hooks package is consumed from the marketplace checkout.
@@ -27,6 +27,7 @@ With `--refresh-hosts`, invokes `scripts/release-refresh.py` after publication.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import io
 import json
 import os
@@ -70,7 +71,7 @@ class HostRefreshFailed(ReleaseError):
 
 
 class PostPushError(ReleaseError):
-    def __init__(self, args, phase, uploaded, *, refresh_failed=False):
+    def __init__(self, args, phase, uploaded, *, refresh_failed=False, upload_failure=None):
         error = "host refresh failed after push:" if refresh_failed else "release step failed after push"
         super().__init__(error)
         self.receipt = {
@@ -81,6 +82,21 @@ class PostPushError(ReleaseError):
             "failed_phase": phase,
             "completed_release_tags": [release["tag"] for release in uploaded],
         }
+        self.upload_failure = upload_failure
+
+
+class ReleaseUploadError(ReleaseError):
+    """Safe upload detail without provider output."""
+
+    def __init__(self, tag, stage, category, exit_code=None):
+        super().__init__("release asset operation failed")
+        self.tag, self.stage, self.category, self.exit_code = tag, stage, category, exit_code
+
+    def safe_receipt(self):
+        result = {"tag": self.tag, "stage": self.stage, "category": self.category}
+        if self.exit_code is not None:
+            result["exit_code"] = self.exit_code
+        return result
 
 
 RELEASE_FAILURES = (ReleaseError, OSError, ValueError, subprocess.TimeoutExpired)
@@ -325,43 +341,129 @@ def prepare_github_releases(repo: Path, releases: list[dict], gh_repo: str, tmp_
     return plans
 
 
-def upload_github_release(plan: dict, *, timeout: float) -> dict:
-    gh_bin = plan["gh_bin"]
-    gh_repo = plan["gh_repo"]
-    tag = plan["tag"]
-    archive_path = str(plan["archive_path"])
+def upload_github_release(plan: dict, *, timeout: float, recovery_guard=None) -> dict:
+    tag, repo = plan["tag"], plan["gh_repo"]
+    archive = Path(plan["archive_path"])
+    root = f"repos/{repo}"
+    transient = {"timeout", "http_500", "http_502", "http_503", "http_504"}
 
-    probe = subprocess.run(
-        [gh_bin, "release", "view", tag, "--repo", gh_repo, "--json", "tagName"],
-        stdin=subprocess.DEVNULL,
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-        check=False,
-    )
-    if probe.returncode != 0:
-        cmd = [
-            gh_bin, "release", "create", tag, archive_path,
-            "--repo", gh_repo,
-            "--target", plan["commit"],
-            "--title", plan["title"],
-            "--notes", plan["notes"],
-        ]
-        if plan["latest"]:
-            cmd.append("--latest")
+    def command(stage, *args, allow_missing=False):
+        try:
+            result = subprocess.run([plan["gh_bin"], *args], cwd=archive.parent,
+                                    stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            raise ReleaseUploadError(tag, stage, "timeout") from None
+        except OSError:
+            raise ReleaseUploadError(tag, stage, "command_failed") from None
+        if not result.returncode:
+            return result.stdout
+        error = result.stderr.decode(errors="replace").strip()
+        if allow_missing and result.returncode == 1 and error == "gh: Not Found (HTTP 404)":
+            return None
+        match = re.search(r"\(HTTP ([45]\d\d)\)", error)
+        category = f"http_{match[1]}" if match else "command_failed"
+        raise ReleaseUploadError(tag, stage, category, result.returncode)
+
+    def api(stage, path="", *, missing=False, pages=False):
+        flags = ("--paginate", "--slurp") if pages else ()
+        data = command(stage, "api", *flags, root + path, allow_missing=missing)
+        if data is None:
+            return None
+        try:
+            value = json.loads(data)
+        except ValueError:
+            value = None
+        if not isinstance(value, list if pages else dict):
+            raise ReleaseUploadError(tag, stage, "invalid_response")
+        return value
+
+    def inspect():
+        identity = api("repository")
+        permissions = identity.get("permissions")
+        if (not isinstance(identity.get("full_name"), str) or identity["full_name"].lower() != repo.lower()
+                or not isinstance(permissions, dict) or permissions.get("push") is not True):
+            raise ReleaseUploadError(tag, "repository", "unverified_repository")
+        release = api("view", f"/releases/tags/{tag}", missing=True)
+        ref = api("tag", f"/git/ref/tags/{tag}", missing=True)
+        if release is None:
+            if ref is not None:
+                raise ReleaseUploadError(tag, "tag", "tag_exists_release_missing")
+            pages = api("view", "/releases?per_page=100", pages=True)
+            if not pages or any(not isinstance(page, list) for page in pages):
+                raise ReleaseUploadError(tag, "view", "invalid_response")
+            for page in pages:
+                for item in page:
+                    if not isinstance(item, dict) or not item.get("tag_name") or item["tag_name"] == tag:
+                        raise ReleaseUploadError(tag, "view", "ambiguous_release")
+            return "create"
+        if release.get("tag_name") != tag or release.get("draft") is not False or release.get("prerelease", False) is not False:
+            raise ReleaseUploadError(tag, "view", "ambiguous_release")
+        obj = (ref or {}).get("object")
+        if (not isinstance(obj, dict) or ref.get("ref") != f"refs/tags/{tag}"
+                or obj.get("type") != "commit" or obj.get("sha") != plan["commit"]):
+            raise ReleaseUploadError(tag, "tag", "tag_mismatch")
+        assets = release.get("assets")
+        if not isinstance(assets, list) or any(not isinstance(a, dict) or not a.get("name") for a in assets):
+            raise ReleaseUploadError(tag, "view", "invalid_response")
+        matches = [a for a in assets if a["name"] == plan["asset"]]
+        if not matches:
+            return "upload"
+        if len(matches) != 1 or matches[0].get("state") != "uploaded":
+            raise ReleaseUploadError(tag, "view", "ambiguous_asset")
+        digest = matches[0].get("digest")
+        if digest is None:
+            data = command("download", "release", "download", tag, "--repo", repo, "-p", plan["asset"], "-O", "-")
+            digest = "sha256:" + hashlib.sha256(data).hexdigest()
+        if digest != "sha256:" + plan["sha256"]:
+            raise ReleaseUploadError(tag, "view", "asset_mismatch")
+        return "already_present"
+
+    def write(operation):
+        if hashlib.sha256(archive.read_bytes()).hexdigest() != plan["sha256"]:
+            raise ReleaseUploadError(tag, operation, "asset_mismatch")
+        args = ["release", operation, tag, str(archive), "--repo", repo]
+        if operation == "create":
+            args.extend(["--target", plan["commit"], "--title", plan["title"], "--notes", plan["notes"],
+                         "--latest" if plan["latest"] else "--latest=false"])
+        command(operation, *args)
+        return "created" if operation == "create" else "uploaded"
+
+    def verify_target():
+        try:
+            recovery_guard()
+        except RELEASE_FAILURES:
+            raise ReleaseUploadError(tag, "reconcile", "unverified_target") from None
+
+    recovered = False
+    operation = inspect()
+    action = operation
+    if operation != "already_present":
+        try:
+            action = write(operation)
+        except ReleaseUploadError as exc:
+            if recovery_guard is None or exc.category not in transient:
+                raise
+            verify_target()
+            pending = inspect()
+            if pending == "already_present":
+                action = pending
+            else:
+                if pending == "create" and operation != "create":
+                    raise ReleaseUploadError(tag, "reconcile", "release_disappeared") from None
+                verify_target()
+                action = write(pending)
+                if inspect() != "already_present":
+                    raise ReleaseUploadError(tag, "reconcile", "unverified_asset")
+            recovered = True
         else:
-            cmd.append("--latest=false")
-        run(cmd, cwd=plan["archive_path"].parent, timeout=timeout)
-        action = "created"
-    else:
-        run([gh_bin, "release", "upload", tag, archive_path, "--repo", gh_repo, "--clobber"],
-            cwd=plan["archive_path"].parent, timeout=timeout)
-        action = "updated"
+            if inspect() != "already_present":
+                raise ReleaseUploadError(tag, "reconcile", "unverified_asset")
 
     return {
         "action": action,
+        "recovered": recovered,
         "kind": plan["kind"],
-        "repo": gh_repo,
+        "repo": repo,
         "tag": tag,
         "latest": plan["latest"],
         "asset": plan["asset"],
@@ -447,8 +549,16 @@ def wait_for_green_ci(repo: Path, url: str, gh_repo: str, head: str, args: argpa
     branch = CANDIDATE_PREFIX + head[:12]
     deadline = time.monotonic() + args.ci_timeout
     found = find_gate_run(gh_bin, gh_repo, head, repo=repo, timeout=args.gh_timeout)
+    owned = False
     if found is None:
-        git(repo, "-c", "push.followTags=false", "push", url, f"{head}:refs/heads/{branch}")
+        ref = f"refs/heads/{branch}"
+        receipt = git(repo, "-c", "push.followTags=false", "push", "--porcelain",
+                      f"--force-with-lease={ref}:", url, f"{head}:{ref}")
+        # A successful up-to-date push does not establish ownership.
+        owned = any(line.startswith("*\t") and line.split("\t")[1].endswith(":" + ref)
+                    for line in receipt.splitlines())
+        if not owned:
+            raise ReleaseError("candidate already exists or creation unconfirmed; inspect existing CI before dispatch")
         run([gh_bin, "workflow", "run", CI_WORKFLOW, "--repo", gh_repo, "--ref", branch, "-f", "tier=release"],
             cwd=repo, timeout=args.gh_timeout)
         appear_by = time.monotonic() + CI_APPEAR_SECONDS
@@ -484,8 +594,6 @@ def wait_for_green_ci(repo: Path, url: str, gh_repo: str, head: str, args: argpa
         done = state.get("status") == "completed"
         if red or (done and state.get("conclusion") != "success"):
             what = ", ".join(red) or state.get("conclusion")
-            if done:
-                drop_candidate_branch(repo, url, branch)
             raise ReleaseError(f"release CI is red ({what}): {run_url or run_id}; no push attempted")
         if done:
             break
@@ -493,13 +601,16 @@ def wait_for_green_ci(repo: Path, url: str, gh_repo: str, head: str, args: argpa
             raise ReleaseError(f"release CI did not finish in {args.ci_timeout:g}s: {run_url or run_id}; "
                                "no push attempted, and a rerun resumes the wait")
         time.sleep(args.ci_poll)
-    return {"run_id": found["databaseId"], "url": run_url, "conclusion": "success", "candidate_branch": branch, "daily_full_run": daily}
+    return {"run_id": found["databaseId"], "url": run_url, "conclusion": "success", "candidate_branch": branch,
+            "candidate_created": owned, "daily_full_run": daily}
 
 
-def drop_candidate_branch(repo: Path, url: str, branch: str) -> None:
+def drop_candidate_branch(repo: Path, url: str, branch: str, head: str) -> None:
     """Best effort: a leftover candidate branch never blocks or fails a publication."""
     try:
-        done = subprocess.run(["git", "push", url, f":refs/heads/{branch}"], cwd=repo, capture_output=True,
+        ref = f"refs/heads/{branch}"
+        done = subprocess.run(["git", "-c", "push.followTags=false", "push", f"--force-with-lease={ref}:{head}",
+                               url, f":{ref}"], cwd=repo, capture_output=True,
                               text=True, timeout=120, check=False)
         failed = done.returncode != 0 and "remote ref does not exist" not in done.stderr
     except (OSError, subprocess.TimeoutExpired):
@@ -558,6 +669,11 @@ def publish(args):
         gate_on_ci = True
     elif args.ci == "auto":
         gate_on_ci = bool(releases and gh_repo and has_workflow)
+    if args.recover_upload:
+        inferred = infer_github_repo(url, None)
+        if (not should_publish_gh or len(releases) != 1 or releases[0]["commit"] != args.expected_head
+                or (inferred and inferred.lower() != gh_repo.lower())):
+            raise ReleaseError("--recover-upload requires one release at HEAD and a matching GitHub target")
     if gate_on_ci and any(release["commit"] != args.expected_head for release in releases):
         raise ReleaseError("an earlier release commit in the range never had its own CI run; drop it and cut one "
                            "release at --expected-head")
@@ -603,8 +719,17 @@ def publish(args):
         if ci:
             out["ci"] = ci
         if should_publish_gh:
+            def check_target():
+                if remote_identity(repo, args.remote, args.branch, args.expected_head) != url:
+                    raise ReleaseError("remote changed during upload recovery")
+
             for plan in gh_plans:
-                uploaded.append(upload_github_release(plan, timeout=args.gh_timeout))
+                try:
+                    uploaded.append(upload_github_release(
+                        plan, timeout=args.gh_timeout, recovery_guard=check_target if args.recover_upload else None,
+                    ))
+                except ReleaseUploadError as exc:
+                    raise PostPushError(args, phase, uploaded, upload_failure=exc.safe_receipt()) from None
             out["github_releases"] = uploaded
             if len(uploaded) == 1:
                 out["github_release"] = uploaded[0]
@@ -612,10 +737,12 @@ def publish(args):
             phase = "host_refresh"
             out["host_refresh"] = run_host_refresh(repo, args)
         # Last, so nothing that is only tidying can come between the push and the publication.
-        if ci:
+        if ci and ci["candidate_created"]:
             phase = "candidate_branch_cleanup"
-            drop_candidate_branch(repo, url, ci["candidate_branch"])
+            drop_candidate_branch(repo, url, ci["candidate_branch"], args.expected_head)
         return out
+    except PostPushError:
+        raise
     except RELEASE_FAILURES as exc:
         if phase is None:
             raise
@@ -659,6 +786,8 @@ def main():
     parser.add_argument("--ci-poll", type=float, default=30, help="seconds between CI status reads (default: 30)")
     parser.add_argument("--github-repo", default=None, help="explicit GitHub owner/repo (default: inferred from remote)")
     parser.add_argument("--gh-timeout", type=float, default=300, help="per-command timeout in seconds for gh (default: 300)")
+    parser.add_argument("--recover-upload", action="store_true",
+                        help="reconcile one transient release asset upload failure before blocking")
     parser.add_argument(
         "--refresh-hosts",
         action="store_true",
@@ -679,6 +808,8 @@ def main():
         print(json.dumps(publish(args), sort_keys=True))
         return 0
     except PostPushError as exc:
+        if exc.upload_failure:
+            print(json.dumps({"release_upload_diagnostic": exc.upload_failure}, sort_keys=True), file=sys.stderr)
         print(json.dumps(exc.receipt, sort_keys=True), file=sys.stderr)
         return 1
     except RELEASE_FAILURES as exc:

@@ -348,6 +348,33 @@ class ReleaseRefreshTests(unittest.TestCase):
                             mp = Path(st["installed"][pname]["mp_path"])
                             copy_pkg(pname, mp)
                             st["installed"][pname]["version"] = ver
+                        if os.environ.get("FAKE_CODEX_MODE_FAULT"):
+                            for pname in ("shiploop-hooks",):
+                                for package in (
+                                    home / ".codex" / "plugins" / "cache" / "whichguy" / pname / targets[pname],
+                                    home / ".codex" / ".tmp" / "marketplaces" / "whichguy" / "plugins" / pname,
+                                ):
+                                    for script in (package / "skills").rglob("*"):
+                                        if script.is_file() and script.stat().st_mode & 0o111:
+                                            script.chmod(0o700)
+                                    if os.environ.get("FAKE_CODEX_PRIVATE_ROOTS"):
+                                        package.chmod(0o700)
+                                        package.parent.chmod(0o700)
+                                if os.environ.get("FAKE_CODEX_PRIVATE_ROOTS"):
+                                    (home / ".codex" / "plugins" / "cache" / "whichguy").chmod(0o700)
+                                    (home / ".codex" / ".tmp" / "marketplaces" / "whichguy").chmod(0o700)
+                            if os.environ.get("FAKE_CODEX_BYTE_FAULT"):
+                                target = (
+                                    home / ".codex" / "plugins" / "cache" / "whichguy" / "shiploop-hooks"
+                                    / targets["shiploop-hooks"] / "skills" / "shiploop" / "scripts" / "stop"
+                                )
+                                target.write_text("# changed bytes\\n", encoding="utf-8")
+                        probe = os.environ.get("FAKE_CODEX_UMASK_PROBE")
+                        if probe:
+                            Path(probe).write_text("probe", encoding="utf-8")
+                            Path(os.environ["FAKE_CODEX_UMASK_RESULT"]).write_text(
+                                oct(Path(probe).stat().st_mode & 0o777), encoding="utf-8"
+                            )
                         (state_dir / "codex.json").write_text(json.dumps(st), encoding="utf-8")
                     elif len(args) == 3 and args[:2] == ["plugin", "add"]:
                         pname = args[2].split("@", 1)[0]
@@ -451,13 +478,16 @@ class ReleaseRefreshTests(unittest.TestCase):
             )
             wrapper.chmod(0o755)
 
-    def invoke(self, *args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+    def invoke(
+        self, *args: str, env: dict[str, str] | None = None, umask: int | None = None,
+    ) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             [sys.executable, "-B", str(SCRIPT), "--repo", str(self.repo), *args],
             env=env or self.env,
             capture_output=True,
             text=True,
             timeout=30,
+            **({"umask": umask} if umask is not None else {}),
         )
 
     def logged_commands(self) -> list[dict]:
@@ -546,6 +576,102 @@ class ReleaseRefreshTests(unittest.TestCase):
         plugins = json.loads(result.stdout)["hosts"]["codex"]["plugins"]
         self.assertEqual(plugins["shiploop"]["status"], "ok")
         self.assertEqual(plugins["shiploop-hooks"]["status"], "ok")
+
+    def test_codex_check_only_selected_skill_still_checks_installed_hook_pair(self) -> None:
+        self._write_codex_companion()
+        refreshed = self.invoke("--host", "codex", "--plugin", "shiploop-hooks")
+        self.assertEqual(refreshed.returncode, 0, refreshed.stderr)
+        hook = self.home / ".codex" / "plugins" / "cache" / "whichguy" / "shiploop-hooks" / "1.0.0"
+        stop = hook / "skills" / "shiploop" / "scripts" / "stop"
+        stop.chmod(0o700)
+        checked = self.invoke("--host", "codex", "--plugin", "skill-craft", "--check-only")
+        self.assertEqual(checked.returncode, 1)
+        report = json.loads(checked.stderr)
+        self.assertIn("shiploop-hooks", report["hosts"]["codex"]["plugins"])
+        self.assertEqual(stop.stat().st_mode & 0o777, 0o700)
+
+    def test_codex_check_only_checks_all_known_installed_packages_after_explicit_filter(self) -> None:
+        self._write_codex_companion()
+        refreshed = self.invoke("--host", "codex")
+        self.assertEqual(refreshed.returncode, 0, refreshed.stderr)
+        checked = self.invoke("--host", "codex", "--plugin", "shiploop", "--check-only")
+        self.assertEqual(checked.returncode, 0, checked.stderr)
+        names = set(json.loads(checked.stdout)["hosts"]["codex"]["plugins"])
+        self.assertEqual(names, {"shiploop", "skill-craft", "shiploop-hooks"})
+
+    def test_codex_marketplace_upgrade_uses_scoped_creation_mask(self) -> None:
+        self._write_codex_companion()
+        probe = self.root / "umask-probe"
+        result = self.invoke(
+            "--host", "codex", "--plugin", "skill-craft",
+            env=dict(
+                self.env,
+                FAKE_CODEX_UMASK_PROBE=str(probe),
+                FAKE_CODEX_UMASK_RESULT=str(self.root / "umask-result"),
+            ),
+            umask=0o077,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.root / "umask-result").read_text(encoding="utf-8"), "0o644")
+
+    def test_opt_in_mode_repair_restores_only_verified_private_700_files(self) -> None:
+        self._write_codex_companion()
+        first = self.invoke("--host", "codex", "--plugin", "shiploop-hooks")
+        self.assertEqual(first.returncode, 0, first.stderr)
+        repaired = self.invoke(
+            "--host", "codex", "--plugin", "shiploop-hooks", "--repair-codex-hook-modes",
+            env=dict(self.env, FAKE_CODEX_MODE_FAULT="1", FAKE_CODEX_PRIVATE_ROOTS="1"),
+        )
+        self.assertEqual(repaired.returncode, 0, repaired.stderr)
+        report = json.loads(repaired.stdout)
+        self.assertGreater(len(report["hosts"]["codex"]["repaired_executable_modes"]), 0)
+        cache = self.home / ".codex" / "plugins" / "cache" / "whichguy" / "shiploop-hooks" / "1.0.0"
+        stop = cache / "skills" / "shiploop" / "scripts" / "stop"
+        self.assertEqual(stop.stat().st_mode & 0o777, 0o711)
+        checked = self.invoke("--host", "codex", "--plugin", "shiploop-hooks", "--check-only")
+        self.assertEqual(checked.returncode, 0, checked.stderr)
+
+    def test_opt_in_mode_repair_fails_closed_without_mutating_when_sibling_bytes_differ(self) -> None:
+        self._write_codex_companion()
+        first = self.invoke("--host", "codex", "--plugin", "shiploop-hooks")
+        self.assertEqual(first.returncode, 0, first.stderr)
+        result = self.invoke(
+            "--host", "codex", "--plugin", "shiploop-hooks", "--repair-codex-hook-modes",
+            env=dict(self.env, FAKE_CODEX_MODE_FAULT="1", FAKE_CODEX_PRIVATE_ROOTS="1", FAKE_CODEX_BYTE_FAULT="1"),
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("changed hook bytes", result.stderr)
+        cache = self.home / ".codex" / "plugins" / "cache" / "whichguy" / "shiploop-hooks" / "1.0.0"
+        stop = cache / "skills" / "shiploop" / "scripts" / "stop"
+        self.assertEqual(stop.stat().st_mode & 0o777, 0o700)
+
+    def test_mode_repair_refuses_check_only_and_live_override(self) -> None:
+        for args in (
+            ("--host", "codex", "--check-only", "--repair-codex-hook-modes"),
+            ("--host", "codex", "--allow-live", "--repair-codex-hook-modes"),
+            ("--host", "codex", "--allow-unreleased", "--repair-codex-hook-modes"),
+            ("--host", "codex", "--marketplace", "other", "--repair-codex-hook-modes"),
+            ("--host", "claude", "--repair-codex-hook-modes"),
+            ("--repair-codex-hook-modes",),
+        ):
+            with self.subTest(args=args):
+                result = self.invoke(*args)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("repair-codex-hook-modes", result.stderr)
+
+    def test_codex_mode_repair_refuses_unknown_live_process_state_before_refresh(self) -> None:
+        self._write_codex_companion()
+        result = self.invoke(
+            "--host", "codex", "--plugin", "shiploop-hooks", "--repair-codex-hook-modes",
+            env=dict(self.env, RELEASE_REFRESH_PS_FILE=str(self.root / "missing-ps-snapshot")),
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("cannot establish live plugin process state", result.stderr)
+        self.assertNotIn("No such file", result.stderr)
+        self.assertFalse(any(
+            entry["args"][:3] == ["plugin", "marketplace", "upgrade"]
+            for entry in self.logged_commands()
+        ))
 
     def test_codex_companion_install_waits_for_empty_main_registration(self) -> None:
         self._write_codex_companion()
