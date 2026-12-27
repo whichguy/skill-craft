@@ -4,6 +4,18 @@ Written by scripts/release.py.
 
 ## 2026-12-26
 
+### skill-craft 6.10.0
+
+- Skills: compare-ui 0.1.0, finish-feature 0.7.0
+
+### compare-ui 0.1.0
+
+- Compare two independent UI drafts with a blind judge, matched renders and a side-by-side decision record.
+
+### finish-feature 0.7.0
+
+- Prefer compare-ui for consequential open layout choices after plan review. Reuse a domain comparison and skip routine edits.
+
 ### skill-craft 6.9.9
 
 - Skills: finish-feature 0.6.9

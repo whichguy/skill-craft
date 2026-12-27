@@ -30,7 +30,7 @@ Use **skill-craft** for portable skill packages and their plugin distribution. U
 
 <!-- skill-craft:inventory:start -->
 
-**23 skills (21 published across 2 plugins, 2 repo-local).** Generated from skill frontmatter and `catalog/plugins.json` by `scripts/sync-plugin-views.sh`.
+**24 skills (22 published across 2 plugins, 2 repo-local).** Generated from skill frontmatter and `catalog/plugins.json` by `scripts/sync-plugin-views.sh`.
 
 ### `shiploop` plugin (8 skills)
 
@@ -45,7 +45,7 @@ Use **skill-craft** for portable skill packages and their plugin distribution. U
 | [shiploop](skills/shiploop/SKILL.md) | 2.31.4 | Markdown-authoritative delivery harness. Start or resume once, follow the script's current action packet, and submit its exact callback until the script reports completion with… |
 | [test-harness](skills/test-harness/SKILL.md) | 0.1.3 | Run a repository's test suite and audit what the run did beyond its exit code: unintended writes to tracked files, leftover artifacts, live service calls, secret-shaped or… |
 
-### `skill-craft` plugin (13 skills)
+### `skill-craft` plugin (14 skills)
 
 | Skill | Version | Purpose |
 |-------|---------|---------|
@@ -53,8 +53,9 @@ Use **skill-craft** for portable skill packages and their plugin distribution. U
 | [agentic-execution](skills/agentic-execution/SKILL.md) | 0.1.1 | Decide what to keep in the main session and how much context to delegate for complex work. Use for delegation boundaries, effort selection and compact evidence handoffs. |
 | [c-plan](skills/c-plan/SKILL.md) | 0.1.2 | Resolve ambiguous user prompts by choosing whether to answer now, answer with assumptions, ask 1–2 high-value clarification questions, replan, or stop. Use when the best response… |
 | [compare-prompts](skills/compare-prompts/SKILL.md) | 0.1.4 | Compare two prompt versions (A vs B) by running both against a directory of test input files, then evaluating results on three dimensions in priority order: quality > tokens >… |
+| [compare-ui](skills/compare-ui/SKILL.md) | 0.1.0 | Compare UI layouts side by side. Produce two independent drafts, check rendered task fidelity, and get a blind recommendation before choosing a design. |
 | [converge](skills/converge/SKILL.md) | 0.1.1 | Resolve an open discussion or investigation through scenarios, alternatives, evidence and a readiness verdict. Use for a decision or implementation-ready plan before committing… |
-| [finish-feature](skills/finish-feature/SKILL.md) | 0.6.9 | Resume or deliver authorized work from a conversation under one durable Goal. Use for verified Git increments through publication and closure with Codex Goals, Claude Code /goal… |
+| [finish-feature](skills/finish-feature/SKILL.md) | 0.7.0 | Resume or deliver authorized work from a conversation under one durable Goal. Use for verified Git increments through publication and closure with Codex Goals, Claude Code /goal… |
 | [plan-docs-review](skills/plan-docs-review/SKILL.md) | 0.2.5 | Review any design spec, ADR/RFC, or implementation plan against the working repository's docs/ folder (use cases, anti-use cases, evidence/journals, architecture decisions, and… |
 | [project-chat-sync](skills/project-chat-sync/SKILL.md) | 0.1.0 | Bring selected regular Claude or Claude Code conversations into a Codex project, or refresh existing mirrors with new context. Use in Claude to prepare the handoff and in Codex… |
 | [rubric-eval](skills/rubric-eval/SKILL.md) | 0.2.3 | Evaluate a prompt change against a rubric over a scenario catalog: run arms on a subject model (Grok by default), grade blind with one evidence-first judge, and decide by… |
