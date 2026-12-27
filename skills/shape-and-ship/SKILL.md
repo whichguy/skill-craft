@@ -41,7 +41,7 @@ For a substantial unsettled layout that passes this test, use the project's comp
 
 ## Recognize the handoff
 
-An explicit implementation request authorizes work within its scope. When the user or project has established that clear agreement starts implementation, move directly to delivery as soon as both sides agree on the feature's outcome and scope. State what you will deliver and how you will verify it, then proceed without a second go-ahead.
+An explicit implementation request authorizes work within its scope. When the user or project has established that clear agreement starts implementation, move directly to delivery as soon as both sides agree on the feature's outcome and scope. State what you will deliver and how you will verify it, then proceed without a second go-ahead. When breadth could be misunderstood, use the existing plan to say which items, roles or builds need verification and where sampling is agreed. Never substitute a sample for required full coverage.
 
 Silence, praise, or agreement on one detail alone is insufficient. Honor exploration-only, plan-only and review-only requests, explicit holds and actions requiring separate permission. If authority is unclear, resolve only that question. Never turn a recommendation into consent.
 
@@ -53,4 +53,4 @@ Use one coordinator. Keep an existing delivery harness in charge. For an authori
 
 1. Apply required plan checks and independent challenge. Resolve routine choices from evidence. Batch genuine owner decisions with recommendations during delivery. Hold only the dependent work and continue the rest. Revisit agreement if the scope materially changes.
 2. Implement and verify the agreed scenarios, including relevant failure and recovery paths. Repair defects and repeat affected checks. Reuse evidence only when inputs, revision and required independence match.
-3. Follow repository review and publication gates. Publish only where authorized. Check the resulting revision and report the outcome, evidence, remaining gaps and any owner action in one close-out. Distinguish a local change, a published revision and a deployment.
+3. Follow repository review and publication gates. Publish only where authorized. Check the resulting revision and report the outcome, evidence, remaining gaps and any owner action in one close-out. For broad checks, reconcile what was inventoried with what was actually exercised and flag unverified cases in that same close-out. Distinguish a local change, a published revision and a deployment.
