@@ -2,7 +2,7 @@
 name: shape-and-ship
 description: >-
   Shape a feature idea with the user and carry agreed work through verified delivery.
-version: 0.1.0
+version: 0.1.1
 license: MIT
 platforms:
   - linux
@@ -23,10 +23,21 @@ Keep one conversation from the first idea through verified delivery. Read the pr
 
 ## Shape the feature
 
-- Start with the person, the problem and one observable result. For a clear build request, carry those straight into delivery. For exploration, work through the decisions that could change that result.
+- Start with the person, the problem and one observable result. For a clear build request, skip the interview and check any remaining design choices before building. For exploration, work through the decisions that could change that result.
 - Check the code, vocabulary, current decisions and pending answers before asking. Distinguish what happens today from what is intended. If a term hides two behaviors, test it with a concrete case. For example, should muting a team alert silence it for one member or everyone? Show the consequence, recommend an answer and ask one unresolved question at a time. Let each answer determine the next question.
 - Test the smallest useful scope against a failure, a permission boundary or a recovery case that matters. Use a sketch or example when it will settle the choice. Record agreed terms, decisions and reasons in the project's existing locations when authorized. Keep proposals distinct. In read-only work keep the record in conversation.
-- For a substantial unsettled layout, follow the project's experiment and review gates. Use its comparison procedure or, if available, `compare-ui` once. Reuse matching evidence through planning and delivery. Skip settled layouts and routine fixes. A design vote grants no permission to build.
+
+## Test decisions before committing to a design
+
+For every consequential open choice, check current evidence first. Ask privately what observation would change the preferred option. Skip the experiment if the answer is already known, no plausible result would change the choice, or the exercise would only satisfy curiosity. This never waives required validation.
+
+When evidence could change the decision, initiate the smallest credible experiment during design without waiting for a separate request. Before running it, record the decision and current preference, the observable result that would favor the alternative, and when to stop. Use the existing conversation or project record. Follow required reviews first. Stay within scope, permissions, spending limits and holds. Use synthetic data and disposable environments, then clean up. An experiment grants no additional authority.
+
+For complex workflows, mock only what could distinguish the options. Preserve relevant actors, permissions, state changes and event ordering. Never script the disputed behavior into a mock. If it depends on a real service, use an authorized live check or mark it unresolved. Replay the same scenario against each option, including a realistic failure or recovery path when it matters. For example, change a refund while approval is pending, deliver the old approval twice and check which version, if any, executes. A mock can expose a stale approval in the design. It cannot prove real transaction isolation or access enforcement.
+
+Stop at the first decisive result or the stated limit. Record the outcome, limitations and resulting choice. Bring material findings back to the user with the revised recommendation. Recheck affected decisions and required reviews before building. If inconclusive, use a safe alternative or hold only the dependent choice. Continue independent work. Reuse matching evidence across the project workflow and `finish-feature` without repeating the experiment.
+
+For a substantial unsettled layout that passes this test, use the project's comparison procedure or, if available, `compare-ui` once. Reuse matching evidence through planning and delivery. Skip settled layouts and routine fixes. A design vote grants no permission to build.
 
 ## Recognize the handoff
 

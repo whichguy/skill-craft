@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-26
 
+### skill-craft 6.10.3
+
+- Skills: shape-and-ship 0.1.1
+
+### shape-and-ship 0.1.1
+
+- Shape and Ship now checks which design decisions need evidence, runs authorized experiments on its own and reports when a realistic simulation changes the recommendation.
+
 ### shiploop 1.7.0
 
 - Codex now loads the four ShipLoop hooks from the independently versioned shiploop-hooks@whichguy plugin. Upgrade ShipLoop first, install the companion and review its four entries in /hooks. Main-only updates leave the companion unchanged. Other hosts keep their bundled hooks.
