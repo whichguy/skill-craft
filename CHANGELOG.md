@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-27
 
+### skill-craft 6.10.6
+
+- Skills: finish-feature 0.7.2
+
+### finish-feature 0.7.2
+
+- Prompt the coordinator to identify what changed and which outstanding acceptance condition the next action could settle after a resume or milestone.
+
 ### skill-craft 6.10.5
 
 - Skills: shape-and-ship 0.1.3
