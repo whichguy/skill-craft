@@ -62,6 +62,7 @@
         "agentic-execution",
         "c-plan",
         "compare-prompts",
+        "compare-ui",
         "converge",
         "finish-feature",
         "plan-docs-review",
