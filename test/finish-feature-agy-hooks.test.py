@@ -103,6 +103,82 @@ class FinishFeatureAgyHooksTest(unittest.TestCase):
             check=check,
         )
 
+    def test_checkpoint_plugin_replaced_after_success(self) -> None:
+        """A missing settle executable is not a failed provider operation."""
+        a = self.base / 'plugin A' / 'checkpoint.py'
+        b = self.base / 'plugin B' / 'checkpoint.py'
+        for helper in (a, b):
+            helper.parent.mkdir()
+            helper.write_bytes(CHECKPOINT.read_bytes())
+        def command(helper, *args):
+            return [sys.executable, str(helper), '--repo', str(self.repo),
+                    '--thread', 'upgrade', '--created', '11', *args]
+        sha = self._run(['git', '-C', str(self.repo), 'rev-parse', 'HEAD']).stdout.strip()
+        self._run(command(a, 'init'))
+        saved = self.state_dir / 'original'
+        saved.touch(mode=0o600)
+        attempts = self.base / 'provider'
+        reserve = command(a, 'reserve', '0', 'install', 'sandbox', sha)
+        # Only the original successful reserve can reach this fake provider.
+        dispatch = ['sh', '-c', '"$@" >"$snapshot" || exit 1; echo installed >>"$provider"', 'dispatch']
+        self.env.update(snapshot=str(saved), provider=str(attempts))
+        self._run(dispatch + reserve)
+        a.unlink()
+        settle = ['settle', '1', 'install', 'sandbox', 'confirmed', 'job1',
+                  '--expect-reservation', str(saved)]
+        self.assertNotEqual(self._run(command(a, *settle), check=False).returncode, 0)
+        self.assertEqual(json.loads(self._run(command(b, 'show')).stdout), json.loads(saved.read_text()))
+        # Simulate a moved checkout. The captured commit still exists.
+        self._run(['git', '-C', str(self.repo), 'commit', '--allow-empty', '-m', 'advanced'])
+        with subprocess.Popen(command(b, *settle), env=self.env, stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL) as first:
+            second = self._run(command(b, *settle), check=False)
+            self.assertEqual(sorted([first.wait(timeout=10), second.returncode]), [0, 1])
+        # Losing the winner's reply cannot authorize another settlement or submit.
+        self.assertNotEqual(self._run(command(b, *settle), check=False).returncode, 0)
+        self.env['snapshot'] = str(self.state_dir / 'retry')
+        self.assertNotEqual(self._run(dispatch + command(b, 'reserve', '2', 'install', 'sandbox',
+            self._run(['git', '-C', str(self.repo), 'rev-parse', 'HEAD']).stdout.strip()), check=False).returncode, 0)
+        state = json.loads(self._run(command(b, 'show')).stdout)
+        self.assertIsNone(state['pending'])
+        self.assertEqual(state['history'], [dict(json.loads(saved.read_text())['pending'],
+                                                 outcome='confirmed', evidence='job1')])
+        self.assertEqual(attempts.read_text().splitlines(), ['installed'])
+
+    def test_checkpoint_snapshot_is_independent_and_exact(self) -> None:
+        def cp(*args, check=True):
+            return self._cp('swap', 12, self.repo, *args, check=check)
+        sha = self._run(['git', '-C', str(self.repo), 'rev-parse', 'HEAD']).stdout.strip()
+        cp('init')
+        cp('reserve', '0', 'before', 'target', sha)
+        cp('settle', '1', 'before', 'target', 'not-submitted', 'no-dispatch')
+        original = cp('reserve', '2', 'merge', 'target', sha).stdout
+        snap = self.state_dir / 'receipt'
+        settle = ['settle', '3', 'merge', 'target', 'failed', 'rejection', '--reconciled',
+                  '--expect-reservation']
+        def refuse(file):
+            self.assertNotEqual(cp(*settle, str(file), check=False).returncode, 0)
+            self.assertEqual(json.loads(cp('show').stdout), json.loads(original))
+        refuse(snap)
+        refuse(next((self.repo / '.git/finish-feature').glob('*.json')))
+        snap.touch(mode=0o600)
+        snap.write_text('{')
+        refuse(snap)
+        for section, key, value in [('identity','version',2), ('identity','thread','other'),
+                ('identity','common','other'), ('identity','created',13), ('pending','sha','0'*40),
+                ('pending','tree','a'*40), ('pending','target','other'), ('pending','operation','other')]:
+            altered = json.loads(original)
+            altered[section][key] = value
+            snap.write_text(json.dumps(altered))
+            refuse(snap)
+        altered = json.loads(original)
+        altered['history'][0]['evidence'] = 'changed'
+        snap.write_text(json.dumps(altered))
+        refuse(snap)
+        snap.write_text(original)
+        self.assertNotEqual(cp(*settle[:6], '--expect-reservation', str(snap), check=False).returncode, 0)
+        self.assertEqual(json.loads(cp(*settle, str(snap)).stdout)['history'][-1]['outcome'], 'failed')
+
     def test_triggers_including_plugin_qualified_prefixes(self) -> None:
         cases = [
             ("conv-bare", "/finish-feature ship widget", "ship widget"),
