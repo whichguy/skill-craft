@@ -377,6 +377,33 @@ class PackageTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             saved = json.loads(re.search(r"(?m)^const questions=(.*);$", restored.read_text())[1])
             self.assertEqual(saved[0][3]["comparison"], fit)
+            # The reviewer sees only the requested preview. Navigation and an
+            # unfinished draft must not change what a round reports as chosen.
+            snapshot.update(answers=[1], picked=[True], custom=[""], view={
+                "preview": [2], "drafts": ["  <draft> & notes  "], "skipped": [False],
+                "writing": False, "docsOpen": True})
+            item, = json.loads(run("review.py", snapshot, source).stdout)
+            self.assertEqual(item["preview"], "Escalate")
+            self.assertNotIn("selection", item)
+            snapshot["scope"] = "round"
+            item, = json.loads(run("review.py", snapshot, source).stdout)
+            self.assertEqual(item["selection"], "Wait")
+            self.assertNotIn("draft>", str(item))
+            snapshot["scope"] = "answer"
+            snapshot["view"].update(preview=[-1], writing=True)
+            item, = json.loads(run("review.py", snapshot, source).stdout)
+            self.assertEqual(item["preview"], "<draft> & notes")
+            back = Path(directory) / "returned.html"
+            result = run("render.py", {"request": snapshot, "findings": ["risk", "alternative", "assessment"]},
+                         back, source)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            state = json.loads(re.search(r"(?m)^const review=(.*);$", back.read_text())[1])
+            self.assertEqual(state["answers"], [1])
+            self.assertEqual(state["picked"], [True])
+            self.assertEqual(state["view"]["drafts"], ["  &lt;draft&gt; &amp; notes  "])
+            snapshot["view"]["preview"] = [3]
+            self.assertNotEqual(run("review.py", snapshot, source).returncode, 0)
+            snapshot["view"]["preview"] = [2]
             snapshot["version"] = "stale"
             self.assertNotEqual(run("review.py", snapshot, source).returncode, 0)
             fit["options"].pop()

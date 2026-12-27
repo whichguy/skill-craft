@@ -42,6 +42,20 @@ def load(source, request):
     picked = request.get("picked", [False] * len(data))
     if not isinstance(picked, list) or len(picked) != len(data) or any(type(v) is not bool for v in picked):
         raise SystemExit("Invalid confirmation flags")
+    if "view" in request:
+        view = request["view"]
+        if not isinstance(view, dict) or set(view) != {"preview", "drafts", "skipped", "docsOpen", "writing"}:
+            raise SystemExit("Invalid preview state")
+        if (any(type(view[k]) is not bool for k in ("writing", "docsOpen"))
+                or any(not isinstance(view[k], list) or len(view[k]) != len(data)
+                       for k in ("preview", "drafts", "skipped"))
+                or any(type(v) is not bool for v in view["skipped"])
+                or any(not isinstance(v, str) or len(v) > 2000 for v in view["drafts"])
+                or any(type(n) is not int or not -1 <= n < len(row[2])
+                       for n, row in zip(view["preview"], data))
+                or (request["scope"] == "answer" and view["preview"][q] == -1
+                    and not view["drafts"][q].strip())):
+            raise SystemExit("Invalid preview state")
     if "resume" in request:
         state = request["resume"]
         flags = {"editing", "returnDone", "returnDeep", "expanded", "separate", "compare", "done"}
@@ -73,7 +87,21 @@ if __name__ == '__main__':
             if len(row) == 4:
                 item["handling"] = row[3].get("handling", "ask")
             explicit = req.get("picked", [False] * len(rows))[i]
+            custom = req.get("custom", [""] * len(rows))[i].strip()
+            value = custom or options[req["answers"][i]][0]
+            # A single review targets the visible preview. A round reviews saved answers.
+            if req["scope"] == "answer" and "view" in req:
+                n = req["view"]["preview"][i]
+                candidate = req["view"]["drafts"][i].strip() if n == -1 else options[n][0]
+                explicit = explicit and (candidate == custom if n == -1 else not custom and n == req["answers"][i])
+                value = candidate
             item["status"] = "explicit choice, pending submission" if explicit else "unconfirmed preview or draft"
-            item["selection" if explicit else "preview"] = req.get("custom", [""] * len(rows))[i].strip() or options[req['answers'][i]][0]
+            if explicit or "view" not in req or req["scope"] != "round":
+                item["selection" if explicit else "preview"] = value
+            else:
+                item["status"] = "unanswered"
+                if item.get("handling") in ("disclose", "decide"):
+                    item["status"] = item["handling"]
+                    item["preview"] = value
         brief.append(item)
     print(json.dumps(brief, ensure_ascii=False))

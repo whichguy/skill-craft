@@ -58,6 +58,8 @@ def main():
             previous = re.search(r"^const comparisons=(.*);$", original, re.M)
             if previous and previous[1] != "[]":
                 comparisons = [[i, html.unescape(text)] for i, text in json.loads(previous[1])]
+        if "view" in request:
+            resume["view"] = dict(request["view"], drafts=[html.escape(d) for d in request["view"]["drafts"]])
         if "picked" in request:
             resume["picked"] = request["picked"]
         resume["deep"] = request.get("deep") is True
