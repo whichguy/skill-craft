@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-27
 
+### skill-craft 6.12.0
+
+- Skills: question-cards 0.2.0
+
+### question-cards 0.2.0
+
+- Browse answers without losing a draft or previous choice. See answered, skipped and pending questions, compare fit at a glance and keep the timer and navigation near the choices. Expand reasoning, documentation and contrarian review as needed.
+
 ### skill-craft 6.11.0
 
 - Skills: question-cards 0.1.0, shape-and-ship 0.2.0
