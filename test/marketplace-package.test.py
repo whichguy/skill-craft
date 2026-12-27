@@ -308,6 +308,19 @@ class PackageTests(unittest.TestCase):
                      "INCOMPLETE in either order", "later authorized attempt"):
             self.assertIn(rule, runner)
 
+    def test_shape_and_ship_delivery_boundaries(self):
+        # Check the delivered instructions. Separate scenario runs test interpretation.
+        root = PLUGINS / "skill-craft/skills"
+        body = (root / "shape-and-ship/SKILL.md").read_text(encoding="utf-8")
+        for companion in ("compare-ui", "finish-feature"):
+            self.assertIn(f"`{companion}`", body)
+            self.assertTrue((root / companion / "SKILL.md").is_file())
+        for boundary in ("user or project has established", "one detail alone",
+                         "plan-only", "separate permission", "one coordinator",
+                         "Leave unrelated Goals intact", "Publish only where authorized"):
+            self.assertIn(boundary, body)
+        self.assertNotIn("breezybot", body.lower())
+
     def test_finish_feature_review_packet_defers_author_material(self):
         # Static package contract. Behavior and missed cases need a separate blind comparison.
         root = PLUGINS / "skill-craft/skills/finish-feature"

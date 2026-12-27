@@ -70,6 +70,7 @@
         "rubric-eval",
         "run-status",
         "scoped-test",
+        "shape-and-ship",
         "skill-interop",
         "test-runner"
       ]
