@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-26
 
+### skill-craft 6.9.7
+
+- Skills: finish-feature 0.6.7
+
+### finish-feature 0.6.7
+
+- Trace the final independent review back to the conversation and explain what the review changed or confirmed.
+
 ### skill-craft 6.9.6
 
 - Skills: finish-feature 0.6.6
