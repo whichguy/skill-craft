@@ -21,6 +21,12 @@ metadata:
 
 Keep one conversation from the first idea through verified delivery. Read the project's instructions, decision rights and current feature sources first. Use its domain procedures throughout. Respect the user's latest scope and the host's permissions.
 
+## Ask for decisions
+
+Use the companion `question-cards` by default for unresolved owner choices during shaping and delivery. Prefer the skill from the same package. This conversation remains the coordinator. Skip the interview when the outcome and scope are clear. Ask one question at a time during exploration and group independent decisions during delivery, subject to the user's and project's pacing. Prefer inline cards, then the native picker, then text. If the companion is absent, apply the same decision rules here.
+
+Explain how strongly you favor the leading option over the next best, which priorities decide it, how reliable the evidence is and when each alternative would win. Never infer consent from a default, preview, timer or review. After each reply or correction, update authorized project records as decisions settle. At intake and resume reconcile earlier interviews, pending edits, assumptions, corrections and acceptance cases with the original request and current sources in the existing plan. Reuse settled answers through implementation, tests and final documentation.
+
 ## Shape the feature
 
 - Start with the person, the problem and one observable result. For a clear build request, skip the interview and check any remaining design choices before building. For exploration, work through the decisions that could change that result.

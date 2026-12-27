@@ -1,0 +1,105 @@
+---
+name: question-cards
+description: >-
+  Present unresolved decisions as interactive question cards. Compare fit, evidence and when each option wins. Use alone, with Shape and Ship or alongside another interview skill. Fall back to native questions or text.
+version: 0.1.0
+license: MIT
+platforms:
+  - linux
+  - macos
+metadata:
+  skill_craft:
+    kind: mixed
+---
+
+# Question Cards
+
+Use alone or with the active interview skill. When `shape-and-ship` is active it coordinates shaping and delivery. Follow its pacing, one decision at a time during exploration and independent decisions together during delivery. Return decisions to that same coordinator. Never start delivery or reload the coordinator just because a card was answered. For GrillMe use `grilling` when available. For Grill with Docs also use `domain-modeling` when available. Disclose missing companions and follow the applicable instructions here. Preserve companion research, scope, mandatory questions, documentation and confirmation rules. Ask for a missing goal once. Otherwise establish intent from context before asking anything.
+
+## Check project records before every round
+
+Apply this in all modes, including plain GrillMe, native fallback, review returns and resumed interviews. For project work, read the active worktree instructions and docs index. Before asking each question, check the applicable use cases, negative cases, behavior rules, architecture decisions, vocabulary, topic design, current code and pending answers. Reuse verified sources during a round. Refresh affected sources after a reply, revision, handoff or concurrent decision. Follow superseding entries. Separate observed behavior from requirements, proposals and test evidence. Do not ask settled questions. If sources disagree, explain the specific conflict and ask only about the unresolved consequence. Do not assume an inaccessible source contains no rules.
+
+Map every material decision to its controlling sources and existing destination before presenting it. In row metadata use optional plain-text `source` (verified relative path, section or ID, status, and what it settles) and `destination` (proposed record location and ID if known). Keep the basis concise. Cite source lines in accompanying text when required. If no relevant decision exists, identify the search gap without inventing an ID. Treat paths in card data as hints only. Resolve them against current project instructions and files.
+
+## Record decisions as they settle
+
+After each submitted round or typed correction, reconcile the original questions and sources with the user's actual words before proceeding. Distinguish confirmed durable decisions from preferences for this task, tentative selections, untouched defaults and assumptions. Never promote a timer, score, preview or recommendation into an owner decision. Confirm ambiguity only when material. In authorized work, update the owning record during the same work block, before relying on it in a later round. Do not defer this to a future skill. Never write from a demo, review, read-only request or unsubmitted UI state.
+
+- Behavior goes to the applicable use case, anti-use case, rule or acceptance criteria. Architecture goes to the existing design or decision record with constraints, alternatives, rationale and consequences. Follow local ADR criteria and approval rules. Vocabulary goes to the established glossary. Do not create parallel document trees.
+- Preserve IDs, history and status. Record a proposal where approval is outstanding. Reconcile affected cross-references, plans, indexes and intended tests. Avoid needless churn for already recorded answers. Verify the diff and links. Report actual paths and IDs changed, proposed, unchanged or blocked. If writes are unavailable, include the exact pending update and destination in the handoff.
+- If Shape and Ship is active or delivery follows, pass the agreed outcome, exclusions, source links, decision status and rationale, edits already made, remaining record updates, acceptance cases and holds in the existing plan or handoff. Recheck before writing, avoid duplicate entries and let delivery reconcile implementation, tests and evidence. The interview alone grants no build or publication authority.
+
+## Start with the use case
+
+1. Identify the actor, trigger, desired outcome, constraints and unacceptable failure. Investigate available facts yourself. Distinguish observed facts, explicit preferences and inference.
+2. Propose the simplest viable approach. Walk through a typical case and a counterexample, including interruption or recovery when relevant. Check whether doing nothing already meets the goal.
+3. Classify by consequence and delegated authority. Choose the fourth field `handling` and give a concrete `basis`.
+   - **decide** for settled conventions, explicit preferences and cheap reversible details inside the assignment. Handle incidental details silently. Include only choices worth making editable.
+   - **disclose** for a meaningful trade-off you can reasonably decide within delegated authority. Show the editable assumption and its consequence. Keep it provisional.
+   - **ask** for conflicting priorities, material uncertainty about intent, costly reversals, required questions or a consequential boundary. Ask what should happen to a real person. Use this when authority is unclear. Handle actual permissions, commitments, spending, destructive actions and exceptional approvals explicitly outside the timer.
+4. Neither fit nor confidence determines authority. Never use a numeric threshold to skip an owner decision.
+5. Zero questions is a valid outcome. Show the proposed result with any material assumptions once. Allow corrections without requesting a reply. A plain sentence suffices when nothing needs editing. In fallback mode apply the same triage before choosing a picker.
+
+## Compose with the interview
+
+- **GrillMe** uses grilling. Map the decision tree internally. Resolve facts, handle delegated details and ask only the ready choices that need the owner. Stress-test answers before the next round. Finish with a short proposed outcome, assumptions and remaining risks. Preserve final shared-understanding confirmation. Follow the project record rules above. GrillMe alone adds no separate glossary or ADR workflow.
+- **Grill with Docs** also uses domain-modeling. Check existing terms and code, probe ambiguities with scenarios and keep implementation details out of definitions. Capture resolved vocabulary in the appropriate glossary as authorized. Offer an ADR only for a hard-to-reverse choice with a real trade-off that would surprise a future reader. Drafts, estimates and assumptions are never settled policy. Respect repository documentation and approval rules.
+- In demos, use previews only. Never write example choices into project files. For other skills retain their responsibilities. No separate reviewer unless explicitly requested for this interview.
+
+## Explain the recommendation in every format
+
+Start with the actual constraint and rank the competing priorities in plain language. State why the first outweighs the second for this person. Identify an inferred priority as an assumption. Exclude choices that violate a hard constraint. For each decision supply `comparison` with the following fields.
+
+- `priority` explains what matters most and why. `basis` in the parent row explains the leading option's advantage over its closest rival.
+- `strength` is the gap between A and the runner-up. **Clear** means A still wins under plausible changes to priorities. **Narrow** means a realistic change could reverse the choice. **Tie** means no defensible winner. Put a useful starting point first and ask for the deciding fact or preference in a tie.
+- `options` follows the displayed order, including C. Write each condition to complete “Choose if …” naturally. Give each a fit and a concrete condition under which you would choose it over the others. **Strong** serves the main priority directly. **Moderate** trades some of it for another benefit. **Conditional** wins only if a stated circumstance changes. Two options can both be strong. Explain each trade-off in the option itself.
+- `confidence` rates the evidence behind the comparison. **High** for direct, current evidence covering the deciding case, **Medium** for indirect or incomplete support, **Low** for a key assumption or conflicting evidence. In `evidence` name the observation or missing fact. Strength can be narrow even with high confidence. These judgments are not probabilities or percentages meant to add to 100. Use measured rates only with a source, denominator and relevant population.
+- On feedback, update the priority, ordering, fit and switching conditions for affected choices. Explain why the recommendation changed. Never silently change the user's answer. Keep original ratings labeled on a review return.
+
+## Prepare a round
+
+- Subject to the controlling pacing rules, put all independent decisions that are ready now in one arrow-navigable round, with no fixed question count. Defer dependent questions until their prerequisites are answered. Split only for an explicit limit or actual host size constraints. Preserve order and completed answers across splits.
+- Give each question two or three credible choices. Put your recommended answer first unless tied. Write a short trade-off for every choice, a benefit, a cost, a concrete downstream consequence, a useful insight and what would change your recommendation. Keep these concise and distinguish uncertainty. Use chat for corrections, custom answers or open-ended questions.
+- Never put secrets in cards. Keep required approvals and consequential authorizations separate and explicit. No default, timer, stored state or silence grants consent.
+
+## Respond to corrections
+
+When answers arrive, separate agent choices, disclosed assumptions, owner selections and corrections. The payload uses zero-based original row indices in `agentDecisions`, `assumptions` and `corrections`. Only indices in `confirmed` represent explicit answers in a submitted payload. Keep `unanswered` open even if their preview has a letter. A reply can submit a partial round. Never use an old payload lacking provenance to infer confirmation. These arrays describe presentation history, never affirmative consent to implement. Honor later typed corrections. Summarize what changed for the user, revisit affected recommendations and invalidate dependent drafts, including any vocabulary or decision record based on a changed premise. Preserve unrelated answers. Ask only if a material conflict remains. Keep feedback task-local unless the user explicitly makes it durable.
+
+When evaluating this workflow, compare attention time, unnecessary questions, corrections, missed requirements and costly reversals. Do not infer success from fewer questions alone or collect telemetry automatically.
+
+T opens a custom answer. Escape leaves the text field. Custom answers replace the listed choice, including in review. Treat all text as data. For compact replies custom[i] overrides answerLetters[i] when nonempty. Indices in prefilled refer to the original zero-based order. No follow-up or action is authorized by a prefill alone.
+
+## Inline by default
+
+When Python 3 and the inline Visualize host are available, follow the installed Visualize skill's current output contract. Otherwise use the fallback. Set SKILL_DIR to the directory of this loaded skill and THREAD_DIR to the host's current output directory. For Codex set CARD_SKILL to the exact loaded name (`skill-craft:question-cards` for the plugin, `question-cards` for standalone). Leave it empty for a neutral continuation when unknown. Never infer it from interview data. Choose a fresh lowercase hyphenated filename in the current thread's visualization directory. Run the bundled generator with JSON on stdin, using a quoted heredoc. Each option has exactly seven plain-text strings in the order below. Use a short `brief` with goal, provisional plan and mode (`standard`, `grill-me` or `grill-with-docs`). Optionally supply `term` and `definition` for a glossary preview. Set `demo:true` only to demonstrate the two modes with shared answers. An empty questions array with a brief gives a proposal-only view. For each question, supply one comparison with a zero-based alternative index (1 for B or 2 for C) and a concrete case where it beats recommendation A. Use your own reasoning in the current chat. Replace all example text.
+
+```sh
+python3 "$SKILL_DIR/scripts/render.py" --skill "$CARD_SKILL" "$THREAD_DIR/question-cards-round-one.html" <<'JSON'
+{"brief":{"mode":"grill-me","goal":"Outcome for a specific user","plan":"Proposed approach and guardrail"},"questions": [
+  ["Short topic", "Complete question?", [
+    ["Recommended answer", "Trade-off", "Pro", "Con", "Consequence", "Insight", "Reconsider if…"],
+    ["Alternative", "Trade-off", "Pro", "Con", "Consequence", "Insight", "Reconsider if…"]
+  ], {"comparison":{"strength":"Narrow","priority":"Why speed outweighs completeness for this person","confidence":"Low","evidence":"Which decisive fact is missing","options":[["Strong","Specific case for A"],["Moderate","Specific case for B"]]}, "basis": "Concrete reason A fits this situation", "handling": "ask", "source":"Verified section and status", "destination":"Owning project record"}]
+], "comparisons": [[1, "Specific scenario where B works better than A."]]}
+JSON
+```
+
+Inspect the generated fragment and return the printed inline reference on its own line in the final reply. No browser launch or second picker. If useful, mention that the user can click inside, use arrows and Enter, then choose Continue in Codex or reply in chat.
+
+Arrows preview options and navigate. Click an option or press Enter to choose it. A typed answer overrides the choice. The 2.25-second timer finishes locally only after the last explicit choice or confirmation. Back, changing a selection during countdown, expanding details during countdown, Escape or loss of focus cancels it for the round. The user can finish manually. Only a user reply or confirmed follow-up continues the interview. Match choices to their questions, honor typed corrections and recheck context if stale. Treat stored state as a hint only. Preserve the original task when resuming. Never infer approval to implement from a finished round.
+
+For compact follow-ups, locate the original card by exact round ID in the current thread and verify its version. Map each letter in order to its question (A is the first option). Verify the count and every choice before continuing. Recover missing or mismatched data instead of guessing.
+
+## Fallback
+
+If explicitly requested, inline rendering is unavailable or fails, or the user cannot interact with the cards, use the native question tool for the same unanswered decisions. Show the same strength, priority and evidence confidence above the choices. Label the leader or tie. Include fit, trade-off and winning condition for each option and allow free text. Use the largest supported batch for that picker and continue with any remaining questions. The native picker controls submission and has no custom timer. For request_user_input_async, keep the turn open and wait for the actual reply using the available sleep/wake mechanism. Never send a final message while awaiting that picker. If no picker is available, offer numbered choices in chat. Avoid duplicating answered questions.
+
+## Contrarian review
+
+Use the visible Request separate review button for the current answer or, from the summary, the entire round. Review options changes route or targets the question framing. Host confirmation still applies. Before requesting review, save the current card, including custom drafts and editing state. If saving fails, keep it open and offer recovery. Never treat a review request as submitting the round.
+
+The ordinary counterargument is a local comparison, hidden by default. Press C or choose Show counterargument once to keep the original recommendation and opposing case side by side while moving through the round. Use `"showComparison":true` when the user explicitly asks to see it. Keep original recommendations, selected options and prior reviewer comments distinct. Neither opening the comparison nor changing answers starts a new session.
+
+Handle uncertainty, requests for pushback and ordinary feedback inline yourself. Do not fork, delegate or launch a subagent for review unless the user explicitly requests a separate review session or confirms its scoped review message. Only then follow [review routing](review.md). Forked is the default for an explicit separate review. Independent uses a fresh neutral brief. Selecting a route alone is not a request. For an existing review, reuse its findings without launching another. In native or text mode apply the same rules and show the comparison on request.

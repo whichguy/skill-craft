@@ -1,0 +1,141 @@
+"""Build a single self-contained question round from plain-text JSON."""
+import argparse
+import hashlib
+import html
+import json
+import re
+import secrets
+import sys
+from pathlib import Path
+
+
+def require(condition, hint):
+    if not condition:
+        raise SystemExit(hint)
+
+
+def strings(values):
+    return all(isinstance(x, str) and x.strip() and len(x) <= 600 for x in values)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--skill", choices=("", "question-cards", "skill-craft:question-cards"), default="")
+    parser.add_argument("output", type=Path)
+    parser.add_argument("original", nargs="?", type=Path)
+    args = parser.parse_args()
+    out = args.output
+    require(out.is_absolute() and re.fullmatch(r"[a-z0-9-]+\.html", out.name), "Use an absolute path and lowercase slug.html")
+    data = json.load(sys.stdin)
+    resume = None
+    brief = data.get("brief") if isinstance(data, dict) else None
+    comparisons = data.get("comparisons") if isinstance(data, dict) else None
+    show = isinstance(data, dict) and data.get("showComparison") is True
+    if args.original:
+        from review import load
+        notes = data.get('perQuestion')
+        show = data.get('showComparison', True) is True
+        request, findings = data["request"], data["findings"]
+        preferred = data.get("afterReview")
+        data = load(args.original, request)
+        original = Path(args.original).read_text(encoding="utf8")
+        header = re.search(r"^const brief=(.*);$", original, re.M)
+        brief = json.loads(header[1], object_hook=lambda obj: {k: html.unescape(v) if isinstance(v, str) else v for k, v in obj.items()}) if header else None
+        # Preserve the queue of pre-migration cards only when reopening their exact review.
+        if not header and "resume" in request:
+            for row in data:
+                if len(row) == 4 and "routine" in row[3]:
+                    meta = row[3]
+                    previously_skipped = meta.pop("routine") and meta.get("confidence", 0) >= 95
+                    meta["handling"] = "decide" if previously_skipped else "ask"
+        if "docs" in request:
+            require(type(request["docs"]) is bool, "Invalid preview mode")
+        require(isinstance(findings, list) and len(findings) == 3 and strings(findings), "Expected objection, alternative and assessment")
+        resume = {k: request[k] for k in ("index", "answers", "scope", "mode")}
+        if "resume" in request:
+            resume["resume"] = request["resume"]
+            resume["docs"] = request.get("docs")
+            previous = re.search(r"^const comparisons=(.*);$", original, re.M)
+            if previous and previous[1] != "[]":
+                comparisons = [[i, html.unescape(text)] for i, text in json.loads(previous[1])]
+        if "picked" in request:
+            resume["picked"] = request["picked"]
+        resume["deep"] = request.get("deep") is True
+        if "custom" in request:
+            resume["custom"] = request["custom"]
+        if preferred is not None:
+            require(request["scope"] != "round" and type(preferred) is int and
+                    0 <= preferred < len(data[request["index"]][2]), "Invalid post-review recommendation")
+            resume["afterReview"] = preferred
+    elif isinstance(data, dict):
+        data = data["questions"]
+    if brief is not None:
+        require(isinstance(brief, dict) and set(brief) <= {"goal","plan","mode","term","definition","demo"}
+                and strings([brief.get("goal"), brief.get("plan")])
+                and brief.get("mode","standard") in ("standard","grill-me","grill-with-docs")
+                and type(brief.get("demo", False)) is bool, "Supply a goal, plan and valid interview mode")
+        if "term" in brief or "definition" in brief:
+            require(strings([brief.get("term"),brief.get("definition")]), "Supply both term and definition")
+    require(isinstance(data, list) and (len(data) > 0 or brief), "Supply decisions or a standalone brief")
+    if comparisons is not None:
+        require(isinstance(comparisons, list) and len(comparisons) == len(data), "Supply one comparison per question")
+    for i, row in enumerate(data, 1):
+        require(isinstance(row, list) and len(row) in (3, 4) and strings(row[:2]), f"Question {i} needs topic, title and options")
+        if len(row) == 4:
+            meta = row[3]
+            require(isinstance(meta, dict) and set(meta) <= {"confidence","basis","handling","routine","source","destination","comparison"}
+                    and strings([meta.get("basis")] + [meta[k] for k in ("source","destination") if k in meta])
+                    and ("confidence" not in meta or type(meta["confidence"]) is int and 0 <= meta["confidence"] <= 100)
+                    and meta.get("handling","ask") in ("decide","disclose","ask")
+                    and type(meta.get("routine",False)) is bool and not ("handling" in meta and "routine" in meta),
+                    f"Invalid decision metadata at question {i}")
+        options = row[2]
+        require(isinstance(options, list) and 2 <= len(options) <= 3, f"Supply 2–3 options at question {i}")
+        if len(row) == 4 and "comparison" in meta:
+            c = meta["comparison"]
+            require("confidence" not in meta and isinstance(c, dict)
+                    and set(c) == {"strength", "priority", "confidence", "evidence", "options"}
+                    and c["strength"] in ("Clear", "Narrow", "Tie")
+                    and c["confidence"] in ("Low", "Medium", "High")
+                    and strings([c["priority"], c["evidence"]])
+                    and isinstance(c["options"], list) and len(c["options"]) == len(options)
+                    and all(isinstance(pair, list) and len(pair) == 2 and strings(pair)
+                            and pair[0] in ("Strong", "Moderate", "Conditional") for pair in c["options"]),
+                    f"Question {i} needs strength, priority, evidence confidence and fit with a condition for each option")
+        for j, option in enumerate(options, 1):
+            require(isinstance(option, list) and len(option) == 7 and strings(option), f"Question {i}, option {j} needs seven nonempty strings of at most 600 characters")
+        if comparisons is not None:
+            pair = comparisons[i-1]
+            require(isinstance(pair, list) and len(pair) == 2 and type(pair[0]) is int
+                    and 0 < pair[0] < len(options) and strings(pair[1:]), f"Invalid counterargument for question {i}")
+    def escape(x):
+        if isinstance(x, dict):
+            return {k: escape(v) for k, v in x.items()}
+        if isinstance(x, list):
+            return [escape(y) for y in x]
+        return html.escape(" ".join(x.split())) if isinstance(x, str) else x
+    template = (Path(__file__).resolve().parents[1] / "assets" / "cards.html").read_text(encoding="utf8")
+    encoded = json.dumps(escape(data))
+    fragment = template.replace("bb-interview", "qc-" + secrets.token_hex(6))
+    header = json.dumps(escape(brief))
+    fragment = fragment.replace("__VERSION__", hashlib.sha256((encoded + header).encode()).hexdigest())
+    if resume:
+        if "custom" in resume:
+            resume["custom"] = [html.escape(s) for s in resume["custom"]]
+        resume["findings"] = escape(findings)
+        if notes is not None:
+            require(resume["scope"] == "round" and isinstance(notes, list) and len(notes) == len(data)
+                    and strings(notes), "Supply one note per question for a whole-round review")
+            resume["perQuestion"] = escape(notes)
+    values = {"__BINDING__": json.dumps(args.skill), "__BRIEF__": header, "__QUESTIONS__": encoded, "__REVIEW__": json.dumps(resume),
+              "__COMPARISONS__": json.dumps([[n, escape(t)] for n, t in comparisons] if comparisons else []),
+              "__SHOW_COMPARISON__": json.dumps(show)}
+    fragment = re.sub("|".join(values), lambda m: values[m[0]], fragment)
+    require(len(fragment.encode()) < 1000000, "Shorten the question text")
+    with out.open("x", encoding="utf8") as file:
+        file.write(fragment)
+    print("visualize" + json.dumps({"path": str(out)}) + "")
+
+
+if __name__ == "__main__":
+    main()

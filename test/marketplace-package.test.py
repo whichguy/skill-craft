@@ -328,7 +328,7 @@ class PackageTests(unittest.TestCase):
         # Check the delivered instructions. Separate scenario runs test interpretation.
         root = PLUGINS / "skill-craft/skills"
         body = (root / "shape-and-ship/SKILL.md").read_text(encoding="utf-8")
-        for companion in ("compare-ui", "finish-feature"):
+        for companion in ("compare-ui", "finish-feature", "question-cards"):
             self.assertIn(f"`{companion}`", body)
             self.assertTrue((root / companion / "SKILL.md").is_file())
         for boundary in ("user or project has established", "one detail alone",
@@ -336,6 +336,51 @@ class PackageTests(unittest.TestCase):
                          "Leave unrelated Goals intact", "Publish only where authorized"):
             self.assertIn(boundary, body)
         self.assertNotIn("breezybot", body.lower())
+
+    def test_question_cards_package_preserves_decision_context(self):
+        root = PLUGINS / "skill-craft/skills/question-cards"
+        self.assertIn("`shape-and-ship`", (root / "SKILL.md").read_text())
+        options = [[label] + ["detail"] * 6 for label in ("Notify", "Wait", "Escalate")]
+        fit = {"strength": "Narrow", "priority": "Speed before convenience",
+               "confidence": "Low", "evidence": "No observations yet",
+               "options": [["Strong", "a receipt suffices"], ["Strong", "timing is binding"],
+                           ["Conditional", "only a manager can verify"]]}
+        row = ["Reply", "What should happen?", options, {"basis": "Timely", "comparison": fit}]
+
+        def run(script, data, *args):
+            return subprocess.run([sys.executable, "-B", root / "scripts" / script, *args],
+                                  input=json.dumps(data), capture_output=True, text=True)
+
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "original.html"
+            result = run("render.py", [row], "--skill", "skill-craft:question-cards", source)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            fragment = source.read_text()
+            snapshot = {"round": re.search(r'id="(qc-[a-f0-9]+)"', fragment)[1],
+                        "version": re.search(r"const version='(.*?)'", fragment)[1],
+                        "mode": "independent", "scope": "answer", "index": 0, "answers": [0]}
+            for chosen in (False, True):
+                snapshot["picked"] = [chosen]
+                brief = run("review.py", snapshot, source)
+                self.assertEqual(brief.returncode, 0, brief.stderr)
+                item, = json.loads(brief.stdout)
+                self.assertEqual(item.get("selection"), "Notify" if chosen else None)
+                self.assertNotIn("priority", item)
+            snapshot["picked"] = [False]
+            snapshot["custom"] = ["Draft only"]
+            item, = json.loads(run("review.py", snapshot, source).stdout)
+            self.assertEqual(item["preview"], "Draft only")
+            self.assertNotIn("selection", item)
+            restored = Path(directory) / "review.html"
+            result = run("render.py", {"request": snapshot, "findings": ["risk", "alternative", "assessment"]},
+                         restored, source)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            saved = json.loads(re.search(r"(?m)^const questions=(.*);$", restored.read_text())[1])
+            self.assertEqual(saved[0][3]["comparison"], fit)
+            snapshot["version"] = "stale"
+            self.assertNotEqual(run("review.py", snapshot, source).returncode, 0)
+            fit["options"].pop()
+            self.assertNotEqual(run("render.py", [row], Path(directory) / "incomplete.html").returncode, 0)
 
     def test_finish_feature_review_packet_defers_author_material(self):
         # Static package contract. Behavior and missed cases need a separate blind comparison.

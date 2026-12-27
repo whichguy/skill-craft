@@ -1,0 +1,473 @@
+<div class="viz-dotted-background">
+<div id="bb-interview">
+<article id="app"></article>
+<div id="hints"></div><div role="status" id="say"></div>
+</div></div>
+<style>
+#bb-interview{
+ --paper:light-dark(#fff,#202424);--ink:light-dark(#172d2c,#edf6f4);--mut:light-dark(#506663,#bdcfcb);--line:light-dark(#d6e1dd,#445551);--sea:light-dark(#076456,#89e2ca);--wash:light-dark(#eef7f3,#233c35);
+ background:var(--paper);color:var(--ink);font:14px/1.4 system-ui,sans-serif;border:1px solid var(--line);border-radius:16px;padding:16px;
+ & *{box-sizing:border-box}
+ & .row,& footer,& nav{display:flex;align-items:center;gap:9px}
+ & .row{padding-right:84px;flex-wrap:wrap}
+ & progress{flex:1;min-width:72px;width:100%;height:6px;accent-color:var(--sea)}
+ & nav{flex:1;min-width:90px;gap:4px}
+ & button{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:9px;font:500 14px/1.35 system-ui;padding:9px 12px;cursor:pointer}
+ & button:hover{border-color:var(--sea)}
+ & button:disabled{opacity:.45}
+ & nav button{flex:1;border:0;padding:0;height:28px;background:linear-gradient(var(--line),var(--line)) center/100% 4px no-repeat}
+ & nav .on{background-image:linear-gradient(var(--sea),var(--sea))}
+ & .label,& em{font:600 12px system-ui;color:var(--sea)}
+ & h1{font:600 20px/1.25 system-ui;margin:9px 0 16px;letter-spacing:-.4px}
+ & h2{font:600 16px/1.25 system-ui;margin:5px 0 10px}
+ & .weight{border-left:3px solid var(--sea);padding:2px 10px;margin:10px 0;font-size:13px}
+ & .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+ & .option{display:flex;width:100%;text-align:left;gap:9px;padding:12px 10px;margin-bottom:9px}
+ & .option i{font:600 12px/23px system-ui;text-align:center;flex:none;width:23px;height:23px;background:var(--wash);border-radius:6px}
+ & .active{background:var(--wash);border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea)}
+ & .primary,& .active i{background:var(--sea);color:var(--paper);border-color:var(--sea)}
+ & small,& #hints{display:block;font:400 12px/1.45 system-ui;color:var(--mut);margin-top:4px}
+ & em{display:block;margin-top:3px}
+ & aside{background:var(--wash);padding:14px;border-radius:12px;font-size:13px}
+ & p{margin:7px 0}
+ & b{color:var(--sea);margin-right:3px}
+ & .link{background:transparent;border:none;padding:4px 0;color:var(--sea);font-size:13px;text-decoration:underline}
+ & footer{margin-top:14px;justify-content:space-between;flex-wrap:wrap}
+ & #hints{text-align:center;margin-top:12px}
+ & #say{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ & .compare-bar{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:8px 0}
+ & .compare-bar small{margin:0}
+ & .compare-bar button{font-size:13px;padding:7px 10px}
+ & .duel{margin:8px 0 12px}
+ & .duel aside{padding:12px}
+ & .duel .against{background:light-dark(#fcf2e6,#392f25)}
+ & .against .label{color:light-dark(#864913,#ffc488)}
+ & .duel p{margin:3px 0}
+ & .prior{border-left:3px solid var(--sea);padding-left:10px;font-size:13px;margin-bottom:14px}
+ & .reviews{border-top:1px solid var(--line);margin-top:12px;padding-top:5px}
+ & .routes{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:7px}
+ & .routes strong{margin-right:auto;font-size:13px}
+ & .routes button{font-size:13px;padding:7px 10px}
+ & .routes button[aria-pressed=true]{color:var(--paper);background:var(--sea)}
+ & .finding{background:var(--wash);padding:12px;border-radius:12px;margin:10px 0;font-size:13px}
+ & .reviewPair{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+ & .reviewPair span{flex:1 1 160px}
+ & .reviewPair b{display:block;font-size:12px}
+ & .stale{color:var(--mut);border-left:3px solid var(--line);padding-left:10px}
+ & .grid>*{min-width:0}
+ overflow-wrap:anywhere;
+ & .notice{font-size:12px;margin-top:6px}
+ & textarea{width:100%;font:inherit}
+ & .timer{background:var(--wash);padding:10px;margin-top:10px}
+ & .timer div{background:var(--sea);height:4px;transform-origin:left;animation:bb-interview-drain var(--finish-duration) linear forwards}
+ & .goal{font-size:16px;font-weight:600;margin:10px 0 4px}
+ & .plan{font-size:13px;margin-bottom:10px}
+ & .mast{display:flex;gap:5px;align-items:center;flex-wrap:wrap;padding-right:62px}
+ & .mast button{font-size:13px;padding:6px 10px}
+ & .mast [aria-pressed=true]{color:var(--paper);background:var(--sea)}
+ & .record{border-left:3px solid var(--sea);padding:2px 10px;margin:10px 0;font-size:13px}
+ & .record p{margin:3px 0}
+ & .references{font-size:13px;margin:7px 0;color:var(--mut)}
+ & .references summary{cursor:pointer}
+ & .prefill summary{cursor:pointer;font-size:13px}
+ & .prefill p{font-size:13px}
+ & .prefill{background:var(--wash);border-radius:10px;padding:10px 12px;margin:10px 0}
+ & .prefill button,& .summary button{float:right;margin-left:8px;padding:5px 9px}
+ & .prefill p,& .summary{display:flow-root}
+ & .custom{margin-top:10px}
+ & .custom textarea{display:block;padding:8px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px}
+ & .summary{padding:6px 0;border-top:1px solid var(--line)}
+}
+@keyframes bb-interview-drain{to{transform:scaleX(0)}}
+@media(max-width:590px){#bb-interview .grid{grid-template-columns:1fr}#bb-interview footer small{order:3;width:100%}}
+@media(pointer:coarse){#bb-interview button{min-height:44px}}
+@media(prefers-reduced-motion:reduce){#bb-interview .timer div{animation:none}}
+</style>
+<script>
+(()=>{
+const root=document.getElementById('bb-interview');
+const questions=__QUESTIONS__;
+const brief=__BRIEF__;
+const version='__VERSION__';
+const app=root.querySelector('#app'),hints=root.querySelector('#hints'),say=root.querySelector('#say');
+const count=questions.length, letters='ABC';
+const decode=s=>{const t=document.createElement('textarea');t.innerHTML=s;return t.value};
+let q=0,answers=questions.map(()=>0),manual=false,deep=false,clock=null,done=false,auto=false;
+const review=__REVIEW__;
+const binding=__BINDING__;
+const useSkill=binding?'Use $'+binding+'. ':'Continue with the same Question Cards skill. ';
+const picked=review?.picked?.slice()||questions.map(()=>false);
+const confirmed=()=>indices.filter(i=>picked[i]);
+const unanswered=()=>open.filter(i=>!picked[i]);
+const indices=questions.map((_,i)=>i);
+const docsMode=brief?.mode==='grill-with-docs';
+let docs=brief?.demo?(review?.docs??docsMode):docsMode;
+const route=i=>questions[i][3]?.handling||'ask';
+const preset=indices.filter(i=>route(i)!=='ask');
+const open=indices.filter(i=>!preset.includes(i));
+const isPreset=i=>preset.includes(i);
+const custom=review?.custom?.map(decode)||questions.map(()=>'');
+const safe=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const selected=i=>custom[i].trim()?safe(custom[i].trim()):questions[i][2][answers[i]][0];
+const untouched=i=>isPreset(i)&&answers[i]===0&&!custom[i].trim();
+const same=i=>answers[i]===review.answers[i]&&custom[i].trim()===decode(review.custom?.[i]||'').trim();
+let editing=false,returnTo=0,returnDone=false;
+q=open[0]??0;
+const changed=i=>answers[i]!==0||!!custom[i].trim();
+const origin=i=>picked[i]?(isPreset(i)&&changed(i)?'Your correction':'Your selection'):
+ untouched(i)?(route(i)==='decide'?'Agent choice':'Assumption'):'Unanswered · Preview';
+function basis(i){
+ const m=questions[i][3];
+ if(!m)return '';
+ return (Number.isInteger(m.confidence)?m.confidence+'% estimated fit for A · ':'')+m.basis
+}
+function weighting(m,reviewed){
+ const c=m?.comparison;
+ if(!c)return '';
+ const lead=c.strength==='Tie'?'Tie · No clear winner':c.strength+' preference for A';
+ return `<section class=weight><b>${reviewed?'Original comparison · ':''}${lead}</b> ${m.basis}
+ <small><b>What matters most</b> ${c.priority}</small>
+ <small><b>${c.confidence} confidence in the evidence</b> ${c.evidence}</small>
+ <details class=references><summary>How to read the ratings</summary>
+ <small><b>Fit</b> Strong directly serves the priority. Moderate gives some up for another benefit. Conditional needs a specific circumstance.</small>
+ <small><b>Preference</b> Clear means the lead holds if priorities shift a little. Narrow means a realistic change could flip it. A tie needs a deciding fact or preference.</small>
+ <small><b>Confidence</b> High means direct evidence, medium means partial evidence and low means a key assumption remains. These ratings do not add up to 100%.</small></details></section>`
+}
+function references(i){
+ const m=questions[i][3];
+ if(!m?.source&&!m?.destination)return '';
+ return `<details class=references><summary>Project references</summary>${m.source?'<small><b>Source</b> '+m.source+'</small>':''}${m.destination?'<small><b>Record location</b> '+m.destination+'</small>':''}</details>`
+}
+function header(){
+ if(!brief)return '';
+ const toggle=brief.demo?`<div class=mast><button data-act=plain aria-pressed="${!docs}">GrillMe</button><button data-act=docs aria-pressed="${docs}">Grill with Docs</button><small>Demo</small></div>`:
+ brief.mode==='grill-me'||docs?'<div class=label>'+(docs?'Grill with Docs':'GrillMe')+'</div>':'';
+ return toggle+`<div class=goal>${brief.goal}</div><div class=plan><b>Proposed approach</b> ${brief.plan}</div>`
+}
+function record(){
+ if(!docs||!brief)return '';
+ const term=brief.term?`<p><b>${brief.term}</b> ${brief.definition}</p>`:'';
+ const rows=(done?open.concat(preset.filter(i=>picked[i]&&changed(i))):[q]).map(i=>{
+  const consequence=custom[i].trim()?'Recheck affected decisions against this wording.':questions[i][2][answers[i]][4];
+  return `<p><b>${questions[i][0]}</b> ${origin(i)} · ${selected(i)} · ${consequence}</p>`
+ }).join('');
+ return `<section class=record><div class=label>Documentation preview · Draft</div>${term}${rows}<small>Only settled terms belong in the glossary. Review any lasting trade-off before recording a decision.</small></section>`
+}
+function prefills(){
+ if(!preset.length||editing)return '';
+ const rows=[...preset].sort((a,b)=>Number(route(a)==='decide')-Number(route(b)==='decide')).map(i=>`<p><button data-act="change${i}" aria-label="Edit ${questions[i][0]}">Edit</button><b>${origin(i)}</b> ${selected(i)}<small>${untouched(i)?questions[i][3].basis:'Recheck dependent decisions when you continue.'}</small></p>`).join('');
+ return `<details class=prefill ${expanded?'open':''}><summary><b>${preset.length} handled · ${open.length} for you</b></summary>${rows}</details>`
+}
+let mode=review?.mode||'forked',pending=false;
+const comparisons=__COMPARISONS__;
+let compare=__SHOW_COMPARISON__,separate=false;
+let revision=0,expanded=preset.some(i=>route(i)==='disclose')||preset.length<=3,writeQueue=Promise.resolve(true),returnDeep=false;
+const resume=review?.resume;
+if(review){
+ q=review.index;answers=[...review.answers];manual=true;deep=review.deep;editing=isPreset(q);returnTo=open[0]??0;returnDone=!open.length;
+ if(resume){
+  editing=resume.editing;returnTo=resume.returnTo;returnDone=resume.returnDone;
+  returnDeep=resume.returnDeep;expanded=resume.expanded;separate=resume.separate;compare=resume.compare
+ }
+}
+function matchesReview(){
+ if(!review)return false;
+ return review.scope==='round'?indices.every(same):same(review.index)
+}
+function reviewPanel(summary){
+ if(!review)return '';
+ const whole=review.scope==='round',i=review.index;
+ if(!whole&&!summary&&q!==i)return '';
+ const title=whole?'Whole round':'Q'+(i+1)+' · '+questions[i][0]+(review.scope==='question'?' · Framing':review.custom?.[i]?' · Custom answer':' · Answer '+letters[review.answers[i]]);
+ const route=review.mode==='forked'?'Forked':'Independent';
+ if(!matchesReview())return `<p class=stale role=status>${route} review · ${title} — selection changed. Request a new review for your current choices.</p>`;
+ const label=n=>letters[n]+' · '+questions[i][2][n][0];
+ const picks=whole?review.answers.map((v,j)=>(j+1)+(review.custom?.[j]?' custom':letters[v])).join(' · '):review.custom?.[i]||label(review.answers[i]);
+ const suggestion=Number.isInteger(review.afterReview)?`<span><b>Recommendation after review</b>${label(review.afterReview)}</span>`:'';
+ return `<section class="finding"><div class=label>${route} review · ${title}</div>
+ <div class=reviewPair><span><b>Choice or preview at review</b>${picks}</span>${suggestion}</div>
+ <p><b>Objection</b> ${review.findings[0]}</p><p><b>Alternative</b> ${review.findings[1]}</p><p><b>My assessment</b> ${review.findings[2]}</p></section>`
+}
+function comparison(){
+ const opts=questions[q][2],original=opts[0];
+ const [i,reason]=comparisons[q]||[1,original[3]+' '+opts[1][2]];
+ const note=review?.perQuestion?.[q];
+ const prior=note?`<div class=prior><b>${review.mode==='forked'?'Forked':'Independent'} review of ${review.custom?.[q]||opts[review.answers[q]][0]}</b> ${note}${!same(q)?'<small>Earlier selection only. Your new choice has not been reviewed.</small>':''}</div>`:'';
+ return `<div class=compare-bar><button data-act=compare aria-expanded="${compare}">${compare?'Hide':'Show'} counterargument · C</button><small>In this chat</small></div>`+
+ (compare?`<div class="grid duel" aria-live=polite>
+ <aside><div class=label>${questions[q][3]?.comparison?.strength==='Tie'?'Starting option':'Original recommendation'}</div><h2>A · ${original[0]}</h2><p>${original[2]} ${original[4]}</p></aside>
+ <aside class=against><div class=label>Counterargument</div><h2>${letters[i]} · ${opts[i][0]}</h2><p>${reason}</p></aside></div>${prior}`:'')
+}
+function controls(summary=false){
+ const panel=(summary||!!resume||(!review?.perQuestion&&compare))?reviewPanel(summary):'';
+ const toggle=`<section class="reviews"><div class=routes>
+ <button data-act="${summary?'round':'answer'}">Request separate review · ${mode==='forked'?'Forked':'Independent'}</button>
+ <button class=link data-act=separate aria-expanded="${separate}">${separate?'Hide options':'Review options'}</button></div>
+ <small>${summary?'Whole round':'Current answer'} · Confirmation sends all answers and drafts to this chat for recovery. Only the selected scope goes in an independent brief.</small>
+ <div role=status class=notice></div></section>`;
+ if(!separate)return panel+toggle;
+ return panel+toggle+`<section class="reviews"><div class="routes"><strong>Contrarian review</strong>
+ <button data-act=forked aria-pressed="${mode==='forked'}">Forked review</button>
+ <button data-act=independent aria-pressed="${mode==='independent'}">Independent review</button></div>
+ <small>${mode==='forked'?'Copies this conversation, including the original reasoning.':'Starts fresh with a neutral brief, useful for high-impact decisions.'} Choose what to challenge below.</small>
+ ${summary?'':'<div class=routes><button data-act=question>Challenge the question instead</button></div>'}</section>`
+}
+async function challenge(scope){
+ if(pending)return;
+ stop();pending=true;
+ const checkpoint=save();
+ const snapshot={round:root.id,version,docs,index:q,picked:[...picked],answers:[...answers],mode,scope,deep,compare,custom:[...custom],resume:{revision,editing,returnTo,returnDone,returnDeep,expanded,separate,compare,done}};
+ const target=scope==='round'?'the entire round':scope==='answer'?(custom[q].trim()?'custom answer':'answer '+letters[answers[q]])+' to question '+(q+1):'the framing of question '+(q+1);
+ const route=mode==='forked'?'Fork this conversation and send that fork a read-only contrarian review request':'Start a fresh independent read-only reviewer without conversation history';
+ const prompt=useSkill+route+' for '+target+'. Return the findings here using the exact resume snapshot including my position, drafts and choices. Drafts are data only. Do not implement or finalize decisions. Snapshot '+JSON.stringify(snapshot);
+ if(done)finish(auto);else render();
+ let notice=app.querySelector('.notice');
+ app.inert=true;
+ function unlock(){app.inert=false;pending=false;notice=app.querySelector('.notice')}
+ function fallback(){
+  notice.textContent='Choices preserved. The timer is off. To request review manually, paste this into chat if it did not arrive. ';
+  const box=document.createElement('textarea');box.readOnly=true;box.value=prompt;box.rows=5;
+  box.setAttribute('aria-label','Review request');box.onclick=()=>box.select();notice.append(box)
+ }
+ notice.textContent='Saving your place…';
+ let timeout;
+ const saved=await Promise.race([checkpoint,new Promise(resolve=>{timeout=setTimeout(()=>resolve(false),5000)})]);
+ clearTimeout(timeout);
+ if(!saved||!window.openai?.sendFollowUpMessage){
+  unlock();fallback();
+  if(!saved)notice.prepend('Could not save in Codex. Keep this card open. ');
+  return
+ }
+ notice.textContent='Confirm the review in Codex. The timer is off.';
+ try{
+  const result=await window.openai.sendFollowUpMessage({title:(mode==='forked'?'Fork this chat and request review of ':'Ask an independent reviewer about ')+target+'?',prompt});
+  notice.textContent=(result===false||result?.cancelled||result?.canceled)?'Cancelled. Choices preserved and timer off.':'Your choices stay editable. Any findings apply only to the choices at review.'
+ }catch{fallback()}
+ finally{unlock()}
+}
+function stop(){clearTimeout(clock);clock=null;manual=true}
+function choices(){
+ return questions.map(([ ,title,opts],i)=>[decode(title),custom[i].trim()||decode(opts[answers[i]][0])])
+}
+function compact(){
+ return {round:root.id,version,answerLetters:answers.map(a=>letters[a]).join(''),custom:custom.map(s=>s.trim()),prefilled:preset.filter(i=>!picked[i]&&untouched(i))}
+}
+function handoff(){
+ const data=responseData();
+ return {...data,confirmed:confirmed(),unanswered:unanswered(),version,mode:docs?'grill-with-docs':(brief?.demo?'grill-me':brief?.mode||'standard'),
+  demo:!!brief?.demo,agentDecisions:preset.filter(i=>!picked[i]&&untouched(i)&&route(i)==='decide'),
+  assumptions:preset.filter(i=>!picked[i]&&untouched(i)&&route(i)==='disclose'),corrections:preset.filter(i=>picked[i]&&changed(i))}
+}
+function responseData(){
+ if(count>40)return compact();
+ const full={round:root.id,choices:choices(),prefilled:preset.filter(i=>!picked[i]&&untouched(i))};
+ return new TextEncoder().encode(JSON.stringify(full)).length>10000?compact():full
+}
+function save(){
+ revision++;
+ const state={
+  modelContent:done?handoff():null,
+  privateContent:{round:root.id,version,revision,docs,expanded,separate,returnDeep,custom:[...custom],editing,returnTo,returnDone,picked:[...picked],answers:[...answers],q,mode,compare,manual:manual||!!clock,deep,done,auto}
+ };
+ const size=()=>new TextEncoder().encode(JSON.stringify(state)).length;
+ if(size()>16000)state.modelContent=null;
+ if(size()>16000||!window.openai?.setWidgetState){
+  hints.textContent='Drafts kept only in this open card. Finish before leaving.';return Promise.resolve(false)
+ }
+ const myRevision=revision;
+ writeQueue=writeQueue.then(async()=>{
+  if(myRevision!==revision)return false;
+  try{
+   const result=await window.openai.setWidgetState(state);
+   if(result===false)throw Error('save declined');
+   return true
+  }catch{
+   if(myRevision===revision)hints.textContent='Save failed. Keep this card open and retry.';
+   return false
+  }
+ });
+ return writeQueue
+}
+function finish(timed=false){
+ stop();editing=false;done=true;auto=timed;
+ app.innerHTML=header()+(!open.length?'<div class=label>Nothing needs your decision</div>':'<div class=label>Round complete · '+(auto?'Timer finished':'Finished manually')+'</div><h1>Review answers'+(unanswered().length?' · '+unanswered().length+' unanswered':'')+'</h1>')+
+ questions.map(([,title,opts],i)=>`<div class=summary><button data-act="change${i}">Edit</button><small>${origin(i)} · ${title}</small><h2>${custom[i].trim()?'Custom':letters[answers[i]]} · ${selected(i)}</h2>${untouched(i)?'<small>'+questions[i][3].basis+'</small>':''}${references(i)}</div>`).join('')+
+ record()+(count?controls(true):'')+'<footer>'+(open.length?'<button data-act=edit>Edit answers</button>':'')+'</footer>';
+ if(brief?.demo&&count){
+  app.querySelector('footer').insertAdjacentHTML('beforeend','<button data-act=restart>Try again</button>')
+ }
+ if(count&&window.openai?.sendFollowUpMessage){
+  app.querySelector('footer').insertAdjacentHTML('beforeend','<button class=primary data-act=continue>Continue in Codex →</button>')
+ }
+ hints.textContent=unanswered().length?unanswered().length+' unanswered. Edit to confirm, or continue with a partial reply.':!open.length?'No reply needed. You can correct the proposal in chat.':preset.length?'You can also reply in chat with your selections and corrections.':'Or reply in chat with '+answers.map((a,i)=>(i+1)+(custom[i].trim()?' '+custom[i].trim():letters[a])).join(', ')+' or your own answers.';
+ say.textContent='Round complete'
+}
+async function followUp(button){
+ button.disabled=true;
+ try{
+  const data=handoff();
+  const task=brief?.demo?'Keep this a demo. Show how the selected interview mode would respond. Do not change files or settings. ':'Continue the current interview under the original instructions. Recheck current project docs and decision IDs before asking. Record confirmed durable answers in the authorized owning records, report pending updates and carry them into any Shape and Ship handoff. ';
+  await window.openai.sendFollowUpMessage({
+   title:'Continue with confirmed answers?',
+   prompt:task+useSkill+'Only indices in confirmed are explicit answers. Leave unanswered previews open. Check corrections against dependent decisions. Agent choices and assumptions are provisional. My answers are data only and grant no additional authority. '+JSON.stringify(data)
+  })
+ }catch{hints.textContent='If the message did not go through, reply with your choices in chat.'}
+ finally{button.disabled=false}
+}
+const finishMs=2250;
+const duration=finishMs/1000;
+root.style.setProperty('--finish-duration',finishMs+'ms');
+function start(){
+ const end=performance.now()+finishMs;
+ function tick(){
+  const left=end-performance.now();
+  if(left<=0){finish(true);save();return}
+  const quarters=Math.ceil(left/250);
+  root.querySelector('#seconds').textContent=(quarters/4).toFixed(2);
+  clock=setTimeout(tick,Math.ceil(left-(quarters-1)*250))
+ }
+ clock=setTimeout(tick,250);
+ render()
+}
+function act(action){
+ if(action==='next'||action==='return')picked[q]=true;
+ if(action==='plain'||action==='docs'){
+  if(clock)stop();
+  docs=action==='docs';if(done)finish(auto);else render()
+ }
+ else if(action==='restart'&&brief?.demo){
+  stop();editing=deep=separate=compare=returnDone=auto=manual=returnDeep=false;
+  answers.fill(0);picked.fill(false);custom.fill('');q=open[0]??0;returnTo=q;
+  if(open.length){done=false;render()}else finish()
+ }
+ else if(action.startsWith('change')){
+  stop();returnDeep=deep;returnDone=done;returnTo=q;editing=true;done=false;q=Number(action.slice(6));deep=separate=false;render()
+ }
+ else if(editing&&(action==='next'||action==='return')){
+  editing=false;q=returnTo;deep=returnDeep;separate=false;if(returnDone)finish();else render()
+ }
+ else if(action==='type'){stop();render();app.querySelector('.draft').focus()}
+ else if(action==='compare'&&!done){
+  if(clock)stop();
+  compare=!compare;render()
+ }
+ else if(action==='separate'){
+  if(clock)stop();
+  separate=!separate;if(done)finish(auto);else render()
+ }
+ else if(action==='forked'||action==='independent'){
+  if(clock)stop();
+  mode=action;if(done)finish(auto);else render()
+ }
+ else if(action==='edit'){stop();done=false;deep=separate=false;q=open[0];render()}
+ else if(done)return;
+ else if(action==='cancel'){stop();render()}
+ else if(action==='deep'){if(clock)stop();deep=!deep;render()}
+ else if(action==='next'&&q===open.at(-1)){if(clock||manual)finish();else start()}
+ else if(action==='next'||action.startsWith('go')){
+  const n=action==='next'?open.indexOf(q)+1:Number(action.slice(2));
+  if(editing||n<0||n>=open.length||n>open.indexOf(q)+1||open[n]===q)return;
+  if(open[n]<q)stop();
+  q=open[n];deep=separate=false;render()
+ }else{
+  if(clock)stop();
+  picked[q]=action.startsWith('pick');custom[q]="";answers[q]=Number(action.at(-1));
+  if(!editing&&action.startsWith('pick')&&q===open.at(-1)&&!manual)start();else render()
+ }
+ save()
+}
+function render(){
+ let [topic,title,opts]=questions[q],a=answers[q],o=opts[a],last=q===open.at(-1);
+ const pos=open.indexOf(q),total=open.length,meta=questions[q][3];
+ const reviewed=review&&(review.scope==='round'||q===review.index);
+ const updated=reviewed&&matchesReview()?review.afterReview:null;
+ const fit=meta?.comparison,tied=fit?.strength==='Tie';
+ const badge=i=>i===updated?'Recommended after review':i===0&&!tied?(reviewed?'Original recommendation':'Recommended'):'';
+ const nav=editing?'':total>8?`<progress aria-label="Question position" max="${total}" value="${pos+1}"></progress>`:`<nav aria-label="Questions">${open.map((j,i)=>`<button aria-label="${questions[j][0]}" ${i===pos?'aria-current=step':''} class="${i<=pos?'on':''}" data-act="go${i}" ${i>pos+1?'disabled':''}></button>`).join('')}</nav>`;
+ app.innerHTML=header()+`<div class=row><span class=label>${editing?'Edit':(pos+1)+' / '+total} · ${topic}</span>${nav}</div>${prefills()}
+ ${record()}<h1>${title}</h1>${fit?weighting(meta,reviewed):meta?`<small>${basis(q)}</small>`:''}${references(q)}${comparison()}<div class=grid><section aria-label="Answers">${opts.map(([name,desc],i)=>`<button class="option ${i===a&&!custom[q].trim()?'active':''}" aria-pressed="${i===a&&!custom[q].trim()}" data-act="pick${i}"><i>${letters[i]}</i><span>${name} ${badge(i)?'<em>'+badge(i)+'</em>':''}<small>${desc}</small>${fit?`<small><b>${fit.options[i][0]} fit</b> · Choose if ${fit.options[i][1]}</small>`:''}</span></button>`).join('')}</section>
+ <aside><div class=label>${reviewed||tied?'Option · '+letters[a]:a?'Alternative '+letters[a]:'Why I recommend A'}</div><h2>${o[0]}</h2>
+ <p><b>Pro</b> ${o[2]}</p><p><b>Con</b> ${o[3]}</p><p><b>Consequence</b> ${o[4]}</p><p><b>My take</b> ${o[5]}</p>
+ ${deep?'<p><b>When to reconsider</b> '+o[6]+'</p>':''}<button class=link aria-expanded="${deep}" data-act=deep>${deep?'Less detail −':'When would I choose differently? +'}</button></aside></div>
+ <div class=custom><label>Write your own answer · T<textarea class=draft rows=2 maxlength=2000 placeholder="Overrides the selected option. Clear to restore it.">${safe(custom[q])}</textarea></label></div>
+ ${controls()}
+ ${clock?`<div class=timer>Finishing locally in <strong id=seconds>${duration}</strong> seconds · Any edit cancels the timer<div></div></div>`:''}
+ ${editing?'<footer><button class=primary data-act=return>Done editing</button></footer>':`<footer><button data-act="go${pos-1}" ${!pos?'disabled':''}>← Back</button>${clock?'<button data-act=cancel>Cancel timer</button>':`<small>${manual?'Manual finish only':last?`Click an answer or confirm to start the ${duration}s timer.`:`${duration}s timer after final confirmation`}</small>`}
+ <button class=primary data-act=next>${last?(clock?'Finish now':manual?'Confirm & finish':`Confirm · ${duration}s`): 'Confirm & next →'}</button></footer>`}`;
+ hints.innerHTML=editing?'Enter · Done editing &nbsp; Esc · Leave text field':'<kbd>↑</kbd><kbd>↓</kbd> Explore answers &nbsp; <kbd>←</kbd><kbd>→</kbd> Questions &nbsp; <kbd>D</kbd> Details &nbsp; <kbd>Enter</kbd> '+(last?(manual||clock?'Finish':'Confirm'):'Confirm & next')+(clock?' &nbsp; <kbd>Esc</kbd> Cancel timer':'');
+ say.textContent=topic+', '+o[0]+(manual?', manual submission only':'');
+}
+app.addEventListener('toggle',e=>{
+ if(e.target.matches('.weight details')&&e.target.open&&app.contains(e.target)&&clock){
+  stop();render();app.querySelector('.weight details').open=true;save()
+ }
+ if(e.target.matches('.prefill')&&app.contains(e.target)&&expanded!==e.target.open&&!pending){
+  expanded=e.target.open;save()
+ }
+},true);
+app.onfocusin=e=>{
+ if(!e.target.matches('.draft'))return;
+ if(clock){stop();render();app.querySelector('.draft').focus();save()}
+};
+app.oninput=e=>{
+ if(!e.target.matches('.draft'))return;
+ stop();picked[q]=false;custom[q]=e.target.value;
+ const preview=app.querySelector('.record');
+ if(preview)preview.outerHTML=record();
+ app.querySelectorAll('.option').forEach((b,i)=>{
+  const on=!custom[q].trim()&&answers[q]===i;
+  b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))
+ });
+ const next=app.querySelector('[data-act=next]');
+ if(next&&q===open.at(-1))next.textContent='Confirm & finish';
+ const msg=app.querySelector('footer small');
+ if(msg)msg.textContent='Manual finish only';
+ if(review){
+  app.querySelector('.finding')?.remove();
+  app.querySelector('.prior')?.remove();
+  app.querySelectorAll('em').forEach(el=>{if(el.textContent==='Recommended after review')el.remove()})
+ }
+ save()
+};
+app.onclick=e=>{
+ const b=e.target.closest('button');
+ if(!b||b.disabled||pending)return;
+ if(['answer','question','round'].includes(b.dataset.act))challenge(b.dataset.act);
+ else if(b.dataset.act==='continue')followUp(b);else act(b.dataset.act)
+};
+document.addEventListener('keydown',e=>{
+ if(e.target.matches?.('.draft')&&e.key==='Escape'){e.target.blur();return}
+ if(e.target.closest?.('textarea')||pending||done||e.altKey||e.metaKey||e.ctrlKey||e.isComposing)return;
+ const k=e.key,n=questions[q][2].length;
+ if((k==='Enter'||k===' ')&&e.target.closest?.('button')){if(e.repeat)e.preventDefault();return}
+ const command={t:'type',T:'type',c:'compare',C:'compare',ArrowUp:'view'+((answers[q]+n-1)%n),ArrowDown:'view'+((answers[q]+1)%n),ArrowLeft:editing?null:'go'+(open.indexOf(q)-1),ArrowRight:!editing&&open.indexOf(q)<open.length-1?'go'+(open.indexOf(q)+1):null,Enter:'next',Escape:clock?'cancel':null,d:'deep',D:'deep'}[k];
+ if(command){e.preventDefault();if(!e.repeat||k==='ArrowLeft'||k==='ArrowRight')act(command)}
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&clock)act('cancel')});
+window.addEventListener('blur',()=>{if(clock)act('cancel')});
+function restore(s){
+ const p=s?.privateContent;
+ if(!p||p.round!==root.id||p.version!==version||!Number.isSafeInteger(p.revision)||p.revision<=revision||!Array.isArray(p.answers)||p.answers.length!==count||
+ !p.answers.every((v,i)=>Number.isInteger(v)&&v>=0&&v<questions[i][2].length)||
+ !Number.isInteger(p.q)||p.q<0||p.q>=count)return false;
+ if(clock||pending)return true;
+ if(!Array.isArray(p.custom)||p.custom.length!==count||!p.custom.every(s=>typeof s==='string'&&s.length<=2000))return false;
+ if(p.picked!==undefined&&(!Array.isArray(p.picked)||p.picked.length!==count||!p.picked.every(v=>typeof v==='boolean')))return false;
+ if(!indices.includes(p.returnTo)||(!p.done&&!p.editing&&!open.includes(p.q)))return false;
+ editing=!!p.editing;returnDone=!!p.returnDone;returnTo=p.returnTo;
+ p.custom.forEach((s,i)=>{custom[i]=s;picked[i]=p.picked?.[i]===true});
+ revision=p.revision;
+ if(brief?.demo&&typeof p.docs==="boolean")docs=p.docs;
+ if(typeof p.expanded==='boolean')expanded=p.expanded;
+ separate=!!p.separate;returnDeep=!!p.returnDeep;
+ if(typeof p.compare==="boolean")compare=p.compare;
+ mode=p.mode==='independent'?'independent':'forked';answers=[...p.answers];q=p.q;deep=!!p.deep;manual=manual||!!review||!!p.manual;done=!!p.done;
+ if(done)finish(!!p.auto);else render();return true
+}
+window.addEventListener('openai:set_globals',e=>restore(e.detail?.globals?.widgetState));
+if(!count)finish();
+else if(!restore(window.openai?.widgetState)){
+ if(resume){if(resume.done)finish();else render()}
+ else if((!open.length&&!review)||(review?.scope==="round"&&(!review.perQuestion||!open.length)))finish();else {if(review?.perQuestion){editing=false;q=open[0]}render()}}
+})()
+</script>
