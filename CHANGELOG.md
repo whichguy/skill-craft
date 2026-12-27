@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-27
 
+### skill-craft 6.10.5
+
+- Skills: shape-and-ship 0.1.3
+
+### shape-and-ship 0.1.3
+
+- Carry high-level requests through role-specific checks, compact handoffs and verified delivery. Reconcile interrupted operations before retrying and identify missing evidence at close-out.
+
 ### skill-craft 6.10.4
 
 - Skills: shape-and-ship 0.1.2
