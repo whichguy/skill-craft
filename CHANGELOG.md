@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-26
 
+### skill-craft 6.9.9
+
+- Skills: finish-feature 0.6.9
+
+### finish-feature 0.6.9
+
+- Recover after a plugin upgrade by checking the original reservation before settling an operation, without repeating the external action.
+
 ### skill-craft 6.9.8
 
 - Skills: finish-feature 0.6.8, scoped-test 0.1.7

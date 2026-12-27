@@ -18,17 +18,39 @@ Before starting a successor Goal on related work, locate prior records by thread
 
 ```sh
 checkpoint() { python3 "$SKILL_DIR/scripts/checkpoint.py" --repo "$OWNED_CHECKOUT" --thread "$THREAD_ID" --created "$GOAL_CREATED_AT" "$@"; }
-checkpoint init
-checkpoint show
-checkpoint reserve 0 publish-1 origin-main "$TESTED_SHA"
-# Check exit status before formatting/submitting! Submit only the immutable reserved SHA.
-checkpoint settle 1 publish-1 origin-main confirmed "$RECEIPT_ID"
+# Fresh Goal only. On resume start with show, never init.
+checkpoint init || exit 1
+checkpoint show || exit 1
+reservation=$(mktemp "$COMMON_DIR/finish-feature/reserve.XXXXXXXX") || exit 1
+checkpoint reserve 0 publish-1 origin-main "$TESTED_SHA" >"$reservation" || exit 1
+# Verify and record this private file in the ledger. Only the original winner may
+# dispatch once, using the immutable reserved SHA. Stop here until the
+# external receipt has been reconciled.
+```
+
+After verification, in the same shell, use the matching receipt ID.
+
+```sh
+checkpoint settle 1 publish-1 origin-main confirmed "$RECEIPT_ID" --expect-reservation "$reservation"
 ```
 
 - Fresh operation ID per distinct submission; stable nonsecret target label. Keep prior receipts.
 - A pending reservation on resume grants **no** submission rights; reload and reconcile. Never clear claims by deleting files, changing keys, or waiting out timeouts.
 - Settle `confirmed` (verified target + receipt), `not-submitted` (proven nonexecution), or `failed --reconciled` (after accounting for partial effects, retained locks, and active jobs). **Only settle after confirming the original executor cannot still submit and provider evidence covers this exact operation/target (`--reconciled` records your attestation and cannot inspect provider state).** Keep monitoring jobs referenced by confirmed receipts; if a job later fails, reconcile all partial effects before any retry.
 - `checkpoint.py` serializes within one clone/common-dir; across clones/hosts use one shared provider coordinator or hold conflicting actions.
+
+## Plugin replacement
+
+Record the loaded plugin and skill versions, checkpoint format (v1), canonical Git common directory and Goal identity at start. Keep the original reserve output separately in the private run directory. Before dispatch, verify the complete output against the intended reservation and record the path and operation in the ledger. A failed command, pipeline, incomplete capture or interrupted reservation stops dispatch.
+
+**Do not resubmit.** A missing executable says nothing about a remote effect. This applies before dispatch, after install or merge, and on resume.
+
+1. Resolve the active finish-feature root again from the host's trusted plugin registration rather than a turn-start path. In Codex, refresh the skill listing. If stale, inspect the skills section of a fresh local `codex debug prompt-input` in the same trusted workspace and profile. Keep the full prompt private. Match the enabled publisher, plugin, skill and root mapping. If ambiguous or unavailable, stop. Reset `SKILL_DIR` and any cached commands. Check the needed helper and its interface, including `settle --help` for the guard. Repeat for evidence-diff and other helpers. Never choose a directory by version sort, use a project fallback, restore retired code or change hook trust. On another swap, start this check again.
+2. Run `checkpoint show` against the original Goal and common directory. A surviving checkout of that clone is sufficient. Match format, thread, creation epoch, generation, operation, target, reserved SHA and tree with the original evidence. Inspect history first. If already settled, verify that outcome and continue monitoring the original job. Leave newer reservations untouched. If incompatible, missing or conflicting, preserve the record and report the missing helper or evidence and next reconciliation step.
+3. Exclude the old executor. Check the original provider job, exact installed IDs or remote revision, and any partial effects. Unknown or ambiguous outcomes stay pending. A rejected merge alone does not prove nonexecution. After proven nonexecution use `not-submitted`. Account for all partial effects before `failed --reconciled`. A successful install needs only the missing settlement.
+4. Retry only the guarded settlement with the saved file. The guard is opt-in for v1 compatibility. With the flag, the helper compares the full reservation and history under lock and verifies the reserved commit and tree independently of current HEAD. It cannot verify the provider receipt. After a lost reply or stale writer, return to step 2. Never rebuild the file from `show`, pass the live checkpoint or drop a required guard on rollback.
+
+For a legacy operation created before capture was supported, use the original settlement interface only after the independent ledger and authoritative receipt establish the same identity, reservation and outcome, with no competing executor. Otherwise hold for reconciliation. A lost capture from a guarded operation is not a legacy operation.
 
 ## Delivery verification
 

@@ -45,7 +45,28 @@ def parse():
     settle.add_argument('evidence', type=label)
     settle.add_argument('--reconciled', action='store_true',
                         help='attest that all partial effects of a failure were accounted for')
+    settle.add_argument('--expect-reservation', type=Path, metavar='FILE',
+                        help='require the original private reserve output before settlement')
     return p.parse_args()
+
+
+def verify_reservation(snapshot, path, state, git):
+    # Compare the independent pre-dispatch receipt under the same lock as settlement.
+    with os.fdopen(os.open(snapshot, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as src:
+        info = os.fstat(src.fileno())
+        require(stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid()
+                and not info.st_mode & 0o077 and info.st_nlink == 1
+                and not os.path.samestat(info, path.stat()),
+                'expected a separate private reservation file')
+        expected = json.load(src)
+    require(json.dumps(expected, sort_keys=True) == json.dumps(state, sort_keys=True),
+            'reservation changed, inspect history and reconcile without resubmitting')
+    pending = state['pending']
+    sha = pending['sha']
+    require(re.fullmatch(r'(?:[0-9a-f]{40}|[0-9a-f]{64})', sha)
+            and git('rev-parse', '--verify', sha + '^{commit}') == sha
+            and git('rev-parse', '--verify', sha + '^{tree}') == pending['tree'],
+            'cannot verify reserved commit and tree, hold submission')
 
 
 def persist(path, state):
@@ -117,6 +138,8 @@ def main():
             else:
                 require(pending and (pending['operation'],pending['target']) == (a.operation,a.target),
                         'wrong pending operation or target')
+                if a.expect_reservation is not None:
+                    verify_reservation(a.expect_reservation, path, state, git)
                 require(a.outcome != 'failed' or a.reconciled,
                         'reconcile partial effects before recording failure')
                 history.append(dict(pending, outcome=a.outcome, evidence=a.evidence))

@@ -1,7 +1,7 @@
 ---
 name: finish-feature
 description: Resume or deliver authorized work from a conversation under one durable Goal. Use for verified Git increments through publication and closure with Codex Goals, Claude Code /goal or a configured Antigravity loop.
-version: 0.6.8
+version: 0.6.9
 license: MIT
 platforms:
   - linux
@@ -70,9 +70,11 @@ Worktree: <path> | Branch: <branch> | Base: <sha> | Starting checkout: <path>
 Set `SKILL_DIR` to this loaded skill's base directory before invoking bundled scripts (never bare `scripts/...`, which can collide with a repository's own `./scripts/`). Use `$SKILL_DIR/scripts/checkpoint.py` **unless** the repo has a single **equivalent durable coordinator** providing **(1) single-flight pre-submit reservation, (2) durable pending state across crashes, and (3) post-outcome reconciliation**. A plain push script is **not** equivalent. Keep **dated corrections** and require **authoritative reconciliation** of partial writes/stale summaries before retry.
 
 ```text
-python3 "$SKILL_DIR/scripts/checkpoint.py" --repo <path> --thread <id> --created <epoch> <init|show|reserve <gen> <op> <target> <sha>|settle <gen> <op> <target> <confirmed|not-submitted|failed> <evidence> [--reconciled]>
+python3 "$SKILL_DIR/scripts/checkpoint.py" --repo <path> --thread <id> --created <epoch> <init|show|reserve <gen> <op> <target> <sha>|settle <gen> <op> <target> <confirmed|not-submitted|failed> <evidence> [--reconciled] [--expect-reservation FILE]>
 ```
 *(Labels for `--thread`, `<op>`, `<target>`, and `<evidence>` must match `^[A-Za-z0-9][A-Za-z0-9_.-]{0,159}$` — e.g. `origin-main`, never `/`.)*
+
+Keep the private output of each successful reservation before dispatch. Use it with `settle --expect-reservation FILE`. On upgrade, missing helper or lost reply, [recover the original operation](references/recovery.md#plugin-replacement) through the trusted active installation. **Never repeat an external action to repair bookkeeping.**
 
 ## Core Invariants (Inlined)
 
