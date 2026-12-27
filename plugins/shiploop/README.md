@@ -14,6 +14,7 @@ claude plugin install shiploop@whichguy
 # Codex
 codex plugin marketplace add whichguy/skill-craft
 codex plugin add shiploop@whichguy
+codex plugin add shiploop-hooks@whichguy
 
 # Antigravity
 agy plugin install https://github.com/whichguy/skill-craft/tree/main/plugins/shiploop

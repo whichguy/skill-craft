@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-26
 
+### shiploop 1.7.0
+
+- Codex now loads the four ShipLoop hooks from the independently versioned shiploop-hooks@whichguy plugin. Upgrade ShipLoop first, install the companion and review its four entries in /hooks. Main-only updates leave the companion unchanged. Other hosts keep their bundled hooks.
+
+### shiploop-hooks 1.0.0
+
+- Codex hook package generated from the ShipLoop hook declarations and runtime.
+
 ### skill-craft 6.10.2
 
 - Skills: shape-and-ship 0.1.0

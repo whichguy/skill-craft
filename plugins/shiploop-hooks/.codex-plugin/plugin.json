@@ -1,0 +1,24 @@
+{
+  "name": "shiploop-hooks",
+  "version": "1.0.0",
+  "description": "ShipLoop status and session lifecycle hooks for Codex.",
+  "author": {
+    "name": "whichguy",
+    "url": "https://github.com/whichguy"
+  },
+  "homepage": "https://github.com/whichguy/skill-craft",
+  "repository": "https://github.com/whichguy/skill-craft",
+  "license": "MIT",
+  "hooks": "./hooks/codex.json",
+  "interface": {
+    "displayName": "ShipLoop Hooks",
+    "shortDescription": "ShipLoop status and session lifecycle hooks for Codex.",
+    "longDescription": "ShipLoop status and session lifecycle hooks for Codex.",
+    "developerName": "whichguy",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ]
+  }
+}
