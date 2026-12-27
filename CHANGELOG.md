@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-26
 
+### skill-craft 6.10.1
+
+- Skills: finish-feature 0.7.1
+
+### finish-feature 0.7.1
+
+- Check for likely rebuilds before costly work, including intermediate builds. Keep independent work moving and probe runtime limits early when only the build can expose them.
+
 ### skill-craft 6.10.0
 
 - Skills: compare-ui 0.1.0, finish-feature 0.7.0

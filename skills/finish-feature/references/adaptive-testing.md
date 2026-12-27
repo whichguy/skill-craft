@@ -1,6 +1,12 @@
 # Challenge the run list before qualification
 
-During edits choose the cheapest check that changes the next decision. Record material exclusions and when to reopen them. Batch independent repairs. Check outstanding findings before expensive dispatch and keep the tested inputs fixed until receipts arrive. Prepare other work separately. Keep all required gates, repetitions and independent reviews.
+During edits choose the cheapest check that changes the next decision. Record material exclusions and when to reopen them. Batch independent repairs. Keep all required gates, repetitions and independent reviews.
+
+## Before expensive work
+
+Match available checks, review findings and resource measurements to the candidate and its inputs. Resolve known blockers first. If a cheap pending result is likely to force a rebuild or invalidate the run, get it first. Continue independent work in parallel.
+
+If only the build can answer the question, proceed and run the smallest affected case first under the intended permissions. For example, after a dependency changes, a previous near-limit query count tells you which case to probe. An offline pass cannot establish runtime headroom. Keep tested inputs fixed until receipts arrive and prepare other changes separately.
 
 ## One closure reviewer, two views
 
