@@ -155,6 +155,7 @@ claude plugin install skill-craft@whichguy
 codex plugin marketplace add whichguy/skill-craft
 codex plugin list --marketplace whichguy --available --json
 codex plugin add shiploop@whichguy
+codex plugin add shiploop-hooks@whichguy  # Review the four hooks in /hooks
 codex plugin add skill-craft@whichguy
 
 # Antigravity
@@ -170,8 +171,10 @@ grok plugin install skill-craft --trust
 gemini extensions install https://github.com/whichguy/skill-craft
 ```
 
-Two public plugins ship from `catalog/plugins.json`: `shiploop@whichguy` (ShipLoop
-and its companion delivery skills plus hooks: `/shiploop:shiploop` in Claude,
+Codex keeps the four ShipLoop hooks in [a separate plugin](docs/distribution.md#shiploop-hooks-in-codex). When upgrading an existing installation, update ShipLoop first to avoid duplicate hooks.
+
+Two skill plugins ship from `catalog/plugins.json`: `shiploop@whichguy` (ShipLoop
+and its companion delivery skills: `/shiploop:shiploop` in Claude,
 `$shiploop:shiploop` in Codex) and `skill-craft@whichguy` (standalone
 skills for planning, prompt evaluation, adversarial review, and skill authoring:
 `/skill-craft:skill-interop` in Claude, `$skill-craft:skill-interop` in Codex).
@@ -257,7 +260,7 @@ plugins/<plugin>/             # plugins/shiploop/ and plugins/skill-craft/
   .cursor-plugin/plugin.json
   assets/icon.png
   hooks.json                  # Antigravity root hooks (shiploop only)
-  hooks/                      # Claude/Grok, Codex, Cursor hooks (shiploop only)
+  hooks/                      # Claude/Grok and Cursor hooks, empty Codex declaration (shiploop only)
   skills/<leaf>/              # materialised copy of skills/<leaf> (not a symlink)
   agents/…                    # optional real files
 ```

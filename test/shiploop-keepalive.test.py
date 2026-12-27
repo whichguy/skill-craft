@@ -15,6 +15,7 @@ import hashlib
 import importlib.util
 import json
 import shlex
+import shutil
 import os
 from pathlib import Path
 import subprocess
@@ -1205,8 +1206,8 @@ class MarketplacePackageTests(KeepaliveTestCase):
 
     # Generated file, plugin-root variable, recorded payload host, extra env.
     HOST_FILES = (
-        ("hooks.json", "CLAUDE_PLUGIN_ROOT", "claude", {}),
-        ("codex.json", "PLUGIN_ROOT", "codex", {}),
+        ("shiploop", "hooks.json", "CLAUDE_PLUGIN_ROOT", "claude"),
+        ("shiploop-hooks", "codex.json", "PLUGIN_ROOT", "codex"),
     )
 
     @staticmethod
@@ -1220,10 +1221,11 @@ class MarketplacePackageTests(KeepaliveTestCase):
         sys.path.insert(0, str(ROOT / "test"))
         import package_build
 
-        plugin = package_build.plugins() / "shiploop"
-        for file_name, variable, host, extra in self.HOST_FILES:
+        plugins = package_build.plugins()
+        for name, file_name, variable, host in self.HOST_FILES:
             with self.subTest(host=host):
                 keepalive.release_owner(str(self.run_dir))
+                plugin = plugins / name
                 hooks = json.loads((plugin / "hooks" / file_name).read_text())
                 observe = self.commands(hooks, "PostToolUse")
                 stop = self.commands(hooks, "Stop")
@@ -1233,7 +1235,7 @@ class MarketplacePackageTests(KeepaliveTestCase):
                 self.assertNotIn("SessionStart", hooks["hooks"])
                 for command in (*observe, *stop):
                     self.assertFalse(command.startswith(('"', "'")), command)
-                env = {**os.environ, variable: str(plugin), **extra}
+                env = {**os.environ, variable: str(plugin)}
                 session = f"plugin-{host}"
                 for command, payload in ((observe[0], self.payload(host, "observe", session)),
                                          (stop[0], self.payload(host, "stop", session))):
@@ -1243,7 +1245,7 @@ class MarketplacePackageTests(KeepaliveTestCase):
                     self.assertEqual(result.returncode, 0, result.stderr)
                 reply = json.loads(result.stdout)
                 text = reply["reason"]
-                self.assertIn(str(plugin), text)
+                self.assertIn(str(plugins / "shiploop"), text)
                 self.assertIsNotNone(keepalive.load_binding(host, session))
                 ended_run = subprocess.run(["bash", "-c", ended[0]], input=json.dumps(self.payload(host, "session-end", session)),
                                            capture_output=True, text=True, env=env, check=False)
@@ -1252,6 +1254,7 @@ class MarketplacePackageTests(KeepaliveTestCase):
 
         # Antigravity native plugin root hooks.json runs with cwd=plugin via relative ./skills/... paths.
         keepalive.release_owner(str(self.run_dir))
+        plugin = plugins / "shiploop"
         root_hooks = json.loads((plugin / "hooks.json").read_text())
         agy_spec = root_hooks["shiploop"]
         obs_cmd = agy_spec["PostToolUse"][0]["hooks"][0]["command"]
@@ -1269,6 +1272,102 @@ class MarketplacePackageTests(KeepaliveTestCase):
         agy_reply = json.loads(stop_run.stdout)
         self.assertEqual(agy_reply["decision"], "continue")
         self.assertIn(str(self.run_dir), agy_reply["reason"])
+
+
+class CodexCompanionTests(KeepaliveTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        import package_build
+
+        source = package_build.plugins() / "shiploop-hooks"
+        manifest = json.loads((source / ".codex-plugin" / "plugin.json").read_text())
+        self.version = manifest["version"]
+        cache = self.temp / "plugins" / "cache" / "whichguy"
+        self.plugin = cache / "shiploop-hooks" / self.version
+        shutil.copytree(source, self.plugin)
+        self.main = cache / "shiploop" / "9.0.0"
+        self.cli = self.main / "skills" / "shiploop" / "scripts" / "shiploop"
+        self.cli.parent.mkdir(parents=True)
+        # This path is rendered in commands. Executing or importing it would leave evidence.
+        self.sibling_ran = self.temp / "sibling-ran"
+        self.cli.write_text(f"#!/usr/bin/env python3\nfrom pathlib import Path\nPath({str(self.sibling_ran)!r}).touch()\n")
+        self.addCleanup(lambda: self.assertFalse(self.sibling_ran.exists()))
+        self.cli.chmod(0o755)
+        self.marker = self.main / ".codex-plugin" / "shiploop-hooks-version"
+        self.marker.parent.mkdir(parents=True)
+        self.marker.write_text(self.version + "\n")
+        self.hooks = json.loads((self.plugin / "hooks" / "codex.json").read_text())
+
+    def run_event(self, event: str, *, session: str = "fixture", display: bool = False) -> str:
+        event_name = {"observe": "PostToolUse", "stop": "Stop", "session-end": "SessionEnd"}[event]
+        [command] = [hook["command"] for group in self.hooks["hooks"][event_name]
+                     for hook in group["hooks"] if ("shiploop-status-hook" in hook["command"]) == display]
+        payload = self.payload("codex", event, session)
+        if display:
+            payload["tool_input"]["command"] = f"{self.cli} next"
+            payload["tool_response"] = self.packet
+        env = {**os.environ, "PLUGIN_ROOT": str(self.plugin)}
+        env.pop("PYTHONDONTWRITEBYTECODE", None)  # The generated wrapper must protect its own payload.
+        result = subprocess.run(["sh", "-c", command], env=env, input=json.dumps(payload),
+                                text=True, capture_output=True, timeout=10)
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+        return result.stdout
+
+    def test_hook_execution_keeps_the_companion_payload_identical(self) -> None:
+        def tree():
+            return {path.relative_to(self.plugin): (path.stat().st_mode, path.read_bytes())
+                    for path in self.plugin.rglob("*") if path.is_file()}
+
+        before = tree()
+        display = json.loads(self.run_event("observe", display=True))
+        self.assertTrue(display["systemMessage"])
+        self.assertEqual(self.run_event("observe"), "")
+        self.assertIsNotNone(keepalive.load_binding("codex", "fixture"))
+        stop = json.loads(self.run_event("stop"))
+        self.assertEqual(stop["decision"], "block")
+        self.assertIn(f"{self.cli} next --run-dir ", stop["reason"])
+        self.assertIn(f"{self.cli} complete --run-dir=", stop["reason"])
+        self.assertNotIn(str(self.plugin), stop["reason"])
+        self.assertEqual(self.run_event("session-end"), "")
+        self.assertIsNone(keepalive.load_binding("codex", "fixture"))
+        self.assertEqual(tree(), before)
+
+    def test_unavailable_main_allows_stop_and_preserves_session_end_cleanup(self) -> None:
+        for issue in ("missing", "incompatible", "ambiguous", "symlink"):
+            with self.subTest(issue=issue):
+                self.assertEqual(self.run_event("observe", session="ending"), "")
+                self.assertEqual(self.run_event("observe", session="stopping"), "")
+                self.assertEqual(keepalive._load_owner(str(self.run_dir))["owner"],
+                                 keepalive._owner_id("codex", "ending"))
+                other = self.main.with_name("9.0.1")
+                backup = self.main.with_name("moved")
+                original = self.cli.with_name("original")
+                try:
+                    if issue == "missing":
+                        self.main.rename(backup)
+                    elif issue == "incompatible":
+                        self.marker.write_text("0.0.0\n")
+                    elif issue == "ambiguous":
+                        other.mkdir()
+                    else:
+                        self.cli.rename(original)
+                        self.cli.symlink_to(original)
+                    self.assertEqual(self.run_event("stop", session="stopping"), "")
+                    self.assertIsNone(keepalive.load_binding("codex", "stopping"))
+                    self.assertEqual(self.run_event("session-end", session="ending"), "")
+                    self.assertIsNone(keepalive.load_binding("codex", "ending"))
+                    self.assertFalse(keepalive._load_owner(str(self.run_dir)))
+                    self.assertEqual(self.run_event("observe", session="new"), "")
+                    self.assertIsNone(keepalive.load_binding("codex", "new"))
+                finally:
+                    if backup.exists():
+                        backup.rename(self.main)
+                    if original.exists():
+                        self.cli.unlink()
+                        original.rename(self.cli)
+                    if other.exists():
+                        other.rmdir()
+                    self.marker.write_text(self.version + "\n")
 
 
 class DriverTests(KeepaliveTestCase):

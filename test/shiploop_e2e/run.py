@@ -550,11 +550,17 @@ def card_version(card: Path) -> str | None:
 
 
 def published_versions() -> dict:
-    """The skill-craft and ShipLoop versions origin/main's catalog publishes, read from the local ref (nothing is fetched)."""
+    """Read ShipLoop's published versions from the local origin/main ref."""
     catalog = json.loads(git("show", "origin/main:.claude-plugin/marketplace.json"))
     plugin = next(p for p in catalog["plugins"] if p["name"] == PLUGIN_NAME)
     shiploop = re.search(r"^version:[ \t]*(\S+)", git("show", f"origin/main:plugins/{PLUGIN_NAME}/skills/shiploop/SKILL.md"), re.M)
-    return {"catalog_version": plugin.get("version"), "shiploop_version": shiploop.group(1) if shiploop else None}
+    native = subprocess.run(["git", "-C", str(ROOT), "show", "origin/main:.agents/plugins/marketplace.json"],
+                            capture_output=True, text=True)
+    hooks = None
+    if native.returncode == 0:
+        hooks = next((row for row in json.loads(native.stdout)["plugins"] if row["name"] == "shiploop-hooks"), None)
+    return {"catalog_version": plugin.get("version"), "shiploop_version": shiploop.group(1) if shiploop else None,
+            **({"hooks_catalog_version": hooks["version"]} if hooks else {})}
 
 
 def released_versions() -> dict:
@@ -748,8 +754,8 @@ def installed_versions(plugin_dir: Path) -> dict:
 def marketplace_preflight(args, out: Path, env: dict) -> tuple[Path, dict | None, dict]:
     """Pull from the marketplace the way the host does, then report and gate what was actually installed.
 
-    Grok: add the published marketplace and install skill-craft into the fresh profile in ``env``.
-    Claude: load origin/main's plugins/skill-craft, the bytes the marketplace serves.
+    Codex and Grok install ShipLoop from the published marketplace into the fresh profile in ``env``.
+    Claude loads origin/main's plugins/shiploop, the bytes the marketplace serves.
     Prints one line naming what main publishes and what the host got, so a stale
     marketplace is visible before any run starts (SPEC: publish, refresh, then run).
     """
@@ -761,6 +767,8 @@ def marketplace_preflight(args, out: Path, env: dict) -> tuple[Path, dict | None
         plugin_dir = Path(installed["path"]) if installed["path"] else out / "missing-plugin"
         plugin = {"pass": installed["pass"], "loaded": installed["loaded"], "source": installed["source"],
                   "registry_version": installed["version"], "path": installed["path"]}
+        if installed.get("hooks_path"):
+            plugin.update(hooks_path=installed["hooks_path"], hooks_version=installed["hooks_version"])
         how = f"{host.name} marketplace add + install (fresh profile)"
     else:
         plugin_dir = export_released(out)
@@ -777,7 +785,11 @@ def marketplace_preflight(args, out: Path, env: dict) -> tuple[Path, dict | None
         versions.update(skill_digests(plugin_dir))
     versions["gate"] = version_gate(released, versions["plugin_version"], versions["shiploop_version"])
     if plugin is not None and not plugin["pass"]:
-        versions["gate"].append("the marketplace install failed: " + ("; ".join(plugin["loaded"]) or "no plugin"))
+        detail = installed.get("output") if host.name == "codex" else None
+        versions["gate"].append("the marketplace install failed: " + (detail or "; ".join(plugin["loaded"]) or "no plugin"))
+    elif host.name == "codex" and plugin is not None and plugin.get("hooks_version") != released.get("hooks_catalog_version"):
+        versions["gate"].append(f"installed shiploop-hooks {plugin.get('hooks_version')} is not the catalog's "
+                                f"{released.get('hooks_catalog_version')}")
     if (getattr(args, "permission_mode", None) == hosts.CODEX_AUTO_REVIEW
             and not getattr(args, "environment_binding", None) and not versions["gate"]):
         if released["local_head"] != released["origin_main"] or git("status", "--porcelain", "--untracked-files=all"):
@@ -4938,6 +4950,9 @@ def _main(argv: list[str] | None, held: list, guard: "PlatformGuard | None" = No
             raise SystemExit(f"a Codex run started on skill-craft {versions['plugin_version']} cannot resume after "
                              f"release {released['catalog_version']}: Codex replaces the plugin at session start. "
                              "Start the case again.")
+        if released is not None and host.name == "codex" and (plugin or {}).get("hooks_version") != released.get("hooks_catalog_version"):
+            raise SystemExit("a Codex run cannot resume after the published shiploop-hooks version changed: "
+                             "Codex replaces the plugin at session start. Start the case again.")
     elif args.source == "marketplace":
         plugin_dir, plugin, versions = marketplace_preflight(args, out, env)
         if not resumed:

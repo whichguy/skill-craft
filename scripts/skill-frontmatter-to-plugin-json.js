@@ -5,12 +5,13 @@
  * Derive every public plugin package defined in catalog/plugins.json (Claude,
  * Codex, Cursor, Antigravity manifests, hooks, README), the 5 marketplace
  * indexes (Antigravity, Claude, Codex, Cursor, Grok), root gemini-extension.json,
- * and the README.md skill inventory from skills/<leaf>/SKILL.md plus
- * catalog/plugins.json.
+ * the Codex-only ShipLoop hooks companion, and the README.md skill inventory.
+ * Source inputs are skill frontmatter, host hooks, and catalog metadata.
  *
  * Usage:
- *   node scripts/skill-frontmatter-to-plugin-json.js --package [--write|--check]
+ *   node scripts/skill-frontmatter-to-plugin-json.js --package [--write|--check|--list]
  *   node scripts/skill-frontmatter-to-plugin-json.js --marketplaces [--write|--check]
+ *   node scripts/skill-frontmatter-to-plugin-json.js --codex-hooks-out <new-directory>
  *
  * Exit 0 on success / check match; exit 1 on error or --check mismatch.
  */
@@ -24,6 +25,8 @@ const SEMVER_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d
 const REPOSITORY = "https://github.com/whichguy/skill-craft";
 const NAME_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
 const CATALOG_SOURCE = path.join(root, "catalog", "plugins.json");
+const CODEX_HOOK_COMPANION = "shiploop-hooks";
+const CODEX_HOOK_VERSION_MARKER = ".codex-plugin/shiploop-hooks-version";
 const EXTERNAL_PLUGINS = path.join(root, "catalog", "external-plugins.json");
 const EXTERNAL_KEYS = new Set(["name", "description", "version", "author", "source", "policy", "category"]);
 const GITHUB_REPO_RE = /^https:\/\/github\.com\/([A-Za-z0-9-]+)\/([A-Za-z0-9._-]+?)(?:\.git)?$/;
@@ -212,6 +215,7 @@ function readCatalog(leaves) {
     if (!plugin || typeof plugin !== "object" || !NAME_RE.test(plugin.name || "")) {
       fail(`${label}: invalid plugin name`);
     }
+    if (plugin.name === CODEX_HOOK_COMPANION) fail(`${label}: reserved Codex-only package name`);
     if (seenPlugins.has(plugin.name.toLowerCase())) {
       fail(`${label}: duplicate plugin name`);
     }
@@ -415,7 +419,7 @@ function readHostHooks(leaf) {
   return decl;
 }
 
-function buildHostHooks(pluginLeaves) {
+function buildHostHooks(pluginLeaves, splitCodex = false) {
   const all = [];
   for (const leaf of pluginLeaves) {
     const decl = readHostHooks(leaf);
@@ -445,8 +449,10 @@ function buildHostHooks(pluginLeaves) {
   const forHost = (...hosts) => decl.hooks.filter((hook) => hosts.some((h) => hook.hosts.includes(h)));
   const claude = forHost("claude", "grok");
   if (claude.length) files[HOOK_FILES.claude] = claudeShaped("${CLAUDE_PLUGIN_ROOT}", claude);
-  const codex = forHost("codex");
-  if (codex.length) files[HOOK_FILES.codex] = claudeShaped("$PLUGIN_ROOT", codex);
+  const codex = forHost("codex").filter((hook) => !splitCodex || hook.leaf !== "shiploop");
+  if (splitCodex && codex.length) fail("main ShipLoop package must be free of Codex hook registrations");
+  // Codex otherwise falls back to hooks/hooks.json in the shared ShipLoop package.
+  if (splitCodex || codex.length) files[HOOK_FILES.codex] = claudeShaped("$PLUGIN_ROOT", codex);
   const cursor = forHost("cursor");
   if (cursor.length) {
     const events = {};
@@ -502,6 +508,49 @@ function buildHostHooks(pluginLeaves) {
     if (Object.keys(grouped).length) files[HOOK_FILES.antigravity] = grouped;
   }
   return files;
+}
+
+function readCodexHookCompanion(catalog) {
+  const main = catalog.plugins.find((plugin) => plugin.name === "shiploop");
+  if (!main || !main.skills.includes("shiploop")) return null;
+  const hooks = buildHostHooks(["shiploop"])[HOOK_FILES.codex];
+  if (!hooks) return null;
+
+  const versionPath = path.join(root, "catalog", "shiploop-hooks.json");
+  let source;
+  try {
+    source = JSON.parse(fs.readFileSync(versionPath, "utf8"));
+  } catch (error) {
+    fail(`catalog/shiploop-hooks.json is missing or invalid: ${error.message}`);
+  }
+  if (!source || Object.keys(source).join() !== "version" ||
+      typeof source.version !== "string" || !SEMVER_RE.test(source.version)) {
+    fail("catalog/shiploop-hooks.json must hold exactly a strict semver version");
+  }
+
+  const description = "ShipLoop status and session lifecycle hooks for Codex.";
+  const owner = catalog.marketplace.owner;
+  return {
+    manifest: {
+      name: CODEX_HOOK_COMPANION,
+      version: source.version,
+      description,
+      author: owner,
+      homepage: REPOSITORY,
+      repository: REPOSITORY,
+      license: "MIT",
+      hooks: `./${HOOK_FILES.codex}`,
+      interface: {
+        displayName: "ShipLoop Hooks",
+        shortDescription: description,
+        longDescription: description,
+        developerName: owner.name,
+        category: "Productivity",
+        capabilities: ["Read", "Write"],
+      },
+    },
+    hooks,
+  };
 }
 
 function byName(a, b) {
@@ -571,7 +620,7 @@ function loadExternalPlugins(localNames) {
 }
 
 function reservedNames(catalog) {
-  const names = new Set();
+  const names = new Set([CODEX_HOOK_COMPANION]);
   for (const p of catalog.plugins) {
     names.add(p.name);
     for (const s of p.skills) names.add(s);
@@ -675,7 +724,10 @@ function buildAntigravityMarketplace(catalog) {
 
 function buildCodexMarketplace(catalog) {
   const mp = catalog.marketplace;
-  const local = catalog.plugins.map((p) => ({
+  const companion = readCodexHookCompanion(catalog);
+  const plugins = [...catalog.plugins];
+  if (companion) plugins.push(companion.manifest);
+  const local = plugins.map((p) => ({
     name: p.name,
     description: p.description,
     version: p.version,
@@ -748,7 +800,7 @@ function checkClaudePlugin(outPath, plugin, name) {
   }
 }
 
-function buildPackageReadme(plugin, marketplaceName) {
+function buildPackageReadme(plugin, marketplaceName, splitCodex) {
   const cell = (text) => text.replace(/\|/g, "\\|").replace(/[\r\n]+/g, " ");
   const sortedSkills = [...plugin.skills].sort();
   const rows = sortedSkills.map((leaf) => {
@@ -773,6 +825,7 @@ function buildPackageReadme(plugin, marketplaceName) {
     "# Codex",
     "codex plugin marketplace add whichguy/skill-craft",
     `codex plugin add ${plugin.name}@${marketplaceName}`,
+    ...(splitCodex ? [`codex plugin add ${CODEX_HOOK_COMPANION}@${marketplaceName}`] : []),
     "",
     "# Antigravity",
     `agy plugin install ${REPOSITORY}/tree/main/plugins/${plugin.name}`,
@@ -948,18 +1001,32 @@ function runMarketplaces(doWrite, doCheck) {
 }
 
 function parseArgs(args) {
-  const options = { write: false, check: false, marketplaces: false, package: false };
-  for (const arg of args) {
+  const options = { write: false, check: false, marketplaces: false, package: false, list: false, codexHooksOut: null };
+  const pending = args.values();
+  for (const arg of pending) {
     if (arg === "--write") options.write = true;
     else if (arg === "--check") options.check = true;
     else if (arg === "--marketplaces") options.marketplaces = true;
     else if (arg === "--package") options.package = true;
-    else fail(`unknown argument ${arg}`);
+    else if (arg === "--list") options.list = true;
+    else if (arg === "--codex-hooks-out") {
+      const out = pending.next().value;
+      if (!out || out.startsWith("-") || options.codexHooksOut) {
+        fail("--codex-hooks-out takes one new directory");
+      }
+      options.codexHooksOut = path.resolve(out);
+    } else fail(`unknown argument ${arg}`);
   }
   if (options.write && options.check) {
     fail("--write and --check are mutually exclusive");
   }
-  if (options.marketplaces === options.package) {
+  if (options.list && (!options.package || options.write || options.check)) {
+    fail("--list requires --package and takes neither --write nor --check");
+  }
+  if (options.codexHooksOut && (options.package || options.marketplaces || options.write || options.check)) {
+    fail("--codex-hooks-out must be used on its own");
+  }
+  if (!options.codexHooksOut && options.marketplaces === options.package) {
     fail("choose exactly one of --package or --marketplaces");
   }
   return options;
@@ -972,6 +1039,7 @@ function writeOrCheckPackage(name, generated, doWrite, doCheck) {
   const cursorPath = path.join(base, ".cursor-plugin", "plugin.json");
   const codexPath = path.join(base, ".codex-plugin", "plugin.json");
   const readmePath = path.join(base, "README.md");
+  const markerPath = path.join(base, CODEX_HOOK_VERSION_MARKER);
 
   const hookPaths = Object.keys(generated.hooks || {});
   const dirHookPaths = hookPaths.filter((rel) => rel.startsWith("hooks/"));
@@ -982,6 +1050,14 @@ function writeOrCheckPackage(name, generated, doWrite, doCheck) {
     checkGeneratedJson(cursorPath, generated.cursor, `${name} Cursor plugin manifest`);
     checkGeneratedJson(codexPath, generated.codex, `${name} Codex plugin manifest`);
     checkGeneratedText(readmePath, generated.readme, `${name} package README`);
+    if (generated.codexHookVersion) {
+      if (!fs.lstatSync(markerPath, { throwIfNoEntry: false })?.isFile()) {
+        fail(`${name} ${CODEX_HOOK_VERSION_MARKER} must be a regular file`);
+      }
+      checkGeneratedText(markerPath, generated.codexHookVersion, `${name} ${CODEX_HOOK_VERSION_MARKER}`);
+    } else if (name === "shiploop" && fs.lstatSync(markerPath, { throwIfNoEntry: false })) {
+      fail(`${name} ${CODEX_HOOK_VERSION_MARKER} exists without a Codex hooks companion`);
+    }
     for (const rel of hookPaths) {
       checkGeneratedJson(path.join(base, rel), generated.hooks[rel], `${name} ${rel}`);
     }
@@ -1003,6 +1079,10 @@ function writeOrCheckPackage(name, generated, doWrite, doCheck) {
     writeGeneratedJson(cursorPath, generated.cursor);
     writeGeneratedJson(codexPath, generated.codex);
     writeGeneratedText(readmePath, generated.readme);
+    if (name === "shiploop") {
+      fs.rmSync(markerPath, { force: true });
+      if (generated.codexHookVersion) writeGeneratedText(markerPath, generated.codexHookVersion);
+    }
     const hookDir = path.join(base, "hooks");
     fs.rmSync(hookDir, { recursive: true, force: true });
     fs.rmSync(path.join(base, "hooks.json"), { force: true });
@@ -1014,12 +1094,75 @@ function writeOrCheckPackage(name, generated, doWrite, doCheck) {
   }
 }
 
+function writeOrCheckCodexHookCompanion(companion, doCheck, outPath = null) {
+  const name = companion.manifest.name;
+  const pluginsDir = path.join(root, "plugins");
+  const base = outPath || path.join(pluginsDir, name);
+  const manifestPath = path.join(base, ".codex-plugin", "plugin.json");
+  const hooksPath = path.join(base, HOOK_FILES.codex);
+  const licensePath = path.join(base, "LICENSE");
+  const sourceLicense = path.join(root, "LICENSE");
+  const helperDir = path.join(root, "scripts");
+  const helper = path.join(helperDir, "shiploop_hook_runtime.py");
+  if (!fs.lstatSync(helperDir, { throwIfNoEntry: false })?.isDirectory() ||
+      !fs.lstatSync(helper, { throwIfNoEntry: false })?.isFile()) {
+    fail("missing or linked ShipLoop hooks runtime generator");
+  }
+  if (!fs.lstatSync(sourceLicense, { throwIfNoEntry: false })?.isFile()) {
+    fail("source LICENSE must be a regular file");
+  }
+
+  const pluginsStat = fs.lstatSync(pluginsDir, { throwIfNoEntry: false });
+  if (!outPath && pluginsStat && !pluginsStat.isDirectory()) fail("plugins must be a real directory");
+
+  if (doCheck) {
+    for (const [dir, entries] of [
+      [base, [".codex-plugin", "LICENSE", "hooks", "skills"]],
+      [path.dirname(manifestPath), ["plugin.json"]],
+      [path.dirname(hooksPath), [path.basename(hooksPath)]],
+      [path.join(base, "skills"), ["shiploop"]],
+      [path.join(base, "skills", "shiploop"), ["scripts"]],
+    ]) {
+      if (!fs.lstatSync(dir, { throwIfNoEntry: false })?.isDirectory()) {
+        fail(`${dir} must be a real directory`);
+      }
+      const present = fs.readdirSync(dir).sort();
+      if (present.length !== entries.length || present.some((entry, i) => entry !== entries[i])) {
+        fail(`${dir} holds entries that are not generated`);
+      }
+    }
+    for (const file of [manifestPath, hooksPath, licensePath]) {
+      if (!fs.lstatSync(file)?.isFile()) fail(`${file} must be a regular file`);
+    }
+    checkGeneratedJson(manifestPath, companion.manifest, `${name} Codex plugin manifest`);
+    checkGeneratedJson(hooksPath, companion.hooks, `${name} ${HOOK_FILES.codex}`);
+    if (!fs.readFileSync(licensePath).equals(fs.readFileSync(sourceLicense))) {
+      fail(`${name} LICENSE differs from source root LICENSE`);
+    }
+  } else {
+    if (outPath) fs.mkdirSync(base);
+    else fs.rmSync(base, { recursive: true, force: true });
+    writeGeneratedJson(manifestPath, companion.manifest);
+    writeGeneratedJson(hooksPath, companion.hooks);
+    fs.copyFileSync(sourceLicense, licensePath);
+  }
+
+  try {
+    execFileSync(process.env.PYTHON || "python3", ["-B", helper, base, ...(doCheck ? ["--check"] : [])],
+      { cwd: root, stdio: "inherit" });
+  } catch (error) {
+    fail(`${name} runtime could not be ${doCheck ? "verified" : "generated"}: ${error.message}`);
+  }
+  process.stdout.write(`skill-frontmatter-to-plugin-json: ${doCheck ? "CHECK OK" : "wrote"} ${name}\n`);
+}
+
 function main() {
   const args = process.argv.slice(2);
   if (args.length === 0 || args.includes("-h") || args.includes("--help")) {
     console.log(
-      "Usage: skill-frontmatter-to-plugin-json.js --package [--write|--check]\n" +
-        "       skill-frontmatter-to-plugin-json.js --marketplaces [--write|--check]"
+      "Usage: skill-frontmatter-to-plugin-json.js --package [--write|--check|--list]\n" +
+        "       skill-frontmatter-to-plugin-json.js --marketplaces [--write|--check]\n" +
+        "       skill-frontmatter-to-plugin-json.js --codex-hooks-out <new-directory>"
     );
     process.exit(args.length === 0 ? 1 : 0);
   }
@@ -1035,22 +1178,49 @@ function main() {
     fail("no source skills; refusing empty distribution");
   }
   const catalog = readCatalog(leaves);
+  const companion = readCodexHookCompanion(catalog);
+  if (options.codexHooksOut) {
+    if (fs.lstatSync(options.codexHooksOut, { throwIfNoEntry: false })) {
+      fail("--codex-hooks-out directory already exists");
+    }
+    if (companion) writeOrCheckCodexHookCompanion(companion, false, options.codexHooksOut);
+    return;
+  }
+  if (options.list) {
+    const names = catalog.plugins.map((plugin) => plugin.name);
+    if (companion) names.push(companion.manifest.name);
+    process.stdout.write(names.join("\n") + "\n");
+    return;
+  }
+
   const owner = catalog.marketplace.owner;
   const preview = {};
   for (const plugin of catalog.plugins) {
-    const hooks = buildHostHooks(plugin.skills);
+    const splitCodex = companion && plugin.name === "shiploop";
+    const hooks = buildHostHooks(plugin.skills, splitCodex);
     const generated = {
       claude: buildClaudePlugin(plugin, owner),
       antigravity: buildAntigravityPlugin(plugin, owner),
       cursor: buildCursorPlugin(plugin, owner, hooks),
       codex: buildCodexPlugin(plugin, owner, hooks),
-      readme: buildPackageReadme(plugin, catalog.marketplace.name),
+      readme: buildPackageReadme(plugin, catalog.marketplace.name, splitCodex),
+      ...(splitCodex ? { codexHookVersion: companion.manifest.version + "\n" } : {}),
       hooks,
     };
     if (options.write || options.check) {
       writeOrCheckPackage(plugin.name, generated, options.write, options.check);
     } else {
       preview[plugin.name] = generated;
+    }
+  }
+  if (companion) {
+    if (options.write || options.check) {
+      writeOrCheckCodexHookCompanion(companion, options.check);
+    } else {
+      preview[companion.manifest.name] = {
+        codex: companion.manifest,
+        hooks: { [HOOK_FILES.codex]: companion.hooks },
+      };
     }
   }
   if (!options.write && !options.check) {

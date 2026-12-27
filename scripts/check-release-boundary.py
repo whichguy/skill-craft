@@ -7,6 +7,7 @@ Only a release commit (made by scripts/release.py, marked with a
   - plugins/**, the host catalogs, gemini-extension.json, and the README inventory block
   - the `version:` field of any skills/<leaf>/SKILL.md
   - plugin or geminiExtension `version` fields in catalog/plugins.json
+  - the version in catalog/shiploop-hooks.json (after its initial 1.0.0 seed)
   - CHANGELOG.md
 
 A release commit is checked out in a temporary worktree and its output must
@@ -41,6 +42,9 @@ INVENTORY = re.compile(r"<!-- skill-craft:inventory:start -->.*?<!-- skill-craft
 VERSION = re.compile(r"\A---\n(?:(?!---\n).*\n)*?version:[ \t]*(\S.*?)[ \t]*\n(?:.*\n)*?---\n")
 SKILL_CARD = re.compile(r"^skills/([^/]+)/SKILL\.md$")
 CATALOG = "catalog/plugins.json"
+HOOK_CATALOG = "catalog/shiploop-hooks.json"
+HOOK_PACKAGE = "plugins/shiploop-hooks"
+HOOK_MANIFEST = f"{HOOK_PACKAGE}/.codex-plugin/plugin.json"
 LEGACY_BUNDLE = "catalog/skill-craft-plugin.json"
 LEAF_SOURCE = re.compile(r"^(?:skills/([^/]+)/|agents/([^/]+)\.md$)")
 NOTE = re.compile(r"^changes/([^/]+)/[^/]+\.md$")
@@ -51,8 +55,8 @@ def git(*args):
     return subprocess.run(["git", "-C", str(ROOT), *args], check=True, capture_output=True, text=True).stdout
 
 
-def show(rev, path):
-    result = subprocess.run(["git", "-C", str(ROOT), "show", f"{rev}:{path}"], capture_output=True, text=True)
+def show(rev, path, *, text=True):
+    result = subprocess.run(["git", "-C", str(ROOT), "show", f"{rev}:{path}"], capture_output=True, text=text)
     return result.stdout if result.returncode == 0 else None
 
 
@@ -148,6 +152,17 @@ def release_output_changes(rev):
         elif path == LEGACY_BUNDLE and bundle_version(show(parent, path)) != bundle_version(show(rev, path)):
             if show(parent, path) is not None and show(rev, path) is not None:
                 found.append(f"{path} (version)")
+        elif path == HOOK_CATALOG:
+            before = show(parent, path)
+            after = show(rev, path)
+            if before is None:
+                try:
+                    if json.loads(after) != {"version": "1.0.0"}:
+                        found.append(f"{path} (version)")
+                except (TypeError, ValueError):
+                    found.append(f"{path} (version)")
+            elif after != before:
+                found.append(f"{path} (version)")
         elif SKILL_CARD.match(path) and card_version(show(parent, path)) != card_version(show(rev, path)):
             if show(parent, path) is not None and show(rev, path) is not None:
                 found.append(f"{path} (version)")
@@ -171,6 +186,58 @@ def output_matches_source(rev):
     finally:
         subprocess.run(["git", "-C", str(ROOT), "worktree", "remove", "--force", str(tree)], capture_output=True)
         shutil.rmtree(temp, ignore_errors=True)
+
+
+def hook_manifest_without_version(manifest, version):
+    value = re.escape(version.encode("ascii"))
+    pattern = rb'("version"\s*:\s*")' + value + rb'(?=")'
+    without_version, matches = re.subn(pattern, rb"\g<1>", manifest)
+    if matches != 1:
+        raise ValueError("expected one literal version in the generated manifest")
+    return without_version
+
+
+def hook_release_problem(rev, release_trailers):
+    """Require a new Codex cache version exactly when the companion payload changes."""
+    parent = f"{rev}^"
+    catalog = show(rev, HOOK_CATALOG)
+    manifest = show(rev, HOOK_MANIFEST, text=False)
+    previous_manifest = show(parent, HOOK_MANIFEST, text=False)
+    if catalog is None and manifest is None and previous_manifest is None:
+        return None
+    if catalog is None or manifest is None:
+        return "release must include the shiploop-hooks catalog and generated package"
+    try:
+        version = json.loads(manifest)["version"]
+        if json.loads(catalog) != {"version": version}:
+            return "shiploop-hooks catalog version does not match its generated manifest"
+        payload_changed = True
+        if previous_manifest is not None:
+            previous_version = json.loads(previous_manifest)["version"]
+            major, minor, patch = map(int, previous_version.split("."))
+            manifest_mode_changed = bool(git("diff", "--summary", "--no-renames", parent, rev, "--", HOOK_MANIFEST))
+            manifest_changed = (hook_manifest_without_version(previous_manifest, previous_version)
+                                != hook_manifest_without_version(manifest, version))
+            payload_changed = manifest_changed or manifest_mode_changed or bool(git(
+                "diff", "--name-only", "--no-renames", parent, rev, "--", HOOK_PACKAGE, f":(exclude){HOOK_MANIFEST}"
+            ))
+            expected = f"{major}.{minor}.{patch + 1}" if payload_changed else previous_version
+        else:
+            expected = "1.0.0"
+        if version != expected:
+            return f"shiploop-hooks payload requires version {expected}, got {version}"
+        tokens = set(re.split(r"[,\s]+", " ".join(release_trailers)))
+        hook_tokens = {token for token in tokens if token.startswith("plugin:shiploop-hooks@")}
+        if hook_tokens != ({f"plugin:shiploop-hooks@{version}"} if payload_changed else set()):
+            return "shiploop-hooks release trailer must match its payload and version"
+        if payload_changed:
+            old_main = catalog_versions(show(parent, CATALOG)).get("shiploop")
+            new_main = catalog_versions(show(rev, CATALOG)).get("shiploop")
+            if not new_main or new_main == old_main or f"plugin:shiploop@{new_main}" not in tokens:
+                return "shiploop must release a new version with a changed shiploop-hooks payload"
+    except (AttributeError, TypeError, ValueError, KeyError) as exc:
+        return f"invalid shiploop-hooks release metadata: {exc}"
+    return None
 
 
 def note_changes(rev):
@@ -206,6 +273,9 @@ def check_range(base, head):
         if RELEASE_TRAILER.lower() in tags:
             if not output_matches_source(rev):
                 problems.append(f"{subject}: release commit output does not match its source")
+            problem = hook_release_problem(rev, tags[RELEASE_TRAILER.lower()])
+            if problem:
+                problems.append(f"{subject}: {problem}")
             continue
         hint = misplaced(rev, tags)
         changed, output = release_output_changes(rev)

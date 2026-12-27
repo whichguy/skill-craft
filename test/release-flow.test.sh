@@ -35,6 +35,7 @@ boundary() { python3 -B scripts/check-release-boundary.py "$@" 2>&1; }
 
 shiploop_old="$(sed -n 's/^version: //p' skills/shiploop/SKILL.md | head -1)"
 improve_old="$(sed -n 's/^version: //p' skills/improve/SKILL.md | head -1)"
+hook_old="$(git rev-parse HEAD:plugins/shiploop-hooks)"
 
 # 1. A feature commit edits source and adds notes: accepted.
 echo "Release-flow fixture line." >> skills/shiploop/SKILL.md
@@ -90,6 +91,7 @@ improve_new="$(sed -n 's/^version: //p' skills/improve/SKILL.md | head -1)"
 ship_bundle_new="$(python3 -c "import json; d=json.load(open('catalog/plugins.json')); print(next(p['version'] for p in d['plugins'] if p['name']=='shiploop'))")"
 gem_new="$(python3 -c "import json; print(json.load(open('catalog/plugins.json'))['geminiExtension']['version'])")"
 [[ "$shiploop_new" != "$shiploop_old" && "$improve_new" != "$improve_old" ]] || fail "versions not bumped"
+[[ "$(git rev-parse HEAD:plugins/shiploop-hooks)" == "$hook_old" ]] || fail "an unrelated main release changed the Codex hook package"
 grep -q "^version: $shiploop_new\$" plugins/shiploop/skills/shiploop/SKILL.md || fail "bundled shiploop card not regenerated"
 grep -q "\"version\": \"$ship_bundle_new\"" plugins/shiploop/.claude-plugin/plugin.json || fail "shiploop plugin manifest not regenerated"
 grep -q "\"version\": \"$ship_bundle_new\"" .claude-plugin/marketplace.json || fail "Claude catalog not regenerated"
@@ -105,8 +107,11 @@ bash scripts/sync-plugin-views.sh --check >/dev/null 2>&1 || fail "release outpu
 release_head="$(git rev-parse HEAD)"
 
 # 5. Nothing pending (no notes, no drift) is a no-op with no commit.
+echo .DS_Store >> .git/info/exclude
+touch plugins/shiploop-hooks/.DS_Store
 python3 -B scripts/release.py | grep -q "no pending notes" || fail "empty release must be a no-op"
 [[ "$(git rev-parse HEAD)" == "$release_head" ]] || fail "no-op release made a commit"
+rm plugins/shiploop-hooks/.DS_Store
 
 # Invalid notes fail the dry run and change nothing. Each case cleans up after itself.
 dry_fails() { # <label> <expected message>
@@ -192,10 +197,15 @@ grep -q '^### c-plan ' CHANGELOG.md || fail "same-date release missing from the 
 
 # 13. B1: a failed release restores the checkout and keeps the notes.
 note c-plan rollback '---\nbump: patch\n---\nFixture.\n'
-printf '#!/usr/bin/env bash\nexit 1\n' > scripts/sync-plugin-views.sh
+cp scripts/sync-plugin-views.sh scripts/sync-plugin-views-fixture.sh
+cat > scripts/sync-plugin-views.sh <<'SH'
+#!/usr/bin/env bash
+[[ "$(pwd -P)" != "$RELEASE_FLOW_ROLLBACK_REPO" ]] || exit 1
+exec bash scripts/sync-plugin-views-fixture.sh "$@"
+SH
 git add -A && git commit -qm "test: broken sync"
 before="$(git rev-parse HEAD)"
-out="$(python3 -B scripts/release.py 2>&1)" && fail "a release with a failing sync must fail"
+out="$(RELEASE_FLOW_ROLLBACK_REPO="$(pwd -P)" python3 -B scripts/release.py 2>&1)" && fail "a release with a failing sync must fail"
 [[ "$out" == *"checkout restored to HEAD"* ]] || fail "rollback not reported: $out"
 [[ -z "$(git status --porcelain)" ]] || fail "failed release left changes: $(git status --porcelain)"
 [[ "$(git rev-parse HEAD)" == "$before" && -f changes/c-plan/rollback.md ]] || fail "failed release lost HEAD or its note"
@@ -235,5 +245,18 @@ grep -qxF -- "- Release output regenerated; no skill changed." CHANGELOG.md \
   || fail "output-only release missing its no-skill-changed changelog line"
 boundary --base "$base" --head "$pre_lag" >/dev/null || fail "releases after the feature commit must pass the boundary check"
 boundary --base "$lagging" >/dev/null || fail "releases after the lagging fixture must pass the boundary check: $(boundary --base "$lagging")"
+
+# 16. A Codex hook dependency change patches the companion and coordinates a new main version.
+before="$(git rev-parse HEAD)"
+old_hook_version="$(cat plugins/shiploop/.codex-plugin/shiploop-hooks-version)"
+old_main_version="$(python3 -B -c 'import json; print(json.load(open("plugins/shiploop/.codex-plugin/plugin.json"))["version"])')"
+printf '\n# Change a packaged Codex hook dependency.\n' >> scripts/shiploop_hook_runtime_cli.py
+git add -- scripts/shiploop_hook_runtime_cli.py && git commit -qm "fix: hook runtime fixture"
+python3 -B scripts/release.py >/dev/null || fail "a hook runtime change must release without a skill note"
+hook_version="$(cat plugins/shiploop/.codex-plugin/shiploop-hooks-version)"
+[[ "$hook_version" == "${old_hook_version%.*}.$((${old_hook_version##*.} + 1))" ]] || fail "companion version was not patched"
+new_main_version="$(python3 -B -c 'import json; print(json.load(open("plugins/shiploop/.codex-plugin/plugin.json"))["version"])')"
+[[ "$old_main_version" != "$new_main_version" ]] || fail "main kept an incompatible release version"
+boundary --base "$before" >/dev/null || fail "coordinated release must pass the boundary"
 
 printf 'release-flow.test.sh: PASS\n'

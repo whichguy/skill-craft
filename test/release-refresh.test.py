@@ -151,6 +151,46 @@ class ReleaseRefreshTests(unittest.TestCase):
         )
         sync.chmod(0o755)
 
+    def _write_codex_companion(self) -> Path:
+        (self.repo / "catalog" / "shiploop-hooks.json").write_text('{"version": "1.0.0"}', encoding="utf-8")
+        packages = self.repo / "plugins"
+        command = "$PLUGIN_ROOT/skills/shiploop/scripts/stop"
+        for name, hooks in (
+            ("shiploop", {}),
+            ("shiploop-hooks", {"Stop": [{"hooks": [{"type": "command", "command": command}]}]}),
+        ):
+            package = packages / name
+            (package / ".codex-plugin").mkdir(parents=True)
+            (package / ".codex-plugin" / "plugin.json").write_text(
+                json.dumps({"name": name, "version": "1.0.0", "hooks": "./hooks/codex.json"}),
+                encoding="utf-8",
+            )
+            (package / "hooks").mkdir()
+            (package / "hooks" / "codex.json").write_text(json.dumps({"hooks": hooks}), encoding="utf-8")
+        (packages / "shiploop" / ".codex-plugin" / "shiploop-hooks-version").write_text("1.0.0\n", encoding="utf-8")
+        main_cli = packages / "shiploop" / "skills" / "shiploop" / "scripts" / "shiploop"
+        main_cli.parent.mkdir(parents=True)
+        main_cli.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        main_cli.chmod(0o755)
+        script = packages / "shiploop-hooks" / "skills" / "shiploop" / "scripts" / "stop"
+        script.parent.mkdir(parents=True)
+        script.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        script.chmod(0o755)
+        return script
+
+    def _seed_legacy_codex_shiploop(self) -> None:
+        version = "0.9.0"
+        marketplace_path = self.home / ".codex" / ".tmp" / "marketplaces" / "whichguy" / "plugins" / "shiploop"
+        cache_path = self.home / ".codex" / "plugins" / "cache" / "whichguy" / "shiploop" / version
+        for package in (marketplace_path, cache_path):
+            self._write_skill_tree(package, {"shiploop": "2.20.0"})
+            (package / "hooks").mkdir()
+            (package / "hooks" / "codex.json").write_text('{"hooks": {"Stop": []}}', encoding="utf-8")
+        state_path = self.state_dir / "codex.json"
+        state = json.loads(state_path.read_text(encoding="utf-8"))
+        state["installed"]["shiploop"] = {"version": version, "mp_path": str(marketplace_path)}
+        state_path.write_text(json.dumps(state), encoding="utf-8")
+
     def _seed_host_trees(self, *, plugin_name: str, plugin_version: str, skills: dict[str, str]) -> None:
         # Claude cache + installed_plugins.json (which Cursor also reads).
         claude_pkg = self.home / ".claude" / "plugins" / "cache" / "whichguy" / plugin_name / plugin_version
@@ -227,12 +267,27 @@ class ReleaseRefreshTests(unittest.TestCase):
 
                 bundle = json.loads((repo / "catalog" / "plugins.json").read_text(encoding="utf-8"))
                 targets = {p["name"]: p["version"] for p in bundle["plugins"]}
+                companion = repo / "catalog" / "shiploop-hooks.json"
+                if companion.is_file():
+                    targets["shiploop-hooks"] = json.loads(companion.read_text())["version"]
 
                 def copy_pkg(pname: str, dest: Path) -> None:
                     src_pkg = repo / "plugins" / pname
                     if dest.exists():
                         shutil.rmtree(dest)
                     shutil.copytree(src_pkg, dest)
+                    if host == "codex" and pname == "shiploop" and dest.is_relative_to(home / ".codex" / "plugins" / "cache"):
+                        marker = dest / ".codex-plugin" / "shiploop-hooks-version"
+                        marker_override = os.environ.get("FAKE_CODEX_HOOK_MARKER")
+                        if marker_override == "missing":
+                            marker.unlink()
+                        elif marker_override is not None:
+                            marker.write_text(marker_override, encoding="utf-8")
+                        main_cache_fault = os.environ.get("FAKE_CODEX_MAIN_CACHE_FAULT")
+                        if main_cache_fault == "multiple_versions":
+                            (dest.parent / "0.9.0-rc.1").mkdir()
+                        elif main_cache_fault == "not_executable":
+                            (dest / "skills" / "shiploop" / "scripts" / "shiploop").chmod(0o644)
 
                 if host == "claude":
                     st = json.loads((state_dir / "claude.json").read_text(encoding="utf-8"))
@@ -301,6 +356,10 @@ class ReleaseRefreshTests(unittest.TestCase):
                         if cache_parent.exists():
                             shutil.rmtree(cache_parent)
                         copy_pkg(pname, cache_parent / ver)
+                        if pname == "shiploop" and os.environ.get("FAKE_STALE_CODEX_HOOKS"):
+                            (cache_parent / ver / "hooks" / "codex.json").write_text(
+                                json.dumps({"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "old-hook"}]}]}})
+                            )
                         mp = home / ".codex" / ".tmp" / "marketplaces" / "whichguy" / "plugins" / pname
                         copy_pkg(pname, mp)
                         st["installed"][pname] = {"version": ver, "mp_path": str(mp)}
@@ -463,6 +522,122 @@ class ReleaseRefreshTests(unittest.TestCase):
             report["hosts"]["antigravity"]["plugins"]["shiploop"]["tree"]["version_mismatches"],
             {"shiploop": {"expected": "2.21.8", "installed": "2.20.0"}},
         )
+
+    def test_codex_companion_migrates_after_main_and_is_visible_only_to_codex(self) -> None:
+        self._write_codex_companion()
+        self._seed_legacy_codex_shiploop()
+        result = self.invoke()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        hosts = json.loads(result.stdout)["hosts"]
+        commands = [c["args"] for c in self.logged_commands() if c["host"] == "codex"]
+        main_upgrade = commands.index(["plugin", "marketplace", "upgrade", "whichguy"])
+        companion_add = commands.index(["plugin", "add", "shiploop-hooks@whichguy"])
+        self.assertIn(
+            ["plugin", "list", "--marketplace", "whichguy", "--json"], commands[main_upgrade + 1:companion_add]
+        )
+        for host, result in hosts.items():
+            self.assertEqual("shiploop-hooks" in result["plugins"], host == "codex")
+
+    def test_selective_codex_marketplace_upgrade_also_verifies_installed_shiploop_pair(self) -> None:
+        self._write_codex_companion()
+        self._seed_legacy_codex_shiploop()
+        result = self.invoke("--host", "codex", "--plugin", "skill-craft")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        plugins = json.loads(result.stdout)["hosts"]["codex"]["plugins"]
+        self.assertEqual(plugins["shiploop"]["status"], "ok")
+        self.assertEqual(plugins["shiploop-hooks"]["status"], "ok")
+
+    def test_codex_companion_install_waits_for_empty_main_registration(self) -> None:
+        self._write_codex_companion()
+        result = self.invoke("--host", "codex", env=dict(self.env, FAKE_STALE_CODEX_HOOKS="1"))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("invalid Codex hook declaration", result.stderr)
+        self.assertNotIn(
+            ["plugin", "add", "shiploop-hooks@whichguy"],
+            [c["args"] for c in self.logged_commands()],
+        )
+
+    def test_codex_companion_install_waits_for_current_version_marker(self) -> None:
+        self._write_codex_companion()
+        for override, diagnostic in (
+            ("missing", "missing or symlinked Codex hook asset"),
+            ("0.9.0\n", "must contain companion version 1.0.0 and a newline"),
+            ("1.0.0", "must contain companion version 1.0.0 and a newline"),
+        ):
+            with self.subTest(marker=override):
+                result = self.invoke("--host", "codex", env=dict(self.env, FAKE_CODEX_HOOK_MARKER=override))
+                self.assertEqual(result.returncode, 1)
+                self.assertIn(diagnostic, result.stderr)
+                self.assertIn("shiploop-hooks-version", result.stderr)
+                self.assertNotIn(
+                    ["plugin", "add", "shiploop-hooks@whichguy"],
+                    [c["args"] for c in self.logged_commands()],
+                )
+
+    def test_codex_companion_readback_checks_main_version_marker_in_marketplace_source(self) -> None:
+        self._write_codex_companion()
+        refreshed = self.invoke("--host", "codex", "--plugin", "shiploop-hooks")
+        self.assertEqual(refreshed.returncode, 0, refreshed.stderr)
+        source = self.home / ".codex" / ".tmp" / "marketplaces" / "whichguy" / "plugins" / "shiploop"
+        (source / ".codex-plugin" / "shiploop-hooks-version").write_text("1.0.1\n", encoding="utf-8")
+        result = self.invoke("--host", "codex", "--plugin", "shiploop-hooks", "--check-only")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("must contain companion version 1.0.0 and a newline", result.stderr)
+
+    def test_codex_companion_install_waits_for_unique_executable_main_cache(self) -> None:
+        self._write_codex_companion()
+        for fault, diagnostic in (
+            ("multiple_versions", "requires exactly the active version 1.0.0; found 0.9.0-rc.1, 1.0.0"),
+            ("not_executable", "requires a contained executable CLI"),
+        ):
+            with self.subTest(fault=fault):
+                result = self.invoke("--host", "codex", env=dict(self.env, FAKE_CODEX_MAIN_CACHE_FAULT=fault))
+                self.assertEqual(result.returncode, 1)
+                self.assertIn(diagnostic, result.stderr)
+                self.assertNotIn(
+                    ["plugin", "add", "shiploop-hooks@whichguy"],
+                    [c["args"] for c in self.logged_commands()],
+                )
+
+    def test_codex_companion_readback_detects_duplicate_version_or_nonexecutable_main_cache(self) -> None:
+        self._write_codex_companion()
+        refreshed = self.invoke("--host", "codex", "--plugin", "shiploop-hooks")
+        self.assertEqual(refreshed.returncode, 0, refreshed.stderr)
+        cache = self.home / ".codex" / "plugins" / "cache" / "whichguy" / "shiploop"
+        (cache / "notes").mkdir()
+        checked = self.invoke("--host", "codex", "--plugin", "shiploop-hooks", "--check-only")
+        self.assertEqual(checked.returncode, 0, checked.stderr)
+        duplicate = cache / "0.9.0"
+        duplicate.mkdir()
+        checked = self.invoke("--host", "codex", "--plugin", "shiploop-hooks", "--check-only")
+        self.assertEqual(checked.returncode, 1)
+        self.assertIn("found 0.9.0, 1.0.0", checked.stderr)
+        duplicate.rmdir()
+        (cache / "1.0.0" / "skills" / "shiploop" / "scripts" / "shiploop").chmod(0o644)
+        checked = self.invoke("--host", "codex", "--plugin", "shiploop-hooks", "--check-only")
+        self.assertEqual(checked.returncode, 1)
+        self.assertIn("requires a contained executable CLI", checked.stderr)
+
+    def test_codex_companion_readback_detects_changed_executable_payload(self) -> None:
+        source_script = self._write_codex_companion()
+        refreshed = self.invoke("--host", "codex", "--plugin", "shiploop-hooks")
+        self.assertEqual(refreshed.returncode, 0, refreshed.stderr)
+        cache = self.home / ".codex" / "plugins" / "cache" / "whichguy" / "shiploop-hooks" / "1.0.0"
+        rel = source_script.relative_to(self.repo / "plugins" / "shiploop-hooks")
+        (cache / rel).write_text("# changed hook helper\n", encoding="utf-8")
+        result = self.invoke("--host", "codex", "--plugin", "shiploop-hooks", "--check-only")
+        self.assertEqual(result.returncode, 1)
+        trees = json.loads(result.stderr)["hosts"]["codex"]["plugins"]["shiploop-hooks"]["trees"]
+        self.assertEqual(trees[0]["hook_payload_mismatches"], {"differing": [rel.as_posix()]})
+
+    def test_selective_codex_refresh_guards_live_process_in_hook_companion(self) -> None:
+        self._write_codex_companion()
+        live = self.home / ".codex" / "plugins" / "cache" / "whichguy" / "shiploop-hooks" / "1.0.0"
+        self.ps_file.write_text(f"41001 python3 {live}/skills/shiploop/scripts/stop\n", encoding="utf-8")
+        result = self.invoke("--host", "codex", "--plugin", "skill-craft")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(json.loads(result.stderr)["hosts"]["codex"]["status"], "blocked")
+        self.assertEqual(self.logged_commands(), [])
 
     def test_check_only_catches_byte_drift_in_helper_files_when_versions_match(self) -> None:
         self.assertEqual(self.invoke().returncode, 0)

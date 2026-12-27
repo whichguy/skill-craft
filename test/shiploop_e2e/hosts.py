@@ -691,8 +691,8 @@ class CodexHost(Host):
     Codex runs a plugin's hooks (``hooks/codex.json``: the keepalive, its session-end hook, the status display) only
     once they are trusted, and a throwaway CODEX_HOME holds no trust, so ``argv`` passes
     ``--dangerously-bypass-hook-trust`` (owner, 2026-10-29). That is safe here because nothing else can run: ``env``
-    links ``auth.json`` and nothing with a hook, and the only plugin installed is the one this harness installs
-    (the published marketplace, or a build of this checkout).
+    links ``auth.json`` and nothing with a hook. The install check permits only ShipLoop and its Codex hooks companion
+    from the selected marketplace (the published marketplace, or a build of this checkout).
     """
 
     name, model, effort = "codex", CODEX_DEFAULT_MODEL, CODEX_DEFAULT_EFFORT
@@ -756,37 +756,112 @@ class CodexHost(Host):
         return argv, payload
 
     def install_marketplace(self, env, source=MARKETPLACE_SOURCE):
-        added = subprocess.run([self.binary, "plugin", "marketplace", "add", source], env=env,
-                               capture_output=True, text=True)
-        installed = subprocess.run([self.binary, "plugin", "add", "shiploop@whichguy"], env=env,
-                                   capture_output=True, text=True)
-        listing = subprocess.run([self.binary, "plugin", "list", "--marketplace", "whichguy", "--json"], env=env,
-                                 capture_output=True, text=True)
+        """Install only the package IDs declared for ShipLoop in the registered Codex marketplace."""
+        result = {"pass": False, "source": source, "version": None, "path": None, "loaded": [], "output": ""}
+
+        def plugin_command(*args):
+            done = subprocess.run([self.binary, "plugin", *args], env=env, capture_output=True, text=True)
+            if done.returncode:
+                raise ValueError((done.stdout + done.stderr).strip()[-400:] or f"codex plugin {' '.join(args)} failed")
+            return done.stdout
+
         try:
-            rows = [row for row in json.loads(listing.stdout).get("installed", []) if row.get("installed")]
-        except ValueError:
-            rows = []
-        ours = [row for row in rows if row.get("name") == "shiploop"]
-        root = (Path(env["CODEX_HOME"]) / "plugins" / "cache" / "whichguy" / "shiploop" / ours[0]["version"]
-                if len(ours) == 1 and ours[0].get("version") else None)
-        return {"pass": added.returncode == 0 and installed.returncode == 0 and len(rows) == 1 and len(ours) == 1
-                and root is not None and root.is_dir(),
-                "source": source, "version": ours[0].get("version") if len(ours) == 1 else None,
-                "path": str(root) if root else None,
-                "loaded": [f"{row.get('pluginId')} {row.get('version')}" for row in rows],
-                "output": (added.stdout + added.stderr + installed.stdout + installed.stderr).strip()[-400:]}
+            plugin_command("marketplace", "add", source)
+            markets = json.loads(plugin_command("marketplace", "list", "--json"))["marketplaces"]
+            roots = [Path(market["root"]) for market in markets if market["name"] == "whichguy"]
+            if len(roots) != 1:
+                raise ValueError("expected exactly one registered whichguy marketplace")
+            catalog = roots[0] / ".agents/plugins/marketplace.json"
+            if not catalog.is_file():
+                catalog = roots[0] / ".claude-plugin/marketplace.json"
+            packages = [row for row in json.loads(catalog.read_text())["plugins"]
+                        if row["name"] in ("shiploop", "shiploop-hooks")]
+            expected = {f"{row['name']}@whichguy": row["version"] for row in packages}
+            if "shiploop@whichguy" not in expected:
+                raise ValueError("the marketplace has no ShipLoop package")
+            if len(expected) != len(packages) or any(not re.fullmatch(r"\d+\.\d+\.\d+(?:[-+][\w.+-]+)?", version)
+                                                     for version in expected.values()):
+                raise ValueError("the marketplace has duplicate ShipLoop entries or invalid package versions")
+            for plugin_id in expected:
+                plugin_command("add", plugin_id)
+            rows = json.loads(plugin_command("list", "--json"))["installed"]
+            result["loaded"] = [f"{row['pluginId']} {row['version']}" for row in rows]
+            installed = {row["pluginId"]: row["version"] for row in rows if row["installed"] and row["enabled"]}
+            if len(rows) != len(expected) or installed != expected:
+                raise ValueError("the isolated profile must enable exactly the marketplace's ShipLoop package set")
+
+            cache = Path(env["CODEX_HOME"]) / "plugins/cache/whichguy"
+            main = cache / "shiploop" / expected["shiploop@whichguy"]
+            result.update(path=str(main), version=self.plugin_version(main, "shiploop"))
+            if result["version"] != expected["shiploop@whichguy"]:
+                raise ValueError("the cached shiploop manifest does not match the marketplace")
+            if "shiploop-hooks@whichguy" in expected:
+                hooks_version = expected["shiploop-hooks@whichguy"]
+                companion = cache / "shiploop-hooks" / hooks_version
+                if self.plugin_version(companion, "shiploop-hooks") != hooks_version:
+                    raise ValueError("the cached shiploop-hooks manifest does not match the marketplace")
+                if not self.hook_versions_match(main, companion):
+                    raise ValueError("ShipLoop's .codex-plugin/shiploop-hooks-version must match the installed companion")
+                if self.hook_definitions(main) != {}:
+                    raise ValueError("split ShipLoop must explicitly suppress Codex hooks in the main package")
+                if (not self.hook_definitions(companion) or not (companion / "skills/shiploop/scripts").is_dir()
+                        or any(companion.rglob("SKILL.md"))):
+                    raise ValueError("shiploop-hooks must contain Codex hooks and their scripts without skill cards")
+                result.update(hooks_path=str(companion), hooks_version=hooks_version)
+            elif not self.hook_definitions(main):
+                raise ValueError("the legacy ShipLoop package has no Codex hooks")
+            result["pass"] = True
+        except (OSError, ValueError, KeyError, TypeError) as problem:
+            result["output"] = str(problem)
+        return result
+
+    @staticmethod
+    def plugin_version(root, name):
+        manifest = json.loads((root / ".codex-plugin/plugin.json").read_text())
+        if manifest["name"] != name:
+            raise ValueError(f"the cached {name} manifest declares {manifest['name']}")
+        return manifest["version"]
+
+    def hook_versions_match(self, main, companion):
+        marker = main.resolve() / ".codex-plugin/shiploop-hooks-version"
+        try:
+            version = self.plugin_version(companion, "shiploop-hooks")
+            return (version == companion.name and marker.resolve() == marker and marker.is_file()
+                    and marker.read_bytes() == (version + "\n").encode("utf-8"))
+        except (OSError, ValueError, KeyError, TypeError):
+            return False
+
+    @staticmethod
+    def hook_definitions(root):
+        try:
+            manifest = json.loads((root / ".codex-plugin/plugin.json").read_text())
+            if manifest["hooks"] == "./hooks/codex.json":
+                hooks = json.loads((root / "hooks/codex.json").read_text())["hooks"]
+                return hooks if isinstance(hooks, dict) else None
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+        return None
 
     def install_plugin(self, env, plugin_dir):
         """A checkout build: its root (two levels above the plugin) carries Codex's catalog."""
         installed = self.install_marketplace(env, str(Path(plugin_dir).resolve().parents[1]))
-        return {"pass": installed["pass"], "loaded": installed["loaded"], "wanted": str(plugin_dir),
-                "path": installed["path"], "output": installed["output"]}
+        return {**installed, "wanted": str(plugin_dir)}
 
     def keepalive_install(self, env, plugin_dir):
-        """Codex loads the plugin's own hooks, so nothing is installed: the block says whether the plugin brought them."""
-        brought = (Path(plugin_dir) / "hooks" / "codex.json").is_file()
-        return {"installed": brought, "output": "the plugin's hooks/codex.json, run with the trust bypass"
-                if brought else f"no hooks/codex.json in {plugin_dir}"}
+        """Report the installed copy's active declarations in the isolated profile."""
+        if "CODEX_HOME" in env:
+            cache = Path(env["CODEX_HOME"]) / "plugins/cache/whichguy"
+            main = [path for path in (cache / "shiploop").glob("*") if path.is_dir()]
+            companion = [path for path in (cache / "shiploop-hooks").glob("*") if path.is_dir()]
+            if len(main) == 1:
+                if not companion and self.hook_definitions(main[0]):
+                    return {"installed": True, "output": str(main[0] / "hooks/codex.json")}
+                if len(companion) == 1 and self.hook_definitions(main[0]) == {} and self.hook_definitions(companion[0]):
+                    if not self.hook_versions_match(main[0], companion[0]):
+                        return {"installed": False,
+                                "output": "ShipLoop's .codex-plugin/shiploop-hooks-version must match the installed companion"}
+                    return {"installed": True, "output": str(companion[0] / "hooks/codex.json")}
+        return {"installed": False, "output": "no unambiguous ShipLoop hook package in the isolated Codex profile"}
 
     def plugin_cli(self, home):
         return next((home / ".codex" / "plugins" / "cache").glob("*/shiploop/*/skills/shiploop/scripts/shiploop"),

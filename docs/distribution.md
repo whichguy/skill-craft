@@ -126,6 +126,7 @@ claude plugin install skill-craft@whichguy
 codex plugin marketplace add whichguy/skill-craft
 codex plugin list --marketplace whichguy --available --json
 codex plugin add shiploop@whichguy
+codex plugin add shiploop-hooks@whichguy
 codex plugin add skill-craft@whichguy
 ```
 
@@ -194,9 +195,35 @@ claude plugin update skill-craft@whichguy --scope user
 claude plugin install shiploop@whichguy --scope user
 ```
 
-Codex: `codex plugin marketplace upgrade whichguy` then `codex plugin add shiploop@whichguy`.
+For Codex, install ShipLoop after upgrading the marketplace, then follow [ShipLoop hooks in Codex](#shiploop-hooks-in-codex).
 Grok: `grok plugin marketplace update whichguy`, `grok plugin update skill-craft`, then `grok plugin install shiploop --trust`.
 Plugins from other repositories (Until Loop, Workflow) are separate sources; keep them.
+
+### ShipLoop hooks in Codex
+
+Install `shiploop@whichguy` for skills and `shiploop-hooks@whichguy` for status and keepalive. Codex checks every file in the hook package apart from excluded runtime artifacts. An update to a different skill can now leave all four approvals intact. Changes to shared code used for run status, routing or completion can still require review.
+
+**Upgrading from bundled hooks** — [check for live runs](#check-for-live-runs-before-refreshing-codex-antigravity-or-grok) first. Finish or pause work before changing either installation. Upgrade the main plugin first.
+
+```sh
+codex plugin marketplace upgrade whichguy
+codex plugin list --marketplace whichguy --json
+```
+
+Verify that the installed ShipLoop package has an explicitly empty `hooks/codex.json` and the main manifest points to it. If it still lists commands, finish updating the main plugin before installing the companion. Omitting the file can cause Codex to load Claude hooks.
+
+```sh
+codex plugin add shiploop-hooks@whichguy
+```
+
+Open a fresh session and review the commands and their source in `/hooks`. Expect exactly two PostToolUse entries for Bash, one Stop and one SessionEnd under `shiploop-hooks@whichguy`. Review these new identities once. Approval remains a human decision. An inventory check against an older saved baseline may separately report removed and added keys.
+
+| What you see | Recovery |
+|---|---|
+| Entries from both ShipLoop packages | Disable the companion until the main plugin has the empty declaration. Check for separately installed user hooks as well. |
+| Missing or mismatched companion, or several cached main versions | Pause the run, refresh the pair and check the active versions. Resolve stale installs through the plugin manager. Start a new session and resume from the saved run directory. |
+| A modified companion | Inspect the package changes and review the commands in `/hooks` before approving them again. |
+| Rolling back to bundled hooks | Remove the companion with `codex plugin remove shiploop-hooks@whichguy` before restoring the previous main release. Recheck the four entries under the original name. |
 
 ### Install IDs and skill namespaces
 
@@ -326,13 +353,17 @@ or unsynced plugin views, checks for live runs executing from the real host plug
 paths before touching Codex, Antigravity, or Grok, runs each host's refresh sequence,
 and fails closed if any host's installed `shiploop` or `skill-craft` plugin version,
 inner skill versions, or bundled skill inventory disagrees with the release.
+On Codex, the helper verifies the main plugin’s empty hook declaration before
+adding the companion. It checks the compatibility marker and the companion’s
+files against the release. Even a selective marketplace upgrade can update
+an installed ShipLoop pair. Review any new or changed entries in `/hooks` yourself.
 
 Under the hood, each host refreshes and reads back differently:
 
 | Host | Refresh the catalog | Move the installed plugins (`skill-craft` first, then `shiploop`) | Read back |
 |------|---------------------|------------------------------------------------------------------|----------|
 | Claude Code | `claude plugin marketplace update whichguy` | `claude plugin update|install <plugin>@whichguy --scope user`, then restart | `claude plugin list --json` |
-| Codex | `codex plugin marketplace upgrade whichguy`; `codex plugin add <plugin>@whichguy` if newly split; [check for live runs first](#check-for-live-runs-before-refreshing-codex-antigravity-or-grok) | none: the installed plugin is read from the marketplace clone; start a new task | `codex plugin list --marketplace whichguy --json` |
+| Codex | `codex plugin marketplace upgrade whichguy`; `codex plugin add <plugin>@whichguy` if newly split; [check for live runs first](#check-for-live-runs-before-refreshing-codex-antigravity-or-grok) | verify the updated main package before adding `shiploop-hooks@whichguy`, then start a fresh session | `codex plugin list --marketplace whichguy --json` |
 | Antigravity | none (`agy` fetches the GitHub subfolder directly) | `agy plugin install https://github.com/whichguy/skill-craft/tree/main/plugins/<plugin>`; replaces `~/.gemini/config/plugins/<plugin>` in place, so [check for live runs first](#check-for-live-runs-before-refreshing-codex-antigravity-or-grok) | `agy plugin list --json` |
 | Grok | `grok plugin marketplace update whichguy` | `grok plugin update <plugin>` (or `install <plugin> --trust` if absent) | `grok plugin list --json` / `grok plugin details <plugin>` |
 | Cursor | none: Cursor runs Claude Code's copy (Imported), so the Claude Code row is its refresh | a Cursor launch after `claude plugin update`; do not re-register or Add in Cursor (a native copy pins one commit and shadows the import) | the Installed list rows, or Claude Code's `~/.claude/plugins/installed_plugins.json` |
@@ -438,7 +469,7 @@ it runs refuses an empty source tree or missing inventory markers. Never run
 `sync-plugin-views.sh` to commit its output by hand, and never hand-edit
 generated manifests.
 
-Every package contains its own LICENSE, generated root README, canonical skill
+Every skill plugin contains its own LICENSE, generated root README, canonical skill
 tree, and Antigravity, Claude, Cursor and Codex manifests. Authored skill READMEs remain next
 to their SKILL.md. The Codex adapter declares `./skills/`; it does not require
 an MCP server. A skill with `host-hooks.json` also gets generated host hook files

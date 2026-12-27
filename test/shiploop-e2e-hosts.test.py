@@ -206,6 +206,23 @@ class VersionGateTest(unittest.TestCase):
         self.assertIsNone(plugin)
         self.assertEqual(recorded["gate"], [])
 
+    def test_marketplace_gates_the_companion_independently_from_shiploop(self):
+        installed = {"pass": True, "path": "/installed/shiploop", "loaded": ["main", "hooks"],
+                     "source": "whichguy/skill-craft", "version": "1.4.0", "hooks_version": "1.0.1",
+                     "hooks_path": "/installed/shiploop-hooks"}
+        host = argparse.Namespace(name="codex", marketplace=True, install_marketplace=mock.Mock(return_value=installed))
+        actual = {"plugin_version": "1.4.0", "shiploop_version": "0.37.0"}
+        for published in ("1.0.1", "1.0.2"):
+            released = dict(self.RELEASED, hooks_catalog_version=published)
+            with self.subTest(published=published), mock.patch.object(run, "the_host", return_value=host), \
+                    mock.patch.object(run, "released_versions", return_value=released), \
+                    mock.patch.object(run, "installed_versions", return_value=actual), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                _, plugin, versions = run.marketplace_preflight(argparse.Namespace(), Path("/out"), {})
+            self.assertEqual(plugin["hooks_version"], "1.0.1")
+            self.assertEqual(versions["gate"], [] if published == "1.0.1" else
+                             ["installed shiploop-hooks 1.0.1 is not the catalog's 1.0.2"])
+
 
 class ClaudeResumePromptTest(unittest.TestCase):
     def test_a_claude_resume_names_the_run_s_own_marketplace_cli(self):
@@ -392,7 +409,8 @@ class HostOutputTest(unittest.TestCase):
 
 class CodexRunTest(HarnessCase):
     def test_codex_run_passes_in_an_isolated_codex_home(self):
-        code, result = self.invoke("codex", "done")
+        with mock.patch.dict(os.environ, {"FAKE_SPLIT_HOOKS": "1"}):
+            code, result = self.invoke("codex", "done")
         self.assertEqual(code, 0, result)
         seen = self.seen()
         self.assertEqual(seen["cwd_listing"], [])
@@ -404,6 +422,8 @@ class CodexRunTest(HarnessCase):
         self.assertIn("model_reasoning_effort=xhigh", argv)
         self.assertTrue(result["invoked"]["pass"], result["invoked"])
         self.assertTrue(result["plugin"]["pass"], result["plugin"])
+        self.assertEqual(result["plugin"]["hooks_version"], "1.0.1")
+        self.assertEqual(Path(result["plugin"]["hooks_path"]).parent.name, "shiploop-hooks")
         self.assertTrue(result["committed"]["pass"], result["committed"])
         self.assertEqual(result["cli"]["num_turns"], 2)
         # Codex reports no dollar cost: unknown everywhere, not $0, and its one session reported its end.
@@ -424,6 +444,39 @@ class CodexRunTest(HarnessCase):
         self.assertIn("no marketplace catalog", str(refused.exception))  # the install's own output says why
         self.assertFalse(self.log.exists(), "the host was launched")
         self.assertFalse((out / "result.json").exists())
+
+    def test_codex_install_checks_hook_ownership_and_companion_compatibility(self):
+        codex = hosts.CodexHost(str(self.fakes["codex"]))
+        for label, flags, owner, diagnostic in (
+            ("legacy", {}, "shiploop", None),
+            ("split", {"FAKE_SPLIT_HOOKS": "1"}, "shiploop-hooks", None),
+            ("duplicate", {"FAKE_SPLIT_HOOKS": "1", "FAKE_DUPLICATE_HOOKS": "1"}, None,
+             "explicitly suppress Codex hooks"),
+            ("missing", {"FAKE_SPLIT_HOOKS": "1", "FAKE_PLUGIN_ADD_FAIL": "shiploop-hooks@whichguy"}, None,
+             "could not install shiploop-hooks"),
+            ("missing-marker", {"FAKE_SPLIT_HOOKS": "1", "FAKE_HOOKS_MARKER": ""}, None,
+             "shiploop-hooks-version must match"),
+            ("mismatched-marker", {"FAKE_SPLIT_HOOKS": "1", "FAKE_HOOKS_MARKER": "0.0.0\n"}, None,
+             "shiploop-hooks-version must match"),
+            ("missing-newline", {"FAKE_SPLIT_HOOKS": "1", "FAKE_HOOKS_MARKER": "1.0.1"}, None,
+             "shiploop-hooks-version must match"),
+        ):
+            with self.subTest(label=label), mock.patch.dict(os.environ, flags):
+                env = codex.env(self.tmp / label)
+                installed = codex.install_plugin(env, self.plugin)
+                self.assertEqual(installed["pass"], owner is not None, installed)
+                if owner:
+                    hook = codex.keepalive_install(env, self.plugin)
+                    self.assertTrue(hook["installed"])
+                    self.assertEqual(Path(hook["output"]).parents[2].name, owner)
+                    self.assertEqual(Path(installed["path"]).parent.name, "shiploop")
+                else:
+                    self.assertIn(diagnostic, installed["output"])
+                    hook = codex.keepalive_install(env, self.plugin)
+                    self.assertFalse(hook["installed"])
+                    if "shiploop-hooks-version" in diagnostic:
+                        self.assertIn(diagnostic, hook["output"])
+                self.assertFalse(self.log.exists())
 
     def test_only_a_failed_install_check_refuses(self):
         run.require_installed(None, self.plugin)  # Claude: loaded from its argv, graded from its init event
@@ -927,14 +980,11 @@ class CodexHostTest(unittest.TestCase):
                 env = hosts.host("codex").env(Path(temp) / "home")
             self.assertEqual(sorted(path.name for path in Path(env["CODEX_HOME"]).iterdir()), ["auth.json"])
 
-    def test_the_keepalive_block_names_the_hooks_the_plugin_brings_to_codex(self):
+    def test_the_keepalive_block_requires_an_installed_codex_plugin(self):
         codex = hosts.host("codex")
         with tempfile.TemporaryDirectory() as temp:
             plugin = Path(temp)
             self.assertFalse(codex.keepalive_install({}, plugin)["installed"])
-            (plugin / "hooks").mkdir()
-            (plugin / "hooks" / "codex.json").write_text("{}")
-            self.assertTrue(codex.keepalive_install({}, plugin)["installed"])
             self.assertIsNone(hosts.host("claude").keepalive_install({}, plugin))
 
     def test_a_codex_notice_is_a_thought_not_a_tool_call_or_a_turn(self):

@@ -4,7 +4,7 @@
 Qualification commands are operator-selected argv arrays, not shell programs.
 When the pushed range includes Skill-Craft-Release commits and the target is
 GitHub (or `--github-release require` is specified), builds:
-  - deterministic `<plugin>-<version>.zip` per released plugin via
+  - deterministic `<plugin>-<version>.zip` per released Antigravity plugin via
     scripts/antigravity-zip.py, verifying sha256 against
     .antigravity-plugin/marketplace.json before pushing, then creates/updates
     `<plugin>-v<version>` GitHub Releases with `--latest=false`;
@@ -12,6 +12,8 @@ GitHub (or `--github-release require` is specified), builds:
     scripts/gemini-archive.py when `gemini@<version>` is in the release,
     creating/updating `gemini-v<version>` marked `--latest` so Gemini CLI
     installs only public skills (excluding internalSkills).
+
+The Codex-only shiploop-hooks package is consumed from the marketplace checkout.
 
 A gated push may hold only one release commit, and it must be the candidate: the run vouches for that commit
 alone. A release bound for GitHub is published only after the release tier of `ci.yml` (every suite but the long ones) passes on that exact commit
@@ -45,6 +47,7 @@ GITHUB_REMOTE_RE = re.compile(
 )
 GITHUB_REPO_ARG_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+CODEX_ONLY_PLUGIN = "shiploop-hooks"
 
 
 CI_WORKFLOW = "ci.yml"
@@ -193,6 +196,13 @@ def find_releases_in_range(repo: Path, base: str, head: str) -> list[dict]:
 
 def prepare_github_releases(repo: Path, releases: list[dict], gh_repo: str, tmp_dir: Path) -> list[dict]:
     """Validate marketplace metadata and build deterministic archives for every release commit in range."""
+    asset_releases = [
+        {**release, "plugins": [(name, version) for name, version in release["plugins"]
+                                if name != CODEX_ONLY_PLUGIN]}
+        for release in releases
+    ]
+    if not any(release["plugins"] or release["gemini"] for release in asset_releases):
+        return []
     gh_bin = resolve_gh_bin()
     if not gh_bin:
         raise ReleaseError("gh CLI binary not found on PATH; cannot publish GitHub Release")
@@ -201,7 +211,7 @@ def prepare_github_releases(repo: Path, releases: list[dict], gh_repo: str, tmp_
     gemini_helper = repo / "scripts" / "gemini-archive.py"
     plans: list[dict] = []
 
-    for rel in releases:
+    for rel in asset_releases:
         rev = rel["commit"]
         if not rel["plugins"] and not rel["gemini"]:
             continue

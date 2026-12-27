@@ -140,4 +140,36 @@ out="$(boundary --base 0123456789abcdef0123456789abcdef01234567)" && fail "a mis
 [[ "$out" == *"not a commit in this clone"* ]] || fail "missing base not explained: $out"
 [[ "$out" != *Traceback* ]] || fail "missing base raised a traceback: $out"
 
+# Codex companion versions describe payload changes, including executable modes.
+fixture companion
+mkdir -p catalog
+printf '{"version":"1.0.0"}\n' > catalog/shiploop-hooks.json
+printf '{"plugins":[{"name":"shiploop","version":"1.0.0"}]}\n' > catalog/plugins.json
+commit -m "build: seed companion version"
+passes "an initial companion version seed"
+printf '{"version":"9.0.0"}\n' > catalog/shiploop-hooks.json
+commit -m "bad: hand bump companion"
+fails "a hand-edited companion version" "catalog/shiploop-hooks.json (version)"
+git reset -q --hard HEAD~1
+base="$(git rev-parse HEAD)"
+mkdir -p plugins/shiploop-hooks/.codex-plugin
+cp catalog/shiploop-hooks.json plugins/shiploop-hooks/.codex-plugin/plugin.json
+echo "fixture hook runtime" > plugins/shiploop-hooks/hook
+printf '{"plugins":[{"name":"shiploop","version":"1.0.1"}]}\n' > catalog/plugins.json
+commit -m "release: first companion" -m "Skill-Craft-Release: plugin:shiploop@1.0.1, plugin:shiploop-hooks@1.0.0"
+passes "initial coordinated companion release"
+base="$(git rev-parse HEAD)"
+chmod +x plugins/shiploop-hooks/hook
+commit -m "release: silent payload change" -m "Skill-Craft-Release: fixture"
+fails "a changed payload with the old version" "shiploop-hooks payload requires version 1.0.1"
+git reset -q --hard "$base"
+printf '\n' >> plugins/shiploop-hooks/.codex-plugin/plugin.json
+commit -m "release: manifest bytes changed" -m "Skill-Craft-Release: fixture"
+fails "a changed manifest with equivalent JSON" "shiploop-hooks payload requires version 1.0.1"
+git reset -q --hard "$base"
+printf '{"version":"1.0.1"}\n' > catalog/shiploop-hooks.json
+cp catalog/shiploop-hooks.json plugins/shiploop-hooks/.codex-plugin/plugin.json
+commit -m "release: needless companion bump" -m "Skill-Craft-Release: plugin:shiploop-hooks@1.0.1"
+fails "a version-only change" "shiploop-hooks payload requires version 1.0.0"
+
 printf 'release-boundary.test.sh: PASS\n'

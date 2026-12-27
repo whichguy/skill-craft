@@ -242,7 +242,8 @@ class SkillHookRegistrationTests(keepalive_tests.KeepaliveTestCase):
         [skill_group] = [group for group in claude["hooks"]["PostToolUse"] if group["matcher"] == "Skill"]
         self.assertEqual([hook["command"] for hook in skill_group["hooks"]],
                          ['${CLAUDE_PLUGIN_ROOT}/skills/shiploop/scripts/shiploop-skill-call'])
-        self.assertNotIn("shiploop-skill-call", (plugin / "hooks" / "codex.json").read_text(), "codex.json")
+        codex = package_build.plugins() / "shiploop-hooks" / "hooks" / "codex.json"
+        self.assertNotIn("shiploop-skill-call", codex.read_text(), "codex.json")
         script = plugin / "skills" / "shiploop" / "scripts" / "shiploop-skill-call"
         self.assertTrue(os.access(script, os.X_OK))
 

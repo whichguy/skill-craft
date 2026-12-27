@@ -38,6 +38,7 @@ if str(SCRIPTS) not in sys.path:
 if str(E2E_DIR) not in sys.path:
     sys.path.insert(0, str(E2E_DIR))
 
+from hosts import CodexHost, MARKETPLACE_SOURCE  # noqa: E402
 import run as e2e_run  # noqa: E402
 import shiploop_model_routing as model_routing  # noqa: E402
 import shiploop_store as store  # noqa: E402
@@ -413,22 +414,12 @@ def stage_host(
         if real_auth.is_file():
             (codex_home / "auth.json").symlink_to(real_auth)
         base_env["CODEX_HOME"] = str(codex_home)
-        if source == "checkout":
-            subprocess.run(["codex", "plugin", "marketplace", "add", str(pkg_dir)],
-                           env=base_env, check=True, capture_output=True, text=True)
-            subprocess.run(["codex", "plugin", "add", "shiploop@whichguy"],
-                           env=base_env, check=True, capture_output=True, text=True)
-            cli = next((codex_home / "plugins" / "cache").glob("*/shiploop/*/skills/shiploop/scripts/shiploop"))
-            drive_bin = cli.with_name("shiploop-drive")
-            improve = cli.parents[2] / "improve" / "SKILL.md"
-        else:
-            subprocess.run(["codex", "plugin", "marketplace", "add", e2e_run.MARKETPLACE_SOURCE],
-                           env=base_env, check=True, capture_output=True, text=True)
-            subprocess.run(["codex", "plugin", "add", "shiploop@whichguy"],
-                           env=base_env, check=True, capture_output=True, text=True)
-            cli = next((codex_home / "plugins" / "cache").glob("*/shiploop/*/skills/shiploop/scripts/shiploop"))
-            drive_bin = cli.with_name("shiploop-drive")
-            improve = cli.parents[2] / "improve" / "SKILL.md"
+        installed = CodexHost().install_marketplace(base_env, str(pkg_dir) if source == "checkout" else MARKETPLACE_SOURCE)
+        if not installed["pass"]:
+            raise RuntimeError(f"Codex marketplace install failed: {installed['output']}")
+        cli = Path(installed["path"]) / "skills/shiploop/scripts/shiploop"
+        drive_bin = cli.with_name("shiploop-drive")
+        improve = cli.parents[2] / "improve" / "SKILL.md"
         extra = ["--dangerously-bypass-approvals-and-sandbox", "--dangerously-bypass-hook-trust", "--skip-git-repo-check"]
         if mode == "unrouted":
             extra += ["-m", execution[0]]

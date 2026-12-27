@@ -2,8 +2,8 @@
 # Fail if the monorepo ships a second body for one skill identity.
 # - External pins: lennox-s40 -> whichguy/lennox-s40 (standalone wins).
 # - Every public skill ships in its assigned plugin under plugins/<plugin>;
-#   no internal skill may appear under plugins/, and no other plugins/<name>
-#   directory may carry packaged content.
+#   no internal skill may appear under plugins/.
+# - The Codex hooks companion has executable runtime files and no skill bodies.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
@@ -36,6 +36,7 @@ plugins_dir = packages / "plugins"
 catalog = json.loads((root / "catalog" / "plugins.json").read_text(encoding="utf-8"))
 expected_plugins = {p["name"] for p in catalog["plugins"]}
 internal = set(catalog.get("internalSkills") or [])
+hook_companion = "shiploop-hooks"
 
 
 def packaged(view):
@@ -49,8 +50,11 @@ def packaged(view):
 problems = [
     f"plugins/{view.name} is not in catalog/plugins.json"
     for view in sorted(plugins_dir.iterdir())
-    if view.is_dir() and view.name not in expected_plugins and packaged(view)
+    if view.is_dir() and view.name not in expected_plugins | {hook_companion} and packaged(view)
 ]
+
+for card in (plugins_dir / hook_companion).rglob("SKILL.md"):
+    problems.append(f"{card.relative_to(plugins_dir)} exposes a skill from the Codex hooks companion")
 
 seen = {}
 for pname in sorted(expected_plugins):

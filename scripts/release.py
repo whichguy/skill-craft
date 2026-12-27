@@ -18,7 +18,8 @@ This command, run on a clean checkout:
   1. bumps each noted skill's `version:` in skills/<leaf>/SKILL.md (and the
      first line of skills/<leaf>/README.md when it ends with the old version);
   2. bumps affected plugin versions (and geminiExtension when any public plugin
-     bumps) in catalog/plugins.json;
+     bumps) in catalog/plugins.json. Independently bumps shiploop-hooks when
+     its Codex-only payload changes, and ships a matching shiploop version;
   3. prepends a CHANGELOG.md section with the plugin versions and skill notes,
      and deletes consumed notes;
   4. regenerates plugins/*, the host catalogs, gemini-extension.json, and the
@@ -41,18 +42,28 @@ Usage:
 
 import argparse
 import datetime
+import io
 import json
 import re
 import shutil
+import stat
 import subprocess
 import sys
+import tarfile
 import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHANGES = ROOT / "changes"
 CATALOG = ROOT / "catalog" / "plugins.json"
+HOOK_PLUGIN = "shiploop-hooks"
+HOOK_CATALOG = "catalog/shiploop-hooks.json"
+HOOK_PACKAGE = f"plugins/{HOOK_PLUGIN}"
+HOOK_MANIFEST = ".codex-plugin/plugin.json"
 GEMINI_MANIFEST = "gemini-extension.json"
+SHARED_OUTPUTS = ("README.md", GEMINI_MANIFEST, ".agents/plugins/marketplace.json", *(
+    f".{host}-plugin/marketplace.json" for host in ("antigravity", "claude", "cursor", "grok")
+))
 TRAILER = "Skill-Craft-Release"
 E2E_LEAF = "shiploop"
 E2E_JOURNAL = "test/shiploop_e2e/LEARNINGS.md"
@@ -281,42 +292,103 @@ def plan(catalog=None):
     return releases, plugin_notes
 
 
-def drifted_targets(catalog):
+def build_packages(build_dir):
+    subprocess.run([sys.executable, "-B", str(ROOT / "scripts/build-packages.py"), str(build_dir)],
+                   cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+
+
+def build_hook_package(package):
+    derive = ROOT / "scripts" / "skill-frontmatter-to-plugin-json.js"
+    subprocess.run(["node", str(derive), "--codex-hooks-out", str(package)],
+                   cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+
+
+def shared_output_drift(build_dir):
+    for name in SHARED_OUTPUTS:
+        built = build_dir / name
+        current = ROOT / name
+        if not current.is_file() or not built.is_file() or current.read_bytes() != built.read_bytes():
+            return True
+    return False
+
+
+def drifted_targets(catalog, build_dir, *, fallback):
     """Identify which plugins (or gemini) drifted from source when no notes are pending."""
-    build_script = ROOT / "scripts" / "build-packages.py"
-    if not build_script.is_file():
-        return {p["name"] for p in catalog["plugins"]}
-    tmp_parent = Path(tempfile.mkdtemp(prefix="release-drift-"))
-    try:
-        build_dir = tmp_parent / "build"
-        subprocess.run([sys.executable, "-B", str(build_script), str(build_dir)],
-                       cwd=ROOT, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        drifted = set()
-        for p in catalog["plugins"]:
-            pname = p["name"]
-            cur = ROOT / "plugins" / pname
-            built = build_dir / "plugins" / pname
-            if not cur.is_dir():
-                drifted.add(pname)
+    drifted = set()
+    for p in catalog["plugins"]:
+        pname = p["name"]
+        cur = ROOT / "plugins" / pname
+        built = build_dir / "plugins" / pname
+        if not cur.is_dir():
+            drifted.add(pname)
+            continue
+        cmp = subprocess.run(
+            ["diff", "-rq", "-x", "__pycache__", "-x", "*.pyc", "-x", ".ruff_cache", "-x", ".DS_Store",
+             str(built), str(cur)],
+            capture_output=True, text=True, check=False,
+        )
+        if cmp.returncode != 0:
+            drifted.add(pname)
+    if not drifted and fallback:
+        # Shared catalog drift (e.g. external-plugins.json): bump skill-craft output-only.
+        drifted.add("skill-craft")
+    return drifted
+
+
+def built_hook_payload(package):
+    """File paths, bytes, and Git executable bits at the current released version."""
+    payload = {}
+    for path in package.rglob("*"):
+        if path.is_symlink():
+            raise ReleaseError(f"unexpected symlink in {HOOK_PACKAGE}: {path.relative_to(package)}")
+        if not path.is_file():
+            continue
+        name = path.relative_to(package).as_posix()
+        payload[name] = (bool(path.stat().st_mode & stat.S_IXUSR), path.read_bytes())
+    return payload
+
+
+def released_hook_payload():
+    # Compare against the released tree so untracked artifacts cannot trigger a bump.
+    tar = subprocess.run(["git", "-C", str(ROOT), "archive", "HEAD", HOOK_PACKAGE],
+                         check=True, capture_output=True).stdout
+    payload = {}
+    with tarfile.open(fileobj=io.BytesIO(tar)) as archive:
+        for member in archive:
+            if member.isdir():
                 continue
-            cmp = subprocess.run(
-                ["diff", "-rq", "-x", "__pycache__", "-x", "*.pyc", "-x", ".ruff_cache", "-x", ".DS_Store",
-                 str(built), str(cur)],
-                capture_output=True, text=True, check=False,
-            )
-            if cmp.returncode != 0:
-                drifted.add(pname)
-        if not drifted:
-            # Shared catalog drift (e.g. external-plugins.json): bump skill-craft output-only.
-            drifted.add("skill-craft")
-        return drifted
-    finally:
-        shutil.rmtree(tmp_parent, ignore_errors=True)
+            name = member.name.removeprefix(HOOK_PACKAGE + "/")
+            if not member.isfile():
+                raise ReleaseError(f"unexpected Git tree entry in {HOOK_PACKAGE}: {name}")
+            payload[name] = (bool(member.mode & stat.S_IXUSR), archive.extractfile(member).read())
+    return payload
 
 
-def plan_bundles(catalog, releases, plugin_notes, released_plugins, released_gemini, *, output_drift=False):
+def plan_hook_bundle(built, released_plugins):
+    if not (ROOT / HOOK_CATALOG).exists():
+        return None
+    if not (built / HOOK_MANIFEST).is_file():
+        raise ReleaseError(f"{HOOK_CATALOG} exists but {HOOK_PACKAGE} was not generated")
+    try:
+        version = json.loads((ROOT / HOOK_CATALOG).read_text(encoding="utf-8"))["version"]
+        semver(version)
+        released = in_head(HOOK_PACKAGE)
+        if released:
+            published = json.loads(git("show", f"HEAD:{HOOK_PACKAGE}/{HOOK_MANIFEST}"))["version"]
+            if published != version:
+                raise ReleaseError(f"{HOOK_CATALOG} differs from the released version {published}")
+        if released and built_hook_payload(built) == released_hook_payload():
+            return None
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        raise ReleaseError(f"invalid {HOOK_PLUGIN} version or package: {exc}") from exc
+    new = bumped(version, "patch") if released else version
+    if f"{HOOK_PLUGIN}@{new}" in released_plugins:
+        raise ReleaseError(f"{HOOK_PLUGIN}: {new} was already released")
+    return {"old": version, "new": new, "skills": [], "notes": []}
+
+
+def plan_bundles(catalog, releases, plugin_notes, released_plugins, released_gemini, *, drifted=()):
     """Return (plugin_bundles, gemini_bundle) for plugins/gemini shipping in this release."""
-    drifted = drifted_targets(catalog) if (output_drift and not releases and not plugin_notes) else set()
     bundles = {}
     bump_classes = []
 
@@ -379,8 +451,30 @@ def plan_all(no_e2e_round=None, *, check_drift=False):
         check = subprocess.run(["bash", str(sync_script), "--check"],
                                cwd=ROOT, capture_output=True)
         output_drift = check.returncode != 0
+    drifted = set()
+    with tempfile.TemporaryDirectory(prefix="release-drift-") as temp:
+        build_dir = Path(temp) / "build"
+        hook_package = build_dir / HOOK_PACKAGE
+        hooks_enabled = (ROOT / HOOK_CATALOG).exists()
+        if output_drift and (ROOT / "scripts/build-packages.py").is_file():
+            build_packages(build_dir)
+        elif hooks_enabled:
+            hook_package = Path(temp) / HOOK_PLUGIN
+            build_hook_package(hook_package)
+        hook_bundle = plan_hook_bundle(hook_package, released_plugins)
+        if output_drift:
+            if build_dir.is_dir():
+                fallback = not hooks_enabled or (hook_bundle is None and shared_output_drift(build_dir))
+                drifted = drifted_targets(catalog, build_dir, fallback=fallback)
+            else:
+                drifted = {p["name"] for p in catalog["plugins"]}
+    if hook_bundle:
+        # The ordinary plugin's marker names the exact compatible companion.
+        drifted.add("shiploop")
     bundles, gem_bundle = plan_bundles(catalog, releases, plugin_notes, released_plugins, released_gemini,
-                                       output_drift=output_drift)
+                                       drifted=drifted)
+    if hook_bundle:
+        bundles[HOOK_PLUGIN] = hook_bundle
     if no_e2e_round is not None:
         if not no_e2e_round.strip():
             raise ReleaseError("--no-e2e-round requires a non-empty reason")
@@ -398,6 +492,9 @@ def apply(catalog, releases, plugin_notes, bundles, gem_bundle, date):
     if gem_bundle is not None:
         catalog["geminiExtension"]["version"] = gem_bundle["new"]
     CATALOG.write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
+    if HOOK_PLUGIN in bundles:
+        (ROOT / HOOK_CATALOG).write_text(json.dumps({"version": bundles[HOOK_PLUGIN]["new"]}, indent=2) + "\n",
+                                         encoding="utf-8")
 
     for leaf, entry in releases.items():
         card = entry["card"]
@@ -419,7 +516,9 @@ def apply(catalog, releases, plugin_notes, bundles, gem_bundle, date):
         for _, body in b["notes"]:
             section.extend(("- " if i == 0 else "  ") + line.rstrip() if line.strip() else ""
                            for i, line in enumerate(body.splitlines()))
-        if not shipped and not b["notes"]:
+        if pname == HOOK_PLUGIN:
+            section.append("- Codex hook package generated from the ShipLoop hook declarations and runtime.")
+        elif not shipped and not b["notes"]:
             section.append("- Release output regenerated; no skill changed.")
         section.append("")
 
@@ -466,7 +565,7 @@ def cut(catalog, releases, plugin_notes, bundles, gem_bundle, date, no_e2e_round
         f"{leaf} {releases[leaf]['new']}" for leaf in sorted(releases)
     ]
     summary = ", ".join(summary_parts) if summary_parts else "output-only"
-    paths = ("skills", "changes", "catalog/plugins.json", "CHANGELOG.md", "README.md", GEMINI_MANIFEST,
+    paths = ("skills", "changes", "catalog/plugins.json", HOOK_CATALOG, "CHANGELOG.md", "README.md", GEMINI_MANIFEST,
              "plugins", ".antigravity-plugin", ".grok-plugin", ".cursor-plugin", ".claude-plugin", ".agents/plugins")
     git("add", "-A", "--", *[p for p in paths if (ROOT / p).exists() or git("ls-files", "--", p)])
     trailers = [f"{TRAILER}: " + ", ".join(f"{name}@{version}" for name, version in all_tokens)]

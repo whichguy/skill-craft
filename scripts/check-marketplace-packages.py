@@ -25,6 +25,8 @@ SCRIPT_SUFFIX_INTERPRETERS = {
     ".cjs": "node",
     ".mjs": "node",
 }
+CODEX_HOOK_COMPANION = "shiploop-hooks"
+CODEX_HOOK_VERSION_MARKER = ".codex-plugin/shiploop-hooks-version"
 CODEX_INTERFACE_TEXT_FIELDS = (
     "displayName",
     "shortDescription",
@@ -148,7 +150,7 @@ def validate_script_entrypoints(name: str, skill_root: Path, kind: str, errors: 
     errors.append(f"{kind} SKILL.md has no runnable bundled script entrypoint")
 
 
-def validate_codex_interface(codex: dict, errors: list[str]) -> None:
+def validate_codex_interface(codex: dict, errors: list[str], *, hook_only: bool = False) -> None:
     interface = codex.get("interface")
     if not isinstance(interface, dict):
         errors.append("Codex interface must be an object")
@@ -162,6 +164,10 @@ def validate_codex_interface(codex: dict, errors: list[str]) -> None:
         isinstance(value, str) and value.strip() for value in capabilities
     ):
         errors.append("Codex interface capabilities must be a non-empty string array")
+    if hook_only:
+        if "defaultPrompt" in interface:
+            errors.append("Codex hooks companion must not advertise skill prompts")
+        return
     prompts = interface.get("defaultPrompt")
     if not isinstance(prompts, list) or not prompts or len(prompts) > 3 or not all(
         isinstance(value, str) and value.strip() and len(value) <= 128 for value in prompts
@@ -200,6 +206,16 @@ def validate_hooks(package: Path, skills: list[str], errors: list[str]) -> None:
         except (OSError, UnicodeError, ValueError) as exc:
             errors.append(f"hooks/{file_name}: unreadable or invalid JSON: {exc}")
             continue
+        if package.name == "shiploop" and file_name == "codex.json" and data == {"hooks": {}}:
+            # Codex uses this explicit empty override to suppress its Claude fallback.
+            marker = package / CODEX_HOOK_VERSION_MARKER
+            try:
+                version = marker.read_text(encoding="utf-8")
+            except (OSError, UnicodeError):
+                version = ""
+            if not version.endswith("\n") or not SEMVER.fullmatch(version[:-1]):
+                errors.append(f"hooks/codex.json: empty override requires {CODEX_HOOK_VERSION_MARKER}")
+            continue
         groups = (data.get("hooks") or {}) if isinstance(data, dict) else {}
         entries = []
         for _event, items in groups.items() if isinstance(groups, dict) else ():
@@ -207,7 +223,7 @@ def validate_hooks(package: Path, skills: list[str], errors: list[str]) -> None:
                 entries.extend(item.get("hooks", [item]) if isinstance(item, dict) else [item])
         if not entries:
             errors.append(f"hooks/{file_name}: declares no hook commands")
-        pattern = re.compile(re.escape(variable) + r"/skills/([a-z0-9][a-z0-9-]*)/scripts/([^/\"]+)")
+        pattern = re.compile(re.escape(variable) + r"/skills/([a-z0-9][a-z0-9-]*)/scripts/([A-Za-z0-9._-]+)")
         for entry in entries:
             command = entry.get("command") if isinstance(entry, dict) else None
             match = pattern.fullmatch(command) if isinstance(command, str) else None
@@ -245,7 +261,7 @@ def validate_hooks(package: Path, skills: list[str], errors: list[str]) -> None:
                                 entries.append(item)
                 if not entries:
                     errors.append("hooks.json: declares no hook commands")
-                pattern = re.compile(r"\./skills/([a-z0-9][a-z0-9-]*)/scripts/([^/]+)")
+                pattern = re.compile(r"\./skills/([a-z0-9][a-z0-9-]*)/scripts/([A-Za-z0-9._-]+)")
                 for entry in entries:
                     command = entry.get("command") if isinstance(entry, dict) else None
                     match = pattern.fullmatch(command) if isinstance(command, str) else None
@@ -273,7 +289,23 @@ def validate_package(package: Path) -> list[str]:
     if links:
         return [f"residual symlink in payload: {relative}" for relative in links]
 
-    for required in ("LICENSE", "README.md"):
+    hook_only = name == CODEX_HOOK_COMPANION
+    if hook_only:
+        expected = {".codex-plugin", "LICENSE", "hooks", "skills"}
+        for item in sorted(package.iterdir()):
+            if item.name not in expected:
+                errors.append(f"{item.name}: not part of a Codex hooks companion")
+        for relative, entry in (
+            (".codex-plugin", "plugin.json"),
+            ("hooks", "codex.json"),
+            ("skills", "shiploop"),
+            ("skills/shiploop", "scripts"),
+        ):
+            directory = package / relative
+            if not directory.is_dir() or {item.name for item in directory.iterdir()} != {entry}:
+                errors.append(f"{relative}: must contain only {entry}")
+
+    for required in (("LICENSE",) if hook_only else ("LICENSE", "README.md")):
         target = package / required
         try:
             if not target.is_file() or not target.read_text(encoding="utf-8").strip():
@@ -282,7 +314,8 @@ def validate_package(package: Path) -> list[str]:
             errors.append(f"unreadable {required}: {exc}")
 
     manifests: dict[str, dict] = {}
-    for adapter in (".claude-plugin", ".codex-plugin"):
+    adapters = (".codex-plugin",) if hook_only else (".claude-plugin", ".codex-plugin")
+    for adapter in adapters:
         relative = f"{adapter}/plugin.json"
         try:
             manifest = json.loads((package / relative).read_text(encoding="utf-8"))
@@ -313,7 +346,10 @@ def validate_package(package: Path) -> list[str]:
     skills_dir = package / "skills"
     skills = sorted(item.name for item in skills_dir.iterdir()
                     if item.is_dir()) if skills_dir.is_dir() else []
-    if not skills:
+    if hook_only:
+        if skills != ["shiploop"]:
+            errors.append("Codex hooks companion must bundle only the ShipLoop runtime")
+    elif not skills:
         errors.append("package bundles no skills/<skill>/SKILL.md")
     validate_hooks(package, skills, errors)
 
@@ -352,13 +388,18 @@ def validate_package(package: Path) -> list[str]:
                 for field in ("name", "version", "description"):
                     if agy.get(field) != base.get(field):
                         errors.append(f".antigravity-plugin/plugin.json: manifest {field} differs across host adapters")
-    if codex and codex.get("skills") != "./skills/":
-        errors.append("Codex skills must declare ./skills/ for the shared package layout")
     if codex:
-        validate_codex_interface(codex, errors)
+        if hook_only:
+            if any(key in codex for key in ("skills", "apps", "mcpServers")):
+                errors.append("Codex hooks companion must declare only hooks")
+            if codex.get("hooks") != "./hooks/codex.json":
+                errors.append("Codex hooks companion must declare ./hooks/codex.json")
+        elif codex.get("skills") != "./skills/":
+            errors.append("Codex skills must declare ./skills/ for the shared package layout")
+        validate_codex_interface(codex, errors, hook_only=hook_only)
 
     cards = set()
-    for skill in skills:
+    for skill in [] if hook_only else skills:
         card = skills_dir / skill / "SKILL.md"
         cards.add(card)
         label = f"skills/{skill}/SKILL.md"
@@ -469,6 +510,52 @@ def validate_antigravity_marketplace(root: Path, packages: list[Path]) -> list[s
     return errors
 
 
+def validate_codex_hook_marketplace(root: Path, companion: Path) -> list[str]:
+    errors: list[str] = []
+    paths = {
+        "version catalog": root / "catalog/shiploop-hooks.json",
+        "Codex marketplace": root / ".agents/plugins/marketplace.json",
+        "Codex companion manifest": companion / ".codex-plugin/plugin.json",
+    }
+    data = {}
+    for name, path in paths.items():
+        try:
+            data[name] = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(data[name], dict):
+                raise ValueError("expected an object")
+        except (OSError, UnicodeError, ValueError) as exc:
+            errors.append(f"{name}: {exc}")
+    if errors:
+        return errors
+
+    version = data["version catalog"].get("version")
+    if data["Codex companion manifest"].get("version") != version:
+        errors.append("Codex hooks manifest version differs from catalog/shiploop-hooks.json")
+    marketplace_plugins = data["Codex marketplace"].get("plugins")
+    entries = [
+        entry for entry in marketplace_plugins
+        if isinstance(entry, dict) and entry.get("name") == CODEX_HOOK_COMPANION
+    ] if isinstance(marketplace_plugins, list) else []
+    source = {"source": "local", "path": f"./plugins/{CODEX_HOOK_COMPANION}"}
+    if len(entries) != 1 or entries[0].get("version") != version or entries[0].get("source") != source:
+        errors.append("Codex marketplace must list the local hooks companion once at its catalog version")
+
+    shiploop = root / "plugins/shiploop"
+    try:
+        marker = (shiploop / CODEX_HOOK_VERSION_MARKER).read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        marker = None
+    if marker != f"{version}\n":
+        errors.append(f"ShipLoop {CODEX_HOOK_VERSION_MARKER} must match the Codex companion version")
+    try:
+        main_hooks = json.loads((shiploop / "hooks/codex.json").read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, ValueError):
+        main_hooks = None
+    if main_hooks != {"hooks": {}}:
+        errors.append("ShipLoop must carry an explicit empty Codex hook file")
+    return errors
+
+
 def validate_gemini_extension(root: Path, catalog: dict) -> list[str]:
     errors: list[str] = []
     gem_path = root / "gemini-extension.json"
@@ -493,6 +580,8 @@ def main() -> int:
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1],
                         help="checkout or build whose plugins/ and catalogs are checked")
     args = parser.parse_args()
+    host_packages: list[Path] = []
+    companion = None
     check_antigravity_mp = False
     catalog = None
     if args.packages:
@@ -509,7 +598,8 @@ def main() -> int:
         catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
         internal = set(catalog.get("internalSkills") or [])
         expected_public = sorted(set(leaves) - internal)
-        packages = [args.root / "plugins" / p["name"] for p in catalog["plugins"]]
+        host_packages = [args.root / "plugins" / p["name"] for p in catalog["plugins"]]
+        packages = list(host_packages)
         bundled: list[str] = []
         for p, package in zip(catalog["plugins"], packages):
             p_skills = sorted(path.parent.name for path in (package / "skills").glob("*/SKILL.md"))
@@ -523,6 +613,18 @@ def main() -> int:
         if sorted(bundled) != expected_public:
             print(f"FAIL union of plugins has {sorted(bundled)}, expected {expected_public}", file=sys.stderr)
             return 1
+        declaration = args.root / "skills/shiploop/host-hooks.json"
+        if declaration.is_file() and any(
+            plugin["name"] == "shiploop" and "shiploop" in plugin["skills"] for plugin in catalog["plugins"]
+        ):
+            try:
+                hooks = json.loads(declaration.read_text(encoding="utf-8"))["hooks"]
+                if any("codex" in hook["hosts"] for hook in hooks):
+                    companion = args.root / "plugins" / CODEX_HOOK_COMPANION
+                    packages.append(companion)
+            except (OSError, UnicodeError, ValueError, KeyError, TypeError) as exc:
+                print(f"FAIL {declaration}: invalid hook declarations: {exc}", file=sys.stderr)
+                return 1
         check_antigravity_mp = (args.root / ".antigravity-plugin" / "marketplace.json").is_file()
 
     failed = 0
@@ -537,7 +639,9 @@ def main() -> int:
 
     extra_errors: list[str] = []
     if check_antigravity_mp:
-        extra_errors.extend(validate_antigravity_marketplace(args.root, packages))
+        extra_errors.extend(validate_antigravity_marketplace(args.root, host_packages))
+    if companion is not None:
+        extra_errors.extend(validate_codex_hook_marketplace(args.root, companion))
     if catalog is not None and (args.root / "gemini-extension.json").exists():
         extra_errors.extend(validate_gemini_extension(args.root, catalog))
     elif catalog is not None:

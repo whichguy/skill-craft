@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-# The one plugins/skill-craft bundle must be a real tree (not symlinks)
-# matching skills/ SoT. The generator's CLI and sync-plugin-views.sh take no
-# per-leaf argument any more: every check and sync operates on the whole
-# bundle.
+# Generated plugin bundles are real trees matching the repository source. The
+# generator and sync-plugin-views.sh operate on the complete distribution.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
@@ -40,6 +38,7 @@ cd "$root"
 PLUGIN="skill-craft"
 BASE="plugins/$PLUGIN"
 SHIP_BASE="plugins/shiploop"
+HOOK_BASE="plugins/shiploop-hooks"
 
 fail() {
   printf 'sync-plugin-views.test.sh: FAIL %s\n' "$*" >&2
@@ -107,8 +106,8 @@ trap - EXIT
 # Check mode must pass after regenerating
 bash scripts/sync-plugin-views.sh --check || fail "plugin view out of sync or still symlinked"
 
-# No symlinks under any plugin view's skills or agents
-for pdir in "$BASE" "$SHIP_BASE"; do
+# No symlinks under any plugin view
+for pdir in "$BASE" "$SHIP_BASE" "$HOOK_BASE"; do
   if find "$pdir" -type l 2>/dev/null | grep -q .; then
     fail "symlinks under $pdir (Claude git-subdir cannot follow them): $(find "$pdir" -type l | tr '\n' ' ')"
   fi
@@ -365,20 +364,34 @@ rm -f "$BASE/.DS_Store" "$BASE/skills/.DS_Store"
 bash scripts/sync-plugin-views.sh --check >/dev/null || fail "check after exact-view repairs"
 pass_sync "the plugin views are exact; stale entries reported and removed"
 
-# Host hooks: generated only from skills/<leaf>/host-hooks.json into the plugin
-# owning those skills (plugins/shiploop), merged into one file per host.
+# Host hooks are generated from the skill declarations. Codex gets the
+# dedicated companion. ShipLoop keeps the other hosts and an empty override.
 hooks_json() { python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1])), sort_keys=True))' "$1"; }
 [[ -f "$SHIP_BASE/hooks/hooks.json" && -f "$SHIP_BASE/hooks/codex.json" ]] \
   || fail "$SHIP_BASE/hooks missing generated Claude/Codex hook files"
 [[ "$(hooks_json "$SHIP_BASE/hooks/hooks.json")" == '{"hooks": {"PostToolUse": [{"hooks": [{"command": "${CLAUDE_PLUGIN_ROOT}/skills/shiploop/scripts/shiploop-status-hook", "timeout": 10, "type": "command"}, {"command": "${CLAUDE_PLUGIN_ROOT}/skills/shiploop/scripts/shiploop-keepalive-observe", "timeout": 30, "type": "command"}], "matcher": "Bash"}, {"hooks": [{"command": "${CLAUDE_PLUGIN_ROOT}/skills/shiploop/scripts/shiploop-skill-call", "timeout": 10, "type": "command"}], "matcher": "Skill"}], "SessionEnd": [{"hooks": [{"command": "${CLAUDE_PLUGIN_ROOT}/skills/shiploop/scripts/shiploop-keepalive-session-end", "timeout": 10, "type": "command"}]}], "Stop": [{"hooks": [{"command": "${CLAUDE_PLUGIN_ROOT}/skills/shiploop/scripts/shiploop-keepalive-stop", "timeout": 30, "type": "command"}]}]}}' ]] \
   || fail "Claude hook file content"
-[[ "$(hooks_json "$SHIP_BASE/hooks/codex.json")" == '{"hooks": {"PostToolUse": [{"hooks": [{"command": "$PLUGIN_ROOT/skills/shiploop/scripts/shiploop-status-hook", "timeout": 10, "type": "command"}, {"command": "$PLUGIN_ROOT/skills/shiploop/scripts/shiploop-keepalive-observe", "timeout": 30, "type": "command"}], "matcher": "Bash"}], "SessionEnd": [{"hooks": [{"command": "$PLUGIN_ROOT/skills/shiploop/scripts/shiploop-keepalive-session-end", "timeout": 10, "type": "command"}]}], "Stop": [{"hooks": [{"command": "$PLUGIN_ROOT/skills/shiploop/scripts/shiploop-keepalive-stop", "timeout": 30, "type": "command"}]}]}}' ]] \
-  || fail "Codex hook file content"
+[[ "$(hooks_json "$HOOK_BASE/hooks/codex.json")" == '{"hooks": {"PostToolUse": [{"hooks": [{"command": "$PLUGIN_ROOT/skills/shiploop/scripts/shiploop-status-hook", "timeout": 10, "type": "command"}, {"command": "$PLUGIN_ROOT/skills/shiploop/scripts/shiploop-keepalive-observe", "timeout": 30, "type": "command"}], "matcher": "Bash"}], "SessionEnd": [{"hooks": [{"command": "$PLUGIN_ROOT/skills/shiploop/scripts/shiploop-keepalive-session-end", "timeout": 10, "type": "command"}]}], "Stop": [{"hooks": [{"command": "$PLUGIN_ROOT/skills/shiploop/scripts/shiploop-keepalive-stop", "timeout": 30, "type": "command"}]}]}}' ]] \
+  || fail "Codex companion hook file content"
+[[ "$(hooks_json "$SHIP_BASE/hooks/codex.json")" == '{"hooks": {}}' ]] \
+  || fail "main ShipLoop must override the fallback with an explicit empty Codex hook file"
+[[ -z "$(find "$HOOK_BASE" -name SKILL.md)" ]] || fail "the Codex companion exposes a skill card"
 [[ "$(hooks_json "$SHIP_BASE/hooks.json")" == '{"shiploop": {"PostToolUse": [{"hooks": [{"command": "./skills/shiploop/scripts/shiploop-keepalive-observe", "timeout": 30, "type": "command"}], "matcher": "run_command"}], "Stop": [{"command": "./skills/shiploop/scripts/shiploop-keepalive-stop", "timeout": 30, "type": "command"}]}}' ]] \
   || fail "Antigravity root hooks.json content"
 grep -q '"hooks": "./hooks/codex.json"' "$SHIP_BASE/.codex-plugin/plugin.json" || fail "Codex manifest hooks field"
 ! grep -q '"hooks"' "$SHIP_BASE/.claude-plugin/plugin.json" || fail "Claude manifest must use the default hooks path"
-python3 scripts/check-marketplace-packages.py "$SHIP_BASE" >/dev/null || fail "package check of generated hooks"
+python3 scripts/check-marketplace-packages.py "$SHIP_BASE" "$HOOK_BASE" >/dev/null || fail "package check of generated hooks"
+
+# Runtime drift and symlinks cannot hide behind a matching hook declaration.
+runtime="$HOOK_BASE/skills/shiploop/scripts/shiploop-status-hook"
+printf '\n# drift\n' >> "$runtime"
+expect_fail "edited runtime" "companion runtime file differs" bash scripts/sync-plugin-views.sh --check
+rm "$runtime"
+ln -s "$root/skills/shiploop/scripts/shiploop-status-hook" "$runtime"
+expect_fail "linked runtime" "companion runtime file differs" bash scripts/sync-plugin-views.sh --check
+expect_fail "package check of a linked runtime" "residual symlink" \
+  python3 scripts/check-marketplace-packages.py "$HOOK_BASE"
+bash scripts/sync-plugin-views.sh >/dev/null || fail "regenerate the altered companion runtime"
 
 # When no skill declares hooks, the plugin may not carry hooks/ or hooks.json at all.
 mv skills/shiploop/host-hooks.json skills/shiploop/host-hooks.json.bak-sync-test
@@ -388,6 +401,8 @@ expect_fail "hooks/ with no declaring skill" "$SHIP_BASE/hooks is not generated"
 bash scripts/sync-plugin-views.sh >/dev/null || fail "sync over undeclared hooks/"
 [[ ! -e "$SHIP_BASE/hooks" ]] || fail "sync must remove undeclared hooks/"
 [[ ! -e "$SHIP_BASE/hooks.json" ]] || fail "sync must remove undeclared hooks.json"
+[[ ! -e "$HOOK_BASE" ]] || fail "sync must remove undeclared Codex companion"
+[[ ! -e "$SHIP_BASE/.codex-plugin/shiploop-hooks-version" ]] || fail "sync must remove stale companion marker"
 mv skills/shiploop/host-hooks.json.bak-sync-test skills/shiploop/host-hooks.json
 bash scripts/sync-plugin-views.sh >/dev/null || fail "restore shiploop's hooks declaration"
 
@@ -407,10 +422,10 @@ mv "$SHIP_BASE/hooks.json.bak-sync-test" "$SHIP_BASE/hooks.json"
 printf 'extra\n' > "$SHIP_BASE/hooks/extra.json"
 expect_fail "extra hook file" "hooks/ holds" bash scripts/sync-plugin-views.sh --check
 rm "$SHIP_BASE/hooks/extra.json"
-sed -i.bak 's|/scripts/shiploop-status-hook|/scripts/../SKILL.md|' "$SHIP_BASE/hooks/codex.json" && rm "$SHIP_BASE/hooks/codex.json.bak"
+sed -i.bak 's|/scripts/shiploop-status-hook|/scripts/../SKILL.md|' "$HOOK_BASE/hooks/codex.json" && rm "$HOOK_BASE/hooks/codex.json.bak"
 expect_fail "edited hook file" "hooks/codex.json out of sync" bash scripts/sync-plugin-views.sh --check
 expect_fail "package check of a command outside scripts/" "command must run an executable" \
-  python3 scripts/check-marketplace-packages.py "$SHIP_BASE"
+  python3 scripts/check-marketplace-packages.py "$HOOK_BASE"
 bash scripts/sync-plugin-views.sh >/dev/null || fail "sync over edited hooks"
 
 # The declaration itself is validated before anything is generated.

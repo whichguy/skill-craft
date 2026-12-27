@@ -162,7 +162,8 @@ class ReleasePushTests(unittest.TestCase):
         self.assert_blocked(self.invoke(checks=["git status; git push"]))
 
     def _prepare_release_candidate(
-        self, *, shiploop_ver="1.0.0", sc_ver="5.0.0", gemini_ver="5.0.0", bad_sha=False
+        self, *, shiploop_ver="1.0.0", sc_ver="5.0.0", gemini_ver="5.0.0", bad_sha=False,
+        codex_hooks=False,
     ):
         scripts_src = Path(__file__).resolve().parents[1] / "scripts"
         (self.repo / "scripts").mkdir(exist_ok=True)
@@ -238,10 +239,12 @@ class ReleasePushTests(unittest.TestCase):
         ).stdout.strip()
         shas["gemini"] = gem_sha
         self.git(self.repo, "add", "-A")
+        hook_token = ", plugin:shiploop-hooks@1.0.0" if codex_hooks else ""
         self.git(
             self.repo, "commit", "-q",
             "-m", f"release: shiploop {shiploop_ver}, skill-craft {sc_ver}",
-            "-m", f"Skill-Craft-Release: plugin:shiploop@{shiploop_ver}, plugin:skill-craft@{sc_ver}, gemini@{gemini_ver}",
+            "-m", (f"Skill-Craft-Release: plugin:shiploop@{shiploop_ver}, plugin:skill-craft@{sc_ver}, "
+                   f"gemini@{gemini_ver}{hook_token}"),
         )
         self.head = self.git(self.repo, "rev-parse", "HEAD")
         self.tree = self.git(self.repo, "rev-parse", "HEAD^{tree}")
@@ -275,7 +278,8 @@ raise SystemExit(2)
         return env, gh_log
 
     def test_github_release_creates_and_clobber_updates_asset(self):
-        shas = self._prepare_release_candidate(shiploop_ver="1.0.0", sc_ver="5.0.0", gemini_ver="5.0.0")
+        # The Codex-only companion must not produce a fourth archive or upload.
+        shas = self._prepare_release_candidate(codex_hooks=True)
         env, gh_log = self._write_fake_gh(release_exists=False)
         res = self.invoke("--github-release", "require", "--github-repo", "whichguy/skill-craft", env=env)
         self.assertEqual(res.returncode, 0, res.stderr)

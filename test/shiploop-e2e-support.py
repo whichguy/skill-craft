@@ -214,23 +214,9 @@ from pathlib import Path
 {LISTEN}
 argv = sys.argv[1:]
 home = Path(os.environ["CODEX_HOME"])
-state = home / "fake-plugin.json"
-if argv[:3] == ["plugin", "marketplace", "add"]:
-    if os.environ.get("FAKE_PLUGIN_FAIL"):  # a root with no .agents/plugins/marketplace.json
-        print("no marketplace catalog in " + argv[3], file=sys.stderr)
-        sys.exit(1)
-    state.write_text(json.dumps({{"marketplace": argv[3]}}))
-    sys.exit(0)
-if argv[:2] == ["plugin", "add"]:
-    root = home / "plugins" / "cache" / "whichguy" / "shiploop" / "9.9.9"
-    (root / "skills" / "shiploop" / "scripts").mkdir(parents=True, exist_ok=True)
-    (root / "skills" / "shiploop" / "scripts" / "shiploop").write_text("")
-    sys.exit(0)
-if argv[:2] == ["plugin", "list"]:
-    rows = [{{"pluginId": "shiploop@whichguy", "name": "shiploop", "version": "9.9.9",
-             "installed": True}}] if state.exists() else []
-    print(json.dumps({{"installed": rows}}))
-    sys.exit(0)
+sys.path.insert(0, {str(ROOT / "test/shiploop_e2e")!r})
+from fake_codex_plugin import respond
+respond(argv, home)
 assert argv[:2] == ["exec", "--json"], argv
 os.chdir(argv[argv.index("-C") + 1])
 probe_a_port()

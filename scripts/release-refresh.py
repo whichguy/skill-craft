@@ -10,7 +10,8 @@ For each plugin:
     installed or `install <id> --scope user` if absent.
   - Codex: check live processes under cache/marketplace dirs, run
     `codex plugin marketplace upgrade <mp>`, and `codex plugin add <id>` for any
-    plugin not yet installed.
+    plugin not yet installed. Verify ShipLoop has retired its old Codex hooks
+    before adding the Codex-only hook companion. Hook approval stays in Codex.
   - Antigravity: check live processes under `<ANTIGRAVITY_PLUGINS_DIR>/<plugin>`,
     then `agy plugin install <antigravity-source-base>/<plugin>`.
   - Grok (when installed or requested): check live processes under
@@ -40,6 +41,13 @@ REQUIRED_ALL_HOSTS = frozenset({"claude", "codex", "antigravity"})
 FRONT_VERSION = re.compile(r"\A---\n(?:(?!---\n).*\n)*?version:[ \t]*(\S+)[ \t]*\n")
 IGNORED_TREE_DIRS = frozenset({"__pycache__", ".ruff_cache", ".git"})
 IGNORED_TREE_FILES = frozenset({".DS_Store"})
+CODEX_HOOKS_PLUGIN = "shiploop-hooks"
+CODEX_MANIFEST = ".codex-plugin/plugin.json"
+CODEX_HOOKS = "hooks/codex.json"
+CODEX_HOOK_VERSION_MARKER = ".codex-plugin/shiploop-hooks-version"
+SHIPLOOP_CLI = "skills/shiploop/scripts/shiploop"
+# Keep this aligned with the version-name rule in shiploop_hook_runtime_cli.py.
+CODEX_CACHE_VERSION = re.compile(r"\d+\.\d+\.\d+(?:[-+][\w.+-]+)?")
 
 
 class RefreshError(Exception):
@@ -106,9 +114,20 @@ def expected_release(repo: Path, *, allow_unreleased: bool, selected_plugins: li
                 f"release output is out of sync with source (pass --allow-unreleased to override): {detail}"
             )
 
+    hooks_catalog = repo / "catalog" / "shiploop-hooks.json"
+    has_companion = hooks_catalog.is_file()
+    if has_companion:
+        try:
+            hooks_version = json.loads(hooks_catalog.read_text(encoding="utf-8"))["version"]
+        except (KeyError, TypeError, ValueError) as exc:
+            raise RefreshError(f"invalid {hooks_catalog}: {exc}") from exc
+        catalog["plugins"] = [*catalog["plugins"], {"name": CODEX_HOOKS_PLUGIN, "version": hooks_version}]
     chosen = ordered_catalog_plugins(catalog, selected_plugins)
+    codex_pair = {"shiploop", CODEX_HOOKS_PLUGIN} if has_companion else set()
+    target_names = {p["name"] for p in chosen}
+    candidates = ordered_catalog_plugins(catalog, sorted(target_names | codex_pair))
     plugins_expected: list[dict] = []
-    for p in chosen:
+    for p in candidates:
         pname = p["name"]
         pver = p.get("version")
         if not isinstance(pver, str) or not pver.strip():
@@ -122,7 +141,7 @@ def expected_release(repo: Path, *, allow_unreleased: bool, selected_plugins: li
             if not ver:
                 raise RefreshError(f"missing frontmatter version in {card.relative_to(repo)}")
             skill_versions[leaf] = ver
-        if not skill_versions:
+        if not skill_versions and pname != CODEX_HOOKS_PLUGIN:
             raise RefreshError(f"no skills found for plugin {pname!r}")
         has_antigravity_hooks = any(
             (repo / "skills" / leaf / "host-hooks.json").is_file()
@@ -141,11 +160,13 @@ def expected_release(repo: Path, *, allow_unreleased: bool, selected_plugins: li
             "shiploop_version": skill_versions.get("shiploop"),
             "released_skills_root": str(skills_root),
             "has_antigravity_hooks": has_antigravity_hooks,
+            "package_dir": repo / "plugins" / pname,
         })
 
     return {
         "repo": str(repo),
-        "plugins": plugins_expected,
+        "plugins": [p for p in plugins_expected if p["plugin"] in target_names],
+        "codex_pair": [p for p in plugins_expected if p["plugin"] in codex_pair],
     }
 
 
@@ -251,7 +272,7 @@ def run_cmd(argv: list[str], *, env: dict[str, str], timeout: float) -> subproce
     return done
 
 
-def _collect_skill_digests(skill_dir: Path) -> tuple[dict[str, str], list[str]]:
+def _collect_skill_digests(skill_dir: Path, *, strict: bool = False) -> tuple[dict[str, str], list[str]]:
     digests: dict[str, str] = {}
     symlinks: list[str] = []
 
@@ -261,10 +282,10 @@ def _collect_skill_digests(skill_dir: Path) -> tuple[dict[str, str], list[str]]:
             if entry.is_symlink():
                 symlinks.append(rel)
             elif entry.is_dir():
-                if entry.name not in IGNORED_TREE_DIRS:
+                if strict or entry.name not in IGNORED_TREE_DIRS:
                     walk(entry)
             elif entry.is_file():
-                if entry.name in IGNORED_TREE_FILES or entry.name.endswith(".pyc"):
+                if not strict and (entry.name in IGNORED_TREE_FILES or entry.name.endswith(".pyc")):
                     continue
                 digests[rel] = hashlib.sha256(entry.read_bytes()).hexdigest()
 
@@ -344,6 +365,79 @@ def verify_installed_tree(package_dir: Path, exp: dict) -> dict:
     if byte_mismatches:
         result["byte_mismatches"] = byte_mismatches
     return result
+
+
+def codex_hook_payload(package_dir: Path, *, companion_version: str | None) -> dict[str, str]:
+    if package_dir.is_symlink() or not package_dir.is_dir():
+        raise RefreshError(f"missing or symlinked Codex package directory {package_dir}")
+    companion = companion_version is None
+    paths = (CODEX_MANIFEST, CODEX_HOOKS) if companion else (CODEX_MANIFEST, CODEX_HOOKS, CODEX_HOOK_VERSION_MARKER)
+    assets = {}
+    for rel in paths:
+        asset = package_dir / rel
+        if asset.parent.is_symlink() or asset.is_symlink() or not asset.is_file():
+            raise RefreshError(f"missing or symlinked Codex hook asset {asset}")
+        assets[rel] = asset.read_bytes()
+    try:
+        manifest = json.loads(assets[CODEX_MANIFEST])
+        hooks = json.loads(assets[CODEX_HOOKS])["hooks"]
+        if manifest["hooks"] != f"./{CODEX_HOOKS}" or not isinstance(hooks, dict) or bool(hooks) != companion:
+            raise ValueError("unexpected hook registration")
+    except (KeyError, TypeError, ValueError) as exc:
+        raise RefreshError(f"invalid Codex hook declaration in {package_dir}: {exc}") from exc
+    if not companion:
+        if assets[CODEX_HOOK_VERSION_MARKER] != f"{companion_version}\n".encode():
+            raise RefreshError(
+                f"{package_dir / CODEX_HOOK_VERSION_MARKER} must contain companion version {companion_version} and a newline"
+            )
+        return {rel: hashlib.sha256(content).hexdigest() for rel, content in assets.items()}
+    digests, symlinks = _collect_skill_digests(package_dir, strict=True)
+    if symlinks:
+        raise RefreshError(f"symlinked files in Codex hook payload {package_dir}: {', '.join(symlinks)}")
+    if any(Path(rel).name == "SKILL.md" for rel in digests):
+        raise RefreshError(f"unexpected skill in Codex hook companion {package_dir}")
+    return {rel: f"{digest}:{(package_dir / rel).stat().st_mode & 0o111:o}" for rel, digest in digests.items()}
+
+
+def verify_codex_tree(package_dir: Path, exp: dict) -> dict:
+    if exp["plugin"] == CODEX_HOOKS_PLUGIN:
+        tree = {"ok": True, "path": str(package_dir), "skill_count": 0}
+    else:
+        tree = verify_installed_tree(package_dir, exp)
+    wanted = exp.get("codex_hook_payload")
+    if wanted is None:
+        return tree
+    try:
+        actual = codex_hook_payload(package_dir, companion_version=exp["codex_companion_version"])
+    except RefreshError as exc:
+        tree.update(ok=False, hook_payload_error=str(exc))
+        return tree
+    mismatches = {
+        "missing": sorted(wanted.keys() - actual.keys()),
+        "extra": sorted(actual.keys() - wanted.keys()),
+        "differing": sorted(rel for rel in wanted.keys() & actual.keys() if wanted[rel] != actual[rel]),
+    }
+    if any(mismatches.values()):
+        tree.update(ok=False, hook_payload_mismatches={k: v for k, v in mismatches.items() if v})
+    return tree
+
+
+def verify_codex_main_runtime(cache_path: Path) -> None:
+    versions = sorted(
+        entry.name for entry in cache_path.parent.iterdir() if CODEX_CACHE_VERSION.fullmatch(entry.name)
+    ) if cache_path.parent.is_dir() else []
+    if versions != [cache_path.name]:
+        raise RefreshError(
+            f"Codex ShipLoop cache at {cache_path.parent} requires exactly the active version "
+            f"{cache_path.name}; found {', '.join(versions) or 'none'}"
+        )
+    cli = cache_path / SHIPLOOP_CLI
+    try:
+        contained = cli.resolve() == cli
+    except RuntimeError:
+        contained = False
+    if not contained or not cli.is_file() or not os.access(cli, os.X_OK):
+        raise RefreshError(f"Codex ShipLoop cache requires a contained executable CLI at {cli}")
 
 
 def home_dir(env: dict[str, str]) -> Path:
@@ -467,8 +561,8 @@ def readback_codex(binary: str, marketplace: str, expected: dict, env: dict[str,
         version = row.get("version")
         enabled = bool(row.get("installed")) and bool(row.get("enabled", True))
         candidates: list[Path] = []
-        cache_path = codex_home_dir(env) / "plugins" / "cache" / marketplace / pname / str(version or "")
-        if cache_path.is_dir():
+        cache_path = codex_home_dir(env).resolve() / "plugins" / "cache" / marketplace / pname / str(version or "")
+        if cache_path.is_dir() or exp.get("codex_hook_payload") is not None:
             candidates.append(cache_path)
         src = row.get("source")
         if isinstance(src, dict) and isinstance(src.get("path"), str) and Path(src["path"]).is_dir():
@@ -477,7 +571,12 @@ def readback_codex(binary: str, marketplace: str, expected: dict, env: dict[str,
                 candidates.append(src_path)
         if not candidates:
             candidates.append(cache_path)
-        trees = [verify_installed_tree(p, exp) for p in candidates]
+        trees = [verify_codex_tree(p, exp) for p in candidates]
+        if exp.get("codex_companion_version") is not None:
+            try:
+                verify_codex_main_runtime(cache_path)
+            except (RefreshError, OSError) as exc:
+                trees[0].update(ok=False, codex_runtime_error=str(exc))
         trees_ok = all(t["ok"] for t in trees)
         ok = enabled and version == exp["plugin_version"] and trees_ok
         primary = trees[0]
@@ -498,7 +597,7 @@ def readback_codex(binary: str, marketplace: str, expected: dict, env: dict[str,
             elif version != exp["plugin_version"]:
                 entry["error"] = f"Codex has {plugin_id} {version!r}, expected {exp['plugin_version']!r}"
             else:
-                entry["error"] = f"Codex installed {pname} skill tree does not match release"
+                entry["error"] = f"Codex installed {pname} payload does not match release"
             errors.append(entry["error"])
         per_plugin[pname] = entry
     out = {
@@ -506,6 +605,8 @@ def readback_codex(binary: str, marketplace: str, expected: dict, env: dict[str,
         "plugins": per_plugin,
         "note": "Start a new Codex thread/task to pick up the refreshed plugins.",
     }
+    if CODEX_HOOKS_PLUGIN in per_plugin:
+        out["note"] += " Review newly installed or changed hooks in /hooks."
     if errors:
         out["error"] = "; ".join(errors)
     return out
@@ -757,7 +858,13 @@ def refresh_host(
     env: dict[str, str],
     timeout: float,
 ) -> dict:
-    plugin_names = [exp["plugin"] for exp in expected["plugins"]]
+    targets = expected["plugins"]
+    if host != "codex":
+        targets = [exp for exp in targets if exp["plugin"] != CODEX_HOOKS_PLUGIN]
+    if not targets:
+        return {"status": "skipped", "note": "No selected plugins are distributed to this host."}
+    expected = {**expected, "plugins": targets}
+    plugin_names = [exp["plugin"] for exp in targets]
     if host == "cursor":
         if dry_run and not check_only:
             for pname in plugin_names:
@@ -785,7 +892,7 @@ def refresh_host(
     live_hits: list[dict] = []
     if host == "codex":
         prefixes = []
-        for pname in set(plugin_names) | {"skill-craft", "shiploop"}:
+        for pname in set(plugin_names) | {"skill-craft", "shiploop", CODEX_HOOKS_PLUGIN}:
             prefixes.append(codex_home_dir(env) / "plugins" / "cache" / marketplace / pname)
             prefixes.append(codex_home_dir(env) / ".tmp" / "marketplaces" / marketplace / "plugins" / pname)
         live_hits = live_processes_under(prefixes, env)
@@ -794,6 +901,40 @@ def refresh_host(
         live_hits = live_processes_under(prefixes, env)
     elif host == "grok":
         live_hits = live_grok_processes(grok_config_dir(env), plugin_names, env)
+
+    if not check_only and live_hits and not allow_live:
+        return {
+            "status": "blocked",
+            "error": (
+                f"refusing to refresh {host} while {len(live_hits)} live process(es) execute from its installed "
+                "plugin directories (wait for the run to finish or pass --allow-live)"
+            ),
+            "live_processes": live_hits,
+        }
+
+    if host == "codex" and expected["codex_pair"]:
+        pair_names = {exp["plugin"] for exp in expected["codex_pair"]}
+        include_pair = bool(pair_names.intersection(plugin_names))
+        if not include_pair and not (check_only or dry_run):
+            # Marketplace upgrade acts on every installed plugin, even under --plugin.
+            installed, _ = _codex_rows(binary, marketplace, env, timeout)
+            include_pair = any(row.get("name") in pair_names for row in installed)
+        if include_pair:
+            hook_version = next(
+                exp["plugin_version"] for exp in expected["codex_pair"] if exp["plugin"] == CODEX_HOOKS_PLUGIN
+            )
+            pair = []
+            for exp in expected["codex_pair"]:
+                companion_version = None if exp["plugin"] == CODEX_HOOKS_PLUGIN else hook_version
+                pair.append({
+                    **exp,
+                    "codex_companion_version": companion_version,
+                    "codex_hook_payload": codex_hook_payload(
+                        exp["package_dir"], companion_version=companion_version,
+                    ),
+                })
+            expected["plugins"] = [exp for exp in targets if exp["plugin"] not in pair_names] + pair
+            plugin_names = [exp["plugin"] for exp in expected["plugins"]]
 
     if check_only:
         if host == "claude":
@@ -807,16 +948,6 @@ def refresh_host(
         if live_hits:
             result["live_processes"] = live_hits
         return result
-
-    if live_hits and not allow_live:
-        return {
-            "status": "blocked",
-            "error": (
-                f"refusing to refresh {host} while {len(live_hits)} live process(es) execute from its installed "
-                "plugin directories (wait for the run to finish or pass --allow-live)"
-            ),
-            "live_processes": live_hits,
-        }
 
     commands_run: list[list[str]] = []
     if dry_run:
@@ -836,6 +967,11 @@ def refresh_host(
             for pname in plugin_names:
                 commands_run.append([binary, "plugin", "update|install", pname])
         out = {"status": "dry-run", "commands": commands_run}
+        if host == "codex" and expected["codex_pair"]:
+            out["note"] = (
+                "Marketplace upgrade refreshes all installed plugins. A selected or installed ShipLoop pair "
+                "is refreshed together, with the main Codex hook declaration checked before adding the companion."
+            )
         if live_hits:
             out["live_processes"] = live_hits
         return out
@@ -861,6 +997,15 @@ def refresh_host(
         for pname in plugin_names:
             pid = f"{pname}@{marketplace}"
             if pname not in installed_names and pid not in installed_ids:
+                if pname == CODEX_HOOKS_PLUGIN:
+                    main = next(exp for exp in expected["plugins"] if exp["plugin"] == "shiploop")
+                    preflight = readback_codex(binary, marketplace, {"plugins": [main]}, env, timeout)
+                    if preflight["status"] != "ok":
+                        return {
+                            **preflight,
+                            "error": f"Cannot install {pid} before verifying the upgraded main plugin: {preflight['error']}",
+                            "commands_run": commands_run,
+                        }
                 pcmd = [binary, "plugin", "add", pid]
                 run_cmd(pcmd, env=env, timeout=timeout)
                 commands_run.append(pcmd)
@@ -912,7 +1057,7 @@ def main(argv: list[str] | None = None) -> int:
         "--plugin",
         action="append",
         default=[],
-        help="target plugin from catalog/plugins.json (repeatable; default: all in safe migration order)",
+        help="target a public plugin (repeatable; default: all in safe migration order)",
     )
     parser.add_argument("--marketplace", default=DEFAULT_MARKETPLACE, help="marketplace catalog name (default: whichguy)")
     parser.add_argument(

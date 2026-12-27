@@ -266,7 +266,7 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(sorted(bundled), public_leaves)
 
     def test_default_run_covers_every_leaf(self):
-        # The default run validates both public plugins from catalog/plugins.json,
+        # The default run validates the public skill packs and the Codex companion,
         # checks Antigravity zip digests, and verifies root gemini-extension.json.
         result = subprocess.run(
             [sys.executable, "-B", str(ROOT / "scripts/check-marketplace-packages.py"),
@@ -276,7 +276,23 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         self.assertIn("OK shiploop: complete marketplace payload", result.stdout)
         self.assertIn("OK skill-craft: complete marketplace payload", result.stdout)
-        self.assertIn("marketplace-packages: 2/2 passed", result.stdout)
+        self.assertIn("OK shiploop-hooks: complete marketplace payload", result.stdout)
+
+    def test_codex_hooks_companion_contains_no_skill_or_escaping_hook(self):
+        companion = Path(self.temp.name) / "shiploop-hooks"
+        shutil.copytree(PLUGINS / "shiploop-hooks", companion)
+        self.assertEqual([], CHECK.validate_package(companion))
+        hooks = companion / "hooks/codex.json"
+        data = json.loads(hooks.read_text())
+        stop = data["hooks"]["Stop"][0]["hooks"][0]
+        stop["command"] = "$PLUGIN_ROOT/skills/shiploop/scripts/../shiploop-keepalive-stop"
+        hooks.write_text(json.dumps(data))
+        errors = CHECK.validate_package(companion)
+        self.assertTrue(any("command must run an executable" in error for error in errors), errors)
+
+        shutil.copyfile(self.skill / "SKILL.md", companion / "skills/shiploop/scripts/SKILL.md")
+        errors = CHECK.validate_package(companion)
+        self.assertTrue(any("additional public SKILL.md" in error for error in errors), errors)
 
     def test_plan_dispatcher_declares_its_node_entrypoint(self):
         self.assertEqual({"scripts/dispatch.js": "node"}, CHECK.NATIVE_SCRIPT_ENTRYPOINTS["plan-dispatcher"])

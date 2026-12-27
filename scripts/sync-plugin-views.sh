@@ -54,21 +54,12 @@ if [[ ${#all_leaves[@]} -eq 0 ]]; then
   exit 1
 fi
 
-# Read plugin names and icons from catalog/plugins.json (Bash 3.2 safe).
+# The generated inventory also includes the Codex-only hooks companion.
 catalog_plugins=()
+generated_names="$(node "$derive_js" --package --list)"
 while IFS= read -r line; do
   [[ -n "$line" ]] && catalog_plugins+=("$line")
-done < <(python3 -B - "$catalog_json" <<'PY'
-import json, sys
-data = json.load(open(sys.argv[1], encoding="utf-8"))
-for p in data.get("plugins") or []:
-    print(p["name"])
-PY
-)
-if [[ ${#catalog_plugins[@]} -eq 0 ]]; then
-  printf 'sync-plugin-views: FAIL no plugins in catalog/plugins.json\n' >&2
-  exit 1
-fi
+done <<< "$generated_names"
 
 fail=0
 
@@ -170,7 +161,7 @@ for name in "${all_leaves[@]}"; do
   fi
 done
 
-# Any plugins/<name> outside catalog/plugins.json is not generated.
+# Remove any plugins/<name> outside the generated inventory.
 while IFS= read -r entry; do
   [[ -n "$entry" ]] || continue
   known=0
@@ -197,6 +188,8 @@ else
 fi
 
 for plugin in "${catalog_plugins[@]}"; do
+  # The generator owns the companion payload in full.
+  [[ "$plugin" == shiploop-hooks ]] && continue
   view="$root/plugins/$plugin"
   icon_rel="$(python3 -B -c 'import json,sys; d=json.load(open(sys.argv[1])); print(next(p["icon"] for p in d["plugins"] if p["name"]==sys.argv[2]))' "$catalog_json" "$plugin")"
   source_icon="$root/$icon_rel"

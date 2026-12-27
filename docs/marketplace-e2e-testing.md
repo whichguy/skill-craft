@@ -53,6 +53,20 @@ not a real Codex installation. Neither check proves a published marketplace
 pin, public catalog discovery, or asynchronous completion delivery; record
 those separately with an explicit immutable-catalog probe.
 
+## ShipLoop hook isolation in Codex
+
+Use an unused build directory and the native Codex CLI. The probe creates a temporary local marketplace and a clean home. It needs no account, approval or model turn.
+
+```sh
+scratch=$(mktemp -d)
+python3 -B scripts/build-packages.py "$scratch/build"
+python3 -B test/shiploop-codex-hooks-smoke.py "$scratch/build"
+```
+
+Expect exactly four untrusted registrations from `shiploop-hooks@whichguy`. The probe runs the packaged commands directly and changes only the main version. Both operations must preserve the companion files and the hook inventory. A changed dependency must change every hook fingerprint. This checks identity stability. Actual approval retention requires an independently reviewed installation.
+
+Use the marketplace cases in `test/shiploop-keepalive.test.py` to check binding, continuation targets and SessionEnd cleanup. See [migration and recovery](distribution.md#shiploop-hooks-in-codex) before testing a live installation.
+
 ## Lifecycle harness behavior
 
 Each host receives a unique fixture marketplace and plugin name. The fixture

@@ -3,10 +3,8 @@
 # Exercise drift failures in an isolated checkout so this test never mutates
 # the caller's materialized plugin views.
 #
-# Every skill ships in the one plugins/skill-craft bundle: the generator's
-# CLI takes --package or --marketplaces (no per-leaf argument), and the
-# marketplace catalogs list exactly one local plugin entry ("skill-craft")
-# rather than one entry per skill.
+# Marketplace catalogs list plugin bundles. Only Codex lists the hooks-only
+# ShipLoop companion.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
@@ -80,7 +78,10 @@ expect_failure "neither --package nor --marketplaces" "choose exactly one of --p
 expect_failure "--write with --check" "mutually exclusive" node "$gen" --package --write --check
 node "$gen" --package --check >/dev/null || fail "--package --check must still pass"
 node "$gen" --marketplaces --check >/dev/null || fail "--marketplaces --check must still pass"
-generated_digest | cmp -s - "$tmp/generated-before-cli" || fail "generator command-line refusals changed generated files"
+node "$gen" --codex-hooks-out "$tmp/companion" >/dev/null || fail "targeted Codex companion generation"
+diff -r plugins/shiploop-hooks "$tmp/companion" || fail "targeted companion differs from full build"
+expect_failure "existing companion output" "directory already exists" node "$gen" --codex-hooks-out "$tmp/companion"
+generated_digest | cmp -s - "$tmp/generated-before-cli" || fail "generator command-line checks changed generated files"
 
 # Every plugin in catalog/plugins.json carries its assigned skills cleanly,
 # internalSkills stay excluded from plugins/, and each native catalog lists the
@@ -175,6 +176,9 @@ for (const pSpec of catalogSpec.plugins) {
       !readme.includes(\`grok plugin install \${plugin} --trust\`)) {
     throw new Error(\`\${plugin} package README missing real host install commands\`);
   }
+  if (plugin === "shiploop" && !readme.includes(\`codex plugin add shiploop-hooks@\${marketplace}\`)) {
+    throw new Error("ShipLoop README must document installing the Codex companion");
+  }
   for (const leaf of leaves) {
     if (!readme.includes(\`\\\`/\${plugin}:\${leaf}\\\`\`)) {
       throw new Error(\`\${plugin} package README missing qualified Claude command for \${leaf}\`);
@@ -215,6 +219,8 @@ const catalogSpec = JSON.parse(fs.readFileSync("catalog/plugins.json", "utf8"));
 const localSpecs = new Map(catalogSpec.plugins.map((p) => [p.name, p]));
 const external = JSON.parse(fs.readFileSync("catalog/external-plugins.json", "utf8")).plugins;
 const externalNames = new Set(external.map((p) => p.name));
+const companion = "shiploop-hooks";
+const { version: companionVersion } = JSON.parse(fs.readFileSync("catalog/shiploop-hooks.json", "utf8"));
 const claude = JSON.parse(fs.readFileSync(".claude-plugin/marketplace.json", "utf8"));
 const codex = JSON.parse(fs.readFileSync(".agents/plugins/marketplace.json", "utf8"));
 const antigravity = JSON.parse(fs.readFileSync(".antigravity-plugin/marketplace.json", "utf8"));
@@ -253,13 +259,18 @@ for (const [host, catalog] of [["Claude", claude], ["Codex", codex]]) {
     throw new Error(\`\${host} catalog must use the \${marketplace} marketplace name\`);
   }
   const local = catalog.plugins.filter((p) => !externalNames.has(p.name));
-  const expectedNames = [...localSpecs.keys()].sort();
+  const expectedNames = [...localSpecs.keys()];
+  if (host === "Codex") expectedNames.push(companion);
+  expectedNames.sort();
   if (JSON.stringify(local.map((p) => p.name).sort()) !== JSON.stringify(expectedNames)) {
     throw new Error(\`\${host} local entries mismatch: got \${local.map((p) => p.name)}\`);
   }
   for (const entry of local) {
     if (!isDeepStrictEqual(entry.source, localSource[host](entry.name))) {
       throw new Error(\`\${host} local source invalid for \${entry.name}\`);
+    }
+    if (entry.name === companion && entry.version !== companionVersion) {
+      throw new Error("Codex companion marketplace entry must use its own version");
     }
     if (host === "Claude" && ("interface" in entry || "policy" in entry)) {
       throw new Error(\`Claude marketplace entry \${entry.name} must omit Codex interface/policy keys\`);
@@ -425,9 +436,11 @@ if (!readme.includes("[catalog-fixture](skills/catalog-fixture/SKILL.md) | 1.2.3
 if (!readme.includes("<!-- outside-inventory-sentinel -->")) throw new Error("outside prose lost");
 for (const [host, path] of [["claude", ".claude-plugin/marketplace.json"], ["codex", ".agents/plugins/marketplace.json"]]) {
   const catalog = JSON.parse(fs.readFileSync(path, "utf8"));
-  const localNames = catalog.plugins.filter((p) => p.name === "shiploop" || p.name === "skill-craft").map((p) => p.name).sort();
-  if (JSON.stringify(localNames) !== JSON.stringify(["shiploop", "skill-craft"])) {
-    throw new Error(\`\${host} catalog must list only shiploop and skill-craft after a new leaf, got \${localNames}\`);
+  const local = catalog.plugins.filter((p) => typeof p.source === "string" || p.source?.source === "local");
+  const localNames = local.map((p) => p.name).sort();
+  const expected = host === "codex" ? ["shiploop", "shiploop-hooks", "skill-craft"] : ["shiploop", "skill-craft"];
+  if (JSON.stringify(localNames) !== JSON.stringify(expected)) {
+    throw new Error(\`\${host} catalog local plugin inventory changed after adding a skill: \${localNames}\`);
   }
 }
 if (!fs.existsSync(\`plugins/\${plugin}/skills/catalog-fixture/SKILL.md\`)) {

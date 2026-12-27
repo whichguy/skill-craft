@@ -158,7 +158,7 @@ class PlanningReviewOptionTest(e2e.CaseRunCase):
             run.main(["--host", "codex", "--codex-bin", str(self.fakes["codex"]), "--output", str(out), "--plugin-dir", str(self.plugin),
                       "--baseline", str(self.baselines), "--case", "hello", "--planning-review", "none"])
         self.assertIn("--improve-skill", str(raised.exception))
-        self.assertFalse((out / "home" / ".codex" / "fake-plugin.json").exists(), "codex plugin install must not have run")
+        self.assertFalse((out / "home" / ".codex" / "fixture-marketplace").exists(), "codex plugin install must not have run")
         self.assertFalse(self.log.exists())
 
     def test_the_choices_are_the_engines_own(self):

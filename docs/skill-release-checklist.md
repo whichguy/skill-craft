@@ -52,6 +52,7 @@ inventory and `CHANGELOG.md`.
    `Skill-Craft-Release:` trailer. It never pushes. A failed release restores
    the checkout to HEAD and keeps the notes: fix the problem and rerun. Never
    commit release output by hand.
+   The Codex-only `shiploop-hooks` companion has a separate version in `catalog/shiploop-hooks.json`. Check that it advances only when its generated payload changes. The main ShipLoop package declares its compatible companion version.
 4. **Qualify** the release commit at the tier the notes call for. The opt-in
    `marketplace-claude`, `marketplace-codex`, and
    `marketplace-codex-ask-agent` targets of `test/run-integration.sh` exercise

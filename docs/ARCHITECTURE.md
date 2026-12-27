@@ -125,7 +125,7 @@ host checkout into a tree that is bind-mounted into the container as `/opt/data`
 | `plugin.json` metadata/icon/hooks/prompts derived from `SKILL.md` + `catalog/plugins.json` | **implemented** (`scripts/skill-frontmatter-to-plugin-json.js`; sync exhaustively partitions `skills/`) |
 | Root catalogs in this repository, all named `whichguy` (install `shiploop@whichguy`, `skill-craft@whichguy`); external plugins pinned in `catalog/external-plugins.json` | **implemented** |
 | Release output (`plugins/`, catalogs, `gemini-extension.json`, versions) written only by `scripts/release.py`; enforced by `scripts/check-release-boundary.py`, which also re-verifies each release commit's output against its source | **implemented** |
-| Host hooks: a skill may declare `after-shell`, `turn-end`, `session-end` (Claude Code, Codex, Cursor and Grok) and `after-skill` (Claude Code) in `skills/<leaf>/host-hooks.json`. The generator merges each plugin's skill hooks into `plugins/<plugin>/hooks/` (Claude/Grok `hooks.json`, Codex `codex.json`, Cursor `cursor.json`) and the plugin's root `hooks.json` (Antigravity). The Codex and Cursor manifests point at their respective hook files. Hook commands may only run executables in their skill's own `scripts/`, as enforced by `scripts/check-marketplace-packages.py` | **implemented** |
+| Host hooks: a skill may declare `after-shell`, `turn-end`, `session-end` (Claude Code, Codex, Cursor and Grok) and `after-skill` (Claude Code) in `skills/<leaf>/host-hooks.json`. The generator merges each plugin's skill hooks into `plugins/<plugin>/hooks/` (Claude/Grok `hooks.json`, Codex `codex.json`, Cursor `cursor.json`) and the plugin's root `hooks.json` (Antigravity). For ShipLoop, the Codex manifest explicitly selects an empty hook file to suppress Claude fallback. Only `shiploop-hooks@whichguy` registers the four Codex hooks. The companion packages its own executable dependencies without publishing duplicate skills. Cursor keeps its own hook file. Hook commands may only run executables in their skill's own `scripts/`, as enforced by `scripts/check-marketplace-packages.py` | **implemented** |
 | `install.sh --status` / `--uninstall` (owned only) | **implemented** |
 | skillctl | **optional / not planned** (use `install.sh`) |
 
@@ -258,8 +258,8 @@ links are not repointed at a marketplace copy that still carries its generated m
 ## Out of scope (product repos)
 
 claude-craft product suites (wiki, gas, async, …) stay host-native. Portable leaves port here; suite hooks/agents may remain in claude-craft.
-A portable leaf's own hooks ship only through its marketplace package, generated
-from `host-hooks.json`. `install.sh` never writes host settings or hook config.
+A portable leaf’s hooks are generated from `host-hooks.json` and ship through its marketplace package or the [Codex hook companion](distribution.md#shiploop-hooks-in-codex).
+Hook code must never import or execute a mutable sibling plugin. Continuation commands must refer to the compatible main ShipLoop installation. `install.sh` never writes host settings or hook config.
 
 ## Phase completion
 
