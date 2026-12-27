@@ -433,14 +433,36 @@ class ModelRoutingSmokeGraderAndStagingTests(unittest.TestCase):
     def test_dry_run_staging_across_claude_codex_and_antigravity(self) -> None:
         pkg = self.probe._build_checkout_package(self.temp / "smoke-dry")
         product_dir, home_fix_dir = self.probe._write_smoke_materials(self.temp / "smoke-dry")
+        catalog = json.loads((pkg / ".agents/plugins/marketplace.json").read_text())
+        packages = {f"{row['name']}@whichguy": row for row in catalog["plugins"]
+                    if row["name"] in ("shiploop", "shiploop-hooks")}
+        installed = {}
         orig_run = subprocess.run
 
         def fake_run(argv, **kwargs):
-            if argv and argv[0] == "codex" and argv[1] == "plugin":
-                codex_cache = Path(kwargs["env"]["CODEX_HOME"]) / "plugins" / "cache" / "whichguy" / "shiploop" / "1.0.0"
-                shutil.copytree(pkg / "plugins" / "shiploop", codex_cache, dirs_exist_ok=True)
-                return subprocess.CompletedProcess(argv, 0, "ok", "")
-            return orig_run(argv, **kwargs)
+            if argv[:2] != ["codex", "plugin"]:
+                return orig_run(argv, **kwargs)
+            home = Path(kwargs["env"]["CODEX_HOME"])
+            args = argv[2:]
+            if args == ["marketplace", "add", str(pkg)]:
+                installed[home] = []
+                output = ""
+            elif args == ["marketplace", "list", "--json"]:
+                self.assertIn(home, installed)
+                output = json.dumps({"marketplaces": [{"name": "whichguy", "root": str(pkg)}]})
+            elif args[:1] == ["add"]:
+                plugin_id = args[1]
+                package = packages[plugin_id]
+                name, version = package["name"], package["version"]
+                cache = home / "plugins/cache/whichguy" / name / version
+                shutil.copytree(pkg / "plugins" / name, cache)
+                installed[home].append({"pluginId": plugin_id, "version": version, "installed": True, "enabled": True})
+                output = ""
+            elif args == ["list", "--json"]:
+                output = json.dumps({"installed": installed[home]})
+            else:
+                self.fail(f"unexpected Codex plugin command: {args}")
+            return subprocess.CompletedProcess(argv, 0, output, "")
 
         with mock.patch.object(self.probe.subprocess, "run", side_effect=fake_run):
             for host in ("claude", "codex", "antigravity"):
@@ -475,6 +497,10 @@ class ModelRoutingSmokeGraderAndStagingTests(unittest.TestCase):
                 session_timeout=300, max_minutes=12,
             )
             self.assertIn("--no-routing", staged_unr["argv"])
+            self.assertEqual(len(installed), 3)
+            for plugins in installed.values():
+                self.assertCountEqual([row["pluginId"] for row in plugins],
+                                      ["shiploop@whichguy", "shiploop-hooks@whichguy"])
 
 
 if __name__ == "__main__":
