@@ -2,6 +2,16 @@
 
 Written by scripts/release.py.
 
+## 2026-12-27
+
+### skill-craft 6.10.4
+
+- Skills: shape-and-ship 0.1.2
+
+### shape-and-ship 0.1.2
+
+- Clarify agreed verification coverage and distinguish inventory from exercised cases at handback.
+
 ## 2026-12-26
 
 ### skill-craft 6.10.3
