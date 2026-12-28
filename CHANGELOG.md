@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-27
 
+### skill-craft 6.15.3
+
+- Skills: shape-and-ship 0.3.2
+
+### shape-and-ship 0.3.2
+
+- Check timing marker codes and labels, count only emitted transitions and preserve the sequence across retries and resumes.
+
 ### skill-craft 6.15.2
 
 - Skills: question-cards 0.5.2
