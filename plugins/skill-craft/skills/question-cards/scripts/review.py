@@ -28,6 +28,10 @@ def load(source, request):
             return [unpack(i) for i in x]
         return html.unescape(x) if isinstance(x, str) else x
     data = unpack(json.loads(match[1]))
+    # Versionless historical rounds predate structured weights. A weighted
+    # review must never fall back to that format if both markers disappear.
+    if not version and any(len(row) == 4 and "weights" in row[3] for row in data):
+        raise SystemExit("Missing weighted round version. Recover the original card.")
     q, picks = request.get('index'), request.get('answers')
     custom = request.get("custom", [""] * len(data))
     if not isinstance(custom, list) or len(custom) != len(data) or any(

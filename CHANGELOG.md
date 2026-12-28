@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-27
 
+### skill-craft 6.13.0
+
+- Skills: question-cards 0.3.0
+
+### question-cards 0.3.0
+
+- Review editable pre-answers in a stack and compare 100 recommendation points across the options. Inspect a choice without confirming it, then use Continue to return to the interview.
+
 ### skill-craft 6.12.0
 
 - Skills: question-cards 0.2.0
