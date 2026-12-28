@@ -21,6 +21,12 @@ metadata:
 
 Keep one conversation from the first idea through verified delivery. Read the project's instructions, decision rights and current feature sources first. Use its domain procedures throughout. Respect the user's latest scope and the host's permissions.
 
+## Optional timing pilot
+
+Only when local guidance explicitly enables Shape and Ship timing, the coordinator may mark transitions in existing tool logs. Never add calls, change permissions, edit artifacts, send telemetry or put markers in chat. Skip if the host cannot safely preserve an inert first-line comment without changing execution, approval, required directives or output.
+
+Prefix the next needed compatible call at each transition with the host comment delimiter, a space and `ss1 VERSION TASK N EVENT PHASE`. Use this skill’s frontmatter version, a fresh opaque eight-character lowercase hex task code, and a sequence starting at 1. Keep the code and increment N across retries and resumes. No names, paths or other data. Use `start`, then `step` or `resume`, and `finish` on the intended last check. Use the primary phase `discover`, `plan`, `experiment`, `review`, `build`, `test`, `rework`, `deploy`, `wait-job`, `wait-owner` or `close`. After a failed final check continue the same task. Never invent missed events. Host timestamps bound observations only. Confirm outcomes and owner involvement from actual evidence.
+
 ## Ask for decisions
 
 Use the companion `question-cards` by default for unresolved owner choices during shaping and delivery. Prefer the skill from the same package. This conversation remains the coordinator. Skip the interview when the outcome and scope are clear. Group all ready independent decisions in one round during exploration and delivery, one decision per card. Respect explicit pacing limits. Prefer inline cards, then the native picker, then text. If the companion is absent, apply the same decision rules here.
