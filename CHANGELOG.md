@@ -4,6 +4,18 @@ Written by scripts/release.py.
 
 ## 2026-12-27
 
+### skill-craft 6.14.0
+
+- Skills: question-cards 0.4.0, shape-and-ship 0.3.0
+
+### question-cards 0.4.0
+
+- Group independent questions and send readable decisions, including corrections and new instructions. Keep drafts intact and resume agreed work after documentation.
+
+### shape-and-ship 0.3.0
+
+- Apply confirmed changes of scope and continue authorized implementation after updating project records. Group ready questions during exploration.
+
 ### skill-craft 6.13.1
 
 - Skills: question-cards 0.3.1
