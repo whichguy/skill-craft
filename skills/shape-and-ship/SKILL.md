@@ -25,7 +25,14 @@ Keep one conversation from the first idea through verified delivery. Read the pr
 
 Only when local guidance explicitly enables Shape and Ship timing, the coordinator may mark transitions in existing tool logs. Never add calls, change permissions, edit artifacts, send telemetry or put markers in chat. Skip if the host cannot safely preserve an inert first-line comment without changing execution, approval, required directives or output.
 
-Prefix the next needed compatible call at each transition with the host comment delimiter, a space and `ss1 VERSION TASK N EVENT PHASE`. Use this skill’s frontmatter version, a fresh opaque eight-character lowercase hex task code, and a sequence starting at 1. Keep the code and increment N across retries and resumes. No names, paths or other data. Use `start`, then `step` or `resume`, and `finish` on the intended last check. Use the primary phase `discover`, `plan`, `experiment`, `review`, `build`, `test`, `rework`, `deploy`, `wait-job`, `wait-owner` or `close`. After a failed final check continue the same task. Never invent missed events. Host timestamps bound observations only. Confirm outcomes and owner involvement from actual evidence.
+Use exactly six space-separated fields after the host comment delimiter. Example only: `// ss1 0.3.2 a7c04e19 1 start discover`. Substitute this skill’s frontmatter version and a fresh opaque task code (exactly eight characters from 0–9 and a–f). Never use names, paths or the example code.
+
+Mark only transitions on the next needed compatible call. Before sending, check:
+- Start once at 1. Otherwise copy the task code from this task’s last emitted marker and add exactly one to its number, even after a failed call, retry or resume. Every marker consumes its number. For example, after 1 start discover and 2 step test, use 3 resume rework then 4 finish test. Compare with the previous number before sending, including on finish. Unmarked calls never count. If continuity is uncertain, skip timing for the rest of this task. Never reset, backfill or guess.
+- Event must be `start`, `step` (including retry), `resume` (after interruption) or `finish` (intended last check). If that check fails, continue the same sequence. Skip unchanged phases unless retrying, resuming or finishing.
+- Choose one phase exactly: `discover plan experiment review build test rework deploy wait-job wait-owner close`. Map fixes to `rework`, verification to `test`, publication to `deploy`. Skip if none fits.
+
+Host timestamps bound observations only. Confirm outcomes and owner involvement from actual evidence.
 
 ## Ask for decisions
 
