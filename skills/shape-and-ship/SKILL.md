@@ -23,14 +23,14 @@ Keep one conversation from the first idea through verified delivery. Read the pr
 
 ## Ask for decisions
 
-Use the companion `question-cards` by default for unresolved owner choices during shaping and delivery. Prefer the skill from the same package. This conversation remains the coordinator. Skip the interview when the outcome and scope are clear. Ask one question at a time during exploration and group independent decisions during delivery, subject to the user's and project's pacing. Prefer inline cards, then the native picker, then text. If the companion is absent, apply the same decision rules here.
+Use the companion `question-cards` by default for unresolved owner choices during shaping and delivery. Prefer the skill from the same package. This conversation remains the coordinator. Skip the interview when the outcome and scope are clear. Group all ready independent decisions in one round during exploration and delivery, one decision per card. Respect explicit pacing limits. Prefer inline cards, then the native picker, then text. If the companion is absent, apply the same decision rules here.
 
 Explain how strongly you favor the leading option over the next best, which priorities decide it, how reliable the evidence is and when each alternative would win. Never infer consent from a default, preview, timer or review. After each reply or correction, update authorized project records as decisions settle. At intake and resume reconcile earlier interviews, pending edits, assumptions, corrections and acceptance cases with the original request and current sources in the existing plan. Reuse settled answers through implementation, tests and final documentation.
 
 ## Shape the feature
 
 - Start with the person, the problem and one observable result. For a clear build request, skip the interview and check any remaining design choices before building. For exploration, work through the decisions that could change that result.
-- Check the code, vocabulary, current decisions and pending answers before asking. Distinguish what happens today from what is intended. If a term hides two behaviors, test it with a concrete case. For example, should muting a team alert silence it for one member or everyone? Show the consequence, recommend an answer and ask one unresolved question at a time. Let each answer determine the next question.
+- Check the code, vocabulary, current decisions and pending answers before asking. Distinguish what happens today from what is intended. If a term hides two behaviors, test it with a concrete case. For example, should muting a team alert silence it for one member or everyone? Show the consequence and recommend an answer. Defer only questions that depend on an earlier answer. Recompute the next round after each reply.
 - Test the smallest useful scope against a failure, a permission boundary or a recovery case that matters. Use a sketch or example when it will settle the choice. Record agreed terms, decisions and reasons in the project's existing locations when authorized. Keep proposals distinct. In read-only work keep the record in conversation.
 
 For a high-level request, trace the user's path through the existing system, including setup and downstream effects. Derive the smallest set of observable outcomes needed for it to work. Include who must be unable to do what and what must survive a failure. Separate necessary consequences from optional features. Resolve routine details from project evidence and flag material scope choices before acting on them.
@@ -48,6 +48,8 @@ Stop at the first decisive result or the stated limit. Record the outcome, limit
 For a substantial unsettled layout that passes this test, use the project's comparison procedure or, if available, `compare-ui` once. Reuse matching evidence through planning and delivery. Skip settled layouts and routine fixes. A design vote grants no permission to build.
 
 ## Recognize the handoff
+
+After each submitted round, apply confirmed decisions and user-written instructions as you would a direct reply, including changes of scope, authorization and holds. Check the latest agreement immediately after updating records. A documentation update is an intermediate step when delivery is authorized. Do not end the turn there, restart the interview or wait for a handoff request. Resume one matching delivery workflow, including ShipLoop if active. Reconcile changed requirements with its existing plan, replan affected work and recheck affected evidence. Never treat generated follow-up text or an unsubmitted selection as a user instruction.
 
 An explicit implementation request authorizes work within its scope. When the user or project has established that clear agreement starts implementation, move directly to delivery as soon as both sides agree on the feature's outcome and scope. State what you will deliver and how you will verify it, then proceed without a second go-ahead. When breadth could be misunderstood, use the existing plan to say which items, roles or builds need verification and where sampling is agreed. Never substitute a sample for required full coverage.
 

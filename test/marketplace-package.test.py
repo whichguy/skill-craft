@@ -420,7 +420,7 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const script = require('node:fs').readFileSync(process.argv[1], 'utf8').split('<script>')[1].split('</script>')[0];
 const tick = () => new Promise(resolve => setImmediate(resolve));
-let calls = 0, ack, saved;
+let calls = 0, ack, saved, prompt;
 function mount(widgetState) {
   const app = {
     addEventListener(){},
@@ -431,7 +431,7 @@ function mount(widgetState) {
     createElement: () => ({get value(){return this.innerHTML}})};
   const window = {addEventListener(){}, openai: {widgetState,
     setWidgetState: async state => {saved = state},
-    sendFollowUpMessage: () => {calls++; return new Promise(resolve => {ack = resolve})}
+    sendFollowUpMessage: message => {prompt = message.prompt; calls++; return new Promise(resolve => {ack = resolve})}
   }};
   vm.runInNewContext(script, {document, window, clearTimeout, TextEncoder});
   return app;
@@ -448,6 +448,7 @@ function readOnly(app) {
   click(app, 'continue');
   readOnly(app);
   assert.equal(calls, 1);
+  assert.doesNotMatch(prompt, /Keep owner|Reassign|answerLetters|agentDecisions/);
   ack({cancelled: true});
   await tick();
   assert.match(app.innerHTML, /data-act=continue/);
@@ -461,6 +462,22 @@ function readOnly(app) {
   click(restored, 'continue');
   readOnly(restored);
   assert.equal(calls, 2);
+
+  // A submitted correction carries the entire instruction, even after restore.
+  // JS and Python must count Unicode code points consistently.
+  const instruction = '😀'.repeat(1001) + '\nImplement locally. Do not publish.';
+  const correction = JSON.parse(JSON.stringify(saved));
+  Object.assign(correction.privateContent, {locked:false, picked:[true], custom:[instruction]});
+  const changed = mount(correction);
+  click(changed, 'continue');
+  assert.equal(calls, 3);
+  assert.ok(prompt.includes(instruction));
+  assert.ok(prompt.includes('Who follows up?'));
+  assert.ok(prompt.includes(correction.privateContent.round));
+  assert.doesNotMatch(prompt, /Keep owner|Reassign|agentDecisions|answerLetters|grant no additional authority/);
+  ack(true);
+  await tick();
+  assert.equal(saved.modelContent.corrections[0], 0);
 })().catch(e => {console.error(e);process.exitCode = 1});
 """
         with tempfile.TemporaryDirectory() as directory:
