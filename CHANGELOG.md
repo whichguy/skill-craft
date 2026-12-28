@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-28
 
+### skill-craft 6.16.1
+
+- Skills: shape-and-ship 0.4.1
+
+### shape-and-ship 0.4.1
+
+- Rejoin matching investigations, keep compact evidence with full detail available and resume authorized work after a verified check. Preserve independent reviews, holds and joint verification across handoffs.
+
 ### skill-craft 6.16.0
 
 - Skills: shape-and-ship 0.4.0

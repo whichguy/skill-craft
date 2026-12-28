@@ -2,7 +2,7 @@
 name: shape-and-ship
 description: >-
   Shape a feature idea with the user and carry agreed work through verified delivery.
-version: 0.4.0
+version: 0.4.1
 license: MIT
 platforms:
   - linux
@@ -72,7 +72,15 @@ Use the existing plan or ledger. Keep the request, exclusions, decisions and hol
 
 For multi-case delivery, use the [acceptance ledger](references/acceptance.md) in the existing plan. Reconstruct expected cases independently from original sources before reading results. On resume, amendment and before publication or closure, cross-check against ordered receipts with the bundled `scripts/acceptance.py` when Python 3 and authorized local tools are available. Otherwise do the same comparison manually and disclose the gap. Resolve mismatches. A consistent record never authorizes action or proves delivery.
 
-For delegated work, pass the relevant outcome, constraints, changed inputs and precise evidence pointers. Expand incomplete or conflicting summaries from source. Give independent reviewers the original request, authorized amendments and permitted primary evidence. For blind review, withhold revealing traces and proposed fixes until the independent judgment is recorded.
+## Coordinate work and evidence
+
+Before dispatch or retrieval, check the existing ledger for the same question, scope, actor, target, inputs, revision, route and independence. Rejoin matching work in flight. Reuse only verified, current results from optional work with accessible proof. Recheck changed or uncertain inputs. Preserve required repetition, blind judgment and fresh closure. Keep discovery context with the coordinator when possible.
+
+For delegated work, pass the relevant outcome, constraints, changed inputs and precise evidence pointers. Give independent reviewers the original request, authorized amendments and permitted primary evidence. For blind review, withhold revealing traces and proposed fixes until the independent judgment is recorded.
+
+Request compact results with attempt and revision, named checks and counts, all exceptions, restrictions, terminal state, next step and a safe pointer to full evidence. Keep detail at source. Expand missing, truncated, conflicting or consequential evidence before relying on it. A clean exit or summary alone cannot clear a gate. Apply the same rule to your own tool output. Compare actual named outcomes with required cases, including skips and nested failures.
+
+On each result or resume, reconcile the original job once in the existing ledger. Duplicate notices cannot trigger duplicate decisions or submissions. Check for conflicting receipts even after a pass. On matching verified terminal success, immediately continue the next authorized step once without waiting for a prompt. Recheck scope and holds first. Follow pending jobs, resolve failures and hold uncertain effects. Continue independent authorized work. Verify interacting changes together on the intended build even after a peer retires. Record the consumed result and successor in the existing coordinator. After interruption verify whether that successor already started before dispatch.
 
 ## Ship the agreed scope
 
