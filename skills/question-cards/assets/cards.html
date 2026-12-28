@@ -168,6 +168,7 @@ function mountRound(payload){
   roundAbort=typeof AbortController==='function'?new AbortController():null;
  }
  const myEpoch=++initEpoch;
+ app.inert=false;
  const listenerOpts=roundAbort?{signal:roundAbort.signal}:undefined;
  const questions=payload.questions||[];
  const brief=payload.brief||null;
@@ -354,18 +355,32 @@ function mountRound(payload){
  }
  function buildNeutralReviewBrief(scope){
   const items=(scope==='round'?indices:[q]).map(i=>{
-   const [,title,opts]=questions[i];
+   const row=questions[i];
+   const [,title,opts]=row;
    const alts=opts.map(o=>decode(o[0])).sort();
    const item={question:decode(title),alternatives:alts};
    if(brief?.goal)item.goal=decode(brief.goal);
    if(scope!=='question'){
+    if(row.length>=4&&row[3])item.handling=row[3].handling||'ask';
+    let explicit=!!picked[i];
     const rawCustom=custom[i].trim();
-    const rawDraft=drafts[i].trim();
-    const isDraft=scope==='answer'&&preview[i]===-1;
-    const val=isDraft?rawDraft:(rawCustom||decode(opts[preview[i]>=0?preview[i]:answers[i]][0]));
-    const explicit=picked[i]&&(isDraft?rawDraft===rawCustom:(!rawCustom&&preview[i]===answers[i]));
+    let val=rawCustom||decode(opts[answers[i]][0]);
+    if(scope==='answer'){
+     const n=preview[i];
+     const candidate=n===-1?drafts[i].trim():decode(opts[n][0]);
+     explicit=explicit&&(n===-1?candidate===rawCustom:(!rawCustom&&n===answers[i]));
+     val=candidate;
+    }
     item.status=explicit?'explicit choice, pending submission':'unconfirmed preview or draft';
-    item[explicit?'selection':'preview']=val;
+    if(explicit||scope!=='round'){
+     item[explicit?'selection':'preview']=val;
+    }else{
+     item.status='unanswered';
+     if(item.handling==='disclose'||item.handling==='decide'){
+      item.status=item.handling;
+      item.preview=val;
+     }
+    }
    }
    return item;
   });
@@ -446,7 +461,7 @@ function mountRound(payload){
   const full={round:roundId,choices:choices(),prefilled:preset.filter(i=>!picked[i]&&untouched(i))};
   return new TextEncoder().encode(JSON.stringify(full)).length>10000?compact():full
  }
- function save(){
+ function save(opts){
   if(draftTimer){clearTimeout(draftTimer);draftTimer=null}
   revision++;
   const closing=locked;
@@ -470,15 +485,17 @@ function mountRound(payload){
    return Promise.resolve(false)
   }
   const myRevision=revision;
+  const saveOpts=opts?.unlockFromRevision!==undefined?{unlockFromRevision:opts.unlockFromRevision}:undefined;
   writeQueue=writeQueue.then(async()=>{
    if(myEpoch!==initEpoch||myRevision!==revision)return false;
    try{
     const result=hostBridge
-     ?await hostBridge.saveState(roundId,state)
+     ?await hostBridge.saveState(roundId,state,saveOpts)
      :await window.openai.setWidgetState(state);
     if(myEpoch!==initEpoch)return false;
     if(hostBridge&&result&&result.stale===true&&result.state){
-     restore(result.state);
+     opts?.onStale?.(result.state);
+     restore(result.state,true);
      return false;
     }
     if(result===false||result?.ok===false)throw Error('save declined');
@@ -572,8 +589,11 @@ function mountRound(payload){
   const prompt=reply();
   if(!fitsReply(prompt))return;
   receipt();
-  save().then(saved=>{
-   if(!saved&&locked&&myEpoch===initEpoch)hints.textContent='Could not save the read-only state. Check the chat before using a reloaded card.'
+  const lockRev=revision+1;
+  let lockConflictLocked=false;
+  const lockSaved=save({onStale:st=>{if(st?.privateContent?.locked===true)lockConflictLocked=true}});
+  lockSaved.then(saved=>{
+   if(!saved&&locked&&!lockConflictLocked&&myEpoch===initEpoch)hints.textContent='Could not save the read-only state. Check the chat before using a reloaded card.'
   });
   let result;
   try{
@@ -595,9 +615,17 @@ function mountRound(payload){
   }
   if(myEpoch!==initEpoch)return;
   if(result===false||result?.cancelled||result?.canceled||result?.sent===false||result?.isError===true){
+   let wroteLock=false;
+   if(hostBridge){
+    let t;
+    wroteLock=await Promise.race([lockSaved,new Promise(r=>{t=setTimeout(()=>r(false),3000)})]);
+    clearTimeout(t);
+    if(myEpoch!==initEpoch)return;
+    if(lockConflictLocked)return;
+   }
    locked=false;finish();
    hints.textContent='Not sent. You can edit your answers or try again.';
-   save()
+   save(wroteLock?{unlockFromRevision:lockRev}:undefined)
   }
  }
  const finishMs=2250;
@@ -864,18 +892,19 @@ ${safe(drafts[q])}</textarea>
  },listenerOpts);
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&clock)(hostBridge?inspect():act('cancel'))},listenerOpts);
  window.addEventListener('blur',()=>{if(clock)(hostBridge?inspect():act('cancel'))},listenerOpts);
- function restore(s){
+ function restore(s,force=false){
   const p=s?.privateContent;
-  if(locked||oversizedDraft())return true;
-  if(!p||p.round!==roundId||p.version!==version||!Number.isSafeInteger(p.revision)||p.revision<=revision)return false;
+  if((locked&&!(force&&p?.locked===true))||oversizedDraft())return true;
+  if(!p||p.round!==roundId||p.version!==version||!Number.isSafeInteger(p.revision)||(!force&&p.revision<=revision))return false;
   if(clock&&p.locked!==true){
+   if(force)revision=p.revision;
    inspect();hints.textContent='Another saved version arrived. Check your choices before finishing.';return true
   }
   if(p.locked===true&&p.oversized===true){revision=p.revision;receipt(true);return true}
   if(!Array.isArray(p.answers)||p.answers.length!==count||
   !p.answers.every((v,i)=>Number.isInteger(v)&&v>=0&&v<questions[i][2].length)||
   !Number.isInteger(p.q)||p.q<0||p.q>=count)return false;
-  if(pending&&p.locked!==true)return true;
+  if(pending&&p.locked!==true){if(force)revision=p.revision;return true}
   if(p.view!==undefined&&!validView(p.view))return false;
   if(!Array.isArray(p.custom)||p.custom.length!==count||!p.custom.every(fitsAnswer))return false;
   if(p.picked!==undefined&&(!Array.isArray(p.picked)||p.picked.length!==count||!p.picked.every(v=>typeof v==='boolean')))return false;

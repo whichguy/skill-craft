@@ -803,6 +803,7 @@ function makeHarness(autoSubmit, initialLoadState = null) {
     if (sel === '.cue') return makeEl('cue');
     if (sel === '.draft') return null;
     if (sel === '[data-act=attach]') return makeEl('attach');
+    if (sel === '[data-act=answer]') return makeEl('answer');
     if (sel === '.actions') return makeEl('actions');
     if (sel === 'footer') {
       const f = makeEl('footer');
@@ -812,15 +813,23 @@ function makeHarness(autoSubmit, initialLoadState = null) {
     return null;
   };
   let nextSaveResp = { ok: true };
+  let nextSaveFn = null;
   let nextSendResp = { _meta: { 'com.google.antigravity/message': { conversationId: 'conv-42' } } };
+  let nextLoadFn = null;
   const bridge = {
     onRound: fn => { onRoundCb = fn; },
     canSend: () => true,
     canContext: () => true,
     sendMessage: async arg => { calls.send.push(arg); return nextSendResp; },
     attachContext: async arg => { calls.attach.push(arg); return { ok: true }; },
-    saveState: async (rid, st) => { calls.save.push({ rid, st }); return nextSaveResp; },
-    loadState: async () => { calls.load += 1; return initialLoadState || { found: false, state: null }; },
+    saveState: async (rid, st, opts) => {
+      calls.save.push({ rid, st, opts });
+      return nextSaveFn ? nextSaveFn(rid, st, opts) : nextSaveResp;
+    },
+    loadState: async () => {
+      calls.load += 1;
+      return nextLoadFn ? nextLoadFn() : (initialLoadState || { found: false, state: null });
+    },
   };
   const ctx = {
     document: {
@@ -868,12 +877,16 @@ function makeHarness(autoSubmit, initialLoadState = null) {
   onRoundCb(payload);
   return {
     app, hints, root, calls, timerEl,
+    mount: p => onRoundCb(p),
     isSendNowRemoved: () => sendNowRemoved,
     setNextSaveResp: v => { nextSaveResp = v; },
+    setNextSaveFn: fn => { nextSaveFn = fn; },
+    setNextSendResp: v => { nextSendResp = v; },
+    setNextLoadFn: fn => { nextLoadFn = fn; },
     click: act => app.onclick({ target: { closest: () => ({ dataset: { act }, disabled: false }) } }),
     fireWin: k => (winListeners.get(k) || []).forEach(fn => fn({})),
     fireDoc: (k, e = {}) => (docListeners.get(k) || []).forEach(fn => fn(e)),
-    flush: async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); },
+    flush: async () => { for (let i = 0; i < 60; i++) await Promise.resolve(); },
     advance: ms => {
       const end = now + ms;
       while (true) {
@@ -960,10 +973,191 @@ function makeHarness(autoSubmit, initialLoadState = null) {
   assert.deepEqual(parsed[0].alternatives, ['Alpha <Safe>', 'Zebra & Fast']);
   assert.equal(parsed[0].question, 'Use <inline> or pane?');
   assert.equal(parsed[0].goal, 'Pick & ship');
+
+  // 7. H1: sendMessage {isError:true} rolls back lock with unlockFromRevision and allows subsequent edits.
+  const h7 = makeHarness(false);
+  await h7.flush();
+  h7.click('pick0');
+  await h7.flush();
+  const revBeforeLock = h7.calls.save.at(-1).st.privateContent.revision;
+  h7.setNextSendResp({ isError: true });
+  h7.click('next');
+  await h7.flush();
+  const lockCall = h7.calls.save.at(-2);
+  const unlockCall = h7.calls.save.at(-1);
+  assert.equal(lockCall.st.privateContent.locked, true);
+  assert.equal(lockCall.st.privateContent.revision, revBeforeLock + 1);
+  assert.notEqual(unlockCall.st.privateContent.locked, true);
+  assert.equal(unlockCall.opts && unlockCall.opts.unlockFromRevision, lockCall.st.privateContent.revision);
+  assert.doesNotMatch(h7.app.innerHTML, /Answers · Read only/);
+  h7.click('edit');
+  h7.click('pick1');
+  await h7.flush();
+  assert.equal(h7.calls.save.at(-1).st.privateContent.locked, undefined);
+  assert.equal(JSON.stringify(h7.calls.save.at(-1).st.privateContent.answers), JSON.stringify([1]));
+
+  // 8. H1 race: concurrent locked stale conflict on lock save prevents unlocking even if sendMessage fails.
+  const h8 = makeHarness(false);
+  await h8.flush();
+  h8.click('pick0');
+  await h8.flush();
+  h8.setNextSendResp({ isError: true });
+  h8.setNextSaveFn(() => ({
+    ok: false, stale: true,
+    state: {
+      privateContent: {
+        round: 'qc-aabbccddeeff', version: 'a'.repeat(64), revision: 2,
+        locked: true, done: true, editing: false, returnTo: 0, returnDone: false,
+        q: 0, answers: [1], picked: [true], custom: [''],
+      },
+    },
+  }));
+  const savesBeforeNext = h8.calls.save.length;
+  h8.click('next');
+  await h8.flush();
+  assert.match(h8.app.innerHTML, /Answers · Read only/);
+  assert.equal(h8.calls.save.slice(savesBeforeNext).length, 1);
+  assert.equal(h8.calls.save.slice(savesBeforeNext)[0].st.privateContent.locked, true);
+
+  // 9. H2: stale conflict at equal revision (1 vs 1) reconciles via restore(..., true).
+  const h9 = makeHarness(false);
+  await h9.flush();
+  h9.setNextSaveResp({
+    ok: false, stale: true,
+    state: {
+      privateContent: {
+        round: 'qc-aabbccddeeff', version: 'a'.repeat(64), revision: 1,
+        locked: true, done: true, editing: false, returnTo: 0, returnDone: false,
+        q: 0, answers: [1], picked: [true], custom: [''],
+      },
+    },
+  });
+  h9.click('pick0');
+  await h9.flush();
+  assert.match(h9.app.innerHTML, /Answers · Read only/);
+
+  // 10. H2: locked stale rev 1 beats local rev 3 via restore(..., true).
+  const h10 = makeHarness(false);
+  await h10.flush();
+  h10.click('view1');
+  h10.click('view0');
+  await h10.flush();
+  assert.ok(h10.calls.save.at(-1).st.privateContent.revision >= 2);
+  h10.setNextSaveResp({
+    ok: false, stale: true,
+    state: {
+      privateContent: {
+        round: 'qc-aabbccddeeff', version: 'a'.repeat(64), revision: 1,
+        locked: true, done: true, editing: false, returnTo: 0, returnDone: false,
+        q: 0, answers: [1], picked: [true], custom: [''],
+      },
+    },
+  });
+  h10.click('pick0');
+  await h10.flush();
+  assert.match(h10.app.innerHTML, /Answers · Read only/);
+
+  // 11. M2: buildNeutralReviewBrief mirrors review.py for custom-saved preview and round summary.
+  const h11 = makeHarness(false);
+  await h11.flush();
+  const multiPayload = {
+    roundId: 'qc-aabbccddeeff',
+    version: 'a'.repeat(64),
+    brief: { mode: 'standard', autoSubmit: false, goal: 'Pick &amp; ship', plan: 'Test' },
+    questions: [
+      ['Mode', 'Q1?', [['Opt A', 't','p','c','e','i','r'], ['Opt B', 't','p','c','e','i','r']], { handling: 'ask', basis: 'b' }],
+      ['Unans', 'Q2?', [['One', 't','p','c','e','i','r'], ['Two', 't','p','c','e','i','r']], { handling: 'ask', basis: 'b' }],
+      ['Auto', 'Q3?', [['Keep', 't','p','c','e','i','r'], ['Alt', 't','p','c','e','i','r']], { handling: 'decide', basis: 'b' }],
+    ],
+    comparisons: [],
+    showComparison: false,
+    review: null,
+    binding: '',
+  };
+  h11.mount(multiPayload);
+  await h11.flush();
+  h11.app.onchange({ target: { matches: s => s === '.fresh', checked: true } });
+  // Confirm custom answer on Q1 via custom input, then preview Opt B (index 1) and challenge answer.
+  h11.app.oninput({ target: { matches: s => s === '.draft', value: 'Custom X', selectionStart: 8, selectionEnd: 8 } });
+  h11.click('next');
+  h11.click('go0');
+  h11.click('view1');
+  h11.click('answer');
+  await h11.flush();
+  const ansItems = JSON.parse(h11.calls.send[0].text.slice(h11.calls.send[0].text.indexOf('[')));
+  assert.equal(ansItems[0].status, 'unconfirmed preview or draft');
+  assert.equal(ansItems[0].preview, 'Opt B');
+  assert.equal('selection' in ansItems[0], false);
+  // Go to Summary and challenge the whole round.
+  h11.click('summary');
+  h11.click('round');
+  await h11.flush();
+  const roundItems = JSON.parse(h11.calls.send[1].text.slice(h11.calls.send[1].text.indexOf('[')));
+  assert.equal(roundItems[0].status, 'explicit choice, pending submission');
+  assert.equal(roundItems[0].selection, 'Custom X');
+  assert.equal(roundItems[1].status, 'unanswered');
+  assert.equal('preview' in roundItems[1], false);
+  assert.equal(roundItems[2].status, 'decide');
+  assert.equal(roundItems[2].preview, 'Keep');
+
+  // 12. L1: mounting a 0-question round over a pending loadState clears app.inert.
+  const h12 = makeHarness(false);
+  let resolveLoad;
+  h12.setNextLoadFn(() => new Promise(r => { resolveLoad = r; }));
+  h12.mount(multiPayload);
+  assert.equal(h12.app.inert, true, 'loadState in flight must set app.inert=true');
+  h12.mount({
+    roundId: 'qc-standby', version: '0'.repeat(64),
+    brief: { mode: 'standard', goal: 'Standby', plan: 'None' },
+    questions: [], comparisons: [], showComparison: false, review: null, binding: '',
+  });
+  assert.equal(h12.app.inert, false, '0-question round must clear app.inert immediately');
+  if (resolveLoad) resolveLoad({ found: false, state: null });
 })().catch(err => { console.error(err); process.exit(1); });
 """
         res = subprocess.run(["node", "-e", probe, script], text=True, capture_output=True)
         self.assertEqual(res.returncode, 0, res.stderr + res.stdout)
+
+        # 13. M3: Bridge ENTRY_SOURCE buffers tool results arriving before app.connect() resolves.
+        bridge_src = (ROOT / "scripts" / "build-question-cards-bridge.mjs").read_text(encoding="utf-8")
+        entry_match = re.search(r"const ENTRY_SOURCE = `([\s\S]*?)`;", bridge_src)
+        self.assertIsNotNone(entry_match, "ENTRY_SOURCE not found in build-question-cards-bridge.mjs")
+        entry_body = re.sub(r"import\s*\{[\s\S]*?\}\s*from\s*\"[^\"]+\";", "", entry_match.group(1))
+        bridge_probe = r"""
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const body = process.argv[1];
+let resolveConnect;
+let capturedApp;
+class FakeApp {
+  constructor() { capturedApp = this; }
+  connect() { return new Promise(r => { resolveConnect = r; }); }
+  getHostContext() { return null; }
+  getHostCapabilities() { return { message: {}, updateModelContext: {} }; }
+  callServerTool() { return Promise.resolve({ structuredContent: { ok: true } }); }
+}
+const win = {};
+vm.runInNewContext(body, {
+  App: FakeApp,
+  applyDocumentTheme() {},
+  applyHostStyleVariables() {},
+  window: win,
+  console,
+});
+const delivered = [];
+win.__qcHostBridge.onRound(sc => delivered.push({ sc, canSend: win.__qcHostBridge.canSend() }));
+// Tool result arrives BEFORE connect() resolves.
+capturedApp.ontoolresult({ structuredContent: { roundId: 'qc-1', questions: [['T', 'Q?', []]] } });
+assert.equal(delivered.length, 0, 'must not deliver round before connect() finishes');
+(async () => {
+  resolveConnect();
+  for (let i = 0; i < 10; i++) await Promise.resolve();
+  assert.equal(delivered.length, 1, 'must flush buffered round once connected');
+  assert.equal(delivered[0].canSend, true, 'canSend must be true when buffered round mounts');
+})().catch(err => { console.error(err); process.exit(1); });
+"""
+        bres = subprocess.run(["node", "-e", bridge_probe, entry_body], text=True, capture_output=True)
+        self.assertEqual(bres.returncode, 0, bres.stderr + bres.stdout)
 
     def test_finish_feature_review_packet_defers_author_material(self):
         # Static package contract. Behavior and missed cases need a separate blind comparison.

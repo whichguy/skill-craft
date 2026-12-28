@@ -242,6 +242,8 @@ class QuestionCardsServer:
         if not isinstance(picked, list) or len(picked) != n or any(type(v) is not bool for v in picked):
             raise ValueError("Invalid confirmation flags")
         resume = {k: request[k] for k in ("index", "answers", "scope", "mode")}
+        if "docs" in request and type(request["docs"]) is not bool:
+            raise ValueError("Invalid preview mode")
         if "resume" in request:
             state = request["resume"]
             flags = {"editing", "returnDone", "returnDeep", "expanded", "separate", "compare", "done"}
@@ -393,6 +395,9 @@ class QuestionCardsServer:
     def _handle_save_state(self, args: dict) -> dict:
         round_id = args.get("roundId")
         state = args.get("state")
+        unlock_from = args.get("unlockFromRevision")
+        if unlock_from is not None and (type(unlock_from) is not int or unlock_from < 0):
+            return {"isError": True, "content": [{"type": "text", "text": "Invalid unlockFromRevision."}]}
         if not _validate_round_id(round_id) or not isinstance(state, dict):
             return {"isError": True, "content": [{"type": "text", "text": "Invalid roundId or state."}]}
         round_doc = _safe_read_json(self.base, self._round_path(round_id))
@@ -409,9 +414,16 @@ class QuestionCardsServer:
             if epc.get("version") == round_doc.get("version"):
                 existing_locked = epc.get("locked") is True
                 incoming_locked = ipc.get("locked") is True
-                existing_rev = epc.get("revision") if isinstance(epc.get("revision"), int) else -1
-                incoming_rev = ipc.get("revision") if isinstance(ipc.get("revision"), int) else -1
-                if (existing_locked and not incoming_locked) or existing_rev >= incoming_rev:
+                existing_rev = epc.get("revision") if type(epc.get("revision")) is int else -1
+                incoming_rev = ipc.get("revision") if type(ipc.get("revision")) is int else -1
+                unlock_allowed = (
+                    unlock_from is not None
+                    and existing_locked
+                    and not incoming_locked
+                    and existing_rev == unlock_from
+                    and incoming_rev > existing_rev
+                )
+                if (existing_locked and not incoming_locked and not unlock_allowed) or existing_rev >= incoming_rev:
                     return {
                         "content": [{"type": "text", "text": f"Rejected stale state write for {round_id}"}],
                         "structuredContent": {"ok": False, "stale": True, "state": existing},
@@ -488,7 +500,11 @@ class QuestionCardsServer:
                 "description": "App-only: persist unescaped Question Cards state atomically.",
                 "inputSchema": {
                     "type": "object",
-                    "properties": {"roundId": {"type": "string"}, "state": {"type": "object"}},
+                    "properties": {
+                        "roundId": {"type": "string"},
+                        "state": {"type": "object"},
+                        "unlockFromRevision": {"type": "integer"},
+                    },
                     "required": ["roundId", "state"],
                     "additionalProperties": False,
                 },
@@ -581,7 +597,15 @@ class QuestionCardsServer:
                 return {"jsonrpc": "2.0", "id": req_id, "result": {"tools": self.tools()}}
             if method == "tools/call":
                 name = params.get("name")
-                args = params.get("arguments") or {}
+                args = params.get("arguments")
+                if args is None:
+                    args = {}
+                if not isinstance(args, dict):
+                    return {
+                        "jsonrpc": "2.0",
+                        "id": req_id,
+                        "result": {"isError": True, "content": [{"type": "text", "text": "Arguments must be an object."}]},
+                    }
                 if name == "present_question_cards":
                     res = self._handle_present(args, allow_empty=False)
                 elif name == "open_question_cards_pane":

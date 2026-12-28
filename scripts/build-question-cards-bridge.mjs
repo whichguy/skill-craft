@@ -39,7 +39,7 @@ let connected = false;
 function deliverRound(result) {
   const sc = result && result.structuredContent;
   if (!sc || typeof sc !== "object" || !Array.isArray(sc.questions)) return;
-  if (roundListener) roundListener(sc);
+  if (connected && roundListener) roundListener(sc);
   else lastPendingRound = sc;
 }
 
@@ -53,7 +53,7 @@ function applyContext(ctx) {
 window.__qcHostBridge = {
   onRound(fn) {
     roundListener = fn;
-    if (lastPendingRound) {
+    if (connected && lastPendingRound) {
       const pending = lastPendingRound;
       lastPendingRound = null;
       fn(pending);
@@ -88,10 +88,14 @@ window.__qcHostBridge = {
       ],
     });
   },
-  async saveState(roundId, state) {
+  async saveState(roundId, state, opts) {
+    const args = { roundId, state };
+    if (opts && Number.isSafeInteger(opts.unlockFromRevision)) {
+      args.unlockFromRevision = opts.unlockFromRevision;
+    }
     const res = await app.callServerTool({
       name: "save_card_state",
-      arguments: { roundId, state },
+      arguments: args,
     });
     return (res && res.structuredContent) || { ok: !(res && res.isError) };
   },
@@ -119,6 +123,11 @@ app.onhostcontextchanged = applyContext;
     await app.connect();
     connected = true;
     applyContext(app.getHostContext());
+    if (roundListener && lastPendingRound) {
+      const pending = lastPendingRound;
+      lastPendingRound = null;
+      roundListener(pending);
+    }
   } catch (err) {
     console.error("question-cards ext-apps connect failed:", err);
   }

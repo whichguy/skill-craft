@@ -241,6 +241,72 @@ class QuestionCardsMcpTests(unittest.TestCase):
                 self.assertIs(stale_unlock["ok"], False)
                 self.assertIs(stale_unlock["stale"], True)
 
+                # Wrong unlockFromRevision or non-advancing revision still rejected
+                bad_unlock_rev = client.call("tools/call", {
+                    "name": "save_card_state",
+                    "arguments": {
+                        "roundId": rid,
+                        "unlockFromRevision": 2,
+                        "state": {"privateContent": {"round": rid, "version": sc["version"], "revision": 4, "locked": False}},
+                    },
+                })["result"]["structuredContent"]
+                self.assertIs(bad_unlock_rev["ok"], False)
+                self.assertIs(bad_unlock_rev["stale"], True)
+
+                non_adv_unlock = client.call("tools/call", {
+                    "name": "save_card_state",
+                    "arguments": {
+                        "roundId": rid,
+                        "unlockFromRevision": 3,
+                        "state": {"privateContent": {"round": rid, "version": sc["version"], "revision": 3, "locked": False}},
+                    },
+                })["result"]["structuredContent"]
+                self.assertIs(non_adv_unlock["ok"], False)
+                self.assertIs(non_adv_unlock["stale"], True)
+
+                # Invalid unlockFromRevision type (bool or negative) returns isError
+                bad_unlock_type = client.call("tools/call", {
+                    "name": "save_card_state",
+                    "arguments": {
+                        "roundId": rid,
+                        "unlockFromRevision": True,
+                        "state": {"privateContent": {"round": rid, "version": sc["version"], "revision": 4, "locked": False}},
+                    },
+                })["result"]
+                self.assertIs(bad_unlock_type.get("isError"), True)
+
+                # Matching unlockFromRevision with advancing revision unlocks and allows subsequent edits
+                unlocked_ok = client.call("tools/call", {
+                    "name": "save_card_state",
+                    "arguments": {
+                        "roundId": rid,
+                        "unlockFromRevision": 3,
+                        "state": {"privateContent": {"round": rid, "version": sc["version"], "revision": 4, "locked": False, "answers": [0]}},
+                    },
+                })["result"]["structuredContent"]
+                self.assertIs(unlocked_ok["ok"], True)
+
+                after_unlock_edit = client.call("tools/call", {
+                    "name": "save_card_state",
+                    "arguments": {
+                        "roundId": rid,
+                        "state": {"privateContent": {"round": rid, "version": sc["version"], "revision": 5, "locked": False, "answers": [1]}},
+                    },
+                })["result"]["structuredContent"]
+                self.assertIs(after_unlock_edit["ok"], True)
+                reloaded_unlocked = client.call("tools/call", {"name": "load_card_state", "arguments": {"roundId": rid}})["result"]["structuredContent"]
+                self.assertIs(reloaded_unlocked["state"]["privateContent"]["locked"], False)
+                self.assertEqual(reloaded_unlocked["state"]["privateContent"]["answers"], [1])
+
+                # Re-lock at revision 6 so the standby check below verifies locked rounds stay skipped
+                client.call("tools/call", {
+                    "name": "save_card_state",
+                    "arguments": {
+                        "roundId": rid,
+                        "state": {"privateContent": {"round": rid, "version": sc["version"], "revision": 6, "locked": True}},
+                    },
+                })
+
                 # A 0-question proposal-only round must NOT shadow standby
                 proposal = client.call("tools/call", {
                     "name": "present_question_cards",
@@ -275,6 +341,32 @@ class QuestionCardsMcpTests(unittest.TestCase):
                 self.assertEqual(rev_sc["review"]["afterReview"], 1)
                 self.assertEqual(rev_sc["review"]["findings"][0], "Risk &lt;b&gt;one&lt;/b&gt;")
                 self.assertEqual(rev_sc["review"]["custom"][0], "&lt;script&gt; &amp; &quot;quotes&quot;")
+
+                # Non-bool "docs" in review return yields isError (L2)
+                bad_docs = client.call("tools/call", {
+                    "name": "present_question_cards",
+                    "arguments": {
+                        "request": {
+                            "round": rid,
+                            "version": sc["version"],
+                            "index": 0,
+                            "answers": [0],
+                            "picked": [True],
+                            "scope": "answer",
+                            "mode": "forked",
+                            "docs": "yes",
+                        },
+                        "findings": ["Risk", "Alt", "Assess"],
+                    },
+                })["result"]
+                self.assertIs(bad_docs.get("isError"), True)
+
+                # Non-dict arguments to state tools return isError, not -32603 (L2)
+                for app_tool in ("save_card_state", "load_card_state", "reset_card_state"):
+                    for bad_args in (["not-a-dict"], "not-a-dict"):
+                        resp = client.call("tools/call", {"name": app_tool, "arguments": bad_args})
+                        self.assertIn("result", resp, f"{app_tool} {bad_args!r} must not return JSON-RPC error")
+                        self.assertIs(resp["result"].get("isError"), True)
 
                 # Reset removes state cleanly
                 rst = client.call("tools/call", {"name": "reset_card_state", "arguments": {"roundId": rid}})["result"]["structuredContent"]
