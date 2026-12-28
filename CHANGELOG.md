@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-27
 
+### skill-craft 6.15.2
+
+- Skills: question-cards 0.5.2
+
+### question-cards 0.5.2
+
+- Read answers in one column, follow plain question progress and request a second opinion separately. Finish gives you 2.25 seconds to cancel before sending, even after editing an answer.
+
 ### skill-craft 6.15.1
 
 - Skills: question-cards 0.5.1
