@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-27
 
+### skill-craft 6.14.2
+
+- Skills: finish-feature 0.7.3
+
+### finish-feature 0.7.3
+
+- Pilot a visual storyboard for user-visible work. Before editing, consider what the user sees and whether the interface needs to change. Reuse safe screenshots when a sequence explains more than one observation. For example, show that saving succeeded, the list failed to refresh and reloading restored it. Verify separately that reloading did not repeat the save. Keep substantial design comparisons and independent closure in their existing steps.
+
 ### skill-craft 6.14.1
 
 - Skills: shape-and-ship 0.3.1
