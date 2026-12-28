@@ -170,6 +170,28 @@ the same `agy plugin install` command after a release replaces the existing
 installation in place. For isolated local smoke testing without publishing, pass
 the generated directory path (`/absolute/path/to/skill-craft/plugins/<plugin>`).
 
+#### Hourly refresh & session update notice (optional)
+
+Antigravity plugins cannot self-register global hooks or scheduled daemons, so the thin
+wiring stays local in `~/.gemini/config/hooks.json` and
+`~/.gemini/config/sidecars/antigravity-skill-craft-refresh/sidecar.json`. The portable
+scripts live in this repository (`scripts/antigravity-refresh-gate.py` and
+`scripts/antigravity-skill-refresh-hook.py`):
+
+```sh
+python3 -B scripts/antigravity-refresh-gate.py --print-setup --tz America/Los_Angeles
+python3 -B scripts/antigravity-refresh-gate.py --dry-run
+python3 -IS -B scripts/antigravity-skill-refresh-hook.py --status
+```
+
+The refresh gate checks commit-pinned `.antigravity-plugin/marketplace.json`, updates only
+already-adopted plugins with SHA-256-verified archives and bounded retries on transient
+network errors, preserves intentionally disabled plugins, and suppresses single-blip
+notifications. The `PreInvocation` hook lazily maintains a local skill-version ledger and
+sends bounded update notices to active/resuming sessions that loaded a stale `SKILL.md`
+(zero wakeups on idle sessions). Override defaults with `ANTIGRAVITY_CONFIG_DIR` or
+`SKILL_REFRESH_*` environment variables.
+
 ### Gemini CLI
 
 Gemini CLI loads root `gemini-extension.json`, or consumes the pre-built tarball

@@ -31,6 +31,7 @@
     "test/agent-harness-boundaries.test.py": 33.96,
     "test/agent-harness-delivery.test.py": 6.13,
     "test/agent-harness.test.py": 95.029,
+    "test/antigravity-skill-refresh.test.py": 7.84,
     "test/ask-agent-current-workspace.test.py": 4.465,
     "test/ask-agent-delivery.test.py": 11.535,
     "test/ask-agent-host.test.py": 0.732,
