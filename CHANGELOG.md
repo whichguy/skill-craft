@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-27
 
+### skill-craft 6.15.0
+
+- Skills: question-cards 0.5.0
+
+### question-cards 0.5.0
+
+- Group ready decisions into broader rounds. Finish sends complete answers directly. A final option can start a cancelable 2.25-second send countdown.
+
 ### skill-craft 6.14.2
 
 - Skills: finish-feature 0.7.3
