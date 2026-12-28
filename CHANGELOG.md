@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-27
 
+### skill-craft 6.15.1
+
+- Skills: question-cards 0.5.1
+
+### question-cards 0.5.1
+
+- See trade-offs, the case for an alternative, evidence and review findings without opening panels. Type directly or reuse a draft. Scrolling to inspect a timed answer stops automatic submission.
+
 ### skill-craft 6.15.0
 
 - Skills: question-cards 0.5.0
