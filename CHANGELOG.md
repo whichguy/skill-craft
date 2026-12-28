@@ -4,6 +4,38 @@ Written by scripts/release.py.
 
 ## 2026-12-28
 
+### skill-craft 6.17.3
+
+- Skills: shape-and-ship 0.5.3
+
+### shape-and-ship 0.5.3
+
+- Derive cases before opening proposed tests. Check interacting conditions, preserve coverage by behavior and verify the intended outcome separately from a bug reproduction.
+
+### skill-craft 6.17.2
+
+- Skills: shape-and-ship 0.5.2
+
+### shape-and-ship 0.5.2
+
+- When revising regression tests, preserve existing scenarios and check first use and recovery in empty and populated states where relevant. Verify one critical assertion against an isolated defect when authorized.
+
+### skill-craft 6.17.1
+
+- Skills: shape-and-ship 0.5.1
+
+### shape-and-ship 0.5.1
+
+- Shorten Shape and Ship and assess changes to what people know, see, decide or do next, including silent automation, command responses and handoffs. Check expected silence against a deadline. Keep minor checks local and skip storyboards when no person is affected.
+
+### skill-craft 6.17.0
+
+- Skills: shape-and-ship 0.5.0
+
+### shape-and-ship 0.5.0
+
+- Pilot early storyboards for changes that affect what people see or can do, including changes behind the interface. Reuse shared journeys across sessions and check transitions in order. Skip invisible work and check small visual fixes locally.
+
 ### skill-craft 6.16.1
 
 - Skills: shape-and-ship 0.4.1
