@@ -9,6 +9,11 @@ import sys
 from pathlib import Path
 
 
+def _check(condition, hint):
+    if not condition:
+        raise ValueError(hint)
+
+
 def require(condition, hint):
     if not condition:
         raise SystemExit(hint)
@@ -16,6 +21,81 @@ def require(condition, hint):
 
 def strings(values):
     return all(isinstance(x, str) and x.strip() and len(x) <= 600 for x in values)
+
+
+def escape_tree(x):
+    if isinstance(x, dict):
+        return {k: escape_tree(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [escape_tree(y) for y in x]
+    return html.escape(" ".join(x.split())) if isinstance(x, str) else x
+
+
+def compute_version(encoded_questions, encoded_brief):
+    return hashlib.sha256((encoded_questions + encoded_brief).encode()).hexdigest()
+
+
+def validate_payload(data):
+    """Validate a plain-text round payload and return (brief, questions, comparisons, show_comparison).
+
+    Raises ValueError with a concise hint on any schema violation (never SystemExit).
+    """
+    brief = data.get("brief") if isinstance(data, dict) else None
+    comparisons = data.get("comparisons") if isinstance(data, dict) else None
+    show = isinstance(data, dict) and data.get("showComparison") is True
+    questions = data.get("questions", []) if isinstance(data, dict) else data
+    if brief is not None:
+        _check(isinstance(brief, dict) and set(brief) <= {"goal", "plan", "mode", "term", "definition", "demo", "autoSubmit"}
+               and strings([brief.get("goal"), brief.get("plan")])
+               and brief.get("mode", "standard") in ("standard", "grill-me", "grill-with-docs")
+               and type(brief.get("demo", False)) is bool
+               and type(brief.get("autoSubmit", False)) is bool, "Supply a goal, plan and valid interview mode")
+        if "term" in brief or "definition" in brief:
+            _check(strings([brief.get("term"), brief.get("definition")]), "Supply both term and definition")
+    _check(isinstance(questions, list) and (len(questions) > 0 or brief), "Supply decisions or a standalone brief")
+    if comparisons is not None:
+        _check(isinstance(comparisons, list) and len(comparisons) == len(questions), "Supply one comparison per question")
+    for i, row in enumerate(questions, 1):
+        _check(isinstance(row, list) and len(row) in (3, 4) and strings(row[:2]), f"Question {i} needs topic, title and options")
+        if len(row) == 4:
+            meta = row[3]
+            _check(isinstance(meta, dict) and set(meta) <= {"confidence", "basis", "handling", "routine", "source", "destination", "comparison", "weights"}
+                   and ("weights" not in meta or "comparison" in meta)
+                   and strings([meta.get("basis")] + [meta[k] for k in ("source", "destination") if k in meta])
+                   and ("confidence" not in meta or type(meta["confidence"]) is int and 0 <= meta["confidence"] <= 100)
+                   and meta.get("handling", "ask") in ("decide", "disclose", "ask")
+                   and type(meta.get("routine", False)) is bool and not ("handling" in meta and "routine" in meta),
+                   f"Invalid decision metadata at question {i}")
+        options = row[2]
+        _check(isinstance(options, list) and 2 <= len(options) <= 3, f"Supply 2–3 options at question {i}")
+        if len(row) == 4 and "comparison" in meta:
+            c = meta["comparison"]
+            _check("confidence" not in meta and isinstance(c, dict)
+                   and set(c) == {"strength", "priority", "confidence", "evidence", "options"}
+                   and c["strength"] in ("Clear", "Narrow", "Tie")
+                   and c["confidence"] in ("Low", "Medium", "High")
+                   and strings([c["priority"], c["evidence"]])
+                   and isinstance(c["options"], list) and len(c["options"]) == len(options)
+                   and all(isinstance(pair, list) and len(pair) == 2 and strings(pair)
+                           and pair[0] in ("Strong", "Moderate", "Conditional") for pair in c["options"]),
+                   f"Question {i} needs strength, priority, evidence confidence and fit with a condition for each option")
+            if "weights" in meta:
+                weights = meta["weights"]
+                _check(isinstance(weights, list) and len(weights) == len(options)
+                       and all(type(w) is int and 0 <= w <= 100 for w in weights)
+                       and sum(weights) == 100 and weights[0] == max(weights),
+                       f"Question {i} needs one integer weight per option totaling 100, with A leading or tied")
+                # An even three-way split needs one rounding point.
+                tied = weights[0] == max(weights[1:]) or weights == [34, 33, 33]
+                _check(tied == (c["strength"] == "Tie"), f"Question {i} weights disagree with tie status")
+        for j, option in enumerate(options, 1):
+            _check(isinstance(option, list) and len(option) == 7 and strings(option),
+                   f"Question {i}, option {j} needs seven nonempty strings of at most 600 characters")
+        if comparisons is not None:
+            pair = comparisons[i - 1]
+            _check(isinstance(pair, list) and len(pair) == 2 and type(pair[0]) is int
+                   and 0 < pair[0] < len(options) and strings(pair[1:]), f"Invalid counterargument for question {i}")
+    return brief, questions, comparisons, show
 
 
 def main():
@@ -31,6 +111,7 @@ def main():
     brief = data.get("brief") if isinstance(data, dict) else None
     comparisons = data.get("comparisons") if isinstance(data, dict) else None
     show = isinstance(data, dict) and data.get("showComparison") is True
+    notes = None
     if args.original:
         from review import load
         notes = data.get('perQuestion')
@@ -69,79 +150,28 @@ def main():
             require(request["scope"] != "round" and type(preferred) is int and
                     0 <= preferred < len(data[request["index"]][2]), "Invalid post-review recommendation")
             resume["afterReview"] = preferred
-    elif isinstance(data, dict):
-        data = data["questions"]
-    if brief is not None:
-        require(isinstance(brief, dict) and set(brief) <= {"goal","plan","mode","term","definition","demo","autoSubmit"}
-                and strings([brief.get("goal"), brief.get("plan")])
-                and brief.get("mode","standard") in ("standard","grill-me","grill-with-docs")
-                and type(brief.get("demo", False)) is bool
-                and type(brief.get("autoSubmit", False)) is bool, "Supply a goal, plan and valid interview mode")
-        if "term" in brief or "definition" in brief:
-            require(strings([brief.get("term"),brief.get("definition")]), "Supply both term and definition")
-    require(isinstance(data, list) and (len(data) > 0 or brief), "Supply decisions or a standalone brief")
-    if comparisons is not None:
-        require(isinstance(comparisons, list) and len(comparisons) == len(data), "Supply one comparison per question")
-    for i, row in enumerate(data, 1):
-        require(isinstance(row, list) and len(row) in (3, 4) and strings(row[:2]), f"Question {i} needs topic, title and options")
-        if len(row) == 4:
-            meta = row[3]
-            require(isinstance(meta, dict) and set(meta) <= {"confidence","basis","handling","routine","source","destination","comparison","weights"}
-                    and ("weights" not in meta or "comparison" in meta)
-                    and strings([meta.get("basis")] + [meta[k] for k in ("source","destination") if k in meta])
-                    and ("confidence" not in meta or type(meta["confidence"]) is int and 0 <= meta["confidence"] <= 100)
-                    and meta.get("handling","ask") in ("decide","disclose","ask")
-                    and type(meta.get("routine",False)) is bool and not ("handling" in meta and "routine" in meta),
-                    f"Invalid decision metadata at question {i}")
-        options = row[2]
-        require(isinstance(options, list) and 2 <= len(options) <= 3, f"Supply 2–3 options at question {i}")
-        if len(row) == 4 and "comparison" in meta:
-            c = meta["comparison"]
-            require("confidence" not in meta and isinstance(c, dict)
-                    and set(c) == {"strength", "priority", "confidence", "evidence", "options"}
-                    and c["strength"] in ("Clear", "Narrow", "Tie")
-                    and c["confidence"] in ("Low", "Medium", "High")
-                    and strings([c["priority"], c["evidence"]])
-                    and isinstance(c["options"], list) and len(c["options"]) == len(options)
-                    and all(isinstance(pair, list) and len(pair) == 2 and strings(pair)
-                            and pair[0] in ("Strong", "Moderate", "Conditional") for pair in c["options"]),
-                    f"Question {i} needs strength, priority, evidence confidence and fit with a condition for each option")
-            if "weights" in meta:
-                weights = meta["weights"]
-                require(isinstance(weights, list) and len(weights) == len(options)
-                        and all(type(w) is int and 0 <= w <= 100 for w in weights)
-                        and sum(weights) == 100 and weights[0] == max(weights),
-                        f"Question {i} needs one integer weight per option totaling 100, with A leading or tied")
-                # An even three-way split needs one rounding point.
-                tied = weights[0] == max(weights[1:]) or weights == [34, 33, 33]
-                require(tied == (c["strength"] == "Tie"), f"Question {i} weights disagree with tie status")
-        for j, option in enumerate(options, 1):
-            require(isinstance(option, list) and len(option) == 7 and strings(option), f"Question {i}, option {j} needs seven nonempty strings of at most 600 characters")
-        if comparisons is not None:
-            pair = comparisons[i-1]
-            require(isinstance(pair, list) and len(pair) == 2 and type(pair[0]) is int
-                    and 0 < pair[0] < len(options) and strings(pair[1:]), f"Invalid counterargument for question {i}")
-    def escape(x):
-        if isinstance(x, dict):
-            return {k: escape(v) for k, v in x.items()}
-        if isinstance(x, list):
-            return [escape(y) for y in x]
-        return html.escape(" ".join(x.split())) if isinstance(x, str) else x
+        payload = {"brief": brief, "questions": data, "comparisons": comparisons, "showComparison": show}
+    else:
+        payload = data
+    try:
+        brief, data, comparisons, show = validate_payload(payload)
+    except ValueError as exc:
+        raise SystemExit(str(exc))
     template = (Path(__file__).resolve().parents[1] / "assets" / "cards.html").read_text(encoding="utf8")
-    encoded = json.dumps(escape(data))
+    encoded = json.dumps(escape_tree(data))
     fragment = template.replace("bb-interview", "qc-" + secrets.token_hex(6))
-    header = json.dumps(escape(brief))
-    fragment = fragment.replace("__VERSION__", hashlib.sha256((encoded + header).encode()).hexdigest())
+    header = json.dumps(escape_tree(brief))
+    fragment = fragment.replace("__VERSION__", compute_version(encoded, header))
     if resume:
         if "custom" in resume:
             resume["custom"] = [html.escape(s) for s in resume["custom"]]
-        resume["findings"] = escape(findings)
+        resume["findings"] = escape_tree(findings)
         if notes is not None:
             require(resume["scope"] == "round" and isinstance(notes, list) and len(notes) == len(data)
                     and strings(notes), "Supply one note per question for a whole-round review")
-            resume["perQuestion"] = escape(notes)
+            resume["perQuestion"] = escape_tree(notes)
     values = {"__BINDING__": json.dumps(args.skill), "__BRIEF__": header, "__QUESTIONS__": encoded, "__REVIEW__": json.dumps(resume),
-              "__COMPARISONS__": json.dumps([[n, escape(t)] for n, t in comparisons] if comparisons else []),
+              "__COMPARISONS__": json.dumps([[n, escape_tree(t)] for n, t in comparisons] if comparisons else []),
               "__SHOW_COMPARISON__": json.dumps(show)}
     fragment = re.sub("|".join(values), lambda m: values[m[0]], fragment)
     require(len(fragment.encode()) < 1000000, "Shorten the question text")

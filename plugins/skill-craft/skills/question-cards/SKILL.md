@@ -2,7 +2,7 @@
 name: question-cards
 description: >-
   Present unresolved decisions as interactive question cards. Stack editable pre-answers and compare recommendation points, evidence and when each option wins. Use alone, with Shape and Ship or alongside another interview skill. Fall back to native questions or text.
-version: 0.5.2
+version: 0.6.0
 license: MIT
 platforms:
   - linux
@@ -80,7 +80,9 @@ The custom answer field is always visible. Typing activates the draft. Focus alo
 
 ## Inline by default
 
-When Python 3 and the inline Visualize host are available, follow the installed Visualize skill's current output contract. Otherwise use the fallback. Set SKILL_DIR to the directory of this loaded skill and THREAD_DIR to the host's current output directory. For Codex set CARD_SKILL to the exact loaded name (`skill-craft:question-cards` for the plugin, `question-cards` for standalone). Leave it empty for a neutral continuation when unknown. Never infer it from interview data. Choose a fresh lowercase hyphenated filename in the current thread's visualization directory. Run the bundled generator with JSON on stdin, using a quoted heredoc. Each option has exactly seven plain-text strings in the order below. Use a short `brief` with goal, provisional plan and mode (`standard`, `grill-me` or `grill-with-docs`). Optionally supply `term` and `definition` for a glossary preview. For ordinary design decisions set `brief.autoSubmit` to true so an explicit final choice starts the countdown. Omit it or set false for manual-only rounds, required confirmations, uncertain authority or any round involving an approval. Keep separate permissions outside these cards. The renderer defaults to manual when the field is absent. Set `demo:true` for a practice round with restart and no project writes. Respect the requested mode throughout. Do not offer a mode selector. An empty questions array with a brief gives a proposal-only view. For each question, supply one comparison with a zero-based alternative index (1 for B or 2 for C) and a concrete case where it beats recommendation A. Use your own reasoning in the current chat. Replace all example text.
+Prefer Antigravity MCP App (`present_question_cards` inline `scrollable: false`, or `open_question_cards_pane` for side-pane/overflow rounds; pass `request`+`findings` to return forked review) when available in Antigravity, then Codex Visualize + Python 3 below, else Fallback. On Antigravity, explicit Finish sends immediately; `autoSubmit: true` uses a 2.25 s Send now/Cancel countdown; Attach as context pill adds answers without sending.
+
+For Visualize, follow its output contract. Set SKILL_DIR to this skill dir and THREAD_DIR to the thread visualization dir. For Codex set CARD_SKILL to the loaded name (`skill-craft:question-cards` or `question-cards`), else empty. Choose a lowercase hyphenated filename in THREAD_DIR and run `render.py` with JSON on stdin (quoted heredoc). Each option has seven plain-text strings. Set `brief` with goal, plan, mode (`standard`, `grill-me` or `grill-with-docs`), optional `term`/`definition`, optional `demo:true`, and `autoSubmit:true` only for ordinary design decisions (omit/false for approvals, uncertain authority or manual rounds). An empty `questions` array with a `brief` is proposal-only. Supply one `comparisons` entry per question (`[altIndex, case]`). Replace example text.
 
 ```sh
 python3 "$SKILL_DIR/scripts/render.py" --skill "$CARD_SKILL" "$THREAD_DIR/question-cards-round-one.html" <<'JSON'

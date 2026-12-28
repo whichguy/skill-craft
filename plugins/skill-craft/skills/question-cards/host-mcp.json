@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "cards": {
+      "hosts": ["antigravity"],
+      "command": "python3",
+      "args": [
+        "-I",
+        "-B",
+        "${PLUGIN_ROOT}/skills/question-cards/scripts/question_cards_mcp.py",
+        "--data-dir=${PLUGIN_DATA}"
+      ]
+    }
+  }
+}
