@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-28
 
+### skill-craft 6.17.2
+
+- Skills: shape-and-ship 0.5.2
+
+### shape-and-ship 0.5.2
+
+- When revising regression tests, preserve existing scenarios and check first use and recovery in empty and populated states where relevant. Verify one critical assertion against an isolated defect when authorized.
+
 ### skill-craft 6.17.1
 
 - Skills: shape-and-ship 0.5.1
