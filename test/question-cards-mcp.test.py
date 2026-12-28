@@ -1,0 +1,328 @@
+#!/usr/bin/env python3
+"""Hermetic unit & stdio integration tests for Question Cards MCP App server."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+MCP_SCRIPT = ROOT / "scripts" / "question_cards_mcp.py"
+RENDER_PY = ROOT / "skills" / "question-cards" / "scripts" / "render.py"
+REVIEW_PY = ROOT / "skills" / "question-cards" / "scripts" / "review.py"
+RUNTIME_PY = ROOT / "scripts" / "question_cards_ui_runtime.py"
+
+
+def sample_payload(*, auto_submit: bool = False, xss: bool = False) -> dict:
+    title_suffix = ' <script>alert("x")</script> & "q\'s"' if xss else ""
+    return {
+        "brief": {
+            "mode": "grill-with-docs",
+            "autoSubmit": auto_submit,
+            "goal": "Pick deployment mode" + title_suffix,
+            "plan": "Compare inline vs pane",
+            "term": "Host bridge",
+            "definition": "Thin adapter between cards.html and the host.",
+        },
+        "questions": [
+            [
+                "Mode",
+                "Which mode?" + title_suffix,
+                [
+                    ["Inline", "One chat column.", "Fast.", "Long.", "Stays inline.", "Simple.", "Dense."],
+                    ["Side pane", "Own tab.", "Roomy.", "Context switch.", "Separate pane.", "Clean.", "Small."],
+                ],
+                {
+                    "handling": "ask",
+                    "basis": "Inline matches Codex.",
+                    "weights": [70, 30],
+                    "comparison": {
+                        "strength": "Clear",
+                        "priority": "Flow",
+                        "confidence": "High",
+                        "evidence": "Measured in spike.",
+                        "options": [["Strong", "short rounds"], ["Moderate", "dense rounds"]],
+                    },
+                },
+            ]
+        ],
+        "comparisons": [[1, "Choose side pane for dense rounds."]],
+    }
+
+
+class StdioClient:
+    def __init__(self, script: Path, data_dir: Path):
+        self.proc = subprocess.Popen(
+            [sys.executable, "-I", "-B", str(script), f"--data-dir={data_dir}"],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+        )
+        self._id = 0
+
+    def notify(self, method: str, params: dict | None = None) -> None:
+        msg = {"jsonrpc": "2.0", "method": method}
+        if params is not None:
+            msg["params"] = params
+        assert self.proc.stdin is not None
+        self.proc.stdin.write(json.dumps(msg) + "\n")
+        self.proc.stdin.flush()
+
+    def call(self, method: str, params: dict | None = None) -> dict:
+        self._id += 1
+        msg = {"jsonrpc": "2.0", "id": self._id, "method": method, "params": params or {}}
+        assert self.proc.stdin is not None and self.proc.stdout is not None
+        self.proc.stdin.write(json.dumps(msg) + "\n")
+        self.proc.stdin.flush()
+        line = self.proc.stdout.readline()
+        if not line:
+            raise AssertionError(f"EOF from server (stderr={self.proc.stderr.read()})")
+        return json.loads(line)
+
+    def close(self) -> str:
+        if self.proc.stdin:
+            self.proc.stdin.close()
+        self.proc.wait(timeout=5)
+        err = self.proc.stderr.read() if self.proc.stderr else ""
+        if self.proc.stdout:
+            self.proc.stdout.close()
+        if self.proc.stderr:
+            self.proc.stderr.close()
+        return err
+
+
+class QuestionCardsMcpTests(unittest.TestCase):
+    def test_stdio_protocol_assets_escaping_and_state_lifecycle(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            client = StdioClient(MCP_SCRIPT, Path(tmp) / "data")
+            try:
+                init = client.call("initialize", {"protocolVersion": "2025-11-25"})
+                self.assertEqual(init["result"]["protocolVersion"], "2025-11-25")
+                self.assertIn("tools", init["result"]["capabilities"])
+                self.assertIn("resources", init["result"]["capabilities"])
+
+                # Notifications produce no response.
+                client.notify("notifications/initialized")
+                ping = client.call("ping")
+                self.assertEqual(ping["result"], {})
+
+                rlist = client.call("resources/list")["result"]["resources"]
+                self.assertEqual(rlist[0]["uri"], "ui://question-cards/app.html")
+                self.assertEqual(rlist[0]["mimeType"], "text/html;profile=mcp-app")
+                self.assertIs(rlist[0]["_meta"]["com.google.antigravity/ui"]["scrollable"], False)
+
+                rtpls = client.call("resources/templates/list")["result"]["resourceTemplates"]
+                self.assertEqual(rtpls, [])
+
+                item = client.call("resources/read", {"uri": "ui://question-cards/app.html"})["result"]["contents"][0]
+                self.assertIs(item["_meta"]["com.google.antigravity/ui"]["scrollable"], False)
+                html_doc = item["text"]
+                self.assertIn("<!DOCTYPE html>", html_doc)
+                self.assertIn("window.__qcHostBridge", html_doc)
+                self.assertIn("const version='" + "0" * 64 + "';", html_doc)
+                self.assertIn('const binding="";', html_doc)
+                # Classic bridge script must precede cards.html script.
+                bridge_pos = html_doc.index("window.__qcHostBridge")
+                cards_pos = html_doc.index("const questions=[];")
+                self.assertLess(bridge_pos, cards_pos)
+                self.assertNotIn("type=\"module\"", html_doc)
+
+                tools = client.call("tools/list")["result"]["tools"]
+                by_name = {t["name"]: t for t in tools}
+                self.assertEqual(
+                    set(by_name),
+                    {"present_question_cards", "open_question_cards_pane", "save_card_state", "load_card_state", "reset_card_state"},
+                )
+                self.assertEqual(
+                    by_name["open_question_cards_pane"]["_meta"]["com.google.antigravity/ui"]["entrypoints"][0]["type"],
+                    "aux_pane",
+                )
+                self.assertIs(
+                    by_name["open_question_cards_pane"]["_meta"]["com.google.antigravity/ui"]["entrypoints"][0]["hideFloatingComposer"],
+                    True,
+                )
+                for app_tool in ("save_card_state", "load_card_state", "reset_card_state"):
+                    self.assertEqual(by_name[app_tool]["_meta"]["ui"]["visibility"], ["app"])
+
+                # Unknown method -> -32601
+                err_resp = client.call("no/such-method")
+                self.assertEqual(err_resp["error"]["code"], -32601)
+
+                # Invalid payload returns isError without killing the server
+                bad = client.call("tools/call", {"name": "present_question_cards", "arguments": {"questions": [["bad"]]}})["result"]
+                self.assertIs(bad.get("isError"), True)
+
+                # Standby brief when no rounds exist (must not carry demo: true)
+                standby = client.call("tools/call", {"name": "open_question_cards_pane", "arguments": {}})["result"]["structuredContent"]
+                self.assertEqual(standby["questions"], [])
+                self.assertFalse(standby["brief"].get("demo", False))
+                self.assertTrue(standby["brief"]["goal"])
+                self.assertTrue(standby["brief"]["plan"])
+
+                # XSS escaping on structuredContent, plain-text content, no dataDir
+                res = client.call("tools/call", {"name": "present_question_cards", "arguments": sample_payload(xss=True)})["result"]
+                self.assertNotIn("isError", res)
+                sc = res["structuredContent"]
+                rid = sc["roundId"]
+                self.assertRegex(rid, r"^qc-[0-9a-f]{12}$")
+                self.assertNotIn("dataDir", sc)
+                self.assertIn("&lt;script&gt;", sc["questions"][0][1])
+                self.assertNotIn("<script>", sc["questions"][0][1])
+                self.assertIn("&lt;script&gt;", sc["brief"]["goal"])
+
+                # Path traversal rejected
+                trav = client.call("tools/call", {"name": "save_card_state", "arguments": {"roundId": "../x", "state": {}}})["result"]
+                self.assertIs(trav.get("isError"), True)
+
+                # Unknown roundId rejected
+                unk = client.call("tools/call", {"name": "save_card_state", "arguments": {"roundId": "qc-deadbeef0000", "state": {}}})["result"]
+                self.assertIs(unk.get("isError"), True)
+
+                # Unescaped draft round-trip
+                tricky = '<script> & "quotes"'
+                saved = client.call("tools/call", {
+                    "name": "save_card_state",
+                    "arguments": {
+                        "roundId": rid,
+                        "state": {
+                            "privateContent": {
+                                "round": rid,
+                                "version": sc["version"],
+                                "revision": 2,
+                                "locked": False,
+                                "answers": [0],
+                                "picked": [False],
+                                "custom": [""],
+                                "view": {"preview": [-1], "drafts": [tricky], "skipped": [False], "docsOpen": False, "writing": True},
+                            }
+                        },
+                    },
+                })["result"]["structuredContent"]
+                self.assertIs(saved["ok"], True)
+
+                loaded = client.call("tools/call", {"name": "load_card_state", "arguments": {"roundId": rid}})["result"]["structuredContent"]
+                self.assertIs(loaded["found"], True)
+                self.assertEqual(loaded["state"]["privateContent"]["view"]["drafts"][0], tricky)
+
+                # Stale revision rejected
+                stale_rev = client.call("tools/call", {
+                    "name": "save_card_state",
+                    "arguments": {
+                        "roundId": rid,
+                        "state": {"privateContent": {"round": rid, "version": sc["version"], "revision": 1, "locked": False}},
+                    },
+                })["result"]["structuredContent"]
+                self.assertIs(stale_rev["ok"], False)
+                self.assertIs(stale_rev["stale"], True)
+
+                # Lock round and verify unlocked overwrite is rejected & aux_pane {} does not reopen it
+                client.call("tools/call", {
+                    "name": "save_card_state",
+                    "arguments": {
+                        "roundId": rid,
+                        "state": {"privateContent": {"round": rid, "version": sc["version"], "revision": 3, "locked": True}},
+                    },
+                })
+                stale_unlock = client.call("tools/call", {
+                    "name": "save_card_state",
+                    "arguments": {
+                        "roundId": rid,
+                        "state": {"privateContent": {"round": rid, "version": sc["version"], "revision": 4, "locked": False}},
+                    },
+                })["result"]["structuredContent"]
+                self.assertIs(stale_unlock["ok"], False)
+                self.assertIs(stale_unlock["stale"], True)
+
+                # A 0-question proposal-only round must NOT shadow standby
+                proposal = client.call("tools/call", {
+                    "name": "present_question_cards",
+                    "arguments": {"brief": {"goal": "Memo", "plan": "FYI only"}, "questions": []},
+                })["result"]["structuredContent"]
+                self.assertEqual(proposal["questions"], [])
+
+                reopened = client.call("tools/call", {"name": "open_question_cards_pane", "arguments": {}})["result"]["structuredContent"]
+                self.assertEqual(reopened["roundId"], "qc-standby")
+
+                # Review return mints fresh roundId with escaped findings & afterReview
+                rev_res = client.call("tools/call", {
+                    "name": "present_question_cards",
+                    "arguments": {
+                        "request": {
+                            "round": rid,
+                            "version": sc["version"],
+                            "index": 0,
+                            "answers": [0],
+                            "picked": [True],
+                            "scope": "answer",
+                            "mode": "forked",
+                            "custom": [tricky],
+                        },
+                        "findings": ["Risk <b>one</b>", "Use pane", "Worth checking"],
+                        "afterReview": 1,
+                    },
+                })["result"]
+                self.assertNotIn("isError", rev_res)
+                rev_sc = rev_res["structuredContent"]
+                self.assertNotEqual(rev_sc["roundId"], rid)
+                self.assertEqual(rev_sc["review"]["afterReview"], 1)
+                self.assertEqual(rev_sc["review"]["findings"][0], "Risk &lt;b&gt;one&lt;/b&gt;")
+                self.assertEqual(rev_sc["review"]["custom"][0], "&lt;script&gt; &amp; &quot;quotes&quot;")
+
+                # Reset removes state cleanly
+                rst = client.call("tools/call", {"name": "reset_card_state", "arguments": {"roundId": rid}})["result"]["structuredContent"]
+                self.assertIs(rst["ok"], True)
+                after = client.call("tools/call", {"name": "load_card_state", "arguments": {"roundId": rid}})["result"]["structuredContent"]
+                self.assertIs(after["found"], False)
+            finally:
+                stderr = client.close()
+            self.assertEqual(stderr, "")
+
+    def test_packaged_runtime_and_codex_render_review_compatibility(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            pkg_root = Path(tmp) / "pkg"
+            pkg_root.mkdir()
+            subprocess.run([sys.executable, "-B", str(RUNTIME_PY), str(pkg_root)], check=True)
+            subprocess.run([sys.executable, "-B", str(RUNTIME_PY), str(pkg_root), "--check"], check=True)
+            mcp_bin = pkg_root / "bin" / "question-cards-mcp.py"
+            self.assertTrue(os.access(mcp_bin, os.X_OK))
+
+            client = StdioClient(mcp_bin, Path(tmp) / "data")
+            try:
+                resp = client.call("tools/call", {"name": "present_question_cards", "arguments": sample_payload()})["result"]
+                self.assertNotIn("isError", resp)
+            finally:
+                self.assertEqual(client.close(), "")
+
+            # Verify Codex render.py + review.py SHA-256 contract remains intact.
+            frag = Path(tmp) / "codex-round.html"
+            res = subprocess.run(
+                [sys.executable, "-B", str(RENDER_PY), "--skill", "skill-craft:question-cards", str(frag)],
+                input=json.dumps(sample_payload()),
+                text=True,
+                capture_output=True,
+                check=True,
+            )
+            self.assertIn("visualize", res.stdout)
+            text = frag.read_text(encoding="utf-8")
+            rid = re.search(r'<div id="(qc-[0-9a-f]{12})">', text)[1]
+            ver = re.search(r"^const version='([a-f0-9]{64})';$", text, re.M)[1]
+            req = {"round": rid, "version": ver, "index": 0, "answers": [0], "picked": [True], "scope": "answer", "mode": "forked"}
+            rev = subprocess.run([sys.executable, "-B", str(REVIEW_PY), str(frag)], input=json.dumps(req), text=True, capture_output=True, check=True)
+            self.assertEqual(json.loads(rev.stdout)[0]["selection"], "Inline")
+
+            # Verify vendored bridge matches its meta sha256.
+            bridge = ROOT / "catalog" / "assets" / "question-cards-ext-apps-bridge.min.js"
+            meta = json.loads((ROOT / "catalog" / "assets" / "question-cards-ext-apps-bridge.meta.json").read_text(encoding="utf-8"))
+            self.assertEqual(hashlib.sha256(bridge.read_bytes()).hexdigest(), meta["sha256"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -225,6 +225,16 @@ Open a fresh session and review the commands and their source in `/hooks`. Expec
 | A modified companion | Inspect the package changes and review the commands in `/hooks` before approving them again. |
 | Rolling back to bundled hooks | Remove the companion with `codex plugin remove shiploop-hooks@whichguy` before restoring the previous main release. Recheck the four entries under the original name. |
 
+### Question Cards UI in Antigravity
+
+Install `skill-craft@whichguy` for the skills and `question-cards-ui@whichguy` for the interactive SEP-1865 MCP App UI (`present_question_cards` inline with `scrollable: false`, and `open_question_cards_pane` for side-pane / overflow rounds). The companion runs a zero-dependency Python 3 stdlib stdio server (`bin/question-cards-mcp.py`) with a pinned pre-minified `@modelcontextprotocol/ext-apps` IIFE bridge (`catalog/assets/question-cards-ext-apps-bridge.min.js`, rebuilt via `scripts/build-question-cards-bridge.mjs` in a temp dir). It is independently versioned via `catalog/question-cards-ui.json`, excluded from Claude, Codex, Cursor, Grok, and Gemini CLI, and bumps only when its payload changes.
+
+```sh
+agy plugin install https://github.com/whichguy/skill-craft/tree/main/plugins/question-cards-ui
+```
+
+After updating `question-cards-ui`, reload MCP servers or restart Antigravity so the resident stdio server picks up the new version. Because `release-refresh.py` excludes `question-cards-ui` from Antigravity's live-run process guard, routine releases do not deadlock while Antigravity is open.
+
 ### Install IDs and skill namespaces
 
 The marketplace selects a package; the plugin name supplies the skill namespace.

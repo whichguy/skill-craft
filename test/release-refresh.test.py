@@ -270,6 +270,9 @@ class ReleaseRefreshTests(unittest.TestCase):
                 companion = repo / "catalog" / "shiploop-hooks.json"
                 if companion.is_file():
                     targets["shiploop-hooks"] = json.loads(companion.read_text())["version"]
+                qc_companion = repo / "catalog" / "question-cards-ui.json"
+                if qc_companion.is_file():
+                    targets["question-cards-ui"] = json.loads(qc_companion.read_text())["version"]
 
                 def copy_pkg(pname: str, dest: Path) -> None:
                     src_pkg = repo / "plugins" / pname
@@ -413,8 +416,9 @@ class ReleaseRefreshTests(unittest.TestCase):
                         pname = Path(args[2]).name
                         dest = home / ".gemini" / "config" / "plugins" / pname
                         copy_pkg(pname, dest)
-                        leaves = sorted(p.parent.name for p in (dest / "skills").glob("*/SKILL.md"))
-                        st["installed"][pname] = {"version": targets[pname], "path": str(dest), "skills": leaves}
+                        leaves = sorted(p.parent.name for p in (dest / "skills").glob("*/SKILL.md")) if (dest / "skills").is_dir() else []
+                        mcp_servers = sorted((json.loads((dest / "mcp_config.json").read_text()).get("mcpServers") or {}).keys()) if (dest / "mcp_config.json").is_file() else []
+                        st["installed"][pname] = {"version": targets[pname], "path": str(dest), "skills": leaves, "mcpServers": mcp_servers}
                         (state_dir / "agy.json").write_text(json.dumps(st), encoding="utf-8")
                     elif args == ["plugin", "list", "--json"]:
                         rows = []
@@ -429,6 +433,7 @@ class ReleaseRefreshTests(unittest.TestCase):
                                 "skills": info["skills"],
                                 "agents": [],
                                 "hooks": ["shiploop"] if (dest / "hooks.json").is_file() else [],
+                                **({"mcpServers": info["mcpServers"]} if info.get("mcpServers") else {}),
                             })
                         print(json.dumps(rows))
                     else:
@@ -854,6 +859,32 @@ class ReleaseRefreshTests(unittest.TestCase):
         missing_agy = self.invoke(env=env)
         self.assertEqual(missing_agy.returncode, 1)
         self.assertEqual(json.loads(missing_agy.stderr)["hosts"]["antigravity"]["status"], "failed")
+
+    def test_antigravity_qc_companion_readback_and_resident_mcp_allowed(self) -> None:
+        (self.repo / "catalog" / "question-cards-ui.json").write_text('{"version":"1.0.0"}\n', encoding="utf-8")
+        pkg = self.repo / "plugins" / "question-cards-ui"
+        (pkg / ".antigravity-plugin").mkdir(parents=True, exist_ok=True)
+        (pkg / ".antigravity-plugin" / "plugin.json").write_text(
+            json.dumps({"name": "question-cards-ui", "displayName": "Question Cards UI", "version": "1.0.0"}),
+            encoding="utf-8",
+        )
+        (pkg / "mcp_config.json").write_text(json.dumps({"mcpServers": {"cards": {"command": "python3"}}}), encoding="utf-8")
+        (pkg / "bin").mkdir(parents=True, exist_ok=True)
+        mcp = pkg / "bin" / "question-cards-mcp.py"
+        mcp.write_text("#!/usr/bin/env python3\n", encoding="utf-8")
+        mcp.chmod(0o755)
+        ps_file = self.root / "ps.txt"
+        ps_file.write_text(
+            f"12345 python3 -I -B {self.home}/.gemini/config/plugins/question-cards-ui/bin/question-cards-mcp.py\n",
+            encoding="utf-8",
+        )
+        env = dict(self.env, RELEASE_REFRESH_PS_FILE=str(ps_file))
+        res = self.invoke("--host", "antigravity", env=env)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        data = json.loads(res.stdout)["hosts"]["antigravity"]
+        self.assertEqual(data["plugins"]["question-cards-ui"]["status"], "ok")
+        self.assertEqual(data["plugins"]["question-cards-ui"]["mcpServers"], ["cards"])
+        self.assertIn("Reload MCP servers", data["note"])
 
 
 if __name__ == "__main__":

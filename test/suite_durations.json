@@ -82,6 +82,7 @@
     "test/plan-dispatcher-scenarios.test.js": 137.376,
     "test/plan-dispatcher-state.test.js": 36.3,
     "test/prompt-marketplace-contract.test.py": 0.142,
+    "test/question-cards-mcp.test.py": 0.653,
     "test/release-boundary.test.sh": 3.134,
     "test/release-flow.test.sh": 82.03,
     "test/release-preflight.test.py": 5.345,

@@ -189,8 +189,8 @@ else
 fi
 
 for plugin in "${catalog_plugins[@]}"; do
-  # The generator owns the companion payload in full.
-  [[ "$plugin" == shiploop-hooks ]] && continue
+  # The generator owns the companion payloads in full.
+  [[ "$plugin" == shiploop-hooks || "$plugin" == question-cards-ui ]] && continue
   view="$root/plugins/$plugin"
   icon_rel="$(python3 -B -c 'import json,sys; d=json.load(open(sys.argv[1])); print(next(p["icon"] for p in d["plugins"] if p["name"]==sys.argv[2]))' "$catalog_json" "$plugin")"
   source_icon="$root/$icon_rel"

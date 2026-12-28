@@ -751,6 +751,220 @@ for(const action of ['next','cancel','pick0','expire']){
                 meta["weights"] = split
                 self.assertEqual(run("render.py", [row], folder / f"tie-{i}.html").returncode, 0)
 
+    def test_question_cards_antigravity_host_bridge_ux(self):
+        cards_html = (PLUGINS / "skill-craft/skills/question-cards/assets/cards.html").read_text(encoding="utf-8")
+        # Build a standalone Antigravity HTML snippet with placeholder declarations matching question_cards_mcp.py.
+        script = re.search(r"<script>\n(.*?)\n</script>", cards_html, re.S)[1]
+        for token, val in (
+            ("__QUESTIONS__", "[]"),
+            ("__BRIEF__", "null"),
+            ("__VERSION__", "0" * 64),
+            ("__REVIEW__", "null"),
+            ("__BINDING__", '""'),
+            ("__COMPARISONS__", "[]"),
+            ("__SHOW_COMPARISON__", "false"),
+        ):
+            script = script.replace(token, val)
+        probe = r"""
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const script = process.argv[1];
+const decodeEntity = s => String(s).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#x27;/g,"'").replace(/&amp;/g,'&');
+function makeHarness(autoSubmit, initialLoadState = null) {
+  let timers = [], now = 0, onRoundCb = null;
+  const calls = { send: [], attach: [], save: [], load: 0 };
+  const docListeners = new Map(), winListeners = new Map();
+  const makeEl = (tag = '') => ({
+    tag, id: tag === 'root' ? 'bb-interview' : '', innerHTML: '', textContent: '', value: '', inert: false, disabled: false,
+    className: '', dataset: {}, style: { setProperty() {} },
+    classList: { remove() {}, add() {} },
+    setAttribute() {}, remove() {}, append() {}, focus() {}, blur() {}, select() {}, scrollIntoView() {},
+    addEventListener() {},
+    matches: () => false,
+    closest: () => null,
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    insertAdjacentHTML(_where, html) { this.innerHTML += html; },
+  });
+  const app = makeEl('app');
+  const hints = makeEl('hints');
+  const say = makeEl('say');
+  const root = makeEl('root');
+  root.querySelector = sel => ({ '#app': app, '#hints': hints, '#say': say, '#seconds': makeEl('sec') }[sel] || null);
+  const timerEl = makeEl('timer');
+  const sendNowEl = makeEl('sendNow');
+  let sendNowRemoved = false;
+  sendNowEl.remove = () => { sendNowRemoved = true; };
+  app.querySelector = sel => {
+    if (sel === '.notice') return makeEl('notice');
+    if (sel === '[data-act=sendNow]') return sendNowEl;
+    if (sel === '.timer') return timerEl;
+    if (sel === '.keys') return makeEl('keys');
+    if (sel === '.cue') return makeEl('cue');
+    if (sel === '.draft') return null;
+    if (sel === '[data-act=attach]') return makeEl('attach');
+    if (sel === '.actions') return makeEl('actions');
+    if (sel === 'footer') {
+      const f = makeEl('footer');
+      f.insertAdjacentHTML = (_w, html) => { app.innerHTML += html; };
+      return f;
+    }
+    return null;
+  };
+  let nextSaveResp = { ok: true };
+  let nextSendResp = { _meta: { 'com.google.antigravity/message': { conversationId: 'conv-42' } } };
+  const bridge = {
+    onRound: fn => { onRoundCb = fn; },
+    canSend: () => true,
+    canContext: () => true,
+    sendMessage: async arg => { calls.send.push(arg); return nextSendResp; },
+    attachContext: async arg => { calls.attach.push(arg); return { ok: true }; },
+    saveState: async (rid, st) => { calls.save.push({ rid, st }); return nextSaveResp; },
+    loadState: async () => { calls.load += 1; return initialLoadState || { found: false, state: null }; },
+  };
+  const ctx = {
+    document: {
+      hidden: false,
+      hasFocus: () => true,
+      getElementById: () => root,
+      createElement: () => {
+        const el = makeEl('tmp');
+        let raw = '';
+        Object.defineProperty(el, 'innerHTML', { set(v) { raw = v; }, get() { return raw; } });
+        Object.defineProperty(el, 'value', { set(v) { raw = v; }, get() { return decodeEntity(raw); } });
+        return el;
+      },
+      addEventListener: (k, fn) => { (docListeners.get(k) || docListeners.set(k, []).get(k)).push(fn); },
+    },
+    window: {
+      __qcHostBridge: bridge,
+      addEventListener: (k, fn) => { (winListeners.get(k) || winListeners.set(k, []).get(k)).push(fn); },
+    },
+    navigator: { userActivation: { isActive: false } },
+    performance: { now: () => now },
+    TextEncoder,
+    AbortController,
+    setTimeout: (fn, ms) => { const t = { fn, at: now + ms, dead: false }; timers.push(t); return t; },
+    clearTimeout: t => { if (t) t.dead = true; },
+  };
+  vm.runInNewContext(script, ctx);
+  const payload = {
+    roundId: 'qc-aabbccddeeff',
+    version: 'a'.repeat(64),
+    brief: { mode: 'standard', autoSubmit, goal: 'Pick &amp; ship', plan: 'Test' },
+    questions: [[
+      'Mode', 'Use &lt;inline&gt; or pane?',
+      [
+        ['Zebra &amp; Fast', 't', 'p', 'c', 'e', 'i', 'r'],
+        ['Alpha &lt;Safe&gt;', 't', 'p', 'c', 'e', 'i', 'r'],
+      ],
+      { handling: 'ask', basis: 'Fast' },
+    ]],
+    comparisons: [[1, 'Safer']],
+    showComparison: false,
+    review: null,
+    binding: '',
+  };
+  onRoundCb(payload);
+  return {
+    app, hints, root, calls, timerEl,
+    isSendNowRemoved: () => sendNowRemoved,
+    setNextSaveResp: v => { nextSaveResp = v; },
+    click: act => app.onclick({ target: { closest: () => ({ dataset: { act }, disabled: false }) } }),
+    fireWin: k => (winListeners.get(k) || []).forEach(fn => fn({})),
+    fireDoc: (k, e = {}) => (docListeners.get(k) || []).forEach(fn => fn(e)),
+    flush: async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); },
+    advance: ms => {
+      const end = now + ms;
+      while (true) {
+        const ready = timers.filter(t => !t.dead && t.at <= end).sort((a, b) => a.at - b.at)[0];
+        if (!ready) break;
+        ready.dead = true; now = ready.at; ready.fn();
+      }
+      now = end;
+    },
+  };
+}
+(async () => {
+  // 1. Explicit Finish sends immediately (no 2.25s wait) even with autoSubmit=false.
+  const h1 = makeHarness(false);
+  await h1.flush();
+  h1.click('pick0');
+  h1.click('next');
+  await h1.flush();
+  assert.equal(h1.calls.send.length, 1, 'explicit Finish must send immediately on Antigravity');
+  assert.equal(h1.root.id, 'bb-interview', 'root.id must stay bb-interview for CSS');
+  assert.match(h1.calls.send[0].text, /qc-aabbccddeeff/);
+
+  // 2. autoSubmit=true shows Send now + Cancel send; blur restores Finish via inspect().
+  const h2 = makeHarness(true);
+  await h2.flush();
+  h2.click('pick0');
+  assert.match(h2.app.innerHTML, /data-act=sendNow/);
+  assert.match(h2.app.innerHTML, /Cancel send/);
+  h2.fireWin('blur');
+  assert.equal(h2.isSendNowRemoved(), true, 'blur must remove Send now via inspect()');
+  assert.equal(h2.timerEl.textContent, 'Finish', 'blur must restore Finish button');
+  h2.advance(3000);
+  await h2.flush();
+  assert.equal(h2.calls.send.length, 0, 'cancelled countdown must not send');
+
+  // 3. Send now sends immediately during autoSubmit countdown.
+  const h3 = makeHarness(true);
+  await h3.flush();
+  h3.click('pick0');
+  h3.click('sendNow');
+  await h3.flush();
+  assert.equal(h3.calls.send.length, 1, 'Send now must send immediately');
+
+  // 4. Summary Attach as context pill does NOT lock the card.
+  const h4 = makeHarness(false);
+  await h4.flush();
+  h4.click('summary');
+  await h4.flush();
+  assert.match(h4.app.innerHTML, /data-act=attach/);
+  h4.click('attach');
+  await h4.flush();
+  assert.equal(h4.calls.attach.length, 1);
+  assert.doesNotMatch(h4.app.innerHTML, /Read only/);
+
+  // 5. Stale saveState reconciles via restore() to locked receipt.
+  const h5 = makeHarness(false);
+  await h5.flush();
+  h5.setNextSaveResp({
+    ok: false, stale: true,
+    state: {
+      privateContent: {
+        round: 'qc-aabbccddeeff', version: 'a'.repeat(64), revision: 9,
+        locked: true, done: true, editing: false, returnTo: 0, returnDone: false,
+        q: 0, answers: [1], picked: [true], custom: [''],
+      },
+    },
+  });
+  h5.click('pick0');
+  await h5.flush();
+  assert.match(h5.app.innerHTML, /Answers · Read only/);
+
+  // 6. Independent challenge builds self-contained neutral brief (decoded, sorted, no Snapshot) with target:"new".
+  const h6 = makeHarness(false);
+  await h6.flush();
+  h6.app.onchange({ target: { matches: s => s === '.fresh', checked: true } });
+  h6.click('answer');
+  await h6.flush();
+  assert.equal(h6.calls.send.length, 1);
+  const sent = h6.calls.send[0];
+  assert.equal(JSON.stringify(sent.meta), JSON.stringify({ 'com.google.antigravity/message': { target: 'new' } }));
+  assert.doesNotMatch(sent.text, /Snapshot /);
+  assert.doesNotMatch(sent.text, /&lt;|&amp;/);
+  const parsed = JSON.parse(sent.text.slice(sent.text.indexOf('[')));
+  assert.deepEqual(parsed[0].alternatives, ['Alpha <Safe>', 'Zebra & Fast']);
+  assert.equal(parsed[0].question, 'Use <inline> or pane?');
+  assert.equal(parsed[0].goal, 'Pick & ship');
+})().catch(err => { console.error(err); process.exit(1); });
+"""
+        res = subprocess.run(["node", "-e", probe, script], text=True, capture_output=True)
+        self.assertEqual(res.returncode, 0, res.stderr + res.stdout)
+
     def test_finish_feature_review_packet_defers_author_material(self):
         # Static package contract. Behavior and missed cases need a separate blind comparison.
         root = PLUGINS / "skill-craft/skills/finish-feature"
