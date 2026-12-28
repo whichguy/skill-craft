@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-27
 
+### skill-craft 6.13.1
+
+- Skills: question-cards 0.3.1
+
+### question-cards 0.3.1
+
+- Continue now leaves a read-only answer summary to prevent repeat submissions. An explicit cancellation restores the editable card.
+
 ### skill-craft 6.13.0
 
 - Skills: question-cards 0.3.0

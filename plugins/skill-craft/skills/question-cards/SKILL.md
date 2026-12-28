@@ -2,7 +2,7 @@
 name: question-cards
 description: >-
   Present unresolved decisions as interactive question cards. Stack editable pre-answers and compare recommendation points, evidence and when each option wins. Use alone, with Shape and Ship or alongside another interview skill. Fall back to native questions or text.
-version: 0.3.0
+version: 0.3.1
 license: MIT
 platforms:
   - linux
@@ -94,6 +94,8 @@ Open a stacked decision to inspect its rationale, sources and alternatives. Back
 Up/down arrows preview options. Left/right navigate without changing saved answers. Click an option to choose it or use Enter to confirm and advance. Draft text stays separate until confirmed. Use T to resume a draft. Leaving an unanswered question marks it skipped. Unvisited questions are pending. Jump back by number. Keep scores, option names and switching conditions concise. Put supporting analysis in Reasoning (D), local opposition under Counterargument (C), and record details under Documentation preview. Collapsing a panel never changes research or recording requirements.
 
 The 2.25-second timer finishes locally only after the last explicit choice or confirmation. Back, changing a selection during countdown, expanding details during countdown, Escape or loss of focus cancels it for the round. The user can finish manually. Only a user reply or confirmed follow-up continues the interview. Match choices to their questions, honor typed corrections and recheck context if stale. Treat stored state as a hint only. Preserve the original task when resuming. Never infer approval to implement from a finished round.
+
+After **Continue**, the card becomes a read-only list of saved answers, corrections, agent choices, assumptions and unanswered questions. An explicit cancellation or reported non-send restores the editable summary. An unknown outcome stays locked. Check the conversation before recovering in chat. A read-only card alone never proves delivery or approval. A host that cannot save state may reopen the original controls after a reload. Do not apply a repeated handoff twice. Handle later corrections in chat or a new round.
 
 For compact follow-ups, locate the original card by exact round ID in the current thread and verify its version. Map each letter in order to its question (A is the first option). Verify the count and every choice before continuing. Recover missing or mismatched data instead of guessing.
 

@@ -40,7 +40,7 @@ Every skill is namespaced by this plugin: in Claude, invoke `/skill-craft:<skill
 | [finish-feature](skills/finish-feature/SKILL.md) | `/skill-craft:finish-feature` | 0.7.2 | Resume or deliver authorized work from a conversation under one durable Goal. Use for verified Git increments through… |
 | [plan-docs-review](skills/plan-docs-review/SKILL.md) | `/skill-craft:plan-docs-review` | 0.2.5 | Review any design spec, ADR/RFC, or implementation plan against the working repository's docs/ folder (use cases… |
 | [project-chat-sync](skills/project-chat-sync/SKILL.md) | `/skill-craft:project-chat-sync` | 0.1.0 | Bring selected regular Claude or Claude Code conversations into a Codex project, or refresh existing mirrors with new… |
-| [question-cards](skills/question-cards/SKILL.md) | `/skill-craft:question-cards` | 0.3.0 | Present unresolved decisions as interactive question cards. Stack editable pre-answers and compare recommendation… |
+| [question-cards](skills/question-cards/SKILL.md) | `/skill-craft:question-cards` | 0.3.1 | Present unresolved decisions as interactive question cards. Stack editable pre-answers and compare recommendation… |
 | [rubric-eval](skills/rubric-eval/SKILL.md) | `/skill-craft:rubric-eval` | 0.2.3 | Evaluate a prompt change against a rubric over a scenario catalog: run arms on a subject model (Grok by default)… |
 | [run-status](skills/run-status/SKILL.md) | `/skill-craft:run-status` | 0.5.0 | Show a status board for any work that runs longer than about 2.5 minutes (a deploy, a test or build run, a migration… |
 | [scoped-test](skills/scoped-test/SKILL.md) | `/skill-craft:scoped-test` | 0.1.7 | Choose a focused test suite for a specific change using project use cases, requirements, evidence and the actual diff… |
