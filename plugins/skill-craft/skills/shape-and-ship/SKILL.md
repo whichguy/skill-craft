@@ -2,7 +2,7 @@
 name: shape-and-ship
 description: >-
   Shape a feature idea with the user and carry agreed work through verified delivery.
-version: 0.5.0
+version: 0.5.1
 license: MIT
 platforms:
   - linux
@@ -19,7 +19,7 @@ metadata:
 
 # Shape and Ship
 
-Keep one conversation from the first idea through verified delivery. Read the project's instructions, decision rights and current feature sources first. Use its domain procedures throughout. Respect the user's latest scope and the host's permissions.
+Keep one conversation from the first idea through verified delivery. Read the project's instructions, decision rights and current feature sources first. Use its domain procedures throughout. Read linked guides only when their conditions apply. Respect the user's latest scope and the host's permissions.
 
 ## Optional timing pilot
 
@@ -34,61 +34,49 @@ Mark only transitions on the next needed compatible call. Before sending, check:
 
 Host timestamps bound observations only. Confirm outcomes and owner involvement from actual evidence.
 
-## Ask for decisions
-
-Use the companion `question-cards` by default for unresolved owner choices during shaping and delivery. Prefer the skill from the same package. This conversation remains the coordinator. Skip the interview when the outcome and scope are clear. Group all ready independent decisions in one round during exploration and delivery, one decision per card. Respect explicit pacing limits. Prefer inline cards, then the native picker, then text. If the companion is absent, apply the same decision rules here.
-
-Explain how strongly you favor the leading option over the next best, which priorities decide it, how reliable the evidence is and when each alternative would win. Never infer consent from a default, preview, timer or review. After each reply or correction, update authorized project records as decisions settle. At intake and resume reconcile earlier interviews, pending edits, assumptions, corrections and acceptance cases with the original request and current sources in the existing plan. Reuse settled answers through implementation, tests and final documentation.
-
 ## Shape the feature
 
-At intake, scope changes, resume and before delivery, trace the request and actual changes through consumers. Does anyone see, do, understand or recover differently, even through data, defaults, permissions or timing? Resolve uncertainty from sources or keep affected checks open. Skip storyboards for invisible work. Check minor visible changes locally. For material effects follow the [storyboard guide](references/journeys.md) before design or at first discovery.
+Start with the person, problem and observable result. Distinguish current behavior from requirements. Trace high-level requests through setup and downstream use. Derive necessary outcomes, forbidden actions and what must survive failure. Keep optional ideas separate.
 
-- Start with the person, the problem and one observable result. For a clear build request, skip the interview and check any remaining design choices before building. For exploration, work through the decisions that could change that result.
-- Check the code, vocabulary, current decisions and pending answers before asking. Distinguish what happens today from what is intended. If a term hides two behaviors, test it with a concrete case. For example, should muting a team alert silence it for one member or everyone? Show the consequence and recommend an answer. Defer only questions that depend on an earlier answer. Recompute the next round after each reply.
-- Test the smallest useful scope against a failure, a permission boundary or a recovery case that matters. Use a sketch or example when it will settle the choice. Record agreed terms, decisions and reasons in the project's existing locations when authorized. Keep proposals distinct. In read-only work keep the record in conversation.
+Trace the request and actual changes through consumers at intake, on amendment or resume, and before delivery. Does anything change what someone knows, sees, decides or does next? Include data changes, missing or late signals, permissions, defaults and handoffs, even without screens. Investigate unknowns or keep affected checks open. No human consequence means no storyboard. Check minor effects locally. For material changes follow the [storyboard guide](references/journeys.md) before design or at first discovery.
 
-For a high-level request, trace the user's path through the existing system, including setup and downstream effects. Derive the smallest set of observable outcomes needed for it to work. Include who must be unable to do what and what must survive a failure. Separate necessary consequences from optional features. Resolve routine details from project evidence and flag material scope choices before acting on them.
+## Decide and continue
 
-## Test decisions before committing to a design
+Check current code, terms, decisions and pending answers first. Test ambiguous terms with a concrete example, including failure, access or recovery. Use a sketch when it settles a choice. Resolve routine choices from evidence. Skip interviews when outcome and scope are clear. Ask only unresolved owner questions that affect the outcome. Defer only dependent choices. Recompute after each answer.
 
-For every consequential open choice, check current evidence first. Ask privately what observation would change the preferred option. Skip the experiment if the answer is already known, no plausible result would change the choice, or the exercise would only satisfy curiosity. This never waives required validation.
+Throughout, prefer this package’s `question-cards`, then the same rules here if unavailable. Batch ready independent decisions, one per card, respecting explicit pacing. Prefer inline cards, then native picker, then text. Recommend an option, explaining its advantage over the runner-up, deciding priorities, evidence quality and when alternatives win.
 
-When evidence could change the decision, initiate the smallest credible experiment during design without waiting for a separate request. Before running it, record the decision and current preference, the observable result that would favor the alternative, and when to stop. Use the existing conversation or project record. Follow required reviews first. Stay within scope, permissions, spending limits and holds. Use synthetic data and disposable environments, then clean up. An experiment grants no additional authority.
+Apply submitted decisions, corrections and user instructions immediately. Record settled terms, reasons and decisions in authorized project records, or in conversation for read-only work. Recheck scope, authority and holds. Reuse answers through implementation, tests and final docs.
 
-For complex workflows, mock only what could distinguish the options. Preserve relevant actors, permissions, state changes and event ordering. Never script the disputed behavior into a mock. If it depends on a real service, use an authorized live check or mark it unresolved. Replay the same scenario against each option, including a realistic failure or recovery path when it matters. For example, change a refund while approval is pending, deliver the old approval twice and check which version, if any, executes. A mock can expose a stale approval in the design. It cannot prove real transaction isolation or access enforcement.
+Implement explicit requests within scope. When the user or project has established that clear agreement starts implementation, require mutual agreement on outcome and scope. In either case state the deliverable and checks, then proceed without asking again. Agreement on one detail alone, silence, praise, defaults, previews, timers, reviews and generated or unsubmitted text confer no authority. Honor exploration-only, plan-only and review-only requests, separate permission and holds. Clarify only uncertain authority. After documentation continue the matching authorized workflow, including active ShipLoop.
 
-Stop at the first decisive result or the stated limit. Record the outcome, limitations and resulting choice. Bring material findings back to the user with the revised recommendation. Recheck affected decisions and required reviews before building. If inconclusive, use a safe alternative or hold only the dependent choice. Continue independent work. Reuse matching evidence across the project workflow and `finish-feature` without repeating the experiment.
+## Test consequential choices
 
-For a substantial unsettled layout that passes this test, use the project's comparison procedure or, if available, `compare-ui` once. Reuse matching evidence through planning and delivery. Skip settled layouts and routine fixes. A design vote grants no permission to build.
+When evidence could change a design decision, initiate the smallest credible experiment without waiting to be asked. Skip settled questions and curiosity, never required validation. Before running, record the choice, preference, what would reverse it and stopping rule. Complete required reviews first. Use synthetic data in disposable environments within scope, permissions, spending limits and holds. Clean up. Experiments grant no authority.
 
-## Recognize the handoff
+Replay identical scenarios across alternatives, including relevant failure or recovery. Model only distinguishing behavior, preserving actors, permissions, state and ordering. Remove any mock behavior that predetermines the disputed outcome. A mock cannot prove live behavior. Verify real service dependencies live when authorized or leave them unresolved.
 
-After each submitted round, apply confirmed decisions and user-written instructions as you would a direct reply, including changes of scope, authorization and holds. Check the latest agreement immediately after updating records. A documentation update is an intermediate step when delivery is authorized. Do not end the turn there, restart the interview or wait for a handoff request. Resume one matching delivery workflow, including ShipLoop if active. Reconcile changed requirements with its existing plan, replan affected work and recheck affected evidence. Never treat generated follow-up text or an unsubmitted selection as a user instruction.
+For substantial unsettled layouts meeting this test, use the project comparison or available `compare-ui` once after review. Skip routine fixes. A vote cannot authorize building.
 
-An explicit implementation request authorizes work within its scope. When the user or project has established that clear agreement starts implementation, move directly to delivery as soon as both sides agree on the feature's outcome and scope. State what you will deliver and how you will verify it, then proceed without a second go-ahead. When breadth could be misunderstood, use the existing plan to say which items, roles or builds need verification and where sampling is agreed. Never substitute a sample for required full coverage.
+Stop at decisive evidence or the stated limit. Record results, limits and choice. Report material changes, repeat affected reviews before building, and reuse matching evidence through delivery. If inconclusive, choose a safe fallback or hold only dependent work.
 
-Silence, praise, or agreement on one detail alone is insufficient. Honor exploration-only, plan-only and review-only requests, explicit holds and actions requiring separate permission. If authority is unclear, resolve only that question. Never turn a recommendation into consent.
+## Coordinate evidence
 
-Use the existing plan or ledger. Keep the request, exclusions, decisions and holds with source links. For each required outcome, name the actor, expected behavior and proof needed. One line can suffice. On scope changes and resume, compare the original request and amendments with that record. Restore omitted outcomes, retire superseded ones and continue unblocked work without a second interview.
+Keep one coordinator and the existing delivery harness. At intake, amendment and resume reconcile original sources, interviews, corrections, pending edits, assumptions and holds in the existing plan. Restore omissions, retire superseded outcomes and replan affected work. Link sources, decisions and authorized exclusions. For each required outcome record actor, expected behavior and proof, including roles and builds. Identify any agreed sample. Never substitute sampling for required coverage.
 
-For multi-case delivery, use the [acceptance ledger](references/acceptance.md) in the existing plan. Reconstruct expected cases independently from original sources before reading results. On resume, amendment and before publication or closure, cross-check against ordered receipts with the bundled `scripts/acceptance.py` when Python 3 and authorized local tools are available. Otherwise do the same comparison manually and disclose the gap. Resolve mismatches. A consistent record never authorizes action or proves delivery.
+For multiple cases use the [acceptance ledger](references/acceptance.md). Reconstruct expectations from original sources before seeing results. On resume, amendment and before publication or closure, compare ordered receipts using bundled `scripts/acceptance.py` with authorized local Python 3. Otherwise reconcile manually and disclose the gap. Resolve mismatches. Consistency alone proves neither delivery nor authority.
 
-## Coordinate work and evidence
+Before delegating or retrieving, check the ledger for matching question, scope, actor, target, inputs, revision, route and independence. Rejoin active work. Reuse only current verified optional results with accessible proof. Recheck changed or uncertain inputs. Preserve mandatory repetition and fresh independent closure.
 
-Before dispatch or retrieval, check the existing ledger for the same question, scope, actor, target, inputs, revision, route and independence. Rejoin matching work in flight. Reuse only verified, current results from optional work with accessible proof. Recheck changed or uncertain inputs. Preserve required repetition, blind judgment and fresh closure. Keep discovery context with the coordinator when possible.
+Keep discovery with the coordinator where practical. Give workers the outcome, constraints, changed inputs and proof pointers. Give independent reviewers the original request, authorized amendments and permitted primary evidence. Withhold revealing traces and proposed fixes until blind judgment is recorded.
 
-For delegated work, pass the relevant outcome, constraints, changed inputs and precise evidence pointers. Give independent reviewers the original request, authorized amendments and permitted primary evidence. For blind review, withhold revealing traces and proposed fixes until the independent judgment is recorded.
-
-Request compact results with attempt and revision, named checks and counts, all exceptions, restrictions, terminal state, next step and a safe pointer to full evidence. Keep detail at source. Expand missing, truncated, conflicting or consequential evidence before relying on it. A clean exit or summary alone cannot clear a gate. Apply the same rule to your own tool output. Compare actual named outcomes with required cases, including skips and nested failures.
-
-On each result or resume, reconcile the original job once in the existing ledger. Duplicate notices cannot trigger duplicate decisions or submissions. Check for conflicting receipts even after a pass. On matching verified terminal success, immediately continue the next authorized step once without waiting for a prompt. Recheck scope and holds first. Follow pending jobs, resolve failures and hold uncertain effects. Continue independent authorized work. Verify interacting changes together on the intended build even after a peer retires. Record the consumed result and successor in the existing coordinator. After interruption verify whether that successor already started before dispatch.
+Require compact results, including your own, with attempt, revision, named checks and counts, exceptions, restrictions, terminal state, next step and safe evidence pointer. Expand missing, truncated, conflicting or consequential details. Compare named outcomes with requirements including skips and nested failures. Never rely on a summary or exit code alone.
 
 ## Ship the agreed scope
 
-Use one coordinator. Keep an existing delivery harness in charge. For an authorized Goal, use `finish-feature` where supported and available, preserving its ledger, independent closure and exit rules. Respect host rules for starting or resuming Goals. Neither agreement nor a quoted Goal starts a Goal. Resume only a matching authorized Goal. Leave unrelated Goals intact and resolve a conflict before starting competing work. If a requested coordinator is unavailable, report the gap. For ordinary implementation, follow the project's delivery procedure directly.
-
-1. Apply required plan checks and independent challenge. Resolve routine choices from evidence. Batch genuine owner decisions with recommendations during delivery. Hold only the dependent work and continue the rest. Revisit agreement if the scope materially changes.
-2. Implement and verify the agreed scenarios, including relevant failure and recovery paths. Repair defects and repeat affected checks. Link each result to the revision, environment and actor exercised. Reuse evidence only when inputs, scope, revision and required independence match. Recheck affected or uncertain cases and retain mandatory gates.
-3. After an interrupted external action, reconcile the original operation, target and revision against authoritative state before retrying. Follow pending work. Even after a reported failure, rule out duplicate effects before retrying. A lost reply alone never warrants resubmission. If unresolved, hold that action and carry its next check forward.
-4. Follow repository review and publication gates. Publish only where authorized. Verify the resulting revision at the intended target and exercise the authorized post-deployment checks. Reconcile each required outcome with its proof or an explicit gap. Report the outcome, evidence, remaining gaps and any owner action in one close-out. For broad checks, reconcile what was inventoried with what was actually exercised and flag unverified cases in that same close-out. Distinguish a local change, a published revision and a deployment.
+1. Follow host Goal rules. Agreement or a quoted Goal cannot start one. Resume only a matching authorized Goal. Leave unrelated Goals intact and resolve conflicts before competing work. Use `finish-feature` for authorized Goals where supported, preserving its ledger, independent closure and exit rules. Report unavailable coordinators and follow project procedures.
+2. Complete required plan checks and independent challenge. Batch remaining owner decisions. Surface material scope changes before acting. Continue independent authorized work.
+3. Implement, test and repair agreed cases including refusal and recovery. Repeat affected checks. Bind proof to revision, environment and actor. Verify interacting changes together on the intended build even after a peer retires.
+4. On each result or resume reconcile the original job once in the ledger. Follow pending jobs, resolve failures and check for conflicting receipts even after a pass. Record consumed results and successors. After interruption check whether a successor already started. On verified terminal success recheck scope and holds, then immediately continue the next authorized step once. Duplicate notices must never repeat decisions or submissions.
+5. Before retrying interrupted external actions, reconcile original operation, target, revision and partial effects against authoritative state. Rule out duplicates even after failure. A lost reply never warrants resubmission. Hold uncertain effects and record the next check.
+6. Follow repository review and publication gates. Publish only where authorized. Verify the target revision and run authorized post-deployment checks. In one close-out distinguish local, published and deployed work. Reconcile required inventory with exercised cases, evidence, gaps, remaining risks and owner actions.
