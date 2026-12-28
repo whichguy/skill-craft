@@ -72,10 +72,11 @@ def main():
     elif isinstance(data, dict):
         data = data["questions"]
     if brief is not None:
-        require(isinstance(brief, dict) and set(brief) <= {"goal","plan","mode","term","definition","demo"}
+        require(isinstance(brief, dict) and set(brief) <= {"goal","plan","mode","term","definition","demo","autoSubmit"}
                 and strings([brief.get("goal"), brief.get("plan")])
                 and brief.get("mode","standard") in ("standard","grill-me","grill-with-docs")
-                and type(brief.get("demo", False)) is bool, "Supply a goal, plan and valid interview mode")
+                and type(brief.get("demo", False)) is bool
+                and type(brief.get("autoSubmit", False)) is bool, "Supply a goal, plan and valid interview mode")
         if "term" in brief or "definition" in brief:
             require(strings([brief.get("term"),brief.get("definition")]), "Supply both term and definition")
     require(isinstance(data, list) and (len(data) > 0 or brief), "Supply decisions or a standalone brief")

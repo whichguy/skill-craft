@@ -487,6 +487,81 @@ function readOnly(app) {
             result = subprocess.run(["node", "-e", probe, source], text=True, capture_output=True)
             self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_question_cards_last_choice_and_direct_finish(self):
+        renderer = PLUGINS / "skill-craft/skills/question-cards/scripts/render.py"
+        row = ["Case", "Who follows up?", [[name] + ["detail"] * 6 for name in ("Keep", "Reassign")]]
+        # Advance a deterministic clock in the generated card. No real chat requests.
+        probe = r"""
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const script = require('node:fs').readFileSync(process.argv[1], 'utf8').split('<script>')[1].split('</script>')[0];
+function round(active=true) {
+  const calls = [], timers = new Map();
+  let now = 0, id = 0;
+  const app = {
+    addEventListener(){},
+    querySelector(){ return {scrollIntoView(){}, insertAdjacentHTML: (_, html) => app.innerHTML += html} }
+  };
+  const root = {id: 'round', style: {setProperty(){}}, querySelector: id => id === '#app' ? app : {}};
+  const document = {hidden:false, hasFocus:()=>true, addEventListener(){}, getElementById: () => root,
+    createElement: () => ({get value(){return this.innerHTML}})};
+  const window = {addEventListener(){}, openai: {setWidgetState:async()=>true,
+    sendFollowUpMessage: message => {calls.push(message.prompt)}}};
+  const navigator = {userActivation: {isActive:active}};
+  const advance = ms => {
+    now += ms;
+    for(const [key, callback] of [...timers]){ timers.delete(key); callback() }
+  };
+  vm.runInNewContext(script, {document,window,navigator,TextEncoder,performance:{now:()=>now},
+    setTimeout:fn=>{timers.set(++id,fn);return id},clearTimeout:id=>timers.delete(id)});
+  const click = act => app.onclick({isTrusted:true, target:{closest:()=>({dataset:{act}})}});
+  return {app,click,advance,calls,navigator};
+}
+const timed=round();
+timed.click('pick0');
+timed.advance(2500);
+assert.equal(timed.calls.length,0);
+timed.click('next');
+timed.click('pick1');
+if (process.argv[2] === 'manual') {
+  timed.advance(2250);
+  assert.equal(timed.calls.length,0);
+  timed.click('next');
+  assert.equal(timed.calls.length,1);
+  process.exit(0);
+}
+timed.advance(2249);
+assert.equal(timed.calls.length,0);
+timed.advance(1);
+assert.equal(timed.calls.length,1);
+assert.match(timed.calls[0], /Reassign/);
+assert.doesNotMatch(timed.app.innerHTML, /<button/);
+for(const action of ['next','cancel','pick0','expire']){
+  const fresh=round();
+  fresh.click('next'); fresh.click('pick1');
+  if(action==='expire') fresh.navigator.userActivation.isActive=false;
+  else fresh.click(action);
+  fresh.advance(2250);
+  assert.equal(fresh.calls.length,action==='next'?1:0);
+  fresh.navigator.userActivation.isActive=true;
+  fresh.click('next');
+  assert.equal(fresh.calls.length,1);
+}
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            for mode, flag in (("timed", True), ("manual", False), ("invalid", "yes")):
+                source = Path(directory) / (mode + ".html")
+                brief = {"goal": "Triage", "plan": "Assign", "autoSubmit": flag}
+                result = subprocess.run([sys.executable, "-B", renderer, source],
+                                        input=json.dumps({"brief": brief, "questions": [row, row]}),
+                                        text=True, capture_output=True)
+                if mode == "invalid":
+                    self.assertNotEqual(result.returncode, 0)
+                    continue
+                self.assertEqual(result.returncode, 0, result.stderr)
+                result = subprocess.run(["node", "-e", probe, source, mode], text=True, capture_output=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_question_cards_recommendation_weights(self):
         scripts = PLUGINS / "skill-craft/skills/question-cards/scripts"
 

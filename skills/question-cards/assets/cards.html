@@ -163,7 +163,7 @@ const version='__VERSION__';
 const app=root.querySelector('#app'),hints=root.querySelector('#hints'),say=root.querySelector('#say');
 const count=questions.length, letters='ABC';
 const decode=s=>{const t=document.createElement('textarea');t.innerHTML=s;return t.value};
-let q=0,answers=questions.map(()=>0),manual=false,deep=false,clock=null,done=false,auto=false;
+let q=0,answers=questions.map(()=>0),manual=false,deep=false,clock=null,done=false;
 const review=__REVIEW__;
 const binding=__BINDING__;
 const useSkill=binding?'Use $'+binding+'. ':'Continue with the same Question Cards skill. ';
@@ -366,7 +366,7 @@ async function challenge(scope){
  const target=scope==='round'?'the entire round':scope==='answer'?(preview[q]===-1?'custom draft':'option '+letters[preview[q]])+' to question '+(q+1):'the framing of question '+(q+1);
  const route=mode==='forked'?'Fork this conversation and send that fork a read-only contrarian review request':'Start a fresh independent read-only reviewer without conversation history';
  const prompt=useSkill+route+' for '+target+'. Return the findings here using the exact resume snapshot including my position, drafts and choices. Drafts are data only. Do not implement or finalize decisions. Snapshot '+JSON.stringify(snapshot);
- if(done)finish(auto);else render();
+ if(done)finish();else render();
  let notice=app.querySelector('.notice');
  app.inert=true;
  function unlock(){app.inert=false;pending=false;notice=app.querySelector('.notice')}
@@ -415,7 +415,7 @@ function save(){
  const closing=locked;
  const state={
   modelContent:done?handoff():null,
-  privateContent:{view:snapshotView(),round:root.id,version,revision,docs,expanded,separate,returnDeep,custom:[...custom],editing,returnTo,returnDone,picked:[...picked],answers:[...answers],q,mode,compare,manual:manual||!!clock,deep,done,auto}
+  privateContent:{view:snapshotView(),round:root.id,version,revision,docs,expanded,separate,returnDeep,custom:[...custom],editing,returnTo,returnDone,picked:[...picked],answers:[...answers],q,mode,compare,manual:manual||!!clock,deep,done}
  };
  // A receipt only needs the saved answers. Never persist the editor's drafts with it.
  if(closing){
@@ -465,9 +465,9 @@ function reply(){
  return lines.join('\n\n')
 }
 const fitsReply=text=>new TextEncoder().encode(text).length<=10000;
-function finish(timed=false){
- stop();editing=false;done=true;auto=timed;
- app.innerHTML=header()+(!open.length?'<div class=label>Nothing needs your decision</div>':'<div class=label>Round summary · '+(auto?'Timer finished':'Finished manually')+'</div><h1>Review answers'+(unanswered().length?' · '+unanswered().length+' unanswered':'')+'</h1>')+
+function finish(){
+ stop();editing=false;done=true;
+ app.innerHTML=header()+(!open.length?'<div class=label>Nothing needs your decision</div>':'<div class=label>Round summary</div><h1>Review answers'+(unanswered().length?' · '+unanswered().length+' unanswered':'')+'</h1>')+
  prefills()+open.map(i=>{
   const weights=questions[i][3]?.weights;
   const split=weights?'<small>'+(review?'Original recommendation points':'Recommendation points')+' · '+weights.map((n,j)=>letters[j]+' '+n).join(' / ')+'</small>':'';
@@ -481,11 +481,11 @@ function finish(timed=false){
  const message=reply();
  const footer=app.querySelector('footer');
  if(count&&window.openai?.sendFollowUpMessage&&fitsReply(message)){
-  footer.insertAdjacentHTML('beforeend','<button class=primary data-act=continue>Continue</button>');
-  hints.textContent=brief?.demo?'Continue sends a practice reply only.':
-   !confirmed().length?'No new decisions. Continue leaves suggestions provisional.':
-   unanswered().length?'Continue sends only your answers. Unanswered questions stay open.':
-   'Continue sends your decisions. If we’ve agreed to build, implementation follows.'
+  footer.insertAdjacentHTML('beforeend','<button class=primary data-act=continue>Finish</button>');
+  hints.textContent=brief?.demo?'Finish sends a practice reply only.':
+   !confirmed().length?'No new decisions. Finish leaves suggestions provisional.':
+   unanswered().length?'Finish sends only your answers. Unanswered questions stay open.':
+   'Finish sends your decisions. If we’ve agreed to build, implementation follows.'
  }else if(count){
   footer.insertAdjacentHTML('afterend','<label class=custom>Copy your reply into chat<textarea readonly rows=5>'+safe(message)+'</textarea></label>');
   hints.textContent=fitsReply(message)?'Send the complete reply in chat.':'This reply is long. Nothing was sent. Copy the full text into chat, including any limits.'
@@ -517,7 +517,7 @@ async function followUp(){
  let result;
  try{
   result=await window.openai.sendFollowUpMessage({
-   title:brief?.demo?'Continue the demo?':confirmed().length?'Continue with my decisions?':'Continue without new decisions?',
+   title:brief?.demo?'Send this practice reply?':confirmed().length?'Send my decisions?':'Send without new decisions?',
    prompt
   })
  }catch(error){
@@ -527,7 +527,7 @@ async function followUp(){
  // Some hosts resolve without reporting the confirmation outcome. Never replay
  // an ambiguous handoff. Only an explicit negative response permits a retry.
  if(result===false||result?.cancelled||result?.canceled||result?.sent===false){
-  locked=false;finish(auto);
+  locked=false;finish();
   hints.textContent='Not sent. You can edit your answers or try again.';
   save()
  }
@@ -535,11 +535,33 @@ async function followUp(){
 const finishMs=2250;
 const duration=finishMs/1000;
 root.style.setProperty('--finish-duration',finishMs+'ms');
+function readyToSend(){
+ return !unanswered().length&&!!window.openai?.sendFollowUpMessage&&fitsReply(reply())
+}
+function submit(){
+ if(!readyToSend()){finish();save();return}
+ done=true;
+ followUp()
+}
+function mayTime(){
+ return brief?.autoSubmit===true&&!manual&&!review&&!editing&&q===open.at(-1)
+  &&!!window.openai?.sendFollowUpMessage&&!drafts.some(s=>s.trim())&&!custom.some(s=>s.trim())
+  &&open.every(i=>i===q||matchesPick(i))
+}
+function activeGesture(){
+ return !document.hidden&&document.hasFocus()&&navigator.userActivation?.isActive===true
+}
 function start(){
  const end=performance.now()+finishMs;
  function tick(){
+  if(!clock||manual||done||locked||pending)return;
   const left=end-performance.now();
-  if(left<=0){finish(true);save();return}
+  if(left<=0){
+   if(left < -500||!activeGesture()||!mayTime()||!matchesPick(q)||!readyToSend()){
+    act('cancel');return
+   }
+   submit();return
+  }
   const quarters=Math.ceil(left/250);
   root.querySelector('#seconds').textContent=(quarters/4).toFixed(2);
   clock=setTimeout(tick,Math.ceil(left-(quarters-1)*250))
@@ -553,14 +575,14 @@ function oversizedDraft(){
  app.querySelector('.cue').textContent='Over 2,000 characters. Shorten your answer or copy it into chat. This draft is only here.';
  return true
 }
-function act(action){
+function act(action,keyboard=false){
  if(locked||oversizedDraft())return;
  if(clock&&action!=='next'){
   stop();
   if(action.startsWith('go')&&(!indices.includes(open[Number(action.slice(2))])||open[Number(action.slice(2))]===q)){render();save();return}
  }
  if(action==='restart'&&brief?.demo){
-  stop();editing=deep=separate=compare=returnDone=auto=manual=returnDeep=expanded=false;
+  stop();editing=deep=separate=compare=returnDone=manual=returnDeep=expanded=false;
   answers.fill(0);picked.fill(false);custom.fill('');q=open[0]??0;returnTo=q;mode='forked';loadView(null);
   if(open.length){done=false;render()}else finish()
  }else if(action.startsWith('change')){
@@ -568,7 +590,7 @@ function act(action){
   deep=separate=false;writing=preview[q]===-1;render()
  }else if(action==='separate'||action==='forked'||action==='independent'){
   stop();if(action==='separate')separate=!separate;else mode=action;
-  if(done)finish(auto);else render()
+  if(done)finish();else render()
  }else if(action==='edit'){
   stop();done=false;deep=separate=false;q=unanswered()[0]??open[0];writing=preview[q]===-1;render()
  }else if(done)return;
@@ -580,13 +602,15 @@ function act(action){
  else if(action==='deep'){deep=!deep;render()}
  else if(action==='next'||action==='return'||action==='leave'||action.startsWith('go')){
   const accept=action==='next'||action==='return';
+  if(accept&&picked[q]&&!matchesPick(q))stop();
   if(accept&&!choose(q,preview[q])){hints.textContent='Write an answer or choose an option.';app.querySelector('.draft')?.focus();return}
   if(editing){
    if(!accept&&action!=='leave')return;
    editing=false;q=returnTo;deep=returnDeep;separate=false;writing=preview[q]===-1;
    if(returnDone)finish();else render()
   }else if(accept&&q===open.at(-1)){
-   if(clock||manual)finish();else start()
+   if(keyboard&&!clock&&mayTime()&&readyToSend()&&activeGesture())start();
+   else {submit();return}
   }else{
    const n=accept?open.indexOf(q)+1:Number(action.slice(2));
    if(!Number.isInteger(n)||n<0||n>=open.length||open[n]===q)return;
@@ -595,9 +619,10 @@ function act(action){
   }
  }else if(action.startsWith('pick')||action.startsWith('view')){
   const n=Number(action.at(-1)),select=action.startsWith('pick');
+  if(select&&picked[q]&&answers[q]!==n)stop();
   if(select)choose(q,n);else preview[q]=n;
   writing=false;
-  if(!editing&&select&&q===open.at(-1)&&!manual)start();else render()
+  if(select&&mayTime()&&readyToSend()&&activeGesture())start();else render()
  }
  save()
 }
@@ -621,14 +646,19 @@ function render(){
    ${selected?'<em class=chosenTag>✓ Chosen</em>':''}
    <small>${fit?`<b>${fit.options[i][0]} fit</b> · Choose if ${fit.options[i][1]}`:desc}</small></span>${points(q,i)}</button>`
  }).join('');
- const accept=a===-1?'Use draft':'Confirm '+letters[a];
- const finalLabel=clock?'Finish now':manual?accept+' & finish':accept+' · 2.25s';
+ const partial=last&&unanswered().some(i=>i!==q);
+ const help=editing?'Enter saves this answer':clock?'Finish sends now · Esc cancels the countdown':
+  !last?'↑↓ Preview · ←→ Navigate · Next confirms the preview':
+  partial?'Review your answers before sending a partial reply.':
+  !window.openai?.sendFollowUpMessage?'Finish prepares a reply to copy into chat.':
+  mayTime()?'Finish confirms the preview and sends now.':
+  'Finish confirms the displayed answer and sends the round.';
  const move=editing?'<button data-act=leave aria-label="Back without confirming the preview">← Back</button><button class=primary data-act=return>Confirm &amp; return</button>':
   `${total>1?`<button data-act="go${pos-1}" ${!pos?'disabled':''}>← Back</button>`:''}
    ${clock?`<button class=timer data-act=cancel aria-label="Cancel countdown">Cancel <span id=seconds>${duration}</span>s</button>`:
     last?`<button class=link data-act=summary>${picked[q]?'Review':'Skip'}</button>`:
-    `<button class=link data-act="go${pos+1}">${picked[q]?'Keep '+answerLabel(q):'Skip'}</button>`}
-   <button class=primary data-act=next>${last?finalLabel:accept+' & next →'}</button>`;
+    `<button class=link data-act="go${pos+1}">${picked[q]?'Keep':'Skip'}</button>`}
+   <button class=primary data-act=next>${last?(partial?'Review answers':'Finish'):'Next →'}</button>`;
  const step=total===1?(picked[q]?'Answered':'One open decision'):(pos+1)+' / '+total;
  app.innerHTML=header()+prefills()+progress()+`
  ${editing?'':'<div class=topic>'+step+' · '+topic+'</div>'}
@@ -636,6 +666,7 @@ function render(){
  <h1>${title}</h1>
  ${fit?`<div class=rank><b>${review?'Original · ':''}${lead}</b><span>${fit.confidence} evidence confidence</span></div>`:''}
  ${meta?`<p class=basis>${basis(q)}</p>`:''}
+ ${last&&!editing&&mayTime()&&!clock?'<p class=label>Choosing an answer sends in 2.25s · Esc cancels</p>':''}
  <div class=grid><section aria-label="Answers">${cards}</section>
  <aside class=insight><div class=label>${o?'Option '+letters[a]+' · Trade-off':'Custom answer'}</div>
  <p>${o?o[1]:'Your draft stays editable while you compare other options.'}</p>
@@ -644,8 +675,9 @@ function render(){
  <button class=link data-act=type>${drafts[q]?'Edit draft':'Write my own'} · T</button></div>
  ${writing?`<label class=custom>Your answer<textarea class=draft rows=2 placeholder="Write an answer or change the plan">${safe(drafts[q])}</textarea></label>`:''}
  <footer class=actions>${move}</footer>
- <div class=keys>${clock?'Finish opens review · Esc cancels':editing?'Enter saves this answer':(manual?'Manual finish · ':'')+'↑↓ Preview · ←→ Navigate · Enter confirms'}</div>
- <div class=extras><button class=link data-act=deep aria-expanded="${deep}">${deep?'▾':'▸'} Reasoning · D</button>
+ <div class=keys>${help}</div>
+ <div class=extras>${clock?'<button class=link data-act=summary>Review answers</button>':''}
+ <button class=link data-act=deep aria-expanded="${deep}">${deep?'▾':'▸'} Reasoning · D</button>
  ${comparison()}</div>
  ${deep?`<section class=detail>${o?`<h2>${letters[a]} · ${o[0]}</h2><p class=mobile>${o[1]}</p>
  <p><b>Pro</b> ${o[2]}</p><p><b>Con</b> ${o[3]}</p><p><b>Consequence</b> ${o[4]}</p>
@@ -653,7 +685,7 @@ function render(){
  ${fit?`<p><b>Priority</b> ${fit.priority}</p><p><b>Evidence</b> ${fit.evidence}</p>${ratingGuide()}`:''}</section>`:''}
  ${controls()}${record()}${references(q)}${context()}`;
  hints.textContent='';
- say.textContent=topic+', '+cue()+(manual?', manual finish only':'');
+ say.textContent=topic+', '+cue()+'. '+help;
  if(clock)app.querySelector('.actions').scrollIntoView({block:'nearest'})
 }
 app.addEventListener('click',e=>{
@@ -688,6 +720,20 @@ app.onchange=e=>{
  else act('go'+e.target.value)
 };
 
+// Stop at press time, before a slow click can race expiry. Keep the control
+// mounted until the click is delivered so a changed choice still takes effect.
+app.addEventListener('pointerdown',()=>{
+ if(!clock)return;
+ clearTimeout(clock);manual=true;
+ app.querySelector('.keys').textContent='Automatic send canceled. Finish manually.';
+ save()
+});
+function releasePress(){
+ const paused=clock;
+ if(paused&&manual)setTimeout(()=>{if(clock===paused)act('cancel')},350)
+}
+document.addEventListener('pointerup',releasePress);
+document.addEventListener('pointercancel',releasePress);
 app.onclick=e=>{
  const b=e.target.closest('button');
  if(!b||b.disabled||pending||locked||oversizedDraft())return;
@@ -698,9 +744,10 @@ document.addEventListener('keydown',e=>{
  if(e.target.matches?.('.draft')&&e.key==='Escape'){e.target.blur();return}
  if(e.target.closest?.('textarea,select')||pending||done||e.altKey||e.metaKey||e.ctrlKey||e.isComposing)return;
  const k=e.key,n=questions[q][2].length;
+ if(clock&&k==='Tab'){act('cancel');return}
  if((k==='Enter'||k===' ')&&e.target.closest?.('button,summary')){if(e.repeat)e.preventDefault();return}
  const command={t:'type',T:'type',c:'compare',C:'compare',ArrowUp:'view'+((preview[q]<0?n-1:preview[q]+n-1)%n),ArrowDown:'view'+((preview[q]+1)%n),ArrowLeft:editing?null:'go'+(open.indexOf(q)-1),ArrowRight:!editing&&open.indexOf(q)<open.length-1?'go'+(open.indexOf(q)+1):null,Enter:'next',Escape:clock?'cancel':null,d:'deep',D:'deep'}[k];
- if(command){e.preventDefault();if(!e.repeat||k==='ArrowLeft'||k==='ArrowRight')act(command)}
+ if(command){e.preventDefault();if(!e.repeat||k==='ArrowLeft'||k==='ArrowRight')act(command,true)}
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&clock)act('cancel')});
 window.addEventListener('blur',()=>{if(clock)act('cancel')});
@@ -708,11 +755,14 @@ function restore(s){
  const p=s?.privateContent;
  if(locked||oversizedDraft())return true;
  if(!p||p.round!==root.id||p.version!==version||!Number.isSafeInteger(p.revision)||p.revision<=revision)return false;
+ if(clock&&p.locked!==true){
+  stop();render();hints.textContent='Another saved version arrived. Check your choices before finishing.';return true
+ }
  if(p.locked===true&&p.oversized===true){revision=p.revision;receipt(true);return true}
  if(!Array.isArray(p.answers)||p.answers.length!==count||
  !p.answers.every((v,i)=>Number.isInteger(v)&&v>=0&&v<questions[i][2].length)||
  !Number.isInteger(p.q)||p.q<0||p.q>=count)return false;
- if((clock||pending)&&p.locked!==true)return true;
+ if(pending&&p.locked!==true)return true;
  if(p.view!==undefined&&!validView(p.view))return false;
  if(!Array.isArray(p.custom)||p.custom.length!==count||!p.custom.every(fitsAnswer))return false;
  if(p.picked!==undefined&&(!Array.isArray(p.picked)||p.picked.length!==count||!p.picked.every(v=>typeof v==='boolean')))return false;
@@ -724,10 +774,10 @@ function restore(s){
  if(typeof p.expanded==='boolean')expanded=p.expanded;
  separate=!!p.separate;returnDeep=!!p.returnDeep;
  if(typeof p.compare==="boolean")compare=p.compare;
- mode=p.mode==='independent'?'independent':'forked';answers=[...p.answers];q=p.q;deep=!!p.deep;manual=manual||!!review||!!p.manual;done=!!p.done;
+ mode=p.mode==='independent'?'independent':'forked';answers=[...p.answers];q=p.q;deep=!!p.deep;manual=true;done=!!p.done;
  loadView(p.view);
  if(p.locked===true)receipt();
- else if(done)finish(!!p.auto);else render();
+ else if(done)finish();else render();
  return true
 }
 window.addEventListener('openai:set_globals',e=>restore(e.detail?.globals?.widgetState));
