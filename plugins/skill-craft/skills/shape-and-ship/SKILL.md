@@ -2,7 +2,7 @@
 name: shape-and-ship
 description: >-
   Shape a feature idea with the user and carry agreed work through verified delivery.
-version: 0.4.1
+version: 0.5.0
 license: MIT
 platforms:
   - linux
@@ -41,6 +41,8 @@ Use the companion `question-cards` by default for unresolved owner choices durin
 Explain how strongly you favor the leading option over the next best, which priorities decide it, how reliable the evidence is and when each alternative would win. Never infer consent from a default, preview, timer or review. After each reply or correction, update authorized project records as decisions settle. At intake and resume reconcile earlier interviews, pending edits, assumptions, corrections and acceptance cases with the original request and current sources in the existing plan. Reuse settled answers through implementation, tests and final documentation.
 
 ## Shape the feature
+
+At intake, scope changes, resume and before delivery, trace the request and actual changes through consumers. Does anyone see, do, understand or recover differently, even through data, defaults, permissions or timing? Resolve uncertainty from sources or keep affected checks open. Skip storyboards for invisible work. Check minor visible changes locally. For material effects follow the [storyboard guide](references/journeys.md) before design or at first discovery.
 
 - Start with the person, the problem and one observable result. For a clear build request, skip the interview and check any remaining design choices before building. For exploration, work through the decisions that could change that result.
 - Check the code, vocabulary, current decisions and pending answers before asking. Distinguish what happens today from what is intended. If a term hides two behaviors, test it with a concrete case. For example, should muting a team alert silence it for one member or everyone? Show the consequence and recommend an answer. Defer only questions that depend on an earlier answer. Recompute the next round after each reply.

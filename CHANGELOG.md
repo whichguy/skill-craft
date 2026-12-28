@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-28
 
+### skill-craft 6.17.0
+
+- Skills: shape-and-ship 0.5.0
+
+### shape-and-ship 0.5.0
+
+- Pilot early storyboards for changes that affect what people see or can do, including changes behind the interface. Reuse shared journeys across sessions and check transitions in order. Skip invisible work and check small visual fixes locally.
+
 ### skill-craft 6.16.1
 
 - Skills: shape-and-ship 0.4.1
