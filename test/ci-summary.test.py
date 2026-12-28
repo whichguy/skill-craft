@@ -92,6 +92,17 @@ class SummaryTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 ci_summary.render(receipt, SHA, "smoke", "success")
 
+    def test_card_receipt_covers_all_targets_without_deferrals(self):
+        changed = ["skills/sail-shiploop/SKILL.md"]
+        receipt = self.receipt("card", changed)
+        self.assertTrue(ci_summary.render(receipt, SHA, "card", "success")[1])
+        counts = ci_summary.selection_counts(["card"], changed)
+        for field in ("deferred_policy", "deferred_targeted", "not_in_this_shard"):
+            self.assertEqual(counts[field], 0)
+        receipt["changed"] = ["skills/shape-and-ship/SKILL.md"]
+        with self.assertRaises(ValueError):
+            ci_summary.render(receipt, SHA, "card", "success")
+
     def test_shard_receipts_are_validated_against_their_own_changed_paths(self):
         changed = ["test/shiploop_e2e/run.py"]
         for group in ("quick-1", "quick-2"):

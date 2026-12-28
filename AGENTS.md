@@ -55,7 +55,10 @@ bash test/run-all.sh --group release                            # release tier (
 ```
 
 - **Small by default.** A new test checks one behavior directly, in-process where it can. Start a real repository,
-  process or host only when that is the behavior under test. Aim under 15 s a file (the `fast` group, on every push).
+  process or host only when that is the behavior under test. Aim under 15 s a file (the `fast` group).
+  Owner, 2026-12-28: for one existing prompt-only `SKILL.md` and optionally its own change
+  note, CI runs frontmatter, packaging, invocation and all directly affected checks.
+  Preserve ordinary fast and quick coverage for mixed changes and the release and daily tiers.
   A file over two minutes does not run at release, only in the daily full run: it needs an entry in
   `suite_catalog._NIGHTLY_IDS` and a reason in its commit.
 - **Test behavior.** Do not assert wording, host names, counts or file lists unless that text or list is itself the

@@ -7,13 +7,14 @@ import re
 from pathlib import Path, PurePosixPath
 import subprocess
 
+import suite_catalog
+
 # Four disjoint groups cover the full catalog once on CI's latest stable Python.
 FULL_GROUPS = ["core", "shiploop-1", "shiploop-2", "shiploop-3"]
-# A quick or full run also gets the short suites in a job of their own, for an early red; the other groups of the
-# tier are unchanged by it.
+# Ordinary quick and full runs get a separate early warning job.
 EARLY_GROUPS = ["fast"]
 # A release runs every suite but the long ones, which wait for the daily full run (suite_catalog.release).
-RELEASE_GROUPS = ["release-1", "release-2", "release-3", "release-4"]
+RELEASE_GROUPS = list(suite_catalog.RELEASE_GROUPS)
 
 
 def git(root, *args):
@@ -55,6 +56,7 @@ def parent(root):
 
 # Exact infrastructure paths only: ordinary runtime/protocol/state edits remain targeted.
 INFRASTRUCTURE_PATHS = frozenset({
+    "test/release_reuse.py", "test/release-reuse.test.py",
     ".github/workflows/ci.yml", "test/ci_policy.py", "test/ci-policy.test.py",
     "test/suite_catalog.py", "test/test-groups.test.py", "test/run_suites.py",
     "test/run-all.sh", "test/suite_durations.json", "test/ci_summary.py",
@@ -82,7 +84,6 @@ def is_trivial_docs(changed):
         return False
     if any(not (p.endswith(".md") or p in TRIVIAL_FILES) or p.startswith(NON_TRIVIAL_PREFIXES) for p in paths):
         return False
-    import suite_catalog
     return not suite_catalog.targeted(paths)
 
 
@@ -95,7 +96,6 @@ def known_changes(root, base, reason):
         return "full", "change range unavailable; safe full run", ""
     if INFRASTRUCTURE_PATHS.intersection(changed):
         return "full", "CI selection/runner/catalog infrastructure changes", ""
-    import suite_catalog
     hubs = suite_catalog.hub_paths(changed)
     if hubs:
         return "full", f"high-fanout shared core/hub changes ({', '.join(hubs[:3])})", ""
@@ -135,7 +135,6 @@ def select(root, event_name, event, requested):
         if tier != "full" and pushes_release(root, before):
             # Never test less than an ordinary push of the same edits would: source commits bundled with the
             # release can select long suites. plugins/ is generated from that source, so it selects nothing itself.
-            import suite_catalog
             changed = [p for p in git(root, "diff", "--no-renames", "--name-only", before, "HEAD").splitlines()
                        if not p.startswith("plugins/")]
             if suite_catalog._NIGHTLY_IDS & {suite.id for suite in suite_catalog.quick(changed)}:
@@ -227,6 +226,39 @@ def alert(sha, plan, checks, run_url, gh="gh", owner=""):
     return "commented"
 
 
+def prompt_card(text, leaf):
+    """Accept only the repository's canonical, unambiguous frontmatter."""
+    if not text.startswith("---\n"):
+        return False
+    header, end, _ = text[4:].partition("\n---\n")
+    if not end or not re.search(rf"^name: {re.escape(leaf)}$", header, re.M):
+        return False
+    keys = re.findall(r"^[ \t]*(name|metadata|skill_craft|kind)[ \t]*:", header, re.M)
+    return (keys == ["name", "metadata", "skill_craft", "kind"]
+            and bool(re.search(r"^metadata:\n(?:  short-description: .+\n)?"
+                               r"  skill_craft:\n    kind: prompt-only$", header, re.M)))
+
+
+def card_only(root, base, changed):
+    """Narrow only an existing prompt card and optional flat notes for that leaf."""
+    cards = [p for p in changed if re.fullmatch(r"skills/[a-z0-9-]+/SKILL[.]md", p)]
+    if len(cards) != 1:
+        return False
+    card = cards[0]
+    leaf = card.split("/")[1]
+    if any(p != card and not re.fullmatch(rf"changes/{leaf}/[\w.-]+[.]md", p) for p in changed):
+        return False
+    for rev in (base, "HEAD"):
+        entries = git(root, "ls-tree", rev, "--", *changed).splitlines()
+        if any(not entry.startswith("100644 blob ") for entry in entries):
+            return False
+        if not any(entry.endswith("\t" + card) for entry in entries):
+            return False
+        if not prompt_card(git(root, "show", f"{rev}:{card}"), leaf):
+            return False
+    return True
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("plan", "guard", "boundary", "alert"))
@@ -260,6 +292,14 @@ def main():
             groups = EARLY_GROUPS + FULL_GROUPS
         elif tier == "release":
             groups = RELEASE_GROUPS
+            if os.environ["GITHUB_EVENT_NAME"] == "push" and event.get("ref") == "refs/heads/main":
+                from release_reuse import reusable_release
+                proof = reusable_release(source, groups)
+                if proof:
+                    tier, groups, reason = "reused", [], f"Release matrix already passed on this commit: {proof}"
+        elif tier == "quick" and card_only(root, base, changed):
+            groups = ["card"]
+            reason = "One prompt-only skill card and its direct checks"
         else:
             # The short suites run on every push too: a stale test elsewhere turns red in minutes, not at release.
             groups = EARLY_GROUPS + list(planned_quick_groups(changed))

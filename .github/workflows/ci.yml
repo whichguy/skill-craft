@@ -28,6 +28,9 @@ permissions:
 
 jobs:
   plan:
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -61,6 +64,7 @@ jobs:
       - name: Select qualification tier
         id: select
         env:
+          GH_TOKEN: ${{ github.event_name == 'push' && github.token || '' }}
           REQUESTED_TIER: ${{ inputs.tier }}
           EXPECTED_SHA: ${{ github.sha }}
         run: python3 -B test/ci_policy.py plan --expected-sha "$EXPECTED_SHA"
@@ -68,7 +72,7 @@ jobs:
   checks:
     name: ${{ needs.plan.outputs.tier }} / ${{ matrix.group }}
     needs: plan
-    if: ${{ needs.plan.outputs.tier != 'trivial' }}
+    if: ${{ needs.plan.outputs.groups != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -111,7 +115,7 @@ jobs:
         run: |
           set -- --group "$TEST_GROUP" --jobs 4 --output "$RUNNER_TEMP/hermetic-$TEST_GROUP"
           case "$TEST_GROUP" in
-            quick|quick-1|quick-2) test -n "$BASE"; set -- "$@" --changed-from "$BASE" ;;
+            quick|quick-1|quick-2|card) test -n "$BASE"; set -- "$@" --changed-from "$BASE" ;;
           esac
           bash test/run-all.sh "$@"
       - name: Checkout unchanged

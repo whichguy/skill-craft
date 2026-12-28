@@ -156,14 +156,14 @@ class TestGroupTests(unittest.TestCase):
         # The run-status skill's renderer suite adds one core suite (2026-12-18): 61.
         # finish-feature Antigravity hooks & checkpoint.py gate suite adds one core suite (2026-12-25): 62.
         # finish-feature evidence-diff suite adds one core suite (2026-12-25): 63.
-        self.assertEqual(len([suite for suite in suite_catalog.SUITES if suite.family == "core"]), 63)
+        self.assertEqual(len([suite for suite in suite_catalog.SUITES if suite.family == "core"]), 65)
         # Bundled Grok/GAS harness (2 suites), Closed Loop ShipLoop adapter (3 suites), and Salesforce/hosted cases (14 suites) retired (2026-11-19).
         # The pushpress suite left with its skill (2026-11-22): 190; shiploop-planning-loop adds one (2026-11-24): 191; shiploop-e2e-fork-completeness adds one (2026-11-24): 192; shiploop-evidence-testing adds one (2026-11-24): 193; shiploop-e2e-cloudybot adds one (2026-11-25): 194; shiploop-model-routing adds one (2026-11-25): 195; release-refresh adds one (2026-11-25): 196; retiring review-coverage removes one (2026-11-28): 195; ci-strategy adds one (2026-11-28): 196; retiring closed-loop removes one (2026-11-28): 195; shiploop-e2e-sail adds one (2026-12-01): 196; shiploop-e2e-scoring-id and shiploop-e2e-sail-readers add two (2026-12-07): 198; the local Hive suite: 199; shiploop-packet-vocabulary adds one (2026-12-08): 200.
         # Discovery's needed_inputs suite adds one ShipLoop suite (2026-12-08): 201.
         # run-status adds one core suite (2026-12-18): 202.
         # finish-feature-agy-hooks adds one core suite (2026-12-25): 203.
         # finish-feature-evidence-diff adds one core suite (2026-12-25): 204.
-        self.assertEqual(len(suite_catalog.SUITES), 204)
+        self.assertEqual(len(suite_catalog.SUITES), 206)
         self.assertTrue(all(suite.hermetic for suite in suite_catalog.SUITES))
         self.assertTrue(all(suite.path in suite.argv for suite in suite_catalog.SUITES))
         self.assertTrue(all(suite.argv[0] in {"python3", "node", "bash"} for suite in suite_catalog.SUITES))
@@ -299,7 +299,7 @@ class TestGroupTests(unittest.TestCase):
                                                           "shiploop-e2e-slice"},
             "skills/shiploop/scripts/shiploop_skill_calls.py": {"shiploop-skill-calls", "shiploop-domain-words", "shiploop-retired-terms"},
             # Every ShipLoop skill path also selects the domain-word lint and the retired-term scan (the skills/shiploop/ row).
-            "scripts/release.py": {"release-push", "release-refresh", "release-flow", "release-boundary", "release-preflight"},
+            "scripts/release.py": {"release-reuse", "release-push", "release-refresh", "release-flow", "release-boundary", "release-preflight"},
             "scripts/release-refresh.py": {"release-refresh", "release-push", "shiploop-e2e-sail"},
             "skills/improve/SKILL.md": {"improve", "improve-plugin", "improve-agent", "improve-runtime", "improve-route"},
             "install.sh": {"install-targets", "install-arbitrary-skill", "install-status-uninstall"},
@@ -472,7 +472,7 @@ class TestGroupTests(unittest.TestCase):
         records = [(s.id, s.family, s.path, list(s.argv), sorted(s.groups), s.timeout_seconds, s.hermetic)
                    for s in suite_catalog.SUITES]
         digest = hashlib.sha256(json.dumps(records, separators=(',', ':')).encode()).hexdigest()
-        self.assertEqual(digest, "c1cc00b6ebd6706f31ffc8d11c78c60a063e0d4ccca3b18f634aca502d38edb7")
+        self.assertEqual(digest, "b2f045aeb5877b1d7fd299a8d4efb473d1caee01c71d3b074a3901e026c401b6")
 
     def test_smoke_stays_within_budget_and_hub_paths_identify_high_fanout_modules(self) -> None:
         self.assertEqual(suite_catalog.SMOKE_MAX_SECONDS, 30.0)

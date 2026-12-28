@@ -150,7 +150,7 @@ See the [keepalive contract](../skills/shiploop/references/keepalive.md#hosts).
   side and still reports them in catalog order. No installed AI host or engine is required; core's bundled mock also
   covers marketplace-style binding from an empty unrelated directory.
 - Release boundary: `python3 scripts/check-release-boundary.py --base REV` (**implemented**)
-  runs in CI's separate `release-boundary` job. Ordinary commits need a
+  runs inside CI's `plan` job before suite selection. Ordinary commits need a
   `changes/<leaf>/` note for every skill or agent card they change; each
   release commit is checked out in a temporary worktree and its
   `sync-plugin-views.sh --check` must pass there. Between releases
@@ -160,32 +160,35 @@ See the [keepalive contract](../skills/shiploop/references/keepalive.md#hosts).
   merge candidate's validated first parent. Manual/scheduled checks are explicitly
   not applicable.
 - CI: `.github/workflows/ci.yml` (**implemented**); `test/ci_policy.py` selects
-  the tier. Known ordinary PR/main ranges run quick against changed files, with every short suite (`fast`) in a job beside it; unknown
+  the tier. A single existing prompt-only skill card with optional notes for that leaf
+  runs the `card` group under quick. Both Git revisions must identify a regular
+  prompt-only card. Frontmatter, package, invocation and all direct targets run.
+  Other ordinary PR/main ranges run quick against changed files with `fast` beside it. Unknown
   or non-ancestor ranges and exact selection/runner/catalog infrastructure paths
   run full. A push containing a release commit (including non-tip releases) runs the
-  release tier, every suite but the long ones in `suite_catalog._NIGHTLY_IDS`, in four
-  shards. A daily scheduled run (14:23 UTC) runs full: it covers the long suites and is
+  release tier, every suite but the long ones in `suite_catalog._NIGHTLY_IDS`, in eight
+  shards. Full escalation takes precedence. A main push can reuse the successful
+  [candidate matrix](skill-release-checklist.md#guarded-publication) after the boundary
+  passes. Missing, skipped or ambiguous evidence runs the matrix again. A daily scheduled run (14:23 UTC) runs full: it covers the long suites and is
   the drift canary for the floating runtimes and runner image. Manual dispatch requires
   an explicit `tier=quick`, `tier=release` or `tier=full`.
   Manual quick is promoted to full for an unknown parent/range or CI infrastructure edits.
-  Quick stays one job unless the committed-cost four-worker FIFO estimate exceeds
+  The ordinary quick group stays one job unless the committed-cost four-worker FIFO estimate exceeds
   600 seconds, then `quick-1` and `quick-2` use a deterministic LPT partition of the
   identical quick selection (60-second fallback costs). Catalog order, exhaustive
   disjoint membership and changed-range inputs are preserved. This scheduling
-  threshold is not a timeout or coverage cap; projected gains await measurement.
-  Full runs five groups: `core`, three deterministic ShipLoop shards and
-  `e2e-apparatus`, one job per group, covering every unique cataloged suite once.
+  threshold affects scheduling only. Full covers the entire catalog in `core`
+  (including the E2E apparatus) and three ShipLoop shards. A separate `fast`
+  job repeats the short checks for early feedback.
   The local `python-floor` selector retains its 76-suite legacy component subset
   using the caller's `python3`; it is not a separate interpreter validation job.
   ShipLoop's own scripts need Python 3.9+ (`shiploop_pyfloor.FLOOR`), and the
   source E2E harness needs Python 3.13+ on macOS (`os.waitid` in `listeners.py`)
-  and 3.9+ on Linux. All three CI Python setups use `python-version: '3.x'` with
+  and 3.9+ on Linux. Both CI Python setups use `python-version: '3.x'` with
   `check-latest: true` to qualify latest stable Python on Linux (not older-floor
-  qualification). Checks run after planning; `release-boundary` runs
-  independently of planning. GitHub runner isolation owns cleanup. Post-work
-  source guards and always-retained artifacts follow each workload. The
-  fail-closed `hermetic` status is the aggregate gate; its summary states the
-  tier and tested SHA. Both Node setups float to the latest stable (`*`,
+  qualification). The matrix starts after planning. GitHub runner isolation
+  owns cleanup. Source guards and retained artifacts follow each workload.
+  The plan summary states the tier and tested SHA. Both Node setups float to the latest stable (`*`,
   `check-latest: true`) and immediately reject prereleases with a shared guard.
   Checks independently validate receipts against the planned base and changed paths;
   full runs discard the base and report affected change scope as UNAVAILABLE.

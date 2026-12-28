@@ -114,6 +114,15 @@ python3 scripts/release-push.py --repo /absolute/release/worktree \
   --refresh-hosts
 ```
 
+**Post-push verification.** The push to `main` checks the release boundary and
+selects coverage for the entire pushed range. A required full run always proceeds.
+For a release-only matrix the planner can reuse the same repository and commit’s
+successful `ci.yml` release dispatch on `release-candidate/<sha12>`. It checks
+the latest release or full dispatch, requires attempt one, a green plan and all
+expected release jobs, and links the accepted run in the summary. A missing job,
+rerun, newer full dispatch or failed lookup causes a fresh release matrix.
+This optimization leaves the pre-publication gate unchanged.
+
 **CI gate.** A release bound for GitHub is published only after the release tier
 passes on that exact commit (`--ci auto`, the default). After the local checks,
 `release-push.py` pushes the commit to `release-candidate/<sha12>`, dispatches

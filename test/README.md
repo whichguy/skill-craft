@@ -33,14 +33,14 @@ not enough, because `XDG_STATE_HOME` takes precedence over it.
 |---|---|---|
 | Focused | `python3 -B test/<name>.test.py` | One module; useful while changing its contract |
 | Quick | `bash test/run-all.sh --group quick [--changed-from REF]` | A fixed light baseline (3 core, the mock replay, 10 ShipLoop boundary suites) plus light suites matching files changed since REF and directly changed heavy suites, uncommitted and untracked included |
-| Short | `bash test/run-all.sh --group fast` | Every suite recorded at 15 s or less, plus `head-order`; CI runs it on every push and pull request |
+| Short | `bash test/run-all.sh --group fast` | Every suite recorded at 15 s or less, plus `head-order`; CI runs it beside ordinary quick and full checks |
 | Quick shard | `bash test/run-all.sh --group quick-1 --changed-from REF` (or `quick-2`) | Deterministic balanced half of the same quick selection; together exhaustive and disjoint, in catalog order |
 | Smoke | `bash test/run-all.sh --group smoke` | The fixed quick baseline, independent of changed paths |
 | Affected | `bash test/run-all.sh --group affected --changed-from REF` | Quick minus smoke; disjoint from smoke and their union equals quick |
 | Prompt | `bash test/run-all.sh --group prompt [--changed-from REF]` | The four packet-rendering suites (`packet-completeness`, `step-packets`, `packet-recut`, `head-order`) and the packet obligation ledger (`packet-obligations`, whose anchors are literal prompt phrases), about 25 s, plus the light suites whose own files changed since REF: the loop while editing a ShipLoop prompt or packet source; quick is still the gate before a push |
 | Ask-Agent component | `bash test/run-all.sh --group ask-agent` | Supported helper tests and ShipLoop consumers |
 | Composition component | `bash test/run-all.sh --group shiploop-composition` | Chain and Improve integration boundaries |
-| Release | `bash test/run-all.sh --group release` (`release-1` to `release-4` in CI) | Every suite but the 26 long ones in `_NIGHTLY_IDS`; what a release waits for |
+| Release | `bash test/run-all.sh --group release` (`release-1` to `release-8` in CI) | Every suite but the 26 long ones in `_NIGHTLY_IDS`; what a release waits for |
 | Full hermetic | `bash test/run-all.sh` | Core, all ShipLoop suites and the source E2E apparatus |
 | Installed or live | `bash test/run-integration.sh --help` | Selected real host, engine, installed package or credentials; opt-in |
 
@@ -48,14 +48,29 @@ not enough, because `XDG_STATE_HOME` takes precedence over it.
 flowchart TD
     Change[Change under test] --> Local[Focused or quick checks locally]
     Local --> Push[Pull request or main push]
-    Push --> Quick[Short suites, and quick: baseline plus suites matching the changed files]
+    Push --> Card[One prompt-only card with optional notes]
+    Card --> Focus[Frontmatter, packaging, invocation and direct readers]
+    Push --> Quick[Other ordinary changes run fast and quick]
     Quick --> Release[scripts/release.py release commit]
     Release --> Gate[Release tier: every suite but the long ones]
     Daily[Daily schedule] --> Full[Full hermetic regression]
     External[Current dependency or live boundary] --> Explicit[Separate explicit qualification]
 ```
 
-Pull requests and ordinary `main` pushes run the short suites (the `fast` group,
+**One prompt-only skill.** An edit to an existing `skills/<leaf>/SKILL.md`
+with optional `changes/<leaf>/*.md` notes uses one `quick / card` job.
+For example, a Shape and Ship edit runs `skill-frontmatter`, `marketplace-package`
+and `installed-skill-invocation`. The package suite checks its delivery boundaries.
+Every additional directly targeted suite runs too, even a nightly one. Register
+direct readers in `_PATH_SUITE_IDS` because the generic filename `SKILL.md`
+cannot identify them. To reproduce the selection for a qualifying edit, use
+`bash test/run-all.sh --group card --changed-from origin/main`.
+
+Both revisions must declare a regular prompt-only card. New, deleted, mixed,
+ambiguous and script-backed changes retain the broader route. The release
+boundary and full escalation precede this decision.
+
+Other ordinary pull requests and `main` pushes run the short suites (the `fast` group,
 about 3 minutes in CI) and, beside them, the quick tier: the fixed baseline
 plus the suites that match the changed files (a changed suite runs itself; a
 changed file selects the suites named after it, so `shiploop_lint.py` selects
@@ -83,9 +98,10 @@ protocol matching. A push that contains a release commit (its
 `Skill-Craft-Release:` trailer), even under later ordinary commits, runs the
 release tier, unless the same push also changes CI infrastructure, a hub or
 anything that selects a long suite, which runs full. The daily schedule runs full. Manual dispatch offers `quick` (the last commit's
-changes, promoted to full for unknown ranges or CI infrastructure edits), `release` or `full`. The `hermetic` aggregate requires both the planner and all
-selected jobs to succeed; its summary states the tier and tested SHA.
-Quick runs stay one job unless the catalog-order FIFO estimate for four workers
+changes, promoted to full for unknown ranges or CI infrastructure edits), `release` or `full`. For release pushes, [verified candidate evidence](../docs/skill-release-checklist.md#guarded-publication)
+can satisfy the same release matrix after the boundary passes. The plan summary
+links that run. All selected jobs must pass.
+Ordinary quick runs stay one job unless the catalog-order FIFO estimate for four workers
 exceeds 600 seconds. That scheduling threshold is neither a timeout nor a test cap.
 Above it, `quick-1` and `quick-2` partition exactly the same selection using
 committed duration estimates (60 seconds for missing costs), with no duplicates
@@ -106,11 +122,9 @@ opens the issue "Daily full run is red", which a later green one closes;
 what a long suite covers, run its file locally. A suite whose recorded duration
 is over two minutes needs an explicit entry ([measurements](../docs/release-ci-journal.md)).
 
-Checks start after planning; `release-boundary` runs independently of planning.
+Planning checks the release boundary before starting the matrix.
 GitHub runner isolation owns each job’s process lifecycle. Source guards run
-after the work they verify, and artifacts are retained even on failure. The
-final `hermetic` gate requires planning, the complete selected check matrix,
-and the release-boundary job.
+after the work they verify, and artifacts are retained even on failure.
 
 Server-side merge protection is a separate repository setting; this workflow
 does not enable it.
@@ -177,7 +191,7 @@ cannot report success. These are hermetic scopes, not live acceptance; smoke
 and affected remain local groups rather than separate CI jobs.
 CI uploads these artifacts even on failure
 and rejects source drift or new checkout artifacts except Python bytecode under
-`__pycache__`. A separate `release-boundary` job requires an exact candidate
+`__pycache__`. The release boundary step in `plan` requires an exact candidate
 and verified ancestor push base, refusing absent, zero, invalid, missing or
 unrelated history without a tip-only fallback. PR checks use the validated merge
 candidate's first parent; manual and scheduled checks are explicitly not
@@ -495,8 +509,8 @@ CI selects its tier with `test/ci_policy.py`, as described at the top of this
 guide: known ordinary PR/main ranges run `quick`; release-containing pushes run
 `release`; unknown ranges, exact CI infrastructure changes and the daily schedule run full. It ignores tag and feature-branch pushes. A manual dispatch accepts
 `tier=quick` (the default, promoted to full for unknown ranges or CI infrastructure edits), `tier=release` or `tier=full`. Full runs
-`core`, the three deterministic ShipLoop shards and `e2e-apparatus`: five jobs
-covering all 196 unique suites once, plus the four parallel browser fixtures.
+`core` (including `e2e-apparatus`) and three ShipLoop shards for complete
+coverage, with a separate `fast` job for early feedback.
 The 76-suite local `python-floor` component selector is not a repeated CI group.
 Select qualification by changed behavior and dependencies:
 runtime, state, graph, callback and recovery changes need their affected suites.
@@ -539,8 +553,8 @@ package tests read a fresh `scripts/build-packages.py` build through
 A newer run for the same pull request cancels the superseded run; main-push and
 manual runs use unique concurrency keys and are never cancelled by this policy.
 CI resolves the latest stable Python 3 and Node through its setup actions
-(`check-latest`) and preserves the existing `hermetic` status as an aggregate gate. Failed, cancelled or skipped required groups cannot
-make that gate pass, and neither can a failed `release-boundary` job.
+(`check-latest`). A failed boundary stops planning. Failed, cancelled or skipped
+required groups cannot establish complete coverage.
 Each selected test job runs `test/ci_policy.py guard` after its suites, even after
 a suite failure. It rejects a moved HEAD, staged or unstaged
 tracked-file changes, and untracked or ignored files other than Python bytecode

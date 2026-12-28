@@ -219,7 +219,10 @@ _SHIPLOOP_PATHS = (
 
 # Scheduling costs and their measured provenance live separately from selection policy.
 # Refreshing these observations must never silently remove quick coverage.
-_DURATION_SECONDS = json.loads(Path(__file__).with_name("suite_durations.json").read_text())["seconds"]
+_TIMINGS = json.loads(Path(__file__).with_name("suite_durations.json").read_text())
+_DURATION_SECONDS = _TIMINGS["seconds"]
+# These observations affect placement only. A noisy runner must not drop coverage.
+_MATRIX_SECONDS = {**_DURATION_SECONDS, **_TIMINGS["matrix"]["mean_seconds"]}
 _FALLBACK_DURATION_SECONDS = 60.0
 
 # The quick tier's fixed ShipLoop baseline: fast graph, packet and boundary checks (<= 30s each).
@@ -277,6 +280,8 @@ _CORE_SUITES = (
     _suite("backchain-graph", "core", "test/backchain-graph.test.py", "python3", "-B", "test/backchain-graph.test.py"),
     _suite("test-groups", "core", "test/test-groups.test.py", "python3", "test/test-groups.test.py"),
     _suite("ci-summary", "core", "test/ci-summary.test.py", "python3", "test/ci-summary.test.py"),
+    _suite("external-skills", "core", "test/external-skills.test.py", "python3", "test/external-skills.test.py"),
+    _suite("release-reuse", "core", "test/release-reuse.test.py", "python3", "test/release-reuse.test.py"),
     _suite("ci-policy", "core", "test/ci-policy.test.py", "python3", "test/ci-policy.test.py"),
     _suite("ci-strategy", "core", "test/ci-strategy.test.py", "python3", "-B", "test/ci-strategy.test.py"),
     _suite("integration-boundaries", "core", "test/integration-boundaries.test.py", "python3", "test/integration-boundaries.test.py"),
@@ -353,6 +358,10 @@ _PLANNING_APPARATUS_SUITES = (
 
 SUITES = (*_CORE_SUITES, *SHIPLOOP_SUITES, *_PLANNING_APPARATUS_SUITES)
 
+RELEASE_SHARD_COUNT = 8
+RELEASE_GROUPS = tuple(f"release-{i+1}" for i in range(RELEASE_SHARD_COUNT))
+CARD_CHECKS = ("skill-frontmatter", "marketplace-package", "installed-skill-invocation")
+
 GROUPS = (
     "all",
     "quick",
@@ -363,10 +372,8 @@ GROUPS = (
     "prompt",
     "fast",
     "release",
-    "release-1",
-    "release-2",
-    "release-3",
-    "release-4",
+    *RELEASE_GROUPS,
+    "card",
     "core",
     "shiploop",
     "shiploop-1",
@@ -383,7 +390,7 @@ GROUPS = (
 _ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
 
-def _lpt_shards(suites: tuple[Suite, ...], count: int = SHIPLOOP_SHARD_COUNT) -> tuple[tuple[Suite, ...], ...]:
+def _lpt_shards(suites: tuple[Suite, ...], count: int = SHIPLOOP_SHARD_COUNT, *, costs=None) -> tuple[tuple[Suite, ...], ...]:
     """Use a deterministic longest-processing-time partition, then re-order.
 
     LPT decides ownership using descending committed timing estimates.  Each
@@ -391,15 +398,16 @@ def _lpt_shards(suites: tuple[Suite, ...], count: int = SHIPLOOP_SHARD_COUNT) ->
     logs stay in the familiar catalog order while the shards remain balanced.
     """
 
+    costs = _DURATION_SECONDS if costs is None else costs
     indexed = list(enumerate(suites))
-    indexed.sort(key=lambda item: (-_DURATION_SECONDS.get(item[1].path, _FALLBACK_DURATION_SECONDS), item[0]))
+    indexed.sort(key=lambda item: (-costs.get(item[1].path, _FALLBACK_DURATION_SECONDS), item[0]))
     loads = [0.0] * count
     members: list[set[str]] = [set() for _ in range(count)]
     for original_index, suite in indexed:
         del original_index
         shard = min(range(count), key=lambda index: (loads[index], index))
         members[shard].add(suite.id)
-        loads[shard] += _DURATION_SECONDS.get(suite.path, _FALLBACK_DURATION_SECONDS)
+        loads[shard] += costs.get(suite.path, _FALLBACK_DURATION_SECONDS)
     return tuple(tuple(suite for suite in suites if suite.id in member) for member in members)
 
 
@@ -494,6 +502,14 @@ _QUICK_CORE_IDS = frozenset({"ci-policy", "skill-frontmatter"})
 # Repository files whose suites a name match would not find.
 _PATH_SUITE_IDS = {
     "test/ci_summary.py": ("ci-summary",),
+    # SKILL.md is a generic filename. Record direct readers by full path.
+    "skills/ci-strategy/SKILL.md": ("prompt-marketplace-contract",),
+    "skills/compare-prompts/SKILL.md": ("prompt-marketplace-contract",),
+    "skills/c-plan/SKILL.md": ("prompt-marketplace-contract",),
+    "skills/improve-agent/SKILL.md": ("ask-agent-current-workspace",),
+    "skills/sail-shiploop/SKILL.md": ("shiploop-navigator-contract",),
+    "test/external_skills.py": ("external-skills",),
+    ".github/workflows/external-skills.yml": ("external-skills",),
     "test/ci_node_stable.cjs": ("ci-policy",),
     "test/suite_durations.json": ("test-groups", "ci-policy"),
     "test/suite_catalog.py": ("test-groups", "ci-policy", "ci-summary"),
@@ -506,7 +522,7 @@ _PATH_SUITE_IDS = {
     "scripts/check-release-boundary.py": ("release-boundary",),
     "scripts/release-push.py": ("release-push",),
     "scripts/release-refresh.py": ("release-refresh",),
-    "catalog/external-plugins.json": ("marketplace-package", "native-marketplace-adapters"),
+    "catalog/external-plugins.json": ("external-skills", "marketplace-package", "native-marketplace-adapters"),
     "catalog/plugins.json": ("marketplace-package", "native-marketplace-adapters", "release-flow"),
     "catalog/assets/shiploop-icon.png": ("sync-plugin-views", "marketplace-package"),
     "catalog/assets/skill-craft-icon.png": ("sync-plugin-views", "marketplace-package"),
@@ -577,6 +593,7 @@ _PREFIX_SUITE_IDS = {
     "test/experiments/shiploop_spec_discovery/": ("planning-score",),
     "test/experiments/shiploop_security/": ("security-harness",),
     "test/fixtures/native-setup-pilot/": ("native-setup-pilot",),
+    "skills/shape-and-ship/": ("marketplace-package",),
     "skills/finish-feature/": ("finish-feature-agy-hooks", "finish-feature-evidence-diff", "marketplace-package"),
     "skills/in-parallel/": (*_IN_PARALLEL_IDS, "marketplace-package"),
     "test/experiments/in_parallel_queue/": ("in-parallel-queue-audit",),
@@ -753,7 +770,9 @@ def _suite_sources() -> dict[str, str]:
     helpers = {
         path.stem: path.read_text(errors="ignore")
         for path in (_ROOT / "test").glob("*.py")
-        if not path.name.endswith(".test.py")
+        # The catalog lists every suite and many fixture paths. Reading its
+        # selection API does not make a test a consumer of all those files.
+        if path.name != "suite_catalog.py" and not path.name.endswith(".test.py")
     }
     sources = {}
     for suite in SUITES:
@@ -895,7 +914,6 @@ _NIGHTLY_IDS = frozenset({
     "shiploop-loophole-gates", "shiploop-loops", "shiploop-navigator-contract", "shiploop-owner-notes",
     "shiploop-skill-calls", "shiploop-step-edges", "shiploop-test-loop", "shiploop-workspace",
 })
-RELEASE_SHARD_COUNT = 4
 
 
 def release() -> tuple[Suite, ...]:
@@ -979,10 +997,13 @@ def select(groups: Iterable[str], changed: Iterable[str] = ()) -> tuple[Suite, .
             selected.update(suite.id for suite in quick(changed))
         elif group in {"quick-1", "quick-2"}:
             selected.update(suite.id for suite in _lpt_shards(quick(changed), count=2)[int(group[-1]) - 1])
+        elif group == "card":
+            selected.update(CARD_CHECKS)
+            selected.update(targeted(changed))
         elif group == "release":
             selected.update(suite.id for suite in release())
         elif group.startswith("release-"):
-            shards = _lpt_shards(release(), count=RELEASE_SHARD_COUNT)
+            shards = _lpt_shards(release(), count=RELEASE_SHARD_COUNT, costs=_MATRIX_SECONDS)
             selected.update(suite.id for suite in shards[int(group.removeprefix("release-")) - 1])
         elif group == "fast":
             selected.update(suite.id for suite in fast())

@@ -57,28 +57,27 @@ fi
 fail=0
 
 validate_skill_package_symlinks() {
-  local source_dir="$1"
-  local label="$2"
-  python3 -B - "$source_dir" "$label" <<'PY'
+  python3 -B - "$@" <<'PY'
 import os, sys
-root = os.path.realpath(sys.argv[1])
-label = sys.argv[2]
-bad = []
-for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
-    for name in dirnames + filenames:
-        path = os.path.join(dirpath, name)
-        if not os.path.islink(path):
-            continue
-        target = os.path.realpath(path)
-        if target != root and not target.startswith(root + os.sep):
-            bad.append("%s -> %s" % (path, target))
-if bad:
-    sys.stderr.write(
-        "sync-plugin-views: FAIL (%s): symlink escapes package root:\n  %s\n"
-        % (label, bad[0])
-    )
-    sys.exit(1)
-sys.exit(0)
+
+def check(source, label):
+    root = os.path.realpath(source)
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+        for name in dirnames + filenames:
+            path = os.path.join(dirpath, name)
+            if os.path.islink(path):
+                target = os.path.realpath(path)
+                if target != root and not target.startswith(root + os.sep):
+                    print(f"sync-plugin-views: FAIL ({label}): symlink escapes package root:\n  {path} -> {target}",
+                          file=sys.stderr)
+                    return False
+    return True
+
+failed = False
+for i in range(1, len(sys.argv), 2):
+    if not check(sys.argv[i], sys.argv[i + 1]):
+        failed = True
+sys.exit(int(failed))
 PY
 }
 
@@ -144,15 +143,17 @@ view_entries() {
 }
 
 # Validate all source skills before any write (or during --check).
+sources=()
 for name in "${all_leaves[@]}"; do
-  if ! validate_skill_package_symlinks "$root/skills/$name" "$name"; then
-    if [[ "$check_only" -eq 1 ]]; then
-      fail=1
-    else
-      exit 1
-    fi
-  fi
+  sources+=("$root/skills/$name" "$name")
 done
+if ! validate_skill_package_symlinks "${sources[@]}"; then
+  if [[ "$check_only" -eq 1 ]]; then
+    fail=1
+  else
+    exit 1
+  fi
+fi
 
 # The generated inventory also includes the Codex-only hooks companion.
 catalog_plugins=()

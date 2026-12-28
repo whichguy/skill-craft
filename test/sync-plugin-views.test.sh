@@ -268,9 +268,12 @@ printf -- '---\nname: %s\ndescription: sample\nversion: 0.0.1\nlicense: MIT\npla
 ln -s "/etc/passwd" "skills/$sample/escape.txt"
 rm -rf "$BASE/skills/$sample"
 set +e
+out_check="$(bash scripts/sync-plugin-views.sh --check 2>&1)"
+rc_check=$?
 out_esc="$(bash scripts/sync-plugin-views.sh 2>&1)"
 rc_esc=$?
 set -e
+[[ "$rc_check" -ne 0 && "$out_check" == *"symlink escapes package root"* ]] || fail "check accepted escape: $out_check"
 [[ "$rc_esc" -ne 0 ]] || fail "escape symlink should fail sync: $out_esc"
 printf '%s\n' "$out_esc" | grep -qi 'escape\|escapes' || fail "escape message missing: $out_esc"
 # no partial write of the skill tree with the escape file as symlink

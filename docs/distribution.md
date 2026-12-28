@@ -524,10 +524,18 @@ review remain separate manual checks.
 Remote installs serve only published release commits: cut one with
 `scripts/release.py`, then publish it with `scripts/release-push.py` (see the
 [release checklist](skill-release-checklist.md)) before giving remote install
-instructions to other people. External plugins are pinned by full commit `sha`
-in `catalog/external-plugins.json`; verify each pinned commit in its own
-repository. Catalog generation and local validation do not establish that
-changes are published or that every script can execute on every host.
+instructions to other people. The [external catalog](../catalog/external-plugins.json) pins Lennox and Workflow
+by commit. Until Loop follows `main`. The separate **External skills availability**
+workflow checks them each Monday at 04:37 UTC and on manual dispatch. It resolves
+a floating branch once, reads the manifest and skill card at that commit, and
+checks the declared names and pinned versions. It executes no upstream code.
+
+For a failed check, inspect the Actions summary and retry with an authenticated
+GitHub CLI using `python3 -B test/external_skills.py`. Investigate missing files
+or mismatched versions in the upstream repository before changing a pin.
+Network failures leave availability unknown. The check runs independently of
+release qualification. Verify installation and behavior on the intended host
+separately.
 
 ## Runtime limits
 

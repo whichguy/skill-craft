@@ -73,3 +73,59 @@ Status: **built, never fired**. Owner: "add the alert". A scheduled run now ends
 **Fired for real, 2026-12-22** (owner: "fire a test"), from a temporary branch with the test jobs switched off and the title marked `[test]`. A red dispatch (51111726998) opened skill-craft issue 37 as the Actions bot and a green one (51112015991) closed it, so the job's token may write issues. That first issue named nobody, and whether the owner watches the repository could not be read, so the alert now mentions the repository owner; a second round (51112360985, 51112702539) opened issue 38 with the mention and closed it. Temporary branch deleted. Status: **firm** for open and close; whether the notification arrives is the owner's to confirm. This supersedes "built, never fired" above.
 
 **Delivery confirmed, 2026-12-22.** The owner's GitHub inbox, filtered to this repository, lists issue 38 with reason "mention". Issue 37, the same alert without the mention, is not listed, so the mention is what made it arrive. Status: **firm** for the GitHub inbox; email delivery was not checked.
+
+## 2026-12-28 — A focused check for a single prompt-only card
+
+The owner approved a narrow exception to the December 22 every-push decision.
+For one existing prompt-only card and optional change notes for that skill, run
+frontmatter, marketplace packaging, installed invocation and all directly affected
+checks. Keep broader checks on other edits and preserve release and daily coverage.
+A failure outside the targeted set can surface later. Revisit these mappings if a
+later release or daily run catches a missed reader.
+
+We dispatched quick on identical Shape and Ship edits from the same source
+baseline. Each edit appended a comment and added a change note. Manual dispatch
+exercises the last-commit selector and matrix. A real push also verifies the
+release boundary in the planning job.
+
+| Hosted run | Elapsed | Sum of job seconds | Executions | Result |
+| --- | ---: | ---: | ---: | --- |
+| [Fast beside quick](https://github.com/whichguy/skill-craft/actions/runs/52198366245) | 180 s | 214 | 124 | Passed, 115 distinct suites |
+| [Four disjoint groups](https://github.com/whichguy/skill-craft/actions/runs/52198917811) | 131 s | 367 | 115 | Passed, rejected for runner cost |
+| [Focused card](https://github.com/whichguy/skill-craft/actions/runs/52199852653) | 75 s | 51 | 3 | Passed, adopted |
+
+Elapsed uses the Actions run list timestamps, including queue time. The focused
+attempt detail updated one second later. Job seconds sum parallel job durations,
+excluding skipped jobs. The focused job itself took 31 seconds, including setup.
+These are individual observations. A card with a slow direct reader can take
+longer. Sail deliberately retains its navigator contract, even though that
+suite normally runs nightly.
+
+## 2026-12-28 — Release qualification and duplicate push work
+
+The [baseline release](https://github.com/whichguy/skill-craft/actions/runs/52196439819)
+used 1,213 job seconds and elapsed 373 seconds. Its
+[main push](https://github.com/whichguy/skill-craft/actions/runs/52197233934)
+repeated all 178 suites in 420 seconds and 1,188 job seconds. Those two sets of
+receipts supply mean scheduling costs in `suite_durations.json`. Keep coverage
+thresholds separate. Preserve FIFO submission within each group because the
+prior longest-first experiment caused contention.
+
+The [first eight-group run](https://github.com/whichguy/skill-craft/actions/runs/52198910768)
+failed after 234 seconds. The selection tests caught missing timing rows and
+spurious reader matches through the suite catalog. Exclude the catalog from
+helper text expansion, keep its explicit infrastructure escalation and register
+the release reuse suite as a release consumer.
+
+The [corrected eight-group run](https://github.com/whichguy/skill-craft/actions/runs/52199845853)
+passed in 223 seconds using 1,292 job seconds. All 178 original suites passed
+once, plus the two new checks. Wall time fell 40% and job time rose 6.5%.
+Release flow took 97 seconds versus 137 in the dispatch control. Plugin sync
+took 137 versus 158. Batching the pre-write link scan keeps per-copy checks.
+These observations combine runner variation, grouping and script changes.
+They do not isolate the effect of batching.
+
+A local replay against GitHub verified the baseline dispatch with its four
+expected groups in 1.58 seconds. Asking for eight groups correctly refused it.
+A real post-release push with the new matrix remains to be measured. The
+planner still checks the pushed boundary and runs full wherever required.

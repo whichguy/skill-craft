@@ -45,6 +45,46 @@ class CIPolicyTests(unittest.TestCase):
     def event(self, base=None, head=None):
         return {"pull_request": {"base": {"sha": base or self.base}, "head": {"sha": head or self.git("rev-parse", "HEAD")}}}
 
+    def test_single_prompt_card_and_its_notes_only(self):
+        path = "skills/shape-and-ship/SKILL.md"
+        note = "changes/shape-and-ship/example.md"
+        card = "---\nname: shape-and-ship\nmetadata:\n  skill_craft:\n    kind: prompt-only\n---\nBody\n"
+        self.write(path, card)
+        base = self.commit()
+        self.assertFalse(policy.card_only(self.root, self.base, [path]))
+        self.write(path, card + "Edit\n")
+        self.write(note, "Note\n")
+        self.commit()
+        self.assertTrue(policy.card_only(self.root, base, [path, note]))
+        self.assertTrue(policy.card_only(self.root, base, [path]))
+        for extra in ("test/example.py", "changes/other/foo.md", "skills/another/SKILL.md",
+                      "changes/shape-and-ship/nested/note.md"):
+            self.assertFalse(policy.card_only(self.root, base, [path, extra]))
+        for kind in ("mixed", "script-backed", "prompt-only\n    kind: mixed"):
+            self.assertFalse(policy.prompt_card(card.replace("prompt-only", kind), "shape-and-ship"))
+        self.assertTrue(policy.prompt_card(card.replace("metadata:", "metadata:\n  short-description: Test"),
+                                           "shape-and-ship"))
+        self.assertFalse(policy.prompt_card(card.replace("  skill_craft:", "  other:"), "shape-and-ship"))
+        (self.root / path).unlink()
+        self.commit()
+        self.assertFalse(policy.card_only(self.root, base, [path]))
+        (self.root / path).symlink_to("elsewhere")
+        self.commit()
+        self.assertFalse(policy.card_only(self.root, base, [path]))
+
+    def test_card_selection_includes_direct_readers_even_when_nightly(self):
+        core = {"skill-frontmatter", "marketplace-package", "installed-skill-invocation"}
+        for leaf, reader in (("shape-and-ship", "marketplace-package"),
+                             ("ci-strategy", "prompt-marketplace-contract"),
+                             ("compare-prompts", "prompt-marketplace-contract"),
+                             ("c-plan", "prompt-marketplace-contract"),
+                             ("improve-agent", "ask-agent-current-workspace"),
+                             ("sail-shiploop", "shiploop-navigator-contract")):
+            path = f"skills/{leaf}/SKILL.md"
+            targets = policy.suite_catalog.targeted([path])
+            self.assertIn(reader, targets)
+            self.assertEqual({s.id for s in policy.suite_catalog.select(["card"], [path])}, core | targets)
+
     def test_manual_dispatch_requires_a_known_tier(self):
         for tier, chosen in (("quick", "full"), ("release", "release"), ("full", "full")):
             self.assertEqual(policy.select(self.root, "workflow_dispatch", {}, tier)[0], chosen)
@@ -277,11 +317,11 @@ class CIPolicyTests(unittest.TestCase):
         self.assertIn("fail-fast: false", checks)
         self.assertNotIn("max-parallel", checks)
         self.assertNotIn("continue-on-error", checks)
-        self.assertIn("if: ${{ needs.plan.outputs.tier != 'trivial' }}", checks)
+        self.assertIn("if: ${{ needs.plan.outputs.groups != '[]' }}", checks)
         step = checks.split("      - name: Hermetic group\n", 1)[1].split("      - name:", 1)[0]
         commands = "\n".join(line[10:] for line in step.split("        run: |\n", 1)[1].splitlines())
         self.write("test/run-all.sh", 'printf "%s\\n" "$@" > "$RUNNER_TEMP/args"\n')
-        for group in ("quick", "quick-1", "quick-2", "core"):
+        for group in ("quick", "quick-1", "quick-2", "card", "core"):
             for base in (self.base, ""):
                 result = subprocess.run(["bash", "-eo", "pipefail", "-c", commands], cwd=self.root,
                                         env=dict(os.environ, TEST_GROUP=group, BASE=base, RUNNER_TEMP=str(self.root)),
@@ -290,7 +330,7 @@ class CIPolicyTests(unittest.TestCase):
                 if result.returncode == 0:
                     args = (self.root / "args").read_text().splitlines()
                     expected = ["--group", group, "--jobs", "4", "--output", str(self.root / ("hermetic-" + group))]
-                    if group.startswith("quick"):
+                    if group != "core":
                         expected += ["--changed-from", base]
                     self.assertEqual(args, expected)
 
@@ -369,6 +409,22 @@ class CIPolicyTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         planned = json.loads(result.stdout)
         self.assertEqual((planned["tier"], planned["groups"]), ("release", policy.RELEASE_GROUPS))
+
+        from unittest.mock import patch
+        event.write_text(json.dumps({"before": self.base, "ref": "refs/heads/main"}))
+        with patch.dict(os.environ, env), patch.object(sys, "argv", ["ci_policy", "plan", "--expected-sha", head]), \
+                patch("release_reuse.reusable_release", return_value="https://github.com/example/run") as proof, \
+                contextlib.redirect_stdout(io.StringIO()) as stdout:
+            previous = Path.cwd()
+            try:
+                os.chdir(self.root)
+                self.assertEqual(policy.main(), 0)
+            finally:
+                os.chdir(previous)
+        proof.assert_called_once_with(head, policy.RELEASE_GROUPS)
+        reused = json.loads(stdout.getvalue())
+        self.assertEqual((reused["tier"], reused["groups"]), ("reused", []))
+        self.assertIn("https://github.com/example/run", summary.read_text())
 
     def test_a_red_daily_run_keeps_one_issue_open_until_a_green_one(self):
         log, issues = self.root / "gh.jsonl", self.root / "issues.json"
