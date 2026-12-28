@@ -366,7 +366,7 @@ class QuestionCardsServer:
         if not isinstance(args, dict):
             return {"isError": True, "content": [{"type": "text", "text": "Arguments must be an object."}]}
         try:
-            if "request" in args and "findings" in args:
+            if any(k in args for k in ("request", "findings", "afterReview", "perQuestion")):
                 return self._present_review_return(args)
             if allow_empty and not args:
                 latest = self._latest_unlocked_round()

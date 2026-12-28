@@ -1265,6 +1265,10 @@ assert.equal(delivered.length, 0, 'must not deliver round before connect() finis
         mcp_script.write_text("#!/usr/bin/env python3\n")
         mcp_script.chmod(0o755)
         self.package.joinpath("mcp_config.json").write_text(
+            json.dumps({"mcpServers": {"cards": {"hosts": ["antigravity"], "command": "python3", "args": ["${PLUGIN_ROOT}/skills/sample/scripts/mcp-ok.py"]}}})
+        )
+        self.assert_bad("mcp_config.json: server 'cards' has unexpected keys: hosts")
+        self.package.joinpath("mcp_config.json").write_text(
             json.dumps({"mcpServers": {"cards": {"command": "python3", "args": ["${PLUGIN_ROOT}/skills/sample/scripts/mcp-ok.py"]}}})
         )
         self.assertEqual([], self.check())

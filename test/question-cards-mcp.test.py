@@ -386,6 +386,24 @@ class QuestionCardsMcpTests(unittest.TestCase):
                     self.assertNotIn("isError", ok_save)
                     self.assertIs(ok_save["structuredContent"]["ok"], True)
 
+                # Partial review-return arguments must fail closed instead of dropping fields (Carbon Low-1)
+                partial_req = client.call("tools/call", {
+                    "name": "present_question_cards",
+                    "arguments": {
+                        "request": {
+                            "round": rid, "version": sc["version"], "index": 0,
+                            "answers": [0], "picked": [True], "scope": "answer", "mode": "forked",
+                        }
+                    },
+                })["result"]
+                self.assertIs(partial_req.get("isError"), True)
+                self.assertIn("Expected objection, alternative and assessment", partial_req["content"][0]["text"])
+                partial_findings = client.call("tools/call", {
+                    "name": "present_question_cards",
+                    "arguments": {**sample_payload(), "findings": ["Obj", "Alt", "Assess"]},
+                })["result"]
+                self.assertIs(partial_findings.get("isError"), True)
+
                 # Reset removes state cleanly
                 rst = client.call("tools/call", {"name": "reset_card_state", "arguments": {"roundId": rid}})["result"]["structuredContent"]
                 self.assertIs(rst["ok"], True)

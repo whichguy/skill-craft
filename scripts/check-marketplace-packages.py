@@ -288,9 +288,19 @@ def validate_mcp(package: Path, skills: list[str], errors: list[str]) -> None:
         return
     pattern = re.compile(r"\$\{PLUGIN_ROOT\}/skills/([a-z0-9][a-z0-9-]*)/scripts/([A-Za-z0-9._-]+)")
     for server_name, spec in servers.items():
+        if not re.fullmatch(r"[a-z0-9]([a-z0-9_-]*[a-z0-9])?", str(server_name)):
+            errors.append(f"mcp_config.json: invalid server name {server_name!r}")
         if not isinstance(spec, dict):
             errors.append(f"mcp_config.json: server {server_name!r} must be an object")
             continue
+        extra_keys = sorted(set(spec) - {"command", "args", "env"})
+        if extra_keys:
+            errors.append(f"mcp_config.json: server {server_name!r} has unexpected keys: {', '.join(extra_keys)}")
+        if "env" in spec and (
+            not isinstance(spec["env"], dict)
+            or not all(isinstance(k, str) and isinstance(v, str) for k, v in spec["env"].items())
+        ):
+            errors.append(f"mcp_config.json: server {server_name!r} env must map strings to strings")
         command = spec.get("command")
         args = spec.get("args")
         if not isinstance(command, str) or not command.strip():
