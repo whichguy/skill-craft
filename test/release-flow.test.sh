@@ -259,20 +259,4 @@ new_main_version="$(python3 -B -c 'import json; print(json.load(open("plugins/sh
 [[ "$old_main_version" != "$new_main_version" ]] || fail "main kept an incompatible release version"
 boundary --base "$before" >/dev/null || fail "coordinated release must pass the boundary"
 
-# 17. An Antigravity question-cards-ui payload change patches only the companion (not skill-craft or gemini).
-qc_before="$(git rev-parse HEAD)"
-old_qc_version="$(python3 -B -c 'import json; print(json.load(open("catalog/question-cards-ui.json"))["version"])')"
-old_sc_version="$(python3 -B -c 'import json; d=json.load(open("catalog/plugins.json")); print(next(p["version"] for p in d["plugins"] if p["name"]=="skill-craft"))')"
-old_gem_version="$(python3 -B -c 'import json; print(json.load(open("gemini-extension.json"))["version"])')"
-printf '\n# Change packaged Antigravity MCP server.\n' >> scripts/question_cards_mcp.py
-git add -- scripts/question_cards_mcp.py && git commit -qm "fix: question-cards-ui mcp fixture"
-python3 -B scripts/release.py >/dev/null || fail "a question-cards-ui change must release independently"
-new_qc_version="$(python3 -B -c 'import json; print(json.load(open("catalog/question-cards-ui.json"))["version"])')"
-new_sc_version="$(python3 -B -c 'import json; d=json.load(open("catalog/plugins.json")); print(next(p["version"] for p in d["plugins"] if p["name"]=="skill-craft"))')"
-new_gem_version="$(python3 -B -c 'import json; print(json.load(open("gemini-extension.json"))["version"])')"
-[[ "$new_qc_version" == "${old_qc_version%.*}.$((${old_qc_version##*.} + 1))" ]] || fail "question-cards-ui version was not patched"
-[[ "$new_sc_version" == "$old_sc_version" ]] || fail "skill-craft must not bump on question-cards-ui-only change"
-[[ "$new_gem_version" == "$old_gem_version" ]] || fail "gemini-extension must not bump on question-cards-ui-only change"
-boundary --base "$qc_before" >/dev/null || fail "independent question-cards-ui release must pass the boundary"
-
 printf 'release-flow.test.sh: PASS\n'

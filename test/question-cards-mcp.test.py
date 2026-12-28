@@ -13,10 +13,10 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-MCP_SCRIPT = ROOT / "scripts" / "question_cards_mcp.py"
+MCP_SCRIPT = ROOT / "skills" / "question-cards" / "scripts" / "question_cards_mcp.py"
 RENDER_PY = ROOT / "skills" / "question-cards" / "scripts" / "render.py"
 REVIEW_PY = ROOT / "skills" / "question-cards" / "scripts" / "review.py"
-RUNTIME_PY = ROOT / "scripts" / "question_cards_ui_runtime.py"
+BUILD_PACKAGES_PY = ROOT / "scripts" / "build-packages.py"
 
 
 def sample_payload(*, auto_submit: bool = False, xss: bool = False) -> dict:
@@ -397,17 +397,25 @@ class QuestionCardsMcpTests(unittest.TestCase):
 
     def test_packaged_runtime_and_codex_render_review_compatibility(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            pkg_root = Path(tmp) / "pkg"
-            pkg_root.mkdir()
-            subprocess.run([sys.executable, "-B", str(RUNTIME_PY), str(pkg_root)], check=True)
-            subprocess.run([sys.executable, "-B", str(RUNTIME_PY), str(pkg_root), "--check"], check=True)
-            mcp_bin = pkg_root / "bin" / "question-cards-mcp.py"
+            built_root = Path(tmp) / "built"
+            subprocess.run([sys.executable, "-B", str(BUILD_PACKAGES_PY), str(built_root)], check=True, stdout=subprocess.DEVNULL)
+            sc_pkg = built_root / "plugins" / "skill-craft"
+            mcp_cfg = json.loads((sc_pkg / "mcp_config.json").read_text(encoding="utf-8"))
+            host_mcp = json.loads((ROOT / "skills" / "question-cards" / "host-mcp.json").read_text(encoding="utf-8"))
+            expected_cards = {k: v for k, v in host_mcp["mcpServers"]["cards"].items() if k != "hosts"}
+            self.assertEqual(mcp_cfg, {"mcpServers": {"cards": expected_cards}})
+            self.assertFalse((built_root / "plugins" / "shiploop" / "mcp_config.json").exists())
+            self.assertFalse((built_root / "plugins" / "question-cards-ui").exists())
+
+            mcp_bin = sc_pkg / "skills" / "question-cards" / "scripts" / "question_cards_mcp.py"
             self.assertTrue(os.access(mcp_bin, os.X_OK))
 
             client = StdioClient(mcp_bin, Path(tmp) / "data")
             try:
                 resp = client.call("tools/call", {"name": "present_question_cards", "arguments": sample_payload()})["result"]
                 self.assertNotIn("isError", resp)
+                rid = resp["structuredContent"]["roundId"]
+                self.assertTrue((Path(tmp) / "data" / "question-cards" / "rounds" / f"{rid}.json").is_file())
             finally:
                 self.assertEqual(client.close(), "")
 
@@ -429,8 +437,8 @@ class QuestionCardsMcpTests(unittest.TestCase):
             self.assertEqual(json.loads(rev.stdout)[0]["selection"], "Inline")
 
             # Verify vendored bridge matches its meta sha256.
-            bridge = ROOT / "catalog" / "assets" / "question-cards-ext-apps-bridge.min.js"
-            meta = json.loads((ROOT / "catalog" / "assets" / "question-cards-ext-apps-bridge.meta.json").read_text(encoding="utf-8"))
+            bridge = ROOT / "skills" / "question-cards" / "assets" / "question-cards-ext-apps-bridge.min.js"
+            meta = json.loads((ROOT / "skills" / "question-cards" / "assets" / "question-cards-ext-apps-bridge.meta.json").read_text(encoding="utf-8"))
             self.assertEqual(hashlib.sha256(bridge.read_bytes()).hexdigest(), meta["sha256"])
 
 

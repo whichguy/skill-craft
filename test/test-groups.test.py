@@ -470,7 +470,7 @@ class TestGroupTests(unittest.TestCase):
         # The run-status renderer suite joins core (2026-12-18): 202.
         # finish-feature-agy-hooks joins core and skills/finish-feature/ prefix selection (2026-12-25): 203.
         # finish-feature-evidence-diff joins core and skills/finish-feature/ prefix selection (2026-12-25): 204.
-        # question-cards-mcp joins core and question-cards-ui companion paths (2026-12-28): 207.
+        # question-cards-mcp joins core for single-plugin skill-craft MCP App (2026-12-28): 207.
         import hashlib
         records = [(s.id, s.family, s.path, list(s.argv), sorted(s.groups), s.timeout_seconds, s.hermetic)
                    for s in suite_catalog.SUITES]

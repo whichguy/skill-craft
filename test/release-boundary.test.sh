@@ -172,29 +172,4 @@ cp catalog/shiploop-hooks.json plugins/shiploop-hooks/.codex-plugin/plugin.json
 commit -m "release: needless companion bump" -m "Skill-Craft-Release: plugin:shiploop-hooks@1.0.1"
 fails "a version-only change" "shiploop-hooks payload requires version 1.0.0"
 
-# Antigravity question-cards-ui companion guard: seed 1.0.0 allowed; hand bumps blocked; independent release allowed without bumping skill-craft.
-git reset -q --hard "$base"
-printf '{"version":"1.0.0"}\n' > catalog/question-cards-ui.json
-commit -m "build: seed question-cards-ui version"
-passes "an initial question-cards-ui version seed"
-printf '{"version":"2.0.0"}\n' > catalog/question-cards-ui.json
-commit -m "bad: hand bump question-cards-ui"
-fails "a hand-edited question-cards-ui version" "catalog/question-cards-ui.json (version)"
-git reset -q --hard HEAD~1
-mkdir -p plugins/question-cards-ui/.antigravity-plugin
-cp catalog/question-cards-ui.json plugins/question-cards-ui/.antigravity-plugin/plugin.json
-echo "fixture mcp runtime" > plugins/question-cards-ui/mcp.py
-commit -m "release: first question-cards-ui" -m "Skill-Craft-Release: plugin:question-cards-ui@1.0.0"
-passes "initial independent question-cards-ui release"
-qc_base="$(git rev-parse HEAD)"
-printf '\n# update\n' >> plugins/question-cards-ui/mcp.py
-commit -m "release: silent qc payload change" -m "Skill-Craft-Release: fixture"
-fails "a changed question-cards-ui payload with old version" "question-cards-ui payload requires version 1.0.1"
-git reset -q --hard "$qc_base"
-printf '{"version":"1.0.1"}\n' > catalog/question-cards-ui.json
-cp catalog/question-cards-ui.json plugins/question-cards-ui/.antigravity-plugin/plugin.json
-printf '\n# update\n' >> plugins/question-cards-ui/mcp.py
-commit -m "release: independent qc patch" -m "Skill-Craft-Release: plugin:question-cards-ui@1.0.1"
-passes "independent question-cards-ui patch release without bumping skill-craft"
-
 printf 'release-boundary.test.sh: PASS\n'

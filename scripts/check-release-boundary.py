@@ -8,7 +8,6 @@ Only a release commit (made by scripts/release.py, marked with a
   - the `version:` field of any skills/<leaf>/SKILL.md
   - plugin or geminiExtension `version` fields in catalog/plugins.json
   - the version in catalog/shiploop-hooks.json (after its initial 1.0.0 seed)
-  - the version in catalog/question-cards-ui.json (after its initial 1.0.0 seed)
   - CHANGELOG.md
 
 A release commit is checked out in a temporary worktree and its output must
@@ -46,9 +45,6 @@ CATALOG = "catalog/plugins.json"
 HOOK_CATALOG = "catalog/shiploop-hooks.json"
 HOOK_PACKAGE = "plugins/shiploop-hooks"
 HOOK_MANIFEST = f"{HOOK_PACKAGE}/.codex-plugin/plugin.json"
-QC_UI_CATALOG = "catalog/question-cards-ui.json"
-QC_UI_PACKAGE = "plugins/question-cards-ui"
-QC_UI_MANIFEST = f"{QC_UI_PACKAGE}/.antigravity-plugin/plugin.json"
 LEGACY_BUNDLE = "catalog/skill-craft-plugin.json"
 LEAF_SOURCE = re.compile(r"^(?:skills/([^/]+)/|agents/([^/]+)\.md$)")
 NOTE = re.compile(r"^changes/([^/]+)/[^/]+\.md$")
@@ -156,7 +152,7 @@ def release_output_changes(rev):
         elif path == LEGACY_BUNDLE and bundle_version(show(parent, path)) != bundle_version(show(rev, path)):
             if show(parent, path) is not None and show(rev, path) is not None:
                 found.append(f"{path} (version)")
-        elif path in (HOOK_CATALOG, QC_UI_CATALOG):
+        elif path == HOOK_CATALOG:
             before = show(parent, path)
             after = show(rev, path)
             if before is None:
@@ -244,44 +240,6 @@ def hook_release_problem(rev, release_trailers):
     return None
 
 
-def qc_ui_release_problem(rev, release_trailers):
-    """Require a new Antigravity companion version exactly when its payload changes."""
-    parent = f"{rev}^"
-    catalog = show(rev, QC_UI_CATALOG)
-    manifest = show(rev, QC_UI_MANIFEST, text=False)
-    previous_manifest = show(parent, QC_UI_MANIFEST, text=False)
-    if catalog is None and manifest is None and previous_manifest is None:
-        return None
-    if catalog is None or manifest is None:
-        return "release must include the question-cards-ui catalog and generated package"
-    try:
-        version = json.loads(manifest)["version"]
-        if json.loads(catalog) != {"version": version}:
-            return "question-cards-ui catalog version does not match its generated manifest"
-        payload_changed = True
-        if previous_manifest is not None:
-            previous_version = json.loads(previous_manifest)["version"]
-            major, minor, patch = map(int, previous_version.split("."))
-            manifest_mode_changed = bool(git("diff", "--summary", "--no-renames", parent, rev, "--", QC_UI_MANIFEST))
-            manifest_changed = (hook_manifest_without_version(previous_manifest, previous_version)
-                                != hook_manifest_without_version(manifest, version))
-            payload_changed = manifest_changed or manifest_mode_changed or bool(git(
-                "diff", "--name-only", "--no-renames", parent, rev, "--", QC_UI_PACKAGE, f":(exclude){QC_UI_MANIFEST}"
-            ))
-            expected = f"{major}.{minor}.{patch + 1}" if payload_changed else previous_version
-        else:
-            expected = "1.0.0"
-        if version != expected:
-            return f"question-cards-ui payload requires version {expected}, got {version}"
-        tokens = set(re.split(r"[,\s]+", " ".join(release_trailers)))
-        qc_tokens = {token for token in tokens if token.startswith("plugin:question-cards-ui@")}
-        if qc_tokens != ({f"plugin:question-cards-ui@{version}"} if payload_changed else set()):
-            return "question-cards-ui release trailer must match its payload and version"
-    except (AttributeError, TypeError, ValueError, KeyError) as exc:
-        return f"invalid question-cards-ui release metadata: {exc}"
-    return None
-
-
 def note_changes(rev):
     rows = git("diff", "--name-status", "--no-renames", f"{rev}^", rev, "--", "changes").splitlines()
     return [tuple(row.split("\t", 1)) for row in rows if row]
@@ -318,9 +276,6 @@ def check_range(base, head):
             problem = hook_release_problem(rev, tags[RELEASE_TRAILER.lower()])
             if problem:
                 problems.append(f"{subject}: {problem}")
-            qc_problem = qc_ui_release_problem(rev, tags[RELEASE_TRAILER.lower()])
-            if qc_problem:
-                problems.append(f"{subject}: {qc_problem}")
             continue
         hint = misplaced(rev, tags)
         changed, output = release_output_changes(rev)

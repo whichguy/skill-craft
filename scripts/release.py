@@ -60,10 +60,6 @@ HOOK_PLUGIN = "shiploop-hooks"
 HOOK_CATALOG = "catalog/shiploop-hooks.json"
 HOOK_PACKAGE = f"plugins/{HOOK_PLUGIN}"
 HOOK_MANIFEST = ".codex-plugin/plugin.json"
-QC_UI_PLUGIN = "question-cards-ui"
-QC_UI_CATALOG = "catalog/question-cards-ui.json"
-QC_UI_PACKAGE = f"plugins/{QC_UI_PLUGIN}"
-QC_UI_MANIFEST = ".antigravity-plugin/plugin.json"
 GEMINI_MANIFEST = "gemini-extension.json"
 SHARED_OUTPUTS = ("README.md", GEMINI_MANIFEST, ".agents/plugins/marketplace.json", *(
     f".{host}-plugin/marketplace.json" for host in ("antigravity", "claude", "cursor", "grok")
@@ -307,12 +303,6 @@ def build_hook_package(package):
                    cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
 
 
-def build_qc_ui_package(package):
-    derive = ROOT / "scripts" / "skill-frontmatter-to-plugin-json.js"
-    subprocess.run(["node", str(derive), "--antigravity-qc-out", str(package)],
-                   cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
-
-
 def shared_output_drift(build_dir):
     for name in SHARED_OUTPUTS:
         built = build_dir / name
@@ -345,12 +335,12 @@ def drifted_targets(catalog, build_dir, *, fallback):
     return drifted
 
 
-def built_package_payload(package, prefix):
+def built_hook_payload(package):
     """File paths, bytes, and Git executable bits at the current released version."""
     payload = {}
     for path in package.rglob("*"):
         if path.is_symlink():
-            raise ReleaseError(f"unexpected symlink in {prefix}: {path.relative_to(package)}")
+            raise ReleaseError(f"unexpected symlink in {HOOK_PACKAGE}: {path.relative_to(package)}")
         if not path.is_file():
             continue
         name = path.relative_to(package).as_posix()
@@ -358,51 +348,20 @@ def built_package_payload(package, prefix):
     return payload
 
 
-def released_package_payload(prefix):
+def released_hook_payload():
     # Compare against the released tree so untracked artifacts cannot trigger a bump.
-    tar = subprocess.run(["git", "-C", str(ROOT), "archive", "HEAD", prefix],
+    tar = subprocess.run(["git", "-C", str(ROOT), "archive", "HEAD", HOOK_PACKAGE],
                          check=True, capture_output=True).stdout
     payload = {}
     with tarfile.open(fileobj=io.BytesIO(tar)) as archive:
         for member in archive:
             if member.isdir():
                 continue
-            name = member.name.removeprefix(prefix + "/")
+            name = member.name.removeprefix(HOOK_PACKAGE + "/")
             if not member.isfile():
-                raise ReleaseError(f"unexpected Git tree entry in {prefix}: {name}")
+                raise ReleaseError(f"unexpected Git tree entry in {HOOK_PACKAGE}: {name}")
             payload[name] = (bool(member.mode & stat.S_IXUSR), archive.extractfile(member).read())
     return payload
-
-
-def built_hook_payload(package):
-    return built_package_payload(package, HOOK_PACKAGE)
-
-
-def released_hook_payload():
-    return released_package_payload(HOOK_PACKAGE)
-
-
-def plan_qc_ui_bundle(built, released_plugins):
-    if not (ROOT / QC_UI_CATALOG).exists():
-        return None
-    if not (built / QC_UI_MANIFEST).is_file():
-        raise ReleaseError(f"{QC_UI_CATALOG} exists but {QC_UI_PACKAGE} was not generated")
-    try:
-        version = json.loads((ROOT / QC_UI_CATALOG).read_text(encoding="utf-8"))["version"]
-        semver(version)
-        released = in_head(QC_UI_PACKAGE)
-        if released:
-            published = json.loads(git("show", f"HEAD:{QC_UI_PACKAGE}/{QC_UI_MANIFEST}"))["version"]
-            if published != version:
-                raise ReleaseError(f"{QC_UI_CATALOG} differs from the released version {published}")
-        if released and built_package_payload(built, QC_UI_PACKAGE) == released_package_payload(QC_UI_PACKAGE):
-            return None
-    except (OSError, ValueError, TypeError, KeyError) as exc:
-        raise ReleaseError(f"invalid {QC_UI_PLUGIN} version or package: {exc}") from exc
-    new = bumped(version, "patch") if released else version
-    if f"{QC_UI_PLUGIN}@{new}" in released_plugins:
-        raise ReleaseError(f"{QC_UI_PLUGIN}: {new} was already released")
-    return {"old": version, "new": new, "skills": [], "notes": []}
 
 
 def plan_hook_bundle(built, released_plugins):
@@ -496,25 +455,16 @@ def plan_all(no_e2e_round=None, *, check_drift=False):
     with tempfile.TemporaryDirectory(prefix="release-drift-") as temp:
         build_dir = Path(temp) / "build"
         hook_package = build_dir / HOOK_PACKAGE
-        qc_package = build_dir / QC_UI_PACKAGE
         hooks_enabled = (ROOT / HOOK_CATALOG).exists()
-        qc_enabled = (ROOT / QC_UI_CATALOG).exists()
         if output_drift and (ROOT / "scripts/build-packages.py").is_file():
             build_packages(build_dir)
-        else:
-            if hooks_enabled:
-                hook_package = Path(temp) / HOOK_PLUGIN
-                build_hook_package(hook_package)
-            if qc_enabled:
-                qc_package = Path(temp) / QC_UI_PLUGIN
-                build_qc_ui_package(qc_package)
+        elif hooks_enabled:
+            hook_package = Path(temp) / HOOK_PLUGIN
+            build_hook_package(hook_package)
         hook_bundle = plan_hook_bundle(hook_package, released_plugins)
-        qc_bundle = plan_qc_ui_bundle(qc_package, released_plugins)
         if output_drift:
             if build_dir.is_dir():
-                fallback = (not hooks_enabled and not qc_enabled) or (
-                    hook_bundle is None and qc_bundle is None and shared_output_drift(build_dir)
-                )
+                fallback = not hooks_enabled or (hook_bundle is None and shared_output_drift(build_dir))
                 drifted = drifted_targets(catalog, build_dir, fallback=fallback)
             else:
                 drifted = {p["name"] for p in catalog["plugins"]}
@@ -525,8 +475,6 @@ def plan_all(no_e2e_round=None, *, check_drift=False):
                                        drifted=drifted)
     if hook_bundle:
         bundles[HOOK_PLUGIN] = hook_bundle
-    if qc_bundle:
-        bundles[QC_UI_PLUGIN] = qc_bundle
     if no_e2e_round is not None:
         if not no_e2e_round.strip():
             raise ReleaseError("--no-e2e-round requires a non-empty reason")
@@ -547,9 +495,6 @@ def apply(catalog, releases, plugin_notes, bundles, gem_bundle, date):
     if HOOK_PLUGIN in bundles:
         (ROOT / HOOK_CATALOG).write_text(json.dumps({"version": bundles[HOOK_PLUGIN]["new"]}, indent=2) + "\n",
                                          encoding="utf-8")
-    if QC_UI_PLUGIN in bundles:
-        (ROOT / QC_UI_CATALOG).write_text(json.dumps({"version": bundles[QC_UI_PLUGIN]["new"]}, indent=2) + "\n",
-                                          encoding="utf-8")
 
     for leaf, entry in releases.items():
         card = entry["card"]
@@ -573,8 +518,6 @@ def apply(catalog, releases, plugin_notes, bundles, gem_bundle, date):
                            for i, line in enumerate(body.splitlines()))
         if pname == HOOK_PLUGIN:
             section.append("- Codex hook package generated from the ShipLoop hook declarations and runtime.")
-        elif pname == QC_UI_PLUGIN:
-            section.append("- Antigravity MCP App companion package for Question Cards.")
         elif not shipped and not b["notes"]:
             section.append("- Release output regenerated; no skill changed.")
         section.append("")
@@ -622,7 +565,7 @@ def cut(catalog, releases, plugin_notes, bundles, gem_bundle, date, no_e2e_round
         f"{leaf} {releases[leaf]['new']}" for leaf in sorted(releases)
     ]
     summary = ", ".join(summary_parts) if summary_parts else "output-only"
-    paths = ("skills", "changes", "catalog/plugins.json", HOOK_CATALOG, QC_UI_CATALOG, "CHANGELOG.md", "README.md", GEMINI_MANIFEST,
+    paths = ("skills", "changes", "catalog/plugins.json", HOOK_CATALOG, "CHANGELOG.md", "README.md", GEMINI_MANIFEST,
              "plugins", ".antigravity-plugin", ".grok-plugin", ".cursor-plugin", ".claude-plugin", ".agents/plugins")
     git("add", "-A", "--", *[p for p in paths if (ROOT / p).exists() or git("ls-files", "--", p)])
     trailers = [f"{TRAILER}: " + ", ".join(f"{name}@{version}" for name, version in all_tokens)]

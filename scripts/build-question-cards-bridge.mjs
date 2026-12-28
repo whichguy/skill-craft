@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
  * Reproducibly build the pinned vendored SEP-1865 browser bridge for
- * plugins/question-cards-ui without leaving node_modules in the checkout.
+ * skills/question-cards without leaving node_modules in the checkout.
  *
  * Installs @modelcontextprotocol/ext-apps inside a temporary directory,
  * bundles with `bun build --format=iife --minify --target=browser`, verifies
  * classic-script parsing via Node `vm.Script` and zero `</script` / `<!--`
  * substrings, and writes:
- *   - catalog/assets/question-cards-ext-apps-bridge.min.js
- *   - catalog/assets/question-cards-ext-apps-bridge.meta.json
+ *   - skills/question-cards/assets/question-cards-ext-apps-bridge.min.js
+ *   - skills/question-cards/assets/question-cards-ext-apps-bridge.meta.json
  */
 import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
@@ -21,8 +21,8 @@ import vm from "node:vm";
 const PKG = "@modelcontextprotocol/ext-apps";
 const VERSION = "2.2.0";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const OUT_JS = path.join(ROOT, "catalog", "assets", "question-cards-ext-apps-bridge.min.js");
-const OUT_META = path.join(ROOT, "catalog", "assets", "question-cards-ext-apps-bridge.meta.json");
+const OUT_JS = path.join(ROOT, "skills", "question-cards", "assets", "question-cards-ext-apps-bridge.min.js");
+const OUT_META = path.join(ROOT, "skills", "question-cards", "assets", "question-cards-ext-apps-bridge.meta.json");
 
 const ENTRY_SOURCE = `
 import {

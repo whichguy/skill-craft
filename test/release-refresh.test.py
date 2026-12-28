@@ -270,9 +270,6 @@ class ReleaseRefreshTests(unittest.TestCase):
                 companion = repo / "catalog" / "shiploop-hooks.json"
                 if companion.is_file():
                     targets["shiploop-hooks"] = json.loads(companion.read_text())["version"]
-                qc_companion = repo / "catalog" / "question-cards-ui.json"
-                if qc_companion.is_file():
-                    targets["question-cards-ui"] = json.loads(qc_companion.read_text())["version"]
 
                 def copy_pkg(pname: str, dest: Path) -> None:
                     src_pkg = repo / "plugins" / pname
@@ -860,42 +857,63 @@ class ReleaseRefreshTests(unittest.TestCase):
         self.assertEqual(missing_agy.returncode, 1)
         self.assertEqual(json.loads(missing_agy.stderr)["hosts"]["antigravity"]["status"], "failed")
 
-    def test_antigravity_qc_companion_readback_and_resident_mcp_allowed(self) -> None:
-        (self.repo / "catalog" / "question-cards-ui.json").write_text('{"version":"1.0.0"}\n', encoding="utf-8")
-        pkg = self.repo / "plugins" / "question-cards-ui"
-        (pkg / ".antigravity-plugin").mkdir(parents=True, exist_ok=True)
-        (pkg / ".antigravity-plugin" / "plugin.json").write_text(
-            json.dumps({"name": "question-cards-ui", "displayName": "Question Cards UI", "version": "1.0.0"}),
+    def test_antigravity_skill_craft_mcp_readback_and_resident_mcp_allowed(self) -> None:
+        # Add question-cards with host-mcp.json to skill-craft in the fixture repo.
+        cat = json.loads((self.repo / "catalog" / "plugins.json").read_text(encoding="utf-8"))
+        sc_entry = next(p for p in cat["plugins"] if p["name"] == "skill-craft")
+        sc_entry["skills"] = sorted({*sc_entry["skills"], "question-cards"})
+        (self.repo / "catalog" / "plugins.json").write_text(json.dumps(cat, indent=2) + "\n", encoding="utf-8")
+        qc_dir = self.repo / "skills" / "question-cards"
+        qc_dir.mkdir(parents=True, exist_ok=True)
+        (qc_dir / "SKILL.md").write_text("---\nname: question-cards\nversion: 0.6.0\n---\n", encoding="utf-8")
+        (qc_dir / "host-mcp.json").write_text(
+            json.dumps({
+                "mcpServers": {
+                    "cards": {
+                        "hosts": ["antigravity"],
+                        "command": "python3",
+                        "args": ["-I", "-B", "${PLUGIN_ROOT}/skills/question-cards/scripts/question_cards_mcp.py"],
+                    }
+                }
+            }),
             encoding="utf-8",
         )
-        (pkg / "mcp_config.json").write_text(json.dumps({"mcpServers": {"cards": {"command": "python3"}}}), encoding="utf-8")
-        (pkg / "bin").mkdir(parents=True, exist_ok=True)
-        mcp = pkg / "bin" / "question-cards-mcp.py"
-        mcp.write_text("#!/usr/bin/env python3\n", encoding="utf-8")
-        mcp.chmod(0o755)
+        pkg = self.repo / "plugins" / "skill-craft"
+        (pkg / "skills" / "question-cards").mkdir(parents=True, exist_ok=True)
+        (pkg / "skills" / "question-cards" / "SKILL.md").write_text("---\nname: question-cards\nversion: 0.6.0\n---\n", encoding="utf-8")
+        (pkg / "mcp_config.json").write_text(
+            json.dumps({
+                "mcpServers": {
+                    "cards": {
+                        "command": "python3",
+                        "args": ["-I", "-B", "${PLUGIN_ROOT}/skills/question-cards/scripts/question_cards_mcp.py"],
+                    }
+                }
+            }),
+            encoding="utf-8",
+        )
         ps_file = self.root / "ps.txt"
         ps_file.write_text(
-            f"12345 python3 -I -B {self.home}/.gemini/config/plugins/question-cards-ui/bin/question-cards-mcp.py\n",
+            f"12345 python3 -I -B {self.home}/.gemini/config/plugins/skill-craft/skills/question-cards/scripts/question_cards_mcp.py\n",
             encoding="utf-8",
         )
         env = dict(self.env, RELEASE_REFRESH_PS_FILE=str(ps_file))
         res = self.invoke("--host", "antigravity", env=env)
         self.assertEqual(res.returncode, 0, res.stderr)
         data = json.loads(res.stdout)["hosts"]["antigravity"]
-        self.assertEqual(data["plugins"]["question-cards-ui"]["status"], "ok")
-        self.assertEqual(data["plugins"]["question-cards-ui"]["mcpServers"], ["cards"])
+        self.assertEqual(data["plugins"]["skill-craft"]["status"], "ok")
+        self.assertEqual(data["plugins"]["skill-craft"]["mcpServers"], ["cards"])
         self.assertIn("Reload MCP servers", data["note"])
 
-        # Carbon Low-2: Finder .DS_Store and __pycache__/*.pyc must not break readback.
-        installed = self.home / ".gemini" / "config" / "plugins" / "question-cards-ui"
-        (installed / ".DS_Store").write_bytes(b"finder")
-        pycache = installed / "bin" / "__pycache__"
-        pycache.mkdir(parents=True, exist_ok=True)
-        (pycache / "render_core.cpython-312.pyc").write_bytes(b"pyc")
-        chk = self.invoke("--check-only", "--host", "antigravity", env=env)
-        self.assertEqual(chk.returncode, 0, chk.stderr)
-        chk_data = json.loads(chk.stdout)["hosts"]["antigravity"]
-        self.assertEqual(chk_data["plugins"]["question-cards-ui"]["status"], "ok")
+        # A live shiploop process must STILL block refreshing Antigravity.
+        ps_file.write_text(
+            f"12345 python3 -I -B {self.home}/.gemini/config/plugins/skill-craft/skills/question-cards/scripts/question_cards_mcp.py\n"
+            f"23456 python3 {self.home}/.gemini/config/plugins/shiploop/skills/shiploop/scripts/shiploop next\n",
+            encoding="utf-8",
+        )
+        blocked = self.invoke("--host", "antigravity", env=env)
+        self.assertEqual(blocked.returncode, 1)
+        self.assertEqual(json.loads(blocked.stderr)["hosts"]["antigravity"]["status"], "blocked")
 
 
 if __name__ == "__main__":

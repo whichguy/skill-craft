@@ -81,10 +81,6 @@ node "$gen" --marketplaces --check >/dev/null || fail "--marketplaces --check mu
 node "$gen" --codex-hooks-out "$tmp/companion" >/dev/null || fail "targeted Codex companion generation"
 diff -r plugins/shiploop-hooks "$tmp/companion" || fail "targeted companion differs from full build"
 expect_failure "existing companion output" "directory already exists" node "$gen" --codex-hooks-out "$tmp/companion"
-node "$gen" --antigravity-qc-out "$tmp/qc-companion" >/dev/null || fail "targeted Antigravity companion generation"
-diff -r plugins/question-cards-ui "$tmp/qc-companion" || fail "targeted Antigravity companion differs from full build"
-expect_failure "existing Antigravity companion output" "directory already exists" node "$gen" --antigravity-qc-out "$tmp/qc-companion"
-expect_failure "both companion flags" "must be used on its own" node "$gen" --codex-hooks-out "$tmp/a" --antigravity-qc-out "$tmp/b"
 generated_digest | cmp -s - "$tmp/generated-before-cli" || fail "generator command-line checks changed generated files"
 
 # Every plugin in catalog/plugins.json carries its assigned skills cleanly,
@@ -183,8 +179,21 @@ for (const pSpec of catalogSpec.plugins) {
   if (plugin === "shiploop" && !readme.includes(\`codex plugin add shiploop-hooks@\${marketplace}\`)) {
     throw new Error("ShipLoop README must document installing the Codex companion");
   }
-  if (plugin === "skill-craft" && !readme.includes(\`agy plugin install https://github.com/whichguy/skill-craft/tree/main/plugins/question-cards-ui\`)) {
-    throw new Error("skill-craft README must document installing the Antigravity question-cards-ui companion");
+  const hasAgyMcp = leaves.some((leaf) => {
+    const p = \`skills/\${leaf}/host-mcp.json\`;
+    if (!fs.existsSync(p)) return false;
+    const spec = JSON.parse(fs.readFileSync(p, "utf8"));
+    return Object.values(spec.mcpServers || {}).some((s) => (s.hosts || []).includes("antigravity"));
+  });
+  const mcpPath = \`\${base}/mcp_config.json\`;
+  if (hasAgyMcp) {
+    if (!fs.existsSync(mcpPath)) throw new Error(\`\${plugin} missing generated mcp_config.json\`);
+    const mcp = JSON.parse(fs.readFileSync(mcpPath, "utf8"));
+    if (!mcp.mcpServers || !mcp.mcpServers.cards) {
+      throw new Error(\`\${plugin} mcp_config.json missing mcpServers.cards\`);
+    }
+  } else if (fs.existsSync(mcpPath)) {
+    throw new Error(\`\${plugin} must not contain mcp_config.json without Antigravity host-mcp.json\`);
   }
   for (const leaf of leaves) {
     if (!readme.includes(\`\\\`/\${plugin}:\${leaf}\\\`\`)) {
@@ -228,8 +237,6 @@ const external = JSON.parse(fs.readFileSync("catalog/external-plugins.json", "ut
 const externalNames = new Set(external.map((p) => p.name));
 const companion = "shiploop-hooks";
 const { version: companionVersion } = JSON.parse(fs.readFileSync("catalog/shiploop-hooks.json", "utf8"));
-const qcCompanion = "question-cards-ui";
-const { version: qcCompanionVersion } = JSON.parse(fs.readFileSync("catalog/question-cards-ui.json", "utf8"));
 const claude = JSON.parse(fs.readFileSync(".claude-plugin/marketplace.json", "utf8"));
 const codex = JSON.parse(fs.readFileSync(".agents/plugins/marketplace.json", "utf8"));
 const antigravity = JSON.parse(fs.readFileSync(".antigravity-plugin/marketplace.json", "utf8"));
@@ -241,10 +248,10 @@ const localSource = {
 };
 
 if (antigravity.name !== marketplace || !Array.isArray(antigravity.plugins) ||
-    antigravity.plugins.length !== catalogSpec.plugins.length + 1) {
-  throw new Error(\`Antigravity catalog must use \${marketplace} with \${catalogSpec.plugins.length + 1} plugin entries\`);
+    antigravity.plugins.length !== catalogSpec.plugins.length) {
+  throw new Error(\`Antigravity catalog must use \${marketplace} with \${catalogSpec.plugins.length} plugin entries\`);
 }
-for (const pSpec of [...catalogSpec.plugins, { name: qcCompanion, version: qcCompanionVersion }]) {
+for (const pSpec of catalogSpec.plugins) {
   const agEntry = antigravity.plugins.find((p) => p.name === pSpec.name);
   const zipSha = require("child_process").execFileSync(
     process.env.PYTHON || "python3",
@@ -443,9 +450,9 @@ if (!readme.includes("[catalog-fixture](skills/catalog-fixture/SKILL.md) | 1.2.3
   throw new Error("new skill/version/escaped description missing from README inventory");
 }
 if (!readme.includes("<!-- outside-inventory-sentinel -->")) throw new Error("outside prose lost");
-for (const [host, path] of [["claude", ".claude-plugin/marketplace.json"], ["codex", ".agents/plugins/marketplace.json"], ["cursor", ".cursor-plugin/marketplace.json"], ["grok", ".grok-plugin/marketplace.json"]]) {
+for (const [host, path] of [["claude", ".claude-plugin/marketplace.json"], ["codex", ".agents/plugins/marketplace.json"]]) {
   const catalog = JSON.parse(fs.readFileSync(path, "utf8"));
-  const local = catalog.plugins.filter((p) => typeof p.source === "string" || p.source?.source === "local" || p.source?.type === "local");
+  const local = catalog.plugins.filter((p) => typeof p.source === "string" || p.source?.source === "local");
   const localNames = local.map((p) => p.name).sort();
   const expected = host === "codex" ? ["shiploop", "shiploop-hooks", "skill-craft"] : ["shiploop", "skill-craft"];
   if (JSON.stringify(localNames) !== JSON.stringify(expected)) {

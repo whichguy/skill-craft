@@ -27,7 +27,6 @@ const NAME_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
 const CATALOG_SOURCE = path.join(root, "catalog", "plugins.json");
 const CODEX_HOOK_COMPANION = "shiploop-hooks";
 const CODEX_HOOK_VERSION_MARKER = ".codex-plugin/shiploop-hooks-version";
-const ANTIGRAVITY_QC_COMPANION = "question-cards-ui";
 const EXTERNAL_PLUGINS = path.join(root, "catalog", "external-plugins.json");
 const EXTERNAL_KEYS = new Set(["name", "description", "version", "author", "source", "policy", "category"]);
 const GITHUB_REPO_RE = /^https:\/\/github\.com\/([A-Za-z0-9-]+)\/([A-Za-z0-9._-]+?)(?:\.git)?$/;
@@ -217,7 +216,6 @@ function readCatalog(leaves) {
       fail(`${label}: invalid plugin name`);
     }
     if (plugin.name === CODEX_HOOK_COMPANION) fail(`${label}: reserved Codex-only package name`);
-    if (plugin.name === ANTIGRAVITY_QC_COMPANION) fail(`${label}: reserved Antigravity-only package name`);
     if (seenPlugins.has(plugin.name.toLowerCase())) {
       fail(`${label}: duplicate plugin name`);
     }
@@ -512,6 +510,87 @@ function buildHostHooks(pluginLeaves, splitCodex = false) {
   return files;
 }
 
+const MCP_HOSTS = ["antigravity"];
+const MCP_SERVER_NAME_RE = /^[a-z0-9]([a-z0-9_-]*[a-z0-9])?$/;
+const MCP_SCRIPT_ARG_RE = /^\$\{PLUGIN_ROOT\}\/skills\/([a-z0-9][a-z0-9-]*)\/scripts\/([A-Za-z0-9._-]+)$/;
+
+function readHostMcp(leaf) {
+  const declPath = path.join(root, "skills", leaf, "host-mcp.json");
+  if (!fs.existsSync(declPath)) return null;
+  let decl;
+  try {
+    decl = JSON.parse(fs.readFileSync(declPath, "utf8"));
+  } catch (e) {
+    fail(`invalid JSON ${declPath}: ${e.message}`);
+  }
+  const label = `skills/${leaf}/host-mcp.json`;
+  if (!decl || typeof decl !== "object" || Array.isArray(decl) ||
+      Object.keys(decl).join() !== "mcpServers" ||
+      !decl.mcpServers || typeof decl.mcpServers !== "object" || Array.isArray(decl.mcpServers) ||
+      Object.keys(decl.mcpServers).length === 0) {
+    fail(`${label}: must be {"mcpServers": { ... }} with at least one server`);
+  }
+  for (const [serverName, spec] of Object.entries(decl.mcpServers)) {
+    if (!MCP_SERVER_NAME_RE.test(serverName)) fail(`${label}: invalid server name ${serverName}`);
+    if (!spec || typeof spec !== "object" || Array.isArray(spec)) {
+      fail(`${label}: ${serverName}: server entry must be an object`);
+    }
+    const allowed = new Set(["hosts", "command", "args", "env"]);
+    for (const key of Object.keys(spec)) {
+      if (!allowed.has(key)) fail(`${label}: ${serverName}: unsupported field ${key}`);
+    }
+    if (!Array.isArray(spec.hosts) || spec.hosts.length === 0 ||
+        new Set(spec.hosts).size !== spec.hosts.length || !spec.hosts.every((h) => MCP_HOSTS.includes(h))) {
+      fail(`${label}: ${serverName}: hosts must be distinct values from ${MCP_HOSTS.join(", ")}`);
+    }
+    if (typeof spec.command !== "string" || !spec.command.trim()) {
+      fail(`${label}: ${serverName}: command must be a non-empty string`);
+    }
+    if (!Array.isArray(spec.args) || !spec.args.every((a) => typeof a === "string")) {
+      fail(`${label}: ${serverName}: args must be a string array`);
+    }
+    if (spec.env !== undefined && (!spec.env || typeof spec.env !== "object" || Array.isArray(spec.env) ||
+        !Object.values(spec.env).every((v) => typeof v === "string"))) {
+      fail(`${label}: ${serverName}: env must be an object of strings`);
+    }
+    for (const arg of spec.args) {
+      const m = MCP_SCRIPT_ARG_RE.exec(arg);
+      if (m) {
+        if (m[1] !== leaf) fail(`${label}: ${serverName}: script arg must stay inside skills/${leaf}/scripts/`);
+        const script = path.join(root, "skills", m[1], "scripts", m[2]);
+        let st;
+        try {
+          st = fs.lstatSync(script);
+        } catch (e) {
+          fail(`${label}: ${serverName}: missing script ${m[2]}`);
+        }
+        if (!st.isFile() || (st.mode & 0o111) === 0) {
+          fail(`${label}: ${serverName}: script ${m[2]} must be an executable regular file`);
+        }
+      }
+    }
+  }
+  return decl;
+}
+
+function buildHostMcp(pluginLeaves) {
+  const mcpServers = {};
+  for (const leaf of pluginLeaves) {
+    const decl = readHostMcp(leaf);
+    if (!decl) continue;
+    for (const [serverName, spec] of Object.entries(decl.mcpServers)) {
+      if (!spec.hosts.includes("antigravity")) continue;
+      if (Object.prototype.hasOwnProperty.call(mcpServers, serverName)) {
+        fail(`duplicate Antigravity MCP server ${serverName} across plugin skills`);
+      }
+      const out = { command: spec.command, args: spec.args };
+      if (spec.env) out.env = spec.env;
+      mcpServers[serverName] = out;
+    }
+  }
+  return Object.keys(mcpServers).length ? { mcpServers } : null;
+}
+
 function readCodexHookCompanion(catalog) {
   const main = catalog.plugins.find((plugin) => plugin.name === "shiploop");
   if (!main || !main.skills.includes("shiploop")) return null;
@@ -552,65 +631,6 @@ function readCodexHookCompanion(catalog) {
       },
     },
     hooks,
-  };
-}
-
-function readAntigravityQcCompanion(catalog) {
-  const main = catalog.plugins.find((plugin) => plugin.name === "skill-craft");
-  if (!main || !main.skills.includes("question-cards")) return null;
-  const versionPath = path.join(root, "catalog", "question-cards-ui.json");
-  if (!fs.existsSync(versionPath)) return null;
-  let source;
-  try {
-    source = JSON.parse(fs.readFileSync(versionPath, "utf8"));
-  } catch (error) {
-    fail(`catalog/question-cards-ui.json is missing or invalid: ${error.message}`);
-  }
-  if (!source || Object.keys(source).join() !== "version" ||
-      typeof source.version !== "string" || !SEMVER_RE.test(source.version)) {
-    fail("catalog/question-cards-ui.json must hold exactly a strict semver version");
-  }
-  const owner = catalog.marketplace.owner;
-  const description = "Interactive Question Cards MCP App UI companion for Antigravity.";
-  const manifest = {
-    name: ANTIGRAVITY_QC_COMPANION,
-    displayName: "Question Cards UI",
-    version: source.version,
-    description,
-    logo: "assets/icon.png",
-    author: owner,
-    homepage: REPOSITORY,
-    repository: REPOSITORY,
-  };
-  const mcpConfig = {
-    mcpServers: {
-      cards: {
-        command: "python3",
-        args: ["-I", "-B", "${PLUGIN_ROOT}/bin/question-cards-mcp.py", "--data-dir=${PLUGIN_DATA}"],
-      },
-    },
-  };
-  const readme = [
-    "# Question Cards UI",
-    "",
-    description,
-    "",
-    "## Install",
-    "",
-    "```sh",
-    `agy plugin install ${REPOSITORY}/tree/main/plugins/${ANTIGRAVITY_QC_COMPANION}`,
-    "```",
-    "",
-    "## Support",
-    "",
-    `[Skill Craft source and issue tracker](${REPOSITORY})`,
-    "",
-  ].join("\n");
-  return {
-    manifest,
-    mcpConfig,
-    readme,
-    iconSource: path.join(root, "catalog", "assets", "skill-craft-icon.png"),
   };
 }
 
@@ -681,7 +701,7 @@ function loadExternalPlugins(localNames) {
 }
 
 function reservedNames(catalog) {
-  const names = new Set([CODEX_HOOK_COMPANION, ANTIGRAVITY_QC_COMPANION]);
+  const names = new Set([CODEX_HOOK_COMPANION]);
   for (const p of catalog.plugins) {
     names.add(p.name);
     for (const s of p.skills) names.add(s);
@@ -762,20 +782,11 @@ function computeAntigravityZipSha256(pluginName) {
 
 function buildAntigravityMarketplace(catalog) {
   const mp = catalog.marketplace;
-  const qcCompanion = readAntigravityQcCompanion(catalog);
-  const plugins = [...catalog.plugins];
-  if (qcCompanion) {
-    plugins.push({
-      name: qcCompanion.manifest.name,
-      description: qcCompanion.manifest.description,
-      version: qcCompanion.manifest.version,
-    });
-  }
   return {
     name: mp.name,
     description: mp.description,
     owner: mp.owner,
-    plugins: plugins
+    plugins: catalog.plugins
       .map((p) => ({
         name: p.name,
         description: p.description,
@@ -899,9 +910,6 @@ function buildPackageReadme(plugin, marketplaceName, splitCodex) {
     "",
     "# Antigravity",
     `agy plugin install ${REPOSITORY}/tree/main/plugins/${plugin.name}`,
-    ...(plugin.name === "skill-craft" && readAntigravityQcCompanion({ plugins: [plugin], marketplace: { owner: {} } })
-      ? [`agy plugin install ${REPOSITORY}/tree/main/plugins/${ANTIGRAVITY_QC_COMPANION}`]
-      : []),
     "",
     "# Grok",
     "grok plugin marketplace add whichguy/skill-craft",
@@ -1074,7 +1082,7 @@ function runMarketplaces(doWrite, doCheck) {
 }
 
 function parseArgs(args) {
-  const options = { write: false, check: false, marketplaces: false, package: false, list: false, codexHooksOut: null, antigravityQcOut: null };
+  const options = { write: false, check: false, marketplaces: false, package: false, list: false, codexHooksOut: null };
   const pending = args.values();
   for (const arg of pending) {
     if (arg === "--write") options.write = true;
@@ -1088,12 +1096,6 @@ function parseArgs(args) {
         fail("--codex-hooks-out takes one new directory");
       }
       options.codexHooksOut = path.resolve(out);
-    } else if (arg === "--antigravity-qc-out") {
-      const out = pending.next().value;
-      if (!out || out.startsWith("-") || options.antigravityQcOut) {
-        fail("--antigravity-qc-out takes one new directory");
-      }
-      options.antigravityQcOut = path.resolve(out);
     } else fail(`unknown argument ${arg}`);
   }
   if (options.write && options.check) {
@@ -1102,13 +1104,10 @@ function parseArgs(args) {
   if (options.list && (!options.package || options.write || options.check)) {
     fail("--list requires --package and takes neither --write nor --check");
   }
-  if (options.codexHooksOut && (options.antigravityQcOut || options.package || options.marketplaces || options.write || options.check)) {
+  if (options.codexHooksOut && (options.package || options.marketplaces || options.write || options.check)) {
     fail("--codex-hooks-out must be used on its own");
   }
-  if (options.antigravityQcOut && (options.codexHooksOut || options.package || options.marketplaces || options.write || options.check)) {
-    fail("--antigravity-qc-out must be used on its own");
-  }
-  if (!options.codexHooksOut && !options.antigravityQcOut && options.marketplaces === options.package) {
+  if (!options.codexHooksOut && options.marketplaces === options.package) {
     fail("choose exactly one of --package or --marketplaces");
   }
   return options;
@@ -1122,6 +1121,7 @@ function writeOrCheckPackage(name, generated, doWrite, doCheck) {
   const codexPath = path.join(base, ".codex-plugin", "plugin.json");
   const readmePath = path.join(base, "README.md");
   const markerPath = path.join(base, CODEX_HOOK_VERSION_MARKER);
+  const mcpPath = path.join(base, "mcp_config.json");
 
   const hookPaths = Object.keys(generated.hooks || {});
   const dirHookPaths = hookPaths.filter((rel) => rel.startsWith("hooks/"));
@@ -1151,6 +1151,11 @@ function writeOrCheckPackage(name, generated, doWrite, doCheck) {
     if (!hasRootHooks && fs.existsSync(path.join(base, "hooks.json"))) {
       fail(`${name} hooks.json exists; host-hooks.json generates no root hooks.json`);
     }
+    if (generated.mcpConfig) {
+      checkGeneratedJson(mcpPath, generated.mcpConfig, `${name} mcp_config.json`);
+    } else if (fs.existsSync(mcpPath)) {
+      fail(`${name} mcp_config.json exists; host-mcp.json generates no mcp_config.json`);
+    }
     process.stdout.write(`skill-frontmatter-to-plugin-json: CHECK OK ${name}\n`);
     return;
   }
@@ -1169,6 +1174,8 @@ function writeOrCheckPackage(name, generated, doWrite, doCheck) {
     fs.rmSync(hookDir, { recursive: true, force: true });
     fs.rmSync(path.join(base, "hooks.json"), { force: true });
     for (const rel of hookPaths) writeGeneratedJson(path.join(base, rel), generated.hooks[rel]);
+    fs.rmSync(mcpPath, { force: true });
+    if (generated.mcpConfig) writeGeneratedJson(mcpPath, generated.mcpConfig);
     process.stdout.write(
       `skill-frontmatter-to-plugin-json: wrote plugins/${name} host manifests and README.md\n`
     );
@@ -1238,83 +1245,13 @@ function writeOrCheckCodexHookCompanion(companion, doCheck, outPath = null) {
   process.stdout.write(`skill-frontmatter-to-plugin-json: ${doCheck ? "CHECK OK" : "wrote"} ${name}\n`);
 }
 
-function writeOrCheckAntigravityQcCompanion(qcCompanion, doCheck, outPath = null) {
-  const name = qcCompanion.manifest.name;
-  const pluginsDir = path.join(root, "plugins");
-  const base = outPath || path.join(pluginsDir, name);
-  const manifestPath = path.join(base, ".antigravity-plugin", "plugin.json");
-  const mcpPath = path.join(base, "mcp_config.json");
-  const iconPath = path.join(base, "assets", "icon.png");
-  const licensePath = path.join(base, "LICENSE");
-  const readmePath = path.join(base, "README.md");
-  const sourceLicense = path.join(root, "LICENSE");
-  const helper = path.join(root, "scripts", "question_cards_ui_runtime.py");
-  if (!fs.lstatSync(helper, { throwIfNoEntry: false })?.isFile()) {
-    fail("missing or linked question-cards-ui runtime generator");
-  }
-  if (!fs.lstatSync(sourceLicense, { throwIfNoEntry: false })?.isFile()) {
-    fail("source LICENSE must be a regular file");
-  }
-  if (!fs.lstatSync(qcCompanion.iconSource, { throwIfNoEntry: false })?.isFile()) {
-    fail("question-cards-ui icon source must be a regular file");
-  }
-  const pluginsStat = fs.lstatSync(pluginsDir, { throwIfNoEntry: false });
-  if (!outPath && pluginsStat && !pluginsStat.isDirectory()) fail("plugins must be a real directory");
-
-  if (doCheck) {
-    for (const [dir, entries] of [
-      [base, [".antigravity-plugin", "LICENSE", "README.md", "assets", "bin", "mcp_config.json"]],
-      [path.dirname(manifestPath), ["plugin.json"]],
-      [path.dirname(iconPath), ["icon.png"]],
-    ]) {
-      if (!fs.lstatSync(dir, { throwIfNoEntry: false })?.isDirectory()) {
-        fail(`${dir} must be a real directory`);
-      }
-      const present = fs.readdirSync(dir).sort();
-      if (present.length !== entries.length || present.some((entry, i) => entry !== entries[i])) {
-        fail(`${dir} holds entries that are not generated`);
-      }
-    }
-    for (const file of [manifestPath, mcpPath, iconPath, licensePath, readmePath]) {
-      if (!fs.lstatSync(file)?.isFile()) fail(`${file} must be a regular file`);
-    }
-    checkGeneratedJson(manifestPath, qcCompanion.manifest, `${name} Antigravity plugin manifest`);
-    checkGeneratedJson(mcpPath, qcCompanion.mcpConfig, `${name} mcp_config.json`);
-    checkGeneratedText(readmePath, qcCompanion.readme, `${name} package README`);
-    if (!fs.readFileSync(iconPath).equals(fs.readFileSync(qcCompanion.iconSource))) {
-      fail(`${name} assets/icon.png differs from catalog/assets/skill-craft-icon.png`);
-    }
-    if (!fs.readFileSync(licensePath).equals(fs.readFileSync(sourceLicense))) {
-      fail(`${name} LICENSE differs from source root LICENSE`);
-    }
-  } else {
-    if (outPath) fs.mkdirSync(base);
-    else fs.rmSync(base, { recursive: true, force: true });
-    writeGeneratedJson(manifestPath, qcCompanion.manifest);
-    writeGeneratedJson(mcpPath, qcCompanion.mcpConfig);
-    writeGeneratedText(readmePath, qcCompanion.readme);
-    fs.mkdirSync(path.dirname(iconPath), { recursive: true });
-    fs.copyFileSync(qcCompanion.iconSource, iconPath);
-    fs.copyFileSync(sourceLicense, licensePath);
-  }
-
-  try {
-    execFileSync(process.env.PYTHON || "python3", ["-B", helper, base, ...(doCheck ? ["--check"] : [])],
-      { cwd: root, stdio: "inherit" });
-  } catch (error) {
-    fail(`${name} runtime could not be ${doCheck ? "verified" : "generated"}: ${error.message}`);
-  }
-  process.stdout.write(`skill-frontmatter-to-plugin-json: ${doCheck ? "CHECK OK" : "wrote"} ${name}\n`);
-}
-
 function main() {
   const args = process.argv.slice(2);
   if (args.length === 0 || args.includes("-h") || args.includes("--help")) {
     console.log(
       "Usage: skill-frontmatter-to-plugin-json.js --package [--write|--check|--list]\n" +
         "       skill-frontmatter-to-plugin-json.js --marketplaces [--write|--check]\n" +
-        "       skill-frontmatter-to-plugin-json.js --codex-hooks-out <new-directory>\n" +
-        "       skill-frontmatter-to-plugin-json.js --antigravity-qc-out <new-directory>"
+        "       skill-frontmatter-to-plugin-json.js --codex-hooks-out <new-directory>"
     );
     process.exit(args.length === 0 ? 1 : 0);
   }
@@ -1331,7 +1268,6 @@ function main() {
   }
   const catalog = readCatalog(leaves);
   const companion = readCodexHookCompanion(catalog);
-  const qcCompanion = readAntigravityQcCompanion(catalog);
   if (options.codexHooksOut) {
     if (fs.lstatSync(options.codexHooksOut, { throwIfNoEntry: false })) {
       fail("--codex-hooks-out directory already exists");
@@ -1339,17 +1275,9 @@ function main() {
     if (companion) writeOrCheckCodexHookCompanion(companion, false, options.codexHooksOut);
     return;
   }
-  if (options.antigravityQcOut) {
-    if (fs.lstatSync(options.antigravityQcOut, { throwIfNoEntry: false })) {
-      fail("--antigravity-qc-out directory already exists");
-    }
-    if (qcCompanion) writeOrCheckAntigravityQcCompanion(qcCompanion, false, options.antigravityQcOut);
-    return;
-  }
   if (options.list) {
     const names = catalog.plugins.map((plugin) => plugin.name);
     if (companion) names.push(companion.manifest.name);
-    if (qcCompanion) names.push(qcCompanion.manifest.name);
     process.stdout.write(names.join("\n") + "\n");
     return;
   }
@@ -1359,6 +1287,7 @@ function main() {
   for (const plugin of catalog.plugins) {
     const splitCodex = companion && plugin.name === "shiploop";
     const hooks = buildHostHooks(plugin.skills, splitCodex);
+    const mcpConfig = buildHostMcp(plugin.skills);
     const generated = {
       claude: buildClaudePlugin(plugin, owner),
       antigravity: buildAntigravityPlugin(plugin, owner),
@@ -1366,6 +1295,7 @@ function main() {
       codex: buildCodexPlugin(plugin, owner, hooks),
       readme: buildPackageReadme(plugin, catalog.marketplace.name, splitCodex),
       ...(splitCodex ? { codexHookVersion: companion.manifest.version + "\n" } : {}),
+      ...(mcpConfig ? { mcpConfig } : {}),
       hooks,
     };
     if (options.write || options.check) {
@@ -1381,16 +1311,6 @@ function main() {
       preview[companion.manifest.name] = {
         codex: companion.manifest,
         hooks: { [HOOK_FILES.codex]: companion.hooks },
-      };
-    }
-  }
-  if (qcCompanion) {
-    if (options.write || options.check) {
-      writeOrCheckAntigravityQcCompanion(qcCompanion, options.check);
-    } else {
-      preview[qcCompanion.manifest.name] = {
-        antigravity: qcCompanion.manifest,
-        mcpConfig: qcCompanion.mcpConfig,
       };
     }
   }

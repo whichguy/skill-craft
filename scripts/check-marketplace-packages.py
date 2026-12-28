@@ -27,13 +27,6 @@ SCRIPT_SUFFIX_INTERPRETERS = {
 }
 CODEX_HOOK_COMPANION = "shiploop-hooks"
 CODEX_HOOK_VERSION_MARKER = ".codex-plugin/shiploop-hooks-version"
-ANTIGRAVITY_QC_COMPANION = "question-cards-ui"
-NON_ANTIGRAVITY_MARKETPLACES = (
-    ".claude-plugin/marketplace.json",
-    ".agents/plugins/marketplace.json",
-    ".cursor-plugin/marketplace.json",
-    ".grok-plugin/marketplace.json",
-)
 CODEX_INTERFACE_TEXT_FIELDS = (
     "displayName",
     "shortDescription",
@@ -279,6 +272,52 @@ def validate_hooks(package: Path, skills: list[str], errors: list[str]) -> None:
                                       f"skills/<skill>/scripts/ via ./: {command!r}")
 
 
+def validate_mcp(package: Path, skills: list[str], errors: list[str]) -> None:
+    """Validate optional root mcp_config.json for Antigravity MCP servers."""
+    mcp_path = package / "mcp_config.json"
+    if not mcp_path.exists():
+        return
+    try:
+        data = json.loads(mcp_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, ValueError) as exc:
+        errors.append(f"mcp_config.json: unreadable or invalid JSON: {exc}")
+        return
+    servers = data.get("mcpServers") if isinstance(data, dict) else None
+    if not isinstance(servers, dict) or not servers:
+        errors.append("mcp_config.json: must declare a non-empty mcpServers object")
+        return
+    pattern = re.compile(r"\$\{PLUGIN_ROOT\}/skills/([a-z0-9][a-z0-9-]*)/scripts/([A-Za-z0-9._-]+)")
+    for server_name, spec in servers.items():
+        if not isinstance(spec, dict):
+            errors.append(f"mcp_config.json: server {server_name!r} must be an object")
+            continue
+        command = spec.get("command")
+        args = spec.get("args")
+        if not isinstance(command, str) or not command.strip():
+            errors.append(f"mcp_config.json: server {server_name!r} missing non-empty command")
+        if not isinstance(args, list) or not all(isinstance(a, str) for a in args):
+            errors.append(f"mcp_config.json: server {server_name!r} args must be a string list")
+            continue
+        matched = False
+        for arg in args:
+            match = pattern.fullmatch(arg)
+            if not match:
+                continue
+            matched = True
+            target = package / "skills" / match[1] / "scripts" / match[2]
+            if (match[1] not in skills or not target.is_file() or target.is_symlink()
+                    or not os.access(target, os.X_OK)):
+                errors.append(
+                    f"mcp_config.json: server {server_name!r} must run an executable in a bundled "
+                    f"skills/<skill>/scripts/ via ${{PLUGIN_ROOT}}: {arg!r}"
+                )
+        if not matched:
+            errors.append(
+                f"mcp_config.json: server {server_name!r} must invoke a bundled "
+                f"${{PLUGIN_ROOT}}/skills/<skill>/scripts/<script>"
+            )
+
+
 def validate_package(package: Path) -> list[str]:
     """Return all actionable errors, including malformed/unreadable payloads."""
     errors: list[str] = []
@@ -297,7 +336,6 @@ def validate_package(package: Path) -> list[str]:
         return [f"residual symlink in payload: {relative}" for relative in links]
 
     hook_only = name == CODEX_HOOK_COMPANION
-    qc_only = name == ANTIGRAVITY_QC_COMPANION
     if hook_only:
         expected = {".codex-plugin", "LICENSE", "hooks", "skills"}
         for item in sorted(package.iterdir()):
@@ -312,38 +350,6 @@ def validate_package(package: Path) -> list[str]:
             directory = package / relative
             if not directory.is_dir() or {item.name for item in directory.iterdir()} != {entry}:
                 errors.append(f"{relative}: must contain only {entry}")
-    elif qc_only:
-        expected = {".antigravity-plugin", "LICENSE", "README.md", "assets", "bin", "mcp_config.json"}
-        actual = {item.name for item in package.iterdir()}
-        for item in sorted(actual - expected):
-            errors.append(f"{item}: not part of an Antigravity MCP companion")
-        for missing in sorted(expected - actual):
-            errors.append(f"missing {missing} in Antigravity MCP companion")
-        for relative, entry in (
-            (".antigravity-plugin", "plugin.json"),
-            ("assets", "icon.png"),
-        ):
-            directory = package / relative
-            if not directory.is_dir() or {item.name for item in directory.iterdir()} != {entry}:
-                errors.append(f"{relative}: must contain only {entry}")
-        bin_dir = package / "bin"
-        expected_bin = {"question-cards-mcp.py", "render_core.py", "cards.html", "ext-apps-bridge.min.js"}
-        if not bin_dir.is_dir() or {item.name for item in bin_dir.iterdir()} != expected_bin:
-            errors.append("bin: must contain exact question-cards-ui runtime files")
-        else:
-            mcp_py = bin_dir / "question-cards-mcp.py"
-            if mcp_py.is_symlink() or not mcp_py.is_file() or not os.access(mcp_py, os.X_OK):
-                errors.append("bin/question-cards-mcp.py must be an executable regular file")
-        mcp_cfg_path = package / "mcp_config.json"
-        try:
-            mcp_cfg = json.loads(mcp_cfg_path.read_text(encoding="utf-8"))
-            cards = (mcp_cfg.get("mcpServers") or {}).get("cards") if isinstance(mcp_cfg, dict) else None
-            if not isinstance(cards, dict) or cards.get("command") != "python3":
-                errors.append("mcp_config.json: mcpServers.cards must use command 'python3'")
-            elif "${PLUGIN_ROOT}/bin/question-cards-mcp.py" not in (cards.get("args") or []):
-                errors.append("mcp_config.json: mcpServers.cards must invoke ${PLUGIN_ROOT}/bin/question-cards-mcp.py")
-        except (OSError, UnicodeError, ValueError) as exc:
-            errors.append(f"mcp_config.json: missing/unreadable/invalid JSON: {exc}")
 
     for required in (("LICENSE",) if hook_only else ("LICENSE", "README.md")):
         target = package / required
@@ -354,7 +360,7 @@ def validate_package(package: Path) -> list[str]:
             errors.append(f"unreadable {required}: {exc}")
 
     manifests: dict[str, dict] = {}
-    adapters = () if qc_only else ((".codex-plugin",) if hook_only else (".claude-plugin", ".codex-plugin"))
+    adapters = (".codex-plugin",) if hook_only else (".claude-plugin", ".codex-plugin")
     for adapter in adapters:
         relative = f"{adapter}/plugin.json"
         try:
@@ -389,12 +395,10 @@ def validate_package(package: Path) -> list[str]:
     if hook_only:
         if skills != ["shiploop"]:
             errors.append("Codex hooks companion must bundle only the ShipLoop runtime")
-    elif qc_only:
-        if skills:
-            errors.append("Antigravity MCP companion must bundle no skills/")
     elif not skills:
         errors.append("package bundles no skills/<skill>/SKILL.md")
     validate_hooks(package, skills, errors)
+    validate_mcp(package, skills, errors)
 
     base = manifests.get(".claude-plugin", {})
     codex = manifests.get(".codex-plugin", {})
@@ -403,8 +407,6 @@ def validate_package(package: Path) -> list[str]:
             if codex.get(field) != base.get(field):
                 errors.append(f"manifest {field} differs across host adapters")
     agy_path = package / ".antigravity-plugin" / "plugin.json"
-    if qc_only and not agy_path.is_file():
-        errors.append(".antigravity-plugin/plugin.json: required for Antigravity MCP companion")
     if agy_path.exists():
         try:
             agy = json.loads(agy_path.read_text(encoding="utf-8"))
@@ -444,7 +446,7 @@ def validate_package(package: Path) -> list[str]:
         validate_codex_interface(codex, errors, hook_only=hook_only)
 
     cards = set()
-    for skill in [] if (hook_only or qc_only) else skills:
+    for skill in [] if hook_only else skills:
         card = skills_dir / skill / "SKILL.md"
         cards.add(card)
         label = f"skills/{skill}/SKILL.md"
@@ -601,29 +603,6 @@ def validate_codex_hook_marketplace(root: Path, companion: Path) -> list[str]:
     return errors
 
 
-def validate_antigravity_qc_marketplace(root: Path, qc_companion: Path) -> list[str]:
-    errors: list[str] = []
-    try:
-        cat_version = json.loads((root / "catalog/question-cards-ui.json").read_text(encoding="utf-8")).get("version")
-        manifest_version = json.loads((qc_companion / ".antigravity-plugin/plugin.json").read_text(encoding="utf-8")).get("version")
-    except (OSError, UnicodeError, ValueError) as exc:
-        return [f"question-cards-ui version metadata unreadable: {exc}"]
-    if manifest_version != cat_version:
-        errors.append("question-cards-ui manifest version differs from catalog/question-cards-ui.json")
-    for rel in NON_ANTIGRAVITY_MARKETPLACES:
-        mp_path = root / rel
-        if not mp_path.is_file():
-            continue
-        try:
-            mp = json.loads(mp_path.read_text(encoding="utf-8"))
-        except (OSError, UnicodeError, ValueError) as exc:
-            errors.append(f"{rel}: {exc}")
-            continue
-        if any(isinstance(e, dict) and e.get("name") == ANTIGRAVITY_QC_COMPANION for e in (mp.get("plugins") or [])):
-            errors.append(f"{rel}: must not list Antigravity-only {ANTIGRAVITY_QC_COMPANION}")
-    return errors
-
-
 def validate_gemini_extension(root: Path, catalog: dict) -> list[str]:
     errors: list[str] = []
     gem_path = root / "gemini-extension.json"
@@ -650,7 +629,6 @@ def main() -> int:
     args = parser.parse_args()
     host_packages: list[Path] = []
     companion = None
-    qc_companion = None
     check_antigravity_mp = False
     catalog = None
     if args.packages:
@@ -694,12 +672,28 @@ def main() -> int:
             except (OSError, UnicodeError, ValueError, KeyError, TypeError) as exc:
                 print(f"FAIL {declaration}: invalid hook declarations: {exc}", file=sys.stderr)
                 return 1
-        if (args.root / "catalog/question-cards-ui.json").is_file() and any(
-            plugin["name"] == "skill-craft" and "question-cards" in plugin["skills"] for plugin in catalog["plugins"]
-        ):
-            qc_companion = args.root / "plugins" / ANTIGRAVITY_QC_COMPANION
-            packages.append(qc_companion)
         check_antigravity_mp = (args.root / ".antigravity-plugin" / "marketplace.json").is_file()
+        for plugin in catalog["plugins"]:
+            pname = plugin["name"]
+            declares_agy_mcp = False
+            for leaf in plugin.get("skills") or []:
+                mcp_decl = args.root / "skills" / leaf / "host-mcp.json"
+                if not mcp_decl.is_file():
+                    continue
+                try:
+                    servers = json.loads(mcp_decl.read_text(encoding="utf-8"))["mcpServers"]
+                    if any("antigravity" in (s.get("hosts") or []) for s in servers.values() if isinstance(s, dict)):
+                        declares_agy_mcp = True
+                except (OSError, UnicodeError, ValueError, KeyError, TypeError) as exc:
+                    print(f"FAIL {mcp_decl}: invalid MCP declarations: {exc}", file=sys.stderr)
+                    return 1
+            pkg_mcp = args.root / "plugins" / pname / "mcp_config.json"
+            if declares_agy_mcp and not pkg_mcp.is_file():
+                print(f"FAIL {pname}: missing generated mcp_config.json for host-mcp.json", file=sys.stderr)
+                return 1
+            if not declares_agy_mcp and pkg_mcp.exists():
+                print(f"FAIL {pname}: unexpected mcp_config.json without Antigravity host-mcp.json", file=sys.stderr)
+                return 1
 
     failed = 0
     for package in packages:
@@ -713,12 +707,9 @@ def main() -> int:
 
     extra_errors: list[str] = []
     if check_antigravity_mp:
-        antigravity_packages = [*host_packages, qc_companion] if qc_companion is not None else host_packages
-        extra_errors.extend(validate_antigravity_marketplace(args.root, antigravity_packages))
+        extra_errors.extend(validate_antigravity_marketplace(args.root, host_packages))
     if companion is not None:
         extra_errors.extend(validate_codex_hook_marketplace(args.root, companion))
-    if qc_companion is not None:
-        extra_errors.extend(validate_antigravity_qc_marketplace(args.root, qc_companion))
     if catalog is not None and (args.root / "gemini-extension.json").exists():
         extra_errors.extend(validate_gemini_extension(args.root, catalog))
     elif catalog is not None:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Zero-dependency stdio MCP App server for Question Cards (Antigravity companion)."""
+"""Zero-dependency stdio MCP App server for Question Cards (Antigravity)."""
 from __future__ import annotations
 
 import argparse
@@ -18,6 +18,7 @@ sys.stdin.reconfigure(encoding="utf-8")
 sys.stdout.reconfigure(encoding="utf-8")
 
 HERE = Path(__file__).resolve().parent
+SKILL_ROOT = HERE.parent
 RESOURCE_URI = "ui://question-cards/app.html"
 RESOURCE_MIME = "text/html;profile=mcp-app"
 RESOURCE_META = {
@@ -29,15 +30,8 @@ MAX_STATE_BYTES = 64000
 MAX_REVIEW_SNAPSHOT_STR = 2000
 
 
-def _resolve_asset(packaged_name: str, source_rel: str) -> Path:
-    sibling = HERE / packaged_name
-    if sibling.is_file():
-        return sibling
-    return HERE.parent / source_rel
-
-
 def _load_render_core():
-    path = _resolve_asset("render_core.py", "skills/question-cards/scripts/render.py")
+    path = HERE / "render.py"
     spec = importlib.util.spec_from_file_location("qc_render_core", str(path))
     if spec is None or spec.loader is None:
         raise RuntimeError(f"cannot load render core from {path}")
@@ -135,12 +129,13 @@ class QuestionCardsServer:
         if data_dir.is_symlink():
             raise ValueError(f"data dir must not be a symlink: {data_dir}")
         self.base = data_dir.resolve()
-        self.rounds_dir = self.base / "rounds"
-        self.state_dir = self.base / "state"
+        self.qc_dir = self.base / "question-cards"
+        self.rounds_dir = self.qc_dir / "rounds"
+        self.state_dir = self.qc_dir / "state"
         self.server_version = server_version
         self.render_core = _load_render_core()
-        cards_path = _resolve_asset("cards.html", "skills/question-cards/assets/cards.html")
-        bridge_path = _resolve_asset("ext-apps-bridge.min.js", "catalog/assets/question-cards-ext-apps-bridge.min.js")
+        cards_path = SKILL_ROOT / "assets" / "cards.html"
+        bridge_path = SKILL_ROOT / "assets" / "question-cards-ext-apps-bridge.min.js"
         self.app_html = _build_app_html(
             cards_path.read_text(encoding="utf-8"),
             bridge_path.read_text(encoding="utf-8"),
@@ -148,7 +143,7 @@ class QuestionCardsServer:
 
     def _ensure_dirs(self) -> None:
         self.base.mkdir(mode=0o700, parents=True, exist_ok=True)
-        for sub in (self.rounds_dir, self.state_dir):
+        for sub in (self.qc_dir, self.rounds_dir, self.state_dir):
             if sub.is_symlink():
                 raise ValueError(f"storage subdir must not be a symlink: {sub}")
             sub.mkdir(mode=0o700, exist_ok=True)
@@ -554,7 +549,7 @@ class QuestionCardsServer:
                     "result": {
                         "protocolVersion": params.get("protocolVersion") or "2025-11-25",
                         "capabilities": {"tools": {}, "resources": {}},
-                        "serverInfo": {"name": "question-cards-ui", "version": self.server_version},
+                        "serverInfo": {"name": "question-cards", "version": self.server_version},
                     },
                 }
             if method == "ping":
@@ -646,7 +641,8 @@ class QuestionCardsServer:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data-dir", type=Path, default=HERE / ".data")
+    default_data_dir = Path.home() / ".gemini" / "antigravity" / "plugin_data" / "skill-craft"
+    parser.add_argument("--data-dir", type=Path, default=default_data_dir)
     args = parser.parse_args()
     server = QuestionCardsServer(args.data_dir)
     for line in sys.stdin:

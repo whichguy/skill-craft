@@ -44,7 +44,6 @@ FRONT_VERSION = re.compile(r"\A---\n(?:(?!---\n).*\n)*?version:[ \t]*(\S+)[ \t]*
 IGNORED_TREE_DIRS = frozenset({"__pycache__", ".ruff_cache", ".git"})
 IGNORED_TREE_FILES = frozenset({".DS_Store"})
 CODEX_HOOKS_PLUGIN = "shiploop-hooks"
-ANTIGRAVITY_QC_PLUGIN = "question-cards-ui"
 CODEX_MANIFEST = ".codex-plugin/plugin.json"
 CODEX_HOOKS = "hooks/codex.json"
 CODEX_HOOK_VERSION_MARKER = ".codex-plugin/shiploop-hooks-version"
@@ -125,15 +124,6 @@ def expected_release(repo: Path, *, allow_unreleased: bool, selected_plugins: li
         except (KeyError, TypeError, ValueError) as exc:
             raise RefreshError(f"invalid {hooks_catalog}: {exc}") from exc
         catalog["plugins"] = [*catalog["plugins"], {"name": CODEX_HOOKS_PLUGIN, "version": hooks_version}]
-    qc_catalog = repo / "catalog" / "question-cards-ui.json"
-    has_qc_companion = qc_catalog.is_file()
-    if has_qc_companion:
-        try:
-            qc_version = json.loads(qc_catalog.read_text(encoding="utf-8"))["version"]
-        except (KeyError, TypeError, ValueError) as exc:
-            raise RefreshError(f"invalid {qc_catalog}: {exc}") from exc
-        if (repo / "plugins" / ANTIGRAVITY_QC_PLUGIN).is_dir() or not allow_unreleased:
-            catalog["plugins"] = [*catalog["plugins"], {"name": ANTIGRAVITY_QC_PLUGIN, "version": qc_version}]
     chosen = ordered_catalog_plugins(catalog, selected_plugins)
     codex_pair = {"shiploop", CODEX_HOOKS_PLUGIN} if has_companion else set()
     target_names = {p["name"] for p in chosen}
@@ -153,7 +143,7 @@ def expected_release(repo: Path, *, allow_unreleased: bool, selected_plugins: li
             if not ver:
                 raise RefreshError(f"missing frontmatter version in {card.relative_to(repo)}")
             skill_versions[leaf] = ver
-        if not skill_versions and pname not in (CODEX_HOOKS_PLUGIN, ANTIGRAVITY_QC_PLUGIN):
+        if not skill_versions and pname != CODEX_HOOKS_PLUGIN:
             raise RefreshError(f"no skills found for plugin {pname!r}")
         has_antigravity_hooks = any(
             (repo / "skills" / leaf / "host-hooks.json").is_file()
@@ -164,6 +154,7 @@ def expected_release(repo: Path, *, allow_unreleased: bool, selected_plugins: li
             )
             for leaf in skill_versions
         )
+        antigravity_mcp_servers = _expected_antigravity_mcp_servers(repo, list(skill_versions))
         plugins_expected.append({
             "plugin": pname,
             "plugin_version": pver,
@@ -172,6 +163,7 @@ def expected_release(repo: Path, *, allow_unreleased: bool, selected_plugins: li
             "shiploop_version": skill_versions.get("shiploop"),
             "released_skills_root": str(skills_root),
             "has_antigravity_hooks": has_antigravity_hooks,
+            "antigravity_mcp_servers": antigravity_mcp_servers,
             "package_dir": repo / "plugins" / pname,
         })
 
@@ -181,6 +173,24 @@ def expected_release(repo: Path, *, allow_unreleased: bool, selected_plugins: li
         "all_plugins": plugins_expected,
         "codex_pair": [p for p in plugins_expected if p["plugin"] in codex_pair],
     }
+
+
+def _expected_antigravity_mcp_servers(repo: Path, skill_leaves: list[str]) -> list[str]:
+    servers: set[str] = set()
+    for leaf in skill_leaves:
+        decl = repo / "skills" / leaf / "host-mcp.json"
+        if not decl.is_file():
+            continue
+        try:
+            data = json.loads(decl.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise RefreshError(f"invalid {decl.relative_to(repo)}: {exc}") from exc
+        raw = data.get("mcpServers") if isinstance(data, dict) else None
+        if isinstance(raw, dict):
+            for sname, spec in raw.items():
+                if isinstance(spec, dict) and "antigravity" in (spec.get("hosts") or []):
+                    servers.add(sname)
+    return sorted(servers)
 
 
 def resolve_bin(host: str, env: dict[str, str]) -> str | None:
@@ -753,67 +763,26 @@ def readback_antigravity(binary: str, expected: dict, env: dict[str, str], timeo
         )
         listed_skills = sorted(row.get("skills") or [])
         listed_hooks = sorted(row.get("hooks") or [])
-        if exp["plugin"] == ANTIGRAVITY_QC_PLUGIN:
-            expected_tree = exp["package_dir"]
-            if expected_tree.is_dir():
-                def _snap(root_dir: Path) -> dict[str, tuple[bool, bytes]]:
-                    snap: dict[str, tuple[bool, bytes]] = {}
-                    for item in sorted(root_dir.rglob("*")):
-                        rel_parts = item.relative_to(root_dir).parts
-                        if any(part in IGNORED_TREE_DIRS for part in rel_parts[:-1]):
-                            continue
-                        if (item.is_dir() and item.name in IGNORED_TREE_DIRS) or item.name in IGNORED_TREE_FILES or item.name.endswith(".pyc"):
-                            continue
-                        if item.is_symlink():
-                            raise ValueError(f"symlink in {item}")
-                        if item.is_file():
-                            rel = item.relative_to(root_dir).as_posix()
-                            snap[rel] = (bool(item.stat().st_mode & stat.S_IXUSR), item.read_bytes())
-                    return snap
-                try:
-                    tree_ok = install_path.is_dir() and _snap(install_path) == _snap(expected_tree)
-                except (OSError, ValueError):
-                    tree_ok = False
-            else:
-                tree_ok = install_path.is_dir()
-            tree = {"ok": tree_ok, "skill_count": 0}
-            hooks_ok = not listed_hooks and not (install_path / "hooks.json").exists()
-            skills_listed_ok = not listed_skills
-            mcp_listed = sorted(row.get("mcpServers") or [])
-            mcp_ok = mcp_listed == ["cards"] and (install_path / "mcp_config.json").is_file()
-            ok = enabled and version == exp["plugin_version"] and tree_ok and hooks_ok and skills_listed_ok and mcp_ok
-            entry = {
-                "status": "ok" if ok else "failed",
-                "name": pname,
-                "enabled": enabled,
-                "version": version,
-                "skill_count": 0,
-                "hooks": listed_hooks,
-                "mcpServers": mcp_listed,
-                "tree": tree,
-            }
-            if not ok:
-                all_ok = False
-                if not enabled:
-                    entry["error"] = f"{pname} is disabled in Antigravity"
-                elif version != exp["plugin_version"]:
-                    entry["error"] = f"Antigravity has {pname} {version!r}, expected {exp['plugin_version']!r}"
-                elif not mcp_ok:
-                    entry["error"] = f"Antigravity {pname} is missing mcp_config.json or mcpServers ['cards']"
-                elif not hooks_ok or not skills_listed_ok:
-                    entry["error"] = f"Antigravity {pname} must have no skills or hooks"
-                else:
-                    entry["error"] = f"Antigravity installed {pname} payload does not match release"
-                errors.append(entry["error"])
-            per_plugin[pname] = entry
-            continue
+        listed_mcp = sorted(row.get("mcpServers") or [])
         tree = verify_installed_tree(install_path, exp)
         if exp["has_antigravity_hooks"]:
             hooks_ok = "shiploop" in listed_hooks and (install_path / "hooks.json").is_file()
         else:
             hooks_ok = not listed_hooks and not (install_path / "hooks.json").exists()
+        expected_mcp = exp.get("antigravity_mcp_servers") or []
+        if expected_mcp:
+            pkg_mcp = exp["package_dir"] / "mcp_config.json"
+            inst_mcp = install_path / "mcp_config.json"
+            mcp_bytes_ok = inst_mcp.is_file() and (not pkg_mcp.is_file() or inst_mcp.read_bytes() == pkg_mcp.read_bytes())
+            # agy plugin list --json may emit bare server names ("cards") or namespaced ("<plugin>_<server>").
+            norm_mcp = sorted(
+                s[len(pname) + 1 :] if s.startswith(f"{pname}_") else s for s in listed_mcp
+            )
+            mcp_ok = norm_mcp == expected_mcp and mcp_bytes_ok
+        else:
+            mcp_ok = not listed_mcp and not (install_path / "mcp_config.json").exists()
         skills_listed_ok = listed_skills == sorted(exp["skill_versions"])
-        ok = enabled and version == exp["plugin_version"] and tree["ok"] and hooks_ok and skills_listed_ok
+        ok = enabled and version == exp["plugin_version"] and tree["ok"] and hooks_ok and mcp_ok and skills_listed_ok
         entry = {
             "status": "ok" if ok else "failed",
             "name": pname,
@@ -821,6 +790,7 @@ def readback_antigravity(binary: str, expected: dict, env: dict[str, str], timeo
             "version": version,
             "skill_count": tree.get("skill_count"),
             "hooks": listed_hooks,
+            **({"mcpServers": listed_mcp} if expected_mcp or listed_mcp else {}),
             "tree": tree,
         }
         if exp.get("shiploop_version") is not None:
@@ -837,21 +807,24 @@ def readback_antigravity(binary: str, expected: dict, env: dict[str, str], timeo
                     if exp["has_antigravity_hooks"]
                     else f"Antigravity {pname} must have no hooks.json or registered hooks"
                 )
+            elif not mcp_ok:
+                entry["error"] = (
+                    f"Antigravity {pname} mcp_config.json or mcpServers mismatch (got {listed_mcp!r}, expected {expected_mcp!r})"
+                    if expected_mcp
+                    else f"Antigravity {pname} must have no mcp_config.json or registered MCP servers"
+                )
             elif not skills_listed_ok:
                 entry["error"] = f"Antigravity {pname} discovered skill list differs from expected release skills"
             else:
                 entry["error"] = f"Antigravity installed {pname} skill tree does not match release"
             errors.append(entry["error"])
         per_plugin[pname] = entry
+    any_mcp = any(exp.get("antigravity_mcp_servers") for exp in expected["plugins"])
     out = {
         "status": "ok" if all_ok else "failed",
         "plugins": per_plugin,
         "note": "Antigravity App and agy CLI share ~/.gemini/config/plugins/ live."
-        + (
-            " Reload MCP servers or restart Antigravity if question-cards-ui updated."
-            if ANTIGRAVITY_QC_PLUGIN in per_plugin
-            else ""
-        ),
+        + (" Reload MCP servers or restart Antigravity if MCP servers updated." if any_mcp else ""),
     }
     if errors:
         out["error"] = "; ".join(errors)
@@ -1034,8 +1007,6 @@ def refresh_host(
     targets = expected["plugins"]
     if host != "codex":
         targets = [exp for exp in targets if exp["plugin"] != CODEX_HOOKS_PLUGIN]
-    if host != "antigravity":
-        targets = [exp for exp in targets if exp["plugin"] != ANTIGRAVITY_QC_PLUGIN]
     if not targets:
         return {"status": "skipped", "note": "No selected plugins are distributed to this host."}
     expected = {**expected, "plugins": targets}
@@ -1074,11 +1045,12 @@ def refresh_host(
             prefixes.append(codex_home_dir(env) / ".tmp" / "marketplaces" / marketplace / "plugins" / pname)
         live_hits = live_processes_under(prefixes, env)
     elif host == "antigravity":
-        prefixes = [
-            antigravity_plugins_dir(env) / pname
-            for pname in (set(plugin_names) | {"skill-craft", "shiploop"}) - {ANTIGRAVITY_QC_PLUGIN}
+        prefixes = [antigravity_plugins_dir(env) / pname for pname in set(plugin_names) | {"skill-craft", "shiploop"}]
+        mcp_marker = "/skills/question-cards/scripts/question_cards_mcp.py"
+        live_hits = [
+            hit for hit in live_processes_under(prefixes, env)
+            if mcp_marker not in hit.get("command", "")
         ]
-        live_hits = live_processes_under(prefixes, env)
     elif host == "grok":
         live_hits = live_grok_processes(grok_config_dir(env), plugin_names, env)
 

@@ -1255,6 +1255,19 @@ assert.equal(delivered.length, 0, 'must not deliver round before connect() finis
             json.dumps({"sample": {"Stop": [{"type": "command", "command": "./skills/sample/scripts/hook-ok"}]}})
         )
         self.assertEqual([], self.check())
+        self.package.joinpath("mcp_config.json").write_text("{}")
+        self.assert_bad("mcp_config.json: must declare a non-empty mcpServers object")
+        self.package.joinpath("mcp_config.json").write_text(
+            json.dumps({"mcpServers": {"cards": {"command": "python3", "args": ["${PLUGIN_ROOT}/skills/sample/scripts/missing.py"]}}})
+        )
+        self.assert_bad("mcp_config.json: server 'cards' must run an executable")
+        mcp_script = self.skill / "scripts" / "mcp-ok.py"
+        mcp_script.write_text("#!/usr/bin/env python3\n")
+        mcp_script.chmod(0o755)
+        self.package.joinpath("mcp_config.json").write_text(
+            json.dumps({"mcpServers": {"cards": {"command": "python3", "args": ["${PLUGIN_ROOT}/skills/sample/scripts/mcp-ok.py"]}}})
+        )
+        self.assertEqual([], self.check())
 
     def test_validate_antigravity_marketplace_checks_zip_sha(self):
         build_root = Path(self.temp.name) / "build_root"

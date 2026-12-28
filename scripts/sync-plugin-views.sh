@@ -189,8 +189,8 @@ else
 fi
 
 for plugin in "${catalog_plugins[@]}"; do
-  # The generator owns the companion payloads in full.
-  [[ "$plugin" == shiploop-hooks || "$plugin" == question-cards-ui ]] && continue
+  # The generator owns the companion payload in full.
+  [[ "$plugin" == shiploop-hooks ]] && continue
   view="$root/plugins/$plugin"
   icon_rel="$(python3 -B -c 'import json,sys; d=json.load(open(sys.argv[1])); print(next(p["icon"] for p in d["plugins"] if p["name"]==sys.argv[2]))' "$catalog_json" "$plugin")"
   source_icon="$root/$icon_rel"
@@ -202,12 +202,18 @@ for plugin in "${catalog_plugins[@]}"; do
   agent_leaves=()
   has_hooks=0
   has_antigravity_hooks=0
+  has_antigravity_mcp=0
   for name in "${leaves[@]}"; do
     [[ -f "$root/agents/${name}.md" ]] && agent_leaves+=("$name")
     if [[ -f "$root/skills/$name/host-hooks.json" ]]; then
       has_hooks=1
       if python3 -B -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if any("antigravity" in (h.get("hosts") or []) for h in d.get("hooks", []) if isinstance(h, dict)) else 1)' "$root/skills/$name/host-hooks.json" 2>/dev/null; then
         has_antigravity_hooks=1
+      fi
+    fi
+    if [[ -f "$root/skills/$name/host-mcp.json" ]]; then
+      if python3 -B -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if any("antigravity" in (s.get("hosts") or []) for s in (d.get("mcpServers") or {}).values() if isinstance(s, dict)) else 1)' "$root/skills/$name/host-mcp.json" 2>/dev/null; then
+        has_antigravity_mcp=1
       fi
     fi
   done
@@ -217,6 +223,7 @@ for plugin in "${catalog_plugins[@]}"; do
     if [[ ${#agent_leaves[@]} -gt 0 ]]; then top="$top agents"; fi
     if [[ "$has_hooks" -eq 1 ]]; then top="$top hooks"; fi
     if [[ "$has_antigravity_hooks" -eq 1 ]]; then top="$top hooks.json"; fi
+    if [[ "$has_antigravity_mcp" -eq 1 ]]; then top="$top mcp_config.json"; fi
     local entry
     while IFS= read -r entry; do
       [[ -n "$entry" ]] || continue
