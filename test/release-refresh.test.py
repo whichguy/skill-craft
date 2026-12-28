@@ -894,7 +894,9 @@ class ReleaseRefreshTests(unittest.TestCase):
         )
         ps_file = self.root / "ps.txt"
         ps_file.write_text(
-            f"12345 python3 -I -B {self.home}/.gemini/config/plugins/skill-craft/skills/question-cards/scripts/question_cards_mcp.py\n",
+            f"12345 python3 -I -B {self.home}/.gemini/config/plugins/skill-craft/skills/question-cards/scripts/question_cards_mcp.py\n"
+            f"12346 /usr/bin/python3 -I -B {self.home}/.gemini/config/plugins/skill-craft/skills/question-cards/scripts/question_cards_mcp.py\n"
+            f"12347 /opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python -I -B {self.home}/.gemini/config/plugins/skill-craft/skills/question-cards/scripts/question_cards_mcp.py\n",
             encoding="utf-8",
         )
         env = dict(self.env, RELEASE_REFRESH_PS_FILE=str(ps_file))

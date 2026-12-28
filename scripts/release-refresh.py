@@ -1061,7 +1061,7 @@ def refresh_host(
             pass
         mcp_patterns = [
             re.compile(
-                r"^\s*(?:[^\s/]+/)*python(?:3(?:\.\d+)?)?\s+(?:-[A-Za-z]+\s+)*[\"']?"
+                r"^\s*(?:\S*/)?[Pp]ython(?:3(?:\.\d+)?)?\s+(?:-[A-Za-z]+\s+)*[\"']?"
                 + re.escape(root_str.rstrip("/"))
                 + r"/skill-craft/skills/question-cards/scripts/question_cards_mcp\.py[\"']?(?:\s|$)"
             )
