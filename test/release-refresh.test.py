@@ -915,6 +915,31 @@ class ReleaseRefreshTests(unittest.TestCase):
         self.assertEqual(blocked.returncode, 1)
         self.assertEqual(json.loads(blocked.stderr)["hosts"]["antigravity"]["status"], "blocked")
 
+        # Neon Medium-1: A shiploop process referencing question_cards_mcp.py in its args MUST still block.
+        ps_file.write_text(
+            f"34567 python3 {self.home}/.gemini/config/plugins/shiploop/skills/shiploop/scripts/shiploop "
+            f"inspect /repo/skills/question-cards/scripts/question_cards_mcp.py\n",
+            encoding="utf-8",
+        )
+        blocked_bypass = self.invoke("--host", "antigravity", env=env)
+        self.assertEqual(blocked_bypass.returncode, 1)
+        self.assertEqual(json.loads(blocked_bypass.stderr)["hosts"]["antigravity"]["status"], "blocked")
+
+        # Neon Low-1: Corrupted or symlinked installed mcp_config.json fails --check-only readback.
+        inst_mcp = self.home / ".gemini" / "config" / "plugins" / "skill-craft" / "mcp_config.json"
+        saved_bytes = inst_mcp.read_bytes()
+        inst_mcp.write_text("{}\n", encoding="utf-8")
+        corrupt = self.invoke("--check-only", "--host", "antigravity", env=env)
+        self.assertEqual(corrupt.returncode, 1)
+        self.assertEqual(json.loads(corrupt.stderr)["hosts"]["antigravity"]["status"], "failed")
+        outside = self.root / "outside-mcp.json"
+        outside.write_bytes(saved_bytes)
+        inst_mcp.unlink()
+        inst_mcp.symlink_to(outside)
+        symlinked = self.invoke("--check-only", "--host", "antigravity", env=env)
+        self.assertEqual(symlinked.returncode, 1)
+        self.assertEqual(json.loads(symlinked.stderr)["hosts"]["antigravity"]["status"], "failed")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

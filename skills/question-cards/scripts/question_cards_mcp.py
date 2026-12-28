@@ -141,11 +141,15 @@ class QuestionCardsServer:
             bridge_path.read_text(encoding="utf-8"),
         )
 
-    def _ensure_dirs(self) -> None:
-        self.base.mkdir(mode=0o700, parents=True, exist_ok=True)
+    def _assert_no_symlink_dirs(self) -> None:
         for sub in (self.qc_dir, self.rounds_dir, self.state_dir):
             if sub.is_symlink():
                 raise ValueError(f"storage subdir must not be a symlink: {sub}")
+
+    def _ensure_dirs(self) -> None:
+        self.base.mkdir(mode=0o700, parents=True, exist_ok=True)
+        self._assert_no_symlink_dirs()
+        for sub in (self.qc_dir, self.rounds_dir, self.state_dir):
             sub.mkdir(mode=0o700, exist_ok=True)
 
     def _round_path(self, round_id: str) -> Path:
@@ -181,6 +185,7 @@ class QuestionCardsServer:
         }
 
     def _latest_unlocked_round(self) -> dict | None:
+        self._assert_no_symlink_dirs()
         if not self.rounds_dir.is_dir():
             return None
         candidates = []
@@ -191,7 +196,7 @@ class QuestionCardsServer:
             if not _validate_round_id(rid):
                 continue
             try:
-                doc = _safe_read_json(self.base, entry)
+                doc = _safe_read_json(self.qc_dir, entry)
             except (OSError, ValueError):
                 continue
             if not isinstance(doc, dict) or not doc.get("questions"):
@@ -200,7 +205,7 @@ class QuestionCardsServer:
         candidates.sort(key=lambda t: (t[0], t[1]), reverse=True)
         for _created, _saved, rid, doc in candidates:
             try:
-                state = _safe_read_json(self.base, self._state_path(rid))
+                state = _safe_read_json(self.qc_dir, self._state_path(rid))
             except (OSError, ValueError):
                 state = None
             if not _is_locked_for_version(state, doc.get("version", "")):
@@ -281,7 +286,8 @@ class QuestionCardsServer:
         findings = args.get("findings")
         if not isinstance(request, dict) or not _validate_round_id(request.get("round")):
             raise ValueError("Invalid review request round ID")
-        orig_doc = _safe_read_json(self.base, self._round_path(request["round"]))
+        self._assert_no_symlink_dirs()
+        orig_doc = _safe_read_json(self.qc_dir, self._round_path(request["round"]))
         if not orig_doc:
             raise ValueError("Original round not found")
         if not (isinstance(findings, list) and len(findings) == 3 and self.render_core.strings(findings)):
@@ -348,7 +354,7 @@ class QuestionCardsServer:
             "savedAt": time.monotonic_ns(),
         }
         self._ensure_dirs()
-        _atomic_write_json(self.base, self._round_path(round_id), doc)
+        _atomic_write_json(self.qc_dir, self._round_path(round_id), doc)
         sc = {k: doc[k] for k in ("roundId", "version", "brief", "questions", "comparisons", "showComparison", "review", "binding")}
         label = f"{len(questions)} decision" + ("" if len(questions) == 1 else "s")
         return {
@@ -399,14 +405,15 @@ class QuestionCardsServer:
         if raw_ipc is not None and not isinstance(raw_ipc, dict):
             return {"isError": True, "content": [{"type": "text", "text": "Invalid privateContent."}]}
         ipc = raw_ipc or {}
-        round_doc = _safe_read_json(self.base, self._round_path(round_id))
+        self._assert_no_symlink_dirs()
+        round_doc = _safe_read_json(self.qc_dir, self._round_path(round_id))
         if not round_doc:
             return {"isError": True, "content": [{"type": "text", "text": f"Unknown roundId: {round_id}"}]}
         encoded = json.dumps(state, ensure_ascii=False).encode("utf-8")
         if len(encoded) > MAX_STATE_BYTES:
             return {"isError": True, "content": [{"type": "text", "text": "State exceeds 64 KB limit."}]}
         self._ensure_dirs()
-        existing = _safe_read_json(self.base, self._state_path(round_id))
+        existing = _safe_read_json(self.qc_dir, self._state_path(round_id))
         if isinstance(existing, dict):
             raw_epc = existing.get("privateContent")
             epc = raw_epc if isinstance(raw_epc, dict) else {}
@@ -427,7 +434,7 @@ class QuestionCardsServer:
                         "content": [{"type": "text", "text": f"Rejected stale state write for {round_id}"}],
                         "structuredContent": {"ok": False, "stale": True, "state": existing},
                     }
-        written = _atomic_write_json(self.base, self._state_path(round_id), state)
+        written = _atomic_write_json(self.qc_dir, self._state_path(round_id), state)
         return {
             "content": [{"type": "text", "text": f"Saved state for {round_id}"}],
             "structuredContent": {"ok": True, "roundId": round_id, "bytes": written},
@@ -437,7 +444,8 @@ class QuestionCardsServer:
         round_id = args.get("roundId")
         if not _validate_round_id(round_id):
             return {"isError": True, "content": [{"type": "text", "text": "Invalid roundId."}]}
-        state = _safe_read_json(self.base, self._state_path(round_id))
+        self._assert_no_symlink_dirs()
+        state = _safe_read_json(self.qc_dir, self._state_path(round_id))
         return {
             "content": [{"type": "text", "text": f"Loaded state for {round_id}" if state else f"No state for {round_id}"}],
             "structuredContent": {"found": state is not None, "state": state},
@@ -447,11 +455,12 @@ class QuestionCardsServer:
         round_id = args.get("roundId")
         if not _validate_round_id(round_id):
             return {"isError": True, "content": [{"type": "text", "text": "Invalid roundId."}]}
+        self._assert_no_symlink_dirs()
         target = self._state_path(round_id)
         if target.exists():
             if target.is_symlink():
                 raise ValueError("refusing symlink state file")
-            target.resolve().relative_to(self.base)
+            target.resolve().relative_to(self.qc_dir)
             target.unlink()
         return {
             "content": [{"type": "text", "text": f"Reset state for {round_id}"}],
@@ -642,9 +651,11 @@ class QuestionCardsServer:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     default_data_dir = Path.home() / ".gemini" / "antigravity" / "plugin_data" / "skill-craft"
-    parser.add_argument("--data-dir", type=Path, default=default_data_dir)
+    parser.add_argument("--data-dir", type=str, default="")
     args = parser.parse_args()
-    server = QuestionCardsServer(args.data_dir)
+    raw_dir = args.data_dir.strip()
+    data_dir = default_data_dir if (not raw_dir or raw_dir == "${PLUGIN_DATA}") else Path(raw_dir)
+    server = QuestionCardsServer(data_dir)
     for line in sys.stdin:
         text = line.strip()
         if not text:

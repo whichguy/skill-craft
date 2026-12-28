@@ -553,9 +553,11 @@ function readHostMcp(leaf) {
         !Object.values(spec.env).every((v) => typeof v === "string"))) {
       fail(`${label}: ${serverName}: env must be an object of strings`);
     }
+    let matchedScript = false;
     for (const arg of spec.args) {
       const m = MCP_SCRIPT_ARG_RE.exec(arg);
       if (m) {
+        matchedScript = true;
         if (m[1] !== leaf) fail(`${label}: ${serverName}: script arg must stay inside skills/${leaf}/scripts/`);
         const script = path.join(root, "skills", m[1], "scripts", m[2]);
         let st;
@@ -568,6 +570,9 @@ function readHostMcp(leaf) {
           fail(`${label}: ${serverName}: script ${m[2]} must be an executable regular file`);
         }
       }
+    }
+    if (!matchedScript) {
+      fail(`${label}: ${serverName}: args must invoke \${PLUGIN_ROOT}/skills/${leaf}/scripts/<script>`);
     }
   }
   return decl;

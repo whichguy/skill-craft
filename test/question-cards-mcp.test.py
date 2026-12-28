@@ -441,6 +441,39 @@ class QuestionCardsMcpTests(unittest.TestCase):
             meta = json.loads((ROOT / "skills" / "question-cards" / "assets" / "question-cards-ext-apps-bridge.meta.json").read_text(encoding="utf-8"))
             self.assertEqual(hashlib.sha256(bridge.read_bytes()).hexdigest(), meta["sha256"])
 
+            # Neon Low-3: empty --data-dir= falls back to $HOME plugin_data instead of CWD.
+            fake_home = Path(tmp) / "fake_home"
+            fake_cwd = Path(tmp) / "fake_cwd"
+            fake_home.mkdir()
+            fake_cwd.mkdir()
+            proc = subprocess.Popen(
+                [sys.executable, "-I", "-B", str(MCP_SCRIPT), "--data-dir="],
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                encoding="utf-8",
+                cwd=str(fake_cwd),
+                env={**os.environ, "HOME": str(fake_home)},
+            )
+            try:
+                assert proc.stdin is not None and proc.stdout is not None
+                proc.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "present_question_cards", "arguments": sample_payload()}}) + "\n")
+                proc.stdin.flush()
+                out = json.loads(proc.stdout.readline())
+                self.assertNotIn("isError", out["result"])
+                self.assertFalse((fake_cwd / "question-cards").exists())
+                fallback_rounds = fake_home / ".gemini" / "antigravity" / "plugin_data" / "skill-craft" / "question-cards" / "rounds"
+                self.assertTrue(any(fallback_rounds.glob("*.json")))
+            finally:
+                if proc.stdin:
+                    proc.stdin.close()
+                proc.wait(timeout=5)
+                if proc.stdout:
+                    proc.stdout.close()
+                if proc.stderr:
+                    proc.stderr.close()
+
 
 if __name__ == "__main__":
     unittest.main()

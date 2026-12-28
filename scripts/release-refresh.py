@@ -252,7 +252,7 @@ def read_process_lines(env: dict[str, str]) -> list[tuple[int, str]]:
     return rows
 
 
-def live_processes_under(prefixes: list[Path], env: dict[str, str]) -> list[dict]:
+def live_processes_under(prefixes: list[Path], env: dict[str, str], *, ignore=None) -> list[dict]:
     candidates: set[str] = set()
     for prefix in prefixes:
         candidates.add(str(prefix))
@@ -267,6 +267,8 @@ def live_processes_under(prefixes: list[Path], env: dict[str, str]) -> list[dict
     ]
     hits: list[dict] = []
     for pid, command in read_process_lines(env):
+        if ignore is not None and ignore(command):
+            continue
         if any(pat.search(command) for pat in patterns):
             hits.append({"pid": pid, "command": command[:240]})
     return hits
@@ -773,7 +775,12 @@ def readback_antigravity(binary: str, expected: dict, env: dict[str, str], timeo
         if expected_mcp:
             pkg_mcp = exp["package_dir"] / "mcp_config.json"
             inst_mcp = install_path / "mcp_config.json"
-            mcp_bytes_ok = inst_mcp.is_file() and (not pkg_mcp.is_file() or inst_mcp.read_bytes() == pkg_mcp.read_bytes())
+            mcp_bytes_ok = (
+                not inst_mcp.is_symlink()
+                and inst_mcp.is_file()
+                and pkg_mcp.is_file()
+                and inst_mcp.read_bytes() == pkg_mcp.read_bytes()
+            )
             # agy plugin list --json may emit bare server names ("cards") or namespaced ("<plugin>_<server>").
             norm_mcp = sorted(
                 s[len(pname) + 1 :] if s.startswith(f"{pname}_") else s for s in listed_mcp
@@ -1045,12 +1052,26 @@ def refresh_host(
             prefixes.append(codex_home_dir(env) / ".tmp" / "marketplaces" / marketplace / "plugins" / pname)
         live_hits = live_processes_under(prefixes, env)
     elif host == "antigravity":
-        prefixes = [antigravity_plugins_dir(env) / pname for pname in set(plugin_names) | {"skill-craft", "shiploop"}]
-        mcp_marker = "/skills/question-cards/scripts/question_cards_mcp.py"
-        live_hits = [
-            hit for hit in live_processes_under(prefixes, env)
-            if mcp_marker not in hit.get("command", "")
+        agy_dir = antigravity_plugins_dir(env)
+        prefixes = [agy_dir / pname for pname in set(plugin_names) | {"skill-craft", "shiploop"}]
+        mcp_roots = {str(agy_dir)}
+        try:
+            mcp_roots.add(str(agy_dir.resolve()))
+        except OSError:
+            pass
+        mcp_patterns = [
+            re.compile(
+                r"^\s*(?:[^\s/]+/)*python(?:3(?:\.\d+)?)?\s+(?:-[A-Za-z]+\s+)*[\"']?"
+                + re.escape(root_str.rstrip("/"))
+                + r"/skill-craft/skills/question-cards/scripts/question_cards_mcp\.py[\"']?(?:\s|$)"
+            )
+            for root_str in sorted(mcp_roots)
         ]
+        live_hits = live_processes_under(
+            prefixes,
+            env,
+            ignore=lambda cmd: any(pat.match(cmd) for pat in mcp_patterns),
+        )
     elif host == "grok":
         live_hits = live_grok_processes(grok_config_dir(env), plugin_names, env)
 
