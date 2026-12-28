@@ -85,7 +85,8 @@ def main():
         require(isinstance(row, list) and len(row) in (3, 4) and strings(row[:2]), f"Question {i} needs topic, title and options")
         if len(row) == 4:
             meta = row[3]
-            require(isinstance(meta, dict) and set(meta) <= {"confidence","basis","handling","routine","source","destination","comparison"}
+            require(isinstance(meta, dict) and set(meta) <= {"confidence","basis","handling","routine","source","destination","comparison","weights"}
+                    and ("weights" not in meta or "comparison" in meta)
                     and strings([meta.get("basis")] + [meta[k] for k in ("source","destination") if k in meta])
                     and ("confidence" not in meta or type(meta["confidence"]) is int and 0 <= meta["confidence"] <= 100)
                     and meta.get("handling","ask") in ("decide","disclose","ask")
@@ -104,6 +105,15 @@ def main():
                     and all(isinstance(pair, list) and len(pair) == 2 and strings(pair)
                             and pair[0] in ("Strong", "Moderate", "Conditional") for pair in c["options"]),
                     f"Question {i} needs strength, priority, evidence confidence and fit with a condition for each option")
+            if "weights" in meta:
+                weights = meta["weights"]
+                require(isinstance(weights, list) and len(weights) == len(options)
+                        and all(type(w) is int and 0 <= w <= 100 for w in weights)
+                        and sum(weights) == 100 and weights[0] == max(weights),
+                        f"Question {i} needs one integer weight per option totaling 100, with A leading or tied")
+                # An even three-way split needs one rounding point.
+                tied = weights[0] == max(weights[1:]) or weights == [34, 33, 33]
+                require(tied == (c["strength"] == "Tie"), f"Question {i} weights disagree with tie status")
         for j, option in enumerate(options, 1):
             require(isinstance(option, list) and len(option) == 7 and strings(option), f"Question {i}, option {j} needs seven nonempty strings of at most 600 characters")
         if comparisons is not None:

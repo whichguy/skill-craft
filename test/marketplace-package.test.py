@@ -409,6 +409,71 @@ class PackageTests(unittest.TestCase):
             fit["options"].pop()
             self.assertNotEqual(run("render.py", [row], Path(directory) / "incomplete.html").returncode, 0)
 
+    def test_question_cards_recommendation_weights(self):
+        scripts = PLUGINS / "skill-craft/skills/question-cards/scripts"
+
+        def run(script, data, *args):
+            return subprocess.run([sys.executable, "-B", scripts / script, *args],
+                                  input=json.dumps(data), capture_output=True, text=True)
+
+        options = [[name] + ["detail"] * 6 for name in ("Keep", "Queue", "Escalate")]
+        comparison = {"strength": "Clear", "priority": "Ownership", "confidence": "Low",
+                      "evidence": "Shift unknown", "options": [["Strong", "on duty"]] * 3}
+        meta = {"basis": "Continuity", "comparison": comparison, "handling": "ask", "weights": [100, 0, 0]}
+        row = ["Case", "Who follows up?", options, meta]
+        legacy = ["Next", "What next?", options, {"basis": "Weights 90/5/5 · Old prose", "handling": "decide"}]
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            source = folder / "original.html"
+            result = run("render.py", [row, legacy], source)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            html = source.read_text()
+            request = {"round": re.search(r'id="(qc-[a-f0-9]+)"', html)[1],
+                       "version": re.search(r"const version='(.*?)'", html)[1],
+                       "mode": "independent", "scope": "answer", "index": 0,
+                       "answers": [0, 0], "picked": [False, False]}
+            brief = run("review.py", request, source)
+            self.assertEqual(brief.returncode, 0, brief.stderr)
+            item, = json.loads(brief.stdout)
+            self.assertEqual(item["handling"], "ask")
+            self.assertEqual(item["preview"], "Keep")
+            for key in ("selection", "comparison", "weights", "basis"):
+                self.assertNotIn(key, item)
+            returned = folder / "returned.html"
+            result = run("render.py", {"request": request, "findings": ["risk", "alternative", "verdict"],
+                                       "afterReview": 1}, returned, source)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            saved = json.loads(re.search(r"(?m)^const questions=(.*);$", returned.read_text())[1])
+            self.assertEqual(saved, [row, legacy])
+            unsigned = dict(request)
+            del unsigned["version"]
+            self.assertNotEqual(run("review.py", unsigned, source).returncode, 0)
+            source.write_text(html.replace("[100, 0, 0]", "[90, 5, 5]"))
+            self.assertNotEqual(run("review.py", request, source).returncode, 0)
+            source.write_text(re.sub(r"(?m)^const version=.*;$", "", html))
+            for snapshot in (request, unsigned):
+                self.assertNotEqual(run("review.py", snapshot, source).returncode, 0)
+            historical = folder / "historical.html"
+            self.assertEqual(run("render.py", [legacy, legacy], historical).returncode, 0)
+            old = historical.read_text()
+            historical.write_text(re.sub(r"(?m)^const version=.*;$", "", old))
+            unsigned["round"] = re.search(r'id="(qc-[a-f0-9]+)"', old)[1]
+            self.assertEqual(run("review.py", unsigned, historical).returncode, 0)
+
+            for index, weights in enumerate(([50, 50], [100, 1, -1], [90, 5, 4], [50, 49, True],
+                                             [45, 50, 5], [50, 50, 0], [60.0, 30, 10], None)):
+                with self.subTest(weights=weights):
+                    meta["weights"] = weights
+                    dest = folder / f"bad-{index}.html"
+                    self.assertNotEqual(run("render.py", [row], dest).returncode, 0)
+                    self.assertFalse(dest.exists())
+            comparison["strength"] = "Tie"
+            meta["weights"] = [55, 40, 5]
+            self.assertNotEqual(run("render.py", [row], folder / "false-tie.html").returncode, 0)
+            for i, split in enumerate(([45, 45, 10], [34, 33, 33])):
+                meta["weights"] = split
+                self.assertEqual(run("render.py", [row], folder / f"tie-{i}.html").returncode, 0)
+
     def test_finish_feature_review_packet_defers_author_material(self):
         # Static package contract. Behavior and missed cases need a separate blind comparison.
         root = PLUGINS / "skill-craft/skills/finish-feature"

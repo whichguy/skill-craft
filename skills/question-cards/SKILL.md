@@ -1,7 +1,7 @@
 ---
 name: question-cards
 description: >-
-  Present unresolved decisions as interactive question cards. Compare fit, evidence and when each option wins. Use alone, with Shape and Ship or alongside another interview skill. Fall back to native questions or text.
+  Present unresolved decisions as interactive question cards. Stack editable pre-answers and compare recommendation points, evidence and when each option wins. Use alone, with Shape and Ship or alongside another interview skill. Fall back to native questions or text.
 version: 0.2.0
 license: MIT
 platforms:
@@ -39,7 +39,7 @@ After each submitted round or typed correction, reconcile the original questions
    - **disclose** for a meaningful trade-off you can reasonably decide within delegated authority. Show the editable assumption and its consequence. Keep it provisional.
    - **ask** for conflicting priorities, material uncertainty about intent, costly reversals, required questions or a consequential boundary. Ask what should happen to a real person. Use this when authority is unclear. Handle actual permissions, commitments, spending, destructive actions and exceptional approvals explicitly outside the timer.
 4. Neither fit nor confidence determines authority. Never use a numeric threshold to skip an owner decision.
-5. Zero questions is a valid outcome. Show the proposed result with any material assumptions once. Allow corrections without requesting a reply. A plain sentence suffices when nothing needs editing. In fallback mode apply the same triage before choosing a picker.
+5. Pre-answer clear delegated choices worth seeing in the editable stack. Keep them out of the question queue. Zero questions is a valid outcome. Show the proposed result with any material assumptions once. Allow corrections without requesting a reply. A plain sentence suffices when nothing needs editing. In fallback mode apply the same triage before choosing a picker.
 
 ## Compose with the interview
 
@@ -54,7 +54,8 @@ Start with the actual constraint and rank the competing priorities in plain lang
 - `priority` explains what matters most and why. `basis` in the parent row explains the leading option's advantage over its closest rival.
 - `strength` is the gap between A and the runner-up. **Clear** means A still wins under plausible changes to priorities. **Narrow** means a realistic change could reverse the choice. **Tie** means no defensible winner. Put a useful starting point first and ask for the deciding fact or preference in a tie.
 - `options` follows the displayed order, including C. Write each condition to complete “Choose if …” naturally. Give each a fit and a concrete condition under which you would choose it over the others. **Strong** serves the main priority directly. **Moderate** trades some of it for another benefit. **Conditional** wins only if a stated circumstance changes. Two options can both be strong. Explain each trade-off in the option itself.
-- `confidence` rates the evidence behind the comparison. **High** for direct, current evidence covering the deciding case, **Medium** for indirect or incomplete support, **Low** for a key assumption or conflicting evidence. In `evidence` name the observation or missing fact. Strength can be narrow even with high confidence. These judgments are not probabilities or percentages meant to add to 100. Use measured rates only with a source, denominator and relevant population.
+- `confidence` rates the evidence behind the comparison. **High** for direct, current evidence covering the deciding case, **Medium** for indirect or incomplete support, **Low** for a key assumption or conflicting evidence. In `evidence` name the observation or missing fact. Strength can be narrow even with high confidence. These labels describe evidence and fit independently of the point split. Use measured rates only with a source, denominator and relevant population.
+- For each new row add `weights` beside `comparison` in the metadata. Allocate 100 recommendation points across the listed options in display order. These are subjective estimates of how strongly you favor each option for this use case. They do not predict success or confer authority. Use whole numbers from 0 to 100, preferably in steps of five. Put the leader first. A close call might split 55/45, a clear lead 90/10, a tie 50/50 or 45/45/10. For a three-way tie use 34/33/33 with `Tie`. Explain the deciding consideration in `basis`. Never derive points mechanically from fit or confidence. Preserve older unweighted rounds without inventing scores.
 - On feedback, update the priority, ordering, fit and switching conditions for affected choices. Explain why the recommendation changed. Never silently change the user's answer. Keep original ratings labeled on a review return.
 
 ## Prepare a round
@@ -81,12 +82,14 @@ python3 "$SKILL_DIR/scripts/render.py" --skill "$CARD_SKILL" "$THREAD_DIR/questi
   ["Short topic", "Complete question?", [
     ["Recommended answer", "Trade-off", "Pro", "Con", "Consequence", "Insight", "Reconsider if…"],
     ["Alternative", "Trade-off", "Pro", "Con", "Consequence", "Insight", "Reconsider if…"]
-  ], {"comparison":{"strength":"Narrow","priority":"Why speed outweighs completeness for this person","confidence":"Low","evidence":"Which decisive fact is missing","options":[["Strong","Specific case for A"],["Moderate","Specific case for B"]]}, "basis": "Concrete reason A fits this situation", "handling": "ask", "source":"Verified section and status", "destination":"Owning project record"}]
+  ], {"weights":[55,45],"comparison":{"strength":"Narrow","priority":"Why speed outweighs completeness for this person","confidence":"Low","evidence":"Which decisive fact is missing","options":[["Strong","Specific case for A"],["Moderate","Specific case for B"]]}, "basis": "Concrete reason A fits this situation", "handling": "ask", "source":"Verified section and status", "destination":"Owning project record"}]
 ], "comparisons": [[1, "Specific scenario where B works better than A."]]}
 JSON
 ```
 
-Inspect the generated fragment and return the printed inline reference on its own line in the final reply. No browser launch or second picker. If useful, mention that the user can click inside, use arrows and Enter, then choose Continue in Codex or reply in chat.
+Inspect the generated fragment and return the printed inline reference on its own line in the final reply. No browser launch or second picker. If useful, mention that the user can click inside, use arrows and Enter, then choose **Continue** or reply in chat.
+
+Open a stacked decision to inspect its rationale, sources and alternatives. Back returns without confirming the preview. Clicking an option explicitly selects it. Only open questions count toward navigation. When all decisions are handled, show the editable stack without starting a timer or requiring a reply. Continue requests a host-confirmed follow-up where supported.
 
 Up/down arrows preview options. Left/right navigate without changing saved answers. Click an option to choose it or use Enter to confirm and advance. Draft text stays separate until confirmed. Use T to resume a draft. Leaving an unanswered question marks it skipped. Unvisited questions are pending. Jump back by number. Keep scores, option names and switching conditions concise. Put supporting analysis in Reasoning (D), local opposition under Counterargument (C), and record details under Documentation preview. Collapsing a panel never changes research or recording requirements.
 
@@ -96,7 +99,7 @@ For compact follow-ups, locate the original card by exact round ID in the curren
 
 ## Fallback
 
-If explicitly requested, inline rendering is unavailable or fails, or the user cannot interact with the cards, use the native question tool for the same unanswered decisions. Show the same strength, priority and evidence confidence above the choices. Label the leader or tie. Include fit, trade-off and winning condition for each option and allow free text. Use the largest supported batch for that picker and continue with any remaining questions. The native picker controls submission and has no custom timer. For request_user_input_async, keep the turn open and wait for the actual reply using the available sleep/wake mechanism. Never send a final message while awaiting that picker. If no picker is available, offer numbered choices in chat. Avoid duplicating answered questions.
+If explicitly requested, inline rendering is unavailable or fails, or the user cannot interact with the cards, use the native question tool for the same unanswered decisions. Summarize any pre-answers as editable agent choices or provisional assumptions. Show the same recommendation points for each option, strength, priority and evidence confidence. Label the leader or tie. Include fit, trade-off and winning condition for each option and allow free text. Use the largest supported batch for that picker and continue with any remaining questions. The native picker controls submission and has no custom timer. For request_user_input_async, keep the turn open and wait for the actual reply using the available sleep/wake mechanism. Never send a final message while awaiting that picker. If no picker is available, offer numbered choices in chat. Avoid duplicating answered questions.
 
 ## Contrarian review
 
