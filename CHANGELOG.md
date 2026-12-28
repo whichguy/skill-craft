@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-27
 
+### skill-craft 6.14.1
+
+- Skills: shape-and-ship 0.3.1
+
+### shape-and-ship 0.3.1
+
+- Opt in locally to record task and phase boundaries in compatible calls. The coordinator makes no extra calls and still verifies the actual outcome.
+
 ### skill-craft 6.14.0
 
 - Skills: question-cards 0.4.0, shape-and-ship 0.3.0
