@@ -2,6 +2,16 @@
 
 Written by scripts/release.py.
 
+## 2026-12-28
+
+### skill-craft 6.16.0
+
+- Skills: shape-and-ship 0.4.0
+
+### shape-and-ship 0.4.0
+
+- Cross-check each original requirement and amendment against the project's evidence before handoff. A bundled Python checker flags missing cases, holds, conflicting attempts and stale receipts without writing project state.
+
 ## 2026-12-27
 
 ### skill-craft 6.15.3

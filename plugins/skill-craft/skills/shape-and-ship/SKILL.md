@@ -2,14 +2,14 @@
 name: shape-and-ship
 description: >-
   Shape a feature idea with the user and carry agreed work through verified delivery.
-version: 0.3.2
+version: 0.4.0
 license: MIT
 platforms:
   - linux
   - macos
 metadata:
   skill_craft:
-    kind: prompt-only
+    kind: mixed
   hermes:
     category: software-development
     tags:
@@ -69,6 +69,8 @@ An explicit implementation request authorizes work within its scope. When the us
 Silence, praise, or agreement on one detail alone is insufficient. Honor exploration-only, plan-only and review-only requests, explicit holds and actions requiring separate permission. If authority is unclear, resolve only that question. Never turn a recommendation into consent.
 
 Use the existing plan or ledger. Keep the request, exclusions, decisions and holds with source links. For each required outcome, name the actor, expected behavior and proof needed. One line can suffice. On scope changes and resume, compare the original request and amendments with that record. Restore omitted outcomes, retire superseded ones and continue unblocked work without a second interview.
+
+For multi-case delivery, use the [acceptance ledger](references/acceptance.md) in the existing plan. Reconstruct expected cases independently from original sources before reading results. On resume, amendment and before publication or closure, cross-check against ordered receipts with the bundled `scripts/acceptance.py` when Python 3 and authorized local tools are available. Otherwise do the same comparison manually and disclose the gap. Resolve mismatches. A consistent record never authorizes action or proves delivery.
 
 For delegated work, pass the relevant outcome, constraints, changed inputs and precise evidence pointers. Expand incomplete or conflicting summaries from source. Give independent reviewers the original request, authorized amendments and permitted primary evidence. For blind review, withhold revealing traces and proposed fixes until the independent judgment is recorded.
 
