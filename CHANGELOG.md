@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-28
 
+### skill-craft 6.17.3
+
+- Skills: shape-and-ship 0.5.3
+
+### shape-and-ship 0.5.3
+
+- Derive cases before opening proposed tests. Check interacting conditions, preserve coverage by behavior and verify the intended outcome separately from a bug reproduction.
+
 ### skill-craft 6.17.2
 
 - Skills: shape-and-ship 0.5.2

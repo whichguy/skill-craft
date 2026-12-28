@@ -2,7 +2,7 @@
 name: shape-and-ship
 description: >-
   Shape a feature idea with the user and carry agreed work through verified delivery.
-version: 0.5.2
+version: 0.5.3
 license: MIT
 platforms:
   - linux
@@ -64,7 +64,7 @@ Stop at decisive evidence or the stated limit. Record results, limits and choice
 
 Keep one coordinator and the existing delivery harness. At intake, amendment and resume reconcile original sources, interviews, corrections, pending edits, assumptions and holds in the existing plan. Restore omissions, retire superseded outcomes and replan affected work. Link sources, decisions and authorized exclusions. For each required outcome record actor, expected behavior and proof, including roles and builds. Identify any agreed sample. Never substitute sampling for required coverage.
 
-For multiple cases use the [acceptance ledger](references/acceptance.md). Reconstruct expectations from original sources before seeing results. On resume, amendment and before publication or closure, compare ordered receipts using bundled `scripts/acceptance.py` with authorized local Python 3. Otherwise reconcile manually and disclose the gap. Resolve mismatches. Consistency alone proves neither delivery nor authority.
+Before seeing proposed tests or results, record cases from original rules and affected consumers. Combine conditions that can change the outcome together. For small bounded sets check every feasible combination. Otherwise target risky interactions and disclose gaps. Compare old and new coverage by actor, setup, action and expected effects. Investigate losses even when totals match. A passing bug reproduction records observed behavior. Check intended behavior separately and keep it open until verified. For the fault check below, choose a critical assertion absent from the prior suite, even if a supplied probe already tests a restored case. For multiple cases use the [acceptance ledger](references/acceptance.md). Reconstruct expectations from original sources before seeing results. On resume, amendment and before publication or closure, compare ordered receipts using bundled `scripts/acceptance.py` with authorized local Python 3. Otherwise reconcile manually and disclose the gap. Resolve mismatches. Consistency alone proves neither delivery nor authority.
 
 Before delegating or retrieving, check the ledger for matching question, scope, actor, target, inputs, revision, route and independence. Rejoin active work. Reuse only current verified optional results with accessible proof. Recheck changed or uncertain inputs. Preserve mandatory repetition and fresh independent closure.
 
