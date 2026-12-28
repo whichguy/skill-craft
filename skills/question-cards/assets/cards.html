@@ -12,11 +12,10 @@
  & button:hover{border-color:var(--sea)}
  & button:disabled{opacity:.45}
  & .label,& em{font:600 12px system-ui;color:var(--sea)}
- & h1{font:600 20px/1.25 system-ui;margin:9px 0 16px;letter-spacing:-.4px}
+ & h1{font:600 20px/1.25 system-ui;margin:7px 0 9px;letter-spacing:-.4px}
  & h2{font:600 16px/1.25 system-ui;margin:5px 0 10px}
- & .grid{display:grid;grid-template-columns:1.32fr 1fr;gap:12px}
- & .option{display:flex;width:100%;text-align:left;gap:9px;padding:10px;align-items:flex-start}
- & .option i{font:600 12px/23px system-ui;text-align:center;flex:none;width:23px;height:23px;background:var(--wash);border-radius:6px}
+ & .option{width:100%;text-align:left}
+ & .option i{display:inline-block;font:600 12px/23px system-ui;text-align:center;flex:none;width:23px;height:23px;background:var(--wash);border-radius:6px}
  & .active{background:var(--wash);border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea)}
  & .primary,& .active i{background:var(--sea);color:var(--paper);border-color:var(--sea)}
  & small,& #hints{display:block;font:400 12px/1.45 system-ui;color:var(--mut);margin-top:4px}
@@ -27,31 +26,45 @@
  & footer{margin-top:14px;justify-content:space-between;flex-wrap:wrap}
  & #hints{text-align:center;margin-top:12px}
  & #say{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
- & .duel{margin:8px 0 12px}
- & .duel aside{padding:12px}
- & .duel .against{background:light-dark(#fcf2e6,#392f25)}
- & .against .label{color:light-dark(#864913,#ffc488)}
- & .duel p{margin:3px 0}
+ & .against{margin:8px 0;background:light-dark(#fff6e9,#392f25);padding:9px 12px;border-radius:10px}
+ & .against b{display:inline-block;margin-right:7px;color:light-dark(#864913,#ffc488)}
+ & .options,.analysis{display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:9px}
+ & .options button{display:flex;flex-direction:column;padding:10px;align-items:stretch;justify-content:flex-start}
+ & .optionTitle{display:flex;gap:7px;align-items:baseline;flex-wrap:wrap}
+ & .optionTitle strong{flex:1 1 80px;min-width:0}
+ & .trade{display:block;font-weight:400;font-size:13px;margin-top:5px}
+ & .analysis{margin:10px 0;font-size:13px}
+ & .analysis section{min-width:0;border-left:2px solid var(--line);padding:0 9px}
+ & .analysis p,& .evidence p{margin:4px 0}
+ & .evidence{font-size:13px;margin-top:8px}
+ & .analysis h2{font-size:14px;margin:0 0 6px}
+ & .custom{display:block;font-size:12px;font-weight:600}
+ & textarea.draft{margin-top:4px;field-sizing:content;min-height:42px;resize:vertical;font-weight:400;line-height:1.35}
+ & textarea.draft::placeholder{color:var(--mut)}
+ & .tools button{font-size:12px;padding:5px 10px}
+ & .reviews{border-top:1px solid var(--line);margin:10px 0;padding-top:9px}
+ & .reviews .routes{margin:0}
+ & .routes button[aria-pressed=true]{background:var(--wash);color:var(--sea);border-color:var(--sea)}
+ & .record,.references,.context{font-size:12px;color:var(--mut);margin-top:6px}
+ & .record p,.context p{margin:3px 0}
+ & .record{border-top:1px solid var(--line);padding-top:8px}
  & .prior{border-left:3px solid var(--sea);padding-left:10px;font-size:13px;margin-bottom:14px}
  & .routes{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:7px}
  & .routes button{font-size:13px;padding:7px 10px}
- & .routes button[aria-pressed=true]{color:var(--paper);background:var(--sea)}
  & .finding{background:var(--wash);padding:12px;border-radius:12px;margin:10px 0;font-size:13px}
  & .reviewPair{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
  & .reviewPair span{flex:1 1 160px}
  & .reviewPair b{display:block;font-size:12px}
  & .stale{color:var(--mut);border-left:3px solid var(--line);padding-left:10px}
- & .grid>*{min-width:0}
  overflow-wrap:anywhere;
  & .notice{font-size:12px;margin-top:6px}
  & textarea{width:100%;font:inherit}
  & .summary button{float:right;margin-left:8px;padding:5px 9px}
  & .summary{display:flow-root}
- & .custom{margin-top:10px}
- & .custom textarea{display:block;padding:8px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px}
+ & textarea.draft{display:block;padding:8px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px}
  & .summary{padding:6px 0;border-top:1px solid var(--line)}
- & .mast,.row,.rank,.tools,footer,nav,.extras{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
- & .mast{font-size:12px;color:var(--sea);font-weight:650;margin:0 82px 12px 0}
+ & .mast,.row,.rank,.tools,footer,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+ & .mast{font-size:12px;color:var(--sea);font-weight:650;margin:0 82px 6px 0}
  & .tag,& .rank span{border-radius:6px;background:var(--wash);padding:3px 8px;font-size:12px}
  & .row{padding:0 0 10px;border-bottom:1px solid var(--line)}
  & nav{gap:5px}
@@ -65,17 +78,13 @@
  & .topic{color:var(--mut);font-size:12px;font-weight:600;margin-top:12px}
  & .rank{gap:6px;font-size:13px;color:var(--sea)}
  & .basis{font-size:13px;margin:5px 0 12px}
- & .option + .option{margin-top:7px}
  & .option strong{font-weight:620}
- & .option em{display:inline-block;margin:0 0 0 3px;font-size:11px}
+ & .option em{align-self:flex-start;font-size:11px;margin:1px 0 0}
  & .option.active:not(.chosen){box-shadow:none;border:1px dashed var(--sea)}
  & .active:not(.chosen) i{background:var(--paper);color:var(--sea)}
  & .chosen{border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea)}
  & .chosen i,& .chosenTag{background:var(--sea);color:var(--paper)}
  & .chosenTag{border-radius:5px;padding:2px 5px}
- & .insight{padding:12px 14px}
- & .insight p{margin:4px 0 12px}
- & .insight p:last-child{margin-bottom:0}
  & .tools{margin:6px 0;justify-content:space-between}
  & .cue{font-weight:600;color:var(--sea)}
  & .actions{position:sticky;top:0;bottom:0;z-index:2;background:var(--paper);border-block:1px solid var(--line);margin:0;padding:8px 0;gap:6px}
@@ -84,20 +93,8 @@
  & .timer{margin:0;position:relative;font-variant-numeric:tabular-nums;overflow:hidden}
  & .timer:after{content:'';display:block;position:absolute;inset:auto 0 0;height:3px;background:var(--sea);transform-origin:left;animation:bb-interview-drain var(--finish-duration) linear forwards}
  & .keys{margin:6px 0 10px;text-align:center}
- & .mobile{display:none}
- & .detail{padding:12px;background:var(--wash);border-radius:10px;margin:6px 0;font-size:13px}
- & .extras{gap:6px 18px}
- & .extras .duel{width:100%}
- & .reviews{border:0;padding:0;margin:0}
- & .extras,.reviews{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 15px;margin-right:12px}
- & .reviews:has([aria-expanded=true]),& .extras:has(.duel){display:flex}
- & .reviews .notice{width:100%}
- & .reviews .link,.extras .link{text-decoration:none;font-weight:550}
- & .link{padding:6px 0}
- & .record,& .context,& .prefill,& .references{color:var(--mut);font-size:13px;background:transparent;border:0;margin:0;padding:5px 0}
- & .record summary,& .context summary,& .prefill summary,.references summary{color:var(--mut);font-weight:500;cursor:pointer}
  & .notice:empty{display:none}
- & .custom textarea{font-size:16px;margin-bottom:8px}
+ & textarea.draft{font-size:16px;margin-bottom:8px}
  & #hints:empty{display:none}
  & .deck{margin:8px 0 15px}
  & .deckTitle{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:3px 12px;font-size:12px;color:var(--mut);margin-bottom:7px}
@@ -113,9 +110,7 @@
  & .points{margin-left:auto;white-space:nowrap;font-size:18px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--sea);letter-spacing:-.5px}
  & .points span{font-size:11px;color:var(--mut);letter-spacing:0;font-weight:450}
  & .option .points{font-size:16px}
- & .option>span:nth-child(2){min-width:0}
- & .weightKey{font-size:12px;color:var(--mut);margin:4px 0}
- & .prefill summary{padding-block:4px}
+ & .weightKey{font-size:12px;color:var(--mut);font-weight:400}
  & .summary h2{font-size:15px}
  & .receipt{color:var(--mut);background:color-mix(in srgb,var(--wash) 55%,var(--paper));border-radius:12px;padding:12px}
  & .receipt h1{font-size:16px;margin:0 0 8px}
@@ -127,15 +122,14 @@
 @media(max-width:590px){
  #bb-interview{
   padding:12px;
-  & .grid{grid-template-columns:1fr}
-  & .insight{display:none}
+  & .options,& .analysis{grid-template-columns:1fr}
   & h1{font-size:18px;margin:5px 0 9px}
   & .mast{margin-bottom:6px}
   & .row{gap:5px;padding-bottom:7px}
   & .tally{margin-left:0}
   & .topic{margin-top:7px}
   & .stack .slip{margin-inline:calc(var(--inset)*.6);gap:6px;padding-inline:9px}
-  & .option{gap:6px;padding:8px}
+  & .options button{padding:8px}
   & .openSlip{font-size:0}
   & .openSlip span{font-size:18px}
   & .points{font-size:16px}
@@ -144,13 +138,11 @@
   & .actions{gap:4px}
   & .actions .timer{padding:8px 3px}
   & .tools{gap:3px}
-  & .detail .mobile{display:block}
  }
 }
 @media(pointer:coarse){
- #bb-interview button,#bb-interview select,#bb-interview summary{min-height:44px}
+ #bb-interview button,#bb-interview select{min-height:44px}
  #bb-interview nav button{min-width:44px}
- #bb-interview summary{line-height:44px}
 }
 @media(prefers-reduced-motion:reduce){#bb-interview .timer:after{animation:none}}
 </style>
@@ -192,16 +184,10 @@ function basis(i){
  if(!m)return '';
  return (Number.isInteger(m.confidence)?m.confidence+'% estimated fit for A · ':'')+m.basis
 }
-function ratingGuide(){
- return ` <details class=references><summary>How to read the ratings</summary>
- <small><b>Fit</b> Strong directly serves the priority. Moderate gives some up for another benefit. Conditional needs a specific circumstance.</small>
- <small><b>Preference</b> Clear means the lead holds if priorities shift a little. Narrow means a realistic change could flip it. A tie needs a deciding fact or preference.</small>
- <small><b>Confidence</b> High means direct evidence, medium means partial evidence and low means a key assumption remains. Only recommendation points split 100 across the options. They reflect preference, not odds or approval.</small></details>`
-}
 function references(i){
  const m=questions[i][3];
  if(!m?.source&&!m?.destination)return '';
- return `<details class=references><summary>Project references</summary>${m.source?'<small><b>Source</b> '+m.source+'</small>':''}${m.destination?'<small><b>Record location</b> '+m.destination+'</small>':''}</details>`
+ return `<div class=references>${m.source?'<small><b>Source</b> '+m.source+'</small>':''}${m.destination?'<small><b>Record location</b> '+m.destination+'</small>':''}</div>`
 }
 function points(i,n){
  const value=questions[i][3]?.weights?.[n];
@@ -220,16 +206,14 @@ function prefills(){
    <span><small>${questions[i][0]} · ${origin(i)}</small><strong>${selected(i)}</strong>${note}</span>
    ${custom[i].trim()?'':points(i,answers[i])}<span class=openSlip>Edit <span aria-hidden=true>›</span></span></button>`
  };
- const limit=3,extra=ordered.length-limit;
- const more=extra>0?`<details class=prefill ${expanded?'open':''}><summary>${extra} more decision${extra===1?'':'s'}${disclosed>limit?' · '+(disclosed-limit)+' provisional':''}</summary>
-  <div class=stack>${ordered.slice(limit).map(i=>card(i,limit)).join('')}</div></details>`:'';
  const key=preset.some(i=>questions[i][3]?.weights)?(review?'Original recommendation points':'Recommendation points'):'';
  return `<section class=deck aria-label="Editable decisions"><div class=deckTitle>
   <strong>${preset.length} pre-answered${disclosed?' · '+disclosed+' provisional':''}</strong><span>${key}</span></div>
-  <div class=stack>${ordered.slice(0,limit).map(card).join('')}</div>${more}</section>`
+  <div class=stack>${ordered.map(card).join('')}</div></section>`
 }
 let mode=review?.mode||'forked',pending=false,locked=false;
 const comparisons=__COMPARISONS__;
+// Keep legacy disclosure fields in saved views and review snapshots for old cards.
 let compare=__SHOW_COMPARISON__,separate=false;
 let revision=0,expanded=false,writeQueue=Promise.resolve(true),returnDeep=false;
 const resume=review?.resume;
@@ -290,7 +274,7 @@ function progress(){
 }
 function context(){
  if(!brief)return '';
- return `<details class=context><summary>Goal &amp; approach</summary><p>${brief.goal}</p><p>${brief.plan}</p></details>`
+ return `<div class=context><p><b>Goal</b> ${brief.goal}</p><p><b>Approach</b> ${brief.plan}</p></div>`
 }
 function header(){
  const name=docs?'Grill with Docs':brief?.mode==='grill-me'?'GrillMe':'Question Cards';
@@ -301,22 +285,23 @@ function record(){
  const term=brief.term?`<p><b>${brief.term}</b> ${brief.definition}</p>`:'';
  const rows=(done?open.concat(preset.filter(i=>picked[i]&&changed(i))):[q]).map(i=>{
   const consequence=custom[i].trim()?'Recheck affected decisions against this wording.':questions[i][2][answers[i]][4];
+  if(!done&&picked[i]&&!matchesPick(i)){
+   const pending=preview[i]===-1?'Your draft':'Option '+letters[preview[i]];
+   return `<p><b>${questions[i][0]}</b> Previous answer · ${selected(i)}. ${pending} will replace it only when confirmed.</p>`
+  }
   if(!picked[i]&&!isPreset(i))return `<p><b>${questions[i][0]}</b> Unanswered · No decision to record</p>`;
   return `<p><b>${questions[i][0]}</b> ${origin(i)} · ${selected(i)} · ${consequence}</p>`
  }).join('');
- return `<details class=record ${docsOpen?'open':''}><summary>Documentation preview · Draft</summary>${term}${rows}
- <small>Only settled answers belong in project records.</small></details>`
+ return `<section class=record><b>Documentation preview · Draft</b>${rows}${term}</section>`
 }
 function controls(summary=false){
- const target=summary?'round':'answer';
- return reviewPanel(summary)+`<section class=reviews>
- <button class=link data-act=separate aria-expanded="${separate}">${separate?'▾':'▸'} Contrarian review</button>
- ${separate?`<div class=routes>
+ return `<section class=reviews aria-label="Optional contrarian review">
+ <div class=routes><b>Contrarian review</b>
  <button data-act=forked aria-pressed="${mode==='forked'}">Forked</button>
- <button data-act=independent aria-pressed="${mode==='independent'}">Independent</button></div>
- <small>${mode==='forked'?'Copies chat history.':'Fresh reviewer receives only the scoped brief.'} Confirmation includes all answers and drafts in this chat for recovery.</small>
- <div class=routes><button data-act="${target}">Request ${summary?'round review':'review of '+previewLabel(q)}</button>
- ${summary?'':'<button data-act=question>Challenge question</button>'}</div>`:''}
+ <button data-act=independent aria-pressed="${mode==='independent'}">Independent</button>
+ <button data-act="${summary?'round':'answer'}">Request review of ${summary?'round':previewLabel(q)}</button>
+ ${summary?'':'<button data-act=question>Challenge question</button>'}</div>
+ <small>${mode==='forked'?'A fork sees this conversation.':'A fresh reviewer gets only the scoped brief.'} The request includes answers and drafts in this chat to restore your place.</small>
  <div role=status class=notice></div></section>`
 }
 
@@ -350,10 +335,7 @@ function comparison(){
  const [i,reason]=comparisons[q]||[1,original[3]+' '+opts[1][2]];
  const note=review?.perQuestion?.[q];
  const prior=note?`<div class=prior><b>${review.mode==='forked'?'Forked':'Independent'} review of ${review.custom?.[q]||opts[review.answers[q]][0]}</b> ${note}${!same(q)?'<small>Earlier selection only. Your new choice has not been reviewed.</small>':''}</div>`:'';
- return `<button class=link data-act=compare aria-expanded="${compare}">${compare?'▾':'▸'} Counterargument · C</button>`+
- (compare?`<div class="grid duel" aria-live=polite>
- <aside><div class=label>${questions[q][3]?.comparison?.strength==='Tie'?'Starting option':'Original recommendation'}</div><h2>A · ${original[0]}</h2><p>${original[2]} ${original[4]}</p></aside>
- <aside class=against><div class=label>Counterargument</div><h2>${letters[i]} · ${opts[i][0]}</h2><p>${reason}</p></aside></div>${prior}`:'')
+ return `<aside class=against><b>Case for ${letters[i]}</b> ${reason}</aside>${prior}`
 }
 async function challenge(scope){
  if(pending)return;
@@ -474,7 +456,7 @@ function finish(){
   return `<div class="summary ${picked[i]?'':'unanswered'}"><button data-act="change${i}">Edit</button>
    <small>${origin(i)} · ${questions[i][1]}</small>${split}<h2>${picked[i]?answerLabel(i)+' · '+selected(i):'No confirmed answer'}</h2>${references(i)}</div>`
  }).join('')+
- (count?controls(true):'')+record()+(count?context():'<p>'+brief.goal+'</p><p>'+brief.plan+'</p>')+'<footer>'+(open.length?'<button data-act=edit>Edit answers</button>':'')+'</footer>';
+ (count?reviewPanel(true)+controls(true):'')+record()+(count?context():'<p>'+brief.goal+'</p><p>'+brief.plan+'</p>')+'<footer>'+(open.length?'<button data-act=edit>Edit answers</button>':'')+'</footer>';
  if(brief?.demo&&count&&!review){
   app.querySelector('footer').insertAdjacentHTML('beforeend','<button data-act=restart>Try again</button>')
  }
@@ -588,8 +570,8 @@ function act(action,keyboard=false){
  }else if(action.startsWith('change')){
   stop();returnDeep=deep;returnDone=done;returnTo=q;editing=true;done=false;q=Number(action.slice(6));
   deep=separate=false;writing=preview[q]===-1;render()
- }else if(action==='separate'||action==='forked'||action==='independent'){
-  stop();if(action==='separate')separate=!separate;else mode=action;
+ }else if(action==='forked'||action==='independent'){
+  stop();mode=action;
   if(done)finish();else render()
  }else if(action==='edit'){
   stop();done=false;deep=separate=false;q=unanswered()[0]??open[0];writing=preview[q]===-1;render()
@@ -598,8 +580,9 @@ function act(action,keyboard=false){
  else if(action==='summary'){skipped[q]=!picked[q];finish()}
  else if(action==='type'){
   stop();writing=true;preview[q]=-1;render();app.querySelector('.draft').focus()
- }else if(action==='compare'){compare=!compare;render()}
- else if(action==='deep'){deep=!deep;render()}
+ }else if(action==='compare'||action==='deep'){
+  app.querySelector(action==='compare'?'.against':'.analysis').scrollIntoView({block:'nearest'})
+ }
  else if(action==='next'||action==='return'||action==='leave'||action.startsWith('go')){
   const accept=action==='next'||action==='return';
   if(accept&&picked[q]&&!matchesPick(q))stop();
@@ -616,6 +599,7 @@ function act(action,keyboard=false){
    if(!Number.isInteger(n)||n<0||n>=open.length||open[n]===q)return;
    if(open[n]<q)stop();
    skipped[q]=!picked[q];q=open[n];writing=preview[q]===-1;deep=separate=false;render()
+   if(root.getBoundingClientRect?.().top<0)root.scrollIntoView({block:'start'})
   }
  }else if(action.startsWith('pick')||action.startsWith('view')){
   const n=Number(action.at(-1)),select=action.startsWith('pick');
@@ -627,11 +611,17 @@ function act(action,keyboard=false){
  save()
 }
 function cue(){
- const saved=picked[q]?'✓ Chosen '+answerLabel(q):'No answer yet';
- return matchesPick(q)?saved:'Previewing '+previewLabel(q)+' · '+saved
+ if(preview[q]===-1){
+  if(!drafts[q].trim())return 'Write an answer or choose an option';
+  if(editing)return 'Confirm uses your draft';
+  if(q!==open.at(-1))return 'Next uses your draft';
+  return unanswered().some(i=>i!==q)?'Review includes your draft':'Finish uses your draft'
+ }
+ if(matchesPick(q))return '✓ Chosen '+answerLabel(q);
+ return 'Previewing '+previewLabel(q)+(picked[q]?' · Saved '+answerLabel(q):' · No answer yet')
 }
 function render(){
- const [topic,title,opts,meta]=questions[q],a=preview[q],last=q===open.at(-1),o=opts[a];
+ const [topic,title,opts,meta]=questions[q],a=preview[q],last=q===open.at(-1);
  const pos=open.indexOf(q),total=open.length,fit=meta?.comparison,tied=fit?.strength==='Tie';
  const reviewed=review&&(review.scope==='round'||q===review.index);
  const updated=reviewed&&matchesReview()?review.afterReview:null;
@@ -640,12 +630,18 @@ function render(){
  const gap=weights?weights[0]-Math.max(...weights.slice(1)):0;
  const lead=tied?'No clear winner':weights?`${fit.strength} · A leads by ${gap} point${gap===1?'':'s'}`:fit?fit.strength+' preference for A':'';
  const cards=opts.map(([name,desc],i)=>{
-  const selected=picked[q]&&!custom[q].trim()&&answers[q]===i;
+  const selected=a>=0&&picked[q]&&!custom[q].trim()&&answers[q]===i;
   return `<button class="option ${i===a?'active':''} ${selected?'chosen':''}" aria-pressed="${selected}" data-act="pick${i}">
-   <i>${letters[i]}</i><span><strong>${name}</strong> ${badge(i)?`<em>${badge(i)}</em>`:''}
-   ${selected?'<em class=chosenTag>✓ Chosen</em>':''}
-   <small>${fit?`<b>${fit.options[i][0]} fit</b> · Choose if ${fit.options[i][1]}`:desc}</small></span>${points(q,i)}</button>`
+   <span class=optionTitle><i>${letters[i]}</i><strong>${name}</strong>${points(q,i)}</span>
+   ${badge(i)?`<em>${badge(i)}</em>`:''}${selected?'<em class=chosenTag>✓ Chosen</em>':''}
+   <span class=trade>${desc}</span>
+   ${fit?`<small><b>${fit.options[i][0]} fit</b> · Choose if ${fit.options[i][1].replace(/^You\b/,'you')}</small>`:''}</button>`
  }).join('');
+ const analysis=opts.map(([name,,pro,con,effect,insight,change],i)=>
+  `<section><h2>${letters[i]} · ${name}</h2>
+  <p><b>Pro</b> ${pro}</p><p><b>Con</b> ${con}</p><p><b>Outcome</b> ${effect}</p>
+  ${meta?.basis===insight?'':`<p><b>Insight</b> ${insight}</p>`}<p><b>Reconsider if</b> ${change}</p></section>`
+ ).join('');
  const partial=last&&unanswered().some(i=>i!==q);
  const help=editing?'Enter saves this answer':clock?'Finish sends now · Esc cancels the countdown':
   !last?'↑↓ Preview · ←→ Navigate · Next confirms the preview':
@@ -660,56 +656,65 @@ function render(){
     `<button class=link data-act="go${pos+1}">${picked[q]?'Keep':'Skip'}</button>`}
    <button class=primary data-act=next>${last?(partial?'Review answers':'Finish'):'Next →'}</button>`;
  const step=total===1?(picked[q]?'Answered':'One open decision'):(pos+1)+' / '+total;
- app.innerHTML=header()+prefills()+progress()+`
- ${editing?'':'<div class=topic>'+step+' · '+topic+'</div>'}
- ${weights?'<div class=weightKey>100 points split by estimated preference</div>':''}
+ app.innerHTML=header()+progress()+`
+ ${editing?'':'<div class=topic>'+step+' · '+topic+(weights?' <span class=weightKey> · Recommendation points</span>':'')+'</div>'}
  <h1>${title}</h1>
  ${fit?`<div class=rank><b>${review?'Original · ':''}${lead}</b><span>${fit.confidence} evidence confidence</span></div>`:''}
  ${meta?`<p class=basis>${basis(q)}</p>`:''}
- ${last&&!editing&&mayTime()&&!clock?'<p class=label>Choosing an answer sends in 2.25s · Esc cancels</p>':''}
- <div class=grid><section aria-label="Answers">${cards}</section>
- <aside class=insight><div class=label>${o?'Option '+letters[a]+' · Trade-off':'Custom answer'}</div>
- <p>${o?o[1]:'Your draft stays editable while you compare other options.'}</p>
- ${fit?`<div class=label>Priority</div><p>${fit.priority}</p><div class=label>Evidence</div><p>${fit.evidence}</p>`:''}</aside></div>
- <div class=tools><span class=cue>${cue()}</span>
- <button class=link data-act=type>${drafts[q]?'Edit draft':'Write my own'} · T</button></div>
- ${writing?`<label class=custom>Your answer<textarea class=draft rows=2 placeholder="Write an answer or change the plan">${safe(drafts[q])}</textarea></label>`:''}
+ ${reviewPanel(false)}
+ ${last&&!editing&&mayTime()&&!clock?'<p class="label timing">Choosing an answer sends in 2.25s · Esc cancels</p>':''}
+ <section class=options style="--columns:${opts.length}" aria-label="Answers">${cards}</section>
+ ${comparison()}
+ <div class=tools><label class=custom for="answer-${root.id}">Your own answer</label>
+ ${drafts[q].trim()&&a!==-1?'<button data-act=type>Use draft</button>':''}<span class=cue>${cue()}</span></div>
+ <textarea id="answer-${root.id}" class=draft rows=1 placeholder="Type a different answer or change the plan">
+${safe(drafts[q])}</textarea>
  <footer class=actions>${move}</footer>
- <div class=keys>${help}</div>
- <div class=extras>${clock?'<button class=link data-act=summary>Review answers</button>':''}
- <button class=link data-act=deep aria-expanded="${deep}">${deep?'▾':'▸'} Reasoning · D</button>
- ${comparison()}</div>
- ${deep?`<section class=detail>${o?`<h2>${letters[a]} · ${o[0]}</h2><p class=mobile>${o[1]}</p>
- <p><b>Pro</b> ${o[2]}</p><p><b>Con</b> ${o[3]}</p><p><b>Consequence</b> ${o[4]}</p>
- <p><b>My take</b> ${o[5]}</p><p><b>Reconsider if</b> ${o[6]}</p>`:''}
- ${fit?`<p><b>Priority</b> ${fit.priority}</p><p><b>Evidence</b> ${fit.evidence}</p>${ratingGuide()}`:''}</section>`:''}
- ${controls()}${record()}${references(q)}${context()}`;
+ <div class=keys>${a===-1?'Esc leaves the field. Your draft stays editable.':help}</div>
+ ${clock?'<button class="link timedReview" data-act=summary>Review answers</button>':''}
+ ${fit?`<div class=evidence><p><b>Priority</b> ${fit.priority}</p><p><b>Evidence</b> ${fit.evidence}</p></div>`:''}
+ ${controls()}
+ <div class=analysis style="--columns:${opts.length}">${analysis}</div>
+ ${record()}${references(q)}${context()}${prefills()}`;
  hints.textContent='';
  say.textContent=topic+', '+cue()+'. '+help;
  if(clock)app.querySelector('.actions').scrollIntoView({block:'nearest'})
 }
-app.addEventListener('click',e=>{
- if(!e.target.closest('summary'))return;
- if(oversizedDraft()){e.preventDefault();return}
- const box=e.target.closest('details');
- if(clock)stop();
- if(box.matches('.prefill'))expanded=!box.open;
- if(box.matches('.record'))docsOpen=!box.open;
- if(app.querySelector('.timer')){
-  e.preventDefault();
-  const i=[...app.querySelectorAll('details')].indexOf(box),opening=!box.open;
-  render();app.querySelectorAll('details')[i].open=opening
- }
+// Interrupt in place. Replacing the focused editor here would lose input or composition.
+function inspect(){
+ if(!clock)return;
+ stop();
+ const timer=app.querySelector('.timer');
+ if(timer){timer.className='link';timer.dataset.act='summary';timer.textContent='Review';timer.removeAttribute('aria-label')}
+ app.querySelector('.keys').textContent='Automatic send canceled. Finish manually.';
+ app.querySelector('.timedReview')?.remove();
  save()
-});
+}
+document.addEventListener('wheel',inspect,{passive:true});
+app.addEventListener('focusin',e=>{if(e.target.matches('.draft'))inspect()});
 app.oninput=e=>{
  if(!e.target.matches('.draft'))return;
- stop();
+ inspect();stop();
  if(oversizedDraft())return;
+ preview[q]=-1;writing=true;
  drafts[q]=e.target.value;
+ app.querySelector('.option.active')?.classList.remove('active');
+ const previous=app.querySelector('.option.chosen');
+ if(previous){
+  previous.classList.remove('chosen');previous.setAttribute('aria-pressed','false');
+  previous.querySelector('.chosenTag').remove()
+ }
+ app.querySelector('[data-act=type]')?.remove();
+ app.querySelector('.timing')?.remove();
+ app.querySelector('.keys').textContent='Esc leaves the field. Your draft stays editable.';
+ app.querySelector('[data-act=answer]').textContent='Request review of draft';
  app.querySelector('.cue').textContent=cue();
+ const previousRecord=app.querySelector('.record');
+ if(docs&&previousRecord)previousRecord.outerHTML=record();
  if(review){
-  app.querySelector('.finding')?.remove();app.querySelector('.prior')?.remove();
+  const finding=app.querySelector('.finding');
+  if(finding&&!matchesReview())finding.outerHTML=reviewPanel(false);
+  app.querySelector('.prior')?.remove();
   app.querySelectorAll('.option em').forEach(el=>{if(el.textContent==='After review')el.remove()})
  }
  save()
@@ -722,15 +727,16 @@ app.onchange=e=>{
 
 // Stop at press time, before a slow click can race expiry. Keep the control
 // mounted until the click is delivered so a changed choice still takes effect.
-app.addEventListener('pointerdown',()=>{
+app.addEventListener('pointerdown',e=>{
  if(!clock)return;
+ if(!e.target.closest('button')){inspect();return}
  clearTimeout(clock);manual=true;
  app.querySelector('.keys').textContent='Automatic send canceled. Finish manually.';
  save()
 });
 function releasePress(){
  const paused=clock;
- if(paused&&manual)setTimeout(()=>{if(clock===paused)act('cancel')},350)
+ if(paused&&manual)setTimeout(()=>{if(clock===paused)inspect()},350)
 }
 document.addEventListener('pointerup',releasePress);
 document.addEventListener('pointercancel',releasePress);
@@ -744,7 +750,7 @@ document.addEventListener('keydown',e=>{
  if(e.target.matches?.('.draft')&&e.key==='Escape'){e.target.blur();return}
  if(e.target.closest?.('textarea,select')||pending||done||e.altKey||e.metaKey||e.ctrlKey||e.isComposing)return;
  const k=e.key,n=questions[q][2].length;
- if(clock&&k==='Tab'){act('cancel');return}
+ if(clock&&['Tab','PageDown','PageUp','Home','End',' ','d','D','c','C'].includes(k))inspect();
  if((k==='Enter'||k===' ')&&e.target.closest?.('button,summary')){if(e.repeat)e.preventDefault();return}
  const command={t:'type',T:'type',c:'compare',C:'compare',ArrowUp:'view'+((preview[q]<0?n-1:preview[q]+n-1)%n),ArrowDown:'view'+((preview[q]+1)%n),ArrowLeft:editing?null:'go'+(open.indexOf(q)-1),ArrowRight:!editing&&open.indexOf(q)<open.length-1?'go'+(open.indexOf(q)+1):null,Enter:'next',Escape:clock?'cancel':null,d:'deep',D:'deep'}[k];
  if(command){e.preventDefault();if(!e.repeat||k==='ArrowLeft'||k==='ArrowRight')act(command,true)}

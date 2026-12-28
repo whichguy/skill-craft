@@ -498,12 +498,20 @@ const script = require('node:fs').readFileSync(process.argv[1], 'utf8').split('<
 function round(active=true) {
   const calls = [], timers = new Map();
   let now = 0, id = 0;
+  const listeners = {};
+  const field = {value:'', matches:selector=>selector==='.draft', focus(){}};
+  const listen = (name,fn) => {listeners[name]=fn};
   const app = {
-    addEventListener(){},
-    querySelector(){ return {scrollIntoView(){}, insertAdjacentHTML: (_, html) => app.innerHTML += html} }
+    addEventListener:listen,
+    querySelector(selector){
+      if(selector==='.draft') return field;
+      if(selector==='.option.chosen') return null;
+      return {dataset:{},classList:{remove(){}},remove(){},removeAttribute(){},scrollIntoView(){},
+        insertAdjacentHTML: (_, html) => app.innerHTML += html};
+    }
   };
   const root = {id: 'round', style: {setProperty(){}}, querySelector: id => id === '#app' ? app : {}};
-  const document = {hidden:false, hasFocus:()=>true, addEventListener(){}, getElementById: () => root,
+  const document = {hidden:false, hasFocus:()=>true, addEventListener:listen, getElementById: () => root,
     createElement: () => ({get value(){return this.innerHTML}})};
   const window = {addEventListener(){}, openai: {setWidgetState:async()=>true,
     sendFollowUpMessage: message => {calls.push(message.prompt)}}};
@@ -515,9 +523,13 @@ function round(active=true) {
   vm.runInNewContext(script, {document,window,navigator,TextEncoder,performance:{now:()=>now},
     setTimeout:fn=>{timers.set(++id,fn);return id},clearTimeout:id=>timers.delete(id)});
   const click = act => app.onclick({isTrusted:true, target:{closest:()=>({dataset:{act}})}});
-  return {app,click,advance,calls,navigator};
+  return {app,click,advance,calls,navigator,listeners,field};
 }
 const timed=round();
+assert.match(timed.app.innerHTML,/Only the backup is on duty/);
+assert.match(timed.app.innerHTML,/<textarea/);
+assert.doesNotMatch(timed.app.innerHTML,/<details/);
+assert.equal(timed.calls.length,0);
 timed.click('pick0');
 timed.advance(2500);
 assert.equal(timed.calls.length,0);
@@ -536,6 +548,23 @@ timed.advance(1);
 assert.equal(timed.calls.length,1);
 assert.match(timed.calls[0], /Reassign/);
 assert.doesNotMatch(timed.app.innerHTML, /<button/);
+for(const event of ['wheel','focusin']){
+  const editing=round();
+  editing.click('next'); editing.click('pick1');
+  editing.listeners[event]({target:editing.field});
+  editing.advance(2300);
+  assert.equal(editing.calls.length,0);
+  editing.click('next');
+  assert.match(editing.calls[0], /Reassign/);
+}
+const draft=round();
+draft.field.value='Ask the shift lead';
+draft.app.oninput({target:draft.field});
+draft.click('view1');
+assert.match(draft.app.innerHTML,/Ask the shift lead/);
+draft.click('type');
+draft.click('next');draft.click('next');
+assert.match(draft.calls[0],/Ask the shift lead/);
 for(const action of ['next','cancel','pick0','expire']){
   const fresh=round();
   fresh.click('next'); fresh.click('pick1');
@@ -553,7 +582,8 @@ for(const action of ['next','cancel','pick0','expire']){
                 source = Path(directory) / (mode + ".html")
                 brief = {"goal": "Triage", "plan": "Assign", "autoSubmit": flag}
                 result = subprocess.run([sys.executable, "-B", renderer, source],
-                                        input=json.dumps({"brief": brief, "questions": [row, row]}),
+                                        input=json.dumps({"brief": brief, "questions": [row, row],
+                                                          "comparisons": [[1, "Only the backup is on duty"]] * 2}),
                                         text=True, capture_output=True)
                 if mode == "invalid":
                     self.assertNotEqual(result.returncode, 0)
