@@ -368,6 +368,24 @@ class QuestionCardsMcpTests(unittest.TestCase):
                         self.assertIn("result", resp, f"{app_tool} {bad_args!r} must not return JSON-RPC error")
                         self.assertIs(resp["result"].get("isError"), True)
 
+                # Non-dict state.privateContent returns isError on both existing-state and fresh rounds (Carbon Low-1)
+                fresh_sc = client.call("tools/call", {"name": "present_question_cards", "arguments": sample_payload()})["result"]["structuredContent"]
+                for target_rid, target_ver, locked_flag in ((rid, sc["version"], True), (fresh_sc["roundId"], fresh_sc["version"], False)):
+                    for bad_pc in ([], "bad"):
+                        resp = client.call("tools/call", {
+                            "name": "save_card_state",
+                            "arguments": {"roundId": target_rid, "state": {"privateContent": bad_pc}},
+                        })
+                        self.assertIn("result", resp, f"privateContent {bad_pc!r} must not return JSON-RPC error")
+                        self.assertIs(resp["result"].get("isError"), True)
+                    # Verify the round was not bricked and still accepts a valid state save.
+                    ok_save = client.call("tools/call", {
+                        "name": "save_card_state",
+                        "arguments": {"roundId": target_rid, "state": {"privateContent": {"round": target_rid, "version": target_ver, "revision": 7, "locked": locked_flag}}},
+                    })["result"]
+                    self.assertNotIn("isError", ok_save)
+                    self.assertIs(ok_save["structuredContent"]["ok"], True)
+
                 # Reset removes state cleanly
                 rst = client.call("tools/call", {"name": "reset_card_state", "arguments": {"roundId": rid}})["result"]["structuredContent"]
                 self.assertIs(rst["ok"], True)

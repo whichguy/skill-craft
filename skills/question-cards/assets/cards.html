@@ -682,7 +682,7 @@ function mountRound(payload){
   return true
  }
  function act(action){
-  if(locked||oversizedDraft())return;
+  if(app.inert||locked||oversizedDraft())return;
   if(action==='attach'){attachContext();return}
   if(action==='sendNow'){
    stop();
@@ -874,7 +874,7 @@ ${safe(drafts[q])}</textarea>
  document.addEventListener('pointercancel',releasePress,listenerOpts);
  app.onclick=e=>{
   const b=e.target.closest('button');
-  if(!b||b.disabled||pending||locked||oversizedDraft())return;
+  if(!b||b.disabled||app.inert||pending||locked||oversizedDraft())return;
   if(['answer','question','round'].includes(b.dataset.act))challenge(b.dataset.act);
   else if(b.dataset.act==='continue'&&done){
    if(hostBridge)followUp();else start(true)
@@ -884,7 +884,7 @@ ${safe(drafts[q])}</textarea>
   if(clock&&e.key==='Escape'){e.preventDefault();inspect();return}
   if(clock&&['Tab','PageDown','PageUp','Home','End',' ','d','D','c','C'].includes(e.key))inspect();
   if(e.target.matches?.('.draft')&&e.key==='Escape'){e.target.blur();return}
-  if(e.target.closest?.('textarea,select,input')||pending||done||e.altKey||e.metaKey||e.ctrlKey||e.isComposing)return;
+  if(e.target.closest?.('textarea,select,input')||app.inert||pending||done||e.altKey||e.metaKey||e.ctrlKey||e.isComposing)return;
   const k=e.key,n=questions[q][2].length;
   if((k==='Enter'||k===' ')&&e.target.closest?.('button,summary')){if(e.repeat)e.preventDefault();return}
   const command={t:'type',T:'type',c:'compare',C:'compare',ArrowUp:'view'+((preview[q]<0?n-1:preview[q]+n-1)%n),ArrowDown:'view'+((preview[q]+1)%n),ArrowLeft:editing?null:'go'+(open.indexOf(q)-1),ArrowRight:!editing&&open.indexOf(q)<open.length-1?'go'+(open.indexOf(q)+1):null,Enter:'next',d:'deep',D:'deep'}[k];

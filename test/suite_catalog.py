@@ -530,7 +530,7 @@ _PATH_SUITE_IDS = {
     "catalog/assets/question-cards-ext-apps-bridge.meta.json": ("question-cards-mcp",),
     "scripts/question_cards_mcp.py": ("question-cards-mcp", "marketplace-package", "native-marketplace-adapters", "sync-plugin-views", "dual-body-guard"),
     "scripts/question_cards_ui_runtime.py": ("question-cards-mcp", "marketplace-package", "native-marketplace-adapters", "sync-plugin-views", "dual-body-guard"),
-    "scripts/build-question-cards-bridge.mjs": ("question-cards-mcp",),
+    "scripts/build-question-cards-bridge.mjs": ("question-cards-mcp", "marketplace-package"),
     "catalog/assets/shiploop-icon.png": ("sync-plugin-views", "marketplace-package"),
     "catalog/assets/skill-craft-icon.png": ("sync-plugin-views", "marketplace-package"),
     # Comparison loads the boundary suite's fixture. Cataloged suite paths bypass reference lookup.

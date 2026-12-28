@@ -843,11 +843,11 @@ function makeHarness(autoSubmit, initialLoadState = null) {
         Object.defineProperty(el, 'value', { set(v) { raw = v; }, get() { return decodeEntity(raw); } });
         return el;
       },
-      addEventListener: (k, fn) => { (docListeners.get(k) || docListeners.set(k, []).get(k)).push(fn); },
+      addEventListener: (k, fn, opts) => { (docListeners.get(k) || docListeners.set(k, []).get(k)).push(e => { if (!opts?.signal?.aborted) fn(e); }); },
     },
     window: {
       __qcHostBridge: bridge,
-      addEventListener: (k, fn) => { (winListeners.get(k) || winListeners.set(k, []).get(k)).push(fn); },
+      addEventListener: (k, fn, opts) => { (winListeners.get(k) || winListeners.set(k, []).get(k)).push(e => { if (!opts?.signal?.aborted) fn(e); }); },
     },
     navigator: { userActivation: { isActive: false } },
     performance: { now: () => now },
@@ -1113,6 +1113,33 @@ function makeHarness(autoSubmit, initialLoadState = null) {
   });
   assert.equal(h12.app.inert, false, '0-question round must clear app.inert immediately');
   if (resolveLoad) resolveLoad({ found: false, state: null });
+
+  // 14. Medium-1: document keydown shortcuts (Enter/ArrowDown) cannot bypass app.inert while loadState is in flight.
+  const h14 = makeHarness(false);
+  await h14.flush();
+  let resolveLoad14;
+  h14.setNextLoadFn(() => new Promise(r => { resolveLoad14 = r; }));
+  h14.mount({
+    roundId: 'qc-inert0000001',
+    version: 'b'.repeat(64),
+    brief: { mode: 'standard', autoSubmit: false, goal: 'Wait', plan: 'Test' },
+    questions: [['Mode', 'One?', [['Opt A', 't','p','c','e','i','r'], ['Opt B', 't','p','c','e','i','r']], { handling: 'ask', basis: 'b' }]],
+    comparisons: [], showComparison: false, review: null, binding: '',
+  });
+  assert.equal(h14.app.inert, true, 'loadState in flight must keep app.inert=true');
+  const sendsBefore = h14.calls.send.length;
+  const savesBefore = h14.calls.save.length;
+  h14.fireDoc('keydown', { key: 'Enter', target: {}, preventDefault() {} });
+  h14.fireDoc('keydown', { key: 'ArrowDown', target: {}, preventDefault() {} });
+  await h14.flush();
+  assert.equal(h14.calls.send.length, sendsBefore, 'Enter during loadState must not submit');
+  assert.equal(h14.calls.save.length, savesBefore, 'ArrowDown during loadState must not save');
+  resolveLoad14({ found: false, state: null });
+  await h14.flush();
+  assert.equal(h14.app.inert, false, 'resolving loadState must clear app.inert');
+  h14.fireDoc('keydown', { key: 'Enter', target: {}, preventDefault() {} });
+  await h14.flush();
+  assert.equal(h14.calls.send.length, sendsBefore + 1, 'Enter after loadState resolves must submit');
 })().catch(err => { console.error(err); process.exit(1); });
 """
         res = subprocess.run(["node", "-e", probe, script], text=True, capture_output=True)

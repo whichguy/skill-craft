@@ -886,6 +886,17 @@ class ReleaseRefreshTests(unittest.TestCase):
         self.assertEqual(data["plugins"]["question-cards-ui"]["mcpServers"], ["cards"])
         self.assertIn("Reload MCP servers", data["note"])
 
+        # Carbon Low-2: Finder .DS_Store and __pycache__/*.pyc must not break readback.
+        installed = self.home / ".gemini" / "config" / "plugins" / "question-cards-ui"
+        (installed / ".DS_Store").write_bytes(b"finder")
+        pycache = installed / "bin" / "__pycache__"
+        pycache.mkdir(parents=True, exist_ok=True)
+        (pycache / "render_core.cpython-312.pyc").write_bytes(b"pyc")
+        chk = self.invoke("--check-only", "--host", "antigravity", env=env)
+        self.assertEqual(chk.returncode, 0, chk.stderr)
+        chk_data = json.loads(chk.stdout)["hosts"]["antigravity"]
+        self.assertEqual(chk_data["plugins"]["question-cards-ui"]["status"], "ok")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

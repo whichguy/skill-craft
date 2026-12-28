@@ -759,6 +759,11 @@ def readback_antigravity(binary: str, expected: dict, env: dict[str, str], timeo
                 def _snap(root_dir: Path) -> dict[str, tuple[bool, bytes]]:
                     snap: dict[str, tuple[bool, bytes]] = {}
                     for item in sorted(root_dir.rglob("*")):
+                        rel_parts = item.relative_to(root_dir).parts
+                        if any(part in IGNORED_TREE_DIRS for part in rel_parts[:-1]):
+                            continue
+                        if (item.is_dir() and item.name in IGNORED_TREE_DIRS) or item.name in IGNORED_TREE_FILES or item.name.endswith(".pyc"):
+                            continue
                         if item.is_symlink():
                             raise ValueError(f"symlink in {item}")
                         if item.is_file():

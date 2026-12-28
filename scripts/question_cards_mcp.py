@@ -47,8 +47,8 @@ def _load_render_core():
 
 
 def _build_app_html(cards_html: str, bridge_js: str) -> str:
-    if re.search(r"</script", bridge_js, flags=re.I):
-        raise RuntimeError("bridge JS contains unsafe </script substring")
+    if re.search(r"</script|<!--", bridge_js, flags=re.I):
+        raise RuntimeError("bridge JS contains unsafe </script or <!-- substring")
     # Substitute placeholders without altering cards.html's real closing </script> tags.
     values = {
         "__BINDING__": json.dumps(""),
@@ -400,6 +400,10 @@ class QuestionCardsServer:
             return {"isError": True, "content": [{"type": "text", "text": "Invalid unlockFromRevision."}]}
         if not _validate_round_id(round_id) or not isinstance(state, dict):
             return {"isError": True, "content": [{"type": "text", "text": "Invalid roundId or state."}]}
+        raw_ipc = state.get("privateContent")
+        if raw_ipc is not None and not isinstance(raw_ipc, dict):
+            return {"isError": True, "content": [{"type": "text", "text": "Invalid privateContent."}]}
+        ipc = raw_ipc or {}
         round_doc = _safe_read_json(self.base, self._round_path(round_id))
         if not round_doc:
             return {"isError": True, "content": [{"type": "text", "text": f"Unknown roundId: {round_id}"}]}
@@ -409,8 +413,8 @@ class QuestionCardsServer:
         self._ensure_dirs()
         existing = _safe_read_json(self.base, self._state_path(round_id))
         if isinstance(existing, dict):
-            epc = existing.get("privateContent") or {}
-            ipc = state.get("privateContent") or {}
+            raw_epc = existing.get("privateContent")
+            epc = raw_epc if isinstance(raw_epc, dict) else {}
             if epc.get("version") == round_doc.get("version"):
                 existing_locked = epc.get("locked") is True
                 incoming_locked = ipc.get("locked") is True
