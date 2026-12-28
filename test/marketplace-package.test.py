@@ -324,6 +324,51 @@ class PackageTests(unittest.TestCase):
                      "INCOMPLETE in either order", "later authorized attempt"):
             self.assertIn(rule, runner)
 
+    def test_shape_acceptance_uses_independent_cases_and_attempts(self):
+        root = PLUGINS / "skill-craft/skills/shape-and-ship"
+        guide = (root / "references/acceptance.md").read_text(encoding="utf-8")
+        packet = json.loads(guide.split("```json\n")[1].split("```")[0])
+        script = root / "scripts/acceptance.py"
+        spec = importlib.util.spec_from_file_location("acceptance", script)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        expected, events = packet["expected"], packet["events"]
+        first = events[0]
+
+        def check(rows, cases=expected):
+            return module.reconcile(cases, rows)
+
+        self.assertEqual(check(events)["gaps"], {"deny": "missing"})
+        second = dict(first, case="deny", seq=2, actor="guest", outcome="denied", proof="r5")
+        both = [first, second]
+        self.assertTrue(check(both)["consistent"])
+        for field in ("source", "actor", "outcome", "revision", "target"):
+            changed = dict(expected, read=dict(expected["read"], **{field: "new"}))
+            self.assertEqual(check(both, changed)["gaps"], {"read": "stale"})
+        held = dict(expected, deny=dict(expected["deny"], state="held"))
+        self.assertEqual(check(both, held)["gaps"], {"deny": "held"})
+        self.assertFalse(check([], {"past": dict(held["deny"], state="excluded")})["consistent"])
+        for status in ("skipped", "blocked", "unknown", "pending", "fail"):
+            self.assertFalse(check([first, dict(second, status=status)])["consistent"])
+        failure = dict(second, status="fail")
+        for a, b in ((failure, second), (second, failure)):
+            conflict = [first, a, dict(b, seq=3)]
+            self.assertEqual(check(conflict)["gaps"], {"deny": "conflict"})
+            retry = conflict + [dict(second, attempt="run2", proof="r6", seq=4)]
+            self.assertTrue(check(retry)["consistent"])
+        for bad in (dict(first, task="other"), dict(first, case="extra"), dict(first, seq=2), dict(first, proof="")):
+            with self.assertRaises(ValueError):
+                check([bad])
+        for payload, code in [(json.dumps(packet), 1), ('{"expected":{},"expected":{}}', 2),
+                              ('{"private":"do-not-echo"}', 2),
+                              (json.dumps(dict(packet, events=both)), 2),
+                              (json.dumps(dict(packet, length=2, events=both)), 0)]:
+            result = subprocess.run([sys.executable, "-I", "-B", str(script)],
+                                    input=payload, capture_output=True, text=True, cwd=self.temp.name)
+            self.assertEqual(result.returncode, code, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["consistent"], code == 0)
+            self.assertNotIn("do-not-echo", result.stdout + result.stderr)
+
     def test_shape_and_ship_delivery_boundaries(self):
         # Check the delivered instructions. Separate scenario runs test interpretation.
         root = PLUGINS / "skill-craft/skills"
