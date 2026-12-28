@@ -427,13 +427,16 @@ function mount(widgetState) {
     querySelector(){ return {insertAdjacentHTML: (_, html) => app.innerHTML += html} }
   };
   const root = {id: 'fixture', style: {setProperty(){}}, querySelector: id => id === '#app' ? app : {}};
-  const document = {addEventListener(){}, getElementById: () => root,
+  const document = {hidden:false,hasFocus:()=>true,addEventListener(){}, getElementById: () => root,
     createElement: () => ({get value(){return this.innerHTML}})};
   const window = {addEventListener(){}, openai: {widgetState,
     setWidgetState: async state => {saved = state},
     sendFollowUpMessage: message => {prompt = message.prompt; calls++; return new Promise(resolve => {ack = resolve})}
   }};
-  vm.runInNewContext(script, {document, window, clearTimeout, TextEncoder});
+  let now=0, pending;
+  vm.runInNewContext(script, {document, window, TextEncoder, navigator:{userActivation:{isActive:true}},
+    performance:{now:()=>now},setTimeout:fn=>(pending=fn),clearTimeout:()=>{pending=null}});
+  app.expire=()=>{now+=2250;pending?.()};
   return app;
 }
 const click = (app, act) => app.onclick({target: {closest: () => ({dataset: {act}})}});
@@ -446,6 +449,8 @@ function readOnly(app) {
   assert.equal(calls, 0);
   click(app, 'continue');
   click(app, 'continue');
+  assert.equal(calls, 0);
+  app.expire();
   readOnly(app);
   assert.equal(calls, 1);
   assert.doesNotMatch(prompt, /Keep owner|Reassign|answerLetters|agentDecisions/);
@@ -453,6 +458,7 @@ function readOnly(app) {
   await tick();
   assert.match(app.innerHTML, /data-act=continue/);
   click(app, 'continue');
+  app.expire();
   ack();
   await tick();
   readOnly(app);
@@ -460,6 +466,7 @@ function readOnly(app) {
   const restored = mount(saved);
   click(restored, 'edit');
   click(restored, 'continue');
+  restored.expire();
   readOnly(restored);
   assert.equal(calls, 2);
 
@@ -470,6 +477,7 @@ function readOnly(app) {
   Object.assign(correction.privateContent, {locked:false, picked:[true], custom:[instruction]});
   const changed = mount(correction);
   click(changed, 'continue');
+  changed.expire();
   assert.equal(calls, 3);
   assert.ok(prompt.includes(instruction));
   assert.ok(prompt.includes('Who follows up?'));
@@ -487,7 +495,7 @@ function readOnly(app) {
             result = subprocess.run(["node", "-e", probe, source], text=True, capture_output=True)
             self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_question_cards_last_choice_and_direct_finish(self):
+    def test_question_cards_last_choice_and_cancelable_finish(self):
         renderer = PLUGINS / "skill-craft/skills/question-cards/scripts/render.py"
         row = ["Case", "Who follows up?", [[name] + ["detail"] * 6 for name in ("Keep", "Reassign")]]
         # Advance a deterministic clock in the generated card. No real chat requests.
@@ -499,7 +507,7 @@ function round(active=true) {
   const calls = [], timers = new Map();
   let now = 0, id = 0;
   const listeners = {};
-  const field = {value:'', matches:selector=>selector==='.draft', focus(){}};
+  const field = {value:'', matches:selector=>selector.split(',').includes('.draft'), focus(){}};
   const listen = (name,fn) => {listeners[name]=fn};
   const app = {
     addEventListener:listen,
@@ -525,6 +533,39 @@ function round(active=true) {
   const click = act => app.onclick({isTrusted:true, target:{closest:()=>({dataset:{act}})}});
   return {app,click,advance,calls,navigator,listeners,field};
 }
+const direct=round();
+direct.click('next');direct.click('next');
+direct.advance(1500);
+direct.click('next'); // Repeated Enter must neither bypass nor restart the delay.
+direct.advance(749);
+assert.equal(direct.calls.length,0);
+direct.advance(1);
+assert.equal(direct.calls.length,1);
+for(const action of ['go0','pick1','cancel','blur','touchmove','hold']){
+  const attempt=round();
+  attempt.click('next');attempt.click('next');
+  attempt.advance(2200);
+  if(action==='hold') attempt.listeners.pointerdown({target:{closest:()=>true}});
+  else if(attempt.listeners[action]) attempt.listeners[action]();
+  else attempt.click(action);
+  attempt.advance(2500);
+  assert.equal(attempt.calls.length,0,action);
+}
+const expired=round();
+expired.click('next');expired.click('next');
+expired.navigator.userActivation.isActive=false;
+expired.advance(2250);
+assert.equal(expired.calls.length,0);
+assert.match(expired.app.innerHTML,/<textarea readonly/);
+const partial=round();
+partial.click('go1');partial.click('next');
+partial.advance(2250);
+assert.equal(partial.calls.length,0);
+partial.click('continue');partial.click('cancel');
+partial.advance(2250);
+assert.equal(partial.calls.length,0);
+partial.click('continue');partial.advance(2250);
+assert.equal(partial.calls.length,1);
 const timed=round();
 assert.match(timed.app.innerHTML,/Only the backup is on duty/);
 assert.match(timed.app.innerHTML,/<textarea/);
@@ -539,6 +580,9 @@ if (process.argv[2] === 'manual') {
   timed.advance(2250);
   assert.equal(timed.calls.length,0);
   timed.click('next');
+  timed.advance(2249);
+  assert.equal(timed.calls.length,0);
+  timed.advance(1);
   assert.equal(timed.calls.length,1);
   process.exit(0);
 }
@@ -553,8 +597,9 @@ for(const event of ['wheel','focusin']){
   editing.click('next'); editing.click('pick1');
   editing.listeners[event]({target:editing.field});
   editing.advance(2300);
-  assert.equal(editing.calls.length,0);
+  assert.equal(editing.calls.length,0,event);
   editing.click('next');
+  editing.advance(2250);
   assert.match(editing.calls[0], /Reassign/);
 }
 const draft=round();
@@ -564,16 +609,20 @@ draft.click('view1');
 assert.match(draft.app.innerHTML,/Ask the shift lead/);
 draft.click('type');
 draft.click('next');draft.click('next');
+draft.advance(2250);
 assert.match(draft.calls[0],/Ask the shift lead/);
 for(const action of ['next','cancel','pick0','expire']){
   const fresh=round();
   fresh.click('next'); fresh.click('pick1');
   if(action==='expire') fresh.navigator.userActivation.isActive=false;
   else fresh.click(action);
-  fresh.advance(2250);
+  fresh.advance(2249);
+  assert.equal(fresh.calls.length,0);
+  fresh.advance(1);
   assert.equal(fresh.calls.length,action==='next'?1:0);
   fresh.navigator.userActivation.isActive=true;
   fresh.click('next');
+  fresh.advance(2250);
   assert.equal(fresh.calls.length,1);
 }
 """
