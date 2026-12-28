@@ -95,6 +95,8 @@ Up/down arrows preview options. Left/right navigate without changing saved answe
 
 The 2.25-second timer finishes locally only after the last explicit choice or confirmation. Back, changing a selection during countdown, expanding details during countdown, Escape or loss of focus cancels it for the round. The user can finish manually. Only a user reply or confirmed follow-up continues the interview. Match choices to their questions, honor typed corrections and recheck context if stale. Treat stored state as a hint only. Preserve the original task when resuming. Never infer approval to implement from a finished round.
 
+After **Continue**, the card becomes a read-only list of saved answers, corrections, agent choices, assumptions and unanswered questions. An explicit cancellation or reported non-send restores the editable summary. An unknown outcome stays locked. Check the conversation before recovering in chat. A read-only card alone never proves delivery or approval. A host that cannot save state may reopen the original controls after a reload. Do not apply a repeated handoff twice. Handle later corrections in chat or a new round.
+
 For compact follow-ups, locate the original card by exact round ID in the current thread and verify its version. Map each letter in order to its question (A is the first option). Verify the count and every choice before continuing. Recover missing or mismatched data instead of guessing.
 
 ## Fallback

@@ -409,6 +409,67 @@ class PackageTests(unittest.TestCase):
             fit["options"].pop()
             self.assertNotEqual(run("render.py", [row], Path(directory) / "incomplete.html").returncode, 0)
 
+    def test_question_cards_single_use_handoff(self):
+        # Exercise the generated script and its actual event handlers with a
+        # minimal host. Hold the prompt open to exercise same-turn reentry.
+        renderer = PLUGINS / "skill-craft/skills/question-cards/scripts/render.py"
+        options = [[label] + ["detail"] * 6 for label in ("Keep owner", "Reassign")]
+        row = ["Case", "Who follows up?", options, {"handling": "decide", "basis": "Continuity"}]
+        probe = r"""
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const script = require('node:fs').readFileSync(process.argv[1], 'utf8').split('<script>')[1].split('</script>')[0];
+const tick = () => new Promise(resolve => setImmediate(resolve));
+let calls = 0, ack, saved;
+function mount(widgetState) {
+  const app = {
+    addEventListener(){},
+    querySelector(){ return {insertAdjacentHTML: (_, html) => app.innerHTML += html} }
+  };
+  const root = {id: 'fixture', style: {setProperty(){}}, querySelector: id => id === '#app' ? app : {}};
+  const document = {addEventListener(){}, getElementById: () => root,
+    createElement: () => ({get value(){return this.innerHTML}})};
+  const window = {addEventListener(){}, openai: {widgetState,
+    setWidgetState: async state => {saved = state},
+    sendFollowUpMessage: () => {calls++; return new Promise(resolve => {ack = resolve})}
+  }};
+  vm.runInNewContext(script, {document, window, clearTimeout, TextEncoder});
+  return app;
+}
+const click = (app, act) => app.onclick({target: {closest: () => ({dataset: {act}})}});
+function readOnly(app) {
+  assert.match(app.innerHTML, /Keep owner/);
+  assert.doesNotMatch(app.innerHTML, /<(button|input|select|textarea|summary)\b/);
+}
+(async () => {
+  const app = mount();
+  assert.equal(calls, 0);
+  click(app, 'continue');
+  click(app, 'continue');
+  readOnly(app);
+  assert.equal(calls, 1);
+  ack({cancelled: true});
+  await tick();
+  assert.match(app.innerHTML, /data-act=continue/);
+  click(app, 'continue');
+  ack();
+  await tick();
+  readOnly(app);
+  assert.equal(saved.modelContent.confirmed.length, 0);
+  const restored = mount(saved);
+  click(restored, 'edit');
+  click(restored, 'continue');
+  readOnly(restored);
+  assert.equal(calls, 2);
+})().catch(e => {console.error(e);process.exitCode = 1});
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "decisions.html"
+            subprocess.run([sys.executable, "-B", renderer, source], input=json.dumps([row]),
+                           text=True, capture_output=True, check=True)
+            result = subprocess.run(["node", "-e", probe, source], text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_question_cards_recommendation_weights(self):
         scripts = PLUGINS / "skill-craft/skills/question-cards/scripts"
 
