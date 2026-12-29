@@ -549,7 +549,7 @@
     "dominant-baseline", "alignment-baseline", "letter-spacing", "word-spacing",
     "offset", "stop-color", "stop-opacity", "gradientunits", "gradienttransform",
     "markerwidth", "markerheight", "refx", "refy", "orient", "markerunits",
-    "marker-start", "marker-mid", "marker-end", "clip-path", "mask", "filter",
+    "marker-start", "marker-mid", "marker-end", "clip-path", "clippathunits", "mask", "filter",
     "patternunits", "patterntransform", "stddeviation", "flood-color", "flood-opacity",
     "in", "in2", "result", "mode", "values", "type", "href", "xlink:href", "style",
     "spreadmethod", "fx", "fy", "viewtarget", "overflow"
@@ -2535,7 +2535,11 @@
     exportBox.classList.remove("open");
     renderStory(null);
     renderActiveFrame();
+    const beforeReconcile = JSON.stringify(annotations);
     reconcileAnnotationsToFrames(doc.frames);
+    if (draftSession && JSON.stringify(annotations) !== beforeReconcile) {
+      persistJsonOnly();
+    }
     renderPins();
     const orphanCount = annotations.filter(a => a.orphan).length;
     setStatus(!doc.frames.length ? "Standby. Open a diagram from the conversation."
@@ -2623,7 +2627,7 @@
       if (seq !== importSeq) return;
       if (svgFile) {
         const title = file.name.slice(0, -4);
-        const roundId = title.toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^[^a-z0-9]+/, "").slice(0, 64) || "diagram";
+        const roundId = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64) || "diagram";
         mountStandalone({ roundId, title, svg: raw });
         return;
       }

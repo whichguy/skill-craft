@@ -514,6 +514,48 @@ const missing = {found: false, roundId: draft.roundId, revision: 2, draftGenerat
             self.assertIn("updateLatest", save_tool["inputSchema"]["properties"])
 
 
+    def test_validates_annotation_ids_orig_pairs_and_stages_packet_writes(self):
+        mod = _load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            srv = mod.DiagramAnnotatorServer(Path(tmp))
+            self.present(srv)
+
+            for bad_items, pattern in (
+                ([{"id": True, "comment": "bool id"}], "positive safe integer"),
+                ([{"id": 0, "comment": "zero id"}], "positive safe integer"),
+                ([{"id": 1, "comment": "dup"}, {"id": 1, "comment": "dup2"}], "duplicate annotation id"),
+                ([{"id": 1, "comment": "half", "origX": 10}], "origX and origY"),
+                ([{"id": 1, "comment": "half", "origY": 20}], "origX and origY"),
+            ):
+                with self.subTest(pattern=pattern, bad_items=bad_items):
+                    with self.assertRaisesRegex(ValueError, pattern):
+                        self.draft(srv, bad_items, updateLatest=False, packetId=f"bad-{abs(hash(str(bad_items))) % 10000}")
+
+            # Simulate a mid-write crash while staging an immutable packet.
+            orig_write = mod._atomic_write_bytes
+            def boom(base, path, data):
+                if path.name == "packet.json":
+                    raise RuntimeError("simulated mid-packet crash")
+                return orig_write(base, path, data)
+            mod._atomic_write_bytes = boom
+            try:
+                with self.assertRaisesRegex(RuntimeError, "simulated mid-packet crash"):
+                    self.draft(srv, [{"id": 1, "comment": "staged"}], updateLatest=False, packetId="pkt-fail")
+            finally:
+                mod._atomic_write_bytes = orig_write
+            packets_dir = srv._ann_round_dir("test-round") / "packets"
+            self.assertFalse((packets_dir / "pkt-fail").exists())
+            self.assertEqual(list(packets_dir.glob(".staging-*")), [])
+
+        annotator_html = (SKILL_DIR / "assets" / "annotator.html").read_text(encoding="utf-8")
+        self.assertIn('"clippathunits"', annotator_html)
+        self.assertIn(
+            'title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64) || "diagram"',
+            annotator_html,
+        )
+        self.assertIn("reconcileAnnotationsToFrames(doc.frames);\n    if (draftSession && JSON.stringify(annotations) !== beforeReconcile)", annotator_html)
+
+
 class CodexSvgReviewTest(unittest.TestCase):
     def test_narrative_storyboard_carries_plain_text_and_requests_wide_view(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

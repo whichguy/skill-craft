@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Reproducibly build the pinned vendored SEP-1865 browser bridge for
+ * Build the vendored SEP-1865 browser bridge for
  * skills/question-cards without leaving node_modules in the checkout.
  *
  * Installs @modelcontextprotocol/ext-apps inside a temporary directory,
@@ -28,7 +28,7 @@ let hasMountedRound = false;
 let connected = false;
 
 function sanitizeError(msg) {
-  const text = String(msg || "Could not connect to Antigravity Question Cards host.").replace(/\s+/g, " ").trim();
+  const text = String(msg || "Could not connect to Antigravity Question Cards host.").replace(/\\s+/g, " ").trim();
   return text.slice(0, 240) || "Could not connect to Antigravity Question Cards host.";
 }
 

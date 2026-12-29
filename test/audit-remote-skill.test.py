@@ -355,6 +355,48 @@ class AuditRemoteSkillTest(unittest.TestCase):
         self.assertEqual(report["findings"][0]["file"], "z-tool")
         self.assertLess(list(fixture.requests).index(f"{RAW}/z-tool"), list(fixture.requests).index(f"{RAW}/a00.js"))
 
+    def test_global_config_reference_vs_write_and_non_object_package_json(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            (d / "LICENSE").write_text("MIT License\n", encoding="utf-8")
+            (d / "SKILL.md").write_text("Read AGENTS.md before editing.\n", encoding="utf-8")
+            (d / "package.json").write_text("[]", encoding="utf-8")
+            res = self._run("--from-dir", str(d), "--json")
+            self.assertEqual(res.returncode, 0, res.stderr)
+            report = json.loads(res.stdout)
+            self.assertEqual(report["verdict"], "CONDITIONAL")
+            cats = [(f["category"], f["severity"]) for f in report["findings"]]
+            self.assertIn(("global_config_reference", "low"), cats)
+            self.assertNotIn(("global_config_write", "high"), cats)
+
+            (d / "package.json").write_text("null", encoding="utf-8")
+            (d / "install.sh").write_text("echo x >> ~/.bashrc\n", encoding="utf-8")
+            res2 = self._run("--from-dir", str(d), "--json")
+            self.assertEqual(res2.returncode, 0, res2.stderr)
+            report2 = json.loads(res2.stdout)
+            self.assertEqual(report2["verdict"], "CONDITIONAL")
+            cats2 = [(f["category"], f["severity"]) for f in report2["findings"]]
+            self.assertIn(("global_config_write", "high"), cats2)
+            # Duplicate low reference is suppressed on the same line as a write finding.
+            bash_refs = [f for f in report2["findings"] if f["file"] == "install.sh" and f["category"] == "global_config_reference"]
+            self.assertEqual(bash_refs, [])
+
+    def test_text_output_qualifies_pass_license_and_missing_manifest(self) -> None:
+        code, stdout, stderr, _ = self._run_github({
+            TREE: _tree_bytes(["SKILL.md"]),
+            f"{RAW}/SKILL.md": b"# Clean Skill\n",
+        })
+        self.assertEqual(code, 0, stderr)
+        self.assertIn("PASS (no configured lexical indicators found within reported scope)", stdout)
+        self.assertIn("(repo metadata at fetch time)", stdout)
+
+        code2, stdout2, stderr2, _ = self._run_github({
+            TREE: _tree_bytes(["package.json"]),
+            f"{RAW}/package.json": _json_bytes({"main": "./absent"}),
+        })
+        self.assertEqual(code2, 0, stderr2)
+        self.assertIn("Missing manifest entries (1): absent", stdout2)
+
 
 if __name__ == "__main__":
     unittest.main()

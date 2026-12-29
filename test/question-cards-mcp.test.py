@@ -627,10 +627,13 @@ class QuestionCardsMcpTests(unittest.TestCase):
             rev = subprocess.run([sys.executable, "-B", str(REVIEW_PY), str(frag)], input=json.dumps(req), text=True, capture_output=True, check=True)
             self.assertEqual(json.loads(rev.stdout)[0]["selection"], "Inline")
 
-            # Verify vendored bridge matches its meta sha256.
+            # Verify vendored bridge matches its meta sha256 and collapses whitespace cleanly.
             bridge = ROOT / "skills" / "question-cards" / "assets" / "question-cards-ext-apps-bridge.min.js"
             meta = json.loads((ROOT / "skills" / "question-cards" / "assets" / "question-cards-ext-apps-bridge.meta.json").read_text(encoding="utf-8"))
             self.assertEqual(hashlib.sha256(bridge.read_bytes()).hexdigest(), meta["sha256"])
+            bridge_text = bridge.read_text(encoding="utf-8")
+            self.assertIn(r'replace(/\s+/g," ")', bridge_text)
+            self.assertNotIn('replace(/s+/g," ")', bridge_text)
 
             # Neon Low-3: empty --data-dir= falls back to $HOME plugin_data instead of CWD.
             fake_home = Path(tmp) / "fake_home"
