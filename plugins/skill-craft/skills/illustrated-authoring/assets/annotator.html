@@ -77,6 +77,63 @@
     gap: 12px;
     align-items: start;
   }
+  .split-workbench.rail-collapsed { grid-template-columns: 1fr; }
+  .split-workbench.rail-collapsed .split-rail { display: none; }
+  .canvas-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 7px 10px;
+    background: var(--color-background-secondary, #f8fafc);
+    border: 1px solid var(--color-border-primary, #cbd5e1);
+    border-radius: 9px;
+  }
+  .canvas-toolbar .group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .frame-badge {
+    font-size: 11px; font-weight: 700; color: #334155;
+    background: #e2e8f0; padding: 4px 8px; border-radius: 6px;
+    letter-spacing: 0.01em;
+  }
+  .mobile-frame-select {
+    display: none;
+    width: 100%;
+    height: 36px;
+    padding: 0 10px;
+    -webkit-appearance: menulist;
+    appearance: auto;
+    border-radius: 8px;
+    border: 1px solid var(--color-border-primary, #cbd5e1);
+    background: var(--color-background-secondary, #ffffff);
+    color: var(--color-text-primary, #0f172a);
+    font: 600 12px/36px var(--font-sans, system-ui, sans-serif);
+  }
+  .undo-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 11px;
+    border-radius: 8px;
+    background: #fffbeb;
+    border: 1px solid #fcd34d;
+    color: #92400e;
+    font-size: 12px;
+  }
+  .undo-banner .btns { display: flex; gap: 6px; }
+  .rail-head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .queue-counts { font-size: 11px; color: var(--color-text-secondary, #64748b); font-variant-numeric: tabular-nums; }
+  .pin-item.is-highlighted { border-color: #0284c7; background: #f0f9ff; }
+  .pin-group.is-highlighted circle, .pin-group.is-highlighted rect, .pin-group.is-highlighted line, .pin-group.is-highlighted polyline { filter: drop-shadow(0 0 3px rgba(2, 132, 199, 0.85)); }
+  .pin-details { margin-top: 3px; font-size: 11px; color: var(--color-text-secondary, #64748b); }
+  .pin-details summary { cursor: pointer; user-select: none; }
+  .pin-details code { font-size: 10.5px; background: #f1f5f9; padding: 1px 4px; border-radius: 4px; }
   .split-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; position: sticky; top: 10px; }
   .split-rail { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .split-rail .story-card { grid-template-columns: 1fr; gap: 7px; padding: 9px 11px; font-size: 11.5px; line-height: 1.35; }
@@ -90,8 +147,10 @@
   .split-main .story-inline { display: none; }
   @media (max-width: 960px) {
     .split-workbench { grid-template-columns: 1fr; }
+    .split-workbench.rail-collapsed .split-rail { display: none; }
     .split-main { position: static; }
     .split-main .story-inline { display: block; }
+    .mobile-frame-select.has-multi { display: block; }
     .split-rail .filmstrip { flex-direction: row; overflow-x: auto; }
     .split-rail .thumb { flex: 0 0 156px; flex-direction: column; align-items: stretch; gap: 4px; }
     .split-rail .thumb svg { width: 100%; height: 64px; flex: none; }
@@ -248,20 +307,10 @@
     </div>
     <div class="controls">
       <button id="finishBtn" class="primary" disabled>Send feedback</button>
-      <button id="challengeDiagBtn" class="challenge" disabled>Challenge diagram</button>
+      <button id="challengeDiagBtn" class="challenge" disabled>Challenge this frame</button>
       <label class="fresh-lbl" title="Request a fresh neutral reviewer (vs. context-aware forked review). Only runs when you click Challenge."><input id="freshReviewerChk" type="checkbox" />Fresh reviewer</label>
-      <button id="annotateBtn" class="annotate-on" aria-pressed="true" disabled>● Annotate: ON</button>
-      <div id="toolSeg" class="tool-seg" role="group" aria-label="Annotation tool">
-        <button type="button" data-tool="pin" class="tool-active" aria-pressed="true" title="Click a node, edge, or spot to drop a pin" disabled>Pin</button>
-        <button type="button" data-tool="region" aria-pressed="false" title="Drag a dashed box to select a region or multiple nodes" disabled>Region</button>
-        <button type="button" data-tool="arrow" aria-pressed="false" title="Drag from source to target to sketch a redirect arrow" disabled>Arrow</button>
-        <button type="button" data-tool="ink" aria-pressed="false" title="Draw a freehand highlight stroke" disabled>Ink</button>
-      </div>
-      <button id="snapBtn" class="chip-on" aria-pressed="true" title="Snap pins to the top-right corner of clicked nodes so text stays legible">Snap: Corner</button>
-      <button id="zoomBtn" class="chip-on" aria-pressed="true" title="Keep diagram readable with horizontal scroll on narrow screens instead of shrinking labels">Readable size</button>
-      <button id="showResolvedBtn" aria-pressed="false" title="Toggle visibility of resolved pins">Show resolved</button>
-      <button id="clearBtn" disabled>Clear open</button>
-      <button id="exportIconBtn" class="icon-btn" title="Save copy of PNG &amp; feedback packet" aria-label="Export PNG copy" disabled>⤓</button>
+      <button id="exportIconBtn" title="Export active frame PNG, full JSON geometry, and feedback packet" aria-label="Export copy" disabled>⤓ Export</button>
+      <button id="toggleRailBtn" aria-pressed="true" title="Collapse or expand the storyboard &amp; annotations rail">Hide rail</button>
     </div>
   </header>
 
@@ -270,20 +319,53 @@
     <div><b>What this diagram should achieve</b><span id="briefOutcome"></span></div>
   </section>
 
-  <div class="split-workbench">
+  <div id="splitWorkbench" class="split-workbench">
     <div class="split-main">
+      <select id="mobileFrameSelect" class="mobile-frame-select" aria-label="Select storyboard frame"></select>
+      <div class="canvas-toolbar" role="toolbar" aria-label="Canvas markup and view tools">
+        <div class="group">
+          <button id="annotateBtn" class="annotate-on" aria-pressed="true" disabled>● Annotate: ON</button>
+          <div id="toolSeg" class="tool-seg" role="group" aria-label="Annotation tool">
+            <button type="button" data-tool="pin" class="tool-active" aria-pressed="true" title="Click a node, edge, or spot to drop a pin" disabled>Pin</button>
+            <button type="button" data-tool="region" aria-pressed="false" title="Drag a dashed box to enclose nodes or an area" disabled>Region</button>
+            <button type="button" data-tool="arrow" aria-pressed="false" title="Drag from source to target to draw a redirect arrow" disabled>Arrow</button>
+            <button type="button" data-tool="ink" aria-pressed="false" title="Draw a freehand highlight stroke" disabled>Ink</button>
+          </div>
+          <button id="snapBtn" class="chip-on" aria-pressed="true" title="Snap pins to the top-right corner of clicked nodes so text stays legible">Snap: Corner</button>
+        </div>
+        <div class="group">
+          <span id="activeFrameBadge" class="frame-badge hidden"></span>
+          <button id="zoomBtn" class="chip-on" aria-pressed="true" title="Keep diagram readable with horizontal scroll on narrow screens instead of shrinking labels">Readable size</button>
+          <button id="showResolvedBtn" aria-pressed="false" title="Show or hide resolved annotations on the canvas (list history stays visible)">Show resolved on canvas</button>
+          <button id="clearBtn" title="Clear OPEN annotations on this frame only (preserves reviewing and resolved)" disabled>Clear open</button>
+        </div>
+      </div>
+      <div id="undoBanner" class="undo-banner hidden" role="status" aria-live="polite">
+        <span id="undoBannerText"></span>
+        <div class="btns">
+          <button id="undoRestoreBtn" type="button">Undo</button>
+          <button id="undoDismissBtn" type="button">Dismiss</button>
+        </div>
+      </div>
       <div id="inlineDissent" class="story-inline hidden" aria-live="polite"></div>
       <div id="stageCard" class="stage-card">
         <div id="svgStage"></div>
       </div>
-      <div id="statusBar" class="status">Ready. Annotate is ON — click any node, edge, or space to drop a numbered pin.</div>
+      <div id="statusBar" class="status">Ready. Annotate is ON — click any node, edge, or space to drop a numbered annotation.</div>
     </div>
-    <aside class="split-rail" aria-label="Storyboard narrative and review pins">
+    <aside id="splitRail" class="split-rail" aria-label="Storyboard narrative and review annotations">
       <div id="stepsHeading" class="rail-heading hidden">Storyboard steps</div>
       <div id="filmstrip" class="filmstrip hidden" aria-label="Storyboard frames"></div>
       <div id="storyHeading" class="rail-heading hidden">Why this step matters</div>
       <section id="storyCard" class="story-card hidden" aria-label="Step story and trade-offs"></section>
-      <div id="pinsHeading" class="rail-heading hidden">Review pins</div>
+      <div id="pinsHeadRow" class="rail-head-row hidden">
+        <div id="pinsHeading" class="rail-heading">Annotations</div>
+        <div id="queueCounts" class="queue-counts"></div>
+      </div>
+      <div id="queueFilterSeg" class="tool-seg hidden" role="group" aria-label="Filter annotations by frame">
+        <button type="button" data-filter="frame" class="tool-active" aria-pressed="true">This frame</button>
+        <button type="button" data-filter="all" aria-pressed="false">All frames</button>
+      </div>
       <section id="pinSection" class="hidden">
         <ul id="pinList" class="pin-list"></ul>
       </section>
@@ -292,13 +374,14 @@
 
   <section id="exportBox" class="export-box">
     <div class="bar" style="padding-bottom:8px;">
-      <strong style="font-size:13px;">Saved Screenshot &amp; Feedback Packet</strong>
+      <strong style="font-size:13px;">Export Copy &amp; Review Packet</strong>
       <div class="controls">
-        <a id="downloadPng" class="btn" download="annotated-diagram.png">Save PNG copy to disk</a>
+        <a id="downloadPng" class="btn" download="annotated-diagram.png">Save frame PNG</a>
+        <a id="downloadJson" class="btn" download="annotations-packet.json">Download full JSON</a>
         <button id="copyPacketBtn">Copy Packet</button>
       </div>
     </div>
-    <img id="exportImg" alt="Annotated diagram PNG with pins and legend" />
+    <img id="exportImg" alt="Annotated diagram PNG with annotations and legend" />
     <pre id="exportPacket"></pre>
   </section>
 </div>
@@ -311,11 +394,12 @@
   <textarea id="popInput" placeholder="Short instruction for the LLM (e.g. 'Add dashed edge to #risk')…"></textarea>
   <div class="pop-actions">
     <button id="popDelete" style="color:#dc2626;border-color:transparent;background:transparent;" class="hidden">Delete</button>
+    <button id="popReattach" class="hidden" title="Click a new node or spot to move/reattach this annotation (preserves original coordinates)">Move</button>
     <button id="popToggleStatus" class="hidden">Resolve</button>
     <button id="popChallenge" class="challenge hidden">Challenge</button>
     <div class="right">
       <button id="popCancel">Cancel</button>
-      <button id="popSave" style="background:#dc2626;color:#fff;border-color:#b91c1c;">Save pin</button>
+      <button id="popSave" style="background:#dc2626;color:#fff;border-color:#b91c1c;" disabled>Save pin</button>
     </div>
   </div>
 </div>
@@ -344,7 +428,19 @@
   const inlineDissent = document.getElementById("inlineDissent");
   const stepsHeading = document.getElementById("stepsHeading");
   const storyHeading = document.getElementById("storyHeading");
+  const pinsHeadRow = document.getElementById("pinsHeadRow");
   const pinsHeading = document.getElementById("pinsHeading");
+  const queueCounts = document.getElementById("queueCounts");
+  const queueFilterSeg = document.getElementById("queueFilterSeg");
+  const queueFilterButtons = [...queueFilterSeg.querySelectorAll("button[data-filter]")];
+  const toggleRailBtn = document.getElementById("toggleRailBtn");
+  const splitWorkbench = document.getElementById("splitWorkbench");
+  const mobileFrameSelect = document.getElementById("mobileFrameSelect");
+  const activeFrameBadge = document.getElementById("activeFrameBadge");
+  const undoBanner = document.getElementById("undoBanner");
+  const undoBannerText = document.getElementById("undoBannerText");
+  const undoRestoreBtn = document.getElementById("undoRestoreBtn");
+  const undoDismissBtn = document.getElementById("undoDismissBtn");
   const storyCard = document.getElementById("storyCard");
   const filmstrip = document.getElementById("filmstrip");
   const stageCard = document.getElementById("stageCard");
@@ -356,12 +452,14 @@
   const exportImg = document.getElementById("exportImg");
   const exportPacket = document.getElementById("exportPacket");
   const downloadPng = document.getElementById("downloadPng");
+  const downloadJson = document.getElementById("downloadJson");
   const copyPacketBtn = document.getElementById("copyPacketBtn");
   const popover = document.getElementById("popover");
   const popTitle = document.getElementById("popTitle");
   const popTarget = document.getElementById("popTarget");
   const popInput = document.getElementById("popInput");
   const popDelete = document.getElementById("popDelete");
+  const popReattach = document.getElementById("popReattach");
   const popToggleStatus = document.getElementById("popToggleStatus");
   const popChallenge = document.getElementById("popChallenge");
   const popCancel = document.getElementById("popCancel");
@@ -371,7 +469,11 @@
   let activeFrameIdx = 0;
   let annotateMode = true;
   let activeTool = "pin"; // "pin" | "region" | "arrow" | "ink"
-  let dragState = null; // { kind, start, cur, points, svgEl, frame }
+  let queueFilter = "frame"; // "frame" | "all"
+  let railOpen = true;
+  let reattachPin = null;
+  let jsonBlobUrl = null;
+  let dragState = null; // { kind, pointerId, start, cur, points, svgEl, frame }
   let suppressNextClick = false;
   let snapCorner = true;
   let readableSize = true;
@@ -538,33 +640,53 @@
   }
 
   function renderFilmstrip() {
-    if (!currentDoc || currentDoc.frames.length < 2) {
+    const multi = Boolean(currentDoc && currentDoc.frames.length >= 2);
+    mobileFrameSelect.classList.toggle("has-multi", multi);
+    activeFrameBadge.classList.toggle("hidden", !currentDoc || !currentDoc.frames.length);
+    if (currentDoc && currentDoc.frames.length) {
+      const af = getActiveFrame();
+      activeFrameBadge.textContent = multi
+        ? `Frame ${activeFrameIdx + 1}/${currentDoc.frames.length}: ${af.label || af.id}`
+        : (af.label || af.id);
+    }
+    if (!multi) {
       filmstrip.classList.add("hidden");
       if (stepsHeading) stepsHeading.classList.add("hidden");
       filmstrip.innerHTML = "";
+      mobileFrameSelect.innerHTML = "";
       return;
     }
     filmstrip.classList.remove("hidden");
     if (stepsHeading) stepsHeading.classList.remove("hidden");
     filmstrip.innerHTML = "";
+    mobileFrameSelect.innerHTML = "";
     currentDoc.frames.forEach((f, idx) => {
+      const activeCnt = annotations.filter(a => a.frameId === f.id && a.status !== "resolved").length;
+      const resolvedCnt = annotations.filter(a => a.frameId === f.id && a.status === "resolved").length;
+      const opt = document.createElement("option");
+      opt.value = String(idx);
+      opt.textContent = `${f.label || f.id}${activeCnt ? ` (${activeCnt} active)` : resolvedCnt ? ` (${resolvedCnt} resolved)` : ""}`;
+      opt.selected = idx === activeFrameIdx;
+      mobileFrameSelect.appendChild(opt);
+
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "thumb" + (idx === activeFrameIdx ? " active" : "");
+      if (resolvedCnt) btn.title = `${activeCnt} active, ${resolvedCnt} resolved`;
       const mini = sanitizeSvgMarkup(f.svg);
       if (mini) {
         mini.removeAttribute("width");
         mini.removeAttribute("height");
         btn.appendChild(mini);
       }
-      const cnt = annotations.filter(a => a.frameId === f.id).length;
       const lbl = document.createElement("div");
       lbl.className = "tlbl";
       const nameSpan = document.createElement("span");
       nameSpan.textContent = f.label || f.id;
       const cntSpan = document.createElement("span");
       cntSpan.className = "tcnt";
-      cntSpan.textContent = cnt ? `${cnt} pin${cnt === 1 ? "" : "s"}` : "";
+      cntSpan.textContent = activeCnt ? `${activeCnt} active` : (resolvedCnt ? `${resolvedCnt} done` : "");
+      if (!activeCnt && resolvedCnt) cntSpan.style.color = "#15803d";
       lbl.appendChild(nameSpan);
       lbl.appendChild(cntSpan);
       btn.appendChild(lbl);
@@ -580,7 +702,18 @@
     });
   }
 
-  function renderStory(storyObj) {
+  mobileFrameSelect.addEventListener("change", () => {
+    const idx = parseInt(mobileFrameSelect.value, 10);
+    if (!Number.isFinite(idx) || !currentDoc || !currentDoc.frames[idx]) return;
+    activeFrameIdx = idx;
+    closePopover();
+    renderActiveFrame();
+    reconcileAnnotationsToFrames(currentDoc.frames);
+    renderPins();
+    renderFilmstrip();
+  });
+
+  function renderStory(storyObj, scopeLabel = "") {
     if (!storyObj || (!storyObj.what && !storyObj.why && !storyObj.consequence && !storyObj.dissent)) {
       storyCard.classList.add("hidden");
       if (storyHeading) storyHeading.classList.add("hidden");
@@ -588,6 +721,9 @@
       inlineDissent.classList.add("hidden");
       inlineDissent.innerHTML = "";
       return;
+    }
+    if (storyHeading) {
+      storyHeading.textContent = scopeLabel || "Why this step matters";
     }
     if (storyObj.dissent) {
       inlineDissent.innerHTML = "";
@@ -788,7 +924,29 @@
     }
 
     const badge = document.createElementNS(SVG_NS, "g");
-    badge.setAttribute("transform", `translate(${p.pinX}, ${p.pinY})`);
+    let bx = p.pinX;
+    let by = p.pinY;
+    if (kind === "arrow" && p.arrow) {
+      const mx = (p.arrow.x1 + p.arrow.x2) / 2;
+      const my = (p.arrow.y1 + p.arrow.y2) / 2;
+      if (Math.hypot(bx - mx, by - my) < 2) {
+        const len = Math.max(1, Math.hypot(p.arrow.x2 - p.arrow.x1, p.arrow.y2 - p.arrow.y1));
+        const nx = -(p.arrow.y2 - p.arrow.y1) / len;
+        const ny = (p.arrow.x2 - p.arrow.x1) / len;
+        bx = Math.round(mx + nx * (r + 10));
+        by = Math.round(my + ny * (r + 10));
+        const leader = document.createElementNS(SVG_NS, "line");
+        leader.setAttribute("x1", String(Math.round(mx)));
+        leader.setAttribute("y1", String(Math.round(my)));
+        leader.setAttribute("x2", String(bx));
+        leader.setAttribute("y2", String(by));
+        leader.setAttribute("stroke", color);
+        leader.setAttribute("stroke-width", "1.5");
+        leader.setAttribute("stroke-dasharray", "3,2");
+        g.appendChild(leader);
+      }
+    }
+    badge.setAttribute("transform", `translate(${bx}, ${by})`);
     if (highlightPinId !== null && p.id === highlightPinId) {
       const halo = document.createElementNS(SVG_NS, "circle");
       halo.setAttribute("r", String(r + 6));
@@ -829,7 +987,7 @@
   function markupKindTitle(kind) {
     if (kind === "region") return "Region";
     if (kind === "arrow") return "Arrow";
-    if (kind === "ink") return "Sketch";
+    if (kind === "ink") return "Ink";
     return "Pin";
   }
 
@@ -867,7 +1025,10 @@
     svgEl.addEventListener("pointerup", onSvgPointerUp);
     svgEl.addEventListener("pointercancel", onSvgPointerCancel);
     svgStage.appendChild(svgEl);
-    renderStory(frame.story || (frame.caption ? { what: frame.caption } : null));
+    renderStory(
+      frame.story || (frame.caption ? { what: frame.caption } : null),
+      `Frame: ${frame.label || frame.id}`
+    );
     renderPins();
   }
 
@@ -916,21 +1077,48 @@
     }
 
     const total = annotations.length;
-    const activeCount = annotations.filter(a => a.status !== "resolved").length;
-    clearBtn.disabled = activeCount === 0;
+    const frameOpenCount = frame ? annotations.filter(a => a.frameId === frame.id && (a.status || "open") === "open").length : 0;
+    const openCount = annotations.filter(a => (a.status || "open") === "open").length;
+    const reviewingCount = annotations.filter(a => a.status === "reviewing").length;
+    const resolvedCount = annotations.filter(a => a.status === "resolved").length;
+    const activeCount = openCount + reviewingCount;
+    clearBtn.disabled = frameOpenCount === 0;
+    clearBtn.textContent = frameOpenCount > 0 ? `Clear open (${frameOpenCount})` : "Clear open";
     exportIconBtn.disabled = !frame;
     finishBtn.disabled = activeCount === 0;
-    pinSection.classList.toggle("hidden", total === 0);
-    if (pinsHeading) pinsHeading.classList.toggle("hidden", total === 0);
+    const showQueue = total > 0;
+    pinSection.classList.toggle("hidden", !showQueue);
+    pinsHeadRow.classList.toggle("hidden", !showQueue);
+    queueFilterSeg.classList.toggle("hidden", !showQueue || !currentDoc || currentDoc.frames.length < 2);
+    queueCounts.textContent = `${openCount} open · ${reviewingCount} reviewing · ${resolvedCount} resolved`;
+    const listItems = (queueFilter === "frame" && frame && currentDoc && currentDoc.frames.length >= 2)
+      ? annotations.filter(a => a.frameId === frame.id)
+      : annotations;
     pinList.innerHTML = "";
-    for (const p of annotations) {
+    const activateListItem = (p, li, cx, cy) => {
+      const fi = currentDoc.frames.findIndex(f => f.id === p.frameId);
+      if (fi >= 0 && fi !== activeFrameIdx) {
+        activeFrameIdx = fi;
+        renderActiveFrame();
+        renderFilmstrip();
+      }
+      lastTriggerEl = li;
+      lastTriggerPinId = `list:${p.id}`;
+      openPopover(p, cx, cy, false);
+    };
+    const setHighlight = (pid, on) => {
+      const svgG = svgStage.querySelector(`.pin-group[data-pin-id="${CSS.escape(String(pid))}"]`);
+      if (svgG) svgG.classList.toggle("is-highlighted", on);
+    };
+    for (const p of listItems) {
       const st = p.status || "open";
+      const kTitle = markupKindTitle(p.kind || "pin");
       const li = document.createElement("li");
       li.className = "pin-item";
       li.setAttribute("data-pin-id", String(p.id));
       li.setAttribute("tabindex", "0");
       li.setAttribute("role", "button");
-      li.setAttribute("aria-label", `Edit ${markupKindTitle(p.kind || "pin").toLowerCase()} ${p.id} (${st}${p.orphan ? " · orphan" : ""}) on ${p.targetLabel}`);
+      li.setAttribute("aria-label", `Edit ${kTitle.toLowerCase()} ${p.id} (${st}${p.orphan ? " · orphan" : ""}) on ${p.targetLabel}`);
       const dot = document.createElement("span");
       dot.className = `pin-dot ${st}`;
       dot.textContent = pinGlyph(p);
@@ -938,20 +1126,31 @@
       body.className = "pin-meta";
       const chip = document.createElement("span");
       chip.className = `status-chip ${st}`;
-      const kindTag = (p.kind && p.kind !== "pin") ? `${p.kind} · ` : "";
+      const kindTag = (p.kind && p.kind !== "pin") ? `${kTitle.toLowerCase()} · ` : "";
       chip.textContent = p.orphan ? `${kindTag}${st} · orphan` : `${kindTag}${st}`;
-      const head = document.createElement("strong");
-      const prefix = currentDoc && currentDoc.frames.length > 1 ? `[${p.frameLabel || p.frameId}] ` : "";
-      head.textContent = `${prefix}${p.targetLabel} `;
-      const meta = document.createElement("span");
-      meta.style.opacity = "0.65";
-      meta.textContent = `${formatMarkupMeta(p)}: `;
-      const txt = document.createElement("span");
+      const txt = document.createElement("div");
+      txt.style.marginTop = "2px";
       txt.textContent = p.comment;
+      const details = document.createElement("details");
+      details.className = "pin-details";
+      details.addEventListener("click", (ev) => ev.stopPropagation());
+      const summary = document.createElement("summary");
+      const framePrefix = currentDoc && currentDoc.frames.length > 1 && queueFilter === "all" ? `[${p.frameLabel || p.frameId}] ` : "";
+      summary.textContent = `${framePrefix}${p.targetLabel}`;
+      const detailBody = document.createElement("div");
+      const code = document.createElement("code");
+      code.textContent = formatMarkupMeta(p);
+      detailBody.appendChild(code);
+      if (p.origX !== undefined && p.origY !== undefined) {
+        const origNote = document.createElement("span");
+        origNote.textContent = ` (orig ${Math.round(p.origX)}, ${Math.round(p.origY)})`;
+        detailBody.appendChild(origNote);
+      }
+      details.appendChild(summary);
+      details.appendChild(detailBody);
       body.appendChild(chip);
-      body.appendChild(head);
-      body.appendChild(meta);
       body.appendChild(txt);
+      body.appendChild(details);
       const actions = document.createElement("div");
       actions.className = "pin-actions";
       const cBtn = document.createElement("button");
@@ -966,30 +1165,28 @@
       li.appendChild(dot);
       li.appendChild(body);
       li.appendChild(actions);
-      li.addEventListener("click", (ev) => {
-        const fi = currentDoc.frames.findIndex(f => f.id === p.frameId);
-        if (fi >= 0 && fi !== activeFrameIdx) {
-          activeFrameIdx = fi;
-          renderActiveFrame();
-          renderFilmstrip();
-        }
-        lastTriggerEl = li;
-        lastTriggerPinId = `list:${p.id}`;
-        openPopover(p, ev.clientX, ev.clientY, false);
-      });
+      li.addEventListener("mouseenter", () => setHighlight(p.id, true));
+      li.addEventListener("mouseleave", () => setHighlight(p.id, false));
+      li.addEventListener("focus", () => setHighlight(p.id, true));
+      li.addEventListener("blur", () => setHighlight(p.id, false));
+      li.addEventListener("click", (ev) => activateListItem(p, li, ev.clientX, ev.clientY));
       li.addEventListener("keydown", (ev) => {
-        if (ev.target !== li && ev.target.closest && ev.target.closest("button, input, textarea, select, a")) {
+        if (ev.target !== li && ev.target.closest && ev.target.closest("button, input, textarea, select, a, summary, details")) {
           return;
         }
         if (ev.key === "Enter" || ev.key === " ") {
           ev.preventDefault();
           const rect = li.getBoundingClientRect();
-          lastTriggerEl = li;
-          lastTriggerPinId = `list:${p.id}`;
-          openPopover(p, rect.left + 20, rect.bottom, false);
+          activateListItem(p, li, rect.left + 20, rect.bottom);
         }
       });
       pinList.appendChild(li);
+    }
+    if (showQueue && !listItems.length) {
+      const emptyLi = document.createElement("li");
+      emptyLi.style.cssText = "font-size:12px;color:#64748b;padding:6px 4px;";
+      emptyLi.textContent = "No annotations on this frame yet (switch to All frames to view others).";
+      pinList.appendChild(emptyLi);
     }
     renderFilmstrip();
   }
@@ -1142,6 +1339,7 @@
   }
 
   function onSvgPointerDown(ev) {
+    if (reattachPin) return;
     if (!annotateMode || activeTool === "pin") return;
     if (dragState) return;
     if (ev.button !== 0 && ev.pointerType === "mouse") return;
@@ -1214,7 +1412,7 @@
       }
     }
     dragState = null;
-    clearPreviewLayer();
+    // Keep the pending preview geometry visible while the user writes a comment; cleared on Save/Cancel/Escape.
     try { svgEl.releasePointerCapture(ev.pointerId); } catch {}
     suppressNextClick = true;
     setTimeout(() => { suppressNextClick = false; }, 0);
@@ -1223,6 +1421,7 @@
       const x = Math.min(start.x, cur.x), y = Math.min(start.y, cur.y);
       const w = Math.abs(cur.x - start.x), h = Math.abs(cur.y - start.y);
       if (w < 12 || h < 12) {
+        clearPreviewLayer();
         setStatus("Region too small — drag a larger rectangle around the area you want to comment on.");
         return;
       }
@@ -1244,6 +1443,7 @@
       }, ev.clientX, ev.clientY, true);
     } else if (kind === "arrow") {
       if (Math.hypot(cur.x - start.x, cur.y - start.y) < 16) {
+        clearPreviewLayer();
         setStatus("Arrow too short — drag from source to target.");
         return;
       }
@@ -1275,7 +1475,10 @@
       }, ev.clientX, ev.clientY, true);
     } else if (kind === "ink") {
       const simplified = simplifyPoints(points);
-      if (simplified.length < 2) return;
+      if (simplified.length < 2) {
+        clearPreviewLayer();
+        return;
+      }
       openPopover({
         id: nextId,
         kind: "ink",
@@ -1286,7 +1489,7 @@
         pinX: simplified[0][0],
         pinY: simplified[0][1],
         targetId: "ink",
-        targetLabel: "Sketch",
+        targetLabel: "Ink",
         points: simplified,
         status: "open",
         comment: "",
@@ -1296,19 +1499,44 @@
 
   function onSvgClick(ev) {
     if (suppressNextClick) return;
+    const svgEl = getActiveSvg();
+    const frame = getActiveFrame();
+    if (reattachPin && svgEl && frame) {
+      const clickPt = clientToSvg(svgEl, ev.clientX, ev.clientY);
+      const hit = findTargetAndAnchor(svgEl, ev.target, clickPt, frame.id, reattachPin.id);
+      if (reattachPin.origX === undefined) {
+        reattachPin.origX = reattachPin.x;
+        reattachPin.origY = reattachPin.y;
+      }
+      reattachPin.frameId = frame.id;
+      reattachPin.frameLabel = frame.label || frame.id;
+      reattachPin.x = clickPt.x;
+      reattachPin.y = clickPt.y;
+      reattachPin.pinX = hit.pinX;
+      reattachPin.pinY = hit.pinY;
+      reattachPin.targetId = hit.targetId;
+      reattachPin.targetLabel = hit.targetLabel;
+      reattachPin.orphan = false;
+      const movedId = reattachPin.id;
+      reattachPin = null;
+      if (currentDoc) reconcileAnnotationsToFrames(currentDoc.frames);
+      renderPins();
+      persistJsonOnly();
+      setStatus(`Moved annotation #${movedId} to ${hit.targetLabel} (original coords preserved).`);
+      return;
+    }
     const nodeG = ev.target.closest && ev.target.closest("[data-why], [data-consequence], [data-dissent]");
     if (nodeG) {
+      const label = nodeG.getAttribute("data-label") || nodeG.id || "";
       renderStory({
-        what: nodeG.getAttribute("data-label") || nodeG.id || "",
+        what: label,
         why: nodeG.getAttribute("data-why") || "",
         consequence: nodeG.getAttribute("data-consequence") || "",
         dissent: nodeG.getAttribute("data-dissent") || "",
-      });
+      }, `Node: ${label}`);
     }
     if (!annotateMode || activeTool !== "pin") return;
     if (ev.target.closest && ev.target.closest(".pin-group")) return;
-    const svgEl = getActiveSvg();
-    const frame = getActiveFrame();
     if (!svgEl || !frame) return;
     const clickPt = clientToSvg(svgEl, ev.clientX, ev.clientY);
     const hit = findTargetAndAnchor(svgEl, ev.target, clickPt, frame.id);
@@ -1336,7 +1564,9 @@
     popSave.textContent = `Save ${kTitle.toLowerCase()}`;
     popTarget.textContent = pin.targetLabel;
     popInput.value = pin.comment || "";
+    popSave.disabled = !popInput.value.trim();
     popDelete.classList.toggle("hidden", created);
+    popReattach.classList.toggle("hidden", created || (pin.kind && pin.kind !== "pin"));
     popToggleStatus.classList.toggle("hidden", created);
     popChallenge.classList.toggle("hidden", created);
     if (!created) {
@@ -1351,6 +1581,7 @@
   }
 
   function closePopover(restoreFocus = true) {
+    clearPreviewLayer();
     popover.classList.remove("open");
     editing = null;
     isNew = false;
@@ -1451,8 +1682,54 @@
     renderPins();
   });
   challengeDiagBtn.addEventListener("click", () => challengeDiagram());
+  popInput.addEventListener("input", () => {
+    popSave.disabled = !popInput.value.trim();
+  });
+  popReattach.addEventListener("click", () => {
+    if (!editing) return;
+    reattachPin = editing;
+    closePopover(false);
+    setStatus(`Move mode: click a new node or spot to reattach Pin #${reattachPin.id} (Escape to cancel).`);
+  });
+  for (const btn of queueFilterButtons) {
+    btn.addEventListener("click", () => {
+      queueFilter = btn.dataset.filter;
+      for (const b of queueFilterButtons) {
+        const on = b.dataset.filter === queueFilter;
+        b.classList.toggle("tool-active", on);
+        b.setAttribute("aria-pressed", String(on));
+      }
+      renderPins();
+    });
+  }
+  toggleRailBtn.addEventListener("click", () => {
+    railOpen = !railOpen;
+    splitWorkbench.classList.toggle("rail-collapsed", !railOpen);
+    toggleRailBtn.setAttribute("aria-pressed", String(railOpen));
+    toggleRailBtn.textContent = railOpen ? "Hide rail" : "Show rail";
+  });
+  undoRestoreBtn.addEventListener("click", () => {
+    if (!undoBackup || !currentDoc || undoBackup.roundId !== currentDoc.roundId) {
+      undoBackup = null;
+      undoBanner.classList.add("hidden");
+      return;
+    }
+    const existingIds = new Set(annotations.map(a => a.id));
+    const restored = undoBackup.cleared.filter(a => !existingIds.has(a.id)).map(a => ({ ...a }));
+    annotations = [...annotations, ...restored].sort((a, b) => Number(a.id) - Number(b.id));
+    undoBackup = null;
+    undoBanner.classList.add("hidden");
+    reconcileAnnotationsToFrames(currentDoc.frames);
+    renderPins();
+    persistJsonOnly();
+    setStatus(`Restored ${restored.length} cleared annotation(s); subsequent edits preserved.`);
+  });
+  undoDismissBtn.addEventListener("click", () => {
+    undoBackup = null;
+    undoBanner.classList.add("hidden");
+  });
   popInput.addEventListener("keydown", (ev) => {
-    if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); popSave.click(); }
+    if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); if (!popSave.disabled) popSave.click(); }
     if (ev.key === "Escape") closePopover();
   });
 
@@ -1472,10 +1749,11 @@
     }
     const svgEl = getActiveSvg();
     if (svgEl) svgEl.classList.toggle("drag-tool", annotateMode && activeTool !== "pin");
+    snapBtn.classList.toggle("hidden", tool !== "pin");
     const hints = {
-      pin: "Pin tool — click any node, edge, or space to drop a numbered pin.",
+      pin: "Pin tool — click any node, edge, or space to drop a numbered annotation.",
       region: "Region tool — drag a dashed rectangle around an area or multiple nodes.",
-      arrow: "Arrow tool — drag from source to target to sketch a redirect arrow.",
+      arrow: "Arrow tool — drag from source to target to draw a redirect arrow.",
       ink: "Ink tool — drag to draw a freehand highlight stroke.",
     };
     setStatus(hints[tool] || hints.pin);
@@ -1486,9 +1764,14 @@
   }
 
   window.addEventListener("keydown", (ev) => {
-    if (ev.key === "Escape" && dragState) {
-      onSvgPointerCancel();
-      setStatus("Canceled drawing.");
+    if (ev.key === "Escape") {
+      if (reattachPin) {
+        reattachPin = null;
+        setStatus("Canceled move/reattach.");
+      } else if (dragState) {
+        onSvgPointerCancel();
+        setStatus("Canceled drawing.");
+      }
     }
   });
 
@@ -1524,15 +1807,20 @@
   });
 
   clearBtn.addEventListener("click", () => {
-    const activeCount = annotations.filter(a => a.status !== "resolved").length;
-    if (!activeCount) return;
-    undoBackup = annotations.map(a => ({ ...a }));
-    annotations = annotations.filter(a => a.status === "resolved");
+    const frame = getActiveFrame();
+    if (!frame || !currentDoc) return;
+    const toClear = annotations.filter(a => a.frameId === frame.id && (a.status || "open") === "open");
+    if (!toClear.length) return;
+    undoBackup = { roundId: currentDoc.roundId, cleared: toClear.map(a => ({ ...a })) };
+    const clearIds = new Set(toClear.map(a => a.id));
+    annotations = annotations.filter(a => !clearIds.has(a.id));
     exportBox.classList.remove("open");
-    closePopover();
+    closePopover(false);
     renderPins();
     persistJsonOnly();
-    setStatus(`Cleared ${activeCount} open/reviewing pin(s); kept ${annotations.length} resolved.`, true);
+    undoBannerText.textContent = `Cleared ${toClear.length} open annotation(s) on ${frame.label || frame.id} (reviewing, resolved, and other frames preserved).`;
+    undoBanner.classList.remove("hidden");
+    setStatus(`Cleared ${toClear.length} open annotation(s) on ${frame.label || frame.id}.`);
   });
 
   function wrapCanvasText(ctx, text, maxWidth) {
@@ -1583,7 +1871,12 @@
       const probe = document.createElement("canvas").getContext("2d");
       probe.font = "12px system-ui, -apple-system, sans-serif";
       const wrappedRows = framePins.map(p => {
-        const prefix = `[${markupKindTitle(p.kind || "pin")} · ${p.targetLabel} ${formatMarkupMeta(p)}] `;
+        const k = p.kind || "pin";
+        const kLabel = markupKindTitle(k);
+        const rawTarget = String(p.targetLabel || "").replace(/^(Region|Arrow|Ink|Sketch):\s*/i, "");
+        const tLabel = (k === "ink" || !rawTarget) ? "" : ` · ${rawTarget}`;
+        const stTag = p.orphan ? " (ORPHAN)" : (p.status === "reviewing" ? " (REVIEWING)" : "");
+        const prefix = `[${kLabel}${tLabel} ${formatMarkupMeta(p)}]${stTag} `;
         return { p, lines: wrapCanvasText(probe, prefix + p.comment, w - 72) };
       });
       const totalLines = wrappedRows.reduce((sum, row) => sum + row.lines.length, 0);
@@ -1635,7 +1928,7 @@
 
           ctx.font = "bold 12px system-ui, -apple-system, sans-serif";
           ctx.fillStyle = "#334155";
-          ctx.fillText(`ANNOTATIONS — ${frame.label || frame.id} (${framePins.length} pin${framePins.length === 1 ? "" : "s"})`, 20, diagH + 22);
+          ctx.fillText(`ANNOTATIONS — ${frame.label || frame.id} (${framePins.length} active; resolved omitted)`, 20, diagH + 22);
 
           let cursorY = diagH + 46;
           for (const row of wrappedRows) {
@@ -1699,7 +1992,7 @@
         return `- Arrow #${p.id}${frameTag}${orphanTag} from \`#${p.arrow.fromId || "canvas"}\` → \`#${p.arrow.toId || "canvas"}\` ${formatMarkupMeta(p)}: ${p.comment}`;
       }
       if (kind === "ink" && Array.isArray(p.points)) {
-        return `- Sketch #${p.id}${frameTag}${orphanTag} ${formatMarkupMeta(p)}: ${p.comment}`;
+        return `- Ink #${p.id}${frameTag}${orphanTag} ${formatMarkupMeta(p)}: ${p.comment}`;
       }
       return `- Pin #${p.id}${frameTag}${orphanTag} on **${p.targetLabel}** \`#${p.targetId}\` at (${Math.round(p.x)}, ${Math.round(p.y)}): ${p.comment}`;
     };
@@ -1868,12 +2161,22 @@
       const { mainPng } = await buildAllExports(snapDoc, snapFrame, snapAnnotations);
       exportImg.src = mainPng;
       downloadPng.href = mainPng;
+      if (jsonBlobUrl) URL.revokeObjectURL(jsonBlobUrl);
+      const exportBundle = {
+        roundId: snapDoc.roundId,
+        revision: snapDoc.revision || 1,
+        title: snapDoc.title,
+        activeFrame: snapFrame.id,
+        annotations: snapAnnotations,
+      };
+      jsonBlobUrl = URL.createObjectURL(new Blob([JSON.stringify(exportBundle, null, 2)], { type: "application/json" }));
+      downloadJson.href = jsonBlobUrl;
       exportPacket.textContent = snapAnnotations.length
         ? buildFeedbackText(null, snapDoc, snapAnnotations)
         : `Pristine diagram export: ${snapDoc.roundId} [${snapFrame.id}]`;
       exportBox.classList.add("open");
       exportBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      setStatus("PNG copy & packet ready below (use Send feedback to send directly back to the agent).");
+      setStatus("Frame PNG, full JSON geometry (with ink points), and packet ready below.");
     } catch (err) {
       setStatus(`Export failed: ${err.message}`);
     }
@@ -1891,6 +2194,15 @@
       const { mainPng, framePngs } = await buildAllExports(snapDoc, snapFrame, snapAnnotations);
       exportImg.src = mainPng;
       downloadPng.href = mainPng;
+      if (jsonBlobUrl) URL.revokeObjectURL(jsonBlobUrl);
+      jsonBlobUrl = URL.createObjectURL(new Blob([JSON.stringify({
+        roundId: snapDoc.roundId,
+        revision: snapDoc.revision || 1,
+        title: snapDoc.title,
+        activeFrame: snapFrame.id,
+        annotations: snapAnnotations,
+      }, null, 2)], { type: "application/json" }));
+      downloadJson.href = jsonBlobUrl;
       let saved = null;
       if (bridge) {
         saved = await bridge.saveAnnotations({
@@ -1932,6 +2244,9 @@
 
   async function mountDiagram(doc) {
     onSvgPointerCancel();
+    reattachPin = null;
+    undoBackup = null;
+    undoBanner.classList.add("hidden");
     const mySeq = ++mountSeq;
     currentDoc = doc;
     activeFrameIdx = 0;

@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-29
 
+### skill-craft 6.24.0
+
+- Skills: illustrated-authoring 0.3.0
+
+### illustrated-authoring 0.3.0
+
+- Upgrade `diagram-annotator` to the Alternative A grouped layout plus trust and consistency fixes: separate review-action header from the docked canvas toolbar, collapsible rail with `This frame | All frames` queue filtering and counts, mobile frame selector above the canvas, Story Card `Frame:`/`Node:` scope labels, `Clear open` scoped to open annotations on the active frame with persistent Undo banner, pending markup preview kept visible during comment entry, `Move` / reattach action for pins/orphans (preserving original coordinates), perpendicular midpoint arrow badges with hover/focus highlight, keyboard cross-frame parity, disabled empty Save, consistent `Ink` / `annotation` naming, cleaned PNG legend prefixes, `Download full JSON` export bundle, and `updateLatest` declared in the `save_annotations` tool schema.
+
 ### skill-craft 6.23.0
 
 - Skills: finish-feature 0.9.0, question-cards 0.8.0, shape-and-ship 0.5.7

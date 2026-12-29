@@ -17,6 +17,8 @@ Use this companion contract when a diagram or storyboard needs durable pinned fe
 
 Click a node, edge, or open space with **Pin**. Drag with **Region** for a box around several elements, **Arrow** for a connection from source to target, or **Ink** for a freehand highlight. Finish the comment with the corresponding **Save** button. Press Escape to cancel a drawing in progress.
 
+The review queue opens on **This frame**. Choose **All frames** to inspect concerns elsewhere in the storyboard. **Clear open** removes open observations on the selected frame. **Undo** restores those observations while preserving later edits. For a misplaced pin, choose **Move** and select its new location. The packet keeps the original point in SVG coordinates as `origX` and `origY`.
+
 | Kind | Packet fields | Behavior across revisions |
 | --- | --- | --- |
 | `pin` | Click point `x`, `y`; badge `pinX`, `pinY`; `targetId` and `targetLabel` | Reanchors to a moved node with the same ID. A removed target is marked orphaned. |

@@ -31,8 +31,9 @@ context.on("page", page => page.on("pageerror", error => errors.push(error.messa
 context.on("request", request => {
   if (/^https?:/.test(request.url())) remoteRequests.push(request.url());
 });
-const status = (page, hasText) => page.getByRole("status").filter({ hasText }).first().waitFor();
+const status = (page, hasText) => page.locator("#statusBar, #draftNotice, #undoBanner").filter({ hasText }).first().waitFor();
 const row = (page, id) => page.locator(`#pinList [data-pin-id="${id}"]`);
+const allFrames = page => page.getByRole("button", { name: "All frames", exact: true });
 
 async function openLocal(page, name, value, useChooser = false) {
   const file = { name, mimeType: name.endsWith(".svg") ? "image/svg+xml" : "application/json",
@@ -59,9 +60,12 @@ async function packet(page, trigger) {
       return next && next !== oldUrl;
     }, old);
   }
-  const pending = page.waitForEvent("download");
-  await page.locator("#downloadReview").click();
-  return JSON.parse(await readFile(await (await pending).path()));
+  return downloadJSON(page, "#downloadReview");
+}
+
+async function downloadJSON(page, selector) {
+  const [download] = await Promise.all([page.waitForEvent("download"), page.locator(selector).click()]);
+  return JSON.parse(await readFile(await download.path()));
 }
 
 async function draw(page, kind, points, comment) {
@@ -77,7 +81,7 @@ async function draw(page, kind, points, comment) {
   await page.mouse.up();
   await page.locator("#popInput").fill(comment);
   await page.locator("#popInput").press("Enter");
-  await status(page, `Added ${kind === "ink" ? "sketch" : kind}`);
+  await status(page, `Added ${kind}`);
 }
 
 async function readPixelPatch(page, url, coordinates) {
@@ -123,6 +127,7 @@ try {
   await status(fresh, "Opened review snapshot");
   assert.equal(await fresh.locator("#svgStage #node-gate").count(), 1);
   assert.deepEqual(await packet(fresh), seed);
+  await allFrames(fresh).click();
 
   await openLocal(fresh, "revision.json", revised);
   await status(fresh, "including 3 orphaned");
@@ -132,7 +137,7 @@ try {
   const marker = fresh.locator("#svgStage .pin-group.orphan[data-pin-id='1']");
   assert.match(await marker.getAttribute("aria-label"), /target removed/);
   assert.equal(await marker.locator("circle").getAttribute("stroke-dasharray"), "3 2");
-  assert.equal(await row(fresh, 2).getByText("resolved").isVisible(), true);
+  assert.match(await row(fresh, 2).getAttribute("aria-label"), /resolved/i);
 
   const removed = await packet(fresh, () => row(fresh, 3).getByRole("button", { name: "Challenge" }).click());
   assert.equal(removed.focusFrameId, "gate");
@@ -154,7 +159,7 @@ try {
   await status(fresh, "Could not open bad.svg");
   await openLocal(fresh, "too-large.svg", Buffer.alloc(400_001, "x"));
   await status(fresh, "400,000 bytes");
-  assert.equal(await row(fresh, 1).getByText("Orphaned").isVisible(), true);
+  assert.match(await row(fresh, 1).getAttribute("aria-label"), /orphan/i);
   await openLocal(fresh, "restored.json", { ...doc, revision: 3, frames: [
     { ...doc.frames[0], svg: svg("node-author", 200) }, ...doc.frames.slice(1),
   ] });
@@ -168,6 +173,66 @@ try {
   const challenge = await packet(fresh, () => fresh.locator("#challengeDiagBtn").click());
   assert.equal(challenge.action, "challenge_diagram");
   assert.deepEqual(challenge.heldPinIds, [1, 3]);
+
+  const layout = await context.newPage();
+  await layout.goto(url);
+  await openLocal(layout, "layout-review.json", seed);
+  await status(layout, "Opened review snapshot");
+  const gate = layout.locator("#filmstrip").getByRole("button", { name: /Decision/ });
+  const counts = layout.locator("#queueCounts");
+  assert.equal(await counts.innerText(), "2 open · 1 reviewing · 0 resolved");
+  assert.equal(await row(layout, 1).count(), 0);
+  assert.match(await gate.innerText(), /2 active/);
+  await allFrames(layout).click();
+  await row(layout, 1).press("Enter");
+  assert.equal(await layout.locator("#svgStage #node-author").count(), 1);
+  assert.equal(await layout.locator("#popover").isVisible(), true);
+  await layout.locator("#popInput").press("Escape");
+  await layout.getByRole("button", { name: "Hide rail" }).click();
+  assert.equal(await layout.locator("#splitRail").isVisible(), false);
+  await layout.getByRole("button", { name: "Show rail" }).click();
+  assert.equal(await layout.locator("#splitRail").isVisible(), true);
+
+  await gate.click();
+  await layout.getByRole("button", { name: "Clear open (1)", exact: true }).click();
+  assert.equal(await row(layout, 2).count(), 0);
+  assert.equal(await row(layout, 3).isVisible(), true);
+  assert.match(await row(layout, 3).getAttribute("aria-label"), /reviewing/i);
+  assert.equal(await counts.innerText(), "1 open · 1 reviewing · 0 resolved");
+  await pin(layout, "node-gate", "Added after the clear.");
+  await row(layout, 1).press("Enter");
+  await layout.locator("#popToggleStatus").click();
+  await layout.getByRole("button", { name: "Undo", exact: true }).click();
+  assert.equal(await counts.innerText(), "2 open · 1 reviewing · 1 resolved");
+  const mergedUndo = await packet(layout, () => layout.locator("#exportIconBtn").click());
+  assert.deepEqual(mergedUndo.annotations.map(pin => [pin.id, pin.status]), [
+    [1, "resolved"], [2, "open"], [3, "reviewing"], [4, "open"],
+  ]);
+  assert.equal(mergedUndo.annotations[3].comment, "Added after the clear.");
+  await gate.click();
+  await row(layout, 2).press("Enter");
+  await layout.locator("#popReattach").click();
+  const relocate = await layout.locator("#svgStage > svg").evaluate(svgRoot => {
+    const point = new DOMPoint(330, 180).matrixTransform(svgRoot.getScreenCTM());
+    return [point.x, point.y];
+  });
+  await layout.mouse.click(...relocate);
+  const moved = await packet(layout, () => layout.locator("#exportIconBtn").click());
+  const originalPin = mergedUndo.annotations.find(pin => pin.id === 2);
+  const movedPin = moved.annotations.find(pin => pin.id === 2);
+  assert.deepEqual([movedPin.origX, movedPin.origY], [originalPin.x, originalPin.y]);
+  assert.notDeepEqual([movedPin.x, movedPin.y], [originalPin.x, originalPin.y]);
+  await layout.getByRole("button", { name: "Clear open (2)", exact: true }).click();
+  await layout.getByRole("button", { name: "Undo", exact: true }).waitFor();
+  await openLocal(layout, "other-round.json", { ...doc, roundId: "other-round" });
+  await status(layout, "Click a node");
+  assert.equal(await layout.getByRole("button", { name: "Undo", exact: true }).isVisible(), false);
+  const newRound = await packet(layout, () => layout.locator("#exportIconBtn").click());
+  assert.equal(newRound.document.roundId, "other-round");
+  assert.deepEqual(newRound.annotations, []);
+  await layout.setViewportSize({ width: 480, height: 900 });
+  await layout.getByRole("combobox", { name: "Select storyboard frame" }).selectOption({ label: "Publish" });
+  assert.equal(await layout.locator("#svgStage #node-publish").count(), 1);
 
   const marking = await context.newPage();
   await marking.goto(url);
@@ -185,6 +250,12 @@ try {
   await draw(marking, "ink", [[45, 190], [110, 210], [165, 216]], "Highlight the lower path.");
   const marked = await packet(marking, () => marking.locator("#finishBtn").click());
   const [region, arrow, ink] = marked.annotations;
+  const compact = await downloadJSON(marking, "#downloadJson");
+  assert.deepEqual(compact.annotations, marked.annotations);
+  assert.equal(compact.roundId, markupDoc.roundId);
+  assert.equal(compact.activeFrame, markupFrame.id);
+  assert.equal(compact.document, undefined);
+  assert.equal(compact.framePngs, undefined);
   assert.deepEqual(marked.annotations.map(mark => mark.kind), ["region", "arrow", "ink"]);
   assert.deepEqual(region.region.enclosedIds, ["source"]);
   assert.deepEqual([arrow.arrow.fromId, arrow.arrow.toId], ["source", "destination"]);
@@ -203,7 +274,7 @@ try {
   await openLocal(markupFresh, "markup-review.json", marked, true);
   await status(markupFresh, "Opened review snapshot");
   assert.deepEqual(await packet(markupFresh), marked);
-  for (const [id, selector] of [[1, "rect"], [2, "line"], [3, "polyline"]]) {
+  for (const [id, selector] of [[1, "rect"], [2, "line:not([stroke-dasharray])"], [3, "polyline"]]) {
     assert.equal(await markupFresh.locator(`#svgStage .pin-group[data-pin-id="${id}"] ${selector}`).count(), 1);
   }
   await row(markupFresh, 2).press("Enter");
@@ -355,7 +426,7 @@ try {
 
   assert.deepEqual(errors, []);
   assert.deepEqual(remoteRequests, []);
-  process.stdout.write("Passed pin and markup roundtrips, PNG geometry, keyboard, revisions, and simulated hosted draft recovery.\n");
+  process.stdout.write("Passed portable markup, PNG geometry, keyboard, layout filters, scoped Undo, reattachment, mobile frame selection, and simulated hosted draft recovery.\n");
 } finally {
   await browser.close();
 }

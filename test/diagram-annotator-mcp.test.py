@@ -473,6 +473,27 @@ const missing = {found: false, roundId: draft.roundId, revision: 2, draftGenerat
             self.assertEqual(recovered["annotations"], expected)
             self.assertEqual(snapshot_path.read_bytes(), original_packet)
 
+    def test_reattached_pin_preserves_original_coordinates_in_draft_and_packet(self):
+        mod = _load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            srv = mod.DiagramAnnotatorServer(Path(tmp))
+            self.present(srv)
+            pin = {"id": 1, "x": 60, "y": 80, "origX": 10.25, "origY": 20.75, "targetId": "reattached"}
+            self.draft(srv, [pin])
+            latest = self.load(srv)
+            evidence = latest["annotations"][0]
+            self.assertEqual((evidence["x"], evidence["y"], evidence["origX"], evidence["origY"]), (60, 80, 10.2, 20.8))
+            self.assertEqual(evidence["targetId"], "reattached")
+            packet = self.draft(srv, [pin], updateLatest=False, packetId="reattachment", focusPinId=1)
+            stored = json.loads(Path(packet["jsonPath"]).read_text(encoding="utf-8"))
+            self.assertEqual(stored["annotations"], [evidence])
+
+            with self.assertRaisesRegex(ValueError, "origX"):
+                self.draft(srv, [{**pin, "origX": float("inf")}], generation=1)
+            self.assertEqual(self.load(srv), latest)
+            self.present(srv, resolvePins=[1], resolvePacketId="reattachment")
+            self.assertEqual(self.load(srv)["annotations"], [{**evidence, "status": "resolved"}])
+
     def test_packaged_mcp_config_registers_diagram_annotator(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             built_root = Path(tmp) / "built"
@@ -487,6 +508,10 @@ const missing = {found: false, roundId: draft.roundId, revision: 2, draftGenerat
             self.assertIn("diagram-annotator", mcp_cfg["mcpServers"])
             mcp_bin = sc_pkg / "skills" / "illustrated-authoring" / "scripts" / "diagram_annotator_mcp.py"
             self.assertTrue(os.access(mcp_bin, os.X_OK))
+            mod = _load_mod()
+            srv = mod.DiagramAnnotatorServer(Path(tmp) / "data")
+            save_tool = next(t for t in srv.tools() if t["name"] == "save_annotations")
+            self.assertIn("updateLatest", save_tool["inputSchema"]["properties"])
 
 
 class CodexSvgReviewTest(unittest.TestCase):

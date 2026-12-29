@@ -440,6 +440,9 @@ class DiagramAnnotatorServer:
                 "orphan": bool(item.get("orphan", False)),
                 "comment": str(item.get("comment") or "")[:1000],
             }
+            if item.get("origX") is not None and item.get("origY") is not None:
+                rec["origX"] = _finite_coord(item.get("origX"), "origX")
+                rec["origY"] = _finite_coord(item.get("origY"), "origY")
             if kind == "region":
                 if not isinstance(item.get("region"), dict):
                     raise ValueError("region annotation requires a region geometry object")
