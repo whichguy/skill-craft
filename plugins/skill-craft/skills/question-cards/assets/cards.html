@@ -44,7 +44,8 @@
  & .evidence b{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--sea);margin:0 0 2px}
  & .commitDock{background:color-mix(in srgb,var(--wash) 44%,var(--paper));border:1px solid color-mix(in srgb,var(--sea) 20%,var(--line));border-radius:12px;padding:10px 12px;margin:0 0 14px}
  & .supporting{border-top:1px solid var(--line);padding-top:12px}
- & .sectionLabel{font:700 11px/1.2 system-ui;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:0 0 8px}
+ & .analysisToggle{background:transparent;border:0;color:var(--mut);padding:6px 0;margin-bottom:4px;font-size:12.5px}
+ & .analysisToggle:hover{color:var(--ink)}
  & .analysis{display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:9px;margin:0 0 12px;font-size:12.5px;line-height:1.42}
  & .analysis section{min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px 11px;background:var(--paper)}
  & .analysis h2{font-size:13.5px;font-weight:650;margin:0 0 7px;padding-bottom:5px;border-bottom:1px solid var(--line);min-height:38px}
@@ -1068,8 +1069,12 @@ function mountRound(payload){
   else if(action==='summary'){skipped[q]=!picked[q];finish(false,{prefer:{kind:'heading'}})}
   else if(action==='type'){
    stop();writing=true;preview[q]=-1;render({prefer:{kind:'draft',force:true}})
-  }else if(action==='compare'||action==='deep'){
-   app.querySelector(action==='compare'?'.against':'.analysis').scrollIntoView({block:'nearest'})
+  }else if(action==='compare'){
+   app.querySelector('.against').scrollIntoView({block:'nearest'})
+  }else if(action==='deep'||action==='toggleAnalysis'){
+   deep=action==='deep'||!deep;
+   render({prefer:{kind:'act',act:'toggleAnalysis'}});
+   if(action==='deep')findAct('toggleAnalysis').scrollIntoView({block:'start'})
   }
   else if(action==='next'||action==='return'||action==='leave'||action.startsWith('go')){
    const accept=action==='next'||action==='return';
@@ -1173,8 +1178,8 @@ ${safe(drafts[q])}</textarea>
   </div>
   ${jump()}
   <div class=supporting>
-  <div class=sectionLabel>Detailed option analysis</div>
-  <div class=analysis style="--columns:${opts.length}">${analysis}</div>
+  <button class=analysisToggle data-act=toggleAnalysis aria-expanded="${deep}"><span aria-hidden=true>${deep?'▾':'▸'}</span> Detailed option analysis</button>
+  ${deep?`<div class=analysis style="--columns:${opts.length}">${analysis}</div>`:''}
   ${metaHtml}
   ${controls()}
   </div>`;

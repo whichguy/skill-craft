@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-29
 
+### skill-craft 6.27.2
+
+- Skills: question-cards 0.9.2
+
+### question-cards 0.9.2
+
+- Detailed option analysis starts collapsed on question cards. Open it below the answer controls or press D.
+
 ### skill-craft 6.27.1
 
 - Skills: illustrated-authoring 0.5.1

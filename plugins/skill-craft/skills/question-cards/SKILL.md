@@ -2,7 +2,7 @@
 name: question-cards
 description: >-
   Present unresolved decisions as interactive question cards. Stack editable pre-answers and compare recommendation points, evidence and when each option wins. Use alone, with Shape and Ship or alongside another interview skill. Fall back to native questions or text.
-version: 0.9.1
+version: 0.9.2
 license: MIT
 platforms:
   - linux
@@ -98,7 +98,7 @@ JSON
 
 Shared card invariants across inline hosts:
 - The editable stack shows all pre-answers (**Edit** to change one; **Back** returns without confirming a preview). When all decisions are handled, show the editable stack without starting a timer or requiring a reply.
-- Lead with a plain-language recommendation, stack full-width options with scores and switching conditions, show the strongest opposing case immediately, keep the custom answer visible, keep trade-offs to one short sentence, and place detailed reasoning side by side below without disclosure clicks.
+- Lead with a plain-language recommendation, stack full-width options with scores and switching conditions, show the strongest opposing case immediately, keep the custom answer visible, keep trade-offs to one short sentence, and keep detailed option analysis collapsed below the answer controls until opened.
 - Skipped questions lead to an editable summary for deliberate partial submission. A timer or prefill never confirms a preview, grants permission, or proves delivery.
 - After a send request, the card becomes a read-only receipt. Only an explicit cancellation or confirmed non-send unlocks it; an unknown outcome stays locked. Keep drafts ≤ 2,000 Unicode characters and full replies ≤ 10,000 UTF-8 bytes (else offer copy-to-chat without truncation). Do not apply a repeated handoff twice.
 
