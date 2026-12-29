@@ -147,6 +147,22 @@ class AuditRemoteSkillTest(unittest.TestCase):
             self.assertEqual(report["verdict"], "CONDITIONAL")
             self.assertGreater(report["files_skipped"], 0)
 
+    def test_extensionless_declared_bin_entry_is_scanned(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            (d / "LICENSE").write_text("MIT License\n", encoding="utf-8")
+            (d / "package.json").write_text(
+                json.dumps({"name": "bin-pkg", "license": "MIT", "bin": {"mycli": "./bin/mycli"}}),
+                encoding="utf-8",
+            )
+            (d / "bin").mkdir()
+            (d / "bin" / "mycli").write_text("#!/usr/bin/env node\neval(process.argv[2]);\n", encoding="utf-8")
+            res = self._run("--from-dir", str(d), "--json", "--fail-on-review")
+            self.assertEqual(res.returncode, 2, res.stderr)
+            report = json.loads(res.stdout)
+            self.assertEqual(report["verdict"], "REVIEW_REQUIRED")
+            self.assertTrue(any(f["file"] == "bin/mycli" for f in report["findings"]))
+
 
 if __name__ == "__main__":
     unittest.main()

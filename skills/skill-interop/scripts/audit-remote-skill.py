@@ -204,16 +204,24 @@ def _audit_local_dir(root: Path) -> dict[str, Any]:
     findings: list[dict[str, Any]] = []
     license_id: str | None = None
     manifest_entries: set[str] = set()
+    truncated_files: list[str] = []
+    raw_files = sorted(
+        path.relative_to(root).as_posix()
+        for path in root.rglob("*")
+        if path.is_file()
+    )
+    raw_file_set = set(raw_files)
 
     pkg_path = root / "package.json"
     if pkg_path.is_file():
         manifest_entries.update(_extract_package_entries(pkg_path.read_text(encoding="utf-8", errors="replace")[:MAX_FILE_BYTES]))
 
+    missing_manifest_entries = sorted(e for e in manifest_entries if e not in raw_file_set)
     all_candidates = sorted(
         (
-            path.relative_to(root).as_posix()
-            for path in root.rglob("*")
-            if path.is_file() and _is_candidate_file(path.relative_to(root).as_posix())
+            rel
+            for rel in raw_files
+            if rel in manifest_entries or _is_candidate_file(rel)
         ),
         key=lambda rel: _priority_key(rel, manifest_entries),
     )
@@ -241,7 +249,7 @@ def _audit_local_dir(root: Path) -> dict[str, Any]:
                 pass
         findings.extend(_scan_text(rel, text))
 
-    incomplete = bool(skipped or truncated_files)
+    incomplete = bool(skipped or truncated_files or missing_manifest_entries)
     return {
         "source": str(root),
         "pinned_ref": "local-dir",
@@ -249,6 +257,7 @@ def _audit_local_dir(root: Path) -> dict[str, Any]:
         "files_scanned": len(scanned),
         "files_skipped": len(skipped),
         "skipped_sample": skipped[:10],
+        "missing_manifest_entries": missing_manifest_entries,
         "tree_truncated": False,
         "files_truncated": truncated_files,
         "verdict": _verdict_from_findings(license_id, findings, incomplete_coverage=incomplete),
@@ -270,14 +279,15 @@ def _audit_github_repo(repo: str, ref: str | None) -> dict[str, Any]:
     sha, license_spdx = _resolve_github_sha(repo, ref)
     tree = _get_json(f"https://api.github.com/repos/{repo}/git/trees/{sha}?recursive=1")
     tree_truncated = bool(tree.get("truncated"))
-    blob_paths = [
+    all_blob_paths = [
         item["path"]
         for item in tree.get("tree", [])
-        if item.get("type") == "blob" and _is_candidate_file(item["path"])
+        if item.get("type") == "blob"
     ]
+    all_blob_set = set(all_blob_paths)
     manifest_entries: set[str] = set()
     truncated_files: list[str] = []
-    if "package.json" in blob_paths:
+    if "package.json" in all_blob_set:
         pkg_text, pkg_trunc = _get_text_with_truncation(f"https://raw.githubusercontent.com/{repo}/{sha}/package.json")
         if pkg_trunc:
             truncated_files.append("package.json")
@@ -286,7 +296,13 @@ def _audit_github_repo(repo: str, ref: str | None) -> dict[str, Any]:
     else:
         prefetched = {}
 
-    all_candidates = sorted(blob_paths, key=lambda rel: _priority_key(rel, manifest_entries))
+    missing_manifest_entries = sorted(e for e in manifest_entries if e not in all_blob_set)
+    candidate_paths = [
+        rel
+        for rel in all_blob_paths
+        if rel in manifest_entries or _is_candidate_file(rel)
+    ]
+    all_candidates = sorted(candidate_paths, key=lambda rel: _priority_key(rel, manifest_entries))
     candidates = all_candidates[:MAX_SCANNED_FILES]
     skipped = all_candidates[MAX_SCANNED_FILES:]
 
@@ -302,7 +318,7 @@ def _audit_github_repo(repo: str, ref: str | None) -> dict[str, Any]:
         findings.extend(_scan_text(rel, text))
 
     license_id = license_spdx or None
-    incomplete = bool(skipped or tree_truncated or truncated_files)
+    incomplete = bool(skipped or tree_truncated or truncated_files or missing_manifest_entries)
     return {
         "source": f"https://github.com/{repo}",
         "pinned_ref": sha,
@@ -310,6 +326,7 @@ def _audit_github_repo(repo: str, ref: str | None) -> dict[str, Any]:
         "files_scanned": len(candidates),
         "files_skipped": len(skipped),
         "skipped_sample": skipped[:10],
+        "missing_manifest_entries": missing_manifest_entries,
         "tree_truncated": tree_truncated,
         "files_truncated": truncated_files,
         "verdict": _verdict_from_findings(license_id, findings, incomplete_coverage=incomplete),
