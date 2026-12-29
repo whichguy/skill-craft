@@ -1,8 +1,11 @@
 import fs from 'node:fs';
 import {
+	appendConsumedRoundIds,
 	checkCompletionGates,
 	clearPauseFields,
+	getPauseFamily,
 	nextCreatedEpoch,
+	OPEN_ITEM_ID_RE,
 	PAUSE_KINDS,
 	pruneOldStates,
 	readState,
@@ -16,14 +19,38 @@ import {
 } from './agy-state-lib.mjs';
 
 const BOOLEAN_FLAGS = new Set(['reset', 'allow-unpushed', 'allow-non-ancestor']);
+const ALLOWED_FLAGS = {
+	start: new Set(['conversation', 'reset', 'max-continuations', 'skill', 'objective']),
+	checkpoint: new Set([
+		'conversation',
+		'objective',
+		'worktree',
+		'starting-checkout',
+		'target-ref',
+		'plan',
+		'note',
+		'handoff',
+		'head-sha'
+	]),
+	'open-item': new Set(['conversation', 'id', 'status', 'title', 'reason']),
+	status: new Set(['conversation']),
+	complete: new Set(['conversation', 'allow-unpushed', 'allow-non-ancestor', 'reconciled-empty', 'summary']),
+	pause: new Set(['conversation', 'kind', 'round', 'parent-round', 'open-items', 'reason']),
+	resume: new Set(['conversation']),
+	cancel: new Set(['conversation'])
+};
 
 function parseArgs(argv) {
 	const [subcommand, ...rest] = argv;
+	const allowed = subcommand ? ALLOWED_FLAGS[subcommand] : null;
 	const flags = {};
 	for (let i = 0; i < rest.length; i += 1) {
 		const token = rest[i];
 		if (!token.startsWith('--')) continue;
 		const key = token.slice(2);
+		if (allowed && !allowed.has(key)) {
+			throw new Error(`Unknown flag --${key} for subcommand ${subcommand}`);
+		}
 		if (BOOLEAN_FLAGS.has(key)) {
 			flags[key] = true;
 			continue;
@@ -136,7 +163,7 @@ function main() {
 				fastStallStreak: 0,
 				needsRecoveryInject: false,
 				openItems: [],
-				consumedRoundIds: []
+				consumedRoundIds: appendConsumedRoundIds(existing?.consumedRoundIds, [])
 			};
 			writeState(conversationId, fresh);
 			pruneOldStates();
@@ -266,9 +293,17 @@ function main() {
 		}
 
 		if (subcommand === 'pause') {
+			if (existing.status !== 'active' && existing.status !== 'paused') {
+				throw new Error(
+					`Cannot pause Goal with status "${existing.status}" (expected active or paused).`
+				);
+			}
 			const kind = flags.kind !== undefined ? String(flags.kind).trim().toLowerCase() : 'manual';
 			if (!PAUSE_KINDS.has(kind)) {
 				throw new Error(`Invalid pause --kind: ${flags.kind} (expected question-cards or manual)`);
+			}
+			if (kind !== 'question-cards' && (flags['parent-round'] !== undefined || flags['open-items'] !== undefined)) {
+				throw new Error('pause --parent-round and --open-items require --kind question-cards');
 			}
 			let pendingRoundId = '';
 			if (flags.round !== undefined) {
@@ -290,6 +325,74 @@ function main() {
 					`Round ${pendingRoundId} was already consumed; mint a fresh roundId for a new pause or partial follow-up.`
 				);
 			}
+			const existingFamily = existing.status === 'paused' ? getPauseFamily(existing) : [];
+			let linkedRoundIds = [];
+			let carryOpenItems = false;
+			if (flags['parent-round'] !== undefined) {
+				const parentRound = String(flags['parent-round']).trim().toLowerCase();
+				if (!ROUND_ID_RE.test(parentRound)) {
+					throw new Error(
+						`Invalid pause --parent-round: ${flags['parent-round']} (expected lowercase alphanumeric start, then [a-z0-9_-], max 64 chars)`
+					);
+				}
+				if (parentRound === pendingRoundId) {
+					throw new Error('pause --parent-round must differ from --round');
+				}
+				if (consumed.includes(parentRound)) {
+					throw new Error(`pause --parent-round ${parentRound} was already consumed`);
+				}
+				if (existing.status === 'paused' && existingFamily.length > 0 && !existingFamily.includes(parentRound)) {
+					throw new Error(
+						`pause --parent-round ${parentRound} is outside the active pause family (${existingFamily.join(', ')})`
+					);
+				}
+				const seenLinks = new Set([pendingRoundId]);
+				for (const candidate of [...existingFamily, parentRound]) {
+					if (!candidate || seenLinks.has(candidate) || consumed.includes(candidate)) continue;
+					seenLinks.add(candidate);
+					linkedRoundIds.push(candidate);
+				}
+				carryOpenItems = existing.status === 'paused';
+			} else if (existing.status === 'paused' && pendingRoundId) {
+				// Recovery rollback: allow re-pausing directly onto an unconsumed linked sibling (e.g. failed review-return render).
+				const priorLinks = Array.isArray(existing.linkedRoundIds) ? existing.linkedRoundIds : [];
+				if (priorLinks.includes(pendingRoundId)) {
+					linkedRoundIds = priorLinks.filter(id => id !== pendingRoundId && !consumed.includes(id));
+					carryOpenItems = true;
+				}
+			}
+			let pendingOpenItemIds = null;
+			if (flags['open-items'] !== undefined) {
+				const rawItems = String(flags['open-items']).trim();
+				if (!rawItems) {
+					throw new Error('pause --open-items must not be empty');
+				}
+				const itemMap = new Map(
+					(Array.isArray(existing.openItems) ? existing.openItems : [])
+						.filter(item => item && typeof item.id === 'string')
+						.map(item => [item.id, item])
+				);
+				const seenItems = new Set();
+				pendingOpenItemIds = [];
+				for (const part of rawItems.split(',')) {
+					const itemId = part.trim();
+					if (!OPEN_ITEM_ID_RE.test(itemId) || itemId.includes('..')) {
+						throw new Error(`Invalid open-item ID in --open-items: ${part}`);
+					}
+					const entry = itemMap.get(itemId);
+					if (!entry || (entry.status !== 'actionable' && entry.status !== 'needs-owner')) {
+						throw new Error(
+							`pause --open-items requires existing actionable/needs-owner item IDs; invalid or closed: ${itemId}`
+						);
+					}
+					if (!seenItems.has(itemId)) {
+						seenItems.add(itemId);
+						pendingOpenItemIds.push(itemId);
+					}
+				}
+			} else if (carryOpenItems && Array.isArray(existing.pendingOpenItemIds) && existing.pendingOpenItemIds.length > 0) {
+				pendingOpenItemIds = [...existing.pendingOpenItemIds];
+			}
 			const updated = {
 				...existing,
 				status: 'paused',
@@ -299,6 +402,10 @@ function main() {
 			};
 			if (pendingRoundId) updated.pendingRoundId = pendingRoundId;
 			else delete updated.pendingRoundId;
+			if (linkedRoundIds.length > 0) updated.linkedRoundIds = linkedRoundIds;
+			else delete updated.linkedRoundIds;
+			if (pendingOpenItemIds && pendingOpenItemIds.length > 0) updated.pendingOpenItemIds = pendingOpenItemIds;
+			else delete updated.pendingOpenItemIds;
 			delete updated.pendingStallNotice;
 			writeState(conversationId, updated);
 			process.stdout.write(JSON.stringify(updated, null, 2) + '\n');
@@ -306,6 +413,11 @@ function main() {
 		}
 
 		if (subcommand === 'resume') {
+			if (existing.status === 'completed' || existing.status === 'cancelled') {
+				throw new Error(
+					`Cannot resume Goal with terminal status "${existing.status}". Start a new Goal if authorized.`
+				);
+			}
 			const updated = {
 				...existing,
 				status: 'active',

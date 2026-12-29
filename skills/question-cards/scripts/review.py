@@ -6,32 +6,64 @@ import re
 from pathlib import Path
 
 
-def load(source, request):
+def _unpack(x):
+    if isinstance(x, dict):
+        return {k: _unpack(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_unpack(i) for i in x]
+    return html.unescape(x) if isinstance(x, str) else x
+
+
+def _load_source_raw(source):
     path = Path(source)
-    if path.suffix != ".html" or path.is_symlink() or path.stat().st_size >= 1000000:
-        raise SystemExit("Expected an original card fragment")
+    if path.suffix not in (".html", ".json") or path.is_symlink() or not path.is_file() or path.stat().st_size >= 1000000:
+        raise SystemExit("Expected an original card fragment (.html) or round file (.json)")
     text = path.read_text(encoding="utf8")
-    key = re.search(r'<div id="(qc-[0-9a-f]{12})">', text)
+    if path.suffix == ".json":
+        try:
+            doc = json.loads(text)
+        except ValueError:
+            raise SystemExit("Invalid JSON round file")
+        if not isinstance(doc, dict) or not isinstance(doc.get("roundId"), str) or not isinstance(doc.get("questions"), list):
+            raise SystemExit("Expected an original card round file")
+        version_str = doc.get("version")
+        if not isinstance(version_str, str) or not re.fullmatch(r"[a-f0-9]{64}", version_str):
+            raise SystemExit("Missing or invalid round version")
+        encoded = json.dumps(doc["questions"]) + json.dumps(doc.get("brief"))
+        if hashlib.sha256(encoded.encode()).hexdigest() != version_str:
+            raise SystemExit("Questions changed. Request a new review on the current card.")
+        brief_obj = _unpack(doc.get("brief")) if isinstance(doc.get("brief"), dict) else None
+        return doc["roundId"], version_str, _unpack(doc["questions"]), brief_obj, True
+    key = re.search(r'<div id="([a-z0-9][a-z0-9_-]{0,63})">', text)
     match = re.search(r'^const questions=(.*);$', text, re.M)
-    if not key or not match or request.get('round') != key[1]:
+    if not key or not match:
         raise SystemExit("Round mismatch. Recover the correct source card.")
     version = re.search(r"^const version='([a-f0-9]{64})';$", text, re.M)
     header = re.search(r"^const brief=(.*);$", text, re.M)
     encoded = match[1] + (header[1] if header else "")
-    if version or 'version' in request:
-        if not version or version[1] != request.get('version') or hashlib.sha256(encoded.encode()).hexdigest() != version[1]:
+    has_version = bool(version)
+    if has_version and hashlib.sha256(encoded.encode()).hexdigest() != version[1]:
+        raise SystemExit("Questions changed. Request a new review on the current card.")
+    raw_brief = json.loads(header[1]) if header else None
+    brief_obj = _unpack(raw_brief) if isinstance(raw_brief, dict) else None
+    return key[1], (version[1] if version else None), _unpack(json.loads(match[1])), brief_obj, has_version
+
+
+def load(source, request):
+    if not isinstance(request, dict):
+        raise SystemExit("Invalid review snapshot")
+    round_id, version_str, data, _, has_version = _load_source_raw(source)
+    if request.get('round') != round_id:
+        raise SystemExit("Round mismatch. Recover the correct source card.")
+    if has_version or 'version' in request:
+        if not has_version or version_str != request.get('version'):
             raise SystemExit("Questions changed. Request a new review on the current card.")
-    def unpack(x):
-        if isinstance(x, dict):
-            return {k: unpack(v) for k, v in x.items()}
-        if isinstance(x, list):
-            return [unpack(i) for i in x]
-        return html.unescape(x) if isinstance(x, str) else x
-    data = unpack(json.loads(match[1]))
     # Versionless historical rounds predate structured weights. A weighted
     # review must never fall back to that format if both markers disappear.
-    if not version and any(len(row) == 4 and "weights" in row[3] for row in data):
+    if not has_version and any(len(row) == 4 and "weights" in row[3] for row in data):
         raise SystemExit("Missing weighted round version. Recover the original card.")
+    if "deep" in request and type(request["deep"]) is not bool:
+        raise SystemExit("Invalid deep flag")
     q, picks = request.get('index'), request.get('answers')
     custom = request.get("custom", [""] * len(data))
     if not isinstance(custom, list) or len(custom) != len(data) or any(
@@ -77,18 +109,23 @@ if __name__ == '__main__':
     import sys
     req = json.load(sys.stdin)
     rows = load(sys.argv[1], req)
+    _, _, _, intent, _ = _load_source_raw(sys.argv[1])
     brief = []
-    header = re.search(r"^const brief=(.*);$", Path(sys.argv[1]).read_text(encoding="utf8"), re.M)
-    intent = json.loads(header[1]) if header else None
     for i, row in enumerate(rows):
         _, question, options = row[:3]
         if req['scope'] != 'round' and i != req['index']:
             continue
         item = dict(question=question, alternatives=sorted(o[0] for o in options))
         if intent:
-            item["goal"] = html.unescape(intent["goal"])
+            if isinstance(intent.get("goal"), str):
+                item["goal"] = intent["goal"]
+            if isinstance(intent.get("term"), str) and isinstance(intent.get("definition"), str):
+                item["term"] = intent["term"]
+                item["definition"] = intent["definition"]
+        if len(row) == 4 and isinstance(row[3], dict) and isinstance(row[3].get("source"), str):
+            item["source"] = row[3]["source"]
         if req['scope'] != 'question':
-            if len(row) == 4:
+            if len(row) == 4 and isinstance(row[3], dict):
                 item["handling"] = row[3].get("handling", "ask")
             explicit = req.get("picked", [False] * len(rows))[i]
             custom = req.get("custom", [""] * len(rows))[i].strip()
@@ -99,13 +136,17 @@ if __name__ == '__main__':
                 candidate = req["view"]["drafts"][i].strip() if n == -1 else options[n][0]
                 explicit = explicit and (candidate == custom if n == -1 else not custom and n == req["answers"][i])
                 value = candidate
-            item["status"] = "explicit choice, pending submission" if explicit else "unconfirmed preview or draft"
-            if explicit or "view" not in req or req["scope"] != "round":
-                item["selection" if explicit else "preview"] = value
-            else:
-                item["status"] = "unanswered"
+            if explicit:
+                item["status"] = "explicit choice, pending submission"
+                item["selection"] = value
+            elif req["scope"] == "round":
                 if item.get("handling") in ("disclose", "decide"):
                     item["status"] = item["handling"]
                     item["preview"] = value
+                else:
+                    item["status"] = "unanswered"
+            else:
+                item["status"] = "unconfirmed preview or draft"
+                item["preview"] = value
         brief.append(item)
     print(json.dumps(brief, ensure_ascii=False))

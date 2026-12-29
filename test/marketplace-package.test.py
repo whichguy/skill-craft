@@ -1630,6 +1630,212 @@ function runBridge({ rejectConnect = false, toolRes = { structuredContent: { ok:
         by_br_rel = {w["branch"]: w["classification"] for w in json.loads(rel_base.stdout)["worktrees"]}
         self.assertEqual(by_br_rel["br/unmerged"], "unmerged_keep")
 
+    def test_phase3_neutral_brief_parity_and_json_round_support(self) -> None:
+        import shutil
+        import tempfile
+
+        node = shutil.which("node")
+        self.assertIsNotNone(node, "node is required for cards.html neutral brief parity test")
+        skills = ROOT / "skills" / "question-cards"
+        render_py = skills / "scripts" / "render.py"
+        review_py = skills / "scripts" / "review.py"
+        cards_html = (skills / "assets" / "cards.html").read_text(encoding="utf-8")
+
+        payload = {
+            "brief": {
+                "mode": "grill-with-docs",
+                "autoSubmit": False,
+                "goal": "Pick storage — safely · v3",
+                "plan": "PLAN_LEAK_MARKER",
+                "term": "Review lineage",
+                "definition": "Tracks originRoundId and originVersion across returns.",
+            },
+            "questions": [
+                [
+                    "Store",
+                    "Use JSON or SQLite — today?",
+                    [
+                        ["JSON file", "t1", "p1", "c1", "e1", "i1", "r1"],
+                        ["SQLite db", "t2", "p2", "c2", "e2", "i2", "r2"],
+                    ],
+                    {
+                        "handling": "ask",
+                        "basis": "BASIS_LEAK_MARKER",
+                        "source": "docs/design.md §2 (accepted)",
+                        "destination": "DEST_LEAK_MARKER",
+                        "weights": [70, 30],
+                        "comparison": {
+                            "strength": "Clear",
+                            "priority": "PRIORITY_LEAK_MARKER",
+                            "confidence": "High",
+                            "evidence": "EVIDENCE_LEAK_MARKER",
+                            "options": [["Strong", "FIT_LEAK_1"], ["Moderate", "FIT_LEAK_2"]],
+                        },
+                    },
+                ],
+                [
+                    "Default",
+                    "Keep atomic write?",
+                    [
+                        ["Yes", "t1", "p1", "c1", "e1", "i1", "r1"],
+                        ["No", "t2", "p2", "c2", "e2", "i2", "r2"],
+                    ],
+                    {"handling": "decide", "basis": "DECIDE_BASIS_LEAK"},
+                ],
+            ],
+            "comparisons": [[1, "COMP_LEAK_1"], [1, "COMP_LEAK_2"]],
+        }
+        leaks = [
+            "PLAN_LEAK_MARKER", "BASIS_LEAK_MARKER", "DEST_LEAK_MARKER",
+            "PRIORITY_LEAK_MARKER", "EVIDENCE_LEAK_MARKER", "FIT_LEAK_1",
+            "FIT_LEAK_2", "DECIDE_BASIS_LEAK", "COMP_LEAK_1", "COMP_LEAK_2",
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            html_out = tmp_path / "orig.html"
+            subprocess.run(
+                [sys.executable, "-B", str(render_py), str(html_out)],
+                input=json.dumps(payload),
+                text=True,
+                capture_output=True,
+                check=True,
+            )
+            html_text = html_out.read_text(encoding="utf-8")
+            rid = re.search(r'<div id="([a-z0-9][a-z0-9_-]{0,63})">', html_text).group(1)
+            ver = re.search(r"^const version='([a-f0-9]{64})';$", html_text, re.M).group(1)
+
+            # Build matching Antigravity .json round file (including non-ASCII chars for M1 hash parity).
+            import html as html_mod
+            import hashlib
+            def esc(x):
+                if isinstance(x, dict):
+                    return {k: esc(v) for k, v in x.items()}
+                if isinstance(x, list):
+                    return [esc(i) for i in x]
+                return html_mod.escape(" ".join(x.split())) if isinstance(x, str) else x
+            enc_q = esc(payload["questions"])
+            enc_b = esc(payload["brief"])
+            json_ver = hashlib.sha256((json.dumps(enc_q) + json.dumps(enc_b)).encode()).hexdigest()
+            json_out = tmp_path / "orig.json"
+            json_out.write_text(json.dumps({
+                "roundId": "qc-json-parity-1",
+                "version": json_ver,
+                "brief": enc_b,
+                "questions": enc_q,
+                "comparisons": [],
+                "showComparison": False,
+                "review": None,
+                "binding": "",
+            }), encoding="utf-8")
+
+            # Scope=round WITHOUT "view" must match cards.html (ask -> unanswered, no preview leak).
+            req_html = {"round": rid, "version": ver, "index": 0, "answers": [0, 0], "picked": [False, False], "custom": ["   ", ""], "scope": "round", "mode": "independent"}
+            req_json = {**req_html, "round": "qc-json-parity-1", "version": json_ver}
+            r_html = subprocess.run([sys.executable, "-B", str(review_py), str(html_out)], input=json.dumps(req_html), text=True, capture_output=True, check=True)
+            r_json = subprocess.run([sys.executable, "-B", str(review_py), str(json_out)], input=json.dumps(req_json), text=True, capture_output=True, check=True)
+            brief_html = json.loads(r_html.stdout)
+            brief_json = json.loads(r_json.stdout)
+            self.assertEqual(brief_html, brief_json)
+            self.assertEqual(brief_html[0]["status"], "unanswered")
+            self.assertNotIn("preview", brief_html[0])
+            self.assertEqual(brief_html[0]["goal"], "Pick storage — safely · v3")
+            self.assertEqual(brief_html[0]["term"], "Review lineage")
+            self.assertEqual(brief_html[0]["source"], "docs/design.md §2 (accepted)")
+            self.assertEqual(brief_html[1]["status"], "decide")
+            self.assertEqual(brief_html[1]["preview"], "Yes")
+            for leak in leaks:
+                self.assertNotIn(leak, r_html.stdout)
+                self.assertNotIn(leak, r_json.stdout)
+
+            # Verify render.py review return records originRoundId, originVersion, actualRoute, reviewerRef.
+            rev_out = tmp_path / "rev.html"
+            rev_payload = {
+                "request": {**req_html, "scope": "answer"},
+                "actualRoute": "independent",
+                "reviewerRef": "agent:rev_1",
+                "findings": ["Obj", "Alt", "Assess"],
+            }
+            subprocess.run(
+                [sys.executable, "-B", str(render_py), str(rev_out), str(html_out)],
+                input=json.dumps(rev_payload),
+                text=True,
+                capture_output=True,
+                check=True,
+            )
+            rev_text = rev_out.read_text(encoding="utf-8")
+            rev_obj = json.loads(re.search(r"^const review=(.*);$", rev_text, re.M).group(1))
+            self.assertEqual(rev_obj["originRoundId"], rid)
+            self.assertEqual(rev_obj["originVersion"], ver)
+            self.assertEqual(rev_obj["actualRoute"], "independent")
+            self.assertEqual(rev_obj["reviewerRef"], "agent:rev_1")
+            self.assertNotIn("docs", rev_obj)
+
+            # Verify cards.html buildNeutralReviewBrief matches review.py identically.
+            js_script = tmp_path / "parity.mjs"
+            js_script.write_text(f"""
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const html = fs.readFileSync({json.dumps(str(skills / 'assets' / 'cards.html'))}, 'utf8');
+const start = html.indexOf('<script>') + 8;
+const end = html.lastIndexOf('</script>');
+let src = html.slice(start, end);
+const payload = {json.dumps(json.loads(json_out.read_text(encoding='utf-8')))};
+src = src
+  .replace('__QUESTIONS__', JSON.stringify(payload.questions))
+  .replace('__BRIEF__', JSON.stringify(payload.brief))
+  .replace('__VERSION__', payload.version)
+  .replace('__REVIEW__', 'null')
+  .replace('__BINDING__', '""')
+  .replace('__COMPARISONS__', '[]')
+  .replace('__SHOW_COMPARISON__', 'false');
+const sent = [];
+const mkEl = () => ({{
+  innerHTML: '', textContent: '', value: '', checked: false, style: {{ setProperty(){{}} }},
+  classList: {{ remove(){{}}, add(){{}}, contains(){{ return false; }} }},
+  querySelector(){{ return mkEl(); }}, querySelectorAll(){{ return []; }},
+  addEventListener(){{}}, append(){{}}, insertAdjacentHTML(){{}}, setAttribute(){{}}, remove(){{}},
+  scrollIntoView(){{}}, getBoundingClientRect(){{ return {{ top: 0 }}; }}, contains(){{ return false; }},
+}});
+const app = mkEl();
+const root = Object.assign(mkEl(), {{ id: payload.roundId, querySelector: sel => sel === '#app' ? app : mkEl() }});
+const ctx = vm.createContext({{
+  console, setTimeout, clearTimeout, TextEncoder, JSON, Object, Array, Number, String, Boolean, Math, Date, RegExp, Promise, Error,
+  performance: {{ now: () => 0 }},
+  navigator: {{ userActivation: {{ isActive: true }} }},
+  window: {{
+    addEventListener(){{}},
+    __qcHostBridge: {{
+      onRound(fn){{ fn(payload); }},
+      onError(){{}},
+      canSend: () => true,
+      canContext: () => false,
+      loadState: async () => ({{ found: false, state: null }}),
+      saveState: async () => ({{ ok: true }}),
+      sendMessage: async (m) => {{ sent.push(m); return {{}}; }},
+    }},
+  }},
+  document: {{
+    hidden: false, hasFocus: () => true, activeElement: null,
+    getElementById: () => root,
+    addEventListener(){{}},
+    createElement: () => ({{ set innerHTML(v){{ this.value = v.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#x27;/g,"'").replace(/&amp;/g,'&'); }}, value: '' }}),
+  }},
+}});
+vm.runInContext(src, ctx);
+await new Promise(r => setImmediate(r));
+app.onchange({{ target: {{ matches: s => s === '.fresh', checked: true }} }});
+app.onclick({{ target: {{ closest: s => s === 'button' ? {{ dataset: {{ act: 'round' }}, disabled: false }} : null }} }});
+await new Promise(r => setImmediate(r));
+assert.equal(sent.length, 1);
+const text = sent[0].text;
+assert.match(text, /no writes, no implementation, no messaging/);
+const jsBrief = JSON.parse(text.slice(text.indexOf('[')));
+console.log(JSON.stringify(jsBrief));
+""", encoding="utf-8")
+            js_res = subprocess.run([node, str(js_script)], text=True, capture_output=True, check=True)
+            self.assertEqual(json.loads(js_res.stdout), brief_json)
+
     def write_manifest_at(self, target: Path, value: dict):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(value), encoding="utf-8")

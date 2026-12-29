@@ -33,8 +33,10 @@ STANDBY_ROUND_ID = "qc-standby"
 MAX_STATE_BYTES = 64000
 MAX_REVIEW_SNAPSHOT_STR = 2000
 MAX_LOCK_TOKEN_LEN = 64
-REVIEW_KEYS = ("request", "findings", "afterReview", "perQuestion")
+REVIEW_KEYS = ("request", "findings", "afterReview", "perQuestion", "actualRoute", "reviewerRef")
 CREATE_KEYS = ("brief", "questions", "comparisons", "showComparison")
+ACTUAL_ROUTES = ("forked", "independent", "same-chat", "subagent")
+REVIEWER_REF_RE = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 
 
 def _load_render_core():
@@ -275,6 +277,8 @@ class QuestionCardsServer:
         resume = {k: request[k] for k in ("index", "answers", "scope", "mode")}
         if "docs" in request and type(request["docs"]) is not bool:
             raise ValueError("Invalid preview mode")
+        if "deep" in request and type(request["deep"]) is not bool:
+            raise ValueError("Invalid deep flag")
         if "resume" in request:
             state = request["resume"]
             flags = {"editing", "returnDone", "returnDeep", "expanded", "separate", "compare", "done"}
@@ -291,7 +295,8 @@ class QuestionCardsServer:
             ):
                 raise ValueError("Invalid return position")
             resume["resume"] = state
-            resume["docs"] = request.get("docs")
+            if "docs" in request:
+                resume["docs"] = request["docs"]
         if "view" in request:
             view = request["view"]
             if (
@@ -307,18 +312,71 @@ class QuestionCardsServer:
                 raise ValueError("Invalid preview state")
             resume["view"] = dict(view, drafts=[html.escape(d) for d in view["drafts"]])
         resume["picked"] = picked
-        resume["deep"] = request.get("deep") is True
+        resume["deep"] = request.get("deep", False)
         if "custom" in request:
             resume["custom"] = [html.escape(s) for s in custom]
         return resume, raw_questions, _unescape_tree(orig_doc.get("comparisons") or [])
 
+    def _semantic_origin_modified(self, request: dict, orig_state_pc: dict, raw_questions: list) -> bool:
+        n = len(raw_questions)
+        req_answers = request.get("answers")
+        state_answers = orig_state_pc.get("answers")
+        if isinstance(state_answers, list) and len(state_answers) == n and state_answers != req_answers:
+            return True
+        req_picked = request.get("picked", [False] * n)
+        state_picked = orig_state_pc.get("picked")
+        if state_picked is None:
+            state_picked = [False] * n
+        if isinstance(state_picked, list) and len(state_picked) == n and state_picked != req_picked:
+            return True
+        req_custom = [s.strip() for s in request.get("custom", [""] * n)]
+        raw_state_custom = orig_state_pc.get("custom")
+        if isinstance(raw_state_custom, list) and len(raw_state_custom) == n and all(isinstance(s, str) for s in raw_state_custom):
+            if [s.strip() for s in raw_state_custom] != req_custom:
+                return True
+        if request.get("scope") == "answer":
+            req_view = request.get("view")
+            state_view = orig_state_pc.get("view")
+            idx = request.get("index")
+            if (
+                isinstance(req_view, dict)
+                and isinstance(state_view, dict)
+                and type(idx) is int
+                and 0 <= idx < n
+                and isinstance(req_view.get("preview"), list)
+                and isinstance(state_view.get("preview"), list)
+                and isinstance(req_view.get("drafts"), list)
+                and isinstance(state_view.get("drafts"), list)
+                and len(req_view["preview"]) == n
+                and len(state_view["preview"]) == n
+                and len(req_view["drafts"]) == n
+                and len(state_view["drafts"]) == n
+                and isinstance(req_view["drafts"][idx], str)
+                and isinstance(state_view["drafts"][idx], str)
+            ):
+                if state_view["preview"][idx] != req_view["preview"][idx]:
+                    return True
+                if state_view["drafts"][idx].strip() != req_view["drafts"][idx].strip():
+                    return True
+        return False
+
     def _present_review_return(self, args: dict, *, surface: str = "inline") -> dict:
-        if any(k in args for k in ("roundId", "brief", "questions", "comparisons")):
-            raise ValueError("Review return cannot be combined with roundId, brief, questions, or comparisons.")
+        if any(k in args for k in ("brief", "questions")):
+            raise ValueError("Review return cannot be combined with brief or questions.")
         request = args.get("request")
         findings = args.get("findings")
         if not isinstance(request, dict) or not _validate_round_id(request.get("round")):
             raise ValueError("Invalid review request round ID")
+        new_round_id = args.get("roundId")
+        if new_round_id is not None:
+            if not _validate_round_id(new_round_id):
+                raise ValueError("Invalid roundId format.")
+            if new_round_id == STANDBY_ROUND_ID:
+                raise ValueError(f"Reserved roundId: {STANDBY_ROUND_ID}")
+            if new_round_id == request["round"]:
+                raise ValueError("Review return roundId must differ from the original roundId.")
+        else:
+            new_round_id = self._mint_round_id()
         self._assert_no_symlink_dirs()
         orig_doc = _safe_read_json(self.qc_dir, self._round_path(request["round"]))
         if not orig_doc:
@@ -326,6 +384,35 @@ class QuestionCardsServer:
         if not (isinstance(findings, list) and len(findings) == 3 and self.render_core.strings(findings)):
             raise ValueError("Expected objection, alternative and assessment")
         resume, raw_questions, raw_comparisons = self._validate_review_request(request, orig_doc)
+        if "actualRoute" in args and args["actualRoute"] is not None:
+            if not isinstance(args["actualRoute"], str) or args["actualRoute"] not in ACTUAL_ROUTES:
+                raise ValueError(f"Invalid actualRoute (expected one of: {', '.join(ACTUAL_ROUTES)})")
+            resume["actualRoute"] = args["actualRoute"]
+        if "reviewerRef" in args and args["reviewerRef"] is not None:
+            if not isinstance(args["reviewerRef"], str) or not REVIEWER_REF_RE.fullmatch(args["reviewerRef"]):
+                raise ValueError("Invalid reviewerRef format.")
+            resume["reviewerRef"] = self.render_core.escape_tree(args["reviewerRef"])
+        resume["originRoundId"] = request["round"]
+        resume["originVersion"] = request["version"]
+        with self._state_lock(request["round"]):
+            state_path = self._state_path(request["round"])
+            if state_path.exists() or state_path.is_symlink():
+                try:
+                    orig_state = _safe_read_json(self.qc_dir, state_path)
+                except (ValueError, OSError, json.JSONDecodeError) as exc:
+                    raise ValueError(f"Original round state is unreadable or invalid: {exc}") from exc
+                if not isinstance(orig_state, dict) or not isinstance(orig_state.get("privateContent"), dict):
+                    raise ValueError("Original round state is unreadable or invalid.")
+                epc = orig_state["privateContent"]
+                if epc.get("version") == orig_doc.get("version"):
+                    if epc.get("locked") is True:
+                        raise ValueError(
+                            f"Original round {request['round']} was already submitted (locked). Present a fresh round instead."
+                        )
+                    if self._semantic_origin_modified(request, epc, raw_questions):
+                        resume["originModified"] = True
+                        if type(epc.get("revision")) is int:
+                            resume["originStateRevision"] = epc["revision"]
         resume["findings"] = self.render_core.escape_tree(findings)
         notes = args.get("perQuestion")
         if notes is not None:
@@ -340,13 +427,20 @@ class QuestionCardsServer:
                 raise ValueError("Invalid post-review recommendation")
             resume["afterReview"] = preferred
         raw_brief = _unescape_tree(orig_doc.get("brief"))
-        show = args.get("showComparison", True) is True
-        new_round_id = self._mint_round_id()
+        if "showComparison" in args and args["showComparison"] is not None:
+            if type(args["showComparison"]) is not bool:
+                raise ValueError("Invalid showComparison flag.")
+            show = args["showComparison"]
+        else:
+            show = bool(orig_doc.get("showComparison", False))
+        comparisons_to_use = args["comparisons"] if ("comparisons" in args and args["comparisons"] is not None) else (
+            raw_comparisons if raw_comparisons else None
+        )
         return self._store_and_return_round(
             new_round_id,
             raw_brief,
             raw_questions,
-            raw_comparisons if raw_comparisons else None,
+            comparisons_to_use,
             show,
             review=resume,
             surface=surface,
@@ -541,12 +635,22 @@ class QuestionCardsServer:
             "findings": {"type": "array", "description": "Three strings: objection, alternative, assessment."},
             "afterReview": {"type": "integer"},
             "perQuestion": {"type": "array"},
+            "actualRoute": {
+                "type": "string",
+                "enum": list(ACTUAL_ROUTES),
+                "description": "Actual review execution route (forked, independent, same-chat, or subagent) when returning review findings.",
+            },
+            "reviewerRef": {
+                "type": "string",
+                "description": "Optional opaque reviewer conversation/task ID (letters, digits, ., _, :, -, max 128 chars) for provenance.",
+            },
         }
         return [
             {
                 "name": "present_question_cards",
                 "description": (
                     "Present an interactive Question Cards round inline in chat (scrollable: false). "
+                    "For review returns, pass request+findings (plus optional fresh roundId, actualRoute, reviewerRef, comparisons, afterReview, perQuestion). "
                     "Emit any rich context, summaries, or tables BEFORE calling this tool as the final call of the turn, and end with one short line pointing to the card above."
                 ),
                 "inputSchema": {"type": "object", "properties": round_props, "additionalProperties": False},
@@ -556,7 +660,7 @@ class QuestionCardsServer:
                 "name": "open_question_cards_pane",
                 "description": (
                     "Open Question Cards in the side pane (aux_pane). "
-                    "Empty args show standby; pass roundId alone to reopen an existing round, or brief/questions to create a new round."
+                    "Empty args show standby; pass roundId alone to reopen an existing round, brief/questions to create a new round, or request+findings (with optional fresh roundId) to return a review."
                 ),
                 "inputSchema": {"type": "object", "properties": round_props, "additionalProperties": False},
                 "_meta": {
