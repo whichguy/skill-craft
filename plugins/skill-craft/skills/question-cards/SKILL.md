@@ -2,7 +2,7 @@
 name: question-cards
 description: >-
   Present unresolved decisions as interactive question cards. Stack editable pre-answers and compare recommendation points, evidence and when each option wins. Use alone, with Shape and Ship or alongside another interview skill. Fall back to native questions or text.
-version: 0.6.2
+version: 0.7.0
 license: MIT
 platforms:
   - linux
@@ -80,9 +80,10 @@ The custom answer field is always visible. Typing activates the draft. Focus alo
 
 ## Inline by default
 
-Use Antigravity MCP App (`present_question_cards` inline `scrollable: false`, or `open_question_cards_pane` for side-pane/overflow rounds; pass `request`+`findings` to return forked review) whenever available in Antigravity, else Codex Visualize + Python 3 below; do not substitute a native picker or plain-text option lists while inline cards work. On Antigravity, emit any rich context, summaries, or tables **before** calling `present_question_cards` (as the final tool call of the turn) and add no prose or tables below the card so it stays last in view; explicit Finish sends immediately; `autoSubmit: true` uses a 2.25 s Send now/Cancel countdown; Attach as context pill adds answers without sending.
+Use Antigravity MCP App (`present_question_cards` inline `scrollable: false`, or `open_question_cards_pane` for side-pane/overflow rounds; pass `request`+`findings` to return forked or independent review) whenever available in Antigravity, else Codex Visualize + Python 3 below; do not substitute a native picker or plain-text option lists while inline cards work. See [host adapters](hosts.md) for full per-host mechanics and failure recovery.
 
-For Visualize, follow its output contract. Set SKILL_DIR to this skill dir and THREAD_DIR to the thread visualization dir. For Codex set CARD_SKILL to the loaded name (`skill-craft:question-cards` or `question-cards`), else empty. Choose a lowercase hyphenated filename in THREAD_DIR and run `render.py` with JSON on stdin (quoted heredoc). Each option has seven plain-text strings. Set `brief` with goal, plan, mode (`standard`, `grill-me` or `grill-with-docs`), optional `term`/`definition`, optional `demo:true`, and `autoSubmit:true` only for ordinary design decisions (omit/false for approvals, uncertain authority or manual rounds). An empty `questions` array with a `brief` is proposal-only. Supply one `comparisons` entry per question (`[altIndex, case]`). Replace example text.
+- **Antigravity:** Emit any rich context, summaries, or tables **before** calling `present_question_cards` (as the final tool call of the turn) and end the turn with one short line pointing above (no prose, tables, or option lists below the card). Explicit **Finish** awaits lock persistence and sends immediately; `autoSubmit: true` runs a 2.25 s cancelable Send now / Cancel countdown; **Attach draft context** attaches a non-imperative draft snapshot that invalidates on edits; `open_question_cards_pane({})` shows standby (pass `{"roundId": "<id>"}` alone to reopen; `roundId` is immutable on create).
+- **Codex Visualize:** Follow Visualize's output contract. Set `SKILL_DIR` to this skill dir, `THREAD_DIR` to the thread visualization dir, and `CARD_SKILL` to the loaded name (`skill-craft:question-cards` or `question-cards`, else empty). Run `render.py` with JSON on stdin (quoted heredoc), inspect the generated fragment, and return the printed inline reference on its own line (no browser launch or second picker). Each option has seven plain-text strings; set `brief` (`goal`, `plan`, `mode`: `standard`|`grill-me`|`grill-with-docs`, optional `term`/`definition`/`demo:true`, `autoSubmit:true` only for ordinary decisions — omit/false for approvals or uncertain authority) and one `comparisons` entry (`[altIndex, case]`) per question. An empty `questions` array with a `brief` is proposal-only. Every explicit **Finish** on Codex starts one visible 2.25 s cancelable countdown (second click/Enter cannot send earlier).
 
 ```sh
 python3 "$SKILL_DIR/scripts/render.py" --skill "$CARD_SKILL" "$THREAD_DIR/question-cards-round-one.html" <<'JSON'
@@ -95,19 +96,11 @@ python3 "$SKILL_DIR/scripts/render.py" --skill "$CARD_SKILL" "$THREAD_DIR/questi
 JSON
 ```
 
-Inspect the generated fragment and return the printed inline reference on its own line in the final reply. No browser launch or second picker. If useful, mention that the user can click inside, use arrows and Enter, then choose **Finish** or reply in chat.
-
-The editable stack shows all pre-answers. Choose Edit to compare alternatives or correct one. Back returns without confirming the preview. Clicking an option explicitly selects it. Only open questions count toward navigation. When all decisions are handled, show the editable stack without starting a timer or requiring a reply. Finish requests a host-confirmed follow-up where supported.
-
-Up/down arrows preview options. Left/right navigate without changing saved answers. Click an option to choose it or use Enter to confirm and advance. Draft text stays separate until confirmed. Use T to resume a draft. Leaving an unanswered question marks it skipped. Unvisited questions are pending. Show plain question progress without numbered tabs. Keep Back and Next together. For more than five questions, offer a jump menu. Keep scores, option names and switching conditions concise. Lead with a short recommendation in plain language. Stack full-width options with the score beside each name and a sentence about when to choose it. Show the strongest opposing case immediately. Keep the custom answer visible. Keep each trade-off to one short sentence. Give the evidence and more detailed reasoning for every option side by side below the actions. Avoid repeating the same point across fields. Include the documentation preview, references and goal inline when applicable. On a phone, stack the content. D and C scroll to the reasoning and opposing case. No disclosure clicks are needed.
-
-**Next** confirms the preview and advances. The timer never runs between questions. On the last question, **Finish** confirms the displayed choice or draft. Every explicit Finish, including on a summary or retry, starts one visible 2.25-second countdown with Cancel in its place. A second click or Enter cannot send earlier. No second confirmation inside the card. For ordinary rounds with automatic submission enabled, clicking the last option can start that countdown without pressing Finish. Expiry requests the same follow-up once if the answers are unchanged, the card still has focus and the host still recognizes the user gesture. Only explicit Finish on the summary can send a partial round. If the gesture expires after explicit Finish, offer the complete reply to copy into chat. The host can require its own confirmation.
-
-Back, a changed choice, scrolling to read, focusing the custom field, inspecting details during the countdown, Escape, Cancel or loss of focus cancels automatic submission for the round. Use manual Finish for custom answers, edits, restored rounds and review returns. Review is optional. Skipped questions lead to an editable summary for deliberate partial submission. A timer alone never confirms a preview, grants permission or proves delivery.
-
-After a send request, the card becomes a read-only list of saved answers, corrections, agent choices, assumptions and unanswered questions. An explicit cancellation or reported non-send restores the editable summary. An unknown outcome stays locked. Check the conversation before recovering in chat. A read-only card alone never proves delivery or approval. A host that cannot save state may reopen the original controls after a reload. Do not apply a repeated handoff twice. Handle later corrections in chat or a new round.
-
-Above 2,000 Unicode characters per draft, shorten the answer or reply in chat. For replies over 10,000 UTF-8 bytes, show the complete text for manual submission. Never truncate an instruction. For legacy compact follow-ups, locate the original card by exact round ID in the current thread and verify its version. Map each letter in order to its question (A is the first option). Verify the count and every choice before continuing. Recover missing or mismatched data instead of guessing.
+Shared card invariants across inline hosts:
+- The editable stack shows all pre-answers (**Edit** to change one; **Back** returns without confirming a preview). When all decisions are handled, show the editable stack without starting a timer or requiring a reply.
+- Lead with a plain-language recommendation, stack full-width options with scores and switching conditions, show the strongest opposing case immediately, keep the custom answer visible, keep trade-offs to one short sentence, and place detailed reasoning side by side below without disclosure clicks.
+- Skipped questions lead to an editable summary for deliberate partial submission. A timer or prefill never confirms a preview, grants permission, or proves delivery.
+- After a send request, the card becomes a read-only receipt. Only an explicit cancellation or confirmed non-send unlocks it; an unknown outcome stays locked. Keep drafts ≤ 2,000 Unicode characters and full replies ≤ 10,000 UTF-8 bytes (else offer copy-to-chat without truncation). Do not apply a repeated handoff twice.
 
 ## Fallback
 

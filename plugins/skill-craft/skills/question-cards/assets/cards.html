@@ -158,9 +158,27 @@ const showComparisonDefault=__SHOW_COMPARISON__;
 const hostBridge=(typeof window!=='undefined'&&window.__qcHostBridge)||null;
 const hostName=hostBridge?'Antigravity':'Codex';
 const maxStateBytes=hostBridge?64000:16000;
-let roundAbort=null,initEpoch=0,draftTimer=null,activeClock=null;
+let roundAbort=null,initEpoch=0,draftTimer=null,activeClock=null,mountedAny=false;
+function renderBridgeError(msg){
+ app.inert=false;
+ app.textContent='';
+ const mast=document.createElement('div');
+ mast.className='mast';
+ const title=document.createElement('span');title.textContent='Question Cards';
+ const tag=document.createElement('span');tag.className='tag';tag.textContent='Unavailable';
+ mast.append(title,tag);
+ const sec=document.createElement('section');sec.className='receipt';
+ const h=document.createElement('h1');h.textContent='Could not load Question Cards';
+ const p1=document.createElement('p');p1.textContent=String(msg||'Host connection failed.');
+ const p2=document.createElement('p');p2.textContent='Reload the panel or reply directly in chat.';
+ sec.append(h,p1,p2);
+ app.append(mast,sec);
+ hints.textContent='';
+ say.textContent='Question Cards unavailable. Reload the panel or reply directly in chat.'
+}
 
 function mountRound(payload){
+ mountedAny=true;
  if(hostBridge){
   if(roundAbort){try{roundAbort.abort()}catch{}}
   if(activeClock){clearTimeout(activeClock);activeClock=null}
@@ -234,8 +252,47 @@ function mountRound(payload){
    <div class=stack>${ordered.map(card).join('')}</div></section>`
  }
  let mode=review?.mode||'forked',pending=false,locked=false;
+ let attachState='none',editGen=0,loadBlocked=false,loadAttempted=0;
  let compare=payload.showComparison===true,separate=false;
  let revision=0,expanded=false,writeQueue=Promise.resolve(true),returnDeep=false;
+ function mintToken(){
+  if(typeof crypto!=='undefined'&&typeof crypto?.randomUUID==='function')return crypto.randomUUID();
+  return 'tok-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10)
+ }
+ function syncStaleAttachHint(){
+  if(attachState==='stale-dirty'&&!locked){
+   hints.textContent='Attached draft pill is outdated and could not be cleared automatically — remove it or re-attach.'
+  }
+ }
+ function invalidateAttachedContext(){
+  if(!hostBridge||!canAttachCtx()||attachState==='none')return Promise.resolve(true);
+  attachState='invalidating';
+  const note='Question Cards draft snapshot ('+roundId+') is outdated after card edits. Wait for re-attach or final submission.';
+  return hostBridge.attachContext({text:note,label:'Draft outdated'}).then(res=>{
+   if(myEpoch!==initEpoch)return false;
+   if(res?.isError===true){
+    attachState='stale-dirty';
+    syncStaleAttachHint();
+    return false
+   }
+   if(attachState==='invalidating'||attachState==='stale-dirty'){
+    attachState='none';
+    if(hints.textContent.includes('Attached draft pill is outdated'))hints.textContent='';
+    if(!locked&&!pending)save();
+   }
+   return true
+  }).catch(()=>{
+   if(myEpoch===initEpoch){
+    attachState='stale-dirty';
+    syncStaleAttachHint();
+   }
+   return false
+  })
+ }
+ function noteEdit(){
+  editGen++;
+  if(hostBridge&&(attachState==='attached'||attachState==='stale-dirty'))invalidateAttachedContext();
+ }
  const resume=review?.resume;
  if(review){
   q=review.index;answers=[...review.answers];manual=true;deep=review.deep;editing=isPreset(q);returnTo=open[0]??0;returnDone=!open.length;
@@ -275,6 +332,7 @@ function mountRound(payload){
   if(n>=0)answers[i]=n;
   custom[i]=n===-1?drafts[i]:'';
   preview[i]=n;picked[i]=true;skipped[i]=false;
+  noteEdit();
   return true
  }
  function progress(){
@@ -464,18 +522,23 @@ function mountRound(payload){
  function save(opts){
   if(draftTimer){clearTimeout(draftTimer);draftTimer=null}
   revision++;
-  const closing=locked;
+  const closing=opts?.forceLock===true||locked;
   const state={
    modelContent:done?handoff():null,
    privateContent:{view:snapshotView(),round:roundId,version,revision,docs,expanded,separate,returnDeep,custom:[...custom],editing,returnTo,returnDone,picked:[...picked],answers:[...answers],q,mode,compare,manual:manual||!!clock,deep,done}
   };
+  if(hostBridge&&attachState!=='none')state.privateContent.attachState=attachState;
   if(closing){
    state.privateContent.locked=true;
+   if(opts?.lockToken)state.privateContent.lockToken=opts.lockToken;
    delete state.privateContent.view
   }
   const size=()=>new TextEncoder().encode(JSON.stringify(state)).length;
   if(size()>maxStateBytes)state.modelContent=null;
-  if(closing&&size()>maxStateBytes){
+  if(hostBridge&&opts?.forceLock===true&&size()>maxStateBytes){
+   return Promise.resolve(false)
+  }
+  if(!hostBridge&&closing&&size()>maxStateBytes){
    state.privateContent={round:roundId,version,revision,locked:true,oversized:true};
    hints.textContent='This answer list is too large to restore. Keep this card open to see it.'
   }
@@ -485,17 +548,20 @@ function mountRound(payload){
    return Promise.resolve(false)
   }
   const myRevision=revision;
-  const saveOpts=opts?.unlockFromRevision!==undefined?{unlockFromRevision:opts.unlockFromRevision}:undefined;
+  const saveOpts={};
+  if(opts?.unlockFromRevision!==undefined)saveOpts.unlockFromRevision=opts.unlockFromRevision;
+  if(opts?.unlockToken)saveOpts.unlockToken=opts.unlockToken;
+  const hasSaveOpts=Object.keys(saveOpts).length>0;
   writeQueue=writeQueue.then(async()=>{
    if(myEpoch!==initEpoch||myRevision!==revision)return false;
    try{
     const result=hostBridge
-     ?await hostBridge.saveState(roundId,state,saveOpts)
+     ?await hostBridge.saveState(roundId,state,hasSaveOpts?saveOpts:undefined)
      :await window.openai.setWidgetState(state);
     if(myEpoch!==initEpoch)return false;
     if(hostBridge&&result&&result.stale===true&&result.state){
      opts?.onStale?.(result.state);
-     restore(result.state,true);
+     if(!opts?.skipAutoRestore)restore(result.state,true);
      return false;
     }
     if(result===false||result?.ok===false)throw Error('save declined');
@@ -506,6 +572,24 @@ function mountRound(payload){
    }
   });
   return writeQueue
+ }
+ function draftContextText(){
+  const label=docs?'Grill with Docs':brief?.mode==='grill-me'?'GrillMe':'Question Cards';
+  const lines=['[Draft snapshot — not submitted] '+(brief?.demo?'Demo · ':'')+label+' · '+roundId];
+  for(const i of confirmed()){
+   const kind=isPreset(i)&&changed(i)?'Draft correction':custom[i].trim()?'Draft instruction':'Draft choice';
+   const answer=custom[i].trim()?custom[i]:decode(selected(i));
+   lines.push((i+1)+'. '+decode(questions[i][1])+'\n'+kind+' — '+answer)
+  }
+  for(const i of preset){
+   if(picked[i]||!untouched(i))continue;
+   const kind=route(i)==='decide'?'Pre-answered agent choice':'Provisional assumption';
+   lines.push((i+1)+'. '+decode(questions[i][1])+'\n'+kind+' — '+decode(selected(i)))
+  }
+  const left=unanswered().length;
+  if(left)lines.push(left+' unanswered question'+(left===1?'':'s')+' still open.');
+  lines.push('Draft only (card remains open and editable). Do not apply decisions, edit docs, or start implementation until the user submits or instructs you in chat.');
+  return lines.join('\n\n')
  }
  function reply(){
   const rows=confirmed(),left=unanswered().length;
@@ -539,9 +623,10 @@ function mountRound(payload){
    app.querySelector('footer').insertAdjacentHTML('beforeend','<button data-act=restart>Try again</button>')
   }
   const message=reply();
+  const draftMsg=draftContextText();
   const footer=app.querySelector('footer');
-  if(count&&!copyOnly&&canAttachCtx()&&fitsReply(message)){
-   footer.insertAdjacentHTML('beforeend','<button data-act=attach>Attach as context pill</button>')
+  if(count&&!copyOnly&&canAttachCtx()&&fitsReply(draftMsg)){
+   footer.insertAdjacentHTML('beforeend','<button data-act=attach>Attach draft context</button>')
   }
   if(count&&!copyOnly&&canSendMsg()&&fitsReply(message)){
    footer.insertAdjacentHTML('beforeend','<button class=primary data-act=continue>Finish</button>');
@@ -553,79 +638,144 @@ function mountRound(payload){
    footer.insertAdjacentHTML('afterend','<label class=custom>Copy your reply into chat<textarea readonly rows=5>'+safe(message)+'</textarea></label>');
    hints.textContent=fitsReply(message)?'Send the complete reply in chat.':'This reply is long. Nothing was sent. Copy the full text into chat, including any limits.'
   }else hints.textContent='No reply needed.';
+  syncStaleAttachHint();
   say.textContent='Round summary'
  }
- function receipt(oversized=false,note=''){
-  stop();locked=true;done=true;editing=false;
+ function receipt(oversized=false,note='',copyText=''){
+  stop();locked=true;done=true;editing=false;loadBlocked=false;
   app.inert=false;
   const rows=oversized?'<p>The full answer list was too large to restore.</p>':indices.map(i=>{
    const missing=!picked[i]&&!isPreset(i);
    return `<div class="summary${missing?' unanswered':''}"><small>${missing?'Unanswered':origin(i)} · ${questions[i][1]}</small>
     <h2>${missing?'No confirmed answer':selected(i)}</h2></div>`
   }).join('');
+  const copyBox=copyText?'<label class=custom>Copy your reply into chat<textarea readonly rows=5>'+safe(copyText)+'</textarea></label>':'';
   app.innerHTML=header()+'<section class=receipt><h1>Answers · Read only</h1>'+rows+
-   '<p>'+(note||'Check the conversation for your reply. If it’s missing, continue in chat.')+'</p></section>';
+   '<p>'+(note||'Check the conversation for your reply. If it’s missing, continue in chat.')+'</p>'+copyBox+'</section>';
   hints.textContent='';
   say.textContent='Answers are read only. Check the conversation for your reply.'
  }
  async function attachContext(){
-  if(locked||!canAttachCtx())return;
+  if(locked||pending||loadBlocked||app.inert||!canAttachCtx())return;
+  const text=draftContextText();
+  if(!fitsReply(text))return;
   const btn=app.querySelector('[data-act=attach]');
   if(btn)btn.disabled=true;
-  save();
+  const myGen=editGen;
   try{
-   const res=await hostBridge.attachContext({text:reply(),label:'Question Cards answers'});
+   const res=await hostBridge.attachContext({text,label:'Question Cards draft (unsubmitted)'});
    if(myEpoch!==initEpoch)return;
-   if(res?.isError===true)hints.textContent='Could not attach context pill. Your choices remain editable.';
-   else hints.textContent='Attached as a context pill on your next message. Card remains editable.';
+   if(res?.isError===true){
+    hints.textContent='Could not attach draft context. Your choices remain editable.';
+    return
+   }
+   if(editGen!==myGen||locked||pending){
+    attachState='attached';
+    invalidateAttachedContext();
+    return
+   }
+   attachState='attached';
+   save();
+   hints.textContent='Attached non-submitted draft pill for your next message. Card remains editable.';
   }catch{
-   if(myEpoch===initEpoch)hints.textContent='Could not attach context pill. Your choices remain editable.';
+   if(myEpoch===initEpoch)hints.textContent='Could not attach draft context. Your choices remain editable.';
   }finally{
    if(btn&&myEpoch===initEpoch)btn.disabled=false;
   }
  }
  async function followUp(){
-  if(!done||locked||pending||!canSendMsg())return;
+  if(!done||locked||pending||loadBlocked||!canSendMsg())return;
   const prompt=reply();
   if(!fitsReply(prompt))return;
-  receipt();
-  const lockRev=revision+1;
-  let lockConflictLocked=false;
-  const lockSaved=save({onStale:st=>{if(st?.privateContent?.locked===true)lockConflictLocked=true}});
-  lockSaved.then(saved=>{
-   if(!saved&&locked&&!lockConflictLocked&&myEpoch===initEpoch)hints.textContent='Could not save the read-only state. Check the chat before using a reloaded card.'
-  });
-  let result;
-  try{
-   result=hostBridge
-    ?await hostBridge.sendMessage({text:prompt})
-    :await window.openai.sendFollowUpMessage({
+  if(!hostBridge){
+   receipt();
+   save();
+   let result;
+   try{
+    result=await window.openai.sendFollowUpMessage({
      title:brief?.demo?'Send this practice reply?':confirmed().length?'Send my decisions?':'Send without new decisions?',
      prompt
     })
-  }catch(error){
+   }catch(error){
+    if(myEpoch!==initEpoch)return;
+    if(error?.name!=='AbortError'&&!error?.cancelled&&!error?.canceled)return;
+    result=false
+   }
    if(myEpoch!==initEpoch)return;
-   if(hostBridge&&(error?.code===-32001||/timeout/i.test(String(error?.message||'')))){
-    receipt(false,'Timed out / ambiguous send — check chat before retrying.');
-    save();
+   if(result===false||result?.cancelled||result?.canceled||result?.sent===false||result?.isError===true){
+    locked=false;finish();
+    hints.textContent='Not sent. You can edit your answers or try again.';
+    save()
+   }
+   return
+  }
+  stop();
+  editGen++;
+  pending=true;
+  app.inert=true;
+  hints.textContent='Saving lock before sending…';
+  const attemptToken=mintToken();
+  const lockRev=revision+1;
+  let staleState=null;
+  const lockSaved=await save({
+   forceLock:true,
+   lockToken:attemptToken,
+   skipAutoRestore:true,
+   onStale:st=>{staleState=st}
+  });
+  if(myEpoch!==initEpoch)return;
+  if(!lockSaved){
+   pending=false;
+   app.inert=false;
+   if(staleState){
+    restore(staleState,true);
+    if(!locked){
+     if(attachState!=='none')invalidateAttachedContext();
+     hints.textContent='Another view updated these choices. Review them and press Finish again.';
+    }
     return
    }
-   if(!hostBridge&&error?.name!=='AbortError'&&!error?.cancelled&&!error?.canceled)return;
-   result=false
+   finish(true);
+   hints.textContent='Could not save lock before sending. Copy your reply into chat instead.';
+   return
+  }
+  pending=false;
+  receipt();
+  invalidateAttachedContext();
+  let result;
+  try{
+   result=await hostBridge.sendMessage({text:prompt})
+  }catch(error){
+   if(myEpoch!==initEpoch)return;
+   if(error?.cancelled===true||error?.canceled===true){
+    result=false
+   }else{
+    receipt(false,'Delivery outcome unknown — check chat before retrying.');
+    return
+   }
   }
   if(myEpoch!==initEpoch)return;
-  if(result===false||result?.cancelled||result?.canceled||result?.sent===false||result?.isError===true){
-   let wroteLock=false;
-   if(hostBridge){
-    let t;
-    wroteLock=await Promise.race([lockSaved,new Promise(r=>{t=setTimeout(()=>r(false),3000)})]);
-    clearTimeout(t);
-    if(myEpoch!==initEpoch)return;
-    if(lockConflictLocked)return;
+  if(result===false||result?.cancelled===true||result?.canceled===true||result?.sent===false||result?.isError===true){
+   let rollbackStale=null;
+   locked=false;
+   const unlocked=await save({
+    unlockFromRevision:lockRev,
+    unlockToken:attemptToken,
+    skipAutoRestore:true,
+    onStale:st=>{rollbackStale=st}
+   });
+   if(myEpoch!==initEpoch)return;
+   if(unlocked){
+    finish();
+    hints.textContent='Not sent. You can edit your answers or try again.';
+    return
    }
-   locked=false;finish();
-   hints.textContent='Not sent. You can edit your answers or try again.';
-   save(wroteLock?{unlockFromRevision:lockRev}:undefined)
+   if(rollbackStale){
+    locked=true;
+    restore(rollbackStale,true);
+    return
+   }
+   receipt(false,'Not sent, but could not unlock saved state. Check chat or copy your reply below.',prompt)
   }
  }
  const finishMs=2250;
@@ -682,7 +832,7 @@ function mountRound(payload){
   return true
  }
  function act(action){
-  if(app.inert||locked||oversizedDraft())return;
+  if(app.inert||locked||loadBlocked||oversizedDraft())return;
   if(action==='attach'){attachContext();return}
   if(action==='sendNow'){
    stop();
@@ -700,6 +850,7 @@ function mountRound(payload){
   if(action==='restart'&&brief?.demo){
    stop();editing=deep=separate=compare=returnDone=manual=returnDeep=expanded=false;
    answers.fill(0);picked.fill(false);custom.fill('');q=open[0]??0;returnTo=q;mode='forked';loadView(null);
+   noteEdit();
    if(open.length){done=false;render()}else finish()
   }else if(action.startsWith('change')){
    stop();returnDeep=deep;returnDone=done;returnTo=q;editing=true;done=false;q=Number(action.slice(6));
@@ -806,6 +957,7 @@ ${safe(drafts[q])}</textarea>
   <div class=analysis style="--columns:${opts.length}">${analysis}</div>
   ${record()}${references(q)}${context()}${prefills()}`;
   hints.textContent='';
+  syncStaleAttachHint();
   say.textContent=progress()+'. '+topic+'. '+(cue()||'Chosen '+answerLabel(q))+'. '+help;
   if(clock)app.querySelector('.actions').scrollIntoView({block:'nearest'})
  }
@@ -831,6 +983,7 @@ ${safe(drafts[q])}</textarea>
   if(oversizedDraft())return;
   preview[q]=-1;writing=true;
   drafts[q]=e.target.value;
+  noteEdit();
   app.querySelector('.option.active')?.classList.remove('active');
   const previous=app.querySelector('.option.chosen');
   if(previous){
@@ -874,7 +1027,17 @@ ${safe(drafts[q])}</textarea>
  document.addEventListener('pointercancel',releasePress,listenerOpts);
  app.onclick=e=>{
   const b=e.target.closest('button');
-  if(!b||b.disabled||app.inert||pending||locked||oversizedDraft())return;
+  if(!b||b.disabled||app.inert||pending||locked)return;
+  if(loadBlocked){
+   if(b.dataset.act==='retryLoad')runLoadState();
+   else if(b.dataset.act==='continueUnverified'){
+    loadBlocked=false;
+    if(done)finish();else render();
+    hints.textContent='Saved state was not verified. Check chat for an earlier reply before submitting.'
+   }
+   return
+  }
+  if(oversizedDraft())return;
   if(['answer','question','round'].includes(b.dataset.act))challenge(b.dataset.act);
   else if(b.dataset.act==='continue'&&done){
    if(hostBridge)followUp();else start(true)
@@ -884,7 +1047,7 @@ ${safe(drafts[q])}</textarea>
   if(clock&&e.key==='Escape'){e.preventDefault();inspect();return}
   if(clock&&['Tab','PageDown','PageUp','Home','End',' ','d','D','c','C'].includes(e.key))inspect();
   if(e.target.matches?.('.draft')&&e.key==='Escape'){e.target.blur();return}
-  if(e.target.closest?.('textarea,select,input')||app.inert||pending||done||e.altKey||e.metaKey||e.ctrlKey||e.isComposing)return;
+  if(e.target.closest?.('textarea,select,input')||app.inert||loadBlocked||pending||done||e.altKey||e.metaKey||e.ctrlKey||e.isComposing)return;
   const k=e.key,n=questions[q][2].length;
   if((k==='Enter'||k===' ')&&e.target.closest?.('button,summary')){if(e.repeat)e.preventDefault();return}
   const command={t:'type',T:'type',c:'compare',C:'compare',ArrowUp:'view'+((preview[q]<0?n-1:preview[q]+n-1)%n),ArrowDown:'view'+((preview[q]+1)%n),ArrowLeft:editing?null:'go'+(open.indexOf(q)-1),ArrowRight:!editing&&open.indexOf(q)<open.length-1?'go'+(open.indexOf(q)+1):null,Enter:'next',d:'deep',D:'deep'}[k];
@@ -894,66 +1057,113 @@ ${safe(drafts[q])}</textarea>
  window.addEventListener('blur',()=>{if(clock)(hostBridge?inspect():act('cancel'))},listenerOpts);
  function restore(s,force=false){
   const p=s?.privateContent;
-  if((locked&&!(force&&p?.locked===true))||oversizedDraft())return true;
+  const incomingLocked=p?.locked===true;
+  if((locked&&!(force&&incomingLocked))||(!(force&&incomingLocked)&&oversizedDraft()))return true;
   if(!p||p.round!==roundId||p.version!==version||!Number.isSafeInteger(p.revision)||(!force&&p.revision<=revision))return false;
-  if(clock&&p.locked!==true){
+  if(clock&&!incomingLocked){
    if(force)revision=p.revision;
    inspect();hints.textContent='Another saved version arrived. Check your choices before finishing.';return true
   }
-  if(p.locked===true&&p.oversized===true){revision=p.revision;receipt(true);return true}
-  if(!Array.isArray(p.answers)||p.answers.length!==count||
-  !p.answers.every((v,i)=>Number.isInteger(v)&&v>=0&&v<questions[i][2].length)||
-  !Number.isInteger(p.q)||p.q<0||p.q>=count)return false;
-  if(pending&&p.locked!==true){if(force)revision=p.revision;return true}
-  if(p.view!==undefined&&!validView(p.view))return false;
-  if(!Array.isArray(p.custom)||p.custom.length!==count||!p.custom.every(fitsAnswer))return false;
-  if(p.picked!==undefined&&(!Array.isArray(p.picked)||p.picked.length!==count||!p.picked.every(v=>typeof v==='boolean')))return false;
-  if(!indices.includes(p.returnTo)||(!p.done&&!p.editing&&!open.includes(p.q)))return false;
+  const validCore=Array.isArray(p.answers)&&p.answers.length===count&&
+   p.answers.every((v,i)=>Number.isInteger(v)&&v>=0&&v<questions[i][2].length)&&
+   Number.isInteger(p.q)&&p.q>=0&&p.q<count&&
+   (p.view===undefined||validView(p.view))&&
+   Array.isArray(p.custom)&&p.custom.length===count&&p.custom.every(fitsAnswer)&&
+   (p.picked===undefined||(Array.isArray(p.picked)&&p.picked.length===count&&p.picked.every(v=>typeof v==='boolean')))&&
+   indices.includes(p.returnTo)&&(p.done||p.editing||open.includes(p.q));
+  if(incomingLocked&&(p.oversized===true||!validCore)){revision=p.revision;receipt(true);return true}
+  if(!validCore)return false;
+  if(pending&&!incomingLocked){if(force)revision=p.revision;return true}
   editing=!!p.editing;returnDone=!!p.returnDone;returnTo=p.returnTo;
   p.custom.forEach((s,i)=>{custom[i]=s;picked[i]=p.picked?.[i]===true});
   revision=p.revision;
+  if(hostBridge&&(p.attachState==='attached'||p.attachState==='stale-dirty'))attachState=p.attachState;
   if(typeof p.expanded==='boolean')expanded=p.expanded;
   separate=!!p.separate;returnDeep=!!p.returnDeep;
   if(typeof p.compare==="boolean")compare=p.compare;
   mode=p.mode==='independent'?'independent':'forked';answers=[...p.answers];q=p.q;deep=!!p.deep;manual=true;done=!!p.done;
   loadView(p.view);
-  if(p.locked===true)receipt();
+  if(incomingLocked)receipt();
   else if(done)finish();else render();
   return true
+ }
+ function renderLoadRecovery(reason){
+  loadBlocked=true;
+  app.inert=false;
+  app.innerHTML=header('<span class=tag>Recovery</span>')+'<section class=receipt><h1>Could not verify saved state</h1>'+
+   '<p>'+safe(reason)+'</p><footer><button class=primary data-act=retryLoad>Retry load</button>'+
+   '<button data-act=continueUnverified>Continue as unverified draft</button></footer></section>';
+  hints.textContent='';
+  say.textContent='Could not verify saved state. Retry load or check chat before continuing.'
+ }
+ function mountInitialView(){
+  if(resume){if(resume.done)finish();else render()}
+  else if((!open.length&&!review)||(review?.scope==="round"&&(!review.perQuestion||!open.length)))finish();
+  else{if(review?.perQuestion){editing=false;q=open[0]}render()}
+ }
+ function runLoadState(){
+  const attempt=++loadAttempted;
+  let settled=false;
+  loadBlocked=false;
+  app.inert=true;
+  mountInitialView();
+  let timerId=setTimeout(()=>{
+   if(settled||myEpoch!==initEpoch||attempt!==loadAttempted)return;
+   settled=true;
+   renderLoadRecovery('Timed out loading saved state. Check chat for an earlier reply before continuing.');
+  },2000);
+  Promise.resolve().then(()=>hostBridge.loadState(roundId)).then(res=>{
+   clearTimeout(timerId);
+   if(myEpoch!==initEpoch||attempt!==loadAttempted)return;
+   if(res?.error===true){
+    if(!settled){
+     settled=true;
+     renderLoadRecovery('Saved state could not be read from storage. Check chat before continuing.');
+    }
+    return
+   }
+   if(settled){
+    if(res?.found&&res?.state){
+     const lp=res.state.privateContent;
+     if(lp?.locked===true){
+      if(restore(res.state,true))loadBlocked=false;
+     }else if(loadBlocked&&!pending){
+      if(restore(res.state,true))loadBlocked=false;
+     }else{
+      hints.textContent='An earlier saved draft finished loading. Review your current choices before finishing.'
+     }
+    }
+    return
+   }
+   settled=true;
+   loadBlocked=false;
+   app.inert=false;
+   if(res?.found&&res?.state)restore(res.state);
+  }).catch(()=>{
+   clearTimeout(timerId);
+   if(myEpoch!==initEpoch||attempt!==loadAttempted)return;
+   if(!settled){
+    settled=true;
+    renderLoadRecovery('Saved state could not be read from storage. Check chat before continuing.');
+   }
+  });
  }
  if(!hostBridge){
   window.addEventListener('openai:set_globals',e=>restore(e.detail?.globals?.widgetState));
   if(!count)finish();
-  else if(!restore(window.openai?.widgetState)){
-   if(resume){if(resume.done)finish();else render()}
-   else if((!open.length&&!review)||(review?.scope==="round"&&(!review.perQuestion||!open.length)))finish();else {if(review?.perQuestion){editing=false;q=open[0]}render()}
-  }
+  else if(!restore(window.openai?.widgetState))mountInitialView();
   return;
  }
  if(!count){
   finish();
   return;
  }
- app.inert=true;
- if(resume){if(resume.done)finish();else render()}
- else if((!open.length&&!review)||(review?.scope==="round"&&(!review.perQuestion||!open.length)))finish();
- else{if(review?.perQuestion){editing=false;q=open[0]}render()}
- let timerId;
- Promise.race([
-  hostBridge.loadState(roundId),
-  new Promise(resolve=>{timerId=setTimeout(()=>resolve(null),2000)})
- ]).then(res=>{
-  clearTimeout(timerId);
-  if(myEpoch!==initEpoch)return;
-  if(res?.found&&res?.state)restore(res.state);
- }).catch(()=>{}).finally(()=>{
-  clearTimeout(timerId);
-  if(myEpoch===initEpoch)app.inert=false;
- });
+ runLoadState();
 }
 
 if(hostBridge){
  app.innerHTML='<div class=mast><span>Question Cards</span><span class=tag>Loading…</span></div>';
+ hostBridge.onError?.(msg=>{if(!mountedAny)renderBridgeError(msg)});
  hostBridge.onRound(payload=>mountRound(payload));
 }else{
  mountRound({roundId:root.id,questions,brief,version,comparisons,showComparison:showComparisonDefault,review,binding});
