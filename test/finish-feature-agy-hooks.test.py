@@ -738,6 +738,159 @@ class FinishFeatureAgyHooksTest(unittest.TestCase):
         self.assertTrue(e9_auth_prose["ok"])
 
 
+    def test_shape_and_ship_triggers_and_non_triggers(self) -> None:
+        cases = [
+            ("conv-ss-bare", "/shape-and-ship finish remaining items", "finish remaining items"),
+            ("conv-ss-qual", "/skill-craft:shape-and-ship resolve backlog", "resolve backlog"),
+            ("conv-ss-goal-bare", "/goal /shape-and-ship ship widget", "ship widget"),
+            ("conv-ss-goal-use", "/goal Use /skill-craft:shape-and-ship to ship widget", "ship widget"),
+            ("conv-ss-goal-using", "/goal using shape-and-ship to clean up pool", "clean up pool"),
+        ]
+        for conv, prompt, expected_obj in cases:
+            with self.subTest(conv=conv):
+                out = self._pre(conv, prompt)
+                self.assertIn("injectSteps", out)
+                st = self._status(conv)
+                self.assertEqual(st["status"], "active")
+                self.assertEqual(st["triggerSkill"], "shape-and-ship")
+                self.assertEqual(st["objective"], expected_obj)
+                self.assertEqual(st["openItems"], [])
+
+        for non_trigger in (
+            "please explain how shape-and-ship works",
+            "/goal /skill-craft:shape-and-ship-v2 do x",
+            "/goal using shape-and-ship-other",
+            "/goal do not use /shape-and-ship",
+            "/goal without using shape-and-ship, do x",
+            "/goal read /home/user/src/skill-craft/skills/shape-and-ship/SKILL.md",
+            "/goal-other using shape-and-ship",
+        ):
+            with self.subTest(non_trigger=non_trigger):
+                self.assertEqual(self._pre("conv-ss-noop", non_trigger), {})
+                self.assertEqual(self._status("conv-ss-noop")["status"], "none")
+
+    def test_open_items_validation_gate_stop_and_auto_resume(self) -> None:
+        conv = "conv-open-items"
+        self._pre(conv, "/shape-and-ship finish remaining items")
+
+        # Validation failures
+        self.assertNotEqual(
+            self._state(conv, "open-item", "--id", "bad id!", "--status", "actionable", "--title", "x", check=False).returncode,
+            0,
+        )
+        self.assertNotEqual(
+            self._state(conv, "open-item", "--id", "item-1", "--status", "bogus", "--title", "x", check=False).returncode,
+            0,
+        )
+        self.assertNotEqual(
+            self._state(conv, "open-item", "--id", "item-1", "--status", "actionable", check=False).returncode,
+            0,
+        )
+        for status in ("deferred", "dropped", "needs-owner"):
+            with self.subTest(missing_reason_status=status):
+                self.assertNotEqual(
+                    self._state(conv, "open-item", "--id", f"miss-{status}", "--status", status, "--title", "t", check=False).returncode,
+                    0,
+                )
+
+        # Add actionable + needs-owner + valid deferred items
+        self._state(conv, "open-item", "--id", "fix-lint", "--status", "actionable", "--title", "Fix lint warning")
+        self._state(
+            conv,
+            "open-item",
+            "--id",
+            "approve-drop",
+            "--status",
+            "needs-owner",
+            "--title",
+            "Approve deleting orphan org",
+            "--reason",
+            "Confirm irreversible deletion",
+        )
+        self._state(
+            conv,
+            "open-item",
+            "--id",
+            "watch-sb7",
+            "--status",
+            "deferred",
+            "--title",
+            "Monitor 24h claim",
+            "--reason",
+            "Crosses 24h threshold at 19:29Z",
+        )
+
+        # Stop hook must cite actionable and needs-owner items
+        stop_out = self._stop(conv)
+        self.assertEqual(stop_out["decision"], "continue")
+        self.assertIn("fix-lint", stop_out["reason"])
+        self.assertIn("approve-drop", stop_out["reason"])
+        self.assertIn("1 deferred", stop_out["reason"])
+
+        # Complete must fail closed naming both blocking items
+        blocked = self._state(conv, "complete", "--allow-unpushed", check=False)
+        self.assertNotEqual(blocked.returncode, 0)
+        payload = json.loads(blocked.stdout)
+        joined = "\n".join(payload["blockers"])
+        self.assertIn("fix-lint", joined)
+        self.assertIn("approve-drop", joined)
+
+        # Pause for Question Card; new trigger must NOT overwrite paused state
+        self._state(conv, "pause", "--reason", "Waiting on Question Card")
+        warn_out = self._pre(conv, "/shape-and-ship another task")
+        self.assertIn("paused Goal detected", warn_out["injectSteps"][0]["systemMessage"]["systemMessage"])
+        self.assertEqual(self._status(conv)["status"], "paused")
+
+        # Question Cards reply auto-resumes paused loop cleanly
+        resumed_out = self._pre(conv, "Question Cards · qc-abc123\n\n1. Approve?\nMy choice — Yes")
+        self.assertIn("resumed from Question Cards", resumed_out["injectSteps"][0]["systemMessage"]["systemMessage"])
+        st = self._status(conv)
+        self.assertEqual(st["status"], "active")
+        self.assertNotIn("pauseReason", st)
+
+        # Upsert status preserving title
+        self._state(conv, "open-item", "--id", "fix-lint", "--status", "done")
+        self._state(conv, "open-item", "--id", "approve-drop", "--status", "dropped", "--reason", "Owner kept it")
+        st_after = self._status(conv)
+        lint_item = next(i for i in st_after["openItems"] if i["id"] == "fix-lint")
+        self.assertEqual(lint_item["title"], "Fix lint warning")
+        self.assertEqual(lint_item["status"], "done")
+
+        # Manually strip deferred reason -> must fail closed
+        state_file = self.state_dir / f"{conv}.json"
+        tampered = json.loads(state_file.read_text(encoding="utf-8"))
+        for item in tampered["openItems"]:
+            if item["id"] == "watch-sb7":
+                item.pop("reason", None)
+        state_file.write_text(json.dumps(tampered), encoding="utf-8")
+        tampered_res = self._state(conv, "complete", "--allow-unpushed", check=False)
+        self.assertNotEqual(tampered_res.returncode, 0)
+        self.assertIn("watch-sb7", tampered_res.stdout)
+
+        # Restore deferred reason -> complete succeeds with deferred warning
+        self._state(
+            conv,
+            "open-item",
+            "--id",
+            "watch-sb7",
+            "--status",
+            "deferred",
+            "--reason",
+            "Crosses 24h threshold at 19:29Z",
+        )
+        ok_res = self._state(conv, "complete", "--allow-unpushed", "--summary", "All actionable done")
+        ok_payload = json.loads(ok_res.stdout)
+        self.assertEqual(ok_payload["status"], "completed")
+        self.assertTrue(any("watch-sb7" in w for w in ok_payload.get("warnings", [])))
+
+        # Cancel works while paused too
+        conv2 = "conv-paused-cancel"
+        self._pre(conv2, "/shape-and-ship work")
+        self._state(conv2, "pause", "--reason", "hold")
+        self.assertEqual(self._pre(conv2, "cancel goal"), {})
+        self.assertEqual(self._status(conv2)["status"], "cancelled")
+
+
 class ReviewTraceTest(unittest.TestCase):
     """Exercise offline telemetry only. No model calls or installed plugins."""
 

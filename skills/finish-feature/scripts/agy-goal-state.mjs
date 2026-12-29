@@ -6,6 +6,7 @@ import {
 	readState,
 	runGitCleanEnv,
 	sanitizeId,
+	upsertOpenItem,
 	writeState
 } from './agy-state-lib.mjs';
 
@@ -60,7 +61,7 @@ function main() {
 	const { subcommand, flags } = parseArgs(process.argv.slice(2));
 	if (!subcommand) {
 		throw new Error(
-			'Usage: agy-goal-state.mjs <start|checkpoint|status|complete|pause|resume|cancel> [options]'
+			'Usage: agy-goal-state.mjs <start|checkpoint|open-item|status|complete|pause|resume|cancel> [options]'
 		);
 	}
 
@@ -106,7 +107,8 @@ function main() {
 			continuations: 0,
 			maxContinuations,
 			fastStallStreak: 0,
-			needsRecoveryInject: false
+			needsRecoveryInject: false,
+			openItems: []
 		};
 		writeState(conversationId, fresh);
 		pruneOldStates();
@@ -155,6 +157,26 @@ function main() {
 			}
 		}
 
+		writeState(conversationId, updated);
+		process.stdout.write(JSON.stringify(updated, null, 2) + '\n');
+		return;
+	}
+
+	if (subcommand === 'open-item') {
+		const openItems = upsertOpenItem(existing, {
+			id: flags.id,
+			status: flags.status,
+			title: flags.title,
+			reason: flags.reason,
+			now
+		});
+		const updated = {
+			...existing,
+			openItems,
+			updatedAt: now,
+			lastCheckpointAt: now,
+			fastStallStreak: 0
+		};
 		writeState(conversationId, updated);
 		process.stdout.write(JSON.stringify(updated, null, 2) + '\n');
 		return;

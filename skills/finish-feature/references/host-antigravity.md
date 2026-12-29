@@ -10,8 +10,9 @@ Set `SKILL_DIR` to the absolute directory of the loaded skill. Verify Node and t
 
 Antigravity does not expose `get_goal` or `update_goal` tools; `/goal` is a user-only chat command, and `~/.gemini/config/hooks.json` (`finish-feature-loop`) pairs `PreInvocation` and `Stop` hooks with `scripts/agy-goal-state.mjs` so continuation works reliably:
 
-- **Direct invocation:** `/finish-feature <outcome>` or `/skill-craft:finish-feature <outcome>` (or bare `/finish-feature` mid-conversation to finish active work).
-- **Combined with `/goal`:** `/goal Use /skill-craft:finish-feature to deliver <outcome> for <users>. ...`
+- **Direct invocation:** `/finish-feature <outcome>`, `/skill-craft:finish-feature <outcome>`, `/shape-and-ship <outcome>`, or `/skill-craft:shape-and-ship <outcome>` (or bare `/finish-feature` mid-conversation to finish active work).
+- **Combined with `/goal`:** `/goal Use /skill-craft:finish-feature to deliver <outcome> for <users>. ...` or `/goal Use /skill-craft:shape-and-ship to deliver <outcome> for <users>. ...`
+- **Question Cards auto-resume:** When the loop is `paused` for a `needs-owner` card and the user submits a `Question Cards · qc-...` reply, `PreInvocation` automatically resumes the loop (`status: active`, clearing `pauseReason`) so execution continues through remaining open items.
 - **Read-only planning or advice alone:** If the `PreInvocation` hook auto-armed a loop on a read-only planning/advice prompt, immediately cancel it before replying:
   ```sh
   node "$SKILL_DIR/scripts/agy-goal-state.mjs" cancel
@@ -40,7 +41,14 @@ node "$SKILL_DIR/scripts/agy-goal-state.mjs" checkpoint \
   --note "<run-ledger-path>" \
   --handoff "<what is done and next>"
 
-# Pause for an explicit human decision, then resume once answered
+# Track open items before closing (actionable/needs-owner block `complete`; deferred/dropped require --reason)
+node "$SKILL_DIR/scripts/agy-goal-state.mjs" open-item \
+  --id "<slug>" \
+  --status "<actionable|needs-owner|deferred|dropped|done>" \
+  --title "<short title>" \
+  --reason "<concrete trigger for deferred, rationale for dropped, or question summary for needs-owner>"
+
+# Pause for an explicit human decision, then resume once answered (auto-resumes on Question Cards · qc-* replies)
 node "$SKILL_DIR/scripts/agy-goal-state.mjs" pause --reason "<reason>"
 node "$SKILL_DIR/scripts/agy-goal-state.mjs" resume
 
@@ -57,6 +65,7 @@ Completion gates on `complete`:
 - If `worktree` is unset and `startingCheckout` is recorded, `startingCheckout` must exist and be a clean Git repository (non-Git or missing paths fail closed even with `--allow-unpushed`), and its `HEAD` must be an ancestor of `targetRef` unless `--allow-non-ancestor` or `--allow-unpushed` is passed.
 - If neither `worktree` nor `startingCheckout` is recorded and `complete` runs inside a Git repository, `.git/`, or bare repo, `complete` checks any `scripts/checkpoint.py` pending submission and tracked cleanliness (in a worktree) and fails closed unless `--allow-unpushed` is passed (`--allow-non-ancestor` does not waive recording a checkout). Outside any Git repository, `complete` succeeds for non-Git goals.
 - If a `scripts/checkpoint.py` record exists for `(conversationId, createdAtEpoch)`, it must have no unresolved `pending` submission.
+- If `openItems` are recorded via `open-item`, zero `actionable` and zero `needs-owner` items may remain, and every `deferred` item must carry a non-empty trigger/reason (listed in `warnings` on completion).
 
 Runtime state is stored outside tracked source at `~/.gemini/config/state/finish-feature/<conversationId>.json` (`0700` dir, `0600` files; overrideable via `FINISH_FEATURE_STATE_DIR` for tests).
 
