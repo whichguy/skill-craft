@@ -26,6 +26,7 @@ MAX_HITS_PER_FILE = 12
 RISKY_PATTERNS: list[tuple[str, str, str]] = [
     ("credential_access", "high", r"\.ssh/|\.aws/|gcloud/|\.docker/|\.npmrc|keychain|op\s+read\b"),
     ("env_file_read", "medium", r"(?<!\.)\b\.env\b(?!\.example|\.sample|\.template)"),
+    ("env_access", "low", r"\bprocess\.env\b|\bos\.environ\b|\bload_dotenv\s*\("),
     ("global_config_write", "high", r"CLAUDE\.md|AGENTS\.md|\.gemini/|~/.bashrc|~/.zshrc"),
     ("dynamic_code_exec", "high", r"\beval\s*\)?\s*\(|new\s+Function\s*\("),
     ("wildcard_bind_or_cors", "high", r"0\.0\.0\.0|cors\(\s*\)|Access-Control-Allow-Origin.*\*"),
@@ -38,11 +39,17 @@ SCANNABLE_EXTS = {".md", ".js", ".mjs", ".cjs", ".ts", ".py", ".sh", ".json", ".
 LIFECYCLE_SCRIPTS = ("preinstall", "install", "postinstall", "prepare", "prepublishOnly")
 
 
+def _should_attach_github_auth(url: str) -> bool:
+    """Attach GitHub auth tokens strictly to api.github.com (never raw/CDN/other hosts)."""
+    return url.startswith("https://api.github.com/")
+
+
 def _http_get(url: str, timeout: int = 15) -> bytes:
     headers = {"User-Agent": USER_AGENT}
-    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
+    if _should_attach_github_auth(url):
+        token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
     req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.read(MAX_FILE_BYTES + 1)
@@ -60,13 +67,21 @@ def _get_text(url: str) -> str:
 def _is_candidate_file(rel_path: str) -> bool:
     lower = rel_path.lower()
     name = Path(rel_path).name.lower()
-    if any(part in ("node_modules", ".git", "test", "tests", "fixtures", "benchmarks", "docs") for part in Path(lower).parts):
+    if any(part in ("node_modules", ".git", "test", "tests", "fixtures", "benchmarks", "docs", "dist", "build") for part in Path(lower).parts):
         return False
     if name in ("skill.md", "package.json", "dockerfile", "requirements.txt", "pyproject.toml", "license", "license.md", "plugin.json"):
         return True
-    if Path(lower).suffix not in SCANNABLE_EXTS:
-        return False
-    return any(k in lower for k in ("skill", "script", "bin/", "mcp", "server", "hook", "install", "update", "share", "agent"))
+    return Path(lower).suffix in SCANNABLE_EXTS
+
+
+def _priority_key(rel_path: str) -> tuple[int, str]:
+    lower = rel_path.lower()
+    name = Path(rel_path).name.lower()
+    if name in ("skill.md", "package.json", "plugin.json", "dockerfile", "requirements.txt", "pyproject.toml"):
+        return (0, rel_path)
+    if any(k in lower for k in ("script", "bin/", "mcp", "server", "hook", "install", "update", "share", "agent")):
+        return (1, rel_path)
+    return (2, rel_path)
 
 
 def _scan_text(rel_path: str, text: str) -> list[dict[str, Any]]:
@@ -136,17 +151,24 @@ def _audit_local_dir(root: Path) -> dict[str, Any]:
     findings: list[dict[str, Any]] = []
     license_id: str | None = None
 
+    all_candidates = sorted(
+        (
+            path.relative_to(root).as_posix()
+            for path in root.rglob("*")
+            if path.is_file() and _is_candidate_file(path.relative_to(root).as_posix())
+        ),
+        key=_priority_key,
+    )
     for path in sorted(root.rglob("*")):
-        if not path.is_file():
-            continue
-        rel = path.relative_to(root).as_posix()
-        if rel.lower() in ("license", "license.md"):
+        if path.is_file() and path.relative_to(root).as_posix().lower() in ("license", "license.md"):
             head = path.read_text(encoding="utf-8", errors="replace").splitlines()
             license_id = head[0].strip()[:80] if head else "UNKNOWN"
-        if not _is_candidate_file(rel):
-            continue
-        if len(scanned) >= MAX_SCANNED_FILES:
             break
+
+    to_scan = all_candidates[:MAX_SCANNED_FILES]
+    skipped = all_candidates[MAX_SCANNED_FILES:]
+    for rel in to_scan:
+        path = root / rel
         scanned.append(rel)
         text = path.read_text(encoding="utf-8", errors="replace")[:MAX_FILE_BYTES]
         if rel.lower().endswith("package.json") and license_id is None:
@@ -163,6 +185,8 @@ def _audit_local_dir(root: Path) -> dict[str, Any]:
         "pinned_ref": "local-dir",
         "license": license_id,
         "files_scanned": len(scanned),
+        "files_skipped": len(skipped),
+        "skipped_sample": skipped[:10],
         "verdict": _verdict_from_findings(license_id, findings),
         "findings": findings,
     }
@@ -181,11 +205,16 @@ def _audit_github_repo(repo: str, ref: str | None) -> dict[str, Any]:
         raise ValueError(f"Expected GitHub repo as owner/repo, got: {repo}")
     sha, license_spdx = _resolve_github_sha(repo, ref)
     tree = _get_json(f"https://api.github.com/repos/{repo}/git/trees/{sha}?recursive=1")
-    candidates = [
-        item["path"]
-        for item in tree.get("tree", [])
-        if item.get("type") == "blob" and _is_candidate_file(item["path"])
-    ][:MAX_SCANNED_FILES]
+    all_candidates = sorted(
+        (
+            item["path"]
+            for item in tree.get("tree", [])
+            if item.get("type") == "blob" and _is_candidate_file(item["path"])
+        ),
+        key=_priority_key,
+    )
+    candidates = all_candidates[:MAX_SCANNED_FILES]
+    skipped = all_candidates[MAX_SCANNED_FILES:]
 
     findings: list[dict[str, Any]] = []
     for rel in candidates:
@@ -199,6 +228,8 @@ def _audit_github_repo(repo: str, ref: str | None) -> dict[str, Any]:
         "pinned_ref": sha,
         "license": license_id,
         "files_scanned": len(candidates),
+        "files_skipped": len(skipped),
+        "skipped_sample": skipped[:10],
         "verdict": _verdict_from_findings(license_id, findings),
         "findings": findings,
     }
@@ -209,7 +240,7 @@ def _format_text(report: dict[str, Any]) -> str:
         f"Source:        {report['source']}",
         f"Pinned SHA:    {report['pinned_ref']}",
         f"License:       {report['license'] or 'NONE'}",
-        f"Files scanned: {report['files_scanned']}",
+        f"Files scanned: {report['files_scanned']} (skipped: {report.get('files_skipped', 0)})",
         f"Verdict:       {report['verdict']}",
         f"Findings:      {len(report['findings'])}",
     ]
@@ -229,6 +260,11 @@ def main(argv: list[str] | None = None) -> int:
     target.add_argument("--from-dir", type=Path, help="Scan a local directory (for offline/test runs)")
     parser.add_argument("--ref", help="GitHub branch, tag, or commit SHA to pin")
     parser.add_argument("--json", action="store_true", help="Emit JSON report")
+    parser.add_argument(
+        "--fail-on-review",
+        action="store_true",
+        help="Exit 2 when verdict is REVIEW_REQUIRED (for automated gates)",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -244,6 +280,8 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(report, indent=2))
     else:
         print(_format_text(report))
+    if args.fail_on_review and report["verdict"] == "REVIEW_REQUIRED":
+        return 2
     return 0
 
 

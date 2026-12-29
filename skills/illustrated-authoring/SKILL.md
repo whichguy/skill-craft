@@ -35,7 +35,7 @@ Never force every idea into one-shot Mermaid or flat boxes-and-arrows SVG. Choos
 | What you need to show | Default medium |
 | --- | --- |
 | Conceptual, editorial, metaphor, or cross-section illustration | **Host image-generation capability** when available (short, exact, verified labels); otherwise crisp layered HTML/SVG |
-| Interactive architecture, trust boundary, request trace, or multi-step flow | **Standalone HTML + semantic SVG** (step buttons, click-to-inspect nodes, boundary/overlay toggles) |
+| Interactive architecture, trust boundary, request trace, or multi-step flow | **Standalone HTML + semantic SVG** when interaction earns its cost (step buttons, node inspection, toggles); otherwise a clear static SVG/diagram |
 | Exact quantitative data or trends | **Code-generated charts / HTML plots** — never image generation or guessed SVG coordinates |
 | Exact comparisons, thresholds, or rule matrices | **Tables** with concrete values and status labels |
 | Compact Git/README-native inline flow where HTML is unavailable | **Fenced Mermaid** |
@@ -47,8 +47,8 @@ Before pulling in any external diagramming skill or MCP server, run a read-only 
 Avoid single-pass "blind drawing" where one prompt guesses layout, styling, and content simultaneously. Load [main prompt](prompts/main.prompt.md) when framing a substantial illustrated rewrite.
 
 1. **Retrieve & frame:** Identify the reader's main question, 1–2 fitting visual conventions (split comparison, trust-boundary swimlane, fan-out, timeline, small multiples), and exact source facts that must appear.
-2. **Plan the visual argument:** Encode meaning in shape and position, not uniform grids. Give each figure **one distinct claim** and a caption stating that takeaway. Put **verbs on every arrow**. Embed **concrete artifacts** (JSON snippets, status codes, rule IDs) inside nodes instead of vague labels like "Service" or "Processor." Keep decisive guards, prerequisites, and failure branches visible beside their decision.
-3. **Style deliberately:** Use a calm, high-contrast palette and readable hierarchy (`>= 12px` text). Avoid neon glows, glassmorphism, gradient blobs/text, decorative heroes, clip-art/emoji markers, and light-on-pastel or dark-on-dark contrast traps. Keep labels clear of container borders and dashed walls.
+2. **Plan the visual argument:** Encode meaning in shape and position, not uniform grids. Give each figure **one distinct claim** and a caption stating that takeaway. Put **verbs on transition or action arrows** (not mandatory for pure containment or association). Include **short identifiers or snippets inside nodes only when they clarify the claim**; move dense specs into inspection details. Keep decisive guards, prerequisites, and failure branches visible beside their decision.
+3. **Style deliberately:** Use a calm, high-contrast palette and readable hierarchy (**effective rendered readability**, not just authored `>= 12px` after scaling on narrow/mobile screens — use `min-width` + horizontal scroll, zoom, or stacked views rather than shrinking labels). Avoid neon glows, glassmorphism, gradient blobs/text, decorative heroes, clip-art/emoji markers, and light-on-pastel or dark-on-dark contrast traps. Keep labels clear of container borders and dashed walls.
 4. **Visualize:** Allocate each idea to its best representation from the table above. Connect visuals with economical prose; avoid repeating the same sequence in a diagram, table, long example, and recap. Use one compact worked example when it tests an important distinction; label invented values as hypothetical.
 5. **Critic (render-in-the-loop):** Inspect **rendered pixels** before delivering:
    - View every generated image directly, and inspect every HTML/SVG page in the host's browser or rendering tool at desktop (`1440×900`) and narrow widths.
@@ -65,7 +65,7 @@ Use a semantic article layout, readable text measure, clear hierarchy, and figur
 
 ## Host matrix
 
-See [host-matrix.md](references/host-matrix.md) for prompt-only support and rendering caveats across hosts.
+See [host-matrix.md](references/host-matrix.md) for prompt-only support and rendering caveats across hosts, and optional [annotation-contract.md](references/annotation-contract.md) when pairing diagrams with interactive pin-based review.
 
 ## Check the delivered artifact
 

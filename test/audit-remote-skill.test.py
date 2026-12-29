@@ -80,6 +80,33 @@ class AuditRemoteSkillTest(unittest.TestCase):
         self.assertNotEqual(res.returncode, 0)
         self.assertIn("owner/repo", res.stderr)
 
+    def test_scans_generic_lib_file_reports_skipped_and_fail_on_review(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            (d / "LICENSE").write_text("MIT License\n", encoding="utf-8")
+            (d / "lib").mkdir()
+            (d / "lib" / "client.js").write_text("const tok = process.env.SECRET;\neval(tok);\n", encoding="utf-8")
+            # Exceed MAX_SCANNED_FILES (60) to verify skipped reporting.
+            for i in range(62):
+                (d / "lib" / f"f{i:02d}.js").write_text("export const x = 1;\n", encoding="utf-8")
+            res = self._run("--from-dir", str(d), "--json", "--fail-on-review")
+            self.assertEqual(res.returncode, 2, res.stderr)
+            report = json.loads(res.stdout)
+            self.assertEqual(report["verdict"], "REVIEW_REQUIRED")
+            self.assertGreater(report["files_skipped"], 0)
+            cats = {f["category"] for f in report["findings"]}
+            self.assertIn("env_access", cats)
+            self.assertIn("dynamic_code_exec", cats)
+
+    def test_github_auth_header_scoped_to_api_only(self) -> None:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("audit_mod", str(SCRIPT))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        self.assertTrue(mod._should_attach_github_auth("https://api.github.com/repos/a/b"))
+        self.assertFalse(mod._should_attach_github_auth("https://raw.githubusercontent.com/a/b/main/x.js"))
+        self.assertFalse(mod._should_attach_github_auth("https://example.com/api.github.com"))
+
 
 if __name__ == "__main__":
     unittest.main()
