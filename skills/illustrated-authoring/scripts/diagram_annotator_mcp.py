@@ -169,10 +169,30 @@ def _source_refs(raw_refs, svg: str, prior_warnings=None, prior_warning=False) -
     return clean, list(dict.fromkeys(warnings))[:24]
 
 
+def _ensure_private_dir(path: Path) -> None:
+    """Create missing directories level-by-level with 0o700 without chmodding pre-existing dirs."""
+    missing: list[Path] = []
+    cur = path
+    while True:
+        if cur.is_symlink():
+            raise ValueError(f"refusing symlink storage folder: {cur.name}")
+        if cur.exists():
+            if not cur.is_dir():
+                raise ValueError(f"storage path is not a directory: {cur.name}")
+            break
+        missing.append(cur)
+        parent = cur.parent
+        if parent == cur:
+            break
+        cur = parent
+    for folder in reversed(missing):
+        folder.mkdir(mode=0o700, exist_ok=True)
+
+
 def _atomic_write_bytes(base: Path, target: Path, raw: bytes) -> None:
     if target.is_symlink():
         raise ValueError(f"refusing symlink target: {target.name}")
-    target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    _ensure_private_dir(target.parent)
     target.parent.resolve().relative_to(base)
     fd, tmp_name = tempfile.mkstemp(prefix=f".{target.name}.tmp.", dir=str(target.parent))
     try:
@@ -246,8 +266,22 @@ def _decode_png_data_url(data_url: str) -> bytes:
     return raw
 
 
+def _default_server_version() -> str:
+    """Read version from sibling SKILL.md frontmatter so serverInfo stays in sync."""
+    skill_md = PLUGIN_ROOT / "SKILL.md"
+    try:
+        text = skill_md.read_text(encoding="utf-8")
+    except OSError:
+        return "0.5.0"
+    m = re.match(r"\A---\r?\n(.*?)\r?\n---(?:\r?\n|\Z)", text, flags=re.S)
+    if not m:
+        return "0.5.0"
+    vm = re.search(r"^version:\s*[\"']?([^\"'\s#]+)[\"']?\s*$", m.group(1), flags=re.M)
+    return vm.group(1) if vm else "0.5.0"
+
+
 class DiagramAnnotatorServer:
-    def __init__(self, data_dir: Path, server_version: str = "0.3.0"):
+    def __init__(self, data_dir: Path, server_version: str | None = None):
         if data_dir.is_symlink():
             raise ValueError(f"data dir must not be a symlink: {data_dir}")
         self.base = data_dir.resolve()
@@ -255,7 +289,7 @@ class DiagramAnnotatorServer:
         self.rounds_dir = self.storage / "rounds"
         self.ann_dir = self.storage / "annotations"
         self.locks_dir = self.storage / "locks"
-        self.server_version = server_version
+        self.server_version = server_version if server_version is not None else _default_server_version()
         html_path = PLUGIN_ROOT / "assets" / "annotator.html"
         bridge_path = PLUGIN_ROOT / "assets" / "diagram-annotator-ext-apps-bridge.min.js"
         self.app_html = _build_app_html(
@@ -269,12 +303,16 @@ class DiagramAnnotatorServer:
     def _ann_round_dir(self, round_id: str) -> Path:
         return self.ann_dir / round_id
 
+    def _ensure_private_dirs(self, *extra: Path) -> None:
+        for folder in (self.base, self.storage, self.rounds_dir, self.ann_dir, self.locks_dir, *extra):
+            _ensure_private_dir(folder)
+
     @contextmanager
     def _round_lock(self, round_id: str):
         for folder in (self.base, self.storage, self.rounds_dir, self.ann_dir, self.locks_dir, self._ann_round_dir(round_id)):
             if folder.is_symlink():
                 raise ValueError(f"refusing symlink storage folder: {folder.name}")
-        self.locks_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+        self._ensure_private_dirs()
         lock = self.locks_dir / f"{round_id}.lock"
         if lock.is_symlink():
             raise ValueError("refusing symlink lock file")
@@ -320,7 +358,15 @@ class DiagramAnnotatorServer:
             _draft_generation(draft)
         return diagram, draft
 
+    def _standby_result(self) -> dict:
+        return {
+            "content": [{"type": "text", "text": "Diagram Annotator standby pane opened. Call `present_diagram` or `open_diagram_pane` with `roundId` and `svg` or `frames`, or pass `{\"roundId\": \"<id>\"}` alone to reopen an existing round."}],
+            "structuredContent": {"roundId": STANDBY_ROUND_ID, "title": "Diagram Annotator (Standby)", "description": "", "frames": []},
+        }
+
     def _reopen(self, round_id: str) -> dict:
+        if round_id == STANDBY_ROUND_ID:
+            return self._standby_result()
         with self._round_lock(round_id):
             diagram, _ = self._read_state(round_id)
         if diagram is None:
@@ -370,27 +416,12 @@ class DiagramAnnotatorServer:
 
     def _handle_present(self, args: dict, *, allow_empty: bool) -> dict:
         if not args and allow_empty:
-            # Reopen latest saved round if one exists; else standby.
-            if self.rounds_dir.is_dir():
-                files = sorted(
-                    (p for p in self.rounds_dir.glob("*.json") if not p.is_symlink()),
-                    key=lambda p: p.stat().st_mtime,
-                    reverse=True,
-                )
-                if files:
-                    return self._reopen(_validate_round_id(files[0].stem))
-            return {
-                "content": [{"type": "text", "text": "Diagram Annotator standby pane opened. Call `present_diagram` or `open_diagram_pane` with `svg` or `frames`."}],
-                "structuredContent": {"roundId": STANDBY_ROUND_ID, "title": "Diagram Annotator (Standby)", "description": "", "frames": []},
-            }
+            return self._standby_result()
 
         raw_id = args.get("roundId")
-        if raw_id is None and allow_empty:
-            round_id = STANDBY_ROUND_ID
-        elif raw_id is None:
+        if raw_id is None:
             raise ValueError("roundId is required")
-        else:
-            round_id = _validate_round_id(raw_id)
+        round_id = _validate_round_id(raw_id)
 
         resolve_pins = args.get("resolvePins", [])
         if not isinstance(resolve_pins, list) or not all(type(pin) is int and pin > 0 for pin in resolve_pins):
@@ -403,11 +434,14 @@ class DiagramAnnotatorServer:
         if resolve_packet_id is not None and not resolve_pins:
             raise ValueError("resolvePacketId requires resolvePins")
 
-        # Reopen existing round by roundId alone.
+        # Reopen existing round by roundId alone (or standby for STANDBY_ROUND_ID).
         if "svg" not in args and "frames" not in args:
             if resolve_pins:
                 raise ValueError("Resolving pins requires revised svg or frames.")
             return self._reopen(round_id)
+
+        if round_id == STANDBY_ROUND_ID:
+            raise ValueError(f'roundId "{STANDBY_ROUND_ID}" is reserved for standby')
 
         title = str(args.get("title") or "Interactive Diagram").strip()[:160]
         description = str(args.get("description") or "").strip()[:500]
@@ -516,6 +550,8 @@ class DiagramAnnotatorServer:
 
     def _handle_save_annotations(self, args: dict) -> dict:
         round_id = _validate_round_id(args.get("roundId"))
+        if round_id == STANDBY_ROUND_ID:
+            raise ValueError(f'roundId "{STANDBY_ROUND_ID}" is reserved for standby')
         annotations = args.get("annotations")
         if not isinstance(annotations, list) or len(annotations) > MAX_ANNOTATIONS:
             raise ValueError(f"annotations must be a list of 0..{MAX_ANNOTATIONS} items")
@@ -672,7 +708,7 @@ class DiagramAnnotatorServer:
             packets_root = out_dir / "packets"
             if packets_root.is_symlink():
                 raise ValueError("refusing symlink packets folder")
-            packets_root.mkdir(mode=0o700, parents=True, exist_ok=True)
+            self._ensure_private_dirs(out_dir, packets_root)
             raw_packet_id = args.get("packetId")
             if isinstance(raw_packet_id, str) and raw_packet_id:
                 packet_id = raw_packet_id
@@ -756,6 +792,8 @@ class DiagramAnnotatorServer:
 
     def _handle_load_annotations(self, args: dict) -> dict:
         round_id = _validate_round_id(args.get("roundId"))
+        if round_id == STANDBY_ROUND_ID:
+            raise ValueError(f'roundId "{STANDBY_ROUND_ID}" is reserved for standby')
         with self._round_lock(round_id):
             diagram, draft = self._read_state(round_id)
         if diagram is None:
@@ -864,7 +902,7 @@ class DiagramAnnotatorServer:
             },
             {
                 "name": "open_diagram_pane",
-                "description": "Open an interactive SVG diagram or multi-frame storyboard in the side pane (aux_pane) with Finish & Send back to the conversation.",
+                "description": "Open an interactive SVG diagram or multi-frame storyboard in the side pane (aux_pane) with Finish & Send back to the conversation. Empty {} opens standby; pass {\"roundId\": \"<id>\"} alone to reopen an existing round.",
                 "inputSchema": {"type": "object", "properties": diagram_props, "additionalProperties": False},
                 "_meta": {
                     "ui": {"resourceUri": RESOURCE_URI},
@@ -991,7 +1029,7 @@ class DiagramAnnotatorServer:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    default_data_dir = Path.home() / ".gemini" / "antigravity" / "plugin_data" / "diagram-annotator"
+    default_data_dir = Path.home() / ".gemini" / "antigravity" / "plugin_data" / "skill-craft"
     parser.add_argument("--data-dir", type=str, default="")
     args = parser.parse_args()
     raw = args.data_dir.strip()

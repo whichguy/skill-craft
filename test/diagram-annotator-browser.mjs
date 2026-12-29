@@ -545,9 +545,117 @@ try {
     }, `Old ${stage} completion cannot start a new handoff or change the draft`);
   }
 
+  // Parity checks: focus preservation, Escape containment, filtered delete, canceled send, nested parsererror, and coarse-pointer popover layout.
+  const parity = await context.newPage();
+  await parity.goto(url);
+  await openLocal(parity, "parity.json", doc);
+  // 1. Filmstrip aria-pressed + keyboard focus preservation across frame switch.
+  const gateThumb = parity.locator('#filmstrip .thumb[data-frame-id="gate"]');
+  const draftThumb = parity.locator('#filmstrip .thumb[data-frame-id="draft"]');
+  assert.equal(await draftThumb.getAttribute("aria-pressed"), "true");
+  assert.equal(await gateThumb.getAttribute("aria-pressed"), "false");
+  await gateThumb.focus();
+  await gateThumb.press("Enter");
+  assert.equal(await parity.locator('#filmstrip .thumb[data-frame-id="gate"]').getAttribute("aria-pressed"), "true");
+  assert.equal(await parity.evaluate(() => document.activeElement?.dataset?.frameId), "gate");
+
+  // 2. Filtered-frame popDelete moves focus to #annotateBtn (not body) when another frame still has pins.
+  await pin(parity, "node-gate", "Gate pin to delete.");
+  await parity.locator('#filmstrip .thumb[data-frame-id="draft"]').click();
+  await pin(parity, "node-author", "Draft pin stays.");
+  await parity.locator('#filmstrip .thumb[data-frame-id="gate"]').click();
+  await row(parity, 1).press("Enter");
+  await parity.evaluate(() => {
+    window.__winEscCount = 0;
+    window.__winEscSpy = (ev) => { if (ev.key === "Escape") window.__winEscCount += 1; };
+    window.addEventListener("keydown", window.__winEscSpy);
+  });
+  await parity.locator("#popCancel").focus();
+  await parity.locator("#popCancel").press("Escape");
+  assert.equal(await parity.locator("#popover").isVisible(), false);
+  assert.equal(await parity.evaluate(() => {
+    window.removeEventListener("keydown", window.__winEscSpy);
+    return window.__winEscCount;
+  }), 0, "Escape inside #popover must not bubble to window");
+  assert.equal(await parity.evaluate(() => document.activeElement?.getAttribute("data-pin-id")), "1");
+  // Delete the only pin on gate while draft still has pin #2.
+  await row(parity, 1).press("Enter");
+  await parity.locator("#popDelete").click();
+  assert.equal(await parity.evaluate(() => document.activeElement?.id), "annotateBtn");
+
+  // 3. Clear open focuses #undoRestoreBtn; Undo restores pins and moves focus cleanly; Dismiss also restores focus.
+  await parity.locator('#filmstrip .thumb[data-frame-id="draft"]').click();
+  await parity.locator("#clearBtn").click();
+  assert.equal(await parity.evaluate(() => document.activeElement?.id), "undoRestoreBtn");
+  await parity.locator("#undoRestoreBtn").click();
+  assert.equal(await parity.evaluate(() => document.activeElement?.id), "annotateBtn");
+  await parity.locator("#clearBtn").click();
+  assert.equal(await parity.evaluate(() => document.activeElement?.id), "undoRestoreBtn");
+  await parity.locator("#undoDismissBtn").click();
+  assert.equal(await parity.evaluate(() => document.activeElement?.id), "annotateBtn");
+
+  // 4. External focus outside .wrap is never stolen by renderPins / closePopover.
+  await pin(parity, "node-author", "External focus check.");
+  await parity.evaluate(() => {
+    const ext = document.createElement("input");
+    ext.id = "ext-host-input";
+    document.body.appendChild(ext);
+    ext.focus();
+  });
+  await parity.locator("#showResolvedBtn").dispatchEvent("click");
+  assert.equal(await parity.evaluate(() => document.activeElement?.id), "ext-host-input");
+
+  // 5. Nested <parsererror> inside malformed SVG is rejected rather than silently truncated.
+  await openLocal(parity, "malformed.svg", '<svg xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="10" height="10"><unclosed></svg>');
+  await status(parity, "Could not open malformed.svg");
+
+  // 6. Canceled host send leaves challenged pin "open" (not "reviewing").
+  await hosted.evaluate(() => {
+    window.fixture.contextOnly = false;
+    window.fixture.rejectMessage = false;
+    window.fixture.cancelMessage = true;
+    const origSend = window.__daHostBridge.sendMessage;
+    window.__daHostBridge.sendMessage = async (msg) => {
+      if (window.fixture.cancelMessage) return { cancelled: true };
+      return origSend(msg);
+    };
+  });
+  await hosted.evaluate(d => { window.fixture.revision = 1; window.fixture.generation = 0; window.fixture.stored = []; return window.fixture.open(d); }, doc);
+  await status(hosted, "Click a node");
+  await hosted.getByRole("button", { name: "Pin", exact: true }).click();
+  await pin(hosted, "node-author", "Canceled challenge must stay open.");
+  await hosted.waitForFunction(() => window.fixture.generation === 1);
+  await row(hosted, 1).getByRole("button", { name: "Challenge" }).click();
+  await status(hosted, "Host handoff failed");
+  assert.equal(await hosted.evaluate(() => window.fixture.stored[0]?.status), "open");
+
+  // 7. Coarse-pointer 360x480 viewport: popover actions wrap with zero horizontal overflow and stay in viewport.
+  const mobileCtx = await browser.newContext({ offline: true, viewport: { width: 360, height: 480 }, hasTouch: true, isMobile: true });
+  const mobilePage = await mobileCtx.newPage();
+  await mobilePage.goto(url);
+  await openLocal(mobilePage, "mobile-coarse.json", doc);
+  await pin(mobilePage, "node-author", "Touch popover layout check.");
+  await row(mobilePage, 1).getByText("Touch popover layout check.").click();
+  await mobilePage.locator("#popover.open").waitFor();
+  const popBox = await mobilePage.evaluate(() => {
+    const p = document.getElementById("popover");
+    const r = p.getBoundingClientRect();
+    const saveBtn = document.getElementById("popSave");
+    const sr = saveBtn.getBoundingClientRect();
+    const coarse = window.matchMedia("(pointer: coarse)").matches;
+    const minH = parseFloat(getComputedStyle(saveBtn).minHeight);
+    return { scrollWidth: p.scrollWidth, clientWidth: p.clientWidth, bottom: r.bottom, top: r.top, saveBottom: sr.bottom, coarse, minH };
+  });
+  assert.ok(popBox.scrollWidth <= popBox.clientWidth + 1, `Popover overflowed horizontally: ${JSON.stringify(popBox)}`);
+  assert.ok(popBox.bottom <= 480 + 1 && popBox.top >= 0, `Popover clipped vertically: ${JSON.stringify(popBox)}`);
+  assert.ok(popBox.saveBottom <= 480 + 1, `Save button clipped below viewport fold: ${JSON.stringify(popBox)}`);
+  assert.equal(popBox.coarse, true, `Expected (pointer: coarse) media match in mobile touch context: ${JSON.stringify(popBox)}`);
+  assert.ok(popBox.minH >= 44, `Expected >=44px min-height on coarse pointer: ${JSON.stringify(popBox)}`);
+  await mobileCtx.close();
+
   assert.deepEqual(errors, []);
   assert.deepEqual(remoteRequests, []);
-  process.stdout.write("Passed portable markup, PNG geometry, keyboard, layout filters, scoped Undo, reattachment, mobile frame selection, simulated hosted draft recovery, and document isolation during delayed exports.\n");
+  process.stdout.write("Passed portable markup, PNG geometry, keyboard, layout filters, scoped Undo, reattachment, mobile frame selection, simulated hosted draft recovery, document isolation during delayed exports, and parity focus/cancellation/touch checks.\n");
 } finally {
   await browser.close();
 }

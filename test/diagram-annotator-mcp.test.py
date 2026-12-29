@@ -569,6 +569,121 @@ const missing = {found: false, roundId: draft.roundId, revision: 2, draftGenerat
             save_tool = next(t for t in srv.tools() if t["name"] == "save_annotations")
             self.assertIn("updateLatest", save_tool["inputSchema"]["properties"])
 
+    def test_standby_privacy_and_reserved_round_id(self) -> None:
+        mod = _load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            srv = mod.DiagramAnnotatorServer(Path(tmp) / "data")
+            self.present(srv)
+
+            # Empty open_diagram_pane({}) must ALWAYS return standby (never scan prior rounds).
+            standby = srv.dispatch({
+                "id": 1, "method": "tools/call",
+                "params": {"name": "open_diagram_pane", "arguments": {}},
+            })["result"]
+            self.assertFalse(standby.get("isError", False))
+            self.assertEqual(standby["structuredContent"]["roundId"], mod.STANDBY_ROUND_ID)
+            self.assertEqual(standby["structuredContent"]["frames"], [])
+
+            # Explicit open_diagram_pane({"roundId": "da-standby"}) also returns standby cleanly.
+            reopen_standby = srv.dispatch({
+                "id": 2, "method": "tools/call",
+                "params": {"name": "open_diagram_pane", "arguments": {"roundId": mod.STANDBY_ROUND_ID}},
+            })["result"]
+            self.assertFalse(reopen_standby.get("isError", False))
+            self.assertEqual(reopen_standby["structuredContent"]["roundId"], mod.STANDBY_ROUND_ID)
+            self.assertEqual(reopen_standby["structuredContent"]["frames"], [])
+
+            # Explicit roundId still reopens saved rounds.
+            reopened = srv.dispatch({
+                "id": 3, "method": "tools/call",
+                "params": {"name": "open_diagram_pane", "arguments": {"roundId": "test-round"}},
+            })["result"]
+            self.assertFalse(reopened.get("isError", False))
+            self.assertEqual(reopened["structuredContent"]["roundId"], "test-round")
+            self.assertEqual(len(reopened["structuredContent"]["frames"]), 1)
+
+            # Writes/loads against reserved da-standby and non-empty open_diagram_pane without roundId fail closed.
+            for tool_name, arguments in (
+                ("present_diagram", {"roundId": mod.STANDBY_ROUND_ID, "svg": "<svg/>"}),
+                ("open_diagram_pane", {"roundId": mod.STANDBY_ROUND_ID, "svg": "<svg/>"}),
+                ("open_diagram_pane", {"svg": "<svg/>"}),
+                ("save_annotations", {"roundId": mod.STANDBY_ROUND_ID, "annotations": []}),
+                ("load_annotations", {"roundId": mod.STANDBY_ROUND_ID}),
+            ):
+                with self.subTest(tool=tool_name, arguments=arguments):
+                    reply = srv.dispatch({
+                        "id": 4, "method": "tools/call",
+                        "params": {"name": tool_name, "arguments": arguments},
+                    })["result"]
+                    self.assertTrue(reply.get("isError"))
+
+    def test_private_dirs_default_data_dir_and_server_version(self) -> None:
+        mod = _load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            existing_parent = Path(tmp) / "shared-parent"
+            existing_parent.mkdir(mode=0o755)
+            os.chmod(existing_parent, 0o755)
+            nested_base = existing_parent / "nested" / "data"
+            srv = mod.DiagramAnnotatorServer(nested_base)
+            self.present(srv)
+            self.draft(srv, [{"id": 1, "comment": "check"}], updateLatest=False, packetId="pkt-perm")
+
+            if os.name == "posix":
+                # Pre-existing parent keeps its permissions; newly created dirs are 0o700 at every level.
+                self.assertEqual(existing_parent.stat().st_mode & 0o777, 0o755)
+                for created in (
+                    existing_parent / "nested",
+                    nested_base,
+                    srv.storage,
+                    srv.rounds_dir,
+                    srv.ann_dir,
+                    srv.locks_dir,
+                    srv._ann_round_dir("test-round"),
+                    srv._ann_round_dir("test-round") / "packets",
+                    srv._ann_round_dir("test-round") / "packets" / "pkt-perm",
+                ):
+                    with self.subTest(path=str(created)):
+                        self.assertEqual(created.stat().st_mode & 0o777, 0o700)
+
+            # Default server_version reads SKILL.md frontmatter; explicit arg overrides.
+            skill_text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+            fm_ver = next(
+                line.split(":", 1)[1].strip().strip("\"'")
+                for line in skill_text.splitlines()
+                if line.startswith("version:")
+            )
+            init_default = srv.dispatch({"id": 1, "method": "initialize", "params": {}})["result"]
+            self.assertEqual(init_default["serverInfo"]["version"], fm_ver)
+            srv_override = mod.DiagramAnnotatorServer(nested_base, server_version="9.9.9")
+            init_override = srv_override.dispatch({"id": 2, "method": "initialize", "params": {}})["result"]
+            self.assertEqual(init_override["serverInfo"]["version"], "9.9.9")
+
+            # Standalone --data-dir fallback aligns with plugin_data/skill-craft (not legacy diagram-annotator).
+            fake_home = Path(tmp) / "fake-home"
+            fake_home.mkdir()
+            env = {**os.environ, "HOME": str(fake_home)}
+            for flag in ("--data-dir=", "--data-dir=${PLUGIN_DATA}"):
+                with self.subTest(flag=flag):
+                    req = {
+                        "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                        "params": {"name": "present_diagram", "arguments": {
+                            "roundId": "fallback-round", "svg": "<svg/>",
+                        }},
+                    }
+                    proc = subprocess.run(
+                        [sys.executable, "-B", str(MCP_SCRIPT), flag],
+                        input=json.dumps(req) + "\n", capture_output=True, text=True,
+                        check=True, timeout=10, env=env,
+                    )
+                    res = json.loads(proc.stdout)["result"]
+                    self.assertFalse(res.get("isError", False))
+            expected_round = (
+                fake_home / ".gemini" / "antigravity" / "plugin_data" / "skill-craft"
+                / "diagram-annotator" / "rounds" / "fallback-round.json"
+            )
+            self.assertTrue(expected_round.is_file())
+            self.assertFalse((fake_home / ".gemini" / "antigravity" / "plugin_data" / "diagram-annotator").exists())
+
 
     def test_validates_annotation_ids_orig_pairs_and_stages_packet_writes(self):
         mod = _load_mod()
