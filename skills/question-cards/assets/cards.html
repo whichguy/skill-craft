@@ -51,6 +51,7 @@
  & .analysis p{margin:5px 0}
  & .analysis b{display:block;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin:0 0 1px;color:var(--sea)}
  & .metaGrid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:10px;margin:0 0 12px}
+ & .metaGrid:has(> :only-child){grid-template-columns:1fr}
  & .metaCard{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:color-mix(in srgb,var(--wash) 24%,var(--paper));font-size:12px;line-height:1.42;color:var(--mut)}
  & .metaCard .record,.metaCard .context,.metaCard .references{margin:0;padding:0;border:none}
  & .metaCard .context p:first-child{margin-top:0}
@@ -333,8 +334,13 @@ function mountRound(payload){
   if(spec.kind==='heading')return app.querySelector('h1[tabindex="-1"]')||app.querySelector('button:not(:disabled)');
   return null
  }
+ function hasExternalFocus(){
+  const ae=typeof document!=='undefined'?document.activeElement:null;
+  return !!(ae&&ae!==document.body&&ae!==document.documentElement&&(typeof app.contains!=='function'||!app.contains(ae)))
+ }
  function restoreFocus(saved,preferred){
   if(!saved&&!preferred?.force)return;
+  if(!preferred?.force&&hasExternalFocus())return;
   if(preferred){
    const el=resolveFocusTarget(preferred);
    if(focusEl(el,preferred))return
@@ -556,9 +562,7 @@ function mountRound(payload){
   app.inert=true;
   function unlock(fallbackBox){
    app.inert=false;pending=false;notice=app.querySelector('.notice');
-   const ae=typeof document!=='undefined'?document.activeElement:null;
-   const outside=ae&&ae!==document.body&&ae!==document.documentElement&&(typeof app.contains!=='function'||!app.contains(ae));
-   if(!outside){
+   if(!hasExternalFocus()){
     if(fallbackBox)focusEl(fallbackBox,null);
     else restoreFocus(savedFocus,{kind:'act',act:scope})
    }
@@ -936,7 +940,11 @@ function mountRound(payload){
    if(savedFocus?.kind==='act'&&savedFocus.act==='continue'){
     restoreFocus(savedFocus,{kind:'act',act:'cancel'})
    }
-  }else render();
+  }else{
+   const savedFocus=captureFocus();
+   const prefer=savedFocus?.kind==='act'&&savedFocus.act==='next'?{kind:'act',act:'cancel'}:null;
+   render({saved:savedFocus,prefer});
+  }
   say.textContent='Sending in '+duration+' seconds. Press Escape to cancel.'
  }
  function oversizedDraft(){

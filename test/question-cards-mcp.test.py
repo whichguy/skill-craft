@@ -906,7 +906,13 @@ class QuestionCardsMcpTests(unittest.TestCase):
 })();
 """
             ag_html_path = tmp_path / "ag-app.html"
-            ag_html_path.write_text(qc_mcp._build_app_html(cards_html, mock_bridge_js), encoding="utf-8")
+            ag_doc = qc_mcp._build_app_html(cards_html, mock_bridge_js)
+            ag_doc = ag_doc.replace(
+                "<body>\n",
+                '<body>\n<input id="ext" aria-label="External composer" value="keep focus">\n',
+                1,
+            )
+            ag_html_path.write_text(ag_doc, encoding="utf-8")
 
             runner_path = tmp_path / "chrome_e2e.mjs"
             runner_path.write_text(
@@ -1031,7 +1037,7 @@ const chromeArgs = [
   "--remote-debugging-port=0",
   `--user-data-dir=${cfg.profileDir}`,
 ];
-if (process.platform === "linux") chromeArgs.push("--no-sandbox");
+if (process.platform === "linux") chromeArgs.push("--no-sandbox", "--disable-dev-shm-usage");
 chromeArgs.push("about:blank");
 
 const proc = spawn(cfg.chromeBin, chromeArgs, {
@@ -1045,6 +1051,25 @@ const proc = spawn(cfg.chromeBin, chromeArgs, {
     XDG_STATE_HOME: path.join(cfg.xdgHome, "state"),
   },
 });
+
+let chromeKilled = false;
+function killChromeGroup() {
+  if (chromeKilled) return;
+  chromeKilled = true;
+  try { process.kill(-proc.pid, "SIGKILL"); } catch { try { proc.kill("SIGKILL"); } catch {} }
+}
+for (const sig of ["SIGTERM", "SIGINT"]) {
+  process.on(sig, () => {
+    killChromeGroup();
+    process.exit(128 + (sig === "SIGINT" ? 2 : 15));
+  });
+}
+const deadlineTimer = setTimeout(() => {
+  killChromeGroup();
+  console.error("chrome_e2e.mjs internal deadline (95s) exceeded");
+  process.exit(124);
+}, 95000);
+deadlineTimer.unref?.();
 
 const exitPromise = new Promise(resolve => proc.once("exit", resolve));
 let ws = null;
@@ -1480,9 +1505,50 @@ try {
       chosen1: document.querySelector('[data-act="pick1"]')?.classList.contains("chosen") || false,
     }), 80));
   });
-  assert(unlockedConflict.sentCount === 0 && !unlockedConflict.inert && unlockedConflict.chosen1 && unlockedConflict.inApp,
+  assert(unlockedConflict.sentCount === 0 && !unlockedConflict.inert && unlockedConflict.chosen1 && unlockedConflict.inApp && unlockedConflict.activeAct === "next",
     `Unlocked conflict failed: ${JSON.stringify(unlockedConflict)}`);
   assert(unlockedConflict.hint.includes("Another view updated these choices"), `Missing conflict hint: ${unlockedConflict.hint}`);
+
+  // 3c-ext. Async external-focus non-stealing: if user focuses #ext while followUp() saveState is pending (app.inert=true), settling must NOT steal focus from #ext
+  const asyncExtFocus = await evalJson(cdp, tabAg.sessionId, async () => {
+    window.__bridge.nextSaveResult = () => new Promise(resolve => {
+      setTimeout(() => resolve({
+        ok: false,
+        stale: true,
+        state: {
+          privateContent: {
+            round: "qc-111111111111",
+            version: "a".repeat(64),
+            revision: 51,
+            locked: false,
+            answers: [0],
+            picked: [true],
+            custom: [""],
+            q: 0,
+            returnTo: 0,
+            done: false,
+            editing: false,
+            mode: "forked",
+            view: { preview: [0], drafts: [""], skipped: [false], docsOpen: false, writing: false },
+          },
+        },
+      }), 40);
+    });
+    const nextBtn = document.querySelector('[data-act="next"]');
+    nextBtn.focus();
+    nextBtn.click();
+    await new Promise(r => setTimeout(r, 10));
+    const ext = document.getElementById("ext");
+    ext.focus();
+    await new Promise(r => setTimeout(r, 80));
+    return {
+      sentCount: window.__bridge.sent.length,
+      inert: document.getElementById("app").inert,
+      activeId: document.activeElement?.id || null,
+    };
+  });
+  assert(asyncExtFocus.sentCount === 0 && !asyncExtFocus.inert && asyncExtFocus.activeId === "ext",
+    `Async followUp settle stole focus from external input: ${JSON.stringify(asyncExtFocus)}`);
 
   const lockedConflict = await evalJson(cdp, tabAg.sessionId, () => {
     window.__bridge.nextSaveResult = {
@@ -1492,7 +1558,7 @@ try {
         privateContent: {
           round: "qc-111111111111",
           version: "a".repeat(64),
-          revision: 51,
+          revision: 52,
           locked: true,
           answers: [1],
           picked: [true],
@@ -1523,8 +1589,9 @@ try {
   assert(cdp.errors.length === 0, `Browser console/page errors occurred: ${JSON.stringify(cdp.errors)}`);
   console.log(JSON.stringify({ ok: true }));
 } finally {
+  clearTimeout(deadlineTimer);
   try { ws?.close(); } catch {}
-  try { process.kill(-proc.pid, "SIGKILL"); } catch { try { proc.kill("SIGKILL"); } catch {} }
+  killChromeGroup();
   await Promise.race([exitPromise, new Promise(r => setTimeout(r, 3000))]);
 }
 """,
@@ -1553,7 +1620,7 @@ try {
                 [node_bin, str(runner_path), str(cfg_path)],
                 capture_output=True,
                 text=True,
-                timeout=45,
+                timeout=120,
                 env={
                     **os.environ,
                     "HOME": str(xdg_home),
