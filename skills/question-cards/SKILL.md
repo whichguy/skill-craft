@@ -2,7 +2,7 @@
 name: question-cards
 description: >-
   Present unresolved decisions as interactive question cards. Stack editable pre-answers and compare recommendation points, evidence and when each option wins. Use alone, with Shape and Ship or alongside another interview skill. Fall back to native questions or text.
-version: 0.6.0
+version: 0.6.1
 license: MIT
 platforms:
   - linux

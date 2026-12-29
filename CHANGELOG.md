@@ -2,6 +2,20 @@
 
 Written by scripts/release.py.
 
+## 2026-12-29
+
+### skill-craft 6.18.1
+
+- Skills: question-cards 0.6.1, shape-and-ship 0.5.4
+
+### question-cards 0.6.1
+
+- Tighten inline-card routing in `SKILL.md` from soft preference to required default when Antigravity MCP App or Codex Visualize is available, and require disclosing the reason on fallback.
+
+### shape-and-ship 0.5.4
+
+- Require `question-cards` inline cards (`present_question_cards` / `open_question_cards_pane` on Antigravity, Visualize + `render.py` on Codex) for multi-option owner decisions across shaping, planning, decision cards, and close-out instead of silently falling back to a native picker or plain-text option lists.
+
 ## 2026-12-28
 
 ### skill-craft 6.18.0

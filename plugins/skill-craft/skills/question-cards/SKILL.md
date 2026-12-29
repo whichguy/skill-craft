@@ -2,7 +2,7 @@
 name: question-cards
 description: >-
   Present unresolved decisions as interactive question cards. Stack editable pre-answers and compare recommendation points, evidence and when each option wins. Use alone, with Shape and Ship or alongside another interview skill. Fall back to native questions or text.
-version: 0.6.0
+version: 0.6.1
 license: MIT
 platforms:
   - linux
@@ -80,7 +80,7 @@ The custom answer field is always visible. Typing activates the draft. Focus alo
 
 ## Inline by default
 
-Prefer Antigravity MCP App (`present_question_cards` inline `scrollable: false`, or `open_question_cards_pane` for side-pane/overflow rounds; pass `request`+`findings` to return forked review) when available in Antigravity, then Codex Visualize + Python 3 below, else Fallback. On Antigravity, explicit Finish sends immediately; `autoSubmit: true` uses a 2.25 s Send now/Cancel countdown; Attach as context pill adds answers without sending.
+Use Antigravity MCP App (`present_question_cards` inline `scrollable: false`, or `open_question_cards_pane` for side-pane/overflow rounds; pass `request`+`findings` to return forked review) whenever available in Antigravity, else Codex Visualize + Python 3 below; do not substitute a native picker or plain-text option lists while inline cards work. On Antigravity, explicit Finish sends immediately; `autoSubmit: true` uses a 2.25 s Send now/Cancel countdown; Attach as context pill adds answers without sending.
 
 For Visualize, follow its output contract. Set SKILL_DIR to this skill dir and THREAD_DIR to the thread visualization dir. For Codex set CARD_SKILL to the loaded name (`skill-craft:question-cards` or `question-cards`), else empty. Choose a lowercase hyphenated filename in THREAD_DIR and run `render.py` with JSON on stdin (quoted heredoc). Each option has seven plain-text strings. Set `brief` with goal, plan, mode (`standard`, `grill-me` or `grill-with-docs`), optional `term`/`definition`, optional `demo:true`, and `autoSubmit:true` only for ordinary design decisions (omit/false for approvals, uncertain authority or manual rounds). An empty `questions` array with a `brief` is proposal-only. Supply one `comparisons` entry per question (`[altIndex, case]`). Replace example text.
 
@@ -111,7 +111,7 @@ Above 2,000 Unicode characters per draft, shorten the answer or reply in chat. F
 
 ## Fallback
 
-If explicitly requested, inline rendering is unavailable or fails, or the user cannot interact with the cards, use the native question tool for the same unanswered decisions. Summarize any pre-answers as editable agent choices or provisional assumptions. Show the same recommendation points for each option, strength, priority and evidence confidence. Label the leader or tie. Include fit, trade-off and winning condition for each option and allow free text. Use the largest supported batch for that picker and continue with any remaining questions. The native picker controls submission and has no custom timer. For request_user_input_async, keep the turn open and wait for the actual reply using the available sleep/wake mechanism. Never send a final message while awaiting that picker. If no picker is available, offer numbered choices in chat. Avoid duplicating answered questions.
+Only when explicitly requested, inline rendering is unavailable or fails, or the user cannot interact with the cards, disclose why and use the native question tool for the same unanswered decisions. Summarize any pre-answers as editable agent choices or provisional assumptions. Show the same recommendation points for each option, strength, priority and evidence confidence. Label the leader or tie. Include fit, trade-off and winning condition for each option and allow free text. Use the largest supported batch for that picker and continue with any remaining questions. The native picker controls submission and has no custom timer. For request_user_input_async, keep the turn open and wait for the actual reply using the available sleep/wake mechanism. Never send a final message while awaiting that picker. If no picker is available, offer numbered choices in chat. Avoid duplicating answered questions.
 
 ## Contrarian review
 
