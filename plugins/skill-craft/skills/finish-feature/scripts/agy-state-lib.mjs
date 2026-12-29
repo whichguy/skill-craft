@@ -89,20 +89,22 @@ export function readStdinJson() {
 	}
 }
 
-export function isFinishFeatureTrigger(text) {
-	if (typeof text !== 'string') return false;
-	if (
-		/^\s*(?:\/(?:[a-z0-9_-]+:)?[a-z0-9_-]+\s+)*\/(?:[a-z0-9_-]+:)?finish-feature(?![a-z0-9_/-])(?:\s|$)/i.test(
-			text
-		)
-	) {
-		return true;
+export const OPEN_ITEM_STATUSES = new Set(['actionable', 'needs-owner', 'deferred', 'dropped', 'done']);
+const OPEN_ITEM_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
+
+export function detectTriggerSkill(text) {
+	if (typeof text !== 'string') return null;
+	const directRe =
+		/^\s*(?:\/(?:[a-z0-9_-]+:)?[a-z0-9_-]+\s+)*\/(?:[a-z0-9_-]+:)?(finish-feature|shape-and-ship)(?![a-z0-9_/-])(?:\s|$)/i;
+	const directMatch = directRe.exec(text);
+	if (directMatch) {
+		return directMatch[1].toLowerCase();
 	}
 	if (!/^\s*\/goal(?![a-z0-9_:-])(?:\s|$)/i.test(text)) {
-		return false;
+		return null;
 	}
 	const triggerRe =
-		/\bus(?:e|ing)\s+(?:the\s+)?(?:skill\s+)?(?:\$|\/)?(?:[a-z0-9_-]+:)?finish-feature(?![a-z0-9_/-])|(?<![\w/.-])(?:\/|\$)(?:[a-z0-9_-]+:)?finish-feature(?![a-z0-9_/-])/gi;
+		/\bus(?:e|ing)\s+(?:the\s+)?(?:skill\s+)?(?:\$|\/)?(?:[a-z0-9_-]+:)?(finish-feature|shape-and-ship)(?![a-z0-9_/-])|(?<![\w/.-])(?:\/|\$)(?:[a-z0-9_-]+:)?(finish-feature|shape-and-ship)(?![a-z0-9_/-])/gi;
 	const negationRe =
 		/(?:\b(?:don['’]t|do\s+not|without|stop|avoid|never|refrain\s+from|instead\s+of)(?:[\s:]+[\w./'`"’-]+){0,3}|\b(?:not|no))[\s:("'`]*$/i;
 	const sentenceBoundaryRe = /[.!?](?:\s|$)|[;\n]/g;
@@ -117,10 +119,19 @@ export function isFinishFeatureTrigger(text) {
 		}
 		const clause = before.slice(boundaryEnd);
 		if (!negationRe.test(clause)) {
-			return true;
+			return (match[1] || match[2]).toLowerCase();
 		}
 	}
-	return false;
+	return null;
+}
+
+export function isFinishFeatureTrigger(text) {
+	return detectTriggerSkill(text) !== null;
+}
+
+export function isQuestionCardsReply(text) {
+	if (typeof text !== 'string') return false;
+	return /^\s*Question Cards\s*·\s*qc-[A-Za-z0-9_-]+/i.test(text);
 }
 
 export function isCompactCommand(text) {
@@ -131,23 +142,83 @@ export function isCompactCommand(text) {
 export function isCancelCommand(text) {
 	if (typeof text !== 'string') return false;
 	return (
-		/^\s*(?:stop|cancel|abort)\b(?:\s+(?:the\s+)?(?:current\s+)?(?:finish-feature|goal|loop))?\s*[.!]?$/i.test(
+		/^\s*(?:stop|cancel|abort)\b(?:\s+(?:the\s+)?(?:current\s+)?(?:finish-feature|shape-and-ship|goal|loop))?\s*[.!]?$/i.test(
 			text
 		) ||
-		/\b(?:stop|cancel|abort)\s+(?:the\s+)?(?:current\s+)?(?:finish-feature|goal|loop)\b/i.test(text)
+		/\b(?:stop|cancel|abort)\s+(?:the\s+)?(?:current\s+)?(?:finish-feature|shape-and-ship|goal|loop)\b/i.test(text)
 	);
 }
 
 export function extractObjective(text) {
-	if (typeof text !== 'string') return 'Current conversation finish-feature objective';
+	const skill = detectTriggerSkill(text);
+	const fallback =
+		skill === 'shape-and-ship'
+			? 'Current conversation shape-and-ship objective'
+			: 'Current conversation finish-feature objective';
+	if (typeof text !== 'string') return fallback;
 	let stripped = text.replace(/^(\s*\/(?:[a-z0-9_-]+:)?[a-z0-9_-]+)+/i, '').trim();
 	stripped = stripped
 		.replace(
-			/^(?:us(?:e|ing)\s+(?:the\s+)?(?:skill\s+)?)?(?:\$|\/)?(?:[a-z0-9_-]+:)?finish-feature\b(?:\s+to\b)?[\s:,-]*/i,
+			/^(?:us(?:e|ing)\s+(?:the\s+)?(?:skill\s+)?)?(?:\$|\/)?(?:[a-z0-9_-]+:)?(?:finish-feature|shape-and-ship)\b(?:\s+to\b)?[\s:,-]*/i,
 			''
 		)
 		.trim();
-	return stripped || 'Current conversation finish-feature objective';
+	return stripped || fallback;
+}
+
+export function upsertOpenItem(state, { id, status, title, reason, now = new Date().toISOString() }) {
+	const safeId = typeof id === 'string' ? id.trim() : '';
+	if (!OPEN_ITEM_ID_RE.test(safeId) || safeId.includes('..')) {
+		throw new Error(`Invalid open-item --id: ${id} (expected 1-80 chars of [A-Za-z0-9._-])`);
+	}
+	const safeStatus = typeof status === 'string' ? status.trim().toLowerCase() : '';
+	if (!OPEN_ITEM_STATUSES.has(safeStatus)) {
+		throw new Error(
+			`Invalid open-item --status: ${status} (expected one of: actionable, needs-owner, deferred, dropped, done)`
+		);
+	}
+	const existingItems = Array.isArray(state?.openItems) ? state.openItems.map(item => ({ ...item })) : [];
+	const idx = existingItems.findIndex(item => item && item.id === safeId);
+	const prev = idx >= 0 ? existingItems[idx] : null;
+	const resolvedTitle = title !== undefined ? String(title).trim() : (prev?.title || '');
+	if (!resolvedTitle) {
+		throw new Error(`Open-item --title is required when adding new item ${safeId}`);
+	}
+	const resolvedReason = reason !== undefined ? String(reason).trim() : (prev?.reason || '');
+	if ((safeStatus === 'deferred' || safeStatus === 'dropped' || safeStatus === 'needs-owner') && !resolvedReason) {
+		throw new Error(
+			`Open-item --reason is required for status "${safeStatus}" (concrete trigger for deferred, rationale for dropped, or question summary for needs-owner)`
+		);
+	}
+	const entry = {
+		id: safeId,
+		title: resolvedTitle,
+		status: safeStatus,
+		...(resolvedReason ? { reason: resolvedReason } : {}),
+		updatedAt: now
+	};
+	if (idx >= 0) existingItems[idx] = entry;
+	else existingItems.push(entry);
+	return existingItems;
+}
+
+export function formatOpenItemsSummary(state) {
+	const items = Array.isArray(state?.openItems) ? state.openItems : [];
+	if (items.length === 0) return '';
+	const actionable = items.filter(i => i?.status === 'actionable');
+	const needsOwner = items.filter(i => i?.status === 'needs-owner');
+	const deferred = items.filter(i => i?.status === 'deferred');
+	const parts = [];
+	if (actionable.length > 0) {
+		parts.push(`${actionable.length} actionable (${actionable.map(i => `${i.id}: ${i.title}`).join('; ')})`);
+	}
+	if (needsOwner.length > 0) {
+		parts.push(`${needsOwner.length} needs-owner (${needsOwner.map(i => `${i.id}: ${i.title}`).join('; ')})`);
+	}
+	if (deferred.length > 0) {
+		parts.push(`${deferred.length} deferred`);
+	}
+	return parts.length > 0 ? `OpenItems: ${parts.join(' | ')}` : '';
 }
 
 export function nextCreatedEpoch(existing) {
@@ -477,6 +548,60 @@ export function checkCompletionGates(
 			const target = cp.pending?.target || 'unknown';
 			blockers.push(
 				`Unresolved pending submission in checkpoint.py: ${op} -> ${target}; settle it before completing.`
+			);
+		}
+	}
+
+	const items = Array.isArray(state.openItems) ? state.openItems : [];
+	if (state.openItems !== undefined && !Array.isArray(state.openItems)) {
+		blockers.push('Corrupt openItems state (expected array); repair before completing.');
+	} else {
+		const invalid = [];
+		const actionable = [];
+		const needsOwner = [];
+		const missingDeferredReason = [];
+		const validDeferred = [];
+		for (const item of items) {
+			if (
+				!item ||
+				typeof item !== 'object' ||
+				typeof item.id !== 'string' ||
+				!OPEN_ITEM_ID_RE.test(item.id) ||
+				!OPEN_ITEM_STATUSES.has(item.status)
+			) {
+				invalid.push(item?.id ? String(item.id) : '(missing id)');
+				continue;
+			}
+			if (item.status === 'actionable') actionable.push(item);
+			else if (item.status === 'needs-owner') needsOwner.push(item);
+			else if (item.status === 'deferred') {
+				if (typeof item.reason !== 'string' || !item.reason.trim()) missingDeferredReason.push(item);
+				else validDeferred.push(item);
+			}
+		}
+		if (invalid.length > 0) {
+			blockers.push(`Invalid open-item record(s): ${invalid.join(', ')}.`);
+		}
+		if (actionable.length > 0) {
+			blockers.push(
+				`Actionable open item(s) remain: ${actionable.map(i => `${i.id} (${i.title || 'untitled'})`).join(', ')}. ` +
+					`Decide within owner rules, execute, verify, and mark done (or reclassify with a concrete trigger).`
+			);
+		}
+		if (needsOwner.length > 0) {
+			blockers.push(
+				`Owner-decision open item(s) remain: ${needsOwner.map(i => `${i.id} (${i.title || 'untitled'})`).join(', ')}. ` +
+					`Present Question Cards and pause the loop until answered.`
+			);
+		}
+		if (missingDeferredReason.length > 0) {
+			blockers.push(
+				`Deferred open item(s) missing concrete trigger/reason: ${missingDeferredReason.map(i => i.id).join(', ')}.`
+			);
+		}
+		if (blockers.length === 0 && validDeferred.length > 0) {
+			warnings.push(
+				`Deferred open item(s): ${validDeferred.map(i => `${i.id} (${i.reason.trim()})`).join('; ')}.`
 			);
 		}
 	}

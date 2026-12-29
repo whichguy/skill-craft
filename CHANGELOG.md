@@ -4,6 +4,18 @@ Written by scripts/release.py.
 
 ## 2026-12-29
 
+### skill-craft 6.19.0
+
+- Skills: finish-feature 0.8.0, shape-and-ship 0.5.5
+
+### finish-feature 0.8.0
+
+- Extend Antigravity `finish-feature-loop` hooks and `agy-goal-state.mjs` to arm on `/shape-and-ship` (including `/goal ... /shape-and-ship`, preserving read-only `cancel`), track open items with `open-item` (`actionable`, `needs-owner`, `deferred` with trigger, `dropped`, `done`), block `complete` while `actionable` or `needs-owner` items remain, surface remaining open items in `Stop` and `/compact` recovery messages, and auto-resume a `paused` loop when a `Question Cards · qc-...` reply arrives.
+
+### shape-and-ship 0.5.5
+
+- Add an **Iterate on open items before closing** step so authorized Shape and Ship runs triage remaining open items into `actionable` (resolve autonomously within owner rules and loop), `needs-owner` (batch into `question-cards` and pause the host Goal loop), `deferred` (with a concrete trigger), or `dropped` before closing. On Antigravity, delegate deterministic enforcement to `agy-goal-state.mjs open-item`.
+
 ### skill-craft 6.18.1
 
 - Skills: question-cards 0.6.1, shape-and-ship 0.5.4

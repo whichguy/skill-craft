@@ -2,6 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
 	formatCheckpointSummary,
+	formatOpenItemsSummary,
 	isCancelCommand,
 	readState,
 	readStdinJson,
@@ -102,6 +103,7 @@ function run() {
 	const elapsedMin = Number.isFinite(startedMs) ? Math.max(0, Math.round((nowMs - startedMs) / 60000)) : 0;
 	const objective = state.objective || 'Current conversation finish-feature objective';
 	const checkpointSummary = formatCheckpointSummary(state);
+	const openItemsSummary = formatOpenItemsSummary(state);
 
 	const result = {
 		decision: 'continue',
@@ -110,12 +112,15 @@ function run() {
 			`Thread: ${conversationId} | CreatedEpoch: ${state.createdAtEpoch}. ` +
 			`Objective: ${objective}.` +
 			(checkpointSummary ? ` Checkpoint — ${checkpointSummary}.` : '') +
+			(openItemsSummary ? ` ${openItemsSummary}.` : '') +
 			` Do not stop early. Recover current obligations from the private Run Ledger` +
 			` (and \`checkpoint.py show\` if initialized — skip only when the repo uses an equivalent durable coordinator). ` +
+			`Triage remaining open items via \`node "${GOAL_STATE_SCRIPT}" open-item\`: execute actionable items autonomously within owner rules, ` +
+			`present Question Cards and \`pause\` for needs-owner items, and require a concrete trigger for any deferred item. ` +
 			`Ensure every new or materially changed plan (and final closure) is challenged read-only by an independent reviewer, ` +
 			`verified checkpoints are landed and CI-verified on remote main, ` +
 			`and milestones are recorded with \`node "${GOAL_STATE_SCRIPT}" checkpoint\` (record final \`checkpoint\` capturing worktreeHeadSha before removing a worktree). ` +
-			`Only when all closure gates pass (clean worktree, landed/ancestor on target ref or verified squash PR, settled checkpoint.py records if initialized, and cleanup), ` +
+			`Only when all closure gates pass (zero actionable and zero needs-owner open items, clean worktree, landed/ancestor on target ref or verified squash PR, settled checkpoint.py records if initialized, and cleanup), ` +
 			`run \`node "${GOAL_STATE_SCRIPT}" complete --summary "<summary>"\` (or \`pause --reason "..."\` if blocked on an owner decision, or \`cancel\` if asked to stop).`
 	};
 	process.stdout.write(JSON.stringify(result));
