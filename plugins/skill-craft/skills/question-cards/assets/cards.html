@@ -5,56 +5,76 @@
 </div></div>
 <style>
 #bb-interview{
- --paper:var(--color-background-primary,light-dark(#fff,#202424));--ink:var(--color-text-primary,light-dark(#172d2c,#edf6f4));--mut:var(--color-text-secondary,light-dark(#506663,#bdcfcb));--line:var(--color-border-primary,light-dark(#d6e1dd,#445551));--sea:var(--color-background-inverse,light-dark(#076456,#89e2ca));--sea-fg:var(--color-text-inverse,light-dark(#fff,#172d2c));--wash:var(--color-background-secondary,light-dark(#eef7f3,#233c35));
- background:var(--paper);color:var(--ink);font:14px/1.4 system-ui,sans-serif;border:1px solid var(--line);border-radius:16px;padding:16px;
+ --paper:var(--color-background-primary,light-dark(#fff,#202424));--ink:var(--color-text-primary,light-dark(#172d2c,#edf6f4));--mut:var(--color-text-secondary,light-dark(#506663,#bdcfcb));--line:var(--color-border-primary,light-dark(#d6e1dd,#445551));--sea:var(--color-background-inverse,light-dark(#076456,#89e2ca));--sea-fg:var(--color-text-inverse,light-dark(#fff,#172d2c));--wash:var(--color-background-secondary,light-dark(#eef7f3,#233c35));--warn-bg:var(--color-background-warning,light-dark(#fff6e9,#392f25));--warn-fg:var(--color-text-warning,light-dark(#864913,#ffc488));--warn-line:color-mix(in srgb,var(--warn-fg) 28%,var(--line));
+ background:var(--paper);color:var(--ink);font:14px/1.4 system-ui,sans-serif;border:1px solid var(--line);border-radius:16px;padding:16px 18px;
  & *{box-sizing:border-box}
- & button{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:9px;font:500 14px/1.35 system-ui;padding:9px 12px;cursor:pointer}
+ & button{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:9px;font:500 13.5px/1.35 system-ui;padding:8px 12px;cursor:pointer}
  & button:hover{border-color:var(--sea)}
  & button:disabled{opacity:.45}
- & .label,& em{font:600 12px system-ui;color:var(--sea)}
- & h1{font:600 20px/1.25 system-ui;margin:7px 0 9px;letter-spacing:-.4px}
- & h2{font:600 16px/1.25 system-ui;margin:5px 0 10px}
+ & button:focus-visible,& select:focus-visible,& textarea:focus-visible,& input:focus-visible{outline:2px solid var(--sea);outline-offset:2px}
+ & h1[tabindex="-1"]:focus{outline:none}
+ & .label,& em{font:600 12px system-ui;color:var(--sea);font-style:normal}
+ & h1{font:650 19px/1.25 system-ui;margin:2px 0 6px;letter-spacing:-.35px}
+ & h2{font:600 15px/1.25 system-ui;margin:4px 0 8px}
  & .option{width:100%;text-align:left}
- & .option i{display:inline-block;font:600 12px/23px system-ui;text-align:center;flex:none;width:23px;height:23px;background:var(--wash);border-radius:6px}
+ & .option i{display:inline-flex;align-items:center;justify-content:center;font:650 12px/1 system-ui;font-style:normal;flex:none;width:22px;height:22px;background:var(--wash);color:var(--ink);border-radius:6px}
  & .active{background:var(--wash);border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea)}
  & .primary,& .active i{background:var(--sea);color:var(--sea-fg,var(--paper));border-color:var(--sea)}
- & small,& #hints{display:block;font:400 12px/1.45 system-ui;color:var(--mut);margin-top:4px}
- & aside{background:var(--wash);padding:14px;border-radius:12px;font-size:13px}
- & p{margin:7px 0}
- & b{color:var(--sea);margin-right:3px}
+ & small,& #hints{display:block;font:400 12px/1.4 system-ui;color:var(--mut);margin-top:3px}
+ & aside{background:var(--warn-bg);padding:8px 12px;border-radius:10px;font-size:13px;line-height:1.42}
+ & p{margin:6px 0}
+ & b{color:var(--sea);margin-right:4px}
  & .link{background:transparent;border:none;padding:4px 0;color:var(--sea);font-size:13px;text-decoration:underline}
- & footer{margin-top:14px;justify-content:space-between;flex-wrap:wrap}
- & #hints{text-align:center;margin-top:12px}
+ & footer{margin-top:12px;justify-content:space-between;flex-wrap:wrap}
+ & #hints{text-align:center;margin-top:10px}
  & #say{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
- & .against{margin:8px 0;background:var(--color-background-warning,light-dark(#fff6e9,#392f25));padding:9px 12px;border-radius:10px}
- & .against b{display:inline-block;margin-right:7px;color:var(--color-text-warning,light-dark(#864913,#ffc488))}
- & .options{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
- & .analysis{display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:9px}
- & .options button{display:flex;flex-direction:column;padding:10px;align-items:stretch;justify-content:flex-start}
- & .optionTitle{display:flex;gap:7px;align-items:baseline;flex-wrap:wrap}
- & .optionTitle strong{flex:1 1 180px;min-width:0}
- & .trade{display:block;font-weight:400;font-size:14px;line-height:1.45;margin-top:5px}
- & .analysis{margin:10px 0;font-size:13px}
- & .analysis section{min-width:0;border-left:2px solid var(--line);padding:0 9px}
- & .analysis p,& .evidence p{margin:4px 0}
- & .evidence{font-size:13px;margin-top:8px}
- & .analysis h2{font-size:14px;margin:0 0 6px}
+ & .against{margin:0 0 11px;background:var(--warn-bg);border:1px solid var(--warn-line);border-left:3px solid var(--warn-fg);padding:8px 12px;border-radius:10px}
+ & .against b{display:inline-block;margin-right:6px;color:var(--warn-fg)}
+ & .rankRow{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:3px 8px;margin:0 0 8px}
+ & .options{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:0 0 8px}
+ & .options button{display:flex;flex-direction:column;padding:9px 12px;border-radius:11px;align-items:stretch;justify-content:flex-start}
+ & .optionTitle{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+ & .optionTitle strong{flex:1 1 150px;min-width:0;font-size:14px}
+ & .optionMeta{display:inline-flex;align-items:center;gap:7px;margin-left:auto;flex:none;white-space:nowrap}
+ & .optionBadge{background:color-mix(in srgb,var(--sea) 11%,transparent);border-radius:5px;padding:2px 6px;font-size:11.5px;font-weight:650;color:var(--sea)}
+ & .trade{display:block;font-weight:400;font-size:13.5px;line-height:1.4;margin:4px 0 0 30px}
+ & .option small{margin:3px 0 0 30px;font-size:12px;line-height:1.38}
+ & .evidence{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:6px 14px;background:color-mix(in srgb,var(--wash) 58%,var(--paper));border:1px solid color-mix(in srgb,var(--sea) 18%,var(--line));border-left:3px solid var(--sea);border-radius:10px;padding:8px 12px;margin:0 0 9px;font-size:12.5px;line-height:1.38}
+ & .evidence p{margin:0}
+ & .evidence b{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--sea);margin:0 0 2px}
+ & .commitDock{background:color-mix(in srgb,var(--wash) 44%,var(--paper));border:1px solid color-mix(in srgb,var(--sea) 20%,var(--line));border-radius:12px;padding:10px 12px;margin:0 0 14px}
+ & .supporting{border-top:1px solid var(--line);padding-top:12px}
+ & .sectionLabel{font:700 11px/1.2 system-ui;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:0 0 8px}
+ & .analysis{display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:9px;margin:0 0 12px;font-size:12.5px;line-height:1.42}
+ & .analysis section{min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px 11px;background:var(--paper)}
+ & .analysis h2{font-size:13.5px;font-weight:650;margin:0 0 7px;padding-bottom:5px;border-bottom:1px solid var(--line);min-height:38px}
+ & .analysis p{margin:5px 0}
+ & .analysis b{display:block;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin:0 0 1px;color:var(--sea)}
+ & .metaGrid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:10px;margin:0 0 12px}
+ & .metaGrid:has(> :only-child){grid-template-columns:1fr}
+ & .metaCard{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:color-mix(in srgb,var(--wash) 24%,var(--paper));font-size:12px;line-height:1.42;color:var(--mut)}
+ & .metaCard .record,.metaCard .context,.metaCard .references{margin:0;padding:0;border:none}
+ & .metaCard .context p:first-child{margin-top:0}
+ & .metaCard .references{margin-top:7px;padding-top:7px;border-top:1px solid var(--line)}
+ & .metaCard .references small{margin:2px 0}
+ & .record b.cardEyebrow{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--sea);margin:0 0 4px}
  & .custom{display:block;font-size:12px;font-weight:600}
- & textarea.draft{margin-top:4px;field-sizing:content;min-height:42px;resize:vertical;font-weight:400;line-height:1.35}
+ & textarea.draft{margin-top:4px;field-sizing:content;min-height:40px;resize:vertical;font-weight:400;line-height:1.38}
  & textarea.draft::placeholder{color:var(--mut)}
- & .tools button{font-size:12px;padding:5px 10px}
- & .reviews{border-top:1px solid var(--line);margin:10px 0;padding-top:9px}
+ & .tools button{font-size:12px;padding:4px 9px}
+ & .reviews{border:1px dashed var(--line);border-radius:12px;background:color-mix(in srgb,var(--wash) 28%,var(--paper));margin:0;padding:10px 12px}
+ & .reviews .reviewBar{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;margin-top:8px}
  & .reviews .routes{margin:0}
- & .reviews h2{font-size:14px;margin:0}
- & .reviews p,& .reviews label{font-size:13px;color:var(--mut)}
- & .reviews label{display:flex;align-items:center;gap:7px;margin:8px 0}
+ & .reviews h2{font-size:13.5px;margin:0 0 2px;font-weight:650}
+ & .reviews p,& .reviews label{font-size:12.5px;color:var(--mut);margin:0}
+ & .reviews label{display:flex;align-items:center;gap:7px}
  & .reviews input{margin:0;accent-color:var(--sea)}
  & .record,.references,.context{font-size:12px;color:var(--mut);margin-top:6px}
- & .record p,.context p{margin:3px 0}
+ & .record p,.context p{margin:4px 0}
  & .record{border-top:1px solid var(--line);padding-top:8px}
- & .prior{border-left:3px solid var(--sea);padding-left:10px;font-size:13px;margin-bottom:14px}
+ & .prior{border-left:3px solid var(--sea);padding-left:10px;font-size:13px;margin-bottom:10px}
  & .routes{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:7px}
- & .routes button{font-size:13px;padding:7px 10px}
+ & .routes button{font-size:12.5px;padding:6px 10px}
  & .finding{background:var(--wash);padding:12px;border-radius:12px;margin:10px 0;font-size:13px}
  & .reviewPair{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
  & .reviewPair span{flex:1 1 160px}
@@ -65,55 +85,63 @@
  & textarea{width:100%;font:inherit}
  & .summary button{float:right;margin-left:8px;padding:5px 9px}
  & .summary{display:flow-root}
- & textarea.draft{display:block;padding:8px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px}
+ & textarea.draft{display:block;padding:7px 10px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px}
  & .summary{padding:6px 0;border-top:1px solid var(--line)}
  & .mast,.rank,.tools,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
- & .mast{font-size:12px;color:var(--sea);font-weight:650;margin:0 82px 6px 0}
- & .tag,& .rank span{border-radius:6px;background:var(--wash);padding:3px 8px;font-size:12px}
+ & .mast{font-size:12px;color:var(--sea);font-weight:650;margin:0 72px 5px 0}
+ & .progressPill{background:var(--wash);color:var(--ink);border-radius:999px;padding:2px 8px;font-size:11.5px;font-weight:600}
+ & .tag,& .rank span{border-radius:6px;background:var(--wash);padding:2px 7px;font-size:11.5px;font-weight:500}
  & select{max-width:100%;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:7px;padding:5px}
  & .keys,& .cue{color:var(--mut);font-size:12px}
- & .progressLine{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--mut)}
+ & .progressLine{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--mut);margin:0 0 10px}
  & .progressLine select{font-size:12px}
- & .rank{gap:6px;font-size:13px;color:var(--sea)}
- & .basis{font-size:14px;line-height:1.5;margin:6px 0 12px}
- & .option strong{font-weight:620}
- & .option em{font-size:12px}
+ & .rank{gap:6px;font-size:12.5px;color:var(--sea)}
+ & .basis{font-size:13.5px;line-height:1.45;margin:0 0 7px}
+ & .option strong{font-weight:630}
+ & .option em{font-size:11.5px}
  & .option.active:not(.chosen){box-shadow:none;border:1px dashed var(--sea)}
- & .active:not(.chosen) i{background:var(--paper);color:var(--sea)}
+ & .active:not(.chosen) i{background:var(--paper);color:var(--sea);border:1px solid color-mix(in srgb,var(--sea) 35%,var(--line))}
  & .chosen{border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea)}
  & .chosen i,& .chosenTag{background:var(--sea);color:var(--sea-fg,var(--paper))}
  & .chosenTag{border-radius:5px;padding:2px 5px}
- & .tools{margin:6px 0;justify-content:space-between}
+ & .tools{margin:0 0 5px;justify-content:space-between}
  & .cue{font-weight:600;color:var(--sea)}
- & .actions{border-block:1px solid var(--line);margin:0;padding:8px 0;gap:6px}
+ & .actions{border-top:1px solid color-mix(in srgb,var(--line) 85%,transparent);margin:0;padding:8px 0 0;gap:8px;align-items:center}
+ & .actions .primary{padding:8px 18px;font-weight:600}
  & .actions .primary,& .timer{margin-left:auto}
  & .actions .primary + .timer{margin-left:0}
- & .actions .link{padding-inline:5px}
+ & .actions .link{padding-inline:4px}
  & .timer{color:var(--sea);position:relative;font-variant-numeric:tabular-nums;overflow:hidden}
  & .timer:after{content:'';display:block;position:absolute;inset:auto 0 0;height:3px;background:var(--sea);transform-origin:left;animation:bb-interview-drain var(--finish-duration) linear forwards}
- & .keys{margin:6px 0 10px;text-align:center}
+ & .keys{margin:5px 0 0;text-align:right;font-size:11.5px}
  & .notice:empty{display:none}
- & textarea.draft{font-size:16px;margin-bottom:8px}
+ & textarea.draft{font-size:14px;margin-bottom:8px}
  & #hints:empty{display:none}
- & .deck{margin:8px 0 15px}
- & .deckTitle{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:3px 12px;font-size:12px;color:var(--mut);margin-bottom:7px}
- & .deckTitle strong{color:var(--sea);font-weight:620}
- & .stack{display:flex;flex-direction:column;isolation:isolate}
- & .stack .slip{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;text-align:left;gap:10px;margin-inline:var(--inset);min-height:47px;padding:7px 13px;border-radius:13px;background:var(--paper);box-shadow:0 -2px 7px color-mix(in srgb,var(--ink) 6%,transparent)}
- & .stack .slip:not(:last-child){padding-bottom:20px;margin-bottom:-13px;background:color-mix(in srgb,var(--wash) 70%,var(--paper))}
- & .stack .slip:first-child:not(:last-child){background:color-mix(in srgb,var(--sea) 12%,var(--paper))}
- & .slip strong{font-size:14px;font-weight:600}
- & .slip small{margin:0;font-size:12px}
+ & .deck{margin:0 0 11px}
+ & .deckTitle{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px;font-size:12px;color:var(--mut);margin-bottom:6px}
+ & .deckTitle strong{color:var(--sea);font-weight:650}
+ & .stack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ & .stack:has(> :only-child){grid-template-columns:1fr}
+ & .stack .slip{display:flex;flex-direction:column;align-items:stretch;justify-content:center;text-align:left;gap:4px;min-height:0;margin:0;padding:8px 11px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--wash) 42%,var(--paper));box-shadow:none}
+ & .stack .slip.isProvisional{justify-content:space-between;background:var(--warn-bg);border-color:var(--warn-line);border-left:3px solid var(--warn-fg)}
+ & .slipHead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;width:100%}
+ & .slipInfo{min-width:0;flex:1 1 auto}
+ & .slipRight{display:inline-flex;align-items:center;gap:8px;flex:none;white-space:nowrap}
+ & .slip strong{display:block;font-size:13.5px;font-weight:630;line-height:1.25}
+ & .slip small{margin:0 0 1px;font-size:11.5px;line-height:1.3}
+ & .slip small.slipNote{margin:2px 0 0;font-size:11.5px;line-height:1.35;color:var(--mut)}
+ & .slip.isProvisional .slipInfo small{color:var(--warn-fg);font-weight:500}
+ & .slip.isProvisional small.slipNote{color:color-mix(in srgb,var(--ink) 80%,var(--mut))}
  & .slip:hover,& .slip:focus-visible{box-shadow:inset 0 0 0 1px var(--sea);border-color:var(--sea)}
- & .openSlip{color:var(--sea);font-size:12px}
- & .points{margin-left:auto;white-space:nowrap;font-size:18px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--sea);letter-spacing:-.5px}
+ & .openSlip{color:var(--sea);font-size:12px;font-weight:600;white-space:nowrap}
+ & .points{margin-left:auto;white-space:nowrap;font-size:16px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--sea);letter-spacing:-.4px}
  & .points span{font-size:11px;color:var(--mut);letter-spacing:0;font-weight:450}
- & .option .points{font-size:16px}
- & .weightKey{font-size:12px;color:var(--mut);font-weight:400}
+ & .option .points{font-size:15px;margin-left:0}
+ & .weightKey{font-size:11px;color:var(--mut);font-weight:400;margin:0;white-space:nowrap}
  & .summary h2{font-size:15px}
  & .receipt{color:var(--mut);background:color-mix(in srgb,var(--wash) 55%,var(--paper));border-radius:12px;padding:12px}
- & .receipt h1{font-size:16px;margin:0 0 8px}
- & .receipt h2{font-weight:500;white-space:pre-wrap;margin-bottom:3px}
+ & .receipt h1{font-size:16px;margin:0 0 8px;color:var(--ink)}
+ & .receipt h2{font-weight:500;white-space:pre-wrap;margin-bottom:3px;color:var(--ink)}
  & .receipt p{font-size:13px}
  & .summary.unanswered h2{font-weight:400;color:var(--mut);font-size:13px}
 }
@@ -121,23 +149,34 @@
 @media(max-width:590px){
  #bb-interview{
   padding:12px;
-  & .options,& .analysis{grid-template-columns:1fr}
-  & h1{font-size:18px;margin:5px 0 9px}
-  & .mast{margin-bottom:6px}
-  & .stack .slip{margin-inline:calc(var(--inset)*.6);gap:6px;padding-inline:9px}
-  & .options button{padding:8px}
-  & .openSlip{font-size:0}
-  & .openSlip span{font-size:18px}
-  & .points{font-size:16px}
-  & .weightKey{font-size:11px}
-  & .actions button{padding:8px 6px;font-size:13px}
-  & .actions{gap:4px}
-  & .actions .timer{padding:8px 3px}
+  & .evidence,& .metaGrid,& .analysis,& .stack{grid-template-columns:1fr}
+  & .evidence{gap:7px;padding:8px 10px}
+  & h1{font-size:17.5px;margin:2px 0 6px}
+  & .mast{margin:0 0 5px}
+  & .options button{padding:9px 10px}
+  & .optionMeta{margin-left:0;max-width:100%;flex-wrap:wrap;white-space:normal}
+  & .trade,& .option small{margin-left:0}
+  & .slipRight{gap:6px}
+  & .openSlip{font-size:12px}
+  & .openSlip span{font-size:14px}
+  & .points{font-size:15px}
+  & .weightKey{font-size:11px;white-space:normal}
+  & .analysis h2{min-height:0}
+  & textarea.draft{font-size:16px}
+  & .commitDock{padding:9px 10px}
+  & .actions button{padding:8px 12px;font-size:13px}
+  & .actions .primary{padding:8px 16px}
+  & .actions{gap:6px}
+  & .actions .timer{padding:8px 4px}
+  & .keys{text-align:center}
   & .tools{gap:3px}
+  & .reviews .reviewBar{flex-direction:column;align-items:stretch}
+  & .reviews .routes{width:100%}
+  & .reviews .routes button{flex:1 1 auto;text-align:center}
  }
 }
 @media(pointer:coarse){
- #bb-interview button,#bb-interview select{min-height:44px}
+ #bb-interview button,#bb-interview select,#bb-interview .stack .slip{min-height:44px}
  #bb-interview .reviews label{min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){#bb-interview .timer:after{animation:none}}
@@ -239,12 +278,12 @@ function mountRound(payload){
   const provisional=i=>route(i)==='disclose'&&!picked[i];
   const ordered=preset.slice().sort((a,b)=>Number(provisional(b))-Number(provisional(a)));
   const disclosed=ordered.filter(provisional).length;
-  const card=(i,k)=>{
-   const inset=Math.max(0,Math.min(2,preset.length-1)-k)*9;
-   const note=provisional(i)?'<small>'+basis(i)+'</small>':'';
-   return `<button class=slip style="--inset:${inset}px" data-act="change${i}">
-    <span><small>${questions[i][0]} · ${origin(i)}</small><strong>${selected(i)}</strong>${note}</span>
-    ${custom[i].trim()?'':points(i,answers[i])}<span class=openSlip>Edit <span aria-hidden=true>›</span></span></button>`
+  const card=i=>{
+   const isProv=provisional(i);
+   const note=isProv?'<small class=slipNote>'+basis(i)+'</small>':'';
+   return `<button class="slip${isProv?' isProvisional':''}" data-act="change${i}">
+    <span class=slipHead><span class=slipInfo><small>${questions[i][0]} · ${origin(i)}</small><strong>${selected(i)}</strong></span>
+    <span class=slipRight>${custom[i].trim()?'':points(i,answers[i])}<span class=openSlip>Edit <span aria-hidden=true>›</span></span></span></span>${note}</button>`
   };
   const key=preset.some(i=>questions[i][3]?.weights)?(review?'Original recommendation points':'Recommendation points'):'';
   return `<section class=deck aria-label="Editable decisions"><div class=deckTitle>
@@ -253,8 +292,66 @@ function mountRound(payload){
  }
  let mode=review?.mode||'forked',pending=false,locked=false;
  let attachState='none',editGen=0,loadBlocked=false,loadAttempted=0;
+ let restoringFocus=false,returnFocusAct=null;
  let compare=payload.showComparison===true,separate=false;
  let revision=0,expanded=false,writeQueue=Promise.resolve(true),returnDeep=false;
+ function findAct(key){
+  if(!key||typeof app.querySelectorAll!=='function')return null;
+  const list=app.querySelectorAll('[data-act]')||[];
+  for(const el of list){if(el?.dataset?.act===key)return el}
+  return null
+ }
+ function captureFocus(){
+  const ae=typeof document!=='undefined'?document.activeElement:null;
+  if(!ae||typeof app.contains!=='function'||!app.contains(ae))return null;
+  if(ae.matches?.('.draft'))return {kind:'draft',start:ae.selectionStart,end:ae.selectionEnd,dir:ae.selectionDirection};
+  if(ae.matches?.('.fresh'))return {kind:'fresh'};
+  if(ae.matches?.('select'))return {kind:'select'};
+  if(ae.dataset?.act)return {kind:'act',act:ae.dataset.act};
+  if(ae.tagName==='H1')return {kind:'heading'};
+  return {kind:'any'}
+ }
+ function focusEl(el,saved){
+  if(!el||typeof el.focus!=='function')return false;
+  restoringFocus=true;
+  try{
+   el.focus({preventScroll:true});
+   if(saved?.kind==='draft'&&typeof el.setSelectionRange==='function'&&Number.isInteger(saved.start)&&Number.isInteger(saved.end)){
+    const max=String(el.value||'').length;
+    el.setSelectionRange(Math.min(saved.start,max),Math.min(saved.end,max),saved.dir||'none')
+   }
+   return true
+  }catch{return false}
+  finally{restoringFocus=false}
+ }
+ function resolveFocusTarget(spec){
+  if(!spec)return null;
+  if(spec.kind==='el')return spec.el||null;
+  if(spec.kind==='act')return findAct(spec.act);
+  if(spec.kind==='draft')return app.querySelector('.draft');
+  if(spec.kind==='fresh')return app.querySelector('.fresh');
+  if(spec.kind==='select')return app.querySelector('select');
+  if(spec.kind==='heading')return app.querySelector('h1[tabindex="-1"]')||app.querySelector('button:not(:disabled)');
+  return null
+ }
+ function hasExternalFocus(){
+  const ae=typeof document!=='undefined'?document.activeElement:null;
+  return !!(ae&&ae!==document.body&&ae!==document.documentElement&&(typeof app.contains!=='function'||!app.contains(ae)))
+ }
+ function restoreFocus(saved,preferred){
+  if(!saved&&!preferred?.force)return;
+  if(!preferred?.force&&hasExternalFocus())return;
+  if(preferred){
+   const el=resolveFocusTarget(preferred);
+   if(focusEl(el,preferred))return
+  }
+  if(saved){
+   const el=resolveFocusTarget(saved);
+   if(focusEl(el,saved))return;
+   const fb=app.querySelector('h1[tabindex="-1"]')||app.querySelector('button:not(:disabled)');
+   focusEl(fb,null)
+  }
+ }
  function mintToken(){
   if(typeof crypto!=='undefined'&&typeof crypto?.randomUUID==='function')return crypto.randomUUID();
   return 'tok-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10)
@@ -364,16 +461,16 @@ function mountRound(payload){
    if(!picked[i]&&!isPreset(i))return `<p><b>${questions[i][0]}</b> Unanswered · No decision to record</p>`;
    return `<p><b>${questions[i][0]}</b> ${origin(i)} · ${selected(i)} · ${consequence}</p>`
   }).join('');
-  return `<section class=record><b>Documentation preview · Draft</b>${rows}${term}</section>`
+  return `<section class=record><b class=cardEyebrow>Documentation preview · Draft</b>${rows}${term}</section>`
  }
  function controls(summary=false){
   return `<section class=reviews aria-label="Optional contrarian review">
   <h2>Want a second opinion?</h2>
   <p>The reviewer uses this chat by default. Your answers and drafts stay here so you can pick up where you left off.</p>
-  <label><input type=checkbox class=fresh ${mode==='independent'?'checked':''}> Use a fresh reviewer without this chat history</label>
+  <div class=reviewBar><label><input type=checkbox class=fresh ${mode==='independent'?'checked':''}> Use a fresh reviewer without this chat history</label>
   <div class=routes>${summary?'<button data-act=round>Challenge my answers</button>':
   `<button data-act=question>Challenge the question</button>
-  <button data-act=answer>${reviewTarget()}</button>`}</div>
+  <button data-act=answer>${reviewTarget()}</button>`}</div></div>
   <div role=status class=notice></div></section>`
  }
  function reviewTarget(){
@@ -449,6 +546,7 @@ function mountRound(payload){
   if(scope==='answer'&&preview[q]===-1&&!drafts[q].trim()){
    app.querySelector('.notice').textContent='Write your draft or preview an option first.';return
   }
+  const savedFocus=captureFocus();
   stop();pending=true;
   const checkpoint=save();
   const snapshot={view:snapshotView(),round:roundId,version,docs,index:q,picked:[...picked],answers:[...answers],mode,scope,deep,compare,custom:[...custom],resume:{revision,editing,returnTo,returnDone,returnDeep,expanded,separate,compare,done}};
@@ -462,11 +560,18 @@ function mountRound(payload){
   if(done)finish();else render();
   let notice=app.querySelector('.notice');
   app.inert=true;
-  function unlock(){app.inert=false;pending=false;notice=app.querySelector('.notice')}
+  function unlock(fallbackBox){
+   app.inert=false;pending=false;notice=app.querySelector('.notice');
+   if(!hasExternalFocus()){
+    if(fallbackBox)focusEl(fallbackBox,null);
+    else restoreFocus(savedFocus,{kind:'act',act:scope})
+   }
+  }
   function fallback(){
    notice.textContent='Choices preserved. The timer is off. To request review manually, paste this into chat if it did not arrive. ';
    const box=document.createElement('textarea');box.readOnly=true;box.value=prompt;box.rows=5;
-   box.setAttribute('aria-label','Review request');box.onclick=()=>box.select();notice.append(box)
+   box.setAttribute('aria-label','Review request');box.onclick=()=>box.select();notice.append(box);
+   return box
   }
   notice.textContent='Saving your place…';
   let timeout;
@@ -474,11 +579,13 @@ function mountRound(payload){
   clearTimeout(timeout);
   if(locked||myEpoch!==initEpoch)return;
   if(!saved||!canSendMsg()){
-   unlock();fallback();
+   const box=fallback();
    if(!saved)notice.prepend('Could not save in '+hostName+'. Keep this card open. ');
+   unlock(box);
    return
   }
   notice.textContent='Confirm the review in '+hostName+'. The timer is off.';
+  let fbBox=null;
   try{
    const result=hostBridge
     ?await hostBridge.sendMessage({text:prompt,meta:isIndependent?{'com.google.antigravity/message':{target:'new'}}:undefined})
@@ -490,8 +597,8 @@ function mountRound(payload){
    }else{
     notice.textContent=(result===false||result?.cancelled||result?.canceled||result?.isError===true)?'Cancelled. Choices preserved and timer off.':'Your choices stay editable. Any findings apply only to the choices at review.';
    }
-  }catch{if(!locked&&myEpoch===initEpoch)fallback()}
-  finally{if(!locked&&myEpoch===initEpoch)unlock()}
+  }catch{if(!locked&&myEpoch===initEpoch)fbBox=fallback()}
+  finally{if(!locked&&myEpoch===initEpoch)unlock(fbBox)}
  }
  function stop(){
   if(draftTimer){clearTimeout(draftTimer);draftTimer=null}
@@ -609,9 +716,11 @@ function mountRound(payload){
   return lines.join('\n\n')
  }
  const fitsReply=text=>new TextEncoder().encode(text).length<=10000;
- function finish(copyOnly=false){
+ function finish(copyOnly=false,focusOpts=null){
+  const savedFocus=focusOpts?.saved!==undefined?focusOpts.saved:captureFocus();
   stop();editing=false;done=true;
-  app.innerHTML=header()+(!open.length?'<div class=label>Nothing needs your decision</div>':'<div class=label>Round summary</div><h1>Review answers'+(unanswered().length?' · '+unanswered().length+' unanswered':'')+'</h1>')+
+  if(!focusOpts?.keepReturn)returnFocusAct=null;
+  app.innerHTML=header()+(!open.length?'<div class=label>Nothing needs your decision</div>':'<div class=label>Round summary</div><h1 tabindex=-1>Review answers'+(unanswered().length?' · '+unanswered().length+' unanswered':'')+'</h1>')+
   prefills()+open.map(i=>{
    const weights=questions[i][3]?.weights;
    const split=weights?'<small>'+(review?'Original recommendation points':'Recommendation points')+' · '+weights.map((n,j)=>letters[j]+' '+n).join(' / ')+'</small>':'';
@@ -639,10 +748,12 @@ function mountRound(payload){
    hints.textContent=fitsReply(message)?'Send the complete reply in chat.':'This reply is long. Nothing was sent. Copy the full text into chat, including any limits.'
   }else hints.textContent='No reply needed.';
   syncStaleAttachHint();
-  say.textContent='Round summary'
+  say.textContent='Round summary';
+  restoreFocus(savedFocus,focusOpts?.prefer)
  }
- function receipt(oversized=false,note='',copyText=''){
-  stop();locked=true;done=true;editing=false;loadBlocked=false;
+ function receipt(oversized=false,note='',copyText='',focusOpts=null){
+  const savedFocus=focusOpts?.saved!==undefined?focusOpts.saved:captureFocus();
+  stop();locked=true;done=true;editing=false;loadBlocked=false;returnFocusAct=null;
   app.inert=false;
   const rows=oversized?'<p>The full answer list was too large to restore.</p>':indices.map(i=>{
    const missing=!picked[i]&&!isPreset(i);
@@ -650,10 +761,11 @@ function mountRound(payload){
     <h2>${missing?'No confirmed answer':selected(i)}</h2></div>`
   }).join('');
   const copyBox=copyText?'<label class=custom>Copy your reply into chat<textarea readonly rows=5>'+safe(copyText)+'</textarea></label>':'';
-  app.innerHTML=header()+'<section class=receipt><h1>Answers · Read only</h1>'+rows+
+  app.innerHTML=header()+'<section class=receipt><h1 tabindex=-1>Answers · Read only</h1>'+rows+
    '<p>'+(note||'Check the conversation for your reply. If it’s missing, continue in chat.')+'</p>'+copyBox+'</section>';
   hints.textContent='';
-  say.textContent='Answers are read only. Check the conversation for your reply.'
+  say.textContent='Answers are read only. Check the conversation for your reply.';
+  restoreFocus(savedFocus,focusOpts?.prefer||{kind:'heading'})
  }
  async function attachContext(){
   if(locked||pending||loadBlocked||app.inert||!canAttachCtx())return;
@@ -710,6 +822,7 @@ function mountRound(payload){
    return
   }
   stop();
+  const savedFocus=captureFocus();
   editGen++;
   pending=true;
   app.inert=true;
@@ -728,19 +841,19 @@ function mountRound(payload){
    pending=false;
    app.inert=false;
    if(staleState){
-    restore(staleState,true);
+    restore(staleState,true,{saved:savedFocus});
     if(!locked){
      if(attachState!=='none')invalidateAttachedContext();
      hints.textContent='Another view updated these choices. Review them and press Finish again.';
     }
     return
    }
-   finish(true);
+   finish(true,{saved:savedFocus});
    hints.textContent='Could not save lock before sending. Copy your reply into chat instead.';
    return
   }
   pending=false;
-  receipt();
+  receipt(false,'','',{saved:savedFocus,prefer:{kind:'heading'}});
   invalidateAttachedContext();
   let result;
   try{
@@ -750,7 +863,7 @@ function mountRound(payload){
    if(error?.cancelled===true||error?.canceled===true){
     result=false
    }else{
-    receipt(false,'Delivery outcome unknown — check chat before retrying.');
+    receipt(false,'Delivery outcome unknown — check chat before retrying.','',{saved:savedFocus,prefer:{kind:'heading'}});
     return
    }
   }
@@ -766,16 +879,16 @@ function mountRound(payload){
    });
    if(myEpoch!==initEpoch)return;
    if(unlocked){
-    finish();
+    finish(false,{saved:savedFocus});
     hints.textContent='Not sent. You can edit your answers or try again.';
     return
    }
    if(rollbackStale){
     locked=true;
-    restore(rollbackStale,true);
+    restore(rollbackStale,true,{saved:savedFocus});
     return
    }
-   receipt(false,'Not sent, but could not unlock saved state. Check chat or copy your reply below.',prompt)
+   receipt(false,'Not sent, but could not unlock saved state. Check chat or copy your reply below.',prompt,{saved:savedFocus,prefer:{kind:'heading'}})
   }
  }
  const finishMs=2250;
@@ -821,8 +934,17 @@ function mountRound(payload){
   }
   clock=setTimeout(tick,250);
   activeClock=clock;
-  if(summary)app.querySelector('[data-act=continue]').outerHTML=cancelButton();
-  else render();
+  if(summary){
+   const savedFocus=captureFocus();
+   app.querySelector('[data-act=continue]').outerHTML=cancelButton();
+   if(savedFocus?.kind==='act'&&savedFocus.act==='continue'){
+    restoreFocus(savedFocus,{kind:'act',act:'cancel'})
+   }
+  }else{
+   const savedFocus=captureFocus();
+   const prefer=savedFocus?.kind==='act'&&savedFocus.act==='next'?{kind:'act',act:'cancel'}:null;
+   render({saved:savedFocus,prefer});
+  }
   say.textContent='Sending in '+duration+' seconds. Press Escape to cancel.'
  }
  function oversizedDraft(){
@@ -848,19 +970,19 @@ function mountRound(payload){
    if(action.startsWith('go')&&(!indices.includes(open[Number(action.slice(2))])||open[Number(action.slice(2))]===q)){render();save();return}
   }
   if(action==='restart'&&brief?.demo){
-   stop();editing=deep=separate=compare=returnDone=manual=returnDeep=expanded=false;
+   stop();editing=deep=separate=compare=returnDone=manual=returnDeep=expanded=false;returnFocusAct=null;
    answers.fill(0);picked.fill(false);custom.fill('');q=open[0]??0;returnTo=q;mode='forked';loadView(null);
    noteEdit();
-   if(open.length){done=false;render()}else finish()
+   if(open.length){done=false;render({prefer:{kind:'heading'}})}else finish(false,{prefer:{kind:'heading'}})
   }else if(action.startsWith('change')){
-   stop();returnDeep=deep;returnDone=done;returnTo=q;editing=true;done=false;q=Number(action.slice(6));
-   deep=separate=false;writing=preview[q]===-1;render()
+   stop();returnFocusAct=action;returnDeep=deep;returnDone=done;returnTo=q;editing=true;done=false;q=Number(action.slice(6));
+   deep=separate=false;writing=preview[q]===-1;render({prefer:{kind:'heading'}})
   }else if(action==='edit'){
-   stop();done=false;deep=separate=false;q=unanswered()[0]??open[0];writing=preview[q]===-1;render()
+   stop();done=false;deep=separate=false;returnFocusAct=null;q=unanswered()[0]??open[0];writing=preview[q]===-1;render({prefer:{kind:'heading'}})
   }else if(done)return;
-  else if(action==='summary'){skipped[q]=!picked[q];finish()}
+  else if(action==='summary'){skipped[q]=!picked[q];finish(false,{prefer:{kind:'heading'}})}
   else if(action==='type'){
-   stop();writing=true;preview[q]=-1;render();app.querySelector('.draft').focus()
+   stop();writing=true;preview[q]=-1;render({prefer:{kind:'draft',force:true}})
   }else if(action==='compare'||action==='deep'){
    app.querySelector(action==='compare'?'.against':'.analysis').scrollIntoView({block:'nearest'})
   }
@@ -870,18 +992,23 @@ function mountRound(payload){
    if(accept&&!choose(q,preview[q])){hints.textContent='Write an answer or choose an option.';app.querySelector('.draft')?.focus();return}
    if(editing){
     if(!accept&&action!=='leave')return;
+    const backAct=returnFocusAct;
+    returnFocusAct=null;
     editing=false;q=returnTo;deep=returnDeep;separate=false;writing=preview[q]===-1;
-    if(returnDone)finish();else render()
+    const backPref=backAct?{kind:'act',act:backAct}:{kind:'heading'};
+    if(returnDone)finish(false,{prefer:backPref,keepReturn:false});else render({prefer:backPref})
    }else if(accept&&q===open.at(-1)){
     if(readyToSend()){
      if(hostBridge){done=true;followUp();return}
      start(true)
-    }else finish()
+    }else finish(false,{prefer:{kind:'heading'}})
    }else{
     const n=accept?open.indexOf(q)+1:Number(action.slice(2));
     if(!Number.isInteger(n)||n<0||n>=open.length||open[n]===q)return;
+    const fromSelect=captureFocus()?.kind==='select';
     if(open[n]<q)stop();
-    skipped[q]=!picked[q];q=open[n];writing=preview[q]===-1;deep=separate=false;render()
+    skipped[q]=!picked[q];q=open[n];writing=preview[q]===-1;deep=separate=false;
+    render({prefer:fromSelect?{kind:'select'}:{kind:'heading'}});
     if(root.getBoundingClientRect?.().top<0)root.scrollIntoView({block:'start'})
    }
   }else if(action.startsWith('pick')||action.startsWith('view')){
@@ -889,7 +1016,7 @@ function mountRound(payload){
    if(select&&picked[q]&&answers[q]!==n)stop();
    if(select)choose(q,n);else preview[q]=n;
    writing=false;
-   if(select&&mayTime()&&readyToSend()&&activeGesture())start();else render()
+   if(select&&mayTime()&&readyToSend()&&activeGesture())start();else render({prefer:{kind:'act',act:'pick'+n}})
   }
   save()
  }
@@ -903,7 +1030,8 @@ function mountRound(payload){
   if(matchesPick(q))return '';
   return 'Previewing '+previewLabel(q)+(picked[q]?' · Saved '+answerLabel(q):' · No answer yet')
  }
- function render(){
+ function render(focusOpts=null){
+  const savedFocus=focusOpts?.saved!==undefined?focusOpts.saved:captureFocus();
   const [topic,title,opts,meta]=questions[q],a=preview[q],last=q===open.at(-1);
   const pos=open.indexOf(q),fit=meta?.comparison,tied=fit?.strength==='Tie';
   const reviewed=review&&(review.scope==='round'||q===review.index);
@@ -911,12 +1039,12 @@ function mountRound(payload){
   const badge=i=>i===updated?'After review':i===0&&!tied?(reviewed?'Original':'Recommended'):'';
   const weights=meta?.weights;
   const gap=weights?weights[0]-Math.max(...weights.slice(1)):0;
-  const lead=tied?'No clear winner':weights?`${fit.strength} · A leads by ${gap} point${gap===1?'':'s'}`:fit?fit.strength+' preference for A':'';
+  const lead=tied?'No clear winner':weights?(fit?`${fit.strength} · `:'')+`A leads by ${gap} point${gap===1?'':'s'}`:fit?fit.strength+' preference for A':'';
   const cards=opts.map(([name,desc],i)=>{
    const selected=a>=0&&picked[q]&&!custom[q].trim()&&answers[q]===i;
    return `<button class="option ${i===a?'active':''} ${selected?'chosen':''}" aria-pressed="${selected}" data-act="pick${i}">
     <span class=optionTitle><i>${letters[i]}</i><strong>${name}</strong>
-     ${badge(i)?`<em>${badge(i)}</em>`:''}${selected?'<em class=chosenTag>✓ Your choice</em>':''}${points(q,i)}</span>
+     <span class=optionMeta>${badge(i)?`<em class=optionBadge>${badge(i)}</em>`:''}${selected?'<em class=chosenTag>✓ Your choice</em>':''}${points(q,i)}</span></span>
     <span class=trade>${desc}</span>
     ${fit?`<small><b>${fit.options[i][0]} fit</b> · Choose if ${fit.options[i][1].replace(/^You\b/,'you')}</small>`:''}</button>`
   }).join('');
@@ -937,37 +1065,52 @@ function mountRound(payload){
    `${pos>0?`<button data-act="go${pos-1}">← Back</button>`:''}
     ${!picked[q]?`<button class=link data-act="${last?'summary':'go'+(pos+1)}">Skip</button>`:''}
     ${clock?cancelButton():`<button class=primary data-act=next>${last?(partial?'Review answers':'Finish'):'Next →'}</button>`}`;
-  app.innerHTML=header('<span>'+progress()+'</span>')+`
-  <h1>${title}</h1>
+  const docHtml=record();
+  const refHtml=references(q);
+  const ctxHtml=context();
+  const metaHtml=(docHtml||ctxHtml||refHtml)?`<div class=metaGrid>${docHtml?`<div class=metaCard>${docHtml}</div>`:''}${(ctxHtml||refHtml)?`<div class=metaCard>${ctxHtml}${refHtml}</div>`:''}</div>`:'';
+  app.innerHTML=header('<span class=progressPill>'+progress()+'</span>')+`
+  <h1 tabindex=-1>${title}</h1>
   ${meta?`<p class=basis>${basis(q)}</p>`:''}
   ${reviewPanel(false)}
-  ${fit?`<div class=rank><b>${review?'Original · ':''}${lead}</b><span>${fit.confidence} evidence confidence</span></div>`:''}
-  ${weights?'<p class=weightKey>Recommendation strength · 100 points split between options</p>':''}
+  ${(fit||weights)?`<div class=rankRow>${fit?`<div class=rank><b>${review?'Original · ':''}${lead}</b><span>${fit.confidence} evidence confidence</span></div>`:''}${weights?'<p class=weightKey>Recommendation strength · 100 points split between options</p>':''}</div>`:''}
+  ${fit?`<div class=evidence><p><b>Priority</b> ${fit.priority}</p><p><b>Evidence</b> ${fit.evidence}</p></div>`:''}
   <section class=options aria-label="Answers">${cards}</section>
   ${comparison()}
+  ${prefills()}
+  <div class=commitDock>
   <div class=tools><label class=custom for="answer-${roundId}">Or write your own answer</label>
   ${drafts[q].trim()&&a!==-1?'<button data-act=type>Use draft</button>':''}<span class=cue>${cue()}</span></div>
   <textarea id="answer-${roundId}" class=draft rows=1 placeholder="I’d prefer…">
 ${safe(drafts[q])}</textarea>
   <footer class=actions>${move}</footer>
   <div class=keys>${help}</div>
+  </div>
   ${jump()}
-  ${controls()}
-  ${fit?`<div class=evidence><p><b>Priority</b> ${fit.priority}</p><p><b>Evidence</b> ${fit.evidence}</p></div>`:''}
+  <div class=supporting>
+  <div class=sectionLabel>Detailed option analysis</div>
   <div class=analysis style="--columns:${opts.length}">${analysis}</div>
-  ${record()}${references(q)}${context()}${prefills()}`;
+  ${metaHtml}
+  ${controls()}
+  </div>`;
   hints.textContent='';
   syncStaleAttachHint();
   say.textContent=progress()+'. '+topic+'. '+(cue()||'Chosen '+answerLabel(q))+'. '+help;
+  restoreFocus(savedFocus,focusOpts?.prefer);
   if(clock)app.querySelector('.actions').scrollIntoView({block:'nearest'})
  }
  function inspect(){
   if(!clock)return;
+  const savedFocus=captureFocus();
   stop();
   app.querySelector('[data-act=sendNow]')?.remove();
   const timer=app.querySelector('.timer');
+  const nextAct=done?'continue':'next';
   if(timer){
-   timer.className='primary';timer.dataset.act=done?'continue':'next';timer.textContent='Finish'
+   timer.className='primary';timer.dataset.act=nextAct;timer.textContent='Finish'
+  }
+  if(savedFocus?.kind==='act'&&(savedFocus.act==='sendNow'||savedFocus.act==='cancel')){
+   focusEl(timer||findAct(nextAct),null)
   }
   say.textContent='Send canceled. Press Finish when ready.';
   if(done)hints.textContent=say.textContent;
@@ -976,7 +1119,7 @@ ${safe(drafts[q])}</textarea>
  }
  document.addEventListener('wheel',inspect,listenerOpts?{passive:true,signal:listenerOpts.signal}:{passive:true});
  document.addEventListener('touchmove',inspect,listenerOpts?{passive:true,signal:listenerOpts.signal}:{passive:true});
- app.addEventListener('focusin',e=>{if(e.target.matches('.draft,.fresh,select'))inspect()},listenerOpts);
+ app.addEventListener('focusin',e=>{if(restoringFocus)return;if(e.target.matches('.draft,.fresh,select'))inspect()},listenerOpts);
  app.oninput=e=>{
   if(!e.target.matches('.draft'))return;
   inspect();stop();
@@ -1029,10 +1172,10 @@ ${safe(drafts[q])}</textarea>
   const b=e.target.closest('button');
   if(!b||b.disabled||app.inert||pending||locked)return;
   if(loadBlocked){
-   if(b.dataset.act==='retryLoad')runLoadState();
+   if(b.dataset.act==='retryLoad')runLoadState(true);
    else if(b.dataset.act==='continueUnverified'){
     loadBlocked=false;
-    if(done)finish();else render();
+    if(done)finish(false,{prefer:{kind:'heading'}});else render({prefer:{kind:'heading'}});
     hints.textContent='Saved state was not verified. Check chat for an earlier reply before submitting.'
    }
    return
@@ -1055,7 +1198,8 @@ ${safe(drafts[q])}</textarea>
  },listenerOpts);
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&clock)(hostBridge?inspect():act('cancel'))},listenerOpts);
  window.addEventListener('blur',()=>{if(clock)(hostBridge?inspect():act('cancel'))},listenerOpts);
- function restore(s,force=false){
+ function restore(s,force=false,focusOpts=null){
+  const savedFocus=focusOpts?.saved!==undefined?focusOpts.saved:captureFocus();
   const p=s?.privateContent;
   const incomingLocked=p?.locked===true;
   if((locked&&!(force&&incomingLocked))||(!(force&&incomingLocked)&&oversizedDraft()))return true;
@@ -1071,10 +1215,11 @@ ${safe(drafts[q])}</textarea>
    Array.isArray(p.custom)&&p.custom.length===count&&p.custom.every(fitsAnswer)&&
    (p.picked===undefined||(Array.isArray(p.picked)&&p.picked.length===count&&p.picked.every(v=>typeof v==='boolean')))&&
    indices.includes(p.returnTo)&&(p.done||p.editing||open.includes(p.q));
-  if(incomingLocked&&(p.oversized===true||!validCore)){revision=p.revision;receipt(true);return true}
+  if(incomingLocked&&(p.oversized===true||!validCore)){revision=p.revision;receipt(true,'','',{saved:savedFocus,prefer:{kind:'heading'}});return true}
   if(!validCore)return false;
   if(pending&&!incomingLocked){if(force)revision=p.revision;return true}
   editing=!!p.editing;returnDone=!!p.returnDone;returnTo=p.returnTo;
+  if(!editing)returnFocusAct=null;
   p.custom.forEach((s,i)=>{custom[i]=s;picked[i]=p.picked?.[i]===true});
   revision=p.revision;
   if(hostBridge&&(p.attachState==='attached'||p.attachState==='stale-dirty'))attachState=p.attachState;
@@ -1083,25 +1228,28 @@ ${safe(drafts[q])}</textarea>
   if(typeof p.compare==="boolean")compare=p.compare;
   mode=p.mode==='independent'?'independent':'forked';answers=[...p.answers];q=p.q;deep=!!p.deep;manual=true;done=!!p.done;
   loadView(p.view);
-  if(incomingLocked)receipt();
-  else if(done)finish();else render();
+  if(incomingLocked)receipt(false,'','',{saved:savedFocus,prefer:{kind:'heading'}});
+  else if(done)finish(false,{saved:savedFocus});else render({saved:savedFocus});
   return true
  }
- function renderLoadRecovery(reason){
+ function renderLoadRecovery(reason,focusOpts=null){
+  const savedFocus=focusOpts?.saved!==undefined?focusOpts.saved:captureFocus();
   loadBlocked=true;
   app.inert=false;
-  app.innerHTML=header('<span class=tag>Recovery</span>')+'<section class=receipt><h1>Could not verify saved state</h1>'+
+  app.innerHTML=header('<span class=tag>Recovery</span>')+'<section class=receipt><h1 tabindex=-1>Could not verify saved state</h1>'+
    '<p>'+safe(reason)+'</p><footer><button class=primary data-act=retryLoad>Retry load</button>'+
    '<button data-act=continueUnverified>Continue as unverified draft</button></footer></section>';
   hints.textContent='';
-  say.textContent='Could not verify saved state. Retry load or check chat before continuing.'
+  say.textContent='Could not verify saved state. Retry load or check chat before continuing.';
+  restoreFocus(savedFocus,{kind:'act',act:'retryLoad'})
  }
  function mountInitialView(){
   if(resume){if(resume.done)finish();else render()}
   else if((!open.length&&!review)||(review?.scope==="round"&&(!review.perQuestion||!open.length)))finish();
   else{if(review?.perQuestion){editing=false;q=open[0]}render()}
  }
- function runLoadState(){
+ function runLoadState(fromClick=false){
+  const savedFocus=fromClick?captureFocus():null;
   const attempt=++loadAttempted;
   let settled=false;
   loadBlocked=false;
@@ -1110,7 +1258,7 @@ ${safe(drafts[q])}</textarea>
   let timerId=setTimeout(()=>{
    if(settled||myEpoch!==initEpoch||attempt!==loadAttempted)return;
    settled=true;
-   renderLoadRecovery('Timed out loading saved state. Check chat for an earlier reply before continuing.');
+   renderLoadRecovery('Timed out loading saved state. Check chat for an earlier reply before continuing.',{saved:savedFocus});
   },2000);
   Promise.resolve().then(()=>hostBridge.loadState(roundId)).then(res=>{
    clearTimeout(timerId);
@@ -1118,7 +1266,7 @@ ${safe(drafts[q])}</textarea>
    if(res?.error===true){
     if(!settled){
      settled=true;
-     renderLoadRecovery('Saved state could not be read from storage. Check chat before continuing.');
+     renderLoadRecovery('Saved state could not be read from storage. Check chat before continuing.',{saved:savedFocus});
     }
     return
    }
@@ -1138,13 +1286,14 @@ ${safe(drafts[q])}</textarea>
    settled=true;
    loadBlocked=false;
    app.inert=false;
-   if(res?.found&&res?.state)restore(res.state);
+   if(res?.found&&res?.state)restore(res.state,false,{saved:savedFocus});
+   else if(savedFocus)restoreFocus(savedFocus,{kind:'heading'});
   }).catch(()=>{
    clearTimeout(timerId);
    if(myEpoch!==initEpoch||attempt!==loadAttempted)return;
    if(!settled){
     settled=true;
-    renderLoadRecovery('Saved state could not be read from storage. Check chat before continuing.');
+    renderLoadRecovery('Saved state could not be read from storage. Check chat before continuing.',{saved:savedFocus});
    }
   });
  }
