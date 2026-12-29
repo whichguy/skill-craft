@@ -360,7 +360,10 @@ function main() {
 					linkedRoundIds = priorLinks.filter(id => id !== pendingRoundId && !consumed.includes(id));
 					carryOpenItems = true;
 				} else if (priorLinks.includes(pendingRoundId)) {
-					linkedRoundIds = priorLinks.filter(id => id !== pendingRoundId && !consumed.includes(id));
+					const family = existing.pendingRoundId && existing.pendingRoundId !== pendingRoundId && !consumed.includes(existing.pendingRoundId)
+						? [existing.pendingRoundId, ...priorLinks]
+						: priorLinks;
+					linkedRoundIds = [...new Set(family.filter(id => id && id !== pendingRoundId && !consumed.includes(id)))];
 					carryOpenItems = true;
 				}
 			}

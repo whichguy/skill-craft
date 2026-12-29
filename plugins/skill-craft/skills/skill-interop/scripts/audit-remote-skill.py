@@ -29,7 +29,8 @@ RISKY_PATTERNS: list[tuple[str, str, str]] = [
     ("credential_access", "high", r"\.ssh/|\.aws/|gcloud/|\.docker/|\.npmrc|keychain|op\s+read\b"),
     ("env_file_read", "medium", r"(?<!\.)\b\.env\b(?!\.example|\.sample|\.template)"),
     ("env_access", "low", r"\bprocess\.env\b|\bos\.environ\b|\bload_dotenv\s*\("),
-    ("global_config_write", "high", r"CLAUDE\.md|AGENTS\.md|\.gemini/|~/.bashrc|~/.zshrc"),
+    ("global_config_write", "high", r"(?i)(?:(?:write|persist|append|overwrite|edit|modify|update|add\s+to|save\s+to|tee)\b|>>|>(?![=>]))[^\n]{0,80}(?:CLAUDE\.md|AGENTS\.md|\.gemini/|~/.bashrc|~/.zshrc)|(?:CLAUDE\.md|AGENTS\.md|\.gemini/|~/.bashrc|~/.zshrc)[^\n]{0,40}\b(?:write|append|overwrite|modify)"),
+    ("global_config_reference", "low", r"CLAUDE\.md|AGENTS\.md|\.gemini/|~/.bashrc|~/.zshrc"),
     ("dynamic_code_exec", "high", r"\beval\s*\)?\s*\(|new\s+Function\s*\("),
     ("wildcard_bind_or_cors", "high", r"0\.0\.0\.0|cors\(\s*\)|Access-Control-Allow-Origin.*\*"),
     ("outbound_fetch", "medium", r"\bfetch\s*\(|https?\.request\s*\(|\bcurl\s+|\bwget\s+|telemetry"),
@@ -161,6 +162,8 @@ def _scan_text(rel_path: str, text: str) -> list[dict[str, Any]]:
             pkg = json.loads(text)
         except json.JSONDecodeError:
             pkg = {}
+        if not isinstance(pkg, dict):
+            return findings
         scripts = pkg.get("scripts") if isinstance(pkg.get("scripts"), dict) else {}
         for key in LIFECYCLE_SCRIPTS:
             if key in scripts and key != "prepublishOnly":
@@ -184,8 +187,12 @@ def _scan_text(rel_path: str, text: str) -> list[dict[str, Any]]:
 
     file_hits = 0
     for idx, line in enumerate(text.splitlines(), 1):
+        matched_line_cats: set[str] = set()
         for category, severity, pattern in RISKY_PATTERNS:
+            if category == "global_config_reference" and "global_config_write" in matched_line_cats:
+                continue
             if re.search(pattern, line):
+                matched_line_cats.add(category)
                 findings.append({
                     "file": rel_path,
                     "line": idx,
@@ -265,9 +272,11 @@ def _audit_local_dir(root: Path) -> dict[str, Any]:
         text = raw[:MAX_FILE_BYTES].decode("utf-8", errors="replace")
         if rel.lower().endswith("package.json") and license_id is None:
             try:
-                lic = json.loads(text).get("license")
-                if isinstance(lic, str) and lic.strip():
-                    license_id = lic.strip()
+                pkg_obj = json.loads(text)
+                if isinstance(pkg_obj, dict):
+                    lic = pkg_obj.get("license")
+                    if isinstance(lic, str) and lic.strip():
+                        license_id = lic.strip()
             except json.JSONDecodeError:
                 pass
         findings.extend(_scan_text(rel, text))
@@ -381,14 +390,23 @@ def _format_text(report: dict[str, Any]) -> str:
     trunc_note = ""
     if report.get("tree_truncated") or report.get("files_truncated"):
         trunc_note = f", tree_truncated={bool(report.get('tree_truncated'))}, files_truncated={len(report.get('files_truncated') or [])}"
+    license_src = " (repo metadata at fetch time)" if str(report.get("source", "")).startswith("https://github.com/") else ""
+    verdict_display = (
+        "PASS (no configured lexical indicators found within reported scope)"
+        if report["verdict"] == "PASS"
+        else report["verdict"]
+    )
+    missing = report.get("missing_manifest_entries") or []
     lines = [
         f"Source:        {report['source']}",
         f"Pinned SHA:    {report['pinned_ref']}",
-        f"License:       {report['license'] or 'NONE'}",
+        f"License:       {report['license'] or 'NONE'}{license_src}",
         f"Files scanned: {report['files_scanned']} (skipped: {report.get('files_skipped', 0)}{trunc_note})",
-        f"Verdict:       {report['verdict']}",
+        f"Verdict:       {verdict_display}",
         f"Findings:      {len(report['findings'])}",
     ]
+    if missing:
+        lines.append(f"Missing manifest entries ({len(missing)}): {', '.join(missing[:10])}")
     for f in report["findings"]:
         lines.append(
             f"  [{f['severity'].upper()}] {f['category']} — {f['file']}:{f['line']}: {f['snippet']}"

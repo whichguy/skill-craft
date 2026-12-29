@@ -416,9 +416,20 @@ class DiagramAnnotatorServer:
             raise ValueError(f"annotations must be a list of 0..{MAX_ANNOTATIONS} items")
 
         clean_ann: list[dict] = []
+        seen_ids: set[int] = set()
         for idx, item in enumerate(annotations, 1):
             if not isinstance(item, dict):
                 raise ValueError("each annotation must be an object")
+            raw_id = item.get("id", idx)
+            if isinstance(raw_id, bool) or not isinstance(raw_id, int) or not (1 <= raw_id < 2**53 - 1):
+                raise ValueError(f"annotation id must be a positive safe integer below MAX_SAFE_INTEGER: {raw_id!r}")
+            if raw_id in seen_ids:
+                raise ValueError(f"duplicate annotation id: {raw_id}")
+            seen_ids.add(raw_id)
+            has_orig_x = item.get("origX") is not None
+            has_orig_y = item.get("origY") is not None
+            if has_orig_x != has_orig_y:
+                raise ValueError("origX and origY must both be provided or both omitted")
             status = str(item.get("status") or "open")
             if status not in ("open", "reviewing", "resolved"):
                 status = "open"
@@ -426,7 +437,7 @@ class DiagramAnnotatorServer:
             if kind not in ("pin", "region", "arrow", "ink"):
                 kind = "pin"
             rec: dict = {
-                "id": int(item.get("id", idx)),
+                "id": raw_id,
                 "kind": kind,
                 "frameId": _validate_frame_id(item.get("frameId") or "main"),
                 "frameLabel": str(item.get("frameLabel") or "")[:80],
@@ -440,7 +451,7 @@ class DiagramAnnotatorServer:
                 "orphan": bool(item.get("orphan", False)),
                 "comment": str(item.get("comment") or "")[:1000],
             }
-            if item.get("origX") is not None and item.get("origY") is not None:
+            if has_orig_x and has_orig_y:
                 rec["origX"] = _finite_coord(item.get("origX"), "origX")
                 rec["origY"] = _finite_coord(item.get("origY"), "origY")
             if kind == "region":
@@ -549,6 +560,7 @@ class DiagramAnnotatorServer:
         round_id = out_dir.name
         packet_id = ""
         packet_dir = None
+        staging_dir = None
         png_path = ""
         frame_png_paths: list[dict] = []
         if make_packet:
@@ -560,35 +572,32 @@ class DiagramAnnotatorServer:
             if isinstance(raw_packet_id, str) and raw_packet_id:
                 packet_id = raw_packet_id
                 packet_dir = packets_root / packet_id
-                try:
-                    packet_dir.mkdir(mode=0o700, exist_ok=False)
-                except FileExistsError:
-                    raise ValueError(f"packetId already exists and is immutable: {packet_id}") from None
+                if packet_dir.exists() or packet_dir.is_symlink():
+                    raise ValueError(f"packetId already exists and is immutable: {packet_id}")
             else:
                 for _ in range(8):
                     candidate = f"pkt-r{revision}-{secrets.token_hex(4)}"
                     cand_dir = packets_root / candidate
-                    try:
-                        cand_dir.mkdir(mode=0o700, exist_ok=False)
+                    if not cand_dir.exists() and not cand_dir.is_symlink():
                         packet_id = candidate
                         packet_dir = cand_dir
                         break
-                    except FileExistsError:
-                        continue
                 if packet_dir is None:
                     raise RuntimeError("could not allocate unique packetId")
-            packet_dir.resolve().relative_to(self.base)
+            # Stage files inside a temporary sibling directory and rename once complete,
+            # so a mid-write crash cannot leave a partial folder occupying an immutable packetId.
+            staging_dir = packets_root / f".staging-{packet_id}-{secrets.token_hex(4)}"
+            staging_dir.mkdir(mode=0o700, exist_ok=False)
+            staging_dir.resolve().relative_to(self.base)
 
         try:
             if main_png_raw is not None:
-                pkt_png = packet_dir / "annotated.png"
-                _atomic_write_bytes(self.base, pkt_png, main_png_raw)
-                png_path = str(pkt_png.resolve())
+                _atomic_write_bytes(self.base, staging_dir / "annotated.png", main_png_raw)
+                png_path = str((packet_dir / "annotated.png").resolve())
 
             for fid, raw in frame_pngs:
-                p = packet_dir / f"frame-{fid}.png"
-                _atomic_write_bytes(self.base, p, raw)
-                frame_png_paths.append({"frameId": fid, "path": str(p.resolve())})
+                _atomic_write_bytes(self.base, staging_dir / f"frame-{fid}.png", raw)
+                frame_png_paths.append({"frameId": fid, "path": str((packet_dir / f"frame-{fid}.png").resolve())})
 
             json_doc = {
                 "roundId": round_id,
@@ -601,10 +610,13 @@ class DiagramAnnotatorServer:
                 "framePngPaths": frame_png_paths,
             }
             latest_path = out_dir / "annotations.json"
-            if packet_dir is not None:
-                pkt_json = packet_dir / "packet.json"
-                self._write_json(pkt_json, json_doc)
-                output_path = pkt_json
+            if staging_dir is not None and packet_dir is not None:
+                self._write_json(staging_dir / "packet.json", json_doc)
+                if packet_dir.exists() or packet_dir.is_symlink():
+                    raise ValueError(f"packetId already exists and is immutable: {packet_id}")
+                os.rename(staging_dir, packet_dir)
+                staging_dir = None
+                output_path = packet_dir / "packet.json"
             else:
                 output_path = latest_path
             # Immutable packet images are also the references in the latest JSON.
@@ -612,8 +624,8 @@ class DiagramAnnotatorServer:
             if draft_generation is not None:
                 self._write_json(latest_path, {**json_doc, "draftGeneration": draft_generation})
         except BaseException:
-            if packet_dir is not None and packet_dir.exists():
-                shutil.rmtree(packet_dir, ignore_errors=True)
+            if staging_dir is not None and staging_dir.exists():
+                shutil.rmtree(staging_dir, ignore_errors=True)
             raise
 
         # Keep the legacy convenience PNG after the draft commits. If this
