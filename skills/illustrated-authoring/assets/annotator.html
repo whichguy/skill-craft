@@ -988,17 +988,47 @@
       refs.push(ref);
       byNode.set(ref.nodeId, refs);
     }
-    const nodes = new Map([...svgEl.querySelectorAll("[id]")].map(node => [node.id, node]));
+    const nodes = new Map();
+    const nodeCounts = new Map();
+    for (const node of svgEl.querySelectorAll("[id]")) {
+      nodeCounts.set(node.id, (nodeCounts.get(node.id) || 0) + 1);
+      nodes.set(node.id, node);
+    }
     for (const [nodeId] of byNode) {
+      if (nodeCounts.get(nodeId) !== 1) continue;
       const node = nodes.get(nodeId);
       if (!node) continue;
-      let bounds;
+      let localBounds;
       try {
-        bounds = node.getBBox();
+        localBounds = node.getBBox();
       } catch {
         continue;
       }
-      if (![bounds.x, bounds.y, bounds.width, bounds.height].every(Number.isFinite)) continue;
+      const rootMatrix = svgEl.getScreenCTM();
+      const nodeMatrix = node.getScreenCTM();
+      if (!rootMatrix || !nodeMatrix ||
+          ![localBounds.x, localBounds.y, localBounds.width, localBounds.height].every(Number.isFinite)) continue;
+      let transform;
+      try {
+        transform = rootMatrix.inverse().multiply(nodeMatrix);
+      } catch {
+        continue;
+      }
+      const transformedCorners = [
+        [localBounds.x, localBounds.y],
+        [localBounds.x + localBounds.width, localBounds.y],
+        [localBounds.x, localBounds.y + localBounds.height],
+        [localBounds.x + localBounds.width, localBounds.y + localBounds.height],
+      ].map(([x, y]) => ({
+        x: transform.a * x + transform.c * y + transform.e,
+        y: transform.b * x + transform.d * y + transform.f,
+      }));
+      const bounds = {
+        x: Math.min(...transformedCorners.map(point => point.x)),
+        y: Math.min(...transformedCorners.map(point => point.y)),
+        width: Math.max(...transformedCorners.map(point => point.x)) - Math.min(...transformedCorners.map(point => point.x)),
+        height: Math.max(...transformedCorners.map(point => point.y)) - Math.min(...transformedCorners.map(point => point.y)),
+      };
       const control = document.createElementNS(SVG_NS, "g");
       const label = node.getAttribute("data-label") || nodeId;
       control.setAttribute("class", "source-context-control");
@@ -2358,8 +2388,14 @@
       sourceRefsWarnings.push("sourceRefs:invalid-list");
       return { sourceRefs: [], sourceRefsWarnings: sourceRefsWarnings.slice(0, 24), sourceRefsWarning: true };
     }
-    const ids = new Set([...svgEl.querySelectorAll("[id]")].map(element => element.id));
-    if (svgEl.id) ids.add(svgEl.id);
+    const idCounts = new Map();
+    const labelledIds = new Set();
+    for (const element of [svgEl, ...svgEl.querySelectorAll("[id]")]) {
+      if (element.id) {
+        idCounts.set(element.id, (idCounts.get(element.id) || 0) + 1);
+        if (element.getAttribute("data-label")?.trim()) labelledIds.add(element.id);
+      }
+    }
     const sourceRefs = [];
     const seen = new Set();
     const counts = new Map();
@@ -2374,7 +2410,7 @@
       const duplicate = typeof ref?.id === "string" && counts.get(ref.id) > 1;
       let valid = ref && typeof ref === "object" &&
         typeof ref.id === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(ref.id) && !seen.has(ref.id) && !duplicate &&
-        typeof ref.nodeId === "string" && ids.has(ref.nodeId) &&
+        typeof ref.nodeId === "string" && idCounts.get(ref.nodeId) === 1 && labelledIds.has(ref.nodeId) &&
         validText(ref.label, 120) && validPath(ref.path) &&
         Number.isSafeInteger(ref.startLine) && ref.startLine >= 1 &&
         Number.isSafeInteger(ref.endLine) && ref.endLine >= ref.startLine && ref.endLine <= 10000000 &&
@@ -2392,7 +2428,9 @@
       }
       if (!valid) {
         const identity = typeof ref?.id === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(ref.id) ? ref.id : `entry-${index + 1}`;
-        const reason = duplicate ? "duplicate-id" : typeof ref?.nodeId === "string" && !ids.has(ref.nodeId) ? "missing-node" :
+        const reason = duplicate ? "duplicate-id" : typeof ref?.nodeId === "string" && idCounts.get(ref.nodeId) > 1 ? "ambiguous-node" :
+          typeof ref?.nodeId === "string" && !idCounts.has(ref.nodeId) ? "missing-node" :
+          typeof ref?.nodeId === "string" && idCounts.has(ref.nodeId) && !labelledIds.has(ref.nodeId) ? "unlabelled-node" :
           typeof ref?.path !== "string" || !validPath(ref.path) ? "invalid-path" : ref?.href !== undefined ? "invalid-link" : "invalid-fields";
         sourceRefsWarnings.push(`${identity}:${reason}`);
         continue;

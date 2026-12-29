@@ -93,7 +93,14 @@ def _source_refs(raw_refs, svg: str, prior_warnings=None, prior_warning=False) -
         root = ET.fromstring(svg)
     except ET.ParseError:
         return [], [*warnings, "sourceRefs:invalid-svg"][:24]
-    node_ids = {element.get("id") for element in root.iter() if element.get("id")}
+    node_id_counts: dict[str, int] = {}
+    labelled_node_ids: set[str] = set()
+    for element in root.iter():
+        node_id = element.get("id")
+        if node_id:
+            node_id_counts[node_id] = node_id_counts.get(node_id, 0) + 1
+            if element.get("data-label", "").strip():
+                labelled_node_ids.add(node_id)
     clean: list[dict] = []
     counts: dict[str, int] = {}
     for item in raw_refs:
@@ -117,7 +124,7 @@ def _source_refs(raw_refs, svg: str, prior_warnings=None, prior_warning=False) -
         valid = (
             isinstance(ref_id, str) and re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}", ref_id)
             and counts.get(ref_id, 0) == 1
-            and isinstance(node_id, str) and node_id in node_ids
+            and isinstance(node_id, str) and node_id_counts.get(node_id, 0) == 1 and node_id in labelled_node_ids
             and isinstance(label, str) and 1 <= len(label.strip()) <= 120
             and isinstance(path, str) and 1 <= len(path.strip()) <= 500
             and not path.strip().startswith("/") and not re.match(r"^[A-Za-z]:[\\/]", path.strip())
@@ -138,7 +145,9 @@ def _source_refs(raw_refs, svg: str, prior_warnings=None, prior_warning=False) -
         if not valid:
             reason = (
                 "duplicate-id" if isinstance(ref_id, str) and counts.get(ref_id, 0) > 1 else
-                "missing-node" if isinstance(node_id, str) and node_id not in node_ids else
+                "ambiguous-node" if isinstance(node_id, str) and node_id_counts.get(node_id, 0) > 1 else
+                "missing-node" if isinstance(node_id, str) and not node_id_counts.get(node_id) else
+                "unlabelled-node" if isinstance(node_id, str) and node_id in node_id_counts and node_id not in labelled_node_ids else
                 "invalid-path" if not isinstance(path, str) or path.strip().startswith("/") or re.match(r"^[A-Za-z]:[\\/]", str(path)) else
                 "invalid-link" if href is not None else "invalid-fields"
             )

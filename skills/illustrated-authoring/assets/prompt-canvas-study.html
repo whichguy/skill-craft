@@ -170,10 +170,10 @@
     show("#task", false);
     show("#done", true);
     show("#summaryCard", true);
-    element("#badge").textContent = complete ? "Pair complete" : "Pair incomplete";
     const direct = trial.results.find((row) => row.route === "direct");
     const canvas = trial.results.find((row) => row.route === "canvas");
     const complete = direct.completed && canvas.completed;
+    element("#badge").textContent = complete ? "Pair complete" : "Pair incomplete";
     const delta = complete ? canvas.durationMs - direct.durationMs : null;
     const rows = [
       ["Direct text", direct.completed ? `${(direct.durationMs / 1000).toFixed(1)} s` : "Unfinished"],

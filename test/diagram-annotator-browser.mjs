@@ -110,7 +110,7 @@ try {
     roundId: "source-context", revision: 1, title: "Source context",
     frames: [{
       id: "gate", label: "Gate", caption: "Review this gate",
-      svg: svg("ask-first").replace('id="ask-first" data-label="ask-first"', 'id="ask-first" data-label="Ask First (BEH-816)"'),
+      svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 260"><g transform="translate(100 40) scale(2)"><g id="ask-first" data-label="Ask First (BEH-816)"><rect x="10" y="20" width="40" height="20" fill="#e0f2fe"/></g></g><title id="duplicate-target">SVG title</title><g id="duplicate-target" data-label="Ambiguous node"><rect x="240" y="20" width="50" height="20"/></g></svg>',
       sourceRefs: [
         {
           id: "beh-816-source", label: "BEH-816", nodeId: "ask-first",
@@ -129,6 +129,11 @@ try {
           path: "docs/other.md", startLine: 4, endLine: 5,
           excerpt: "Do not bind to the first duplicate.", relevance: "Ambiguous context.",
         },
+        {
+          id: "ambiguous-target-source", label: "Ambiguous SVG ID", nodeId: "duplicate-target",
+          path: "docs/old.md", startLine: 6, endLine: 8,
+          excerpt: "A title and group share this SVG ID.", relevance: "The target is ambiguous.",
+        },
       ],
     }],
   };
@@ -143,15 +148,22 @@ try {
   assert.match(await sourceDialog.innerText(), /exact question and an owner confirmation/);
   assert.match(await sourceDialog.innerText(), /approval boundary for the node/);
   assert.match(await sourceDialog.innerText(), /ambiguous:duplicate-id/);
+  assert.match(await sourceDialog.innerText(), /ambiguous-target-source:ambiguous-node/);
+  assert.equal(await page.locator('#svgStage [data-source-context-node="duplicate-target"]').count(), 0);
+  const markerTransform = await page.locator('#svgStage [data-source-context-node="ask-first"]').getAttribute("transform");
+  const markerCoordinates = markerTransform.match(/^translate\(([-\d.]+), ([-\d.]+)\)$/)?.slice(1).map(Number);
+  assert.ok(markerCoordinates);
+  assert.ok(Math.abs(markerCoordinates[0] - 188) < 0.01);
+  assert.ok(Math.abs(markerCoordinates[1] - 92) < 0.01);
   assert.equal(await page.locator("#pinList [data-pin-id]").count(), 0);
   await sourceDialog.getByRole("button", { name: "Close source context" }).click();
   const firstSourcePacket = await packet(page, () => page.locator("#exportIconBtn").click());
-  assert.deepEqual(firstSourcePacket.document.frames[0].sourceRefsWarnings, ["ambiguous:duplicate-id"]);
+  assert.deepEqual(firstSourcePacket.document.frames[0].sourceRefsWarnings, ["ambiguous:duplicate-id", "ambiguous-target-source:ambiguous-node"]);
   assert.equal(firstSourcePacket.document.frames[0].sourceRefs.length, 1);
   await openLocal(page, "source-context-roundtrip.json", firstSourcePacket);
   await page.getByRole("button", { name: "Show source context for Ask First (BEH-816)" }).waitFor();
   const reopenedSourcePacket = await packet(page, () => page.locator("#exportIconBtn").click());
-  assert.deepEqual(reopenedSourcePacket.document.frames[0].sourceRefsWarnings, ["ambiguous:duplicate-id"]);
+  assert.deepEqual(reopenedSourcePacket.document.frames[0].sourceRefsWarnings, ["ambiguous:duplicate-id", "ambiguous-target-source:ambiguous-node"]);
   assert.equal(await page.getByRole("button", { name: "Show source context for Ask First (BEH-816)" }).count(), 1);
 
   await openLocal(page, "story.json", doc);
@@ -442,14 +454,19 @@ try {
   await status(hosted, "Local edits are still here");
   const conflicted = await packet(hosted, () => hosted.locator("#finishBtn").click());
   assert.equal(conflicted.annotations.length, 2);
-  await status(hosted, "Sent diagram feedback");
+  await status(hosted, "retry saving before sending");
   assert.equal(await hosted.evaluate(() => window.fixture.writes.length), 5);
-  assert.equal(await hosted.evaluate(() => window.fixture.packets[0].updateLatest), false);
+  assert.equal(await hosted.evaluate(() => window.fixture.packets.length), 0);
+  assert.equal(await hosted.evaluate(() => window.fixture.messages.length), 0);
   await hosted.evaluate(doc => { window.fixture.revision = 2; return window.fixture.open(doc); }, revised);
   assert.equal(await row(hosted, 2).isVisible(), true);
   await hosted.getByRole("button", { name: "Reload and discard local edits" }).click();
   await status(hosted, "Loaded 1 pin(s), including 1 orphaned");
   assert.equal(await row(hosted, 2).count(), 0);
+  // Loading the revised scene persists the reconciled orphan once (6.26.1).
+  await hosted.waitForFunction(() => window.fixture.stored.some(pin => pin.orphan));
+  const writesAfterReconcile = await hosted.evaluate(() => window.fixture.writes.length);
+  assert.equal(writesAfterReconcile, 6);
   const hostedChallenge = row(hosted, 1).getByRole("button", { name: "Challenge" });
   await hosted.evaluate(() => { window.fixture.rejectMessage = true; });
   const refused = await packet(hosted, () => hostedChallenge.click());
@@ -459,7 +476,7 @@ try {
     status: window.fixture.stored[0].status,
     writes: window.fixture.writes.length,
     attachments: window.fixture.attachments.length,
-  })), { status: "open", writes: 5, attachments: 0 });
+  })), { status: "open", writes: writesAfterReconcile, attachments: 0 });
   assert.match(await row(hosted, 1).innerText(), /open/i);
 
   await hosted.evaluate(() => {
@@ -469,7 +486,7 @@ try {
   const contextRefused = await packet(hosted, () => hostedChallenge.click());
   await status(hosted, "fixture context denied");
   assert.equal(contextRefused.annotations[0].status, "open");
-  assert.equal(await hosted.evaluate(() => window.fixture.writes.length), 5);
+  assert.equal(await hosted.evaluate(() => window.fixture.writes.length), writesAfterReconcile);
   assert.equal(await hosted.evaluate(() => window.fixture.attachments.length), 1);
 
   await hosted.evaluate(() => { window.fixture.rejectContext = false; });

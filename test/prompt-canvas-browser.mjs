@@ -35,6 +35,7 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 const failures = [];
 const remoteRequests = [];
 const popups = [];
+const expectedPopupOpeners = new WeakSet();
 const reports = [];
 const originalClause = "Show the warning beside the Publish button.";
 const changedClause = "Show the warning inside the confirmation dialog, above the Publish button.";
@@ -61,7 +62,9 @@ async function observe(context) {
   context.setDefaultTimeout(5000);
   context.on("page", page => {
     page.on("pageerror", error => failures.push(error.message));
-    page.on("popup", popup => popups.push(popup.url()));
+    page.on("popup", popup => {
+      if (!expectedPopupOpeners.has(page)) popups.push(popup.url());
+    });
   });
   await context.route("**/*", route => {
     const url = route.request().url();
@@ -69,6 +72,23 @@ async function observe(context) {
     remoteRequests.push(url);
     return route.abort();
   });
+}
+
+async function assertSeparateTab(page, link, destination) {
+  assert.equal(await link.getAttribute("target"), "_blank");
+  assert.match(await link.getAttribute("rel"), /\bnoopener\b/);
+  const parentUrl = page.url();
+  expectedPopupOpeners.add(page);
+  try {
+    const [tab] = await Promise.all([page.context().waitForEvent("page"), link.click()]);
+    await tab.waitForLoadState("domcontentloaded");
+    assert.equal(tab.url(), destination);
+    assert.equal(await tab.evaluate(() => window.opener === null), true);
+    assert.equal(page.url(), parentUrl, "The editor stays open on its original URL");
+    await tab.close();
+  } finally {
+    expectedPopupOpeners.delete(page);
+  }
 }
 
 async function dragWarning(page, surface = page) {
@@ -275,6 +295,26 @@ try {
   if (await apply.isEnabled()) await apply.click();
   assert.equal(await draft.inputValue(), laterDraft, "An earlier review cannot overwrite a later text edit");
   assert.ok(!await proposal.isVisible() || !await apply.isEnabled(), "An earlier review cannot remain applicable");
+
+  await canvas.locator("#warning-info").press("Enter");
+  const sourceLink = canvas.locator("#source-link");
+  assert.equal(await sourceLink.isVisible(), true);
+  const sourceUrl = new URL(await sourceLink.getAttribute("href"));
+  assert.equal(sourceUrl.origin, "https://github.com");
+  assert.match(sourceUrl.pathname, /\/blob\/[0-9a-f]{40}\/skills\/illustrated-authoring\/references\/annotation-contract\.md$/);
+  assert.match(sourceUrl.hash, /^#L\d+-L\d+$/);
+  const sourceRequest = url => url.origin === sourceUrl.origin && url.pathname === sourceUrl.pathname;
+  const localSourceResponse = route => route.fulfill({ contentType: "text/html", body: "<p>Source destination intercepted for the offline browser check.</p>" });
+  await context.route(sourceRequest, localSourceResponse);
+  try {
+    await assertSeparateTab(canvas, sourceLink, sourceUrl.href);
+  } finally {
+    await context.unroute(sourceRequest, localSourceResponse);
+  }
+  assert.equal(await draft.inputValue(), laterDraft, "Opening the source passage preserves the unsaved draft");
+  await canvas.locator("#warning-info").press("Enter");
+  await assertSeparateTab(canvas, canvas.locator("#study-link"), `${origin}/prompt-canvas-study.html`);
+  assert.equal(await draft.inputValue(), laterDraft, "Opening the study preserves the unsaved draft");
 
   for (const unmatchedDraft of [permission, `Do not show the warning beside the Publish button. ${permission}`, `${originalDraft}\n${originalClause}`]) {
     await draft.fill(unmatchedDraft);

@@ -391,7 +391,10 @@
     targets = new Map();
     sourceRefs = new Map();
     invalidSourceRefs = frame.dataset.invalidSources === "true";
-    sourceWarnings = Array.from(frame.content.querySelectorAll("template[data-source-warning]"), warning => warning.textContent);
+    sourceWarnings = Array.from(
+      frame.content.querySelectorAll("template[data-source-warning]"),
+      warning => warning.content.textContent,
+    );
     targetSelect.replaceChildren(new Option("Choose an element", ""));
     for (const element of diagram.querySelectorAll("[data-target-id]")) {
       const {targetId, label} = element.dataset;
@@ -426,6 +429,7 @@
     const showingFull = svg.getAttribute("viewBox") === fullViewBox;
     svg.setAttribute("viewBox", showingFull ? zoomedViewBox : fullViewBox);
     zoom.textContent = showingFull ? "Fit diagram" : "Zoom to element";
+    markSourceRefs();
     if (rich) markPins();
   });
   window.addEventListener("beforeprint", () => {
@@ -473,6 +477,11 @@
     send.hidden = !canSend;
     new ResizeObserver(markPins).observe(diagram);
     new ResizeObserver(markSourceRefs).observe(diagram);
+    new MutationObserver(markSourceRefs).observe(diagram, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["transform", "viewBox"],
+    });
     comment.addEventListener("input", () => drafts.set(`${frameSelect.value}/${targetSelect.value}`, comment.value));
     root.querySelector("[data-save-pin]").addEventListener("click", () => {
       const text = comment.value.trim();

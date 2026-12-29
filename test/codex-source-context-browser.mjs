@@ -19,8 +19,14 @@ await writeFile(source, JSON.stringify({
   roundId: "source-check", revision: 1, goal: "Preserve pin review",
   frames: [{ id: "editor", label: "Editor", story: { what: "Review a gate" },
     svg: '<svg viewBox="0 0 420 180"><g id="gate" data-label="Gate"><rect width="250" height="110" rx="14"/><text x="20" y="60">Gate (BEH-816)</text></g></svg>',
-    sourceRefs: [{ id: "beh-816", label: "BEH-816", nodeId: "gate", path: "docs/BEH-816.md", startLine: 12, endLine: 14,
-      excerpt: "Require the exact question and an OK click.", relevance: "This gate owns the explicit permission check.", href: "https://example.invalid/BEH-816#L12-L14" }] }],
+    sourceRefs: [
+      { id: "beh-816", label: "BEH-816", nodeId: "gate", path: "docs/BEH-816.md", startLine: 12, endLine: 14,
+        excerpt: "Require the exact question and an OK click.", relevance: "This gate owns the explicit permission check.", href: "https://example.invalid/BEH-816#L12-L14" },
+      { id: "dup", label: "BEH-999", nodeId: "gate", path: "docs/BEH-999.md", startLine: 3, endLine: 4,
+        excerpt: "Duplicate source reference.", relevance: "This one is ambiguous." },
+      { id: "dup", label: "BEH-998", nodeId: "gate", path: "docs/BEH-998.md", startLine: 8, endLine: 9,
+        excerpt: "Duplicate source reference too.", relevance: "This one is ambiguous too." },
+    ] }],
 }), "utf8");
 const rendered = spawnSync(process.env.PYTHON || "python3", [resolve(repo, "skills/illustrated-authoring/scripts/render_codex_review.py"),
   "--thread-dir", work, "--name", "review", source], { encoding: "utf8" });
@@ -46,7 +52,20 @@ try {
   await page.goto(`http://127.0.0.1:${server.address().port}/review.html`);
   const popup = page.locator("[data-source-context]");
   const marker = page.getByRole("button", { name: "Show source context for BEH-816 on Gate" });
+  await popup.waitFor({ state: "visible" });
+  assert.match(await popup.innerText(), /dup:duplicate-id/);
   await marker.waitFor({ state: "visible" });
+  const target = page.locator('[data-target-id="gate"]');
+  await target.evaluate(element => element.setAttribute("transform", "translate(80 25)"));
+  await page.waitForFunction(() => {
+    const targetElement = document.querySelector('[data-target-id="gate"]');
+    const markerElement = document.querySelector(".source-marker");
+    if (!targetElement || !markerElement) return false;
+    const targetBounds = targetElement.getBoundingClientRect();
+    const markerBounds = markerElement.getBoundingClientRect();
+    return Math.abs(markerBounds.left - (targetBounds.right - 50)) < 2
+      && Math.abs(markerBounds.top - (targetBounds.top - 13)) < 2;
+  });
   await marker.focus();
   assert.equal(await marker.evaluate(element => document.activeElement === element), true);
   await marker.press("Enter");

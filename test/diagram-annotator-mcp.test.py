@@ -59,6 +59,13 @@ class DiagramAnnotatorMcpTest(unittest.TestCase):
             self.assertFalse(result["frames"][0]["sourceRefsWarning"])
             state = server._read_state("source-context")[0]
             self.assertEqual(state["frames"][0]["sourceRefs"], [good])
+            ambiguous_svg = '<svg viewBox="0 0 100 50"><title id="gate">Label</title><g id="gate" /></svg>'
+            ambiguous = server._handle_present({
+                "roundId": "source-context-ambiguous-node", "svg": ambiguous_svg,
+                "sourceRefs": [good],
+            }, allow_empty=False)["structuredContent"]["frames"][0]
+            self.assertEqual(ambiguous["sourceRefs"], [])
+            self.assertEqual(ambiguous["sourceRefsWarnings"], ["beh-816:ambiguous-node"])
             duplicate = {**good, "label": "Second ambiguous BEH-816"}
             duplicated = server._handle_present({
                 "roundId": "source-context-duplicate", "svg": svg, "sourceRefs": [good, duplicate],
