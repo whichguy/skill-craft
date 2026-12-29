@@ -173,9 +173,19 @@ class QuestionCardsMcpTests(unittest.TestCase):
                 # XSS escaping on structuredContent, plain-text content, no dataDir, accurate inline text
                 res = client.call("tools/call", {"name": "present_question_cards", "arguments": sample_payload(xss=True)})["result"]
                 self.assertNotIn("isError", res)
-                self.assertIn("inline", res["content"][0]["text"])
-                self.assertIn("one short line", res["content"][0]["text"])
-                self.assertNotIn("empty text", res["content"][0]["text"])
+                # The host gets the round and its questions in structuredContent.
+                # The accompanying text identifies the round without repeating the decision.
+                self.assertEqual(len(res["content"]), 1)
+                self.assertEqual(res["content"][0]["type"], "text")
+                notice = res["content"][0]["text"]
+                self.assertIn("inline", notice)
+                # Gemini rejects an empty post-tool reply. Keep the reminder to
+                # give a brief pointer to the card, allowing equivalent wording.
+                self.assertNotIn("empty text", notice.lower())
+                self.assertRegex(notice.lower(), r"\b(?:short|brief(?:ly)?|concise(?:ly)?)\b[^.!?]*\b(?:card|round|above)\b")
+                self.assertIn(res["structuredContent"]["roundId"], notice)
+                self.assertNotIn("Which mode?", notice)
+                self.assertNotIn("Choose side pane for dense rounds.", notice)
                 sc = res["structuredContent"]
                 rid = sc["roundId"]
                 self.assertRegex(rid, r"^qc-[0-9a-f]{12}$")

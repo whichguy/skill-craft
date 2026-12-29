@@ -431,8 +431,12 @@ workspace helpers, or `host-owner.md`:
 
 ## Opt-in delegated route: Ask Agent executor (`delegation: ask-agent`)
 
-This route applies when the run's delegation is `ask-agent`, including a saved
-run without the setting. Its route text begins "Keep the invoking
+This route applies when the issued action uses recorded `ask-agent` delegation.
+If a saved run has no recorded delegation, the navigator refuses to resume it.
+Preserve that run and use `init` or `workspace start` with a fresh `--run-dir`
+for new work. See [execution delegation](run-options.md#execution-delegation).
+
+The route text begins "Keep the invoking
 parent alive and follow Improve's selected context ownership." (the Improve skill's
 `references/shiploop-route-ask-agent.md`, `Route: ask-agent`). One fresh native
 worker owns the whole invocation. The worker retains useful within-loop context
