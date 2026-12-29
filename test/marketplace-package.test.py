@@ -770,15 +770,18 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const script = process.argv[1];
 const decodeEntity = s => String(s).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#x27;/g,"'").replace(/&amp;/g,'&');
-function makeHarness(autoSubmit, initialLoadState = null) {
-  let timers = [], now = 0, onRoundCb = null;
+function makeHarness(autoSubmit, initialLoadState = null, { autoMount = true } = {}) {
+  let timers = [], now = 0, onRoundCb = null, onErrorCb = null;
   const calls = { send: [], attach: [], save: [], load: 0 };
   const docListeners = new Map(), winListeners = new Map();
   const makeEl = (tag = '') => ({
     tag, id: tag === 'root' ? 'bb-interview' : '', innerHTML: '', textContent: '', value: '', inert: false, disabled: false,
     className: '', dataset: {}, style: { setProperty() {} },
+    children: [],
     classList: { remove() {}, add() {} },
-    setAttribute() {}, remove() {}, append() {}, focus() {}, blur() {}, select() {}, scrollIntoView() {},
+    setAttribute() {}, remove() {},
+    append(...nodes) { this.children.push(...nodes); },
+    focus() {}, blur() {}, select() {}, scrollIntoView() {},
     addEventListener() {},
     matches: () => false,
     closest: () => null,
@@ -795,13 +798,14 @@ function makeHarness(autoSubmit, initialLoadState = null) {
   const sendNowEl = makeEl('sendNow');
   let sendNowRemoved = false;
   sendNowEl.remove = () => { sendNowRemoved = true; };
+  let draftBoxEl = null;
   app.querySelector = sel => {
     if (sel === '.notice') return makeEl('notice');
     if (sel === '[data-act=sendNow]') return sendNowEl;
     if (sel === '.timer') return timerEl;
     if (sel === '.keys') return makeEl('keys');
     if (sel === '.cue') return makeEl('cue');
-    if (sel === '.draft') return null;
+    if (sel === '.draft') return draftBoxEl;
     if (sel === '[data-act=attach]') return makeEl('attach');
     if (sel === '[data-act=answer]') return makeEl('answer');
     if (sel === '.actions') return makeEl('actions');
@@ -815,13 +819,22 @@ function makeHarness(autoSubmit, initialLoadState = null) {
   let nextSaveResp = { ok: true };
   let nextSaveFn = null;
   let nextSendResp = { _meta: { 'com.google.antigravity/message': { conversationId: 'conv-42' } } };
+  let nextSendFn = null;
+  let nextAttachFn = null;
   let nextLoadFn = null;
   const bridge = {
     onRound: fn => { onRoundCb = fn; },
+    onError: fn => { onErrorCb = fn; },
     canSend: () => true,
     canContext: () => true,
-    sendMessage: async arg => { calls.send.push(arg); return nextSendResp; },
-    attachContext: async arg => { calls.attach.push(arg); return { ok: true }; },
+    sendMessage: async arg => {
+      calls.send.push(arg);
+      return nextSendFn ? nextSendFn(arg) : nextSendResp;
+    },
+    attachContext: async arg => {
+      calls.attach.push(arg);
+      return nextAttachFn ? nextAttachFn(arg) : { ok: true };
+    },
     saveState: async (rid, st, opts) => {
       calls.save.push({ rid, st, opts });
       return nextSaveFn ? nextSaveFn(rid, st, opts) : nextSaveResp;
@@ -836,11 +849,13 @@ function makeHarness(autoSubmit, initialLoadState = null) {
       hidden: false,
       hasFocus: () => true,
       getElementById: () => root,
-      createElement: () => {
-        const el = makeEl('tmp');
-        let raw = '';
-        Object.defineProperty(el, 'innerHTML', { set(v) { raw = v; }, get() { return raw; } });
-        Object.defineProperty(el, 'value', { set(v) { raw = v; }, get() { return decodeEntity(raw); } });
+      createElement: tag => {
+        const el = makeEl(tag || 'tmp');
+        if (tag === 'textarea') {
+          let raw = '';
+          Object.defineProperty(el, 'innerHTML', { set(v) { raw = v; }, get() { return raw; } });
+          Object.defineProperty(el, 'value', { set(v) { raw = v; }, get() { return decodeEntity(raw); } });
+        }
         return el;
       },
       addEventListener: (k, fn, opts) => { (docListeners.get(k) || docListeners.set(k, []).get(k)).push(e => { if (!opts?.signal?.aborted) fn(e); }); },
@@ -874,14 +889,18 @@ function makeHarness(autoSubmit, initialLoadState = null) {
     review: null,
     binding: '',
   };
-  onRoundCb(payload);
+  if (autoMount) onRoundCb(payload);
   return {
     app, hints, root, calls, timerEl,
     mount: p => onRoundCb(p),
+    fireError: msg => onErrorCb && onErrorCb(msg),
+    setDraftBox: el => { draftBoxEl = el; },
     isSendNowRemoved: () => sendNowRemoved,
     setNextSaveResp: v => { nextSaveResp = v; },
     setNextSaveFn: fn => { nextSaveFn = fn; },
     setNextSendResp: v => { nextSendResp = v; },
+    setNextSendFn: fn => { nextSendFn = fn; },
+    setNextAttachFn: fn => { nextAttachFn = fn; },
     setNextLoadFn: fn => { nextLoadFn = fn; },
     click: act => app.onclick({ target: { closest: () => ({ dataset: { act }, disabled: false }) } }),
     fireWin: k => (winListeners.get(k) || []).forEach(fn => fn({})),
@@ -996,7 +1015,7 @@ function makeHarness(autoSubmit, initialLoadState = null) {
   assert.equal(h7.calls.save.at(-1).st.privateContent.locked, undefined);
   assert.equal(JSON.stringify(h7.calls.save.at(-1).st.privateContent.answers), JSON.stringify([1]));
 
-  // 8. H1 race: concurrent locked stale conflict on lock save prevents unlocking even if sendMessage fails.
+  // 8. P1-1 race: concurrent locked stale conflict on lock save prevents sending AND prevents unlocking.
   const h8 = makeHarness(false);
   await h8.flush();
   h8.click('pick0');
@@ -1015,6 +1034,7 @@ function makeHarness(autoSubmit, initialLoadState = null) {
   const savesBeforeNext = h8.calls.save.length;
   h8.click('next');
   await h8.flush();
+  assert.equal(h8.calls.send.length, 0, 'conflicting locked claim must produce zero sends');
   assert.match(h8.app.innerHTML, /Answers · Read only/);
   assert.equal(h8.calls.save.slice(savesBeforeNext).length, 1);
   assert.equal(h8.calls.save.slice(savesBeforeNext)[0].st.privateContent.locked, true);
@@ -1140,12 +1160,175 @@ function makeHarness(autoSubmit, initialLoadState = null) {
   h14.fireDoc('keydown', { key: 'Enter', target: {}, preventDefault() {} });
   await h14.flush();
   assert.equal(h14.calls.send.length, sendsBefore + 1, 'Enter after loadState resolves must submit');
+
+  // 15. P1-1: unresolved lock save produces zero sends; stale unlocked conflict aborts send and restores peer answers.
+  const h15 = makeHarness(false);
+  await h15.flush();
+  h15.click('pick0');
+  await h15.flush();
+  let resolveLock15;
+  h15.setNextSaveFn(() => new Promise(r => { resolveLock15 = r; }));
+  h15.click('next');
+  await h15.flush();
+  assert.equal(h15.calls.send.length, 0, 'unresolved lock save must not send');
+  resolveLock15({
+    ok: false, stale: true,
+    state: {
+      privateContent: {
+        round: 'qc-aabbccddeeff', version: 'a'.repeat(64), revision: 5,
+        locked: false, done: false, editing: false, returnTo: 0, returnDone: false,
+        q: 0, answers: [1], picked: [true], custom: [''],
+      },
+    },
+  });
+  await h15.flush();
+  assert.equal(h15.calls.send.length, 0, 'unlocked stale conflict must not send');
+  assert.equal(h15.app.inert, false);
+  assert.match(h15.hints.textContent, /Another view updated these choices/);
+
+  // 16. P1-1: storage failure during lock save falls back to copy-to-chat with zero sends.
+  const h16 = makeHarness(false);
+  await h16.flush();
+  h16.click('pick0');
+  await h16.flush();
+  h16.setNextSaveFn(() => ({ ok: false }));
+  h16.click('next');
+  await h16.flush();
+  assert.equal(h16.calls.send.length, 0, 'declined lock save must not send');
+  assert.match(h16.app.innerHTML, /<textarea readonly/);
+  assert.match(h16.hints.textContent, /Could not save lock before sending/);
+
+  // 17. P1-1: thrown AbortError stays fail-closed (locked); explicit send error with failed rollback keeps receipt + copy box.
+  const h17a = makeHarness(false);
+  await h17a.flush();
+  h17a.click('pick0');
+  await h17a.flush();
+  h17a.setNextSendFn(() => { const e = new Error('aborted'); e.name = 'AbortError'; throw e; });
+  h17a.click('next');
+  await h17a.flush();
+  assert.match(h17a.app.innerHTML, /Answers · Read only/);
+  assert.match(h17a.app.innerHTML, /Delivery outcome unknown/);
+
+  const h17b = makeHarness(false);
+  await h17b.flush();
+  h17b.click('pick0');
+  await h17b.flush();
+  let saveStep17b = 0;
+  h17b.setNextSaveFn((_rid, st, opts) => {
+    saveStep17b += 1;
+    if (saveStep17b === 1) {
+      assert.ok(st.privateContent.lockToken, 'lock save must carry attempt lockToken');
+      return { ok: true };
+    }
+    assert.ok(opts && opts.unlockToken, 'rollback save must carry matching unlockToken');
+    return { ok: false };
+  });
+  h17b.setNextSendResp({ isError: true });
+  h17b.click('next');
+  await h17b.flush();
+  assert.match(h17b.app.innerHTML, /Answers · Read only/);
+  assert.match(h17b.app.innerHTML, /<textarea readonly/);
+
+  // 18. P1-1: loadState 2s timeout shows clickable recovery screen (blocks Enter), late locked load overrides immediately.
+  const h18 = makeHarness(false);
+  await h18.flush();
+  let resolveLoad18;
+  h18.setNextLoadFn(() => new Promise(r => { resolveLoad18 = r; }));
+  h18.mount({
+    roundId: 'qc-timeout00001', version: 'c'.repeat(64),
+    brief: { mode: 'standard', autoSubmit: false, goal: 'Timeout', plan: 'Recover' },
+    questions: [['Mode', 'Pick?', [['A', 't','p','c','e','i','r'], ['B', 't','p','c','e','i','r']], { handling: 'ask', basis: 'b' }]],
+    comparisons: [], showComparison: false, review: null, binding: '',
+  });
+  h18.advance(2100);
+  await h18.flush();
+  assert.equal(h18.app.inert, false, 'recovery buttons must be clickable');
+  assert.match(h18.app.innerHTML, /data-act=retryLoad/);
+  assert.match(h18.app.innerHTML, /data-act=continueUnverified/);
+  h18.fireDoc('keydown', { key: 'Enter', target: {}, preventDefault() {} });
+  await h18.flush();
+  assert.equal(h18.calls.send.length, 0, 'Enter on load recovery screen must not submit');
+  resolveLoad18({
+    found: true,
+    state: {
+      privateContent: {
+        round: 'qc-timeout00001', version: 'c'.repeat(64), revision: 4,
+        locked: true, done: true, editing: false, returnTo: 0, returnDone: false,
+        q: 0, answers: [0], picked: [true], custom: [''],
+      },
+    },
+  });
+  await h18.flush();
+  assert.match(h18.app.innerHTML, /Answers · Read only/, 'late locked state must lock even after timeout');
+
+  // 19. P1-1: forced locked state overrides local oversized draft; malformed locked state fails closed to receipt.
+  const h19 = makeHarness(false);
+  await h19.flush();
+  let resolveSave19;
+  h19.setNextSaveFn(() => new Promise(r => { resolveSave19 = r; }));
+  h19.click('pick0');
+  await h19.flush();
+  // User now types an oversized local draft while the prior save is still in flight.
+  h19.setDraftBox({ value: 'x'.repeat(2100) });
+  resolveSave19({
+    ok: false, stale: true,
+    state: {
+      privateContent: {
+        round: 'qc-aabbccddeeff', version: 'a'.repeat(64), revision: 9,
+        locked: true,
+      },
+    },
+  });
+  await h19.flush();
+  assert.match(h19.app.innerHTML, /Answers · Read only/, 'malformed forced lock must fail closed even with oversized local draft');
+
+  // 20. P1-3: Attach draft context is non-imperative, invalidates on edit and in-flight race, and warns persistently if invalidation fails.
+  const h20 = makeHarness(false);
+  await h20.flush();
+  h20.click('pick0');
+  h20.click('summary');
+  await h20.flush();
+  h20.click('attach');
+  await h20.flush();
+  assert.equal(h20.calls.attach.length, 1);
+  assert.match(h20.calls.attach[0].text, /\[Draft snapshot — not submitted\]/);
+  assert.doesNotMatch(h20.calls.attach[0].text, /Apply (this|these)|start or resume implementation/);
+  h20.click('edit');
+  h20.click('pick1');
+  await h20.flush();
+  assert.equal(h20.calls.attach.length, 2, 'editing after attach must invalidate attached draft pill');
+  assert.equal(h20.calls.attach[1].label, 'Draft outdated');
+  // In-flight attach race + failed invalidation keeps persistent warning across render()
+  let resolveAttach20;
+  let attachStep20 = 0;
+  h20.setNextAttachFn(() => {
+    attachStep20 += 1;
+    if (attachStep20 === 1) return new Promise(r => { resolveAttach20 = r; });
+    return { isError: true };
+  });
+  h20.click('summary');
+  await h20.flush();
+  h20.click('attach');
+  h20.click('edit');
+  h20.click('pick0');
+  resolveAttach20({ ok: true });
+  await h20.flush();
+  assert.match(h20.hints.textContent, /outdated and could not be cleared/);
+
+  // 21. P2-2: onError renders sanitized bridge error via textContent (no raw HTML injection).
+  const h21 = makeHarness(false, null, { autoMount: false });
+  const initialHtml21 = h21.app.innerHTML;
+  h21.fireError('<img onerror=alert(1)> connect failed');
+  const renderedTexts = JSON.stringify(h21.app.children);
+  assert.match(renderedTexts, /Could not load Question Cards/);
+  assert.match(renderedTexts, /connect failed/);
+  assert.equal(h21.app.innerHTML, initialHtml21, 'bridge error UI must not assign innerHTML');
 })().catch(err => { console.error(err); process.exit(1); });
 """
         res = subprocess.run(["node", "-e", probe, script], text=True, capture_output=True)
         self.assertEqual(res.returncode, 0, res.stderr + res.stdout)
 
-        # 13. M3: Bridge ENTRY_SOURCE buffers tool results arriving before app.connect() resolves.
+        # 13. M3 + P2-2: Bridge ENTRY_SOURCE buffers tool results, errors (pre/post listener), loadState errors, and unlockToken.
         bridge_src = (ROOT / "scripts" / "build-question-cards-bridge.mjs").read_text(encoding="utf-8")
         entry_match = re.search(r"const ENTRY_SOURCE = `([\s\S]*?)`;", bridge_src)
         self.assertIsNotNone(entry_match, "ENTRY_SOURCE not found in build-question-cards-bridge.mjs")
@@ -1154,33 +1337,62 @@ function makeHarness(autoSubmit, initialLoadState = null) {
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const body = process.argv[1];
-let resolveConnect;
-let capturedApp;
-class FakeApp {
-  constructor() { capturedApp = this; }
-  connect() { return new Promise(r => { resolveConnect = r; }); }
-  getHostContext() { return null; }
-  getHostCapabilities() { return { message: {}, updateModelContext: {} }; }
-  callServerTool() { return Promise.resolve({ structuredContent: { ok: true } }); }
+function runBridge({ rejectConnect = false, toolRes = { structuredContent: { ok: true } } } = {}) {
+  let resolveConnect, rejectConnectFn, capturedApp;
+  const serverCalls = [];
+  class FakeApp {
+    constructor() { capturedApp = this; }
+    connect() {
+      if (rejectConnect) return Promise.reject(new Error('boom'));
+      return new Promise((r, rej) => { resolveConnect = r; rejectConnectFn = rej; });
+    }
+    getHostContext() { return null; }
+    getHostCapabilities() { return { message: {}, updateModelContext: {} }; }
+    callServerTool(arg) { serverCalls.push(arg); return Promise.resolve(toolRes); }
+  }
+  const win = {};
+  vm.runInNewContext(body, {
+    App: FakeApp,
+    applyDocumentTheme() {},
+    applyHostStyleVariables() {},
+    window: win,
+    console: { error() {} },
+  });
+  return { win, capturedApp, serverCalls, resolveConnect: () => resolveConnect && resolveConnect(), rejectConnectFn: e => rejectConnectFn && rejectConnectFn(e) };
 }
-const win = {};
-vm.runInNewContext(body, {
-  App: FakeApp,
-  applyDocumentTheme() {},
-  applyHostStyleVariables() {},
-  window: win,
-  console,
-});
-const delivered = [];
-win.__qcHostBridge.onRound(sc => delivered.push({ sc, canSend: win.__qcHostBridge.canSend() }));
-// Tool result arrives BEFORE connect() resolves.
-capturedApp.ontoolresult({ structuredContent: { roundId: 'qc-1', questions: [['T', 'Q?', []]] } });
-assert.equal(delivered.length, 0, 'must not deliver round before connect() finishes');
 (async () => {
-  resolveConnect();
+  // Buffered round flushes once connected.
+  const b1 = runBridge();
+  const delivered = [];
+  b1.win.__qcHostBridge.onRound(sc => delivered.push({ sc, canSend: b1.win.__qcHostBridge.canSend() }));
+  b1.capturedApp.ontoolresult({ structuredContent: { roundId: 'qc-1', questions: [['T', 'Q?', []]] } });
+  assert.equal(delivered.length, 0, 'must not deliver round before connect() finishes');
+  b1.resolveConnect();
   for (let i = 0; i < 10; i++) await Promise.resolve();
   assert.equal(delivered.length, 1, 'must flush buffered round once connected');
   assert.equal(delivered[0].canSend, true, 'canSend must be true when buffered round mounts');
+
+  // saveState forwards unlockToken and loadState preserves isError as error:true.
+  await b1.win.__qcHostBridge.saveState('qc-1', { privateContent: {} }, { unlockFromRevision: 2, unlockToken: 'tok-9' });
+  assert.equal(b1.serverCalls[0].arguments.unlockToken, 'tok-9');
+  const bErrLoad = runBridge({ toolRes: { isError: true, content: [{ type: 'text', text: 'disk error' }] } });
+  const loadRes = await bErrLoad.win.__qcHostBridge.loadState('qc-1');
+  assert.equal(loadRes.error, true, 'loadState must surface isError as error:true');
+
+  // connect() rejection buffered BEFORE onError registers.
+  const b2 = runBridge({ rejectConnect: true });
+  for (let i = 0; i < 10; i++) await Promise.resolve();
+  const errs2 = [];
+  b2.win.__qcHostBridge.onError(m => errs2.push(m));
+  assert.equal(errs2.length, 1, 'buffered connect failure must deliver to onError');
+
+  // Initial tool isError buffered BEFORE onError registers.
+  const b3 = runBridge();
+  b3.capturedApp.ontoolresult({ isError: true, content: [{ type: 'text', text: 'Unknown roundId: qc-missing' }] });
+  const errs3 = [];
+  b3.win.__qcHostBridge.onError(m => errs3.push(m));
+  assert.equal(errs3.length, 1);
+  assert.match(errs3[0], /Unknown roundId: qc-missing/);
 })().catch(err => { console.error(err); process.exit(1); });
 """
         bres = subprocess.run(["node", "-e", bridge_probe, entry_body], text=True, capture_output=True)

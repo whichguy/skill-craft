@@ -151,6 +151,7 @@ class QuestionCardsMcpTests(unittest.TestCase):
                 )
                 for app_tool in ("save_card_state", "load_card_state", "reset_card_state"):
                     self.assertEqual(by_name[app_tool]["_meta"]["ui"]["visibility"], ["app"])
+                self.assertIn("unlockToken", by_name["save_card_state"]["inputSchema"]["properties"])
 
                 # Unknown method -> -32601
                 err_resp = client.call("no/such-method")
@@ -167,9 +168,12 @@ class QuestionCardsMcpTests(unittest.TestCase):
                 self.assertTrue(standby["brief"]["goal"])
                 self.assertTrue(standby["brief"]["plan"])
 
-                # XSS escaping on structuredContent, plain-text content, no dataDir
+                # XSS escaping on structuredContent, plain-text content, no dataDir, accurate inline text
                 res = client.call("tools/call", {"name": "present_question_cards", "arguments": sample_payload(xss=True)})["result"]
                 self.assertNotIn("isError", res)
+                self.assertIn("inline", res["content"][0]["text"])
+                self.assertIn("one short line", res["content"][0]["text"])
+                self.assertNotIn("empty text", res["content"][0]["text"])
                 sc = res["structuredContent"]
                 rid = sc["roundId"]
                 self.assertRegex(rid, r"^qc-[0-9a-f]{12}$")
@@ -177,6 +181,47 @@ class QuestionCardsMcpTests(unittest.TestCase):
                 self.assertIn("&lt;script&gt;", sc["questions"][0][1])
                 self.assertNotIn("<script>", sc["questions"][0][1])
                 self.assertIn("&lt;script&gt;", sc["brief"]["goal"])
+
+                # P1-2: open_question_cards_pane({}) returns standby even when unlocked rounds exist (no cross-chat scan)
+                empty_pane = client.call("tools/call", {"name": "open_question_cards_pane", "arguments": {}})["result"]["structuredContent"]
+                self.assertEqual(empty_pane["roundId"], "qc-standby")
+
+                # P1-2: side-pane creation returns side-pane text (never 'inline')
+                pane_created = client.call("tools/call", {"name": "open_question_cards_pane", "arguments": sample_payload()})["result"]
+                self.assertNotIn("isError", pane_created)
+                self.assertIn("in the side pane", pane_created["content"][0]["text"])
+                self.assertNotIn("inline", pane_created["content"][0]["text"])
+                pane_rid = pane_created["structuredContent"]["roundId"]
+
+                # P1-2: explicit roundId reopen works for unlocked round and qc-standby; fails closed on invalid/missing/mixed
+                reopened_unlocked = client.call("tools/call", {"name": "open_question_cards_pane", "arguments": {"roundId": rid}})["result"]
+                self.assertNotIn("isError", reopened_unlocked)
+                self.assertEqual(reopened_unlocked["structuredContent"]["roundId"], rid)
+                self.assertIn("Reopened", reopened_unlocked["content"][0]["text"])
+                reopened_standby = client.call("tools/call", {"name": "open_question_cards_pane", "arguments": {"roundId": "qc-standby"}})["result"]
+                self.assertEqual(reopened_standby["structuredContent"]["roundId"], "qc-standby")
+                self.assertIs(client.call("tools/call", {"name": "open_question_cards_pane", "arguments": {"roundId": "qc-missing00000"}})["result"].get("isError"), True)
+                self.assertIs(client.call("tools/call", {"name": "open_question_cards_pane", "arguments": {"roundId": rid, "showComparison": True}})["result"].get("isError"), True)
+
+                # P1-2: immutable create rejects existing roundId, reserved qc-standby, and dangling symlinks
+                dup_inline = client.call("tools/call", {"name": "present_question_cards", "arguments": {**sample_payload(), "roundId": rid}})["result"]
+                self.assertIs(dup_inline.get("isError"), True)
+                dup_pane = client.call("tools/call", {"name": "open_question_cards_pane", "arguments": {**sample_payload(), "roundId": pane_rid}})["result"]
+                self.assertIs(dup_pane.get("isError"), True)
+                res_standby = client.call("tools/call", {"name": "present_question_cards", "arguments": {**sample_payload(), "roundId": "qc-standby"}})["result"]
+                self.assertIs(res_standby.get("isError"), True)
+                dangling_path = Path(tmp) / "data" / "question-cards" / "rounds" / "qc-dangling0001.json"
+                dangling_path.symlink_to(Path(tmp) / "nonexistent-target.json")
+                self.assertIs(client.call("tools/call", {"name": "present_question_cards", "arguments": {**sample_payload(), "roundId": "qc-dangling0001"}})["result"].get("isError"), True)
+                self.assertIs(client.call("tools/call", {"name": "open_question_cards_pane", "arguments": {"roundId": "qc-dangling0001"}})["result"].get("isError"), True)
+                dangling_path.unlink()
+
+                # State version mismatch rejected
+                bad_ver = client.call("tools/call", {
+                    "name": "save_card_state",
+                    "arguments": {"roundId": rid, "state": {"privateContent": {"round": rid, "version": "0" * 64, "revision": 1}}},
+                })["result"]
+                self.assertIs(bad_ver.get("isError"), True)
 
                 # Path traversal rejected
                 trav = client.call("tools/call", {"name": "save_card_state", "arguments": {"roundId": "../x", "state": {}}})["result"]
@@ -298,21 +343,76 @@ class QuestionCardsMcpTests(unittest.TestCase):
                 self.assertIs(reloaded_unlocked["state"]["privateContent"]["locked"], False)
                 self.assertEqual(reloaded_unlocked["state"]["privateContent"]["answers"], [1])
 
-                # Re-lock at revision 6 so the standby check below verifies locked rounds stay skipped
+                # Re-lock at revision 6 with lockToken; verify wrong/missing unlockToken is rejected and matching token unlocks cleanly
+                tok = "attempt-tok-6"
+                locked6 = client.call("tools/call", {
+                    "name": "save_card_state",
+                    "arguments": {
+                        "roundId": rid,
+                        "state": {"privateContent": {"round": rid, "version": sc["version"], "revision": 6, "locked": True, "lockToken": tok}},
+                    },
+                })["result"]["structuredContent"]
+                self.assertIs(locked6["ok"], True)
+
+                # Wrong or omitted unlockToken must be rejected even at matching unlockFromRevision
+                wrong_tok = client.call("tools/call", {
+                    "name": "save_card_state",
+                    "arguments": {
+                        "roundId": rid,
+                        "unlockFromRevision": 6,
+                        "unlockToken": "other-tab-tok",
+                        "state": {"privateContent": {"round": rid, "version": sc["version"], "revision": 7, "locked": False}},
+                    },
+                })["result"]["structuredContent"]
+                self.assertIs(wrong_tok["ok"], False)
+                self.assertIs(wrong_tok["stale"], True)
+
+                missing_tok = client.call("tools/call", {
+                    "name": "save_card_state",
+                    "arguments": {
+                        "roundId": rid,
+                        "unlockFromRevision": 6,
+                        "state": {"privateContent": {"round": rid, "version": sc["version"], "revision": 7, "locked": False}},
+                    },
+                })["result"]["structuredContent"]
+                self.assertIs(missing_tok["ok"], False)
+                self.assertIs(missing_tok["stale"], True)
+
+                # Matching unlockToken unlocks and strips lockToken
+                good_tok = client.call("tools/call", {
+                    "name": "save_card_state",
+                    "arguments": {
+                        "roundId": rid,
+                        "unlockFromRevision": 6,
+                        "unlockToken": tok,
+                        "state": {"privateContent": {"round": rid, "version": sc["version"], "revision": 7, "locked": False, "lockToken": tok}},
+                    },
+                })["result"]["structuredContent"]
+                self.assertIs(good_tok["ok"], True)
+                after_tok_unlock = client.call("tools/call", {"name": "load_card_state", "arguments": {"roundId": rid}})["result"]["structuredContent"]
+                self.assertNotIn("lockToken", after_tok_unlock["state"]["privateContent"])
+
+                # Re-lock at revision 8 so explicit reopen of a locked round and standby checks work
                 client.call("tools/call", {
                     "name": "save_card_state",
                     "arguments": {
                         "roundId": rid,
-                        "state": {"privateContent": {"round": rid, "version": sc["version"], "revision": 6, "locked": True}},
+                        "state": {"privateContent": {"round": rid, "version": sc["version"], "revision": 8, "locked": True}},
                     },
                 })
+                reopened_locked = client.call("tools/call", {"name": "open_question_cards_pane", "arguments": {"roundId": rid}})["result"]
+                self.assertNotIn("isError", reopened_locked)
+                self.assertEqual(reopened_locked["structuredContent"]["roundId"], rid)
 
-                # A 0-question proposal-only round must NOT shadow standby
+                # A 0-question proposal-only round can be reopened explicitly and empty {} still returns standby
                 proposal = client.call("tools/call", {
                     "name": "present_question_cards",
                     "arguments": {"brief": {"goal": "Memo", "plan": "FYI only"}, "questions": []},
                 })["result"]["structuredContent"]
                 self.assertEqual(proposal["questions"], [])
+                reopened_prop = client.call("tools/call", {"name": "open_question_cards_pane", "arguments": {"roundId": proposal["roundId"]}})["result"]
+                self.assertNotIn("isError", reopened_prop)
+                self.assertEqual(reopened_prop["structuredContent"]["questions"], [])
 
                 reopened = client.call("tools/call", {"name": "open_question_cards_pane", "arguments": {}})["result"]["structuredContent"]
                 self.assertEqual(reopened["roundId"], "qc-standby")
@@ -381,12 +481,12 @@ class QuestionCardsMcpTests(unittest.TestCase):
                     # Verify the round was not bricked and still accepts a valid state save.
                     ok_save = client.call("tools/call", {
                         "name": "save_card_state",
-                        "arguments": {"roundId": target_rid, "state": {"privateContent": {"round": target_rid, "version": target_ver, "revision": 7, "locked": locked_flag}}},
+                        "arguments": {"roundId": target_rid, "state": {"privateContent": {"round": target_rid, "version": target_ver, "revision": 9, "locked": locked_flag}}},
                     })["result"]
                     self.assertNotIn("isError", ok_save)
                     self.assertIs(ok_save["structuredContent"]["ok"], True)
 
-                # Partial review-return arguments must fail closed instead of dropping fields (Carbon Low-1)
+                # Partial or mixed review-return arguments must fail closed instead of dropping fields
                 partial_req = client.call("tools/call", {
                     "name": "present_question_cards",
                     "arguments": {
@@ -403,10 +503,23 @@ class QuestionCardsMcpTests(unittest.TestCase):
                     "arguments": {**sample_payload(), "findings": ["Obj", "Alt", "Assess"]},
                 })["result"]
                 self.assertIs(partial_findings.get("isError"), True)
+                mixed_review = client.call("tools/call", {
+                    "name": "open_question_cards_pane",
+                    "arguments": {
+                        "roundId": "qc-extra0000001",
+                        "request": {
+                            "round": rid, "version": sc["version"], "index": 0,
+                            "answers": [0], "picked": [True], "scope": "answer", "mode": "forked",
+                        },
+                        "findings": ["Obj", "Alt", "Assess"],
+                    },
+                })["result"]
+                self.assertIs(mixed_review.get("isError"), True)
 
-                # Reset removes state cleanly
+                # Reset removes state cleanly while keeping lockfile intact
                 rst = client.call("tools/call", {"name": "reset_card_state", "arguments": {"roundId": rid}})["result"]["structuredContent"]
                 self.assertIs(rst["ok"], True)
+                self.assertTrue((Path(tmp) / "data" / "question-cards" / "state" / f"{rid}.lock").is_file())
                 after = client.call("tools/call", {"name": "load_card_state", "arguments": {"roundId": rid}})["result"]["structuredContent"]
                 self.assertIs(after["found"], False)
             finally:
@@ -427,6 +540,7 @@ class QuestionCardsMcpTests(unittest.TestCase):
 
             mcp_bin = sc_pkg / "skills" / "question-cards" / "scripts" / "question_cards_mcp.py"
             self.assertTrue(os.access(mcp_bin, os.X_OK))
+            self.assertTrue((sc_pkg / "skills" / "question-cards" / "hosts.md").is_file())
 
             client = StdioClient(mcp_bin, Path(tmp) / "data")
             try:

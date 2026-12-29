@@ -33,14 +33,43 @@ import {
 
 const app = new App({ name: "Question Cards", version: "1.0.0" }, {});
 let roundListener = null;
+let errorListener = null;
 let lastPendingRound = null;
+let lastError = null;
+let hasMountedRound = false;
 let connected = false;
 
+function sanitizeError(msg) {
+  const text = String(msg || "Could not connect to Antigravity Question Cards host.").replace(/\s+/g, " ").trim();
+  return text.slice(0, 240) || "Could not connect to Antigravity Question Cards host.";
+}
+
+function reportError(msg) {
+  const clean = sanitizeError(msg);
+  if (errorListener) errorListener(clean);
+  else lastError = clean;
+}
+
 function deliverRound(result) {
+  if (result && result.isError === true) {
+    if (!hasMountedRound) {
+      const errText =
+        Array.isArray(result.content) && result.content[0] && typeof result.content[0].text === "string"
+          ? result.content[0].text
+          : "Could not load Question Cards round.";
+      reportError(errText);
+    }
+    return;
+  }
   const sc = result && result.structuredContent;
   if (!sc || typeof sc !== "object" || !Array.isArray(sc.questions)) return;
-  if (connected && roundListener) roundListener(sc);
-  else lastPendingRound = sc;
+  lastError = null;
+  if (connected && roundListener) {
+    hasMountedRound = true;
+    roundListener(sc);
+  } else {
+    lastPendingRound = sc;
+  }
 }
 
 function applyContext(ctx) {
@@ -56,7 +85,16 @@ window.__qcHostBridge = {
     if (connected && lastPendingRound) {
       const pending = lastPendingRound;
       lastPendingRound = null;
+      hasMountedRound = true;
       fn(pending);
+    }
+  },
+  onError(fn) {
+    errorListener = fn;
+    if (lastError) {
+      const err = lastError;
+      lastError = null;
+      fn(err);
     }
   },
   canSend() {
@@ -83,7 +121,7 @@ window.__qcHostBridge = {
         {
           type: "text",
           text,
-          _meta: { "com.google.antigravity/ui": { label: label || "Question Cards answers" } },
+          _meta: { "com.google.antigravity/ui": { label: label || "Question Cards draft" } },
         },
       ],
     });
@@ -92,6 +130,9 @@ window.__qcHostBridge = {
     const args = { roundId, state };
     if (opts && Number.isSafeInteger(opts.unlockFromRevision)) {
       args.unlockFromRevision = opts.unlockFromRevision;
+    }
+    if (opts && typeof opts.unlockToken === "string" && opts.unlockToken.length > 0) {
+      args.unlockToken = opts.unlockToken;
     }
     const res = await app.callServerTool({
       name: "save_card_state",
@@ -104,6 +145,9 @@ window.__qcHostBridge = {
       name: "load_card_state",
       arguments: { roundId },
     });
+    if (res && res.isError === true) {
+      return { found: false, state: null, error: true };
+    }
     return (res && res.structuredContent) || { found: false, state: null };
   },
   async resetState(roundId) {
@@ -126,10 +170,12 @@ app.onhostcontextchanged = applyContext;
     if (roundListener && lastPendingRound) {
       const pending = lastPendingRound;
       lastPendingRound = null;
+      hasMountedRound = true;
       roundListener(pending);
     }
   } catch (err) {
     console.error("question-cards ext-apps connect failed:", err);
+    reportError("Could not connect to Antigravity Question Cards host.");
   }
 })();
 `;

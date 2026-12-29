@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
+import fcntl
 import html
 import importlib.util
 import json
@@ -10,6 +12,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import stat
 import sys
 import tempfile
 import time
@@ -26,8 +29,12 @@ RESOURCE_META = {
     "com.google.antigravity/ui": {"scrollable": False},
 }
 ROUND_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
+STANDBY_ROUND_ID = "qc-standby"
 MAX_STATE_BYTES = 64000
 MAX_REVIEW_SNAPSHOT_STR = 2000
+MAX_LOCK_TOKEN_LEN = 64
+REVIEW_KEYS = ("request", "findings", "afterReview", "perQuestion")
+CREATE_KEYS = ("brief", "questions", "comparisons", "showComparison")
 
 
 def _load_render_core():
@@ -87,18 +94,33 @@ def _validate_round_id(round_id) -> bool:
     return isinstance(round_id, str) and bool(ROUND_ID_RE.fullmatch(round_id))
 
 
-def _atomic_write_json(base: Path, target: Path, obj: dict) -> int:
+def _validate_token(token) -> bool:
+    return isinstance(token, str) and 1 <= len(token) <= MAX_LOCK_TOKEN_LEN
+
+
+def _compact_json_bytes(obj: dict) -> bytes:
+    return json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+
+
+def _atomic_write_json(base: Path, target: Path, obj: dict, *, exclusive: bool = False) -> int:
     if target.is_symlink():
         raise ValueError("refusing symlink target")
-    target.resolve().relative_to(base)
-    raw = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+    target.parent.resolve().relative_to(base)
+    raw = _compact_json_bytes(obj)
     target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(prefix=f".{target.name}.tmp.", dir=str(target.parent))
     try:
         os.chmod(tmp_name, 0o600)
         with os.fdopen(fd, "wb") as fh:
             fh.write(raw)
-        os.replace(tmp_name, target)
+        if exclusive:
+            try:
+                os.link(tmp_name, target)
+            except FileExistsError:
+                raise ValueError(f"Round already exists: {target.stem}") from None
+            os.unlink(tmp_name)
+        else:
+            os.replace(tmp_name, target)
     except BaseException:
         try:
             os.unlink(tmp_name)
@@ -109,19 +131,14 @@ def _atomic_write_json(base: Path, target: Path, obj: dict) -> int:
 
 
 def _safe_read_json(base: Path, target: Path) -> dict | None:
+    if target.is_symlink():
+        raise ValueError("refusing non-regular or symlink file")
     if not target.exists():
         return None
-    if target.is_symlink() or not target.is_file():
+    if not target.is_file():
         raise ValueError("refusing non-regular or symlink file")
     target.resolve().relative_to(base)
     return json.loads(target.read_text(encoding="utf-8"))
-
-
-def _is_locked_for_version(state_doc: dict | None, version: str) -> bool:
-    if not isinstance(state_doc, dict):
-        return False
-    pc = state_doc.get("privateContent")
-    return isinstance(pc, dict) and pc.get("locked") is True and pc.get("version") == version
 
 
 class QuestionCardsServer:
@@ -158,6 +175,28 @@ class QuestionCardsServer:
     def _state_path(self, round_id: str) -> Path:
         return self.state_dir / f"{round_id}.json"
 
+    def _state_lock_path(self, round_id: str) -> Path:
+        return self.state_dir / f"{round_id}.lock"
+
+    @contextlib.contextmanager
+    def _state_lock(self, round_id: str):
+        self._ensure_dirs()
+        lock_path = self._state_lock_path(round_id)
+        lock_path.parent.resolve().relative_to(self.qc_dir)
+        flags = os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0)
+        fd = os.open(str(lock_path), flags, 0o600)
+        try:
+            st = os.fstat(fd)
+            if not stat.S_ISREG(st.st_mode):
+                raise ValueError("refusing non-regular lock file")
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(fd, fcntl.LOCK_UN)
+        finally:
+            os.close(fd)
+
     def _mint_round_id(self) -> str:
         return "qc-" + secrets.token_hex(6)
 
@@ -165,12 +204,12 @@ class QuestionCardsServer:
         brief = {
             "mode": "standard",
             "goal": "No active Question Cards round",
-            "plan": "Ask the agent to present decisions with Question Cards, or open a round from chat.",
+            "plan": "Pass an explicit roundId to reopen an existing round, or ask the agent to present decisions with Question Cards.",
         }
         escaped_brief = self.render_core.escape_tree(brief)
         version = self.render_core.compute_version("[]", json.dumps(escaped_brief))
         sc = {
-            "roundId": "qc-standby",
+            "roundId": STANDBY_ROUND_ID,
             "version": version,
             "brief": escaped_brief,
             "questions": [],
@@ -180,37 +219,29 @@ class QuestionCardsServer:
             "binding": "",
         }
         return {
-            "content": [{"type": "text", "text": "No active Question Cards round."}],
+            "content": [{"type": "text", "text": "No active Question Cards round. Pass an explicit roundId to reopen a round."}],
             "structuredContent": sc,
         }
 
-    def _latest_unlocked_round(self) -> dict | None:
+    def _handle_reopen(self, round_id: str) -> dict:
+        if not _validate_round_id(round_id):
+            raise ValueError("Invalid roundId format.")
+        if round_id == STANDBY_ROUND_ID:
+            return self._standby_result()
         self._assert_no_symlink_dirs()
-        if not self.rounds_dir.is_dir():
-            return None
-        candidates = []
-        for entry in self.rounds_dir.iterdir():
-            if not entry.name.endswith(".json") or entry.is_symlink() or not entry.is_file():
-                continue
-            rid = entry.name[:-5]
-            if not _validate_round_id(rid):
-                continue
-            try:
-                doc = _safe_read_json(self.qc_dir, entry)
-            except (OSError, ValueError):
-                continue
-            if not isinstance(doc, dict) or not doc.get("questions"):
-                continue
-            candidates.append((doc.get("createdAtNs", 0), doc.get("savedAt", 0), rid, doc))
-        candidates.sort(key=lambda t: (t[0], t[1]), reverse=True)
-        for _created, _saved, rid, doc in candidates:
-            try:
-                state = _safe_read_json(self.qc_dir, self._state_path(rid))
-            except (OSError, ValueError):
-                state = None
-            if not _is_locked_for_version(state, doc.get("version", "")):
-                return doc
-        return None
+        doc = _safe_read_json(self.qc_dir, self._round_path(round_id))
+        if (
+            not isinstance(doc, dict)
+            or doc.get("roundId") != round_id
+            or not isinstance(doc.get("questions"), list)
+            or not isinstance(doc.get("version"), str)
+        ):
+            raise ValueError(f"Unknown or invalid roundId: {round_id}")
+        sc = {k: doc[k] for k in ("roundId", "version", "brief", "questions", "comparisons", "showComparison", "review", "binding")}
+        return {
+            "content": [{"type": "text", "text": f"Reopened Question Cards round {round_id} in the side pane."}],
+            "structuredContent": sc,
+        }
 
     def _validate_review_request(self, request: dict, orig_doc: dict) -> tuple[dict, list, list]:
         if not isinstance(request, dict):
@@ -281,7 +312,9 @@ class QuestionCardsServer:
             resume["custom"] = [html.escape(s) for s in custom]
         return resume, raw_questions, _unescape_tree(orig_doc.get("comparisons") or [])
 
-    def _present_review_return(self, args: dict) -> dict:
+    def _present_review_return(self, args: dict, *, surface: str = "inline") -> dict:
+        if any(k in args for k in ("roundId", "brief", "questions", "comparisons")):
+            raise ValueError("Review return cannot be combined with roundId, brief, questions, or comparisons.")
         request = args.get("request")
         findings = args.get("findings")
         if not isinstance(request, dict) or not _validate_round_id(request.get("round")):
@@ -316,6 +349,7 @@ class QuestionCardsServer:
             raw_comparisons if raw_comparisons else None,
             show,
             review=resume,
+            surface=surface,
         )
 
     def _store_and_return_round(
@@ -326,7 +360,11 @@ class QuestionCardsServer:
         raw_comparisons,
         show: bool,
         review=None,
+        *,
+        surface: str = "inline",
     ) -> dict:
+        if round_id == STANDBY_ROUND_ID:
+            raise ValueError(f"Reserved roundId: {STANDBY_ROUND_ID}")
         brief, questions, comparisons, show_flag = self.render_core.validate_payload(
             {
                 "brief": raw_brief,
@@ -354,35 +392,33 @@ class QuestionCardsServer:
             "savedAt": time.monotonic_ns(),
         }
         self._ensure_dirs()
-        _atomic_write_json(self.qc_dir, self._round_path(round_id), doc)
+        _atomic_write_json(self.qc_dir, self._round_path(round_id), doc, exclusive=True)
         sc = {k: doc[k] for k in ("roundId", "version", "brief", "questions", "comparisons", "showComparison", "review", "binding")}
         label = f"{len(questions)} decision" + ("" if len(questions) == 1 else "s")
+        if surface == "pane":
+            text = f"Presented Question Cards round {round_id} ({label}) in the side pane."
+        else:
+            text = (
+                f"Presented Question Cards round {round_id} ({label}) inline. "
+                "Do not add summaries, tables, or option lists below the card; end the turn with one short line pointing to the card above so it stays last in view."
+            )
         return {
-            "content": [{
-                "type": "text",
-                "text": (
-                    f"Presented Question Cards round {round_id} ({label}) inline. "
-                    "Do not add summaries, tables, or prose below the card; end the turn with empty text or at most one short line so the card stays last in view."
-                ),
-            }],
+            "content": [{"type": "text", "text": text}],
             "structuredContent": sc,
         }
 
-    def _handle_present(self, args: dict, *, allow_empty: bool) -> dict:
+    def _handle_present(self, args: dict, *, allow_empty: bool, surface: str = "inline") -> dict:
         if not isinstance(args, dict):
             return {"isError": True, "content": [{"type": "text", "text": "Arguments must be an object."}]}
         try:
-            if any(k in args for k in ("request", "findings", "afterReview", "perQuestion")):
-                return self._present_review_return(args)
+            if any(k in args for k in REVIEW_KEYS):
+                return self._present_review_return(args, surface=surface)
             if allow_empty and not args:
-                latest = self._latest_unlocked_round()
-                if latest is None:
-                    return self._standby_result()
-                sc = {k: latest[k] for k in ("roundId", "version", "brief", "questions", "comparisons", "showComparison", "review", "binding")}
-                return {
-                    "content": [{"type": "text", "text": f"Reopened Question Cards round {latest['roundId']}."}],
-                    "structuredContent": sc,
-                }
+                return self._standby_result()
+            if allow_empty and set(args) == {"roundId"}:
+                return self._handle_reopen(args["roundId"])
+            if allow_empty and "roundId" in args and not any(k in args for k in ("brief", "questions")):
+                raise ValueError("Pass roundId alone to reopen an existing round, or include brief/questions to create a new round.")
             round_id = args.get("roundId")
             if round_id is not None:
                 if not _validate_round_id(round_id):
@@ -395,6 +431,7 @@ class QuestionCardsServer:
                 args.get("questions", []),
                 args.get("comparisons"),
                 args.get("showComparison") is True,
+                surface=surface,
             )
         except (ValueError, KeyError, TypeError) as exc:
             return {"isError": True, "content": [{"type": "text", "text": str(exc)}]}
@@ -403,44 +440,63 @@ class QuestionCardsServer:
         round_id = args.get("roundId")
         state = args.get("state")
         unlock_from = args.get("unlockFromRevision")
+        unlock_token = args.get("unlockToken")
         if unlock_from is not None and (type(unlock_from) is not int or unlock_from < 0):
             return {"isError": True, "content": [{"type": "text", "text": "Invalid unlockFromRevision."}]}
+        if unlock_token is not None and not _validate_token(unlock_token):
+            return {"isError": True, "content": [{"type": "text", "text": "Invalid unlockToken."}]}
         if not _validate_round_id(round_id) or not isinstance(state, dict):
             return {"isError": True, "content": [{"type": "text", "text": "Invalid roundId or state."}]}
         raw_ipc = state.get("privateContent")
-        if raw_ipc is not None and not isinstance(raw_ipc, dict):
+        if not isinstance(raw_ipc, dict):
             return {"isError": True, "content": [{"type": "text", "text": "Invalid privateContent."}]}
-        ipc = raw_ipc or {}
+        ipc = raw_ipc
         self._assert_no_symlink_dirs()
         round_doc = _safe_read_json(self.qc_dir, self._round_path(round_id))
         if not round_doc:
             return {"isError": True, "content": [{"type": "text", "text": f"Unknown roundId: {round_id}"}]}
-        encoded = json.dumps(state, ensure_ascii=False).encode("utf-8")
+        if ipc.get("version") != round_doc.get("version"):
+            return {"isError": True, "content": [{"type": "text", "text": "State version mismatch."}]}
+        incoming_locked = ipc.get("locked") is True
+        if "lockToken" in ipc:
+            if incoming_locked:
+                if not _validate_token(ipc.get("lockToken")):
+                    return {"isError": True, "content": [{"type": "text", "text": "Invalid lockToken."}]}
+            else:
+                ipc = dict(ipc)
+                ipc.pop("lockToken", None)
+                state = dict(state, privateContent=ipc)
+        encoded = _compact_json_bytes(state)
         if len(encoded) > MAX_STATE_BYTES:
             return {"isError": True, "content": [{"type": "text", "text": "State exceeds 64 KB limit."}]}
-        self._ensure_dirs()
-        existing = _safe_read_json(self.qc_dir, self._state_path(round_id))
-        if isinstance(existing, dict):
-            raw_epc = existing.get("privateContent")
-            epc = raw_epc if isinstance(raw_epc, dict) else {}
-            if epc.get("version") == round_doc.get("version"):
-                existing_locked = epc.get("locked") is True
-                incoming_locked = ipc.get("locked") is True
-                existing_rev = epc.get("revision") if type(epc.get("revision")) is int else -1
-                incoming_rev = ipc.get("revision") if type(ipc.get("revision")) is int else -1
-                unlock_allowed = (
-                    unlock_from is not None
-                    and existing_locked
-                    and not incoming_locked
-                    and existing_rev == unlock_from
-                    and incoming_rev > existing_rev
-                )
-                if (existing_locked and not incoming_locked and not unlock_allowed) or existing_rev >= incoming_rev:
-                    return {
-                        "content": [{"type": "text", "text": f"Rejected stale state write for {round_id}"}],
-                        "structuredContent": {"ok": False, "stale": True, "state": existing},
-                    }
-        written = _atomic_write_json(self.qc_dir, self._state_path(round_id), state)
+        with self._state_lock(round_id):
+            existing = _safe_read_json(self.qc_dir, self._state_path(round_id))
+            if isinstance(existing, dict):
+                raw_epc = existing.get("privateContent")
+                epc = raw_epc if isinstance(raw_epc, dict) else {}
+                if epc.get("version") == round_doc.get("version"):
+                    existing_locked = epc.get("locked") is True
+                    existing_rev = epc.get("revision") if type(epc.get("revision")) is int else -1
+                    incoming_rev = ipc.get("revision") if type(ipc.get("revision")) is int else -1
+                    existing_lock_token = epc.get("lockToken") if _validate_token(epc.get("lockToken")) else None
+                    token_matches = (
+                        (existing_lock_token is None and unlock_token is None)
+                        or (existing_lock_token is not None and unlock_token == existing_lock_token)
+                    )
+                    unlock_allowed = (
+                        unlock_from is not None
+                        and existing_locked
+                        and not incoming_locked
+                        and existing_rev == unlock_from
+                        and incoming_rev > existing_rev
+                        and token_matches
+                    )
+                    if (existing_locked and not incoming_locked and not unlock_allowed) or existing_rev >= incoming_rev:
+                        return {
+                            "content": [{"type": "text", "text": f"Rejected stale state write for {round_id}"}],
+                            "structuredContent": {"ok": False, "stale": True, "state": existing},
+                        }
+            written = _atomic_write_json(self.qc_dir, self._state_path(round_id), state)
         return {
             "content": [{"type": "text", "text": f"Saved state for {round_id}"}],
             "structuredContent": {"ok": True, "roundId": round_id, "bytes": written},
@@ -462,12 +518,13 @@ class QuestionCardsServer:
         if not _validate_round_id(round_id):
             return {"isError": True, "content": [{"type": "text", "text": "Invalid roundId."}]}
         self._assert_no_symlink_dirs()
-        target = self._state_path(round_id)
-        if target.exists():
+        with self._state_lock(round_id):
+            target = self._state_path(round_id)
             if target.is_symlink():
                 raise ValueError("refusing symlink state file")
-            target.resolve().relative_to(self.qc_dir)
-            target.unlink()
+            if target.exists():
+                target.resolve().relative_to(self.qc_dir)
+                target.unlink()
         return {
             "content": [{"type": "text", "text": f"Reset state for {round_id}"}],
             "structuredContent": {"ok": True, "roundId": round_id},
@@ -490,14 +547,17 @@ class QuestionCardsServer:
                 "name": "present_question_cards",
                 "description": (
                     "Present an interactive Question Cards round inline in chat (scrollable: false). "
-                    "Emit any rich context, summaries, or tables BEFORE calling this tool as the final call of the turn, and add no prose or tables below it."
+                    "Emit any rich context, summaries, or tables BEFORE calling this tool as the final call of the turn, and end with one short line pointing to the card above."
                 ),
                 "inputSchema": {"type": "object", "properties": round_props, "additionalProperties": False},
                 "_meta": {"ui": {"resourceUri": RESOURCE_URI}},
             },
             {
                 "name": "open_question_cards_pane",
-                "description": "Open Question Cards in the side pane (aux_pane). Empty args reopen the latest unlocked round.",
+                "description": (
+                    "Open Question Cards in the side pane (aux_pane). "
+                    "Empty args show standby; pass roundId alone to reopen an existing round, or brief/questions to create a new round."
+                ),
                 "inputSchema": {"type": "object", "properties": round_props, "additionalProperties": False},
                 "_meta": {
                     "ui": {"resourceUri": RESOURCE_URI},
@@ -521,6 +581,7 @@ class QuestionCardsServer:
                         "roundId": {"type": "string"},
                         "state": {"type": "object"},
                         "unlockFromRevision": {"type": "integer"},
+                        "unlockToken": {"type": "string"},
                     },
                     "required": ["roundId", "state"],
                     "additionalProperties": False,
@@ -624,9 +685,9 @@ class QuestionCardsServer:
                         "result": {"isError": True, "content": [{"type": "text", "text": "Arguments must be an object."}]},
                     }
                 if name == "present_question_cards":
-                    res = self._handle_present(args, allow_empty=False)
+                    res = self._handle_present(args, allow_empty=False, surface="inline")
                 elif name == "open_question_cards_pane":
-                    res = self._handle_present(args, allow_empty=True)
+                    res = self._handle_present(args, allow_empty=True, surface="pane")
                 elif name == "save_card_state":
                     res = self._handle_save_state(args)
                 elif name == "load_card_state":
