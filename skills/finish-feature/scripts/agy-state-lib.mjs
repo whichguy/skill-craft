@@ -90,12 +90,86 @@ export function readStdinJson() {
 }
 
 export const OPEN_ITEM_STATUSES = new Set(['actionable', 'needs-owner', 'deferred', 'dropped', 'done']);
+export const ROUND_ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+export const PAUSE_KINDS = new Set(['question-cards', 'manual']);
+export const TRIGGER_SKILLS = new Set(['finish-feature', 'shape-and-ship']);
 const OPEN_ITEM_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
+const CARD_HEADER_RE = /^(Question Cards|Grill with Docs|GrillMe)\s*·\s*([a-z0-9][a-z0-9_-]{0,63})\s*$/i;
+
+function syncSleepMs(ms) {
+	const buf = new SharedArrayBuffer(4);
+	Atomics.wait(new Int32Array(buf), 0, 0, Math.max(1, ms));
+}
+
+export function withStateLock(conversationId, fn, { maxWaitMs = 2500, retryMs = 25 } = {}) {
+	const stateDir = getStateDir();
+	const lockPath = `${statePath(conversationId)}.lock`;
+	fs.mkdirSync(stateDir, { recursive: true, mode: 0o700 });
+	try {
+		fs.chmodSync(stateDir, 0o700);
+	} catch {
+		// Best-effort permission tightening
+	}
+	const nonce = crypto.randomBytes(12).toString('hex');
+	const deadline = Date.now() + maxWaitMs;
+	let acquired = false;
+	let lastOwner = '';
+
+	while (!acquired) {
+		try {
+			const fd = fs.openSync(lockPath, 'wx', 0o600);
+			try {
+				const meta = JSON.stringify({
+					pid: process.pid,
+					nonce,
+					acquiredAt: new Date().toISOString()
+				});
+				fs.writeFileSync(fd, meta + '\n', { encoding: 'utf8' });
+			} finally {
+				fs.closeSync(fd);
+			}
+			acquired = true;
+		} catch (err) {
+			if (err && err.code !== 'EEXIST') throw err;
+			try {
+				const raw = fs.readFileSync(lockPath, 'utf8').trim();
+				const owner = JSON.parse(raw);
+				lastOwner = `pid=${owner.pid ?? 'unknown'}, acquiredAt=${owner.acquiredAt ?? 'unknown'}`;
+			} catch {
+				lastOwner = 'owner metadata unreadable';
+			}
+			if (Date.now() >= deadline) {
+				const lockErr = new Error(
+					`State lock busy for conversation ${conversationId} after ${maxWaitMs}ms (${lastOwner}). ` +
+						`Refusing to steal a potentially live lock at ${lockPath}.`
+				);
+				lockErr.code = 'STATE_LOCK_CONTENTION';
+				throw lockErr;
+			}
+			syncSleepMs(retryMs);
+		}
+	}
+
+	try {
+		return fn();
+	} finally {
+		try {
+			const raw = fs.readFileSync(lockPath, 'utf8');
+			const parsed = JSON.parse(raw);
+			if (parsed && parsed.nonce === nonce) {
+				fs.unlinkSync(lockPath);
+			}
+		} catch {
+			// Never unlink a lock whose ownership cannot be confirmed
+		}
+	}
+}
 
 export function detectTriggerSkill(text) {
 	if (typeof text !== 'string') return null;
+	// Only accept an optional exact /goal prefix before the slash skill token so /goal-other /shape-and-ship does not arm.
 	const directRe =
-		/^\s*(?:\/(?:[a-z0-9_-]+:)?[a-z0-9_-]+\s+)*\/(?:[a-z0-9_-]+:)?(finish-feature|shape-and-ship)(?![a-z0-9_/-])(?:\s|$)/i;
+		/^\s*(?:\/goal\s+)?\/(?:[a-z0-9_-]+:)?(finish-feature|shape-and-ship)(?![a-z0-9_/-])(?:\s|$)/i;
 	const directMatch = directRe.exec(text);
 	if (directMatch) {
 		return directMatch[1].toLowerCase();
@@ -129,9 +203,29 @@ export function isFinishFeatureTrigger(text) {
 	return detectTriggerSkill(text) !== null;
 }
 
+export function parseQuestionCardsReply(text) {
+	if (typeof text !== 'string') return { matched: false };
+	const normalized = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+	const lines = normalized.split('\n');
+	let firstIdx = 0;
+	while (firstIdx < lines.length && !lines[firstIdx].trim()) firstIdx += 1;
+	if (firstIdx >= lines.length) return { matched: false };
+	const firstLine = lines[firstIdx].trim();
+	const match = CARD_HEADER_RE.exec(firstLine);
+	if (!match) return { matched: false };
+	const body = lines.slice(firstIdx + 1).join('\n').trim();
+	return {
+		matched: true,
+		label: match[1],
+		roundId: match[2].toLowerCase(),
+		hasBody: body.length > 0,
+		body
+	};
+}
+
 export function isQuestionCardsReply(text) {
-	if (typeof text !== 'string') return false;
-	return /^\s*Question Cards\s*·\s*qc-[A-Za-z0-9_-]+/i.test(text);
+	const parsed = parseQuestionCardsReply(text);
+	return parsed.matched && parsed.hasBody;
 }
 
 export function isCompactCommand(text) {
@@ -141,11 +235,9 @@ export function isCompactCommand(text) {
 
 export function isCancelCommand(text) {
 	if (typeof text !== 'string') return false;
-	return (
-		/^\s*(?:stop|cancel|abort)\b(?:\s+(?:the\s+)?(?:current\s+)?(?:finish-feature|shape-and-ship|goal|loop))?\s*[.!]?$/i.test(
-			text
-		) ||
-		/\b(?:stop|cancel|abort)\s+(?:the\s+)?(?:current\s+)?(?:finish-feature|shape-and-ship|goal|loop)\b/i.test(text)
+	if (parseQuestionCardsReply(text).matched) return false;
+	return /^\s*(?:\/cancel|(?:stop|cancel|abort)(?:\s+(?:the\s+)?(?:current\s+)?(?:finish-feature|shape-and-ship|goal|loop))?)\s*[.!]?\s*$/i.test(
+		text
 	);
 }
 
@@ -184,22 +276,41 @@ export function upsertOpenItem(state, { id, status, title, reason, now = new Dat
 	if (!resolvedTitle) {
 		throw new Error(`Open-item --title is required when adding new item ${safeId}`);
 	}
-	const resolvedReason = reason !== undefined ? String(reason).trim() : (prev?.reason || '');
-	if ((safeStatus === 'deferred' || safeStatus === 'dropped' || safeStatus === 'needs-owner') && !resolvedReason) {
+	const needsReason = safeStatus === 'deferred' || safeStatus === 'dropped' || safeStatus === 'needs-owner';
+	const isStatusTransition = prev !== null && safeStatus !== prev.status;
+	if (needsReason && isStatusTransition && (reason === undefined || !String(reason).trim())) {
+		throw new Error(
+			`Open-item --reason must be supplied explicitly when transitioning ${safeId} from "${prev.status}" to "${safeStatus}" (never inherit a prior status reason)`
+		);
+	}
+	const resolvedReason =
+		reason !== undefined ? String(reason).trim() : isStatusTransition ? '' : (prev?.reason || '');
+	if (needsReason && !resolvedReason) {
 		throw new Error(
 			`Open-item --reason is required for status "${safeStatus}" (concrete trigger for deferred, rationale for dropped, or question summary for needs-owner)`
 		);
 	}
+	const changed =
+		prev === null ||
+		prev.title !== resolvedTitle ||
+		prev.status !== safeStatus ||
+		(prev.reason || '') !== resolvedReason;
 	const entry = {
 		id: safeId,
 		title: resolvedTitle,
 		status: safeStatus,
 		...(resolvedReason ? { reason: resolvedReason } : {}),
-		updatedAt: now
+		updatedAt: changed ? now : (prev.updatedAt || now)
 	};
 	if (idx >= 0) existingItems[idx] = entry;
 	else existingItems.push(entry);
-	return existingItems;
+	return { openItems: existingItems, changed };
+}
+
+export function clearPauseFields(state) {
+	delete state.pauseReason;
+	delete state.pauseKind;
+	delete state.pendingRoundId;
 }
 
 export function formatOpenItemsSummary(state) {
@@ -406,7 +517,7 @@ export function resolveExistingRepo(state) {
 
 export function checkCompletionGates(
 	state,
-	{ allowUnpushed = false, allowNonAncestor = false, cwd = process.cwd() } = {}
+	{ allowUnpushed = false, allowNonAncestor = false, reconciledEmpty = '', cwd = process.cwd() } = {}
 ) {
 	const blockers = [];
 	const warnings = [];
@@ -560,6 +671,7 @@ export function checkCompletionGates(
 		const actionable = [];
 		const needsOwner = [];
 		const missingDeferredReason = [];
+		const missingDroppedReason = [];
 		const validDeferred = [];
 		for (const item of items) {
 			if (
@@ -577,6 +689,8 @@ export function checkCompletionGates(
 			else if (item.status === 'deferred') {
 				if (typeof item.reason !== 'string' || !item.reason.trim()) missingDeferredReason.push(item);
 				else validDeferred.push(item);
+			} else if (item.status === 'dropped') {
+				if (typeof item.reason !== 'string' || !item.reason.trim()) missingDroppedReason.push(item);
 			}
 		}
 		if (invalid.length > 0) {
@@ -591,12 +705,28 @@ export function checkCompletionGates(
 		if (needsOwner.length > 0) {
 			blockers.push(
 				`Owner-decision open item(s) remain: ${needsOwner.map(i => `${i.id} (${i.title || 'untitled'})`).join(', ')}. ` +
-					`Present Question Cards and pause the loop until answered.`
+					`Pause with --kind question-cards --round <roundId>, then present Question Cards as the final tool call.`
 			);
 		}
 		if (missingDeferredReason.length > 0) {
 			blockers.push(
 				`Deferred open item(s) missing concrete trigger/reason: ${missingDeferredReason.map(i => i.id).join(', ')}.`
+			);
+		}
+		if (missingDroppedReason.length > 0) {
+			blockers.push(
+				`Dropped open item(s) missing rationale: ${missingDroppedReason.map(i => i.id).join(', ')}.`
+			);
+		}
+		const resolvedReconciledEmpty =
+			typeof reconciledEmpty === 'string' && reconciledEmpty.trim()
+				? reconciledEmpty.trim()
+				: typeof state.reconciledEmpty === 'string'
+					? state.reconciledEmpty.trim()
+					: '';
+		if (state.closurePolicy === 'reconciled' && items.length === 0 && !resolvedReconciledEmpty) {
+			blockers.push(
+				'No open items were recorded under reconciled closure policy; record open items via open-item or pass --reconciled-empty "<basis>" confirming zero open obligations remain.'
 			);
 		}
 		if (blockers.length === 0 && validDeferred.length > 0) {

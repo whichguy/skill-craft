@@ -320,7 +320,7 @@ class FinishFeatureAgyHooksTest(unittest.TestCase):
         self.assertIn("Unresolved pending submission", blocked.stderr)
 
         self._cp(conv, epoch, self.repo, "settle", "1", "pub-1", "origin-main", "confirmed", "push-1")
-        ok = self._state(conv, "complete", "--summary", "done", check=False)
+        ok = self._state(conv, "complete", "--summary", "done", "--reconciled-empty", "No remaining open items", check=False)
         self.assertEqual(ok.returncode, 0, msg=ok.stderr)
         self.assertEqual(self._status(conv)["status"], "completed")
 
@@ -398,7 +398,7 @@ class FinishFeatureAgyHooksTest(unittest.TestCase):
 
         # Clean startingCheckout + --allow-unpushed succeeds
         self._run(["git", "-C", str(self.repo), "checkout", "--", "README.md"])
-        ok = self._state(conv, "complete", "--allow-unpushed", "--summary", "local-only", check=False)
+        ok = self._state(conv, "complete", "--allow-unpushed", "--summary", "local-only", "--reconciled-empty", "No remaining open items", check=False)
         self.assertEqual(ok.returncode, 0, msg=ok.stderr)
         self.assertEqual(self._status(conv)["status"], "completed")
 
@@ -415,7 +415,7 @@ class FinishFeatureAgyHooksTest(unittest.TestCase):
         self._state(conv, "checkpoint", "--worktree", str(wt), "--starting-checkout", str(self.repo), "--target-ref", "origin/main")
 
         # Warning emitted on normal complete when startingCheckout main is behind origin/main.
-        ok = self._state(conv, "complete", "--summary", "landed", check=False)
+        ok = self._state(conv, "complete", "--summary", "landed", "--reconciled-empty", "No remaining open items", check=False)
         self.assertEqual(ok.returncode, 0, msg=ok.stderr)
         payload = json.loads(ok.stdout)
         self.assertTrue(any("1 commit(s) behind origin/main" in w for w in payload.get("warnings", [])), msg=str(payload))
@@ -424,7 +424,7 @@ class FinishFeatureAgyHooksTest(unittest.TestCase):
         conv2 = "conv-stale-sc-unpushed"
         self._pre(conv2, "/finish-feature local only")
         self._state(conv2, "checkpoint", "--worktree", str(wt), "--starting-checkout", str(self.repo), "--target-ref", "origin/main")
-        ok2 = self._state(conv2, "complete", "--allow-unpushed", "--summary", "local", check=False)
+        ok2 = self._state(conv2, "complete", "--allow-unpushed", "--summary", "local", "--reconciled-empty", "No remaining open items", check=False)
         self.assertEqual(ok2.returncode, 0, msg=ok2.stderr)
         self.assertEqual(json.loads(ok2.stdout).get("warnings", []), [])
 
@@ -433,7 +433,7 @@ class FinishFeatureAgyHooksTest(unittest.TestCase):
         conv3 = "conv-fresh-sc"
         self._pre(conv3, "/finish-feature fresh checkout")
         self._state(conv3, "checkpoint", "--worktree", str(wt), "--starting-checkout", str(self.repo), "--target-ref", "origin/main")
-        ok3 = self._state(conv3, "complete", "--summary", "landed", check=False)
+        ok3 = self._state(conv3, "complete", "--summary", "landed", "--reconciled-empty", "No remaining open items", check=False)
         self.assertEqual(ok3.returncode, 0, msg=ok3.stderr)
         self.assertEqual(json.loads(ok3.stdout).get("warnings", []), [])
 
@@ -835,21 +835,42 @@ class FinishFeatureAgyHooksTest(unittest.TestCase):
         self.assertIn("fix-lint", joined)
         self.assertIn("approve-drop", joined)
 
-        # Pause for Question Card; new trigger must NOT overwrite paused state
-        self._state(conv, "pause", "--reason", "Waiting on Question Card")
+        # Pause for Question Card bound to explicit roundId; new trigger must NOT overwrite paused state
+        self._state(conv, "pause", "--kind", "question-cards", "--round", "qc-abc123", "--reason", "Waiting on Question Card")
         warn_out = self._pre(conv, "/shape-and-ship another task")
         self.assertIn("paused Goal detected", warn_out["injectSteps"][0]["systemMessage"]["systemMessage"])
         self.assertEqual(self._status(conv)["status"], "paused")
 
-        # Question Cards reply auto-resumes paused loop cleanly
-        resumed_out = self._pre(conv, "Question Cards · qc-abc123\n\n1. Approve?\nMy choice — Yes")
-        self.assertIn("resumed from Question Cards", resumed_out["injectSteps"][0]["systemMessage"]["systemMessage"])
+        # Card reply containing "do not cancel goal" resumes cleanly and does NOT cancel
+        resumed_out = self._pre(conv, "Question Cards · qc-abc123\n\n1. Approve?\nMy choice: do not cancel goal")
+        msg = resumed_out["injectSteps"][0]["systemMessage"]["systemMessage"]
+        self.assertIn("resumed from Question Cards", msg)
+        self.assertIn("Verify the submitted round ID", msg)
         st = self._status(conv)
         self.assertEqual(st["status"], "active")
         self.assertNotIn("pauseReason", st)
+        self.assertNotIn("pauseKind", st)
+        self.assertNotIn("pendingRoundId", st)
+        self.assertIn("qc-abc123", st["consumedRoundIds"])
+
+        # Re-pausing on already-consumed roundId must fail closed
+        self.assertNotEqual(
+            self._state(conv, "pause", "--kind", "question-cards", "--round", "qc-abc123", "--reason", "reuse", check=False).returncode,
+            0,
+        )
 
         # Upsert status preserving title
         self._state(conv, "open-item", "--id", "fix-lint", "--status", "done")
+        # Transitioning needs-owner -> dropped WITHOUT fresh --reason must fail closed
+        self.assertNotEqual(
+            self._state(conv, "open-item", "--id", "approve-drop", "--status", "dropped", check=False).returncode,
+            0,
+        )
+        # Transitioning needs-owner -> deferred WITHOUT fresh --reason must fail closed (no inherited question)
+        self.assertNotEqual(
+            self._state(conv, "open-item", "--id", "approve-drop", "--status", "deferred", check=False).returncode,
+            0,
+        )
         self._state(conv, "open-item", "--id", "approve-drop", "--status", "dropped", "--reason", "Owner kept it")
         st_after = self._status(conv)
         lint_item = next(i for i in st_after["openItems"] if i["id"] == "fix-lint")
@@ -867,17 +888,20 @@ class FinishFeatureAgyHooksTest(unittest.TestCase):
         self.assertNotEqual(tampered_res.returncode, 0)
         self.assertIn("watch-sb7", tampered_res.stdout)
 
-        # Restore deferred reason -> complete succeeds with deferred warning
-        self._state(
-            conv,
-            "open-item",
-            "--id",
-            "watch-sb7",
-            "--status",
-            "deferred",
-            "--reason",
-            "Crosses 24h threshold at 19:29Z",
-        )
+        # Manually strip dropped reason -> must also fail closed
+        tampered = json.loads(state_file.read_text(encoding="utf-8"))
+        for item in tampered["openItems"]:
+            if item["id"] == "watch-sb7":
+                item["reason"] = "Crosses 24h threshold at 19:29Z"
+            if item["id"] == "approve-drop":
+                item.pop("reason", None)
+        state_file.write_text(json.dumps(tampered), encoding="utf-8")
+        dropped_res = self._state(conv, "complete", "--allow-unpushed", check=False)
+        self.assertNotEqual(dropped_res.returncode, 0)
+        self.assertIn("approve-drop", dropped_res.stdout)
+
+        # Restore dropped reason -> complete succeeds with deferred warning
+        self._state(conv, "open-item", "--id", "approve-drop", "--status", "dropped", "--reason", "Owner kept it")
         ok_res = self._state(conv, "complete", "--allow-unpushed", "--summary", "All actionable done")
         ok_payload = json.loads(ok_res.stdout)
         self.assertEqual(ok_payload["status"], "completed")
@@ -889,6 +913,226 @@ class FinishFeatureAgyHooksTest(unittest.TestCase):
         self._state(conv2, "pause", "--reason", "hold")
         self.assertEqual(self._pre(conv2, "cancel goal"), {})
         self.assertEqual(self._status(conv2)["status"], "cancelled")
+
+    def test_trigger_prefix_guard_and_quoted_negation(self) -> None:
+        # /goal-other /shape-and-ship must NOT arm
+        self.assertEqual(self._pre("conv-goal-other", "/goal-other /shape-and-ship ship x"), {})
+        self.assertEqual(self._status("conv-goal-other")["status"], "none")
+        # Quoted "without running" inside objective MUST still arm
+        out = self._pre("conv-quoted-obj", '/goal /shape-and-ship document "without running" behavior')
+        self.assertIn("injectSteps", out)
+        self.assertEqual(self._status("conv-quoted-obj")["triggerSkill"], "shape-and-ship")
+
+    def test_cancellation_rejects_negated_and_embedded_prose(self) -> None:
+        conv = "conv-cancel-strict"
+        self._pre(conv, "/shape-and-ship finish checks")
+        for non_cancel in (
+            "Do not stop the loop",
+            "please don't cancel the goal yet",
+            "Keep working; never abort finish-feature",
+        ):
+            with self.subTest(non_cancel=non_cancel):
+                self._pre(conv, non_cancel)
+                self.assertEqual(self._status(conv)["status"], "active")
+        self.assertEqual(self._pre(conv, "cancel"), {})
+        self.assertEqual(self._status(conv)["status"], "cancelled")
+
+    def test_card_headers_demo_exclusion_mismatch_and_plain_chat_while_paused(self) -> None:
+        # All 3 production headers resume cleanly when bound to exact roundId (including CRLF + whitespace)
+        for idx, label in enumerate(("Question Cards", "Grill with Docs", "GrillMe")):
+            conv = f"conv-card-hdr-{idx}"
+            rid = f"qc-hdr{idx}001122"
+            self._pre(conv, "/shape-and-ship work")
+            self._state(conv, "pause", "--kind", "question-cards", "--round", rid, "--reason", "decision")
+            # Negative checks must NOT resume:
+            for bad_reply in (
+                f"Demo · {rid}\r\n\r\n1. Yes",
+                f"{label} · {rid}-extra\r\n\r\n1. Yes",
+                f"{label} · {rid[:8]}\r\n\r\n1. Yes",
+                f"{label} · {rid}\r\n   \r\n",
+                f"{label} · qc-wrong999\r\n\r\n1. Yes",
+            ):
+                out = self._pre(conv, bad_reply)
+                self.assertEqual(self._status(conv)["status"], "paused", f"Should stay paused for {bad_reply!r}")
+                self.assertIn("injectSteps", out)
+            # Plain chat while paused keeps paused and reminds agent
+            chat_out = self._pre(conv, "Yes, go with option 1")
+            self.assertEqual(self._status(conv)["status"], "paused")
+            self.assertIn("Goal is paused", chat_out["injectSteps"][0]["systemMessage"]["systemMessage"])
+            # Exact matching header with CRLF and non-empty body resumes
+            ok_out = self._pre(conv, f"\r\n  {label} · {rid}  \r\n\r\n1. Option A\r\n")
+            self.assertEqual(self._status(conv)["status"], "active")
+            self.assertIn("resumed from Question Cards", ok_out["injectSteps"][0]["systemMessage"]["systemMessage"])
+
+        # CLI pause --kind question-cards requires --round
+        conv_req = "conv-pause-req"
+        self._pre(conv_req, "/shape-and-ship work")
+        self.assertNotEqual(
+            self._state(conv_req, "pause", "--kind", "question-cards", "--reason", "missing round", check=False).returncode,
+            0,
+        )
+
+    def test_paused_cli_start_refused_and_reset_preserves_skill_and_policy(self) -> None:
+        conv = "conv-paused-start"
+        self._pre(conv, "/shape-and-ship keep me")
+        self._state(conv, "open-item", "--id", "i1", "--status", "actionable", "--title", "Important")
+        self._state(conv, "pause", "--kind", "question-cards", "--round", "qc-hold01", "--reason", "wait")
+        refused = self._state(conv, "start", "--objective", "overwrite", check=False)
+        self.assertNotEqual(refused.returncode, 0)
+        self.assertIn("qc-hold01", refused.stderr)
+        self.assertEqual(len(self._status(conv)["openItems"]), 1)
+
+        # start --reset preserves triggerSkill and closurePolicy
+        self._state(conv, "start", "--reset", "--objective", "new goal")
+        st = self._status(conv)
+        self.assertEqual(st["status"], "active")
+        self.assertEqual(st["triggerSkill"], "shape-and-ship")
+        self.assertEqual(st["closurePolicy"], "reconciled")
+        self.assertEqual(st["openItems"], [])
+
+    def test_reconciled_empty_policy_and_legacy_backcompat(self) -> None:
+        conv = "conv-reconciled-empty"
+        self._pre(conv, "/shape-and-ship quick fix")
+        blocked = self._state(conv, "complete", "--allow-unpushed", check=False)
+        self.assertNotEqual(blocked.returncode, 0)
+        self.assertIn("reconciled-empty", blocked.stdout)
+        ok = self._state(conv, "complete", "--allow-unpushed", "--reconciled-empty", "Verified zero follow-ups in ledger")
+        data = json.loads(ok.stdout)
+        self.assertEqual(data["status"], "completed")
+        self.assertEqual(data["reconciledEmpty"], "Verified zero follow-ups in ledger")
+
+        # Legacy state without closurePolicy remains allowed to close empty
+        conv_legacy = "conv-legacy-empty"
+        legacy_file = self.state_dir / f"{conv_legacy}.json"
+        legacy_file.write_text(json.dumps({
+            "status": "active",
+            "conversationId": conv_legacy,
+            "createdAtEpoch": 12345,
+            "objective": "legacy",
+            "openItems": [],
+        }), encoding="utf-8")
+        ok_legacy = self._state(conv_legacy, "complete", "--allow-unpushed")
+        self.assertEqual(json.loads(ok_legacy.stdout)["status"], "completed")
+
+    def test_noop_writes_stall_notice_and_compact_while_paused(self) -> None:
+        conv = "conv-stall-compact"
+        self._pre(conv, "/shape-and-ship stabilize")
+        self._state(conv, "open-item", "--id", "i1", "--status", "actionable", "--title", "Do work")
+        st1 = self._status(conv)
+        cp1 = st1["lastCheckpointAt"]
+        # Repeat identical open-item write -> semantic no-op must NOT change lastCheckpointAt
+        self._state(conv, "open-item", "--id", "i1", "--status", "actionable", "--title", "Do work")
+        self.assertEqual(self._status(conv)["lastCheckpointAt"], cp1)
+        # Repeat identical checkpoint write -> semantic no-op must NOT change lastCheckpointAt
+        self._state(conv, "checkpoint", "--handoff", "same")
+        cp2 = self._status(conv)["lastCheckpointAt"]
+        self._state(conv, "checkpoint", "--handoff", "same")
+        self.assertEqual(self._status(conv)["lastCheckpointAt"], cp2)
+
+        # Simulate rapid stops until stalled -> pendingStallNotice persisted and visible in status + next PreInvocation
+        for _ in range(6):
+            out = self._stop(conv)
+            if not out:
+                break
+        st_stalled = self._status(conv)
+        self.assertEqual(st_stalled["status"], "stalled")
+        self.assertTrue(st_stalled["pendingStallNotice"])
+        self.assertTrue(st_stalled.get("stalledAt"))
+        notice = self._pre(conv, "what happened?")
+        self.assertIn("stalled", notice["injectSteps"][0]["systemMessage"]["systemMessage"])
+        self.assertEqual(self._status(conv)["status"], "stalled")
+        self.assertNotIn("pendingStallNotice", self._status(conv))
+
+        # /compact while paused recovers paused state and reloads shape-and-ship
+        self._state(conv, "resume")
+        self._state(conv, "pause", "--kind", "question-cards", "--round", "qc-cmp12345", "--reason", "approval")
+        self.assertEqual(self._pre(conv, "/compact"), {})
+        rec = self._pre(conv, "continue")
+        rmsg = rec["injectSteps"][0]["systemMessage"]["systemMessage"]
+        self.assertIn("Paused Goal restored (NOT resumed)", rmsg)
+        self.assertIn("qc-cmp12345", rmsg)
+        self.assertIn("shape-and-ship/SKILL.md", rmsg)
+        self.assertEqual(self._status(conv)["status"], "paused")
+
+    def test_sibling_lock_refuses_blind_steal_and_serializes(self) -> None:
+        conv = "conv-lock-test"
+        self._pre(conv, "/shape-and-ship lock test")
+        lock_file = self.state_dir / f"{conv}.json.lock"
+        # Simulate a live lock older than 5 seconds (10s old) -> must NOT steal!
+        old_ts = "2020-01-01T00:00:00.000Z"
+        lock_file.write_text(json.dumps({"pid": os.getpid(), "nonce": "held-by-other", "acquiredAt": old_ts}), encoding="utf-8")
+        try:
+            res = self._state(conv, "open-item", "--id", "x", "--status", "actionable", "--title", "blocked", check=False)
+            self.assertNotEqual(res.returncode, 0)
+            self.assertIn("Refusing to steal", res.stderr)
+            self.assertTrue(lock_file.exists())
+            self.assertEqual(json.loads(lock_file.read_text(encoding="utf-8"))["nonce"], "held-by-other")
+        finally:
+            lock_file.unlink(missing_ok=True)
+
+        # Concurrent writes must preserve both items
+        with (
+            subprocess.Popen(
+                ["node", str(GOAL_STATE), "open-item", "--conversation", conv, "--id", "c1", "--status", "actionable", "--title", "one"],
+                env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            ) as p1,
+            subprocess.Popen(
+                ["node", str(GOAL_STATE), "open-item", "--conversation", conv, "--id", "c2", "--status", "actionable", "--title", "two"],
+                env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            ) as p2,
+        ):
+            _, err1 = p1.communicate(timeout=10)
+            _, err2 = p2.communicate(timeout=10)
+            self.assertEqual(p1.returncode, 0, err1)
+            self.assertEqual(p2.returncode, 0, err2)
+        ids = {i["id"] for i in self._status(conv)["openItems"]}
+        self.assertEqual(ids, {"c1", "c2"})
+
+    def test_pre_invocation_wrapper_pin_contract_hermetic(self) -> None:
+        # Hermetic repo-owned fixture verifying SHA-pin fast-path vs fallback passthrough
+        import hashlib, shutil
+        node_bin = shutil.which("node")
+        self.assertIsNotNone(node_bin)
+        wrapper_src = '''
+import hashlib, json, os, sys, tempfile
+from pathlib import Path
+cfg = Path(sys.argv[1])
+hook = cfg / "hook.mjs"
+expected = sys.argv[2]
+node_bin = sys.argv[3]
+payload = sys.stdin.buffer.read()
+try:
+    ev = json.loads(payload.decode("utf-8"))
+    inv = ev.get("invocationNum")
+except Exception:
+    inv = None
+actual = hashlib.sha256(hook.read_bytes()).hexdigest()
+if type(inv) is int and inv > 0 and actual == expected:
+    sys.stdout.write("{}")
+    sys.exit(0)
+with tempfile.TemporaryFile() as f:
+    f.write(payload)
+    f.seek(0)
+    os.dup2(f.fileno(), 0)
+    os.execv(node_bin, [node_bin, str(hook)])
+'''
+        cfg = self.base / "wrapper-cfg"
+        cfg.mkdir()
+        hook = cfg / "hook.mjs"
+        hook.write_text('import fs from "node:fs"; const d = JSON.parse(fs.readFileSync(0,"utf8")); console.log(JSON.stringify({ran:true, inv:d.invocationNum}));\n', encoding="utf-8")
+        wrapper = cfg / "wrap.py"
+        wrapper.write_text(wrapper_src, encoding="utf-8")
+        good_pin = hashlib.sha256(hook.read_bytes()).hexdigest()
+        bad_pin = "0" * 64
+        # 1. Matching pin + invocationNum > 0 -> fast no-op {}
+        r1 = self._run([sys.executable, str(wrapper), str(cfg), good_pin, node_bin], stdin=json.dumps({"invocationNum": 2}))
+        self.assertEqual(json.loads(r1.stdout), {})
+        # 2. Matching pin + invocationNum == 0 -> passes stdin to Node
+        r2 = self._run([sys.executable, str(wrapper), str(cfg), good_pin, node_bin], stdin=json.dumps({"invocationNum": 0}))
+        self.assertEqual(json.loads(r2.stdout), {"ran": True, "inv": 0})
+        # 3. Mismatched pin + invocationNum > 0 -> falls through to Node
+        r3 = self._run([sys.executable, str(wrapper), str(cfg), bad_pin, node_bin], stdin=json.dumps({"invocationNum": 2}))
+        self.assertEqual(json.loads(r3.stdout), {"ran": True, "inv": 2})
 
 
 class ReviewTraceTest(unittest.TestCase):
