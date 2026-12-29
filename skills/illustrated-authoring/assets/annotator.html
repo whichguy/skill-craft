@@ -50,7 +50,7 @@
     text-align: left;
   }
   .thumb.active { border-color: #dc2626; box-shadow: 0 0 0 1px #dc2626; }
-  .thumb svg { width: 100%; height: 68px; display: block; pointer-events: none; }
+  .thumb img { width: 100%; height: 68px; display: block; pointer-events: none; }
   .thumb .tlbl { margin-top: 4px; font-size: 11px; font-weight: 600; color: #0f172a; display: flex; justify-content: space-between; gap: 4px; }
   .thumb .tcnt { color: #dc2626; font-variant-numeric: tabular-nums; }
   .split-workbench {
@@ -65,7 +65,7 @@
   .split-rail .story-cell { padding: 1px 0 1px 9px; }
   .split-rail .filmstrip { flex-direction: column; overflow-x: visible; gap: 5px; padding: 0; }
   .split-rail .thumb { flex: 0 0 auto; flex-direction: row; align-items: center; gap: 10px; padding: 5px 8px; }
-  .split-rail .thumb svg { width: 106px; height: 46px; flex: 0 0 106px; background: #f8fafc; border-radius: 4px; }
+  .split-rail .thumb img { width: 106px; height: 46px; flex: 0 0 106px; background: #f8fafc; border-radius: 4px; }
   .split-rail .thumb .tlbl { margin: 0; flex: 1 1 auto; flex-direction: column; align-items: flex-start; gap: 1px; }
   .rail-heading { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--color-text-secondary, #64748b); margin: 1px 0 0; }
   /* Hide the duplicate inline dissent banner when the full Story Card sits right beside the diagram on desktop */
@@ -76,7 +76,7 @@
     .split-main .story-inline { display: block; }
     .split-rail .filmstrip { flex-direction: row; overflow-x: auto; }
     .split-rail .thumb { flex: 0 0 156px; flex-direction: column; align-items: stretch; gap: 4px; }
-    .split-rail .thumb svg { width: 100%; height: 64px; flex: none; }
+    .split-rail .thumb img { width: 100%; height: 64px; flex: none; }
     .split-rail .thumb .tlbl { flex-direction: row; align-items: center; }
   }
   .stage-card {
@@ -153,6 +153,11 @@
   }
   .pin-dot.reviewing { background: #d97706; }
   .pin-dot.resolved { background: #15803d; }
+  .pin-item.orphan { border-color: #7e22ce; }
+  .pin-dot.orphan { background: #7e22ce; border-radius: 4px; }
+  .orphan-label { font-weight: 700; color: var(--color-text-primary, #581c87); }
+  .draft-notice { border-left: 3px solid #d97706; }
+  .status-undo + .status-undo { margin-left: 4px; }
   .pin-meta { flex: 1 1 auto; min-width: 0; }
   .pin-actions { display: flex; gap: 4px; flex: 0 0 auto; align-items: center; }
   .pin-actions button { padding: 3px 7px; font-size: 11px; }
@@ -229,6 +234,8 @@
       <p id="docDesc">Waiting for a diagram from present_diagram or open_diagram_pane…</p>
     </div>
     <div class="controls">
+      <button id="openFileBtn" type="button" class="hidden">Open local review file</button>
+      <input id="reviewFile" type="file" accept=".svg,.json,image/svg+xml,application/json" hidden />
       <button id="finishBtn" class="primary" disabled>Send feedback</button>
       <button id="challengeDiagBtn" class="challenge" disabled>Challenge diagram</button>
       <label class="fresh-lbl" title="Request a fresh neutral reviewer (vs. context-aware forked review). Only runs when you click Challenge."><input id="freshReviewerChk" type="checkbox" />Fresh reviewer</label>
@@ -237,7 +244,7 @@
       <button id="zoomBtn" class="chip-on" aria-pressed="true" title="Keep diagram readable with horizontal scroll on narrow screens instead of shrinking labels">Readable size</button>
       <button id="showResolvedBtn" aria-pressed="false" title="Toggle visibility of resolved pins">Show resolved</button>
       <button id="clearBtn" disabled>Clear open</button>
-      <button id="exportIconBtn" class="icon-btn" title="Save copy of PNG &amp; feedback packet" aria-label="Export PNG copy" disabled>⤓</button>
+      <button id="exportIconBtn" class="icon-btn" disabled>Export review</button>
     </div>
   </header>
 
@@ -252,7 +259,8 @@
       <div id="stageCard" class="stage-card">
         <div id="svgStage"></div>
       </div>
-      <div id="statusBar" class="status">Ready. Annotate is ON — click any node, edge, or space to drop a numbered pin.</div>
+      <div id="draftNotice" class="status draft-notice hidden" role="status"></div>
+      <div id="statusBar" class="status" role="status">Ready. Annotate is ON — click any node, edge, or space to drop a numbered pin.</div>
     </div>
     <aside class="split-rail" aria-label="Storyboard narrative and review pins">
       <div id="stepsHeading" class="rail-heading hidden">Storyboard steps</div>
@@ -268,12 +276,15 @@
 
   <section id="exportBox" class="export-box">
     <div class="bar" style="padding-bottom:8px;">
-      <strong style="font-size:13px;">Saved Screenshot &amp; Feedback Packet</strong>
+      <strong style="font-size:13px;">Review snapshot</strong>
       <div class="controls">
-        <a id="downloadPng" class="btn" download="annotated-diagram.png">Save PNG copy to disk</a>
+        <a id="downloadReview" class="btn">Download review JSON</a>
+        <a id="downloadPng" class="btn">Download focused PNG</a>
         <button id="copyPacketBtn">Copy Packet</button>
       </div>
     </div>
+    <div id="frameDownloads" class="controls" aria-label="Storyboard frame screenshots"></div>
+    <p id="missingEvidence" class="hidden"></p>
     <img id="exportImg" alt="Annotated diagram PNG with pins and legend" />
     <pre id="exportPacket"></pre>
   </section>
@@ -284,7 +295,7 @@
     <strong id="popTitle">Pin #1</strong>
     <span id="popTarget"></span>
   </div>
-  <textarea id="popInput" placeholder="Short instruction for the LLM (e.g. 'Add dashed edge to #risk')…"></textarea>
+  <textarea id="popInput" maxlength="1000" placeholder="Short instruction for the LLM (e.g. 'Add dashed edge to #risk')…"></textarea>
   <div class="pop-actions">
     <button id="popDelete" style="color:#dc2626;border-color:transparent;background:transparent;" class="hidden">Delete</button>
     <button id="popToggleStatus" class="hidden">Resolve</button>
@@ -298,9 +309,27 @@
 
 <script>
 (() => {
+  const PACKET_SCHEMA = "diagram-annotator-review/v1";
+  const ROUND_ID = /^[a-z0-9][a-z0-9_-]{0,63}$(?![\s\S])/;
+  const FRAME_ID = /^[a-z0-9][a-z0-9_-]{0,47}$(?![\s\S])/;
+  const MAX_FRAMES = 8;
+  const MAX_PINS = 200;
+  const MAX_SVG_BYTES = 400_000;
+  const MAX_PNG_BYTES = 6 * 1024 * 1024;
+  const MAX_FILE_BYTES = 72 * 1024 * 1024;
+  const MAX_RASTER_SIDE = 16384;
+  const MAX_RASTER_PIXELS = 16_000_000;
+  const STORY_FIELDS = ["what", "why", "consequence", "dissent"];
+  const PIN_STATUSES = new Set(["open", "reviewing", "resolved"]);
   const SVG_NS = "http://www.w3.org/2000/svg";
   const bridge = (typeof window !== "undefined" && window.__daHostBridge) || null;
 
+  const openFileBtn = document.getElementById("openFileBtn");
+  const reviewFile = document.getElementById("reviewFile");
+  const draftNotice = document.getElementById("draftNotice");
+  const downloadReview = document.getElementById("downloadReview");
+  const frameDownloads = document.getElementById("frameDownloads");
+  const missingEvidence = document.getElementById("missingEvidence");
   const docTitle = document.getElementById("docTitle");
   const docDesc = document.getElementById("docDesc");
   const annotateBtn = document.getElementById("annotateBtn");
@@ -355,6 +384,16 @@
   let nextId = 1;
   let editing = null;
   let isNew = false;
+  let exportUrl = "";
+  let visiblePacket = null;
+  let exporting = false;
+  let importSeq = 0;
+  let draftSession = null;
+  let pendingHostedDoc = null;
+  let loadingDraft = false;
+  let loadError = "";
+  let hostedLoadSeq = 0;
+  const frameHistory = new Map();
 
   function setStatus(msg, allowUndo = false) {
     statusBar.textContent = "";
@@ -367,6 +406,7 @@
       ub.className = "status-undo";
       ub.textContent = "Undo";
       ub.addEventListener("click", () => {
+        if (loadingDraft) return;
         annotations = undoBackup;
         undoBackup = null;
         renderPins();
@@ -421,14 +461,20 @@
   }
 
   function sanitizeSvgMarkup(rawSvg) {
+    if (typeof rawSvg !== "string" || new TextEncoder().encode(rawSvg).length > MAX_SVG_BYTES ||
+        /<!DOCTYPE/i.test(rawSvg)) return null;
     const parser = new DOMParser();
-    const doc = parser.parseFromString(String(rawSvg || ""), "image/svg+xml");
-    const svgEl = doc.querySelector("svg");
-    if (!svgEl) return null;
+    let svgEl = parser.parseFromString(rawSvg, "image/svg+xml").documentElement;
+    if (svgEl.localName === "svg" && svgEl.namespaceURI === null) {
+      const withNamespace = rawSvg.replace(/<svg(?=[\s/>])/, '<svg xmlns="' + SVG_NS + '"');
+      svgEl = parser.parseFromString(withNamespace, "image/svg+xml").documentElement;
+    }
+    if (svgEl.localName !== "svg" || svgEl.namespaceURI !== SVG_NS) return null;
     // Remove disallowed elements strictly (allowlist-based; drops script, style, animate*, foreignObject, link, etc.).
     const descendants = [...svgEl.querySelectorAll("*")];
+    if (descendants.length > 6000) return null;
     for (const el of descendants) {
-      if (!SVG_ALLOWED_TAGS.has(el.localName.toLowerCase())) {
+      if (el.namespaceURI !== SVG_NS || !SVG_ALLOWED_TAGS.has(el.localName.toLowerCase())) {
         el.remove();
       }
     }
@@ -437,7 +483,9 @@
         const n = attr.name.toLowerCase();
         const v = String(attr.value || "").trim();
         const isAllowed = SVG_ALLOWED_ATTRS.has(n) || n.startsWith("data-") || n.startsWith("aria-");
-        if (!isAllowed) {
+        if (!isAllowed || n === "id" && v === "__da_pins" ||
+            n === "xmlns" && v !== SVG_NS ||
+            n === "xmlns:xlink" && v !== "http://www.w3.org/1999/xlink") {
           el.removeAttribute(attr.name);
           continue;
         }
@@ -471,11 +519,16 @@
         }
       }
     }
+
     if (!svgEl.getAttribute("viewBox")) {
       const w = parseFloat(svgEl.getAttribute("width")) || 1000;
       const h = parseFloat(svgEl.getAttribute("height")) || 500;
       svgEl.setAttribute("viewBox", `0 0 ${w} ${h}`);
     }
+    const { x, y, w, h } = parseViewBox(svgEl);
+    if ([x, y, w, h].some(value => Math.abs(value) > 1_000_000) ||
+        w / h > 100 || h / w > 100) return null;
+    svgEl.setAttribute("viewBox", `${x} ${y} ${w} ${h}`);
     return svgEl;
   }
 
@@ -524,9 +577,11 @@
       btn.className = "thumb" + (idx === activeFrameIdx ? " active" : "");
       const mini = sanitizeSvgMarkup(f.svg);
       if (mini) {
-        mini.removeAttribute("width");
-        mini.removeAttribute("height");
-        btn.appendChild(mini);
+        const thumbnail = document.createElement("img");
+        thumbnail.alt = "";
+        thumbnail.src = "data:image/svg+xml;charset=utf-8," +
+          encodeURIComponent(new XMLSerializer().serializeToString(mini));
+        btn.appendChild(thumbnail);
       }
       const cnt = annotations.filter(a => a.frameId === f.id).length;
       const lbl = document.createElement("div");
@@ -608,18 +663,62 @@
     svgEl.classList.toggle("readable", readableSize);
     svgEl.addEventListener("click", onSvgClick);
     svgStage.appendChild(svgEl);
-    renderStory(frame.story || (frame.caption ? { what: frame.caption } : null));
+    renderStory({ ...frame.story, what: frame.story?.what || frame.caption });
     renderPins();
   }
 
-  function pinColor(status) {
-    if (status === "reviewing") return "#d97706";
-    if (status === "resolved") return "#15803d";
+  function pinColor(pin) {
+    if (pin.orphan) return "#7e22ce";
+    if (pin.status === "reviewing") return "#b45309";
+    if (pin.status === "resolved") return "#15803d";
     return "#dc2626";
   }
 
-  function pinGlyph(p) {
-    return p.status === "resolved" ? "✓" : String(p.id);
+  function pinGlyph(pin) {
+    return pin.orphan ? "!" : pin.status === "resolved" ? "✓" : String(pin.id);
+  }
+
+  function orphanLabel(pin) {
+    if (pin.orphanReason === "missing-frame") return "Orphaned · frame removed";
+    if (pin.orphan) return "Orphaned · target removed";
+    return "";
+  }
+
+  function pinAnchor(pin, vb, radius) {
+    if (!pin.orphan) return { x: pin.pinX, y: pin.pinY };
+    const clamp = (value, start, span) => {
+      const margin = Math.min(span / 2, radius + 2);
+      return Math.max(start + margin, Math.min(value, start + span - margin));
+    };
+    return { x: clamp(pin.pinX, vb.x, vb.w), y: clamp(pin.pinY, vb.y, vb.h) };
+  }
+
+  function drawPinMarker(group, pin, radius, vb, highlighted = false) {
+    const { x, y } = pinAnchor(pin, vb, radius);
+    group.setAttribute("transform", `translate(${x}, ${y})`);
+    if (highlighted) {
+      const halo = document.createElementNS(SVG_NS, "circle");
+      halo.setAttribute("r", String(radius + 6));
+      halo.setAttribute("fill", "none");
+      halo.setAttribute("stroke", "#f59e0b");
+      halo.setAttribute("stroke-width", "3.5");
+      group.appendChild(halo);
+    }
+    const dot = document.createElementNS(SVG_NS, "circle");
+    dot.setAttribute("r", String(radius));
+    dot.setAttribute("fill", pinColor(pin));
+    dot.setAttribute("stroke", "#ffffff");
+    dot.setAttribute("stroke-width", "2.5");
+    if (pin.orphan) dot.setAttribute("stroke-dasharray", "3 2");
+    const label = document.createElementNS(SVG_NS, "text");
+    label.setAttribute("text-anchor", "middle");
+    label.setAttribute("y", String(Math.round(radius * 0.35)));
+    label.setAttribute("font-family", "system-ui, -apple-system, sans-serif");
+    label.setAttribute("font-size", String(Math.round(radius * 0.92)));
+    label.setAttribute("font-weight", "700");
+    label.setAttribute("fill", "#ffffff");
+    label.textContent = pinGlyph(pin);
+    group.append(dot, label);
   }
 
   function visiblePinsForFrame(frameId) {
@@ -636,27 +735,16 @@
       const r = Math.max(11, Math.min(18, Math.round(vb.w * 0.0125)));
       for (const p of visiblePinsForFrame(frame.id)) {
         const g = document.createElementNS(SVG_NS, "g");
-        g.setAttribute("class", "pin-group");
+        g.setAttribute("class", "pin-group" + (p.orphan ? " orphan" : ""));
         g.setAttribute("data-pin-id", String(p.id));
         g.setAttribute("tabindex", "0");
         g.setAttribute("role", "button");
-        g.setAttribute("aria-label", `Pin ${p.id} (${p.status || "open"}) on ${p.targetLabel}: ${p.comment}`);
-        g.setAttribute("transform", `translate(${p.pinX}, ${p.pinY})`);
-        const c = document.createElementNS(SVG_NS, "circle");
-        c.setAttribute("r", String(r));
-        c.setAttribute("fill", pinColor(p.status));
-        c.setAttribute("stroke", "#ffffff");
-        c.setAttribute("stroke-width", "2.5");
-        const t = document.createElementNS(SVG_NS, "text");
-        t.setAttribute("text-anchor", "middle");
-        t.setAttribute("y", String(Math.round(r * 0.35)));
-        t.setAttribute("font-family", "system-ui, -apple-system, sans-serif");
-        t.setAttribute("font-size", String(Math.round(r * 0.92)));
-        t.setAttribute("font-weight", "700");
-        t.setAttribute("fill", "#ffffff");
-        t.textContent = pinGlyph(p);
-        g.appendChild(c);
-        g.appendChild(t);
+        const markerLabel = `Pin ${p.id} (${p.status}${p.orphan ? `, ${orphanLabel(p)}` : ""}) on ${p.targetLabel}: ${p.comment}`;
+        g.setAttribute("aria-label", markerLabel);
+        const title = document.createElementNS(SVG_NS, "title");
+        title.textContent = markerLabel;
+        g.appendChild(title);
+        drawPinMarker(g, p, r, vb);
         const openThisPin = (cx, cy) => {
           lastTriggerEl = g;
           lastTriggerPinId = `svg:${p.id}`;
@@ -680,30 +768,32 @@
 
     const total = annotations.length;
     const activeCount = annotations.filter(a => a.status !== "resolved").length;
-    clearBtn.disabled = activeCount === 0;
-    exportIconBtn.disabled = !frame;
-    finishBtn.disabled = activeCount === 0;
+    clearBtn.disabled = activeCount === 0 || loadingDraft;
+    exportIconBtn.disabled = !frame || exporting;
+    finishBtn.disabled = activeCount === 0 || exporting;
+    challengeDiagBtn.disabled = !frame || exporting;
     pinSection.classList.toggle("hidden", total === 0);
     if (pinsHeading) pinsHeading.classList.toggle("hidden", total === 0);
     pinList.innerHTML = "";
     for (const p of annotations) {
       const st = p.status || "open";
       const li = document.createElement("li");
-      li.className = "pin-item";
+      li.className = "pin-item" + (p.orphan ? " orphan" : "");
       li.setAttribute("data-pin-id", String(p.id));
       li.setAttribute("tabindex", "0");
       li.setAttribute("role", "button");
-      li.setAttribute("aria-label", `Edit pin ${p.id} (${st}) on ${p.targetLabel}`);
+      li.setAttribute("aria-label", `Edit pin ${p.id} (${st}${p.orphan ? `, ${orphanLabel(p)}` : ""}) on ${p.targetLabel}`);
       const dot = document.createElement("span");
-      dot.className = `pin-dot ${st}`;
+      dot.className = `pin-dot ${st}${p.orphan ? " orphan" : ""}`;
+      dot.setAttribute("aria-hidden", "true");
       dot.textContent = pinGlyph(p);
       const body = document.createElement("div");
       body.className = "pin-meta";
       const chip = document.createElement("span");
       chip.className = `status-chip ${st}`;
-      chip.textContent = p.orphan ? `${st} · orphan` : st;
+      chip.textContent = st;
       const head = document.createElement("strong");
-      const prefix = currentDoc && currentDoc.frames.length > 1 ? `[${p.frameLabel || p.frameId}] ` : "";
+      const prefix = currentDoc.frames.length > 1 || p.orphan ? `[${p.frameLabel || p.frameId}] ` : "";
       head.textContent = `${prefix}${p.targetLabel} `;
       const meta = document.createElement("span");
       meta.style.opacity = "0.65";
@@ -711,6 +801,12 @@
       const txt = document.createElement("span");
       txt.textContent = p.comment;
       body.appendChild(chip);
+      if (p.orphan) {
+        const reason = document.createElement("div");
+        reason.className = "orphan-label";
+        reason.textContent = orphanLabel(p);
+        body.appendChild(reason);
+      }
       body.appendChild(head);
       body.appendChild(meta);
       body.appendChild(txt);
@@ -720,6 +816,7 @@
       cBtn.type = "button";
       cBtn.className = "challenge";
       cBtn.textContent = "Challenge";
+      cBtn.disabled = exporting || loadingDraft;
       cBtn.addEventListener("click", (ev) => {
         ev.stopPropagation();
         challengePin(p);
@@ -728,7 +825,8 @@
       li.appendChild(dot);
       li.appendChild(body);
       li.appendChild(actions);
-      li.addEventListener("click", (ev) => {
+      function showPin(cx, cy) {
+        if (loadingDraft) return;
         const fi = currentDoc.frames.findIndex(f => f.id === p.frameId);
         if (fi >= 0 && fi !== activeFrameIdx) {
           activeFrameIdx = fi;
@@ -737,8 +835,9 @@
         }
         lastTriggerEl = li;
         lastTriggerPinId = `list:${p.id}`;
-        openPopover(p, ev.clientX, ev.clientY, false);
-      });
+        openPopover(p, cx, cy, false);
+      }
+      li.addEventListener("click", ev => showPin(ev.clientX, ev.clientY));
       li.addEventListener("keydown", (ev) => {
         if (ev.target !== li && ev.target.closest && ev.target.closest("button, input, textarea, select, a")) {
           return;
@@ -746,9 +845,7 @@
         if (ev.key === "Enter" || ev.key === " ") {
           ev.preventDefault();
           const rect = li.getBoundingClientRect();
-          lastTriggerEl = li;
-          lastTriggerPinId = `list:${p.id}`;
-          openPopover(p, rect.left + 20, rect.bottom, false);
+          showPin(rect.left + 20, rect.bottom);
         }
       });
       pinList.appendChild(li);
@@ -818,10 +915,10 @@
     return { targetId, targetLabel, pinX, pinY };
   }
 
-  function reconcileAnnotationsToFrames(frames, targetList = annotations) {
+  function reconcileAnnotationsToFrames(frames, targetList = annotations, useLiveSvg = true) {
     const frameMap = new Map(frames.map(f => [f.id, f]));
-    const activeFrameId = getActiveFrame()?.id;
-    const activeSvgEl = getActiveSvg();
+    const activeFrameId = useLiveSvg ? getActiveFrame()?.id : null;
+    const activeSvgEl = useLiveSvg ? getActiveSvg() : null;
     const byFrame = new Map();
     for (const a of targetList) {
       if (!byFrame.has(a.frameId)) byFrame.set(a.frameId, []);
@@ -833,7 +930,10 @@
       for (const [frameId, list] of byFrame.entries()) {
         const f = frameMap.get(frameId);
         if (!f) {
-          for (const a of list) a.orphan = true;
+          for (const a of list) {
+            a.orphan = true;
+            a.orphanReason = "missing-frame";
+          }
           continue;
         }
         let svgEl = frameId === activeFrameId ? activeSvgEl : null;
@@ -859,21 +959,23 @@
         const ordered = [...list].sort((a, b) => Number(a.id) - Number(b.id));
         for (const a of ordered) {
           a.orphan = false;
-          if (svgEl && a.targetId && a.targetId !== "canvas" && a.targetId !== "edge") {
-            const node = svgEl.querySelector(`#${CSS.escape(a.targetId)}`);
+          a.orphanReason = "";
+          if (a.targetId && a.targetId !== "canvas" && a.targetId !== "edge") {
+            const node = svgEl?.querySelector(`#${CSS.escape(a.targetId)}`);
             if (!node) {
               a.orphan = true;
+              a.orphanReason = "missing-target";
               continue;
             }
+            a.targetLabel = node.getAttribute("data-label")?.slice(0, 160) || a.targetLabel;
             const shape = node.querySelector("rect, ellipse, circle, polygon") || node;
             try {
               const anchor = bboxCornerInRootSpace(svgEl, shape);
               if (snapCorner && !a.targetId.startsWith("boundary-") && anchor.w >= 30 && anchor.h >= 24 && anchor.w < 600) {
-                const countsForSlot = showResolved || a.status !== "resolved";
                 const idx = slotCounts.get(a.targetId) || 0;
                 a.pinX = anchor.x - idx * 28;
                 a.pinY = anchor.y;
-                if (countsForSlot) slotCounts.set(a.targetId, idx + 1);
+                slotCounts.set(a.targetId, idx + 1);
               }
             } catch {}
           }
@@ -896,13 +998,21 @@
         dissent: nodeG.getAttribute("data-dissent") || "",
       });
     }
-    if (!annotateMode) return;
+    if (!annotateMode || loadingDraft) return;
+    if (annotations.length >= MAX_PINS) {
+      setStatus(`This review already has ${MAX_PINS} pins. Delete a pin before adding another.`);
+      return;
+    }
     if (ev.target.closest && ev.target.closest(".pin-group")) return;
     const svgEl = getActiveSvg();
     const frame = getActiveFrame();
     if (!svgEl || !frame) return;
     const clickPt = clientToSvg(svgEl, ev.clientX, ev.clientY);
     const hit = findTargetAndAnchor(svgEl, ev.target, clickPt, frame.id);
+    if (nextId >= Number.MAX_SAFE_INTEGER) {
+      setStatus("This review has no available pin IDs.");
+      return;
+    }
     openPopover({
       id: nextId,
       frameId: frame.id,
@@ -912,7 +1022,7 @@
       pinX: hit.pinX,
       pinY: hit.pinY,
       targetId: hit.targetId,
-      targetLabel: hit.targetLabel,
+      targetLabel: hit.targetLabel.slice(0, 160),
       status: "open",
       comment: "",
     }, ev.clientX, ev.clientY, true);
@@ -922,7 +1032,7 @@
     editing = pin;
     isNew = created;
     popTitle.textContent = `Pin #${pin.id}`;
-    popTarget.textContent = pin.targetLabel;
+    popTarget.textContent = pin.orphan ? `${pin.targetLabel} · ${orphanLabel(pin)}` : pin.targetLabel;
     popInput.value = pin.comment || "";
     popDelete.classList.toggle("hidden", created);
     popToggleStatus.classList.toggle("hidden", created);
@@ -958,26 +1068,82 @@
     lastTriggerPinId = null;
   }
 
-  async function persistJsonOnly() {
-    if (!bridge || !currentDoc) return;
-    try {
-      await bridge.saveAnnotations({
-        roundId: currentDoc.roundId,
-        revision: currentDoc.revision || 1,
-        title: currentDoc.title,
-        annotations,
+  function renderDraftNotice() {
+    const state = draftSession;
+    draftNotice.replaceChildren();
+    const message = loadingDraft ? "Loading saved annotations…"
+      : loadError || state?.error
+      || (pendingHostedDoc && state?.dirty ? "The new diagram is waiting for your local draft to save." : "");
+    draftNotice.classList.toggle("hidden", !message);
+    if (!message) return;
+    draftNotice.textContent = message;
+    if (loadingDraft) return;
+    if (loadError || state?.conflict) {
+      const reload = document.createElement("button");
+      reload.className = "status-undo";
+      reload.textContent = state?.dirty ? "Reload and discard local edits" : "Retry loading draft";
+      reload.addEventListener("click", () => mountHosted(pendingHostedDoc || currentDoc, true));
+      draftNotice.appendChild(reload);
+    } else if (state?.error) {
+      const retry = document.createElement("button");
+      retry.className = "status-undo";
+      retry.textContent = "Retry saving draft";
+      retry.addEventListener("click", () => {
+        state.error = "";
+        renderDraftNotice();
+        flushDraft(state);
       });
-    } catch (err) {
-      setStatus(`Warning: could not auto-save draft (${err.message}).`);
+      draftNotice.appendChild(retry);
+    }
+  }
+
+  function persistJsonOnly() {
+    if (!draftSession) return;
+    draftSession.dirty = true;
+    flushDraft(draftSession);
+  }
+
+  async function flushDraft(state) {
+    if (state !== draftSession || state.writing || state.error || !state.dirty) return;
+    state.writing = true;
+    try {
+      while (state.dirty && state === draftSession) {
+        state.dirty = false;
+        const saved = await bridge.saveAnnotations({
+          roundId: currentDoc.roundId,
+          revision: currentDoc.revision,
+          draftGeneration: state.generation,
+          title: currentDoc.title,
+          annotations: annotations.map(pin => ({ ...pin })),
+        });
+        if (!saved?.ok || !Number.isSafeInteger(saved.draftGeneration) ||
+            saved.draftGeneration <= state.generation) {
+          throw new Error("The host did not confirm the draft generation.");
+        }
+        state.generation = saved.draftGeneration;
+      }
+    } catch (error) {
+      state.dirty = true;
+      state.conflict = error.code === "DRAFT_CONFLICT";
+      state.error = state.conflict
+        ? "The host draft or diagram changed. Local edits are still here. Download a review before reloading."
+        : `Draft save failed. Local edits are still here. ${error.message}`;
+    } finally {
+      state.writing = false;
+      if (state === draftSession) {
+        renderDraftNotice();
+        if (!state.dirty && pendingHostedDoc && !loadingDraft) mountHosted(pendingHostedDoc, true);
+      }
     }
   }
 
   popSave.addEventListener("click", () => {
-    if (!editing) return;
+    if (!editing || loadingDraft) return;
     const txt = popInput.value.trim();
     if (!txt) return;
     editing.comment = txt;
     const savedId = editing.id;
+    const verb = isNew ? "Added" : "Updated";
     if (isNew) {
       annotations.push(editing);
       nextId += 1;
@@ -994,11 +1160,11 @@
       if (nextEl && typeof nextEl.focus === "function") try { nextEl.focus(); } catch {}
     }
     persistJsonOnly();
-    setStatus(`Saved pin #${savedId}. Click anywhere to add another, or click Send feedback.`);
+    setStatus(`${verb} pin #${savedId}.`);
   });
   popCancel.addEventListener("click", () => closePopover(true));
   popDelete.addEventListener("click", () => {
-    if (!editing) return;
+    if (!editing || loadingDraft) return;
     const delId = editing.id;
     const idx = annotations.findIndex(a => a.id === delId);
     annotations = annotations.filter(a => a.id !== delId);
@@ -1013,7 +1179,7 @@
     persistJsonOnly();
   });
   popToggleStatus.addEventListener("click", () => {
-    if (!editing) return;
+    if (!editing || loadingDraft) return;
     const pinId = String(editing.id);
     editing.status = editing.status === "resolved" ? "open" : "resolved";
     closePopover(false);
@@ -1024,7 +1190,7 @@
     persistJsonOnly();
   });
   popChallenge.addEventListener("click", () => {
-    if (!editing) return;
+    if (!editing || loadingDraft) return;
     const target = editing;
     closePopover(false);
     challengePin(target);
@@ -1070,11 +1236,11 @@
 
   clearBtn.addEventListener("click", () => {
     const activeCount = annotations.filter(a => a.status !== "resolved").length;
-    if (!activeCount) return;
+    if (!activeCount || loadingDraft) return;
     undoBackup = annotations.map(a => ({ ...a }));
     annotations = annotations.filter(a => a.status === "resolved");
-    exportBox.classList.remove("open");
     closePopover();
+    reconcileAnnotationsToFrames(currentDoc.frames);
     renderPins();
     persistJsonOnly();
     setStatus(`Cleared ${activeCount} open/reviewing pin(s); kept ${annotations.length} resolved.`, true);
@@ -1114,176 +1280,329 @@
     return lines.length ? lines : [""];
   }
 
-  function rasterizeFrameToPng(frame, framePins, highlightPinId = null) {
-    return new Promise((resolve, reject) => {
-      const svgEl = sanitizeSvgMarkup(frame.svg);
-      if (!svgEl) return reject(new Error("Invalid SVG"));
-      const vb = parseViewBox(svgEl);
-      const scale = 2;
-      const w = Math.max(320, Math.round(vb.w));
-      const diagH = Math.max(200, Math.round(vb.h));
-      const lineH = 18;
-      const r = Math.max(11, Math.min(18, Math.round(vb.w * 0.0125)));
-
-      const probe = document.createElement("canvas").getContext("2d");
-      probe.font = "12px system-ui, -apple-system, sans-serif";
-      const wrappedRows = framePins.map(p => {
-        const prefix = `[${p.targetLabel} @ ${Math.round(p.x)},${Math.round(p.y)}] `;
-        return { p, lines: wrapCanvasText(probe, prefix + p.comment, w - 72) };
-      });
-      const totalLines = wrappedRows.reduce((sum, row) => sum + row.lines.length, 0);
-      const legendH = framePins.length
-        ? Math.max(56, 38 + totalLines * lineH + framePins.length * 8)
-        : 0;
-
-      // Background + pins baked into serialized SVG clone.
-      const bg = document.createElementNS(SVG_NS, "rect");
-      bg.setAttribute("x", String(vb.x));
-      bg.setAttribute("y", String(vb.y));
-      bg.setAttribute("width", String(vb.w));
-      bg.setAttribute("height", String(vb.h));
-      bg.setAttribute("fill", "#ffffff");
-      svgEl.insertBefore(bg, svgEl.firstChild);
-
-      const pinLayer = document.createElementNS(SVG_NS, "g");
-      for (const p of framePins) {
-        const g = document.createElementNS(SVG_NS, "g");
-        g.setAttribute("transform", `translate(${p.pinX}, ${p.pinY})`);
-        if (highlightPinId !== null && p.id === highlightPinId) {
-          const halo = document.createElementNS(SVG_NS, "circle");
-          halo.setAttribute("r", String(r + 6));
-          halo.setAttribute("fill", "none");
-          halo.setAttribute("stroke", "#f59e0b");
-          halo.setAttribute("stroke-width", "3.5");
-          g.appendChild(halo);
-        }
-        const c = document.createElementNS(SVG_NS, "circle");
-        c.setAttribute("r", String(r));
-        c.setAttribute("fill", pinColor(p.status));
-        c.setAttribute("stroke", "#ffffff");
-        c.setAttribute("stroke-width", "2.5");
-        const t = document.createElementNS(SVG_NS, "text");
-        t.setAttribute("text-anchor", "middle");
-        t.setAttribute("y", String(Math.round(r * 0.35)));
-        t.setAttribute("font-family", "system-ui, -apple-system, sans-serif");
-        t.setAttribute("font-size", String(Math.round(r * 0.92)));
-        t.setAttribute("font-weight", "700");
-        t.setAttribute("fill", "#ffffff");
-        t.textContent = pinGlyph(p);
-        g.appendChild(c);
-        g.appendChild(t);
-        pinLayer.appendChild(g);
+  async function rasterizeFrameToPng(frame, framePins, highlightPinId = null) {
+    const svgEl = sanitizeSvgMarkup(frame.svg);
+    if (!svgEl) throw new Error("Invalid SVG for frame " + frame.id);
+    const vb = parseViewBox(svgEl);
+    const sizing = Math.min(1, 1600 / Math.max(vb.w, vb.h));
+    const w = Math.max(480, Math.round(vb.w * sizing));
+    const diagH = Math.max(200, Math.round(vb.h * sizing));
+    const lineH = 18;
+    const radius = Math.max(11, Math.min(18, Math.round(vb.w * 0.0125)));
+    const probe = document.createElement("canvas").getContext("2d");
+    probe.font = "12px system-ui, -apple-system, sans-serif";
+    const wrappedRows = framePins.map(p => {
+      const status = p.orphan ? `${p.status}; ${orphanLabel(p)}` : p.status;
+      const prefix = `#${p.id} [${status}] ${p.targetLabel} @ ${Math.round(p.x)},${Math.round(p.y)}: `;
+      return { p, lines: wrapCanvasText(probe, prefix + p.comment, w - 72) };
+    });
+    const maxLines = Math.max(3, Math.floor(390 / Math.max(1, wrappedRows.length)));
+    for (const row of wrappedRows) {
+      if (row.lines.length > maxLines) {
+        row.lines = [...row.lines.slice(0, maxLines - 1), "… full comment in review JSON"];
       }
-      svgEl.appendChild(pinLayer);
-      svgEl.setAttribute("xmlns", SVG_NS);
-      svgEl.setAttribute("width", String(w));
-      svgEl.setAttribute("height", String(diagH));
+    }
+    const totalLines = wrappedRows.reduce((sum, row) => sum + row.lines.length, 0);
+    const legendH = framePins.length ? 48 + totalLines * lineH + framePins.length * 8 : 0;
+    const h = diagH + legendH;
+    const scale = Math.min(2, MAX_RASTER_SIDE / Math.max(w, h), Math.sqrt(MAX_RASTER_PIXELS / (w * h)));
 
-      const xml = new XMLSerializer().serializeToString(svgEl);
-      const blob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
+    const pinLayer = document.createElementNS(SVG_NS, "g");
+    for (const pin of framePins) {
+      const marker = document.createElementNS(SVG_NS, "g");
+      drawPinMarker(marker, pin, radius, vb, pin.id === highlightPinId);
+      pinLayer.appendChild(marker);
+    }
+    svgEl.appendChild(pinLayer);
+    svgEl.setAttribute("width", String(w));
+    svgEl.setAttribute("height", String(diagH));
+
+    const xml = new XMLSerializer().serializeToString(svgEl);
+    const url = URL.createObjectURL(new Blob([xml], { type: "image/svg+xml;charset=utf-8" }));
+    try {
       const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement("canvas");
-        canvas.width = w * scale;
-        canvas.height = (diagH + legendH) * scale;
-        const ctx = canvas.getContext("2d");
-        ctx.scale(scale, scale);
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, w, diagH + legendH);
-        ctx.drawImage(img, 0, 0, w, diagH);
-
-        if (legendH > 0) {
-          ctx.fillStyle = "#f8fafc";
-          ctx.fillRect(0, diagH, w, legendH);
-          ctx.strokeStyle = "#cbd5e1";
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(0, diagH + 0.5);
-          ctx.lineTo(w, diagH + 0.5);
-          ctx.stroke();
-
-          ctx.font = "bold 12px system-ui, -apple-system, sans-serif";
-          ctx.fillStyle = "#334155";
-          ctx.fillText(`ANNOTATIONS — ${frame.label || frame.id} (${framePins.length} pin${framePins.length === 1 ? "" : "s"})`, 20, diagH + 22);
-
-          let cursorY = diagH + 46;
-          for (const row of wrappedRows) {
-            const p = row.p;
-            ctx.fillStyle = pinColor(p.status);
-            ctx.beginPath();
-            ctx.arc(30, cursorY - 4, 9, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = "#ffffff";
-            ctx.font = "bold 11px system-ui, -apple-system, sans-serif";
-            ctx.textAlign = "center";
-            ctx.fillText(pinGlyph(p), 30, cursorY);
-            ctx.textAlign = "left";
-            ctx.fillStyle = "#0f172a";
-            ctx.font = "12px system-ui, -apple-system, sans-serif";
-            for (let li = 0; li < row.lines.length; li++) {
-              ctx.fillText(row.lines[li], 48, cursorY + li * lineH);
-            }
-            cursorY += row.lines.length * lineH + 8;
-          }
-        }
-
-        URL.revokeObjectURL(url);
-        resolve(canvas.toDataURL("image/png"));
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(url);
-        reject(new Error("Could not rasterize SVG frame to PNG"));
-      };
       img.src = url;
+      await img.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.floor(w * scale);
+      canvas.height = Math.floor(h * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.scale(canvas.width / w, canvas.height / h);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, diagH);
+
+      if (legendH) {
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillRect(0, diagH, w, legendH);
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.beginPath();
+        ctx.moveTo(0, diagH + 0.5);
+        ctx.lineTo(w, diagH + 0.5);
+        ctx.stroke();
+        ctx.font = "bold 12px system-ui, -apple-system, sans-serif";
+        ctx.fillStyle = "#334155";
+        ctx.fillText(`Annotations · ${frame.label || frame.id} (${framePins.length})`, 20, diagH + 22, w - 40);
+
+        let cursorY = diagH + 46;
+        for (const { p, lines } of wrappedRows) {
+          ctx.fillStyle = pinColor(p);
+          ctx.beginPath();
+          ctx.arc(30, cursorY - 4, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 11px system-ui, -apple-system, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(pinGlyph(p), 30, cursorY);
+          ctx.textAlign = "left";
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "12px system-ui, -apple-system, sans-serif";
+          lines.forEach((line, y) => ctx.fillText(line, 48, cursorY + y * lineH));
+          cursorY += lines.length * lineH + 8;
+        }
+      }
+      const png = canvas.toDataURL("image/png");
+      if (!png.startsWith("data:image/png;base64,") || png.length > Math.ceil(MAX_PNG_BYTES * 4 / 3) + 22) {
+        throw new Error(`The PNG for frame ${frame.id} exceeds the 6 MiB limit.`);
+      }
+      return png;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  function textField(value, max) {
+    return typeof value === "string" ? value.slice(0, max) : "";
+  }
+
+  function normalizeDocument(raw, allowEmpty = false) {
+    if (!raw || typeof raw !== "object" || typeof raw.roundId !== "string" ||
+        !ROUND_ID.test(raw.roundId)) {
+      throw new Error("A storyboard needs a lowercase roundId using letters, digits, underscores or hyphens.");
+    }
+    const revision = raw.revision ?? 1;
+    if (!Number.isSafeInteger(revision) || revision < 1) {
+      throw new Error("The revision must be a positive integer.");
+    }
+    const title = textField(raw.title, 160) || "Interactive Diagram";
+    const description = textField(raw.description, 500);
+    const inputFrames = raw.frames ?? (raw.svg ? [{ id: "main", label: title, caption: description, svg: raw.svg }] : []);
+    if (!Array.isArray(inputFrames) || inputFrames.length > MAX_FRAMES || (!allowEmpty && !inputFrames.length)) {
+      throw new Error(`A storyboard needs 1 to ${MAX_FRAMES} frames.`);
+    }
+    const seen = new Set();
+    const frames = inputFrames.map(frame => {
+      if (!frame || typeof frame.id !== "string" || !FRAME_ID.test(frame.id) || seen.has(frame.id)) {
+        throw new Error("Each frame needs a unique lowercase ID using letters, digits, underscores or hyphens.");
+      }
+      seen.add(frame.id);
+      const clean = sanitizeSvgMarkup(frame.svg);
+      if (!clean) throw new Error(`Frame ${frame.id} has an invalid or oversized SVG.`);
+      const svg = new XMLSerializer().serializeToString(clean);
+      if (new TextEncoder().encode(svg).length > MAX_SVG_BYTES) {
+        throw new Error(`Frame ${frame.id} has an oversized SVG.`);
+      }
+      return {
+        id: frame.id,
+        label: textField(frame.label, 80) || frame.id,
+        caption: textField(frame.caption, 240),
+        story: Object.fromEntries(STORY_FIELDS.map(key => [key, textField(frame.story?.[key], 320)])),
+        svg,
+      };
+    });
+    return {
+      roundId: raw.roundId, revision, title, description,
+      goal: textField(raw.goal, 300), outcome: textField(raw.outcome, 300), frames,
+    };
+  }
+
+  function normalizePins(raw) {
+    if (!Array.isArray(raw) || raw.length > MAX_PINS) {
+      throw new Error(`A review can contain up to ${MAX_PINS} pins.`);
+    }
+    const seen = new Set();
+    return raw.map(pin => {
+      if (!pin || !Number.isSafeInteger(pin.id) || pin.id < 1 ||
+          pin.id >= Number.MAX_SAFE_INTEGER || seen.has(pin.id) ||
+          typeof pin.frameId !== "string" || !FRAME_ID.test(pin.frameId) || !PIN_STATUSES.has(pin.status) ||
+          [pin.x, pin.y, pin.pinX, pin.pinY].some(value => !Number.isFinite(value) || Math.abs(value) > 2_000_000)) {
+        throw new Error("The review includes an invalid or duplicate pin.");
+      }
+      seen.add(pin.id);
+      return {
+        id: pin.id, frameId: pin.frameId, frameLabel: textField(pin.frameLabel, 80),
+        x: pin.x, y: pin.y, pinX: pin.pinX, pinY: pin.pinY,
+        targetId: textField(pin.targetId, 120), targetLabel: textField(pin.targetLabel, 160),
+        status: pin.status, comment: textField(pin.comment, 1000),
+        orphan: Boolean(pin.orphan),
+        orphanReason: ["missing-frame", "missing-target"].includes(pin.orphanReason) ? pin.orphanReason : "",
+      };
     });
   }
 
-  function buildFeedbackText(savedPaths, snapDoc = currentDoc, snapAnnotations = annotations) {
-    const actionable = snapAnnotations.filter(a => (a.status || "open") === "open");
-    const reviewing = snapAnnotations.filter(a => a.status === "reviewing");
-    const resolved = snapAnnotations.filter(a => a.status === "resolved");
+  async function validatePng(dataUrl) {
+    const prefix = "data:image/png;base64,";
+    const maxBase64 = Math.ceil(MAX_PNG_BYTES * 4 / 3);
+    if (typeof dataUrl !== "string" || !dataUrl.startsWith(prefix) ||
+        dataUrl.length > prefix.length + maxBase64) {
+      throw new Error("A frame PNG is invalid or exceeds 6 MiB.");
+    }
+    const encoded = dataUrl.slice(prefix.length);
+    const header = atob(encoded.slice(0, 32));
+    const word = offset => Array.from(header.slice(offset, offset + 4))
+      .reduce((value, byte) => value * 256 + byte.charCodeAt(0), 0);
+    const width = word(16);
+    const height = word(20);
+    if (!header.startsWith("\x89PNG\r\n\x1a\n\0\0\0\rIHDR") || !width || !height ||
+        width > MAX_RASTER_SIDE || height > MAX_RASTER_SIDE || width * height > MAX_RASTER_PIXELS) {
+      throw new Error("A frame PNG has an invalid header or excessive dimensions.");
+    }
+    const img = new Image();
+    img.src = dataUrl;
+    await img.decode();
+  }
+
+  async function normalizePacket(raw) {
+    const doc = normalizeDocument(raw.document);
+    const pins = normalizePins(raw.annotations);
+    const actions = ["export", "feedback", "challenge_pin", "challenge_diagram"];
+    const challenge = raw.action === "challenge_pin" || raw.action === "challenge_diagram";
+    const target = pins.find(pin => pin.id === raw.focusPinId);
+    const frameIds = new Set(doc.frames.map(frame => frame.id));
+    if (typeof raw.packetId !== "string" || !FRAME_ID.test(raw.packetId) || typeof raw.createdAt !== "string" ||
+        !Number.isFinite(Date.parse(raw.createdAt)) || !actions.includes(raw.action) ||
+        (challenge ? !["independent", "forked"].includes(raw.route) : raw.route !== null) ||
+        (raw.action === "challenge_pin"
+          ? !target || target.frameId !== raw.focusFrameId
+          : raw.focusPinId !== null || !frameIds.has(raw.focusFrameId)) ||
+        !Array.isArray(raw.heldPinIds) || raw.heldPinIds.length > pins.length ||
+        new Set(raw.heldPinIds).size !== raw.heldPinIds.length ||
+        raw.heldPinIds.some(id => id === raw.focusPinId || !pins.some(pin => pin.id === id && pin.status !== "resolved"))) {
+      throw new Error("The review packet has invalid identity, action, or pin references.");
+    }
+    if (!Array.isArray(raw.framePngs) || raw.framePngs.length !== doc.frames.length) {
+      throw new Error("A portable review needs one PNG for each storyboard frame.");
+    }
+    for (const entry of raw.framePngs) {
+      if (!entry || !frameIds.delete(entry.frameId)) throw new Error("A frame PNG has an unknown or duplicate frame ID.");
+      await validatePng(entry.pngDataUrl);
+    }
+    const history = raw.historicalEvidence;
+    if (history && (doc.frames.some(frame => frame.id === raw.focusFrameId) || raw.action !== "challenge_pin" ||
+        typeof history.packetId !== "string" || !FRAME_ID.test(history.packetId) ||
+        history.roundId !== doc.roundId || history.frameId !== raw.focusFrameId ||
+        !Number.isSafeInteger(history.revision) || history.revision < 1 || history.revision >= doc.revision)) {
+      throw new Error("The historical frame reference is invalid.");
+    }
+    return {
+      schema: PACKET_SCHEMA, packetId: raw.packetId, createdAt: raw.createdAt, action: raw.action, route: raw.route,
+      focusFrameId: raw.focusFrameId, focusPinId: raw.focusPinId, document: doc,
+      annotations: pins, heldPinIds: [...raw.heldPinIds],
+      ...(history ? { historicalEvidence: { packetId: history.packetId, roundId: history.roundId, frameId: history.frameId, revision: history.revision } } : {}),
+      framePngs: raw.framePngs.map(({ frameId, pngDataUrl }) => ({ frameId, pngDataUrl })),
+    };
+  }
+
+  function snapshotText(packet, saved) {
+    const doc = packet.document;
+    const focus = doc.frames.find(frame => frame.id === packet.focusFrameId);
+    const target = packet.annotations.find(pin => pin.id === packet.focusPinId);
+    const route = packet.route === "independent" ? "fresh neutral independent" : "context-aware forked";
     const lines = [
-      `Annotated diagram feedback for \`${snapDoc.roundId}\` rev ${snapDoc.revision || 1} (${snapDoc.title})`,
-      "",
+      `Diagram review of ${doc.title} (\`roundId=${doc.roundId}\`, \`rev=${doc.revision}\`, \`packetId=${packet.packetId}\`)`,
+      `Action: \`action=${packet.action}\`${packet.route ? `, \`route=${packet.route}\`` : ""}`,
     ];
-    if (savedPaths?.packetId) lines.push(`Packet ID: \`${savedPaths.packetId}\``);
-    if (savedPaths?.pngPath) lines.push(`Annotated PNG screenshot (inspect with read_file): ${savedPaths.pngPath}`);
-    if (savedPaths?.framePngPaths?.length) {
-      for (const fp of savedPaths.framePngPaths) {
-        lines.push(`Storyboard frame \`${fp.frameId}\` PNG: ${fp.path}`);
+    if (target) {
+      lines.push("", `Target: Pin #${target.id} [${target.frameId}] on ${target.targetLabel} — ${target.comment}`);
+      if (target.orphan) lines.push(orphanLabel(target) + ". Previous coordinates are historical.");
+    }
+    if (focus && saved?.pngPath) lines.push(`Focused frame \`${focus.id}\` PNG: ${saved.pngPath}`);
+    if (!focus) lines.push(`No focused PNG: frame \`${packet.focusFrameId}\` was removed. Current-frame PNGs do not depict this pin.`);
+    if (packet.historicalEvidence) {
+      const history = packet.historicalEvidence;
+      lines.push(`Historical PNG: open review ${history.packetId}, revision ${history.revision}, frame ${history.frameId}.`);
+    }
+    if (saved?.framePngPaths?.length) {
+      for (const fp of saved.framePngPaths) lines.push(`Storyboard frame \`${fp.frameId}\` PNG: ${fp.path}`);
+    }
+    if (saved?.jsonPath) lines.push(`Annotations JSON: ${saved.jsonPath}`);
+    if (packet.heldPinIds.length) {
+      lines.push(`Held pins (preserve without applying): ${packet.heldPinIds.map(id => "#" + id).join(", ")}`);
+    }
+    for (const status of PIN_STATUSES) {
+      const pins = packet.annotations.filter(pin => pin.status === status);
+      if (!pins.length) continue;
+      lines.push("", `### ${status === "resolved" ? "Resolved history" : status === "reviewing" ? "Under review" : "Open pins"}`);
+      for (const p of pins) {
+        lines.push(`- Pin #${p.id} [${p.frameId}]${p.orphan ? ` (${orphanLabel(p)})` : ""} on ${p.targetLabel} at (${Math.round(p.x)}, ${Math.round(p.y)}): ${p.comment}`);
       }
     }
-    if (savedPaths?.jsonPath) lines.push(`Annotations JSON: ${savedPaths.jsonPath}`);
-    const fmt = (p) => `- Pin #${p.id}${snapDoc.frames.length > 1 ? ` [${p.frameId}]` : ""}${p.orphan ? " (orphan)" : ""} on **${p.targetLabel}** \`#${p.targetId}\` at (${Math.round(p.x)}, ${Math.round(p.y)}): ${p.comment}`;
-    if (actionable.length) {
-      lines.push("", "### Actionable open pins", ...actionable.map(fmt));
+    if (packet.action === "challenge_pin") {
+      lines.push("", `Run a ${route} contrarian review of the target pin. Present 2–3 concrete options before editing. Preserve held pins and pass \`resolvePins: [${target.id}]\` only once the owner chooses.`);
+    } else if (packet.action === "challenge_diagram") {
+      lines.push("", `Run a ${route} contrarian review of frame ${focus.id} and its storyboard context. Look for missing trust boundaries, failure modes, unclear claims, or visual defects. Present 2–3 concrete options before editing.`);
+    } else if (packet.action === "feedback") {
+      lines.push("", "Inspect the frame-specific evidence and respond to the open pins. Preserve the held and resolved history. Confirm edits with the owner.");
     }
-    if (reviewing.length) {
-      lines.push("", "### Already under review (do not overwrite)", ...reviewing.map(fmt));
-    }
-    if (resolved.length) {
-      lines.push("", `_(${resolved.length} resolved pin(s) retained as history only — do not re-apply.)_`);
-    }
-    lines.push("", "Please inspect the annotated screenshot(s), respond to the actionable open pins, and re-open the updated diagram preserving held pins.");
     return lines.join("\n");
   }
 
-  async function buildAllExports(snapDoc = currentDoc, snapFrame = getActiveFrame(), snapAnnotations = annotations) {
-    reconcileAnnotationsToFrames(snapDoc.frames, snapAnnotations);
-    const activePins = snapAnnotations.filter(a => a.frameId === snapFrame.id && a.status !== "resolved");
-    const mainPng = await rasterizeFrameToPng(snapFrame, activePins);
-    const framePngs = [];
-    if (snapDoc.frames.length > 1) {
-      for (const f of snapDoc.frames) {
-        const fps = snapAnnotations.filter(a => a.frameId === f.id && a.status !== "resolved");
-        if (fps.length) {
-          const dataUrl = await rasterizeFrameToPng(f, fps);
-          framePngs.push({ frameId: f.id, pngDataUrl: dataUrl });
-        }
-      }
+  function rememberFrame(reference) {
+    const key = `${reference.roundId}/${reference.frameId}`;
+    const previous = frameHistory.get(key);
+    if (!previous || reference.revision >= previous.revision) {
+      frameHistory.delete(key);
+      frameHistory.set(key, reference);
+      if (frameHistory.size > 512) frameHistory.delete(frameHistory.keys().next().value);
     }
-    return { mainPng, framePngs };
+  }
+
+  function rememberPacket(packet) {
+    const { roundId, revision } = packet.document;
+    for (const { frameId } of packet.framePngs) rememberFrame({ packetId: packet.packetId, roundId, revision, frameId });
+    if (packet.historicalEvidence) rememberFrame(packet.historicalEvidence);
+  }
+
+  downloadReview.addEventListener("click", () => {
+    if (visiblePacket) rememberPacket(visiblePacket);
+  });
+
+  function showPacket(packet, saved = null) {
+    visiblePacket = packet;
+    if (exportUrl) URL.revokeObjectURL(exportUrl);
+    exportUrl = URL.createObjectURL(new Blob([JSON.stringify(packet, null, 2)], { type: "application/json" }));
+    downloadReview.href = exportUrl;
+    downloadReview.download = `${packet.document.roundId}-${packet.packetId}.json`;
+    const focused = packet.framePngs.find(frame => frame.frameId === packet.focusFrameId);
+    exportImg.classList.toggle("hidden", !focused);
+    downloadPng.classList.toggle("hidden", !focused);
+    missingEvidence.classList.toggle("hidden", Boolean(focused));
+    if (focused) {
+      exportImg.src = focused.pngDataUrl;
+      exportImg.alt = `Annotated PNG of frame ${focused.frameId} with pins and legend`;
+      downloadPng.href = focused.pngDataUrl;
+      downloadPng.download = `${packet.packetId}-${focused.frameId}.png`;
+    } else {
+      exportImg.removeAttribute("src");
+      downloadPng.removeAttribute("href");
+      const history = packet.historicalEvidence;
+      missingEvidence.textContent = history
+        ? `Frame ${packet.focusFrameId} was removed. For historical evidence, open review ${history.packetId}, revision ${history.revision}, frame ${history.frameId}. The available PNGs show the current frames.`
+        : `Frame ${packet.focusFrameId} was removed. The available PNGs show the current frames.`;
+    }
+    frameDownloads.replaceChildren();
+    for (const { frameId, pngDataUrl } of packet.framePngs) {
+      if (frameId === focused?.frameId && packet.framePngs.length === 1) continue;
+      const link = document.createElement("a");
+      link.className = "btn";
+      const label = packet.document.frames.find(f => f.id === frameId).label;
+      link.textContent = `PNG · ${label} (${frameId})`;
+      link.href = pngDataUrl;
+      link.download = `${packet.packetId}-${frameId}.png`;
+      frameDownloads.appendChild(link);
+    }
+    exportPacket.textContent = snapshotText(packet, saved);
+    exportBox.classList.add("open");
   }
 
   async function dispatchAction(text, label) {
@@ -1298,180 +1617,92 @@
     return "standalone";
   }
 
-  async function challengePin(pin) {
-    if (!currentDoc) return;
-    const myMountSeq = mountSeq;
-    const snapDoc = { ...currentDoc, frames: currentDoc.frames.map(f => ({ ...f })) };
-    const snapAnnotations = annotations.map(a => ({ ...a }));
-    const snapPin = snapAnnotations.find(a => a.id === pin.id) || { ...pin };
-    const route = freshReviewerChk.checked ? "independent" : "forked";
-    const prevStatus = snapPin.status || "open";
+  async function makePacket(action, pin = null) {
+    if (!currentDoc?.frames.length || exporting) return;
+    const myMount = mountSeq;
+    const doc = structuredClone(currentDoc);
+    const pins = annotations.map(a => ({ ...a }));
+    const focusFrameId = pin ? pin.frameId : getActiveFrame().id;
+    const focusPinId = pin?.id ?? null;
+    const route = action.startsWith("challenge_")
+      ? freshReviewerChk.checked ? "independent" : "forked" : null;
+    const idPart = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
+    const packet = {
+      schema: PACKET_SCHEMA,
+      packetId: `pkt-${idPart}`,
+      createdAt: new Date().toISOString(),
+      action, route, focusFrameId, focusPinId, document: doc, annotations: pins,
+      heldPinIds: pins.filter(p => p.id !== focusPinId && p.status !== "resolved" &&
+        (action.startsWith("challenge_") || p.status === "reviewing")).map(p => p.id),
+      framePngs: [],
+    };
+    if (pin && !doc.frames.some(frame => frame.id === focusFrameId)) {
+      const history = frameHistory.get(`${doc.roundId}/${focusFrameId}`);
+      if (history && history.revision < doc.revision) packet.historicalEvidence = { ...history };
+    }
+    exporting = true;
+    renderPins();
+    setStatus("Rendering review snapshot…");
+    let localCopyReady = false;
     try {
-      reconcileAnnotationsToFrames(snapDoc.frames, snapAnnotations);
-      const frame = snapDoc.frames.find(f => f.id === snapPin.frameId) || snapDoc.frames[activeFrameIdx] || snapDoc.frames[0];
-      const framePins = snapAnnotations.filter(a => a.frameId === frame.id && a.status !== "resolved");
-      const png = await rasterizeFrameToPng(frame, framePins, snapPin.id);
-      exportImg.src = png;
-      downloadPng.href = png;
-      const packetId = `chal-p${snapPin.id}-r${snapDoc.revision || 1}-${Date.now().toString(36)}`;
-      let saved = null;
-      if (bridge) {
-        saved = await bridge.saveAnnotations({
-          roundId: snapDoc.roundId,
-          revision: snapDoc.revision || 1,
-          packetId,
-          updateLatest: false,
-          title: snapDoc.title,
-          annotations: snapAnnotations,
-          pngDataUrl: png,
-        });
+      reconcileAnnotationsToFrames(doc.frames, pins, false);
+      for (const frame of doc.frames) {
+        const sameFrame = pins.filter(p => p.frameId === frame.id);
+        const pngDataUrl = await rasterizeFrameToPng(frame, sameFrame, focusPinId);
+        packet.framePngs.push({ frameId: frame.id, pngDataUrl });
       }
-      const held = snapAnnotations.filter(a => a.id !== snapPin.id && a.status !== "resolved");
-      const lines = [
-        `Contrarian challenge request (\`action=challenge_pin\`, \`route=${route}\`, \`packetId=${saved?.packetId || packetId}\`, \`roundId=${snapDoc.roundId}\`, \`rev=${snapDoc.revision || 1}\`)`,
-        "",
-        `Target pin: **Pin #${snapPin.id}** [${snapPin.frameId}] on **${snapPin.targetLabel}** \`#${snapPin.targetId}\` at (${Math.round(snapPin.x)}, ${Math.round(snapPin.y)})`,
-        `Annotation: ${snapPin.comment}`,
-        saved?.pngPath ? `Immutable highlighted PNG (read with read_file): ${saved.pngPath}` : "",
-        saved?.jsonPath ? `Packet JSON: ${saved.jsonPath}` : "",
-        "",
-        held.length
-          ? `Held open pins (do NOT modify yet): ${held.map(h => `#${h.id} (${h.targetLabel})`).join(", ")}`
-          : "No other open pins.",
-        "",
-        `Please run ${route === "independent" ? "a fresh neutral independent" : "a context-aware forked"} contrarian review of this pin/element, then present 2-3 concrete options (objection, strongest alternative, trade-offs) before updating only this part with \`open_diagram_pane\` (keeping held pins intact and passing \`resolvePins: [${snapPin.id}]\` once chosen).`,
-      ].filter(Boolean);
-      const text = lines.join("\n");
+      showPacket(packet);
+      localCopyReady = true;
+      exportBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      if (action === "export" || !bridge) {
+        setStatus("Review snapshot ready. Download the JSON or individual frame PNGs.");
+        return;
+      }
+
+      const focused = packet.framePngs.find(frame => frame.frameId === focusFrameId);
+      const saved = await bridge.saveAnnotations({
+        roundId: doc.roundId,
+        revision: doc.revision,
+        title: doc.title,
+        packetId: packet.packetId,
+        annotations: pins,
+        updateLatest: false,
+        ...(focused ? { pngDataUrl: focused.pngDataUrl } : {}),
+        framePngs: packet.framePngs,
+      });
+      if (!saved?.ok || saved.packetId !== packet.packetId) throw new Error("The host did not confirm the review packet.");
+      const text = snapshotText(packet, saved);
       exportPacket.textContent = text;
-      exportBox.classList.add("open");
-      const mode = await dispatchAction(text, `Challenge pin #${snapPin.id}`);
-      if (mode === "sent" || mode === "attached") {
-        const livePin = annotations.find(a => a.id === snapPin.id);
-        const sameRevision = myMountSeq === mountSeq && currentDoc?.roundId === snapDoc.roundId && (currentDoc?.revision || 1) === (snapDoc.revision || 1);
-        if (sameRevision && livePin && (livePin.status || "open") === prevStatus) {
-          livePin.status = "reviewing";
+      const label = pin ? `Challenge pin #${pin.id}`
+        : action === "feedback" ? "Diagram feedback" : "Challenge diagram";
+      const mode = await dispatchAction(text, label);
+
+      if (pin && mode !== "standalone" && myMount === mountSeq && !loadingDraft) {
+        const live = annotations.find(a => a.id === pin.id);
+        const captured = pins.find(a => a.id === pin.id);
+        if (live && captured && live.comment === captured.comment && live.status === "open" && captured.status === "open") {
+          live.status = "reviewing";
           renderPins();
           persistJsonOnly();
         }
-        setStatus(mode === "sent"
-          ? `Sent Pin #${snapPin.id} for ${route} contrarian review (packet ${saved?.packetId || packetId}; held pins preserved).`
-          : `Saved immutable PNG & attached Pin #${snapPin.id} challenge as context pill.`);
-      } else {
-        setStatus(`Standalone mode: challenge packet ready below — copy/download to send (pin remains ${prevStatus}).`);
       }
-    } catch (err) {
-      setStatus(`Challenge failed: ${err.message}`);
-    }
-  }
-
-  async function challengeDiagram() {
-    if (!currentDoc) return;
-    const snapDoc = { ...currentDoc, frames: currentDoc.frames.map(f => ({ ...f })) };
-    const snapAnnotations = annotations.map(a => ({ ...a }));
-    const frame = snapDoc.frames[activeFrameIdx] || snapDoc.frames[0];
-    if (!frame) return;
-    const route = freshReviewerChk.checked ? "independent" : "forked";
-    try {
-      reconcileAnnotationsToFrames(snapDoc.frames, snapAnnotations);
-      const framePins = snapAnnotations.filter(a => a.frameId === frame.id && a.status !== "resolved");
-      const png = await rasterizeFrameToPng(frame, framePins);
-      exportImg.src = png;
-      downloadPng.href = png;
-      let saved = null;
-      if (bridge) {
-        saved = await bridge.saveAnnotations({
-          roundId: snapDoc.roundId,
-          revision: snapDoc.revision || 1,
-          updateLatest: false,
-          title: snapDoc.title,
-          annotations: snapAnnotations,
-          pngDataUrl: png,
-        });
-      }
-      const lines = [
-        `Contrarian challenge request (\`action=challenge_diagram\`, \`route=${route}\`, \`roundId=${snapDoc.roundId}\`, \`rev=${snapDoc.revision || 1}\`, \`frame=${frame.id}\`)`,
-        "",
-        saved?.pngPath ? `Rendered PNG (read with read_file): ${saved.pngPath}` : "",
-        saved?.jsonPath ? `Annotations JSON: ${saved.jsonPath}` : "",
-        "",
-        `Please run a ${route === "independent" ? "fresh neutral independent" : "forked"} contrarian review of this diagram (${frame.label || frame.id}) for missing trust boundaries, failure modes, unclear claims, or visual defects, then present 2-3 concrete options before modifying it.`,
-      ].filter(Boolean);
-      const text = lines.join("\n");
-      exportPacket.textContent = text;
-      exportBox.classList.add("open");
-      const mode = await dispatchAction(text, `Challenge diagram ${snapDoc.roundId}`);
-      setStatus(mode === "sent"
-        ? `Sent ${frame.label || frame.id} for ${route} contrarian review.`
-        : mode === "attached"
-        ? `Saved PNG & attached whole-diagram challenge as context pill.`
-        : `Standalone mode: challenge packet ready below.`);
-    } catch (err) {
-      setStatus(`Challenge failed: ${err.message}`);
-    }
-  }
-
-  exportIconBtn.addEventListener("click", async () => {
-    const frame = getActiveFrame();
-    if (!currentDoc || !frame) return;
-    const snapDoc = { ...currentDoc, frames: currentDoc.frames.map(f => ({ ...f })) };
-    const snapFrame = { ...frame };
-    const snapAnnotations = annotations.map(a => ({ ...a }));
-    try {
-      setStatus("Rendering PNG copy…");
-      const { mainPng } = await buildAllExports(snapDoc, snapFrame, snapAnnotations);
-      exportImg.src = mainPng;
-      downloadPng.href = mainPng;
-      exportPacket.textContent = snapAnnotations.length
-        ? buildFeedbackText(null, snapDoc, snapAnnotations)
-        : `Pristine diagram export: ${snapDoc.roundId} [${snapFrame.id}]`;
-      exportBox.classList.add("open");
-      exportBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      setStatus("PNG copy & packet ready below (use Send feedback to send directly back to the agent).");
-    } catch (err) {
-      setStatus(`Export failed: ${err.message}`);
-    }
-  });
-
-  finishBtn.addEventListener("click", async () => {
-    const snapDoc = currentDoc ? { ...currentDoc, frames: currentDoc.frames.map(f => ({ ...f })) } : null;
-    const snapFrame = getActiveFrame() ? { ...getActiveFrame() } : null;
-    const snapAnnotations = annotations.map(a => ({ ...a }));
-    const active = snapAnnotations.filter(a => a.status !== "resolved");
-    if (!snapDoc || !snapFrame || !active.length) return;
-    finishBtn.disabled = true;
-    try {
-      setStatus("Saving 2× annotated PNG + JSON…");
-      const { mainPng, framePngs } = await buildAllExports(snapDoc, snapFrame, snapAnnotations);
-      exportImg.src = mainPng;
-      downloadPng.href = mainPng;
-      let saved = null;
-      if (bridge) {
-        saved = await bridge.saveAnnotations({
-          roundId: snapDoc.roundId,
-          revision: snapDoc.revision || 1,
-          title: snapDoc.title,
-          annotations: snapAnnotations,
-          pngDataUrl: mainPng,
-          framePngs,
-        });
-      }
-      const text = buildFeedbackText(saved, snapDoc, snapAnnotations);
-      exportPacket.textContent = text;
-      exportBox.classList.add("open");
-      const mode = await dispatchAction(text, `Diagram annotations (${active.length})`);
-      if (mode === "sent") {
-        setStatus(`Sent ${active.length} active pin(s) + annotated PNG to the conversation.`);
-      } else if (mode === "attached") {
-        setStatus("Saved PNG to disk & attached annotations as context pill for your next message.");
-      } else {
-        setStatus("Standalone mode: PNG & packet ready below — download/copy to send to your agent.");
-      }
-    } catch (err) {
-      setStatus(`Finish failed: ${err.message}`);
+      setStatus(mode === "sent" ? `Sent ${label.toLowerCase()} to the conversation.`
+        : mode === "attached" ? `Attached ${label.toLowerCase()} for the next message.`
+        : "Review snapshot ready. Download the JSON or copy the handoff text.");
+    } catch (error) {
+      setStatus(localCopyReady
+        ? `Host handoff failed. The downloadable review is still available. ${error.message}`
+        : `Could not export review. ${error.message}`);
     } finally {
-      finishBtn.disabled = annotations.filter(a => a.status !== "resolved").length === 0;
+      exporting = false;
+      renderPins();
     }
-  });
+  }
+
+  function challengePin(pin) { return makePacket("challenge_pin", pin); }
+  function challengeDiagram() { return makePacket("challenge_diagram"); }
+  exportIconBtn.addEventListener("click", () => makePacket("export"));
+  finishBtn.addEventListener("click", () => makePacket("feedback"));
 
   copyPacketBtn.addEventListener("click", async () => {
     try {
@@ -1483,60 +1714,148 @@
     }
   });
 
-  async function mountDiagram(doc) {
-    const mySeq = ++mountSeq;
+  function useDocument(doc, pins, focusFrameId = null) {
+    ++mountSeq;
+    closePopover(false);
+    undoBackup = null;
     currentDoc = doc;
-    activeFrameIdx = 0;
-    annotations = [];
-    nextId = 1;
-    docTitle.textContent = doc.title || "Interactive Diagram";
-    docDesc.textContent = doc.description || "";
-    const hasBrief = Boolean(doc.goal || doc.outcome);
-    briefStrip.classList.toggle("hidden", !hasBrief);
+    activeFrameIdx = Math.max(0, doc.frames.findIndex(frame => frame.id === focusFrameId));
+    annotations = pins;
+    nextId = Math.max(0, ...pins.map(pin => pin.id)) + 1;
+    docTitle.textContent = doc.frames.length ? `${doc.title} (rev ${doc.revision})` : doc.title;
+    docDesc.textContent = doc.description;
+    briefStrip.classList.toggle("hidden", !doc.goal && !doc.outcome);
     briefGoal.textContent = doc.goal || "—";
     briefOutcome.textContent = doc.outcome || "—";
-    const hasFrames = Array.isArray(doc.frames) && doc.frames.length > 0;
-    annotateBtn.disabled = !hasFrames;
-    challengeDiagBtn.disabled = !hasFrames;
-    annotateMode = hasFrames;
+    annotateMode = doc.frames.length > 0;
     stageCard.classList.toggle("annotate-mode", annotateMode);
+    annotateBtn.disabled = !annotateMode;
     annotateBtn.classList.toggle("annotate-on", annotateMode);
+    annotateBtn.setAttribute("aria-pressed", String(annotateMode));
     annotateBtn.textContent = annotateMode ? "● Annotate: ON" : "● Annotate: Off";
     exportBox.classList.remove("open");
-    if (doc.revision) {
-      docTitle.textContent = `${doc.title || "Interactive Diagram"} (rev ${doc.revision})`;
-    }
-
-    if (bridge && doc.roundId && hasFrames) {
-      const loaded = await bridge.loadAnnotations(doc.roundId);
-      if (mySeq !== mountSeq) return;
-      if (loaded && loaded.found && Array.isArray(loaded.annotations) && loaded.annotations.length) {
-        annotations = loaded.annotations;
-        nextId = Math.max(...annotations.map(a => Number(a.id) || 0), 0) + 1;
-      }
-    }
-    if (mySeq !== mountSeq) return;
-    if (!hasFrames) {
-      svgStage.innerHTML = "";
-      filmstrip.classList.add("hidden");
-      setStatus("Standby — waiting for the agent to call present_diagram or open_diagram_pane.");
-      return;
-    }
+    renderStory(null);
     renderActiveFrame();
     reconcileAnnotationsToFrames(doc.frames);
     renderPins();
     const orphanCount = annotations.filter(a => a.orphan).length;
-    setStatus(annotations.length
-      ? `Restored ${annotations.length} saved pin(s)${orphanCount ? ` (${orphanCount} orphaned after revision)` : ""}. Click any node to add a pin, or Send feedback.`
-      : "Annotate is ON — click any node, edge, or open space to drop a corner-snapped pin, then click Send feedback.");
+    setStatus(!doc.frames.length ? "Standby. Open a diagram from the conversation."
+      : pins.length ? `Loaded ${pins.length} pin(s)${orphanCount ? `, including ${orphanCount} orphaned` : ""}.`
+      : "Click a node, edge, or open space to add a pin.");
   }
 
-  // Expose standalone loader for offline/testing & browser harnesses.
-  window.__daMountDiagram = mountDiagram;
+  async function mountHosted(raw, discardLocalEdits = false) {
+    if (!raw) return;
+    let doc;
+    try {
+      doc = normalizeDocument(raw, true);
+    } catch (error) {
+      setStatus(`Could not open diagram. ${error.message}`);
+      return;
+    }
+    pendingHostedDoc = doc;
+    if (draftSession?.writing || draftSession?.dirty && !discardLocalEdits) {
+      renderDraftNotice();
+      return;
+    }
+    const seq = ++hostedLoadSeq;
+    loadingDraft = true;
+    loadError = "";
+    closePopover(false);
+    renderDraftNotice();
+    renderPins();
+    try {
+      const loaded = doc.frames.length ? await bridge.loadAnnotations(doc.roundId) : null;
+      if (seq !== hostedLoadSeq) return;
+      if (loaded && loaded.revision !== doc.revision) {
+        throw new Error("The saved diagram has a newer revision. Reopen its latest revision from the conversation.");
+      }
+      if (doc.frames.length && (!loaded || loaded.roundId !== doc.roundId ||
+          !Number.isSafeInteger(loaded.draftGeneration) || loaded.draftGeneration < 0 ||
+          typeof loaded.found !== "boolean")) {
+        throw new Error("The host did not confirm the saved draft.");
+      }
+      const pins = loaded ? normalizePins(loaded.annotations) : [];
+      if (pendingHostedDoc !== doc) return;
+      draftSession = loaded ? { generation: loaded.draftGeneration, dirty: false, writing: false, error: "", conflict: false } : null;
+      pendingHostedDoc = null;
+      useDocument(doc, pins);
+    } catch (error) {
+      if (seq === hostedLoadSeq) loadError = `Could not load saved draft. ${error.message}`;
+    } finally {
+      if (seq === hostedLoadSeq) {
+        loadingDraft = false;
+        renderDraftNotice();
+        renderPins();
+      }
+    }
+  }
 
+  function mountStandalone(raw) {
+    const sameRound = currentDoc?.roundId === raw.roundId;
+    const sameRoundRevision = sameRound ? currentDoc.revision : 0;
+    const doc = normalizeDocument({ ...raw, revision: raw.revision ?? sameRoundRevision + 1 });
+    if (sameRound && doc.revision <= sameRoundRevision) {
+      throw new Error("The active review already has this revision or a newer one. Open a higher revision to retain its pins.");
+    }
+    const resolvePins = raw.resolvePins ?? [];
+    if (!Array.isArray(resolvePins) || resolvePins.length > MAX_PINS ||
+        resolvePins.some(id => !Number.isSafeInteger(id) || id < 1)) {
+      throw new Error("resolvePins must be a list of pin IDs.");
+    }
+    const resolved = new Set(resolvePins);
+    const pins = sameRound ? annotations.map(pin => resolved.has(pin.id) ? { ...pin, status: "resolved" } : { ...pin }) : [];
+    useDocument(doc, pins, sameRound ? getActiveFrame()?.id : null);
+  }
+
+  openFileBtn.addEventListener("click", () => reviewFile.click());
+  reviewFile.addEventListener("change", async () => {
+    const [file] = reviewFile.files;
+    if (!file) return;
+    reviewFile.value = "";
+    const seq = ++importSeq;
+    try {
+      const svgFile = /\.svg$/i.test(file.name);
+      if (file.size > (svgFile ? MAX_SVG_BYTES : MAX_FILE_BYTES)) {
+        throw new Error(svgFile ? "An SVG can contain up to 400,000 bytes." : "A review JSON can contain up to 72 MiB.");
+      }
+      const raw = await file.text();
+      if (seq !== importSeq) return;
+      if (svgFile) {
+        const title = file.name.slice(0, -4);
+        const roundId = title.toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^[^a-z0-9]+/, "").slice(0, 64) || "diagram";
+        mountStandalone({ roundId, title, svg: raw });
+        return;
+      }
+      const payload = JSON.parse(raw);
+      if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+        throw new Error("Choose a storyboard or review packet JSON object.");
+      }
+      if (!Object.hasOwn(payload, "schema")) {
+        mountStandalone(payload);
+        return;
+      }
+      if (payload.schema !== PACKET_SCHEMA) throw new Error("This review packet schema is unsupported.");
+      const packet = await normalizePacket(payload);
+      if (seq !== importSeq) return;
+      useDocument(packet.document, packet.annotations.map(pin => ({ ...pin })), packet.focusFrameId);
+      rememberPacket(packet);
+      showPacket(packet);
+      setStatus(`Opened review snapshot ${packet.packetId}. Export again to save any edits in a new snapshot.`);
+    } catch (error) {
+      if (seq === importSeq) setStatus(`Could not open ${file.name}. ${error.message}`);
+    }
+  });
+
+  window.__daMountDiagram = bridge ? mountHosted : mountStandalone;
   if (bridge) {
-    bridge.onDiagram(mountDiagram);
+    bridge.onDiagram(mountHosted);
     bridge.onError(msg => setStatus(`Host error: ${msg}`));
+  } else {
+    openFileBtn.classList.remove("hidden");
+    finishBtn.textContent = "Prepare feedback";
+    docDesc.textContent = "Open a local SVG, storyboard JSON, or portable review packet.";
+    setStatus("Choose a local file to start reviewing.");
   }
 })();
 </script>

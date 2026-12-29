@@ -1,0 +1,220 @@
+// Given the freshly built package's assets/annotator.html, exercise it with Playwright offline.
+// PLAYWRIGHT_MODULE and CHROMIUM_PATH can point to existing local installations.
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
+if (process.argv.length !== 3) throw new Error("Pass the built package's assets/annotator.html path.");
+const url = pathToFileURL(resolve(process.argv[2])).href;
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+const context = await browser.newContext({ offline: true, acceptDownloads: true });
+context.setDefaultTimeout(8000);
+const svg = (id, x = 80) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 260">
+  <g id="${id}" data-label="${id}"><rect x="${x}" y="75" width="120" height="70" fill="#e0f2fe"/>
+  <text x="${x + 8}" y="100">${id}</text></g>
+</svg>`;
+const doc = {
+  roundId: "roundtrip", revision: 1, title: "Decision storyboard", frames: [
+    { id: "draft", label: "Author", svg: svg("node-author") },
+    { id: "gate", label: "Decision", svg: svg("node-gate") },
+    { id: "publish", label: "Publish", svg: svg("node-publish") },
+  ],
+};
+const revised = { ...doc, revision: 2, resolvePins: [2], frames: [
+  { ...doc.frames[0], svg: svg("node-replacement", 160) }, doc.frames[2],
+] };
+const errors = [];
+const remoteRequests = [];
+context.on("page", page => page.on("pageerror", error => errors.push(error.message)));
+context.on("request", request => {
+  if (/^https?:/.test(request.url())) remoteRequests.push(request.url());
+});
+const status = (page, hasText) => page.getByRole("status").filter({ hasText }).first().waitFor();
+const row = (page, id) => page.locator(`#pinList [data-pin-id="${id}"]`);
+
+async function openLocal(page, name, value, useChooser = false) {
+  const file = { name, mimeType: name.endsWith(".svg") ? "image/svg+xml" : "application/json",
+    buffer: Buffer.isBuffer(value) ? value : Buffer.from(typeof value === "string" ? value : JSON.stringify(value)) };
+  if (!useChooser) return page.locator("#reviewFile").setInputFiles(file);
+  const pending = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Open local review file" }).click();
+  await (await pending).setFiles(file);
+}
+
+async function pin(page, target, comment) {
+  await page.locator(`#svgStage #${target} rect`).click({ position: { x: 55, y: 70 } });
+  await page.locator("#popInput").fill(comment);
+  await page.locator("#popInput").press("Enter");
+  await status(page, "Added pin");
+}
+
+async function packet(page, trigger) {
+  if (trigger) {
+    const old = await page.locator("#downloadReview").getAttribute("href");
+    await trigger();
+    await page.waitForFunction(oldUrl => {
+      const next = document.querySelector("#downloadReview").getAttribute("href");
+      return next && next !== oldUrl;
+    }, old);
+  }
+  const pending = page.waitForEvent("download");
+  await page.locator("#downloadReview").click();
+  return JSON.parse(await readFile(await (await pending).path()));
+}
+
+try {
+  const page = await context.newPage();
+  await page.goto(url);
+  await openLocal(page, "sample.svg", svg("sample").replace("</svg>", "<metadata/><foreignObject/></svg>"), true);
+  await status(page, "Click a node");
+  assert.equal(await page.locator("#svgStage #sample").count(), 1);
+  assert.equal(await page.locator("#svgStage metadata, #svgStage foreignObject").count(), 0);
+
+  await openLocal(page, "story.json", doc);
+  await status(page, "Click a node");
+  await pin(page, "node-author", "Keep the author intervention explicit.");
+  await page.getByRole("button", { name: /Decision/ }).click();
+  await pin(page, "node-gate", "Check the outcome before publication.");
+  await pin(page, "node-gate", "Keep the reason visible.");
+  const initial = await packet(page, () => page.locator("#exportIconBtn").click());
+  assert.equal(initial.schema, "diagram-annotator-review/v1");
+  assert.deepEqual(initial.framePngs.map(f => f.frameId), ["draft", "gate", "publish"]);
+  assert.equal(new Set(initial.framePngs.map(f => f.pngDataUrl)).size, 3);
+  assert.deepEqual(initial.annotations.map(p => p.status), ["open", "open", "open"]);
+
+  const seed = structuredClone(initial);
+  seed.annotations[2].status = "reviewing";
+  seed.heldPinIds = [3];
+  const fresh = await context.newPage();
+  await fresh.goto(url);
+  await openLocal(fresh, "packet.json", seed, true);
+  await status(fresh, "Opened review snapshot");
+  assert.equal(await fresh.locator("#svgStage #node-gate").count(), 1);
+  assert.deepEqual(await packet(fresh), seed);
+
+  await openLocal(fresh, "revision.json", revised);
+  await status(fresh, "including 3 orphaned");
+  await row(fresh, 1).press("Enter");
+  assert.equal(await fresh.locator("#popover").isVisible(), true);
+  await fresh.locator("#popInput").press("Escape");
+  const marker = fresh.locator("#svgStage .pin-group.orphan[data-pin-id='1']");
+  assert.match(await marker.getAttribute("aria-label"), /target removed/);
+  assert.equal(await marker.locator("circle").getAttribute("stroke-dasharray"), "3 2");
+  assert.equal(await row(fresh, 2).getByText("resolved").isVisible(), true);
+
+  const removed = await packet(fresh, () => row(fresh, 3).getByRole("button", { name: "Challenge" }).click());
+  assert.equal(removed.focusFrameId, "gate");
+  assert.equal(removed.focusPinId, 3);
+  assert.equal(removed.annotations[2].orphanReason, "missing-frame");
+  assert.deepEqual(removed.heldPinIds, [1]);
+  assert.deepEqual(removed.framePngs.map(f => f.frameId), ["draft", "publish"]);
+  assert.equal(removed.historicalEvidence.packetId, initial.packetId);
+  assert.equal(await fresh.locator("#downloadPng").isVisible(), false);
+  assert.match(await fresh.locator("#missingEvidence").textContent(), new RegExp(initial.packetId));
+
+  const orphan = await packet(fresh, () => row(fresh, 1).getByRole("button", { name: "Challenge" }).click());
+  assert.equal(orphan.annotations[0].orphanReason, "missing-target");
+  assert.equal(orphan.focusFrameId, "draft");
+  assert.deepEqual(orphan.heldPinIds, [3]);
+  assert.equal(await fresh.locator("#downloadPng").isVisible(), true);
+
+  await openLocal(fresh, "bad.svg", "<svg>");
+  await status(fresh, "Could not open bad.svg");
+  await openLocal(fresh, "too-large.svg", Buffer.alloc(400_001, "x"));
+  await status(fresh, "400,000 bytes");
+  assert.equal(await row(fresh, 1).getByText("Orphaned").isVisible(), true);
+  await openLocal(fresh, "restored.json", { ...doc, revision: 3, frames: [
+    { ...doc.frames[0], svg: svg("node-author", 200) }, ...doc.frames.slice(1),
+  ] });
+  await status(fresh, "Loaded 3 pin(s)");
+  const feedback = await packet(fresh, () => fresh.locator("#finishBtn").click());
+  assert.equal(feedback.action, "feedback");
+  assert.deepEqual(feedback.annotations.map(p => p.status), ["open", "resolved", "reviewing"]);
+  assert.ok(feedback.annotations.every(p => !p.orphan));
+  assert.ok(feedback.annotations[0].pinX > initial.annotations[0].pinX);
+  assert.notEqual(feedback.packetId, initial.packetId);
+  const challenge = await packet(fresh, () => fresh.locator("#challengeDiagBtn").click());
+  assert.equal(challenge.action, "challenge_diagram");
+  assert.deepEqual(challenge.heldPinIds, [1, 3]);
+
+  // Replace only the bridge. Browser editing, writes, errors, and retries use the real UI.
+  const hosted = await context.newPage();
+  await hosted.addInitScript(() => {
+    const host = { stored: [], revision: 1, generation: 0, loadFailure: true, writeFailure: false, writes: [], packets: [] };
+    window.fixture = host;
+    window.__daHostBridge = {
+      onDiagram(callback) { host.open = callback; },
+      onError() {},
+      canSend: () => true,
+      canContext: () => false,
+      async sendMessage() {},
+      async loadAnnotations(roundId) {
+        if (host.loadFailure) throw new Error("fixture read failed");
+        return { roundId, revision: host.revision, draftGeneration: host.generation, found: host.generation > 0, annotations: structuredClone(host.stored) };
+      },
+      async saveAnnotations(payload) {
+        if (payload.updateLatest === false) {
+          host.packets.push(structuredClone(payload));
+          return { ok: true, packetId: payload.packetId };
+        }
+        host.writes.push(structuredClone(payload));
+        if (host.pauseWrite) await new Promise(resume => { host.resume = resume; });
+        if (host.writeFailure) throw new Error("fixture write failed");
+        if (payload.revision !== host.revision || payload.draftGeneration !== host.generation) {
+          throw Object.assign(new Error("fixture CAS conflict"), { code: "DRAFT_CONFLICT" });
+        }
+        host.stored = structuredClone(payload.annotations);
+        return { ok: true, draftGeneration: ++host.generation };
+      },
+    };
+  });
+  await hosted.goto(url);
+  await hosted.evaluate(doc => window.fixture.open(doc), doc);
+  await status(hosted, "Could not load saved draft");
+  assert.equal(await hosted.locator("#annotateBtn").isDisabled(), true);
+  assert.equal(await hosted.evaluate(() => window.fixture.writes.length), 0);
+  await hosted.evaluate(() => { window.fixture.loadFailure = false; });
+  await hosted.getByRole("button", { name: "Retry loading draft" }).click();
+  await status(hosted, "Click a node");
+  await hosted.evaluate(() => { window.fixture.writeFailure = true; });
+  await pin(hosted, "node-author", "Keep local changes when saving fails.");
+  await status(hosted, "Draft save failed");
+  assert.equal(await row(hosted, 1).isVisible(), true);
+  await hosted.evaluate(() => { window.fixture.writeFailure = false; });
+  await hosted.getByRole("button", { name: "Retry saving draft" }).click();
+  await hosted.waitForFunction(() => window.fixture.generation === 1);
+
+  await hosted.evaluate(() => { window.fixture.pauseWrite = true; });
+  await hosted.locator("#clearBtn").click();
+  await hosted.waitForFunction(() => Boolean(window.fixture.resume));
+  await hosted.getByRole("button", { name: "Undo", exact: true }).click();
+  await hosted.evaluate(() => { window.fixture.pauseWrite = false; window.fixture.resume(); });
+  await hosted.waitForFunction(() => window.fixture.generation === 3);
+  assert.deepEqual(await hosted.evaluate(() => window.fixture.writes.slice(-2).map(p => [p.draftGeneration, p.annotations.length])), [[1, 0], [2, 1]]);
+
+  await hosted.evaluate(() => { window.fixture.generation += 1; });
+  await hosted.getByRole("button", { name: /Decision/ }).click();
+  await pin(hosted, "node-gate", "Retained pin during a draft conflict.");
+  await status(hosted, "Local edits are still here");
+  const conflicted = await packet(hosted, () => hosted.locator("#finishBtn").click());
+  assert.equal(conflicted.annotations.length, 2);
+  await status(hosted, "Sent diagram feedback");
+  assert.equal(await hosted.evaluate(() => window.fixture.writes.length), 5);
+  assert.equal(await hosted.evaluate(() => window.fixture.packets[0].updateLatest), false);
+  await hosted.evaluate(doc => { window.fixture.revision = 2; return window.fixture.open(doc); }, revised);
+  assert.equal(await row(hosted, 2).isVisible(), true);
+  await hosted.getByRole("button", { name: "Reload and discard local edits" }).click();
+  await status(hosted, "Loaded 1 pin(s), including 1 orphaned");
+  assert.equal(await row(hosted, 2).count(), 0);
+  await row(hosted, 1).getByRole("button", { name: "Challenge" }).click();
+  await status(hosted, "Sent challenge pin #1");
+  await hosted.waitForFunction(() => window.fixture.stored[0]?.status === "reviewing");
+
+  assert.deepEqual(errors, []);
+  assert.deepEqual(remoteRequests, []);
+  process.stdout.write("Passed offline roundtrip, keyboard and revisions, plus simulated hosted draft recovery.\n");
+} finally {
+  await browser.close();
+}

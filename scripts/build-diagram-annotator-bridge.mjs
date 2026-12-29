@@ -3,19 +3,7 @@
  * Reproducibly builds the vendored SEP-1865 browser bridge for diagram-annotator
  * using pinned @modelcontextprotocol/ext-apps@2.2.0 + bun build.
  */
-import { execFileSync } from "node:child_process";
-import crypto from "node:crypto";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import vm from "node:vm";
-
-const PKG = "@modelcontextprotocol/ext-apps";
-const VERSION = "2.2.0";
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const OUT_JS = path.join(ROOT, "skills", "illustrated-authoring", "assets", "diagram-annotator-ext-apps-bridge.min.js");
-const OUT_META = path.join(ROOT, "skills", "illustrated-authoring", "assets", "diagram-annotator-ext-apps-bridge.meta.json");
+import { buildBridge } from "./build-ext-apps-bridge.mjs";
 
 const ENTRY_SOURCE = `
 import {
@@ -69,6 +57,21 @@ function applyContext(ctx) {
   if (ctx.styles && ctx.styles.variables) applyHostStyleVariables(ctx.styles.variables);
 }
 
+function toolResult(res, name) {
+  const sc = res && res.structuredContent;
+  if (res && res.isError === true) {
+    const err = new Error(res.content?.[0]?.text || name + " failed");
+    if (sc?.code === "DRAFT_CONFLICT") {
+      err.code = sc.code;
+      err.revision = sc.revision;
+      err.draftGeneration = sc.draftGeneration;
+    }
+    throw err;
+  }
+  if (!sc || typeof sc !== "object") throw new Error(name + " returned no confirmed result");
+  return sc;
+}
+
 window.__daHostBridge = {
   onDiagram(fn) {
     diagramListener = fn;
@@ -116,19 +119,36 @@ window.__daHostBridge = {
       name: "save_annotations",
       arguments: payload,
     });
-    if (res && res.isError === true) {
-      const msg = Array.isArray(res.content) && res.content[0] ? res.content[0].text : "save_annotations failed";
-      throw new Error(msg);
+    const saved = toolResult(res, "save_annotations");
+    const updatingDraft = payload.updateLatest ??
+      !(payload.packetId || payload.pngDataUrl || payload.framePngs?.length);
+    if (saved.ok !== true || saved.roundId !== payload.roundId || saved.revision !== (payload.revision ?? 1) ||
+        (updatingDraft && (!Number.isSafeInteger(saved.draftGeneration) ||
+          saved.draftGeneration !== payload.draftGeneration + 1)) ||
+        (!updatingDraft && (typeof saved.packetId !== "string" || !saved.packetId ||
+          typeof saved.jsonPath !== "string" || !saved.jsonPath ||
+          (payload.packetId && saved.packetId !== payload.packetId))) ||
+        (payload.pngDataUrl && (typeof saved.pngPath !== "string" || !saved.pngPath)) ||
+        (payload.framePngs?.length && (!Array.isArray(saved.framePngPaths) ||
+          payload.framePngs.some(frame => !saved.framePngPaths.some(path =>
+            path?.frameId === frame.frameId && typeof path.path === "string" && path.path))))) {
+      throw new Error("Could not confirm the annotation save");
     }
-    return (res && res.structuredContent) || { ok: true };
+    return saved;
   },
   async loadAnnotations(roundId) {
     const res = await app.callServerTool({
       name: "load_annotations",
       arguments: { roundId },
     });
-    if (res && res.isError === true) return { found: false, annotations: [] };
-    return (res && res.structuredContent) || { found: false, annotations: [] };
+    const loaded = toolResult(res, "load_annotations");
+    if (loaded.roundId !== roundId || typeof loaded.found !== "boolean" || !Array.isArray(loaded.annotations) ||
+        !Number.isSafeInteger(loaded.revision) || loaded.revision < 1 ||
+        !Number.isSafeInteger(loaded.draftGeneration) || loaded.draftGeneration < 0 ||
+        (!loaded.found && (loaded.annotations.length || loaded.draftGeneration))) {
+      throw new Error("Could not confirm the saved annotation state");
+    }
+    return loaded;
   },
 };
 
@@ -152,32 +172,4 @@ app.onhostcontextchanged = applyContext;
 })();
 `;
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "da-bridge-"));
-try {
-  execFileSync("npm", ["init", "-y"], { cwd: tmp, stdio: "ignore" });
-  execFileSync("npm", ["install", `${PKG}@${VERSION}`, "--no-audit", "--no-fund"], { cwd: tmp, stdio: "inherit" });
-  const entryPath = path.join(tmp, "entry.js");
-  const bundlePath = path.join(tmp, "bridge.min.js");
-  fs.writeFileSync(entryPath, ENTRY_SOURCE, "utf8");
-  execFileSync(
-    "bun",
-    ["build", entryPath, "--bundle", "--minify", "--target=browser", "--format=iife", "--outfile", bundlePath],
-    { cwd: tmp, stdio: "inherit" }
-  );
-  const code = fs.readFileSync(bundlePath, "utf8");
-  new vm.Script(code, { filename: "diagram-annotator-ext-apps-bridge.min.js" });
-  if (/<\/script/i.test(code) || /<!--/.test(code)) {
-    throw new Error("bundled bridge contains unsafe HTML/script terminator");
-  }
-  const sha256 = crypto.createHash("sha256").update(code, "utf8").digest("hex");
-  fs.mkdirSync(path.dirname(OUT_JS), { recursive: true });
-  fs.writeFileSync(OUT_JS, code, "utf8");
-  fs.writeFileSync(
-    OUT_META,
-    JSON.stringify({ package: PKG, version: VERSION, bytes: Buffer.byteLength(code, "utf8"), sha256 }, null, 2) + "\n",
-    "utf8"
-  );
-  console.log(`wrote ${path.relative(ROOT, OUT_JS)} (${Buffer.byteLength(code, "utf8")} bytes, sha256=${sha256})`);
-} finally {
-  fs.rmSync(tmp, { recursive: true, force: true });
-}
+buildBridge("illustrated-authoring", "diagram-annotator", ENTRY_SOURCE);

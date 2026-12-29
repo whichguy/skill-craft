@@ -1,0 +1,98 @@
+<section id="@ROOT@" aria-label="SVG review" data-round="@ROUND@" data-revision="@REVISION@">
+  <style>
+    #@ROOT@ { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; min-width: 0; gap: .75em; overflow-wrap: anywhere; }
+    #@ROOT@ [hidden] { display: none; }
+    #@ROOT@ .review-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75em; }
+    #@ROOT@ .review-fields:has([data-frame-field][hidden]) { grid-template-columns: minmax(0, 1fr); }
+    @media (max-width: 480px) { #@ROOT@ .review-fields { grid-template-columns: minmax(0, 1fr); } }
+    #@ROOT@ figure { margin: 0; min-width: 0; }
+    #@ROOT@ [data-diagram] > svg { display: block; width: 100%; height: auto; }
+    #@ROOT@ [data-selected] { outline: 2px solid var(--ring); outline-offset: 3px; }
+    #@ROOT@ figcaption { margin-top: .4em; }
+    #@ROOT@ dl { display: grid; grid-template-columns: 1fr; gap: .25em; margin: 0; }
+    #@ROOT@ dt { font-weight: 500; }
+    #@ROOT@ dd { margin: 0 0 .25em; }
+  </style>
+  <div class="review-fields">
+    <label class="form-label" data-frame-field>Frame
+      <select class="form-select" data-frame-select></select>
+    </label>
+    <label class="form-label" data-target-field>Element
+      <select class="form-select" data-target-select></select>
+    </label>
+  </div>
+  <figure>
+    <div data-diagram></div>
+    <figcaption class="text-small" data-caption hidden></figcaption>
+  </figure>
+  <div aria-live="polite" data-details></div>
+  @FRAMES@
+</section>
+<script>
+(() => {
+  const root = document.getElementById("@ROOT@");
+  const frames = Array.from(root.querySelectorAll("template[data-frame]"));
+  const frameField = root.querySelector("[data-frame-field]");
+  const frameSelect = root.querySelector("[data-frame-select]");
+  const targetField = root.querySelector("[data-target-field]");
+  const targetSelect = root.querySelector("[data-target-select]");
+  const diagram = root.querySelector("[data-diagram]");
+  const caption = root.querySelector("figcaption");
+  const details = root.querySelector("[data-details]");
+  let targets = new Map();
+  let selected = null;
+
+  function inspect(targetId) {
+    selected?.removeAttribute("data-selected");
+    selected = targets.get(targetId) ?? null;
+    details.replaceChildren();
+    if (!selected) return;
+    selected.setAttribute("data-selected", "");
+    const {label, why, consequence, dissent} = selected.dataset;
+    const list = document.createElement("dl");
+    const rows = [
+      ["Element", `${label} (${frameSelect.value} / ${targetId})`],
+      ["Why", why], ["Consequence", consequence], ["Dissent", dissent],
+    ];
+    for (const [term, value] of rows) {
+      if (!value) continue;
+      const name = document.createElement("dt");
+      const detail = document.createElement("dd");
+      name.textContent = term;
+      detail.textContent = value;
+      list.append(name, detail);
+    }
+    details.append(list);
+  }
+
+  function showFrame() {
+    const frame = frames[frameSelect.selectedIndex];
+    diagram.replaceChildren(frame.content.cloneNode(true));
+    caption.textContent = frame.dataset.caption;
+    caption.hidden = !frame.dataset.caption;
+    targets = new Map();
+    targetSelect.replaceChildren(new Option("Choose an element", ""));
+    for (const element of diagram.querySelectorAll("[data-target-id]")) {
+      const {targetId, label} = element.dataset;
+      targets.set(targetId, element);
+      targetSelect.add(new Option(label, targetId));
+      element.classList.add("cursor-interaction");
+    }
+    targetField.hidden = !targets.size;
+    inspect("");
+  }
+
+  for (const frame of frames) frameSelect.add(new Option(frame.dataset.label, frame.dataset.frame));
+  frameField.hidden = frames.length < 2;
+  root.querySelector(".review-fields").hidden = frames.length < 2 && !frames[0].content.querySelector("[data-target-id]");
+  frameSelect.addEventListener("change", showFrame);
+  targetSelect.addEventListener("change", () => inspect(targetSelect.value));
+  diagram.addEventListener("click", event => {
+    const element = event.target.closest("[data-target-id]");
+    if (!element || !diagram.contains(element)) return;
+    targetSelect.value = element.dataset.targetId;
+    inspect(targetSelect.value);
+  });
+  showFrame();
+})();
+</script>

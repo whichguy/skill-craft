@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+from concurrent.futures import ThreadPoolExecutor
 import importlib.util
 import json
 import os
@@ -30,15 +31,26 @@ def _load_mod():
 
 
 class DiagramAnnotatorMcpTest(unittest.TestCase):
+    def present(self, server, **kwargs):
+        return server._handle_present(
+            {"roundId": "test-round", "svg": "<svg/>", **kwargs}, allow_empty=False,
+        )["structuredContent"]
+
+    def load(self, server):
+        return server._handle_load_annotations({"roundId": "test-round"})["structuredContent"]
+
+    def draft(self, server, annotations, *, revision=1, generation=0, **kwargs):
+        return server._handle_save_annotations({
+            "roundId": "test-round", "revision": revision, "draftGeneration": generation,
+            "annotations": annotations, **kwargs,
+        })["structuredContent"]
+
     def test_immutable_packets_orphan_draft_isolation_and_rollback(self) -> None:
         mod = _load_mod()
         with tempfile.TemporaryDirectory() as tmp:
             srv = mod.DiagramAnnotatorServer(Path(tmp))
-            srv._handle_save_annotations({
-                "roundId": "test-round",
-                "revision": 1,
-                "annotations": [{"id": 1, "frameId": "main", "x": 1, "y": 2, "comment": "newer-draft"}],
-            })
+            self.present(srv)
+            self.draft(srv, [{"id": 1, "frameId": "main", "x": 1, "y": 2, "comment": "newer-draft"}])
             res = srv._handle_save_annotations({
                 "roundId": "test-round",
                 "revision": 1,
@@ -51,6 +63,20 @@ class DiagramAnnotatorMcpTest(unittest.TestCase):
             snap = json.loads(Path(res["jsonPath"]).read_text(encoding="utf-8"))
             self.assertEqual(latest["annotations"][0]["comment"], "newer-draft")
             self.assertTrue(snap["annotations"][0]["orphan"])
+            snapshot = self.draft(
+                srv, [{"id": 2, "orphan": True, "orphanReason": "missing-frame"}],
+                updateLatest=False, packetId="pkt-json-only",
+            )
+            self.assertEqual(snapshot["packetId"], "pkt-json-only")
+            json_only = json.loads(Path(snapshot["jsonPath"]).read_text(encoding="utf-8"))
+            self.assertEqual(json_only["annotations"][0]["orphanReason"], "missing-frame")
+            self.assertEqual(self.load(srv)["draftGeneration"], 1)
+
+            with self.assertRaises(mod.DraftConflict):
+                self.draft(
+                    srv, [], updateLatest=True, pngDataUrl=VALID_PNG, packetId="pkt-stale",
+                )
+            self.assertFalse((ann_dir / "packets" / "pkt-stale").exists())
 
             with self.assertRaisesRegex(ValueError, "already exists"):
                 srv._handle_save_annotations({
@@ -95,6 +121,181 @@ class DiagramAnnotatorMcpTest(unittest.TestCase):
                 mod._atomic_write_bytes = orig_write
             self.assertFalse((ann_dir / "packets" / "pkt-rollback").exists())
 
+            latest_export = self.draft(
+                srv, [], generation=1, updateLatest=True, pngDataUrl=VALID_PNG, packetId="pkt-latest",
+            )
+            self.assertEqual(latest_export["draftGeneration"], 2)
+            self.assertEqual((ann_dir / "annotated.png").read_bytes(), Path(latest_export["pngPath"]).read_bytes())
+            self.assertEqual(self.load(srv)["pngPath"], latest_export["pngPath"])
+            self.assertEqual(json.loads(Path(res["jsonPath"]).read_text(encoding="utf-8")), snap)
+
+            def fail_preview(base, target, raw):
+                if target == ann_dir / "annotated.png":
+                    raise OSError("preview copy unavailable")
+                return orig_write(base, target, raw)
+
+            mod._atomic_write_bytes = fail_preview
+            try:
+                with self.assertRaisesRegex(OSError, "preview copy unavailable"):
+                    self.draft(
+                        srv, [], generation=2, updateLatest=True, pngDataUrl=VALID_PNG, packetId="pkt-no-preview",
+                    )
+            finally:
+                mod._atomic_write_bytes = orig_write
+            latest = self.load(srv)
+            self.assertEqual((latest["draftGeneration"], latest["packetId"]), (3, "pkt-no-preview"))
+            self.assertTrue(Path(latest["pngPath"]).is_file())
+
+    def test_legacy_load_and_compare_and_set(self):
+        mod = _load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            srv = mod.DiagramAnnotatorServer(Path(tmp))
+            self.present(srv, revision=3)
+            missing = self.load(srv)
+            self.assertEqual((missing["found"], missing["revision"], missing["draftGeneration"]), (False, 3, 0))
+
+            path = srv._ann_round_dir("test-round") / "annotations.json"
+            path.parent.mkdir(parents=True)
+            path.write_text('{"revision":2,"annotations":[{"id":1,"status":"open"}]}', encoding="utf-8")
+            loaded = self.load(srv)
+            self.assertEqual((loaded["found"], loaded["revision"], loaded["draftGeneration"]), (True, 3, 0))
+            self.assertEqual(self.draft(srv, loaded["annotations"], revision=3)["draftGeneration"], 1)
+            self.assertEqual(self.load(srv)["annotations"][0]["id"], 1)
+
+            with self.assertRaisesRegex(ValueError, "require revision and draftGeneration"):
+                srv._handle_save_annotations({"roundId": "test-round", "revision": 3, "annotations": []})
+            with self.assertRaisesRegex(ValueError, "revision must exceed 3"):
+                self.present(srv, revision=3)
+            with self.assertRaisesRegex(ValueError, "revision must exceed 3"):
+                self.present(srv, revision=2)
+            path.write_text("null", encoding="utf-8")
+            reply = srv.dispatch({
+                "id": 1, "method": "tools/call",
+                "params": {"name": "load_annotations", "arguments": {"roundId": "test-round"}},
+            })["result"]
+            self.assertTrue(reply["isError"])
+            self.assertNotIn("structuredContent", reply)
+
+    def test_recover_interrupted_resolve_on_either_side_of_round_commit(self):
+        mod = _load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            srv = mod.DiagramAnnotatorServer(Path(tmp))
+            self.present(srv)
+            self.draft(srv, [{"id": 1, "comment": "chosen"}, {"id": 2, "comment": "held"}])
+            write = mod._atomic_write_bytes
+
+            for failure_target, expected in (("test-round.json", (1, 1, "open")), ("annotations.json", (2, 2, "resolved"))):
+                def fail_write(base, target, raw):
+                    if target.name == failure_target:
+                        raise OSError("interrupted resolve")
+                    return write(base, target, raw)
+
+                with self.subTest(failure_target=failure_target):
+                    mod._atomic_write_bytes = fail_write
+                    try:
+                        with self.assertRaisesRegex(OSError, "interrupted resolve"):
+                            self.present(srv, resolvePins=[1])
+                    finally:
+                        mod._atomic_write_bytes = write
+                    reopened = mod.DiagramAnnotatorServer(Path(tmp))
+                    loaded = self.load(reopened)
+                    self.assertEqual((loaded["revision"], loaded["draftGeneration"], loaded["annotations"][0]["status"]), expected)
+                    self.assertEqual(loaded["annotations"][1]["status"], "open")
+                    folder = reopened._ann_round_dir("test-round")
+                    self.assertFalse((folder / "pending-resolution.json").exists())
+                    persisted = json.loads((folder / "annotations.json").read_text(encoding="utf-8"))
+                    self.assertEqual(persisted["annotations"], loaded["annotations"])
+
+            with self.assertRaises(mod.DraftConflict):
+                self.draft(srv, [], revision=1, generation=1)
+            self.assertEqual(self.present(srv)["revision"], 3)
+            self.assertEqual(self.load(srv)["draftGeneration"], 2)
+
+    def test_one_compare_and_set_wins_across_two_stdio_processes(self):
+        mod = _load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            srv = mod.DiagramAnnotatorServer(Path(tmp))
+            self.present(srv)
+
+            def save(comment):
+                request = {
+                    "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                    "params": {"name": "save_annotations", "arguments": {
+                        "roundId": "test-round", "revision": 1, "draftGeneration": 0,
+                        "annotations": [{"id": 1, "comment": comment}],
+                    }},
+                }
+                proc = subprocess.run(
+                    [sys.executable, "-B", str(MCP_SCRIPT), "--data-dir", tmp],
+                    input=json.dumps(request) + "\n", capture_output=True, text=True,
+                    check=True, timeout=10,
+                )
+                return comment, json.loads(proc.stdout)["result"]
+
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                results = dict(pool.map(save, ("browser A", "browser B")))
+            winners = [name for name, response in results.items() if response["structuredContent"].get("ok")]
+            self.assertEqual(len(winners), 1)
+            loser = next(response for response in results.values() if response.get("isError"))
+            self.assertEqual(loser["structuredContent"], {"code": "DRAFT_CONFLICT", "revision": 1, "draftGeneration": 1})
+            loaded = self.load(srv)
+            self.assertEqual((loaded["annotations"][0]["comment"], loaded["draftGeneration"]), (winners[0], 1))
+
+    def test_bridge_requires_confirmed_load_and_save(self):
+        js = r"""
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const builder = fs.readFileSync(process.argv[1], "utf8");
+const entry = vm.runInNewContext(builder.slice(
+  builder.indexOf("const ENTRY_SOURCE"), builder.lastIndexOf("`;", builder.length) + 2
+) + "\nENTRY_SOURCE;");
+let response;
+const sandbox = {
+  window: {}, console,
+  App: class {
+    async connect() {}
+    getHostContext() {}
+    async callServerTool() { return response; }
+  },
+};
+vm.runInNewContext(entry.replace(/^\s*import[^;]+;/, ""), sandbox);
+const bridge = sandbox.window.__daHostBridge;
+const draft = {roundId: "test-round", revision: 2, draftGeneration: 1, annotations: []};
+const missing = {found: false, roundId: draft.roundId, revision: 2, draftGeneration: 0, annotations: []};
+(async () => {
+  response = {};
+  await assert.rejects(bridge.loadAnnotations(draft.roundId), /no confirmed result/);
+  await assert.rejects(bridge.saveAnnotations(draft), /no confirmed result/);
+  response = {isError: true, content: [{text: "disk unreadable"}]};
+  await assert.rejects(bridge.loadAnnotations(draft.roundId), /disk unreadable/);
+  response = {structuredContent: {...missing, revision: 0}};
+  await assert.rejects(bridge.loadAnnotations(draft.roundId), /Could not confirm/);
+  response = {structuredContent: missing};
+  assert.equal(await bridge.loadAnnotations(draft.roundId), missing);
+  response = {structuredContent: {...draft, ok: true}};
+  await assert.rejects(bridge.saveAnnotations(draft), /Could not confirm/);
+  response = {
+    isError: true, content: [{text: "Reload the latest draft"}],
+    structuredContent: {code: "DRAFT_CONFLICT", revision: 3, draftGeneration: 2},
+  };
+  await assert.rejects(bridge.saveAnnotations(draft), err =>
+    err.code === "DRAFT_CONFLICT" && err.revision === 3 && err.draftGeneration === 2);
+  response = {structuredContent: {...draft, ok: true, draftGeneration: 2}};
+  assert.equal(await bridge.saveAnnotations(draft), response.structuredContent);
+  await assert.rejects(bridge.saveAnnotations({...draft, updateLatest: false}), /Could not confirm/);
+  response = {structuredContent: {...draft, ok: true, packetId: "old-rev", jsonPath: "/packet.json"}};
+  const snapshot = {...draft, updateLatest: false, framePngs: [{frameId: "main"}]};
+  await assert.rejects(bridge.saveAnnotations(snapshot), /Could not confirm/);
+  response.structuredContent.framePngPaths = [{frameId: "main", path: "/main.png"}];
+  assert.equal(await bridge.saveAnnotations(snapshot), response.structuredContent);
+})().catch(error => { console.error(error); process.exitCode = 1; });
+"""
+        subprocess.run(
+            ["node", "-e", js, str(ROOT / "scripts" / "build-diagram-annotator-bridge.mjs")],
+            check=True, timeout=10,
+        )
+
     def test_packaged_mcp_config_registers_diagram_annotator(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             built_root = Path(tmp) / "built"
@@ -109,6 +310,68 @@ class DiagramAnnotatorMcpTest(unittest.TestCase):
             self.assertIn("diagram-annotator", mcp_cfg["mcpServers"])
             mcp_bin = sc_pkg / "skills" / "illustrated-authoring" / "scripts" / "diagram_annotator_mcp.py"
             self.assertTrue(os.access(mcp_bin, os.X_OK))
+
+
+class CodexSvgReviewTest(unittest.TestCase):
+    def test_fragment_preserves_source_targets_and_scopes_references_per_frame(self) -> None:
+        svg = (
+            '<svg viewBox="0 0 200 100" aria-labelledby="heading">'
+            '<title id="heading">Gate</title><defs><marker id="tip" /></defs>'
+            '<g id="gate" data-label="Gate" data-why="&lt;/script&gt;">'
+            '<path d="M10 10 H100" marker-end="url(#tip)" /></g></svg>'
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            source = directory / "source.json"
+            source.write_text(json.dumps({
+                "roundId": "release", "revision": 2,
+                "frames": [{"id": "before", "svg": svg}, {"id": "after", "svg": svg}],
+            }), encoding="utf-8")
+            command = [
+                sys.executable, "-B", str(SKILL_DIR / "scripts" / "render_codex_review.py"),
+                "--thread-dir", str(directory), "--name", "review", str(source),
+            ]
+            result = subprocess.run(command, check=True, capture_output=True, text=True)
+            output = directory / "review.html"
+            reference = result.stdout.strip().removeprefix("visualize").removesuffix("")
+            self.assertEqual(json.loads(reference), {"path": str(output.resolve())})
+            fragment = output.read_text(encoding="utf-8")
+            self.assertEqual(fragment.count('data-target-id="gate"'), 2)
+            self.assertEqual(fragment.count("</script>"), 1)
+            self.assertRegex(fragment, r'data-round="release" data-revision="2"')
+            self.assertRegex(fragment, r'aria-labelledby="(svg-review-[0-9a-f]+-0-0)"[^>]*><title id="\1"')
+            self.assertRegex(fragment, r'aria-labelledby="(svg-review-[0-9a-f]+-1-0)"[^>]*><title id="\1"')
+            self.assertNotIn('url(#tip)', fragment)
+            rerun = subprocess.run(command, capture_output=True)
+            self.assertNotEqual(rerun.returncode, 0)
+            self.assertEqual(output.read_text(encoding="utf-8"), fragment)
+
+    def test_unsupported_or_active_svg_never_produces_a_fragment(self) -> None:
+        cases = (
+            '<g onload="doThing()" />',
+            '<script />',
+            '<foreignObject />',
+            '<a href="https://example.invalid/" />',
+            '<rect fill="url(https://example.invalid/)" />',
+            '<rect stroke="u&#114;l(https://example.invalid/)" />',
+            '<rect style="fill:red" />',
+            '<g xmlns="http://www.w3.org/1999/xhtml" />',
+            '<g id="same" /><g id="same" />',
+            '<g data-label="No ID" />',
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            source = directory / "source.svg"
+            command = [
+                sys.executable, "-B", str(SKILL_DIR / "scripts" / "render_codex_review.py"),
+                "--thread-dir", str(directory), "--name", "review", str(source),
+            ]
+            for element in cases:
+                with self.subTest(element=element):
+                    source.write_text(f'<svg viewBox="0 0 200 100">{element}</svg>', encoding="utf-8")
+                    result = subprocess.run(command, capture_output=True)
+                    self.assertEqual(result.returncode, 1)
+                    self.assertFalse((directory / "review.html").exists())
 
 
 if __name__ == "__main__":

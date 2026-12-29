@@ -534,6 +534,7 @@ _PATH_SUITE_IDS = {
     "skills/question-cards/scripts/question_cards_mcp.py": ("question-cards-mcp", "marketplace-package", "native-marketplace-adapters", "sync-plugin-views"),
     "skills/question-cards/assets/question-cards-ext-apps-bridge.min.js": ("question-cards-mcp", "marketplace-package"),
     "skills/question-cards/assets/question-cards-ext-apps-bridge.meta.json": ("question-cards-mcp",),
+    "scripts/build-ext-apps-bridge.mjs": ("question-cards-mcp", "diagram-annotator-mcp", "marketplace-package"),
     "scripts/build-question-cards-bridge.mjs": ("question-cards-mcp", "marketplace-package"),
     "skills/illustrated-authoring/host-mcp.json": ("diagram-annotator-mcp", "marketplace-package", "native-marketplace-adapters", "sync-plugin-views", "release-refresh"),
     "skills/illustrated-authoring/scripts/diagram_annotator_mcp.py": ("diagram-annotator-mcp", "marketplace-package", "native-marketplace-adapters", "sync-plugin-views"),

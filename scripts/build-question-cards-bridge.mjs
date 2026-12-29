@@ -10,19 +10,7 @@
  *   - skills/question-cards/assets/question-cards-ext-apps-bridge.min.js
  *   - skills/question-cards/assets/question-cards-ext-apps-bridge.meta.json
  */
-import { execFileSync } from "node:child_process";
-import crypto from "node:crypto";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import vm from "node:vm";
-
-const PKG = "@modelcontextprotocol/ext-apps";
-const VERSION = "2.2.0";
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const OUT_JS = path.join(ROOT, "skills", "question-cards", "assets", "question-cards-ext-apps-bridge.min.js");
-const OUT_META = path.join(ROOT, "skills", "question-cards", "assets", "question-cards-ext-apps-bridge.meta.json");
+import { buildBridge } from "./build-ext-apps-bridge.mjs";
 
 const ENTRY_SOURCE = `
 import {
@@ -180,40 +168,4 @@ app.onhostcontextchanged = applyContext;
 })();
 `;
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "qc-bridge-"));
-try {
-  execFileSync("npm", ["init", "-y"], { cwd: tmp, stdio: "ignore" });
-  execFileSync(
-    "npm",
-    ["install", `${PKG}@${VERSION}`, "--no-audit", "--no-fund"],
-    { cwd: tmp, stdio: "inherit" }
-  );
-  const entryPath = path.join(tmp, "entry.js");
-  const bundlePath = path.join(tmp, "bridge.min.js");
-  fs.writeFileSync(entryPath, ENTRY_SOURCE, "utf8");
-  execFileSync(
-    "bun",
-    ["build", entryPath, "--bundle", "--minify", "--target=browser", "--format=iife", "--outfile", bundlePath],
-    { cwd: tmp, stdio: "inherit" }
-  );
-  const code = fs.readFileSync(bundlePath, "utf8");
-  // Verify classic non-module JS parse.
-  new vm.Script(code, { filename: "question-cards-ext-apps-bridge.min.js" });
-  if (/<\/script/i.test(code)) {
-    throw new Error("bundled bridge contains </script substring");
-  }
-  if (/<!--/.test(code)) {
-    throw new Error("bundled bridge contains <!-- substring");
-  }
-  const sha256 = crypto.createHash("sha256").update(code, "utf8").digest("hex");
-  fs.mkdirSync(path.dirname(OUT_JS), { recursive: true });
-  fs.writeFileSync(OUT_JS, code, "utf8");
-  fs.writeFileSync(
-    OUT_META,
-    JSON.stringify({ package: PKG, version: VERSION, bytes: Buffer.byteLength(code, "utf8"), sha256 }, null, 2) + "\n",
-    "utf8"
-  );
-  console.log(`wrote ${path.relative(ROOT, OUT_JS)} (${Buffer.byteLength(code, "utf8")} bytes, sha256=${sha256})`);
-} finally {
-  fs.rmSync(tmp, { recursive: true, force: true });
-}
+buildBridge("question-cards", "question-cards", ENTRY_SOURCE);

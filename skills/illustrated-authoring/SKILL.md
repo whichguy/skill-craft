@@ -63,14 +63,16 @@ Use semantic headings, short connected paragraphs, fenced examples, and readable
 
 Use a semantic article layout, readable text measure, clear hierarchy, and figures adjacent to the text they explain. Render diagrams visibly as inline SVG or embedded images — a Mermaid code block alone is not a finished HTML illustration. Prefer standalone HTML files for multi-figure or interactive explainers over cramped inline boxes. Provide accessible figure captions and alt text; omit authoring metadata, internal scores, token counts, or tool details unless the document calls for them.
 
-## Host matrix & default interactive annotator
+## Inspect or annotate an SVG in the current host
 
-In Antigravity, this skill bundles the **`diagram-annotator`** MCP App server (`host-mcp.json`) as the **default** interactive review workbench for SVG architectures and multi-step storyboards:
+In **Codex Desktop**, when the user wants to inspect an SVG or storyboard in the conversation, use the installed **Visualize** capability and the bundled [Codex reviewer](scripts/render_codex_review.py). Reuse the editable SVG, keep stable frame and element IDs, and inspect the generated Visualize fragment before returning its inline reference. Reviewers can switch frames and inspect named elements by clicking the diagram or using the keyboard-accessible selector. See the [Codex preview invocation and fallbacks](references/host-matrix.md#codex-desktop-inline-svg-preview).
+
+In **Antigravity**, use the bundled **`diagram-annotator`** MCP App server (`host-mcp.json`) as the default pin-review workbench for SVG architectures and multi-step storyboards:
 
 - **`present_diagram`** (inline, `scrollable: false`) or **`open_diagram_pane`** (side pane): renders the **split-narrative workbench** (desktop: Goal/Outcome brief strip, sticky interactive SVG stage on left, numbered storyboard steps + `What / Why / Material consequence / Dissenting concern` Story Card + review pins with `Challenge` buttons on right; stacks cleanly on narrow/mobile screens).
 - **Review loop:** `Annotate: ON` by default, corner-snapped pins with sibling recompute, strict SVG allowlist sanitization, `Clear open` preserving resolved pins + `Undo`, immutable per-packet 2× PNG + JSON snapshots (`packets/<packetId>/`), multi-frame revision reconciliation with `orphan` flagging, and `Send feedback` / `⤓` export copy.
 
-See [host-matrix.md](references/host-matrix.md) for prompt-only support and rendering caveats across hosts, and [annotation-contract.md](references/annotation-contract.md) for the portable pin-review packet contract.
+Use the [portable review workflow and packet contract](references/annotation-contract.md) when review needs pinned observations, PNG evidence, or an owner-approved edit. See the [host matrix](references/host-matrix.md) for rendering capabilities across hosts.
 
 ## Check the delivered artifact
 
