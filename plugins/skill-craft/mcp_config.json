@@ -1,5 +1,14 @@
 {
   "mcpServers": {
+    "diagram-annotator": {
+      "command": "python3",
+      "args": [
+        "-I",
+        "-B",
+        "${PLUGIN_ROOT}/skills/illustrated-authoring/scripts/diagram_annotator_mcp.py",
+        "--data-dir=${PLUGIN_DATA}"
+      ]
+    },
     "cards": {
       "command": "python3",
       "args": [

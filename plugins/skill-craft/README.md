@@ -35,9 +35,10 @@ Every skill is namespaced by this plugin: in Claude, invoke `/skill-craft:<skill
 | [agentic-execution](skills/agentic-execution/SKILL.md) | `/skill-craft:agentic-execution` | 0.1.1 | Decide what to keep in the main session and how much context to delegate for complex work. Use for delegation… |
 | [c-plan](skills/c-plan/SKILL.md) | `/skill-craft:c-plan` | 0.1.2 | Resolve ambiguous user prompts by choosing whether to answer now, answer with assumptions, ask 1–2 high-value… |
 | [compare-prompts](skills/compare-prompts/SKILL.md) | `/skill-craft:compare-prompts` | 0.1.4 | Compare two prompt versions (A vs B) by running both against a directory of test input files, then evaluating results… |
-| [compare-ui](skills/compare-ui/SKILL.md) | `/skill-craft:compare-ui` | 0.1.0 | Compare UI layouts side by side. Produce two independent drafts, check rendered task fidelity, and get a blind… |
+| [compare-ui](skills/compare-ui/SKILL.md) | `/skill-craft:compare-ui` | 0.1.1 | Compare UI layouts side by side. Produce two independent drafts, check rendered task fidelity, and get a blind… |
 | [converge](skills/converge/SKILL.md) | `/skill-craft:converge` | 0.1.1 | Resolve an open discussion or investigation through scenarios, alternatives, evidence and a readiness verdict. Use for… |
 | [finish-feature](skills/finish-feature/SKILL.md) | `/skill-craft:finish-feature` | 0.8.1 | Resume or deliver authorized work from a conversation under one durable Goal. Use for verified Git increments through… |
+| [illustrated-authoring](skills/illustrated-authoring/SKILL.md) | `/skill-craft:illustrated-authoring` | 0.1.0 | Create or substantially revise human-facing Markdown and HTML explanations, guides, reports, and technical… |
 | [plan-docs-review](skills/plan-docs-review/SKILL.md) | `/skill-craft:plan-docs-review` | 0.2.6 | Review any design spec, ADR/RFC, or implementation plan against the working repository's docs/ folder (use cases… |
 | [project-chat-sync](skills/project-chat-sync/SKILL.md) | `/skill-craft:project-chat-sync` | 0.1.0 | Bring selected regular Claude or Claude Code conversations into a Codex project, or refresh existing mirrors with new… |
 | [question-cards](skills/question-cards/SKILL.md) | `/skill-craft:question-cards` | 0.7.1 | Present unresolved decisions as interactive question cards. Stack editable pre-answers and compare recommendation… |
@@ -45,7 +46,7 @@ Every skill is namespaced by this plugin: in Claude, invoke `/skill-craft:<skill
 | [run-status](skills/run-status/SKILL.md) | `/skill-craft:run-status` | 0.5.0 | Show a status board for any work that runs longer than about 2.5 minutes (a deploy, a test or build run, a migration… |
 | [scoped-test](skills/scoped-test/SKILL.md) | `/skill-craft:scoped-test` | 0.1.7 | Choose a focused test suite for a specific change using project use cases, requirements, evidence and the actual diff… |
 | [shape-and-ship](skills/shape-and-ship/SKILL.md) | `/skill-craft:shape-and-ship` | 0.5.6 | Shape a feature idea with the user and carry agreed work through verified delivery. |
-| [skill-interop](skills/skill-interop/SKILL.md) | `/skill-craft:skill-interop` | 0.2.8 | Use when authoring or reviewing a portable multi-host agent skill (Claude Code, Codex, Grok, Cursor, Antigravity… |
+| [skill-interop](skills/skill-interop/SKILL.md) | `/skill-craft:skill-interop` | 0.3.0 | Use when authoring or reviewing a portable multi-host agent skill (Claude Code, Codex, Grok, Cursor, Antigravity… |
 | [test-runner](skills/test-runner/SKILL.md) | `/skill-craft:test-runner` | 0.1.2 | Execute a supplied selection of established checks or monitor a specific CI run. Return compact evidence for the… |
 
 ## Support

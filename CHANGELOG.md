@@ -4,6 +4,22 @@ Written by scripts/release.py.
 
 ## 2026-12-29
 
+### skill-craft 6.21.0
+
+- Skills: compare-ui 0.1.1, illustrated-authoring 0.1.0, skill-interop 0.3.0
+
+### compare-ui 0.1.1
+
+- Expand step 2 render inspection with explicit visual-defect checks (clipped/detached labels, piercing edges, floating unconnected boxes, text-on-fill contrast, orphan grid cards, generated-art typos, console errors, and failed network requests).
+
+### illustrated-authoring 0.1.0
+
+- Add the portable `illustrated-authoring` skill with medium routing, closed-loop Plan → Style → Visualize → Critic workflow, portable `annotation-contract.md`, and the bundled default `diagram-annotator` Antigravity MCP App split-narrative workbench (`host-mcp.json`, strict SVG allowlist, immutable per-packet 2× PNG + JSON snapshots, multi-frame reconciliation with `orphan` tracking, and contrarian challenge support).
+
+### skill-interop 0.3.0
+
+- Add read-only `scripts/audit-remote-skill.py` (pinned-SHA GitHub and `--from-dir` inspection for lifecycle scripts, credential reads, global-config writes, wildcard CORS/binds, dynamic `eval`, outbound fetches, license checks, and unpinned installs) and extend `anti-patterns.md` with remote supply-chain checks.
+
 ### skill-craft 6.20.1
 
 - Skills: question-cards 0.7.1

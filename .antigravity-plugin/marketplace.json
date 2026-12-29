@@ -24,7 +24,7 @@
     {
       "name": "skill-craft",
       "description": "Portable skills for decisions, plan review, delegation, focused testing, feature delivery, prompt evaluation and skill authoring.",
-      "version": "6.20.1",
+      "version": "6.21.0",
       "author": {
         "name": "whichguy",
         "url": "https://github.com/whichguy"
@@ -32,8 +32,8 @@
       "category": "Productivity",
       "source": {
         "type": "archive",
-        "url": "https://github.com/whichguy/skill-craft/releases/download/skill-craft-v6.20.1/skill-craft-6.20.1.zip",
-        "sha256": "8879325ca74e29d6caf07dc723dab8b47f12fb24df3b84aa06926849a41d5b8b"
+        "url": "https://github.com/whichguy/skill-craft/releases/download/skill-craft-v6.21.0/skill-craft-6.21.0.zip",
+        "sha256": "83030faea4cdd2d424870d0c26ae0e1b4efb8f48d839b9e9fa994a755668fa28"
       }
     }
   ]

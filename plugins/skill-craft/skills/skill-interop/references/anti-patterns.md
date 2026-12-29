@@ -11,3 +11,6 @@
 9. **Discovery as execution** — skill-dir or plugin install on N hosts claimed as multi-host **runtime** for an engine that only works with one transport (e.g. Hermes-only).  
 10. **Unprovenanced materialization** — real tree under a skill home claimed as “installed by skill-craft” without a managed provenance marker (or equivalent).  
 11. **Escaping symlinks in a copy-installed package** — links whose targets resolve outside the package root (internal links are OK and are dereferenced on Hermes materialize).  
+12. **Unpinned external install** — installing floating `@latest` packages or piping remote `curl | bash` without inspecting a pinned commit/release SHA first.  
+13. **Unreviewed lifecycle scripts or dynamic eval** — shipping `preinstall`/`postinstall`/`install` hooks or fetching and `eval`-ing remote JavaScript without integrity pinning and review.  
+14. **Unauthenticated wildcard local listener** — binding local companion servers to `0.0.0.0` or enabling wildcard `cors()` without authentication or origin checks.  

@@ -2,7 +2,7 @@
 name: compare-ui
 description: >-
   Compare UI layouts side by side. Produce two independent drafts, check rendered task fidelity, and get a blind recommendation before choosing a design.
-version: 0.1.0
+version: 0.1.1
 license: MIT
 platforms:
   - linux
