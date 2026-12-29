@@ -2,7 +2,7 @@
 name: question-cards
 description: >-
   Present unresolved decisions as interactive question cards. Stack editable pre-answers and compare recommendation points, evidence and when each option wins. Use alone, with Shape and Ship or alongside another interview skill. Fall back to native questions or text.
-version: 0.7.1
+version: 0.8.0
 license: MIT
 platforms:
   - linux
@@ -82,7 +82,7 @@ The custom answer field is always visible. Typing activates the draft. Focus alo
 
 Use Antigravity MCP App (`present_question_cards` inline `scrollable: false`, or `open_question_cards_pane` for side-pane/overflow rounds; pass `request`+`findings` to return forked or independent review) whenever available in Antigravity, else Codex Visualize + Python 3 below; do not substitute a native picker or plain-text option lists while inline cards work. See [host adapters](hosts.md) for full per-host mechanics and failure recovery.
 
-- **Antigravity:** Emit any rich context, summaries, or tables **before** calling `present_question_cards` (as the final tool call of the turn) and end the turn with one short line pointing above (no prose, tables, or option lists below the card). Explicit **Finish** awaits lock persistence and sends immediately; `autoSubmit: true` runs a 2.25 s cancelable Send now / Cancel countdown; **Attach draft context** attaches a non-imperative draft snapshot that invalidates on edits; `open_question_cards_pane({})` shows standby (pass `{"roundId": "<id>"}` alone to reopen; `roundId` is immutable on create).
+- **Antigravity:** Emit any rich context, summaries, or tables **before** calling `present_question_cards` (as the final tool call of the turn) and end the turn with one short line pointing above (no prose, tables, or option lists below the card). Explicit **Finish** awaits lock persistence and sends immediately; `autoSubmit: true` runs a 2.25 s cancelable Send now / Cancel countdown; **Attach draft context** attaches a non-imperative draft snapshot that invalidates on edits; `open_question_cards_pane({})` shows standby (pass `{"roundId": "<id>"}` alone to reopen; `roundId` is immutable on create). Review returns record `actualRoute`/`reviewerRef` provenance and accept a fresh immutable `roundId` (see [host adapters](hosts.md) and [review routing](review.md)).
 - **Codex Visualize:** Follow Visualize's output contract. Set `SKILL_DIR` to this skill dir, `THREAD_DIR` to the thread visualization dir, and `CARD_SKILL` to the loaded name (`skill-craft:question-cards` or `question-cards`, else empty). Run `render.py` with JSON on stdin (quoted heredoc), inspect the generated fragment, and return the printed inline reference on its own line (no browser launch or second picker). Each option has seven plain-text strings; set `brief` (`goal`, `plan`, `mode`: `standard`|`grill-me`|`grill-with-docs`, optional `term`/`definition`/`demo:true`, `autoSubmit:true` only for ordinary decisions — omit/false for approvals or uncertain authority) and one `comparisons` entry (`[altIndex, case]`) per question. An empty `questions` array with a `brief` is proposal-only. Every explicit **Finish** on Codex starts one visible 2.25 s cancelable countdown (second click/Enter cannot send earlier).
 
 ```sh

@@ -31,6 +31,10 @@ def escape_tree(x):
     return html.escape(" ".join(x.split())) if isinstance(x, str) else x
 
 
+ACTUAL_ROUTES = ("forked", "independent", "same-chat", "subagent")
+REVIEWER_REF_RE = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
+
+
 def compute_version(encoded_questions, encoded_brief):
     return hashlib.sha256((encoded_questions + encoded_brief).encode()).hexdigest()
 
@@ -118,6 +122,11 @@ def main():
         show = data.get('showComparison', True) is True
         request, findings = data["request"], data["findings"]
         preferred = data.get("afterReview")
+        actual_route = data.get("actualRoute")
+        reviewer_ref = data.get("reviewerRef")
+        has_actual_route = "actualRoute" in data and actual_route is not None
+        has_reviewer_ref = "reviewerRef" in data and reviewer_ref is not None
+        require(args.original.suffix == ".html", "Codex render.py review return requires an .html original fragment")
         data = load(args.original, request)
         original = Path(args.original).read_text(encoding="utf8")
         header = re.search(r"^const brief=(.*);$", original, re.M)
@@ -131,19 +140,33 @@ def main():
                     meta["handling"] = "decide" if previously_skipped else "ask"
         if "docs" in request:
             require(type(request["docs"]) is bool, "Invalid preview mode")
+        if "deep" in request:
+            require(type(request["deep"]) is bool, "Invalid deep flag")
         require(isinstance(findings, list) and len(findings) == 3 and strings(findings), "Expected objection, alternative and assessment")
         resume = {k: request[k] for k in ("index", "answers", "scope", "mode")}
+        resume["originRoundId"] = request["round"]
+        if "version" in request:
+            resume["originVersion"] = request["version"]
+        if has_actual_route:
+            require(isinstance(actual_route, str) and actual_route in ACTUAL_ROUTES,
+                    "Invalid actualRoute")
+            resume["actualRoute"] = actual_route
+        if has_reviewer_ref:
+            require(isinstance(reviewer_ref, str) and bool(REVIEWER_REF_RE.fullmatch(reviewer_ref)),
+                    "Invalid reviewerRef")
+            resume["reviewerRef"] = escape_tree(reviewer_ref)
         if "resume" in request:
             resume["resume"] = request["resume"]
-            resume["docs"] = request.get("docs")
+            if "docs" in request:
+                resume["docs"] = request["docs"]
             previous = re.search(r"^const comparisons=(.*);$", original, re.M)
-            if previous and previous[1] != "[]":
+            if comparisons is None and previous and previous[1] != "[]":
                 comparisons = [[i, html.unescape(text)] for i, text in json.loads(previous[1])]
         if "view" in request:
             resume["view"] = dict(request["view"], drafts=[html.escape(d) for d in request["view"]["drafts"]])
         if "picked" in request:
             resume["picked"] = request["picked"]
-        resume["deep"] = request.get("deep") is True
+        resume["deep"] = request.get("deep", False)
         if "custom" in request:
             resume["custom"] = request["custom"]
         if preferred is not None:

@@ -1,11 +1,13 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+	appendConsumedRoundIds,
 	clearPauseFields,
 	detectTriggerSkill,
 	extractObjective,
 	formatCheckpointSummary,
 	formatOpenItemsSummary,
+	getPauseFamily,
 	inspectCheckpointInCommonDir,
 	inspectCheckpointRecord,
 	isCancelCommand,
@@ -13,6 +15,7 @@ import {
 	isFinishFeatureTrigger,
 	nextCreatedEpoch,
 	parseQuestionCardsReply,
+	parseQuestionCardsReviewRequest,
 	pruneOldStates,
 	readState,
 	readStdinJson,
@@ -55,16 +58,19 @@ function run() {
 			const card = parseQuestionCardsReply(lastUserInput);
 			if (card.matched) {
 				const consumed = Array.isArray(state.consumedRoundIds) ? state.consumedRoundIds : [];
+				const family = getPauseFamily(state);
 				const roundMatches =
 					state.pauseKind === 'question-cards' &&
-					typeof state.pendingRoundId === 'string' &&
-					state.pendingRoundId.length > 0 &&
-					card.roundId === state.pendingRoundId;
+					family.length > 0 &&
+					family.includes(card.roundId);
 				if (roundMatches && !consumed.includes(card.roundId) && card.hasBody) {
+					const isPreReviewSibling =
+						typeof state.pendingRoundId === 'string' && card.roundId !== state.pendingRoundId;
+					const coveredItems = Array.isArray(state.pendingOpenItemIds) ? [...state.pendingOpenItemIds] : [];
 					const updated = {
 						...state,
 						status: 'active',
-						consumedRoundIds: [...consumed, card.roundId],
+						consumedRoundIds: appendConsumedRoundIds(consumed, family),
 						resumedAt: now,
 						updatedAt: now,
 						fastStallStreak: 0
@@ -72,9 +78,15 @@ function run() {
 					clearPauseFields(updated);
 					writeState(conversationId, updated);
 					const openSummary = formatOpenItemsSummary(updated);
+					const siblingNote = isPreReviewSibling
+						? ` NOTE: User submitted pre-review sibling ${card.roundId} (while review-return ${state.pendingRoundId} was pending) — verify whether returned review findings were considered before acting.`
+						: '';
+					const coveredNote = coveredItems.length > 0 ? ` Covered open items: ${coveredItems.join(', ')}.` : '';
 					return (
 						`[finish-feature resumed from Question Cards] Matched pending round ${card.roundId} (${card.label}) for paused Goal ` +
 						`(Thread: ${conversationId}, CreatedEpoch: ${updated.createdAtEpoch}).` +
+						siblingNote +
+						coveredNote +
 						(openSummary ? ` ${openSummary}.` : '') +
 						` Verify the submitted round ID, questions, answers, and any final limits against question-cards/SKILL.md ` +
 						`before applying decisions (do not treat partial or mismatched replies as blanket approval). ` +
@@ -87,10 +99,27 @@ function run() {
 						? `round ${card.roundId} was already consumed`
 						: state.pauseKind !== 'question-cards'
 							? `Goal is paused with kind "${state.pauseKind || 'manual'}" (not question-cards)`
-							: `round ${card.roundId} does not match pending round "${state.pendingRoundId || 'unset'}"`;
+							: `round ${card.roundId} does not match pending round family "${family.join(', ') || 'unset'}"`;
 				return (
 					`[finish-feature auto-resume skipped] Kept Goal paused (${why}). ` +
 					`Verify this card reply manually and run \`node "${GOAL_STATE_SCRIPT}" resume\` (or \`cancel\`) only if it answers the paused decision.`
+				);
+			}
+
+			const reviewReq = parseQuestionCardsReviewRequest(lastUserInput);
+			if (reviewReq.matched) {
+				const family = getPauseFamily(state);
+				if (state.pauseKind === 'question-cards' && family.includes(reviewReq.roundId)) {
+					return (
+						`[finish-feature paused — Question Cards review requested] Keep Goal paused; do NOT implement or finalize decisions. ` +
+						`Run read-only contrarian review for round ${reviewReq.roundId} (scope: ${reviewReq.scope}, mode: ${reviewReq.mode}) per question-cards/review.md, ` +
+						`then run \`node "${GOAL_STATE_SCRIPT}" pause --kind question-cards --round <newRoundId> --parent-round ${reviewReq.roundId} --reason "..."\` ` +
+						`BEFORE calling \`present_question_cards(roundId: <newRoundId>, request: ..., findings: ..., actualRoute: ...)\`.`
+					);
+				}
+				return (
+					`[finish-feature paused — unrelated Question Cards review request] Round ${reviewReq.roundId} is outside the active pause family ` +
+					`(${family.join(', ') || 'none'}). Keep Goal paused and verify before acting.`
 				);
 			}
 
@@ -275,7 +304,7 @@ function run() {
 				fastStallStreak: 0,
 				needsRecoveryInject: false,
 				openItems: [],
-				consumedRoundIds: []
+				consumedRoundIds: appendConsumedRoundIds(state?.consumedRoundIds, [])
 			});
 			pruneOldStates();
 

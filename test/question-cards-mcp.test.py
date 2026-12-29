@@ -431,13 +431,16 @@ class QuestionCardsMcpTests(unittest.TestCase):
                 reopened = client.call("tools/call", {"name": "open_question_cards_pane", "arguments": {}})["result"]["structuredContent"]
                 self.assertEqual(reopened["roundId"], "qc-standby")
 
-                # Review return mints fresh roundId with escaped findings & afterReview
+                # Review return mints fresh roundId with escaped findings & afterReview on an unlocked round
+                rev_origin = client.call("tools/call", {"name": "present_question_cards", "arguments": sample_payload()})["result"]["structuredContent"]
+                rev_orig_id = rev_origin["roundId"]
+                rev_orig_ver = rev_origin["version"]
                 rev_res = client.call("tools/call", {
                     "name": "present_question_cards",
                     "arguments": {
                         "request": {
-                            "round": rid,
-                            "version": sc["version"],
+                            "round": rev_orig_id,
+                            "version": rev_orig_ver,
                             "index": 0,
                             "answers": [0],
                             "picked": [True],
@@ -451,7 +454,7 @@ class QuestionCardsMcpTests(unittest.TestCase):
                 })["result"]
                 self.assertNotIn("isError", rev_res)
                 rev_sc = rev_res["structuredContent"]
-                self.assertNotEqual(rev_sc["roundId"], rid)
+                self.assertNotEqual(rev_sc["roundId"], rev_orig_id)
                 self.assertEqual(rev_sc["review"]["afterReview"], 1)
                 self.assertEqual(rev_sc["review"]["findings"][0], "Risk &lt;b&gt;one&lt;/b&gt;")
                 self.assertEqual(rev_sc["review"]["custom"][0], "&lt;script&gt; &amp; &quot;quotes&quot;")
@@ -461,8 +464,8 @@ class QuestionCardsMcpTests(unittest.TestCase):
                     "name": "present_question_cards",
                     "arguments": {
                         "request": {
-                            "round": rid,
-                            "version": sc["version"],
+                            "round": rev_orig_id,
+                            "version": rev_orig_ver,
                             "index": 0,
                             "answers": [0],
                             "picked": [True],
@@ -521,6 +524,7 @@ class QuestionCardsMcpTests(unittest.TestCase):
                     "arguments": {**sample_payload(), "findings": ["Obj", "Alt", "Assess"]},
                 })["result"]
                 self.assertIs(partial_findings.get("isError"), True)
+                # Review return accepts fresh caller roundId; rejects brief/questions, standby, duplicate, or same roundId.
                 mixed_review = client.call("tools/call", {
                     "name": "open_question_cards_pane",
                     "arguments": {
@@ -533,6 +537,43 @@ class QuestionCardsMcpTests(unittest.TestCase):
                     },
                 })["result"]
                 self.assertIs(mixed_review.get("isError"), True)
+                self.assertIn("already submitted (locked)", mixed_review["content"][0]["text"])
+                mix_brief = client.call("tools/call", {
+                    "name": "present_question_cards",
+                    "arguments": {
+                        "brief": sample_payload()["brief"],
+                        "request": {
+                            "round": rid, "version": sc["version"], "index": 0,
+                            "answers": [0], "picked": [True], "scope": "answer", "mode": "forked",
+                        },
+                        "findings": ["Obj", "Alt", "Assess"],
+                    },
+                })["result"]
+                self.assertIs(mix_brief.get("isError"), True)
+                same_rid = client.call("tools/call", {
+                    "name": "present_question_cards",
+                    "arguments": {
+                        "roundId": rid,
+                        "request": {
+                            "round": rid, "version": sc["version"], "index": 0,
+                            "answers": [0], "picked": [True], "scope": "answer", "mode": "forked",
+                        },
+                        "findings": ["Obj", "Alt", "Assess"],
+                    },
+                })["result"]
+                self.assertIs(same_rid.get("isError"), True)
+                standby_rid = client.call("tools/call", {
+                    "name": "present_question_cards",
+                    "arguments": {
+                        "roundId": "qc-standby",
+                        "request": {
+                            "round": rid, "version": sc["version"], "index": 0,
+                            "answers": [0], "picked": [True], "scope": "answer", "mode": "forked",
+                        },
+                        "findings": ["Obj", "Alt", "Assess"],
+                    },
+                })["result"]
+                self.assertIs(standby_rid.get("isError"), True)
 
                 # Reset removes state cleanly while keeping lockfile intact
                 rst = client.call("tools/call", {"name": "reset_card_state", "arguments": {"roundId": rid}})["result"]["structuredContent"]
@@ -623,6 +664,180 @@ class QuestionCardsMcpTests(unittest.TestCase):
                     proc.stdout.close()
                 if proc.stderr:
                     proc.stderr.close()
+
+    def test_phase3_review_provenance_lineage_and_origin_modified(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = Path(tmp) / "data"
+            client = StdioClient(MCP_SCRIPT, data_dir)
+            try:
+                base = sample_payload()
+                base["showComparison"] = True
+                created = client.call("tools/call", {"name": "present_question_cards", "arguments": base})["result"]["structuredContent"]
+                orig_id = created["roundId"]
+                orig_ver = created["version"]
+
+                # Save non-decision bump (pendingReview) at revision 2 over snapshot revision 1 -> originModified must NOT trigger.
+                state_v2 = {
+                    "privateContent": {
+                        "round": orig_id,
+                        "version": orig_ver,
+                        "revision": 2,
+                        "answers": [0],
+                        "picked": [True],
+                        "custom": [""],
+                        "q": 0,
+                        "returnTo": 0,
+                        "done": False,
+                        "editing": False,
+                        "mode": "forked",
+                        "pendingReview": {
+                            "status": "started",
+                            "mode": "forked",
+                            "scope": "answer",
+                            "index": 0,
+                            "snapshotRevision": 1,
+                        },
+                        "view": {"preview": [0], "drafts": [""], "skipped": [False], "docsOpen": False, "writing": False},
+                    }
+                }
+                s2 = client.call("tools/call", {"name": "save_card_state", "arguments": {"roundId": orig_id, "state": state_v2}})["result"]
+                self.assertIs(s2["structuredContent"]["ok"], True)
+
+                req_base = {
+                    "round": orig_id,
+                    "version": orig_ver,
+                    "index": 0,
+                    "answers": [0],
+                    "picked": [True],
+                    "custom": [""],
+                    "scope": "answer",
+                    "mode": "forked",
+                    "view": {"preview": [0], "drafts": [""], "skipped": [False], "docsOpen": False, "writing": False},
+                    "resume": {
+                        "revision": 1, "editing": False, "returnTo": 0, "returnDone": False,
+                        "returnDeep": False, "expanded": False, "separate": False, "compare": False, "done": False,
+                    },
+                }
+                rev1 = client.call("tools/call", {
+                    "name": "present_question_cards",
+                    "arguments": {
+                        "roundId": "qc-rev000000001",
+                        "request": req_base,
+                        "findings": ["Obj 1", "Alt 1", "Assess 1"],
+                        "actualRoute": "same-chat",
+                        "reviewerRef": "conv:abc_123-xyz",
+                        "comparisons": [[1, "Updated counterargument."]],
+                    },
+                })["result"]
+                self.assertNotIn("isError", rev1)
+                sc1 = rev1["structuredContent"]
+                self.assertEqual(sc1["roundId"], "qc-rev000000001")
+                self.assertIs(sc1["showComparison"], True)
+                self.assertEqual(sc1["comparisons"], [[1, "Updated counterargument."]])
+                self.assertEqual(sc1["review"]["originRoundId"], orig_id)
+                self.assertEqual(sc1["review"]["originVersion"], orig_ver)
+                self.assertEqual(sc1["review"]["actualRoute"], "same-chat")
+                self.assertEqual(sc1["review"]["reviewerRef"], "conv:abc_123-xyz")
+                self.assertNotIn("docs", sc1["review"])
+                self.assertNotIn("originModified", sc1["review"])
+
+                # Duplicate caller roundId must fail closed.
+                dup = client.call("tools/call", {
+                    "name": "present_question_cards",
+                    "arguments": {"roundId": "qc-rev000000001", "request": req_base, "findings": ["O", "A", "S"]},
+                })["result"]
+                self.assertIs(dup.get("isError"), True)
+
+                # Invalid actualRoute, reviewerRef, deep, showComparison must fail closed.
+                for bad_extra in (
+                    {"actualRoute": "bogus"},
+                    {"reviewerRef": "<script>alert(1)</script>"},
+                    {"showComparison": "yes"},
+                ):
+                    bad = client.call("tools/call", {
+                        "name": "present_question_cards",
+                        "arguments": {"request": req_base, "findings": ["O", "A", "S"], **bad_extra},
+                    })["result"]
+                    self.assertIs(bad.get("isError"), True, bad_extra)
+                bad_deep = client.call("tools/call", {
+                    "name": "present_question_cards",
+                    "arguments": {"request": {**req_base, "deep": "true"}, "findings": ["O", "A", "S"]},
+                })["result"]
+                self.assertIs(bad_deep.get("isError"), True)
+
+                # Semantic decision edit on orig -> originModified: True + originStateRevision: 3.
+                state_v3 = {
+                    "privateContent": {
+                        **state_v2["privateContent"],
+                        "revision": 3,
+                        "answers": [1],
+                    }
+                }
+                client.call("tools/call", {"name": "save_card_state", "arguments": {"roundId": orig_id, "state": state_v3}})
+                rev2 = client.call("tools/call", {
+                    "name": "present_question_cards",
+                    "arguments": {
+                        "roundId": "qc-rev000000002",
+                        "request": req_base,
+                        "findings": ["Obj 2", "Alt 2", "Assess 2"],
+                        "actualRoute": "subagent",
+                    },
+                })["result"]
+                self.assertNotIn("isError", rev2)
+                self.assertIs(rev2["structuredContent"]["review"]["originModified"], True)
+                self.assertEqual(rev2["structuredContent"]["review"]["originStateRevision"], 3)
+
+                # F6: Type confusion ([True] vs [0]) or malformed answers shape triggers originModified: True.
+                state_v4 = {
+                    "privateContent": {
+                        **state_v2["privateContent"],
+                        "revision": 4,
+                        "answers": [False],
+                    }
+                }
+                client.call("tools/call", {"name": "save_card_state", "arguments": {"roundId": orig_id, "state": state_v4}})
+                rev3 = client.call("tools/call", {
+                    "name": "present_question_cards",
+                    "arguments": {
+                        "roundId": "qc-rev000000003",
+                        "request": req_base,
+                        "findings": ["Obj 3", "Alt 3", "Assess 3"],
+                    },
+                })["result"]
+                self.assertNotIn("isError", rev3)
+                self.assertIs(rev3["structuredContent"]["review"]["originModified"], True)
+
+                # Corrupt JSON, non-dict privateContent, and symlink origin state fail closed as isError (never -32603).
+                state_file = data_dir / "question-cards" / "state" / f"{orig_id}.json"
+                state_file.write_text("{corrupt", encoding="utf-8")
+                corrupt_res = client.call("tools/call", {
+                    "name": "present_question_cards",
+                    "arguments": {"request": req_base, "findings": ["O", "A", "S"]},
+                })
+                self.assertIn("result", corrupt_res)
+                self.assertIs(corrupt_res["result"].get("isError"), True)
+
+                state_file.write_text(json.dumps({"privateContent": []}), encoding="utf-8")
+                nondict_res = client.call("tools/call", {
+                    "name": "present_question_cards",
+                    "arguments": {"request": req_base, "findings": ["O", "A", "S"]},
+                })
+                self.assertIn("result", nondict_res)
+                self.assertIs(nondict_res["result"].get("isError"), True)
+
+                decoy = Path(tmp) / "decoy.json"
+                decoy.write_text("{}", encoding="utf-8")
+                state_file.unlink()
+                state_file.symlink_to(decoy)
+                sym_res = client.call("tools/call", {
+                    "name": "present_question_cards",
+                    "arguments": {"request": req_base, "findings": ["O", "A", "S"]},
+                })
+                self.assertIn("result", sym_res)
+                self.assertIs(sym_res["result"].get("isError"), True)
+            finally:
+                stderr = client.close()
+            self.assertEqual(stderr, "")
 
     def test_real_browser_chrome_e2e(self) -> None:
         """Real-browser headless Chrome CDP E2E for layout, contrast, keyboard focus, and Antigravity bridge flows."""
@@ -881,6 +1096,7 @@ class QuestionCardsMcpTests(unittest.TestCase):
     saved: [],
     attached: [],
     nextSaveResult: null,
+    nextSendResult: null,
     loadResult: { found: false },
     emitRound(p) { listeners.round.forEach(fn => fn(p)); },
     emitError(m) { listeners.error.forEach(fn => fn(m)); },
@@ -900,7 +1116,15 @@ class QuestionCardsMcpTests(unittest.TestCase):
       }
       return { ok: true };
     },
-    sendMessage: async (msg) => { window.__bridge.sent.push(msg); return { ok: true }; },
+    sendMessage: async (msg) => {
+      window.__bridge.sent.push(msg);
+      if (window.__bridge.nextSendResult !== null) {
+        const res = window.__bridge.nextSendResult;
+        window.__bridge.nextSendResult = null;
+        return typeof res === 'function' ? res(msg) : res;
+      }
+      return { ok: true };
+    },
     attachContext: async (ctx) => { window.__bridge.attached.push(ctx); return { ok: true }; },
   };
 })();
@@ -1584,6 +1808,167 @@ try {
   assert(lockedConflict.sentCount === 0 && lockedConflict.receiptH1 === "Answers · Read only" &&
     lockedConflict.activeTag === "H1" && lockedConflict.inReceipt,
     `Locked conflict receipt focus failed: ${JSON.stringify(lockedConflict)}`);
+
+  // Phase 3 E2E: R2 stale unlocked conflict during challenge() refreshes DOM (zero fallback textarea).
+  const challengeStale = await evalJson(cdp, tabAg.sessionId, async () => {
+    window.__bridge.emitRound({
+      roundId: "qc-222222222222",
+      version: "b".repeat(64),
+      brief: { mode: "standard", autoSubmit: false, goal: "Goal", plan: "Plan" },
+      questions: [
+        ["Mode", "Pick mode?", [
+          ["Alpha", "T", "P", "C", "E", "I", "R"],
+          ["Beta", "T", "P", "C", "E", "I", "R"],
+        ], { handling: "ask", basis: "Alpha is simple." }],
+      ],
+      comparisons: [[1, "Beta works better for large teams."]],
+      showComparison: false,
+      review: null,
+      binding: "",
+    });
+    await new Promise(r => setTimeout(r, 30));
+    window.__bridge.nextSaveResult = {
+      ok: false,
+      stale: true,
+      state: {
+        privateContent: {
+          round: "qc-222222222222",
+          version: "b".repeat(64),
+          revision: 9,
+          locked: false,
+          answers: [1],
+          picked: [true],
+          custom: [""],
+          q: 0,
+          returnTo: 0,
+          done: false,
+          editing: false,
+          mode: "forked",
+          view: { preview: [1], drafts: [""], skipped: [false], docsOpen: false, writing: false },
+        },
+      },
+    };
+    const btn = document.querySelector('[data-act="answer"]');
+    btn.focus();
+    btn.click();
+    await new Promise(r => setTimeout(r, 60));
+    return {
+      inert: document.getElementById("app").inert,
+      activeBeta: document.querySelector('[data-act="pick1"]')?.classList.contains("chosen") || false,
+      hasFallbackBox: !!document.querySelector('textarea[aria-label="Review request"]'),
+      notice: document.querySelector(".reviews .notice")?.textContent || "",
+    };
+  });
+  assert(!challengeStale.inert && challengeStale.activeBeta && !challengeStale.hasFallbackBox &&
+    challengeStale.notice.includes("Another update arrived"),
+    `Challenge stale refresh failed: ${JSON.stringify(challengeStale)}`);
+
+  // Phase 3 E2E: F1.2 cancelled independent send shapes never claim started; successful send persists pendingReview.
+  const indepShapes = await evalJson(cdp, tabAg.sessionId, async () => {
+    window.__bridge.nextSaveResult = { ok: true };
+    document.querySelector(".fresh").checked = true;
+    document.querySelector(".fresh").dispatchEvent(new Event("change", { bubbles: true }));
+    await new Promise(r => setTimeout(r, 30));
+    const notices = [];
+    for (const resp of [false, { cancelled: true }, { sent: false }]) {
+      window.__bridge.nextSendResult = resp;
+      document.querySelector('[data-act="answer"]').click();
+      await new Promise(r => setTimeout(r, 40));
+      notices.push(document.querySelector(".reviews .notice")?.textContent || "");
+    }
+    window.__bridge.nextSendResult = { _meta: { "com.google.antigravity/message": { conversationId: "rev-conv-99" } } };
+    document.querySelector('[data-act="answer"]').click();
+    await new Promise(r => setTimeout(r, 40));
+    const startedNotice = document.querySelector(".reviews .notice")?.textContent || "";
+    const lastSaved = window.__bridge.saved.at(-1)?.st?.privateContent?.pendingReview || null;
+    // Trigger re-render (view0) and verify pendingReview notice survives.
+    document.querySelector('[data-act="pick0"]').click();
+    await new Promise(r => setTimeout(r, 30));
+    const afterEditNotice = document.querySelector(".reviews .notice")?.textContent || "";
+    return { notices, startedNotice, lastSaved, afterEditNotice };
+  });
+  assert(indepShapes.notices.every(n => !n.includes("Started fresh background review") && n.includes("Cancelled")),
+    `Independent non-send shape misreported: ${JSON.stringify(indepShapes)}`);
+  assert(indepShapes.startedNotice.includes("rev-conv-99") &&
+    indepShapes.lastSaved?.reviewerConversationId === "rev-conv-99" &&
+    indepShapes.afterEditNotice.includes("Choices changed"),
+    `pendingReview persistence/stale notice failed: ${JSON.stringify(indepShapes)}`);
+
+  // Phase 3 E2E: F1.3 actualRoute mismatch + reviewerRef + originModified banner + unanswered perQuestion in Summary.
+  await cdp.send("Emulation.setDeviceMetricsOverride", { width: 320, height: 800, deviceScaleFactor: 1, mobile: false }, tabAg.sessionId);
+  const phase3Ui = await evalJson(cdp, tabAg.sessionId, async () => {
+    window.__bridge.emitRound({
+      roundId: "qc-333333333333",
+      version: "c".repeat(64),
+      brief: { mode: "standard", autoSubmit: false, goal: "Goal", plan: "Plan" },
+      questions: [
+        ["First", "Q1?", [
+          ["Opt A", "T", "P", "C", "E", "I", "R"],
+          ["Opt B", "T", "P", "C", "E", "I", "R"],
+        ], { handling: "ask", basis: "A fits." }],
+        ["Second", "Q2?", [
+          ["One", "T", "P", "C", "E", "I", "R"],
+          ["Two", "T", "P", "C", "E", "I", "R"],
+        ], { handling: "ask", basis: "One fits." }],
+      ],
+      comparisons: [[1, "Alt 1"], [1, "Alt 2"]],
+      showComparison: false,
+      review: {
+        index: 0,
+        answers: [0, 0],
+        picked: [false, true],
+        custom: ["   ", "I&#x27;d pick &lt;a&gt; &amp; &quot;b&quot;"],
+        scope: "round",
+        mode: "forked",
+        actualRoute: "same-chat",
+        reviewerRef: "conv:safe-1",
+        originModified: true,
+        deep: false,
+        findings: ["Obj", "Alt", "Assess"],
+        perQuestion: ["Note for unanswered Q1", "Note for picked Q2"],
+      },
+      binding: "",
+    });
+    await new Promise(r => setTimeout(r, 30));
+    const originWarn = document.querySelector(".originWarn")?.textContent || "";
+    const findingLabel = document.querySelector(".finding .label")?.textContent || "";
+    const priorText = document.querySelector(".prior b")?.textContent || "";
+    const overflow320 = document.documentElement.scrollWidth > document.documentElement.clientWidth;
+    // F5: typing in draft must NOT duplicate .originWarn banners.
+    const draft = document.querySelector(".draft");
+    draft.value = "Changed draft";
+    draft.dispatchEvent(new Event("input", { bubbles: true }));
+    await new Promise(r => setTimeout(r, 20));
+    const warnCountAfterInput = document.querySelectorAll(".originWarn").length;
+    document.querySelector('[data-act="go1"]').click();
+    await new Promise(r => setTimeout(r, 20));
+    const q2Prior = document.querySelector(".prior b")?.textContent || "";
+    const q2InjectedLinks = document.querySelectorAll(".prior a").length;
+    document.querySelector('[data-act="next"]').click();
+    await new Promise(r => setTimeout(r, 20));
+    const summaryReviews = [...document.querySelectorAll(".summaryReview")].map(el => el.textContent);
+    const summaryQ2Label = document.querySelectorAll(".summaryReview b")[1]?.textContent || "";
+    const warnEl = document.querySelector(".originWarn");
+    const warnStyle = warnEl ? getComputedStyle(warnEl) : null;
+    return {
+      originWarn, findingLabel, priorText, overflow320, warnCountAfterInput,
+      q2Prior, q2InjectedLinks, summaryReviews, summaryQ2Label,
+      warnColor: warnStyle?.color || "", warnBg: warnStyle?.backgroundColor || "",
+    };
+  });
+  assert(phase3Ui.originWarn.includes("Original card was edited"), `Missing originWarn: ${JSON.stringify(phase3Ui)}`);
+  assert(phase3Ui.findingLabel.includes("Same-chat (requested forked)") && phase3Ui.findingLabel.includes("conv:safe-1"),
+    `Route mismatch label wrong: ${JSON.stringify(phase3Ui)}`);
+  assert(phase3Ui.priorText.includes("unanswered question") && !phase3Ui.priorText.includes("Opt A"),
+    `Unanswered perQuestion wrongly attributed: ${JSON.stringify(phase3Ui)}`);
+  assert(phase3Ui.warnCountAfterInput === 1, `Duplicate originWarn after input: ${JSON.stringify(phase3Ui)}`);
+  assert(phase3Ui.q2Prior.includes(`I'd pick <a> & "b"`) && !phase3Ui.q2Prior.includes("&#x27;") && phase3Ui.q2InjectedLinks === 0,
+    `F1 double-escape or XSS in .prior: ${JSON.stringify(phase3Ui)}`);
+  assert(phase3Ui.summaryQ2Label.includes(`I'd pick <a> & "b"`) && !phase3Ui.summaryQ2Label.includes("&#x27;"),
+    `F1 double-escape in .summaryReview: ${JSON.stringify(phase3Ui)}`);
+  assert(phase3Ui.summaryReviews.length === 2 && phase3Ui.summaryReviews[0].includes("Note for unanswered Q1"),
+    `Summary perQuestion missing: ${JSON.stringify(phase3Ui)}`);
+  assert(!phase3Ui.overflow320, `320px overflow on Phase 3 review UI: ${JSON.stringify(phase3Ui)}`);
 
   await cdp.send("Target.closeTarget", { targetId: tabAg.targetId });
   assert(cdp.errors.length === 0, `Browser console/page errors occurred: ${JSON.stringify(cdp.errors)}`);

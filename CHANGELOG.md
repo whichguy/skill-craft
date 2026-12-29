@@ -4,6 +4,22 @@ Written by scripts/release.py.
 
 ## 2026-12-29
 
+### skill-craft 6.23.0
+
+- Skills: finish-feature 0.9.0, question-cards 0.8.0, shape-and-ship 0.5.7
+
+### finish-feature 0.9.0
+
+- Correlate Question Cards review-return rounds with the Antigravity `finish-feature` Goal loop via `pause --parent-round` / `--open-items` linked pause families, atomic family consumption (with pre-review sibling warnings), trailing-anchor `parseQuestionCardsReviewRequest` detection so review requests keep paused Goals paused, `consumedRoundIds` retention across `start --reset` and `PreInvocation` re-arms (capped at 64), `clearPauseFields` cleanup, terminal-state guards on `pause`/`resume`, and unknown CLI flag rejection.
+
+### question-cards 0.8.0
+
+- Add honest cross-host review provenance (`actualRoute`, `reviewerRef`), persisted `pendingReview` status indicators across reloads, semantic `originModified` and locked-origin fail-closed checks, caller-supplied fresh `roundId` and `comparisons` on review return, dual-format `.html`/`.json` support in `review.py`, shared neutral-brief parity (`goal`, `term`/`definition`, factual `source`, and `view`-absent round handling), stale unlocked conflict refresh in `challenge()`, cancelled independent-send handling, and accurate `perQuestion` attribution including Summary visibility.
+
+### shape-and-ship 0.5.7
+
+- Document Antigravity review-return `pause --kind question-cards --round <newId> --parent-round <origId>` ordering and recovery rollback when presenting returned Question Cards review findings.
+
 ### skill-craft 6.22.0
 
 - Skills: illustrated-authoring 0.2.0

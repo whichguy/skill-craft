@@ -93,7 +93,8 @@ export const OPEN_ITEM_STATUSES = new Set(['actionable', 'needs-owner', 'deferre
 export const ROUND_ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 export const PAUSE_KINDS = new Set(['question-cards', 'manual']);
 export const TRIGGER_SKILLS = new Set(['finish-feature', 'shape-and-ship']);
-const OPEN_ITEM_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
+export const OPEN_ITEM_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
+export const MAX_CONSUMED_ROUND_IDS = 64;
 const CARD_HEADER_RE = /^(Question Cards|Grill with Docs|GrillMe)\s*·\s*([a-z0-9][a-z0-9_-]{0,63})\s*$/i;
 
 function syncSleepMs(ms) {
@@ -228,6 +229,63 @@ export function isQuestionCardsReply(text) {
 	return parsed.matched && parsed.hasBody;
 }
 
+export function parseQuestionCardsReviewRequest(text) {
+	if (typeof text !== 'string') return { matched: false };
+	const normalized = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').trimEnd();
+	const marker = '\n\nSnapshot ';
+	const idx = normalized.lastIndexOf(marker);
+	if (idx <= 0) return { matched: false };
+	const preamble = normalized.slice(0, idx);
+	if (!/read-only contrarian review/i.test(preamble)) return { matched: false };
+	const rawSnap = normalized.slice(idx + marker.length);
+	let snap;
+	try {
+		snap = JSON.parse(rawSnap);
+	} catch {
+		return { matched: false };
+	}
+	if (!snap || typeof snap !== 'object' || Array.isArray(snap)) return { matched: false };
+	if (typeof snap.round !== 'string' || !ROUND_ID_RE.test(snap.round)) return { matched: false };
+	if (!['answer', 'question', 'round'].includes(snap.scope)) return { matched: false };
+	if (!['forked', 'independent'].includes(snap.mode)) return { matched: false };
+	if (!Number.isInteger(snap.index) || snap.index < 0) return { matched: false };
+	return {
+		matched: true,
+		roundId: snap.round.toLowerCase(),
+		scope: snap.scope,
+		mode: snap.mode,
+		index: snap.index
+	};
+}
+
+export function appendConsumedRoundIds(existing, ids = []) {
+	const seen = new Set();
+	const out = [];
+	for (const raw of [...(Array.isArray(existing) ? existing : []), ...(Array.isArray(ids) ? ids : [])]) {
+		if (typeof raw !== 'string') continue;
+		const id = raw.trim().toLowerCase();
+		if (!id || seen.has(id)) continue;
+		seen.add(id);
+		out.push(id);
+	}
+	return out.length > MAX_CONSUMED_ROUND_IDS ? out.slice(-MAX_CONSUMED_ROUND_IDS) : out;
+}
+
+export function getPauseFamily(state) {
+	if (!state || typeof state !== 'object') return [];
+	const seen = new Set();
+	const out = [];
+	const candidates = [state.pendingRoundId, ...(Array.isArray(state.linkedRoundIds) ? state.linkedRoundIds : [])];
+	for (const raw of candidates) {
+		if (typeof raw !== 'string') continue;
+		const id = raw.trim().toLowerCase();
+		if (!id || !ROUND_ID_RE.test(id) || seen.has(id)) continue;
+		seen.add(id);
+		out.push(id);
+	}
+	return out;
+}
+
 export function isCompactCommand(text) {
 	if (typeof text !== 'string') return false;
 	return /^\s*\/compact(?:\s|$)/i.test(text);
@@ -311,6 +369,8 @@ export function clearPauseFields(state) {
 	delete state.pauseReason;
 	delete state.pauseKind;
 	delete state.pendingRoundId;
+	delete state.linkedRoundIds;
+	delete state.pendingOpenItemIds;
 }
 
 export function formatOpenItemsSummary(state) {
