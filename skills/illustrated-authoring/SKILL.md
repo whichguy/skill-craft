@@ -40,7 +40,7 @@ Never force every idea into one-shot Mermaid or flat boxes-and-arrows SVG. Choos
 | Exact comparisons, thresholds, or rule matrices | **Tables** with concrete values and status labels |
 | Compact Git/README-native inline flow where HTML is unavailable | **Fenced Mermaid** |
 
-Before pulling in any external diagramming skill or MCP server, run a read-only remote security review and pin an exact commit or release SHA.
+For each selected workflow, [invoke its required companions](prompts/main.prompt.md#invoke-the-companions-required-by-the-chosen-workflow) and verify their output. Before using a new external diagramming skill or MCP server, invoke the **skill-interop** remote audit and pin an exact commit or release SHA.
 
 ## Run a closed-loop workflow (Plan → Style → Visualize → Critic)
 
@@ -65,7 +65,7 @@ Use a semantic article layout, readable text measure, clear hierarchy, and figur
 
 ## Inspect or annotate an SVG in the current host
 
-In **Codex Desktop**, when the user wants to inspect an SVG or storyboard in the conversation, use the installed **Visualize** capability and the bundled [Codex reviewer](scripts/render_codex_review.py). Reuse the editable SVG, keep stable frame and element IDs, and inspect the generated Visualize fragment before returning its inline reference. Reviewers can switch frames and inspect named elements by clicking the diagram or using the keyboard-accessible selector. See the [Codex preview invocation and fallbacks](references/host-matrix.md#codex-desktop-inline-svg-preview).
+In **Codex Desktop**, when the user wants to inspect an SVG or storyboard in the conversation, use the installed **Visualize** capability and the bundled [Codex reviewer](scripts/render_codex_review.py). Reuse the editable SVG, keep stable frame and element IDs, and carry over the goal, outcome, step labels, narrative, and meaningful blocked or failure frames. Reviewers can switch steps, click a named shape or use the keyboard-accessible selector, and save and send observation pins from a narrative storyboard. Follow the [companion instructions](prompts/main.prompt.md#invoke-the-companions-required-by-the-chosen-workflow) and the [Codex preview invocation](references/host-matrix.md#codex-desktop-inline-svg-preview). For PNG-backed packets, challenges or advanced markup, launch the [full workbench in Codex Desktop](references/host-matrix.md#codex-desktop-full-review-workbench).
 
 In **Antigravity**, use the bundled **`diagram-annotator`** MCP App server (`host-mcp.json`) as the default pin-review workbench for SVG architectures and multi-step storyboards:
 

@@ -110,7 +110,7 @@ def _svg(markup: str, prefix: str) -> str:
     return ET.tostring(root, encoding="unicode")
 
 
-def render(source: Path) -> str:
+def render(source: Path) -> tuple[str, bool]:
     if not source.is_file():
         raise ValueError("source must be a regular local file")
     with source.open("rb") as stream:
@@ -181,7 +181,7 @@ def render(source: Path) -> str:
                       TEMPLATE.read_text(encoding="utf-8"))
     if len(fragment.encode("utf-8")) > MAX_BYTES:
         raise ValueError("rendered fragment exceeds the size limit")
-    return fragment
+    return fragment, rich
 
 
 def main() -> None:
@@ -194,12 +194,15 @@ def main() -> None:
         parser.error("use an absolute thread directory and a lowercase hyphenated filename")
     try:
         output = args.thread_dir.resolve(strict=True) / f"{args.name}.html"
-        fragment = render(args.source)
+        fragment, rich = render(args.source)
         with output.open("x", encoding="utf-8") as stream:
             stream.write(fragment)
     except (OSError, ValueError, RecursionError) as exc:
         parser.exit(1, f"Cannot render SVG review: {exc}\n")
-    print("visualize" + json.dumps({"path": str(output)}) + "")
+    reference = {"path": str(output)}
+    if rich:
+        reference["mode"] = "wide"
+    print("visualize" + json.dumps(reference) + "")
 
 
 if __name__ == "__main__":

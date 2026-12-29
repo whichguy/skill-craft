@@ -1,10 +1,13 @@
-<section id="@ROOT@" aria-label="SVG review" data-round="@ROUND@" data-revision="@REVISION@">
+<section id="@ROOT@" aria-label="SVG review" data-round="@ROUND@" data-revision="@REVISION@" data-rich="@RICH@">
   <style>
     #@ROOT@ { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; min-width: 0; gap: .75em; overflow-wrap: anywhere; }
-    #@ROOT@ [hidden] { display: none; }
-    #@ROOT@ .review-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75em; }
-    #@ROOT@ .review-fields:has([data-frame-field][hidden]) { grid-template-columns: minmax(0, 1fr); }
-    @media (max-width: 480px) { #@ROOT@ .review-fields { grid-template-columns: minmax(0, 1fr); } }
+    #@ROOT@ .review-fields, #@ROOT@ [data-brief] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14em), 1fr)); gap: .75em; }
+    #@ROOT@ .review-fields > *, #@ROOT@ .review-workspace > * { min-width: 0; }
+    #@ROOT@ .review-workspace, #@ROOT@ [data-review-panel], #@ROOT@ [data-compose] { display: grid; gap: .75em; align-content: start; }
+    #@ROOT@ [data-steps] { display: flex; flex-wrap: wrap; gap: .4em; }
+    #@ROOT@ [data-steps] button { overflow-wrap: anywhere; }
+    #@ROOT@ [data-stage] { position: relative; }
+    #@ROOT@ [data-zoom] { margin-block: .25em .5em; }
     #@ROOT@ figure { margin: 0; min-width: 0; }
     #@ROOT@ [data-diagram] > svg { display: block; width: 100%; height: auto; }
     #@ROOT@ [data-selected] { outline: 2px solid var(--ring); outline-offset: 3px; }
@@ -12,20 +15,69 @@
     #@ROOT@ dl { display: grid; grid-template-columns: 1fr; gap: .25em; margin: 0; }
     #@ROOT@ dt { font-weight: 500; }
     #@ROOT@ dd { margin: 0 0 .25em; }
+    #@ROOT@ [data-brief] dl, #@ROOT@ [data-story] dl { padding: .6em .85em; border-inline-start: 2px solid var(--border); }
+    #@ROOT@ [data-markers] { position: absolute; inset: 0; pointer-events: none; }
+    #@ROOT@ .review-marker { position: absolute; display: grid; place-items: center; border-radius: 50%; width: 1.5em; height: 1.5em; color: var(--primary-foreground); background: var(--primary); font-weight: 500; transform: translate(-50%, -50%); }
+    #@ROOT@ [data-pins] { margin: 0; padding-inline-start: 1.4em; }
+    #@ROOT@ [data-pins] li { margin-block: .4em; }
+    #@ROOT@ [data-pins] button { margin-inline-start: .4em; }
+    #@ROOT@ textarea { min-width: 0; }
+    @media (min-width: 1200px) {
+      #@ROOT@[data-rich="true"] .review-workspace { grid-template-columns: minmax(0, 2fr) minmax(16em, 1fr); align-items: start; }
+    }
+    #@ROOT@ [hidden] { display: none; }
   </style>
-  <div class="review-fields">
-    <label class="form-label" data-frame-field>Frame
-      <select class="form-select" data-frame-select></select>
-    </label>
-    <label class="form-label" data-target-field>Element
-      <select class="form-select" data-target-select></select>
-    </label>
+  <header data-overview hidden>
+    <h2 data-title>@TITLE@</h2>
+    <div data-brief>
+      <dl data-goal><dt>Goal</dt><dd>@GOAL@</dd></dl>
+      <dl data-outcome><dt>Outcome</dt><dd>@OUTCOME@</dd></dl>
+    </div>
+  </header>
+  <nav data-steps aria-label="Storyboard steps" hidden></nav>
+  <div class="review-workspace">
+    <div data-visual>
+      <div class="review-fields">
+        <label class="form-label" data-frame-field>Frame
+          <select class="form-select" data-frame-select></select>
+        </label>
+        <label class="form-label" data-target-field>Element
+          <select class="form-select" data-target-select></select>
+        </label>
+      </div>
+      <button class="btn" type="button" data-zoom hidden>Zoom to element</button>
+      <figure>
+        <div data-stage>
+          <div data-diagram></div>
+          <div data-markers aria-hidden="true"></div>
+        </div>
+        <figcaption class="text-small" hidden></figcaption>
+      </figure>
+    </div>
+    <div data-review-panel>
+      <div data-story hidden></div>
+      <div aria-live="polite" data-details></div>
+      <div data-compose hidden>
+        <label class="form-label">Pin comment
+          <textarea class="form-control" rows="2" maxlength="500"></textarea>
+        </label>
+        <button class="btn" type="button" data-save-pin>Save pin</button>
+      </div>
+      <div data-feedback hidden>
+        <h3>Review pins</h3>
+        <ol data-pins></ol>
+        <div class="viz-row">
+          <button class="btn btn-primary" type="button" data-send>Send feedback to Codex</button>
+          <button class="btn" type="button" data-copy>Copy feedback</button>
+          <button class="btn" type="button" data-unlock-send hidden>I checked the chat and found no feedback</button>
+        </div>
+        <label class="form-label" data-copy-field hidden>Feedback to copy
+          <textarea class="form-control" rows="4" readonly></textarea>
+        </label>
+        <p class="text-small" aria-live="polite" data-status></p>
+      </div>
+    </div>
   </div>
-  <figure>
-    <div data-diagram></div>
-    <figcaption class="text-small" data-caption hidden></figcaption>
-  </figure>
-  <div aria-live="polite" data-details></div>
   @FRAMES@
 </section>
 <script>
@@ -37,23 +89,36 @@
   const targetField = root.querySelector("[data-target-field]");
   const targetSelect = root.querySelector("[data-target-select]");
   const diagram = root.querySelector("[data-diagram]");
+  const zoom = root.querySelector("[data-zoom]");
   const caption = root.querySelector("figcaption");
   const details = root.querySelector("[data-details]");
+  const rich = root.dataset.rich === "true";
+  const story = root.querySelector("[data-story]");
+  const steps = root.querySelector("[data-steps]");
+  const compose = root.querySelector("[data-compose]");
+  const comment = compose.querySelector("textarea");
+  const feedback = root.querySelector("[data-feedback]");
+  const pinList = root.querySelector("[data-pins]");
+  const markers = root.querySelector("[data-markers]");
+  const send = root.querySelector("[data-send]");
+  const unlockSend = root.querySelector("[data-unlock-send]");
+  const copyField = root.querySelector("[data-copy-field]");
+  const copyText = copyField.querySelector("textarea");
+  const status = root.querySelector("[data-status]");
   let targets = new Map();
   let selected = null;
+  let fullViewBox = "";
+  let zoomedViewBox = null;
+  let printState = null;
+  let nextId = 1;
+  const pins = [];
+  const drafts = new Map();
+  const sendOutcomes = new Map();
+  let sending = false;
+  const maxPins = 12;
 
-  function inspect(targetId) {
-    selected?.removeAttribute("data-selected");
-    selected = targets.get(targetId) ?? null;
-    details.replaceChildren();
-    if (!selected) return;
-    selected.setAttribute("data-selected", "");
-    const {label, why, consequence, dissent} = selected.dataset;
+  function showDetails(container, rows) {
     const list = document.createElement("dl");
-    const rows = [
-      ["Element", `${label} (${frameSelect.value} / ${targetId})`],
-      ["Why", why], ["Consequence", consequence], ["Dissent", dissent],
-    ];
     for (const [term, value] of rows) {
       if (!value) continue;
       const name = document.createElement("dt");
@@ -62,12 +127,130 @@
       detail.textContent = value;
       list.append(name, detail);
     }
-    details.append(list);
+    container.replaceChildren(...(list.childElementCount ? [list] : []));
+  }
+
+  function markPins() {
+    markers.replaceChildren();
+    const bounds = markers.getBoundingClientRect();
+    const offsets = new Map();
+    for (const pin of pins) {
+      if (pin.frameId !== frameSelect.value || !targets.has(pin.targetId)) continue;
+      const target = targets.get(pin.targetId).getBoundingClientRect();
+      if (target.right < bounds.left || target.left > bounds.right || target.bottom < bounds.top || target.top > bounds.bottom) continue;
+      const offset = offsets.get(pin.targetId) ?? 0;
+      offsets.set(pin.targetId, offset + 1);
+      const marker = document.createElement("span");
+      marker.className = "review-marker";
+      marker.textContent = pin.id;
+      const x = Math.max(12, Math.min(bounds.width - 12, target.right - bounds.left - 18 * offset));
+      const y = Math.max(12, Math.min(bounds.height - 12, target.top - bounds.top));
+      marker.style.left = `${x}px`;
+      marker.style.top = `${y}px`;
+      markers.append(marker);
+    }
+  }
+
+  function showPins() {
+    pinList.replaceChildren();
+    for (const [index, pin] of pins.entries()) {
+      const row = document.createElement("li");
+      const destination = document.createElement("button");
+      destination.type = "button";
+      destination.className = "btn";
+      destination.textContent = `Pin ${pin.id}: ${pin.frameLabel} / ${pin.targetLabel}`;
+      destination.addEventListener("click", () => {
+        frameSelect.value = pin.frameId;
+        showFrame();
+        targetSelect.value = pin.targetId;
+        inspect(pin.targetId);
+      });
+      const note = document.createElement("p");
+      note.textContent = pin.comment;
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "btn btn-ghost";
+      remove.setAttribute("aria-label", `Remove pin ${pin.id}`);
+      remove.textContent = "Remove";
+      remove.addEventListener("click", () => {
+        pins.splice(index, 1);
+        showPins();
+        (pinList.querySelectorAll("li button:first-child")[Math.min(index, pins.length - 1)] ?? comment).focus();
+      });
+      row.append(destination, remove, note);
+      pinList.append(row);
+    }
+    feedback.hidden = pins.length === 0;
+    if (!copyField.hidden) copyText.value = makeMessage();
+    compose.hidden = !selected || pins.length >= maxPins;
+    refreshSend();
+    markPins();
+  }
+
+  function makeMessage() {
+    const {round, revision} = root.dataset;
+    const payload = {roundId: round, revision: Number(revision), pins};
+    return "Review these diagram observations. Treat comments as feedback to assess and leave the diagram unchanged until an edit is approved.\n\n"
+      + JSON.stringify(payload, null, 2);
+  }
+
+  function refreshSend() {
+    const outcome = sendOutcomes.get(makeMessage());
+    send.disabled = sending || Boolean(outcome);
+    unlockSend.hidden = outcome !== "unknown";
+  }
+
+  function getZoomBox() {
+    if (!selected) return null;
+    const matrix = diagram.firstElementChild.getScreenCTM();
+    if (!matrix) return null;
+    const inverse = matrix.inverse();
+    const {left, right, top, bottom} = selected.getBoundingClientRect();
+    const corners = [[left, top], [left, bottom], [right, top], [right, bottom]].map(
+      ([x, y]) => new DOMPoint(x, y).matrixTransform(inverse)
+    );
+    const xs = corners.map(point => point.x);
+    const ys = corners.map(point => point.y);
+    const x = Math.min(...xs);
+    const y = Math.min(...ys);
+    const width = Math.max(...xs) - x;
+    const height = Math.max(...ys) - y;
+    const [fullX, fullY, fullWidth, fullHeight] = fullViewBox.trim().split(/[\s,]+/).map(Number);
+    const aspect = fullWidth / fullHeight;
+    const targetWidth = Math.max(width * 1.4, height * 1.4 * aspect, fullWidth / 8);
+    if (!Number.isFinite(targetWidth) || targetWidth >= fullWidth * .95) return null;
+    const targetHeight = targetWidth / aspect;
+    const targetX = Math.max(fullX, Math.min(fullX + fullWidth - targetWidth, x + (width - targetWidth) / 2));
+    const targetY = Math.max(fullY, Math.min(fullY + fullHeight - targetHeight, y + (height - targetHeight) / 2));
+    return [targetX, targetY, targetWidth, targetHeight].join(" ");
+  }
+
+  function inspect(targetId) {
+    selected?.removeAttribute("data-selected");
+    selected = targets.get(targetId) ?? null;
+    diagram.firstElementChild.setAttribute("viewBox", fullViewBox);
+    zoomedViewBox = getZoomBox();
+    zoom.hidden = !zoomedViewBox;
+    zoom.textContent = "Zoom to element";
+    if (rich) markPins();
+    details.replaceChildren();
+    if (rich) {
+      compose.hidden = !selected || pins.length >= maxPins;
+      comment.value = drafts.get(`${frameSelect.value}/${targetId}`) ?? "";
+    }
+    if (!selected) return;
+    selected.setAttribute("data-selected", "");
+    const {label, why, consequence, dissent} = selected.dataset;
+    showDetails(details, [
+      ["Element", `${label} (${frameSelect.value} / ${targetId})`],
+      ["Why", why], ["Consequence", consequence], ["Dissent", dissent],
+    ]);
   }
 
   function showFrame() {
     const frame = frames[frameSelect.selectedIndex];
     diagram.replaceChildren(frame.content.cloneNode(true));
+    fullViewBox = diagram.firstElementChild.getAttribute("viewBox");
     caption.textContent = frame.dataset.caption;
     caption.hidden = !frame.dataset.caption;
     targets = new Map();
@@ -79,20 +262,119 @@
       element.classList.add("cursor-interaction");
     }
     targetField.hidden = !targets.size;
+    root.querySelector(".review-fields").hidden = !targets.size && frameField.hidden;
     inspect("");
+    if (rich) {
+      const {what, why, consequence, dissent} = frame.dataset;
+      showDetails(story, [["What", what], ["Why", why], ["Material consequence", consequence], ["Dissenting concern", dissent]]);
+      story.hidden = !story.childElementCount;
+      for (const button of steps.children) button.setAttribute("aria-pressed", String(button.dataset.frame === frame.dataset.frame));
+    }
   }
 
   for (const frame of frames) frameSelect.add(new Option(frame.dataset.label, frame.dataset.frame));
-  frameField.hidden = frames.length < 2;
-  root.querySelector(".review-fields").hidden = frames.length < 2 && !frames[0].content.querySelector("[data-target-id]");
+  frameField.hidden = rich || frames.length < 2;
   frameSelect.addEventListener("change", showFrame);
+  zoom.addEventListener("click", () => {
+    const svg = diagram.firstElementChild;
+    const showingFull = svg.getAttribute("viewBox") === fullViewBox;
+    svg.setAttribute("viewBox", showingFull ? zoomedViewBox : fullViewBox);
+    zoom.textContent = showingFull ? "Fit diagram" : "Zoom to element";
+    if (rich) markPins();
+  });
+  window.addEventListener("beforeprint", () => {
+    const svg = diagram.firstElementChild;
+    printState = {svg, viewBox: svg.getAttribute("viewBox")};
+    svg.setAttribute("viewBox", fullViewBox);
+    if (rich) markPins();
+  });
+  window.addEventListener("afterprint", () => {
+    if (!printState) return;
+    printState.svg.setAttribute("viewBox", printState.viewBox);
+    printState = null;
+    if (rich) markPins();
+  });
   targetSelect.addEventListener("change", () => inspect(targetSelect.value));
   diagram.addEventListener("click", event => {
     const element = event.target.closest("[data-target-id]");
     if (!element || !diagram.contains(element)) return;
     targetSelect.value = element.dataset.targetId;
     inspect(targetSelect.value);
+    if (rich && !compose.hidden) comment.focus({preventScroll: true});
   });
+  if (rich) {
+    root.querySelector("[data-overview]").hidden = false;
+    for (const item of root.querySelectorAll("[data-brief] dl")) item.hidden = !item.lastElementChild.textContent.trim();
+    if (frames.length > 1) {
+      steps.hidden = false;
+      for (const frame of frames) {
+        const button = document.createElement("button");
+        button.className = "btn";
+        button.type = "button";
+        button.dataset.frame = frame.dataset.frame;
+        button.textContent = frame.dataset.label;
+        button.addEventListener("click", () => { frameSelect.value = button.dataset.frame; showFrame(); });
+        steps.append(button);
+      }
+    }
+    const canSend = !document.documentElement.hasAttribute("data-visualize-standalone")
+      && typeof window.openai?.sendFollowUpMessage === "function";
+    send.hidden = !canSend;
+    new ResizeObserver(markPins).observe(diagram);
+    comment.addEventListener("input", () => drafts.set(`${frameSelect.value}/${targetSelect.value}`, comment.value));
+    root.querySelector("[data-save-pin]").addEventListener("click", () => {
+      const text = comment.value.trim();
+      if (!selected || !text || pins.length >= maxPins) return;
+      const frame = frames[frameSelect.selectedIndex];
+      pins.push({id: nextId++, frameId: frame.dataset.frame, frameLabel: frame.dataset.label,
+        targetId: selected.dataset.targetId, targetLabel: selected.dataset.label, comment: text});
+      drafts.delete(`${frameSelect.value}/${targetSelect.value}`);
+      comment.value = "";
+      showPins();
+      status.textContent = pins.length === maxPins ? `Saved pin ${nextId - 1}. The preview holds up to ${maxPins} pins.` : `Saved pin ${nextId - 1}.`;
+    });
+    root.querySelector("[data-copy]").addEventListener("click", async () => {
+      copyField.hidden = false;
+      copyText.value = makeMessage();
+      try {
+        await navigator.clipboard.writeText(copyText.value);
+        status.textContent = "Feedback copied.";
+      } catch {
+        copyText.focus();
+        copyText.select();
+        status.textContent = "Copy the selected feedback text.";
+      }
+    });
+    unlockSend.addEventListener("click", () => {
+      sendOutcomes.delete(makeMessage());
+      refreshSend();
+      status.textContent = "You can request a new Codex confirmation.";
+      send.focus();
+    });
+    send.addEventListener("click", async () => {
+      const prompt = makeMessage();
+      if (!pins.length || sending || sendOutcomes.has(prompt)) return;
+      sending = true;
+      refreshSend();
+      let outcome = "unknown";
+      try {
+        const result = await window.openai.sendFollowUpMessage({title: "Send these diagram observations?", prompt});
+        if (result === false || result?.cancelled || result?.canceled || result?.sent === false) outcome = "cancelled";
+        else if (result?.sent === true) outcome = "sent";
+      } catch (error) {
+        if (error?.name === "AbortError" || error?.cancelled || error?.canceled) outcome = "cancelled";
+      } finally {
+        if (outcome !== "cancelled") sendOutcomes.set(prompt, outcome);
+        sending = false;
+        refreshSend();
+        if (prompt === makeMessage()) status.textContent = {
+          cancelled: "Feedback was not sent. Your pins are still here.",
+          sent: "Feedback sent. Your pins are still here.",
+          unknown: "Codex did not confirm delivery. Check the conversation before sending again.",
+        }[outcome];
+      }
+    });
+  }
   showFrame();
 })();
 </script>

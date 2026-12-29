@@ -707,3 +707,16 @@ when writes are forbidden, and simulated report failures. The
 need no custom dispatcher. These live experiments are separate from hermetic CI;
 the [results - host evidence: outcomes and retained limitations](experiments/portable_delegation/usability/HANDOFF-RESULTS.md)
 distinguish native behavior, correctness, context volume and cleanup.
+
+### Diagram review in a browser
+
+Run the portable annotation scenario against a freshly built package when changing diagram markup, packet import or export, or draft recovery. It uses an installed Playwright browser in an offline context.
+
+```sh
+review_build=$(mktemp -d)
+python3 -B scripts/build-packages.py "$review_build"
+node test/diagram-annotator-browser.mjs \
+  "$review_build/plugins/skill-craft/skills/illustrated-authoring/assets/annotator.html"
+```
+
+If Playwright is installed outside Node's search path, set `PLAYWRIGHT_MODULE` to its module entry. Set `CHROMIUM_PATH` to an existing Chrome executable when using system Chrome. This exercises the packaged page and simulated host recovery. Verify native Codex or Antigravity handoffs in the corresponding desktop host when making a claim about that host.

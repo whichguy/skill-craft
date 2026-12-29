@@ -5,7 +5,7 @@
 | Host | Prompt workflow | Interactive annotator | Visual critic / browser | Image generation | Install |
 | --- | --- | --- | --- | --- | --- |
 | Claude Code | Yes | Standalone pin review | Configured browser or screenshot tool | Optional host tool | plugin, or symlink skill-dir for dev |
-| Codex Desktop | Yes | Visualize for inline SVG inspection, standalone workbench for pins | Built-in browser or configured screenshot tool | Optional host tool | plugin, or symlink skill-dir for dev |
+| Codex Desktop | Yes | Visualize for inline SVG, storyboard, and observation pins. Full workbench for PNG-backed packets and advanced markup. | Built-in browser or configured screenshot tool | Optional host tool | plugin, or symlink skill-dir for dev |
 | Codex CLI | Yes | Standalone pin review | Configured browser or screenshot tool | Optional host tool | plugin, or symlink skill-dir for dev |
 | Grok Build | Yes | Standalone pin review | Configured browser or screenshot tool | Optional host tool | plugin, or symlink skill-dir for dev |
 | Cursor | Yes | Standalone pin review | Configured browser or screenshot tool | Optional host tool | plugin, or symlink skill-dir for dev |
@@ -15,7 +15,7 @@
 
 ## Codex Desktop inline SVG preview
 
-Load the installed Visualize skill when the conversation needs inline inspection. Resolve `SKILL_DIR` to this skill's folder and `THREAD_DIR` to the writable visualization directory for the current thread (or the fallback location allowed by Visualize).
+Load the installed Visualize skill when the conversation needs inline inspection. Follow the [companion instructions](../prompts/main.prompt.md#invoke-the-companions-required-by-the-chosen-workflow). Resolve `SKILL_DIR` to this skill's folder and `THREAD_DIR` to the writable visualization directory for the current thread (or the fallback location allowed by Visualize).
 
 ```sh
 python3 "$SKILL_DIR/scripts/render_codex_review.py" \
@@ -25,6 +25,20 @@ python3 "$SKILL_DIR/scripts/render_codex_review.py" \
 
 Pass a `.json` storyboard instead to inspect several frames. Use `{"roundId":"release-gate","revision":1,"frames":[{"id":"ship","label":"Ship","caption":"The release gate checks CI.","svg":"<svg …>…</svg>"}]}`, with complete SVG markup in each `svg` field. The renderer accepts one to eight frames, keeps the source files intact, and rejects duplicate frame or element IDs. Use `id` and `data-label` together for selectable elements. Optional `data-why`, `data-consequence` and `data-dissent` appear on selection.
 
-Use self-contained passive SVG with a positive `viewBox`, explicit presentation attributes, and local references to IDs in the same frame. Scripts, CSS stylesheets or `style` attributes, event handlers, linked assets, animation, foreign markup and embedded images are rejected. If an SVG needs features outside this subset, retain its source and show a safely rendered PNG with frame labels. Use the [portable workbench](annotation-contract.md) when you need pins and a PNG/JSON review packet.
+For a narrative storyboard, add top-level `title`, `goal`, and `outcome`. On each frame add `story` with the `what`, `why`, `consequence`, and `dissent` fields from the source, and give any material blocked or failure state its own labeled frame. The narrative preview includes step buttons and observation pins. A plain SVG or a storyboard without goal, outcome, or narrative uses the compact inspector.
 
-Run the installed Visualize renderer's `--check` and inspect the result with the available rendering tool. Return the printed Visualize reference on its own line in the same final response. In Desktop, switch **Frame** for a storyboard and choose **Element** or click a labeled shape. Verify the selected frame ID, source element ID and details in both narrow and wide layouts. Report browser preview and Desktop inline checks separately. A successful fragment check verifies the fragment only. For sessions without Visualize, deliver the editable source and PNG preview and use the standalone workbench for pin review.
+Use self-contained passive SVG with a positive `viewBox`, explicit presentation attributes, and local references to IDs in the same frame. Scripts, CSS stylesheets or `style` attributes, event handlers, linked assets, animation, foreign markup and embedded images are rejected. If an SVG needs features outside this subset, retain its source and show a safely rendered PNG with frame labels.
+
+Run the installed Visualize renderer's `--check` and inspect the result with the available rendering tool. Return the printed Visualize reference on its own line in the same final response. Switch steps and choose **Element** or click a labeled shape to see its source ID and rationale. For narrative storyboards, enter a **Pin comment**, choose **Save pin**, and use **Send feedback to Codex** to open the host confirmation. The owner confirms in Codex. If delivery is uncertain, check the conversation before enabling another send with **I checked the chat and found no feedback**. **Copy feedback** displays selectable text if clipboard access is unavailable. The inline pins are local observations tied to the storyboard revision. They remain available in the open preview if sending fails or is canceled. Copy them before reloading or closing the preview. Use the full workbench for durable evidence.
+
+For dense diagrams, choose **Zoom to element** after selecting a shape to inspect its label and nearby edges. **Fit diagram** restores the authored framing, which is also used for printing. Verify the selected frame and source element IDs, narrative, zoom, pin and copy behavior, and readability in narrow and wide layouts. Report browser preview and Desktop inline checks separately. A successful static check verifies the fragment only. For sessions without Visualize, deliver the editable source and PNG preview and use the standalone workbench for review.
+
+## Codex Desktop full review workbench
+
+For formal review or region, arrow, and ink markup, serve the bundled workbench over loopback and open it in the Codex Desktop built-in browser:
+
+```sh
+python3 -u -m http.server --bind 127.0.0.1 --directory "$SKILL_DIR/assets" 0
+```
+
+Use the port printed by the server and open `http://127.0.0.1:<port>/annotator.html`. Select **Open local review file** and choose the same SVG or storyboard JSON. Follow the [review packet workflow](annotation-contract.md#create-and-consume-a-review-packet) for PNG and JSON export, revision reconciliation, and approved edits. Leave the server running while the workbench is in use, then stop it.

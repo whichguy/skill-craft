@@ -442,6 +442,31 @@ const missing = {found: false, roundId: draft.roundId, revision: 2, draftGenerat
 
 
 class CodexSvgReviewTest(unittest.TestCase):
+    def test_narrative_storyboard_carries_plain_text_and_requests_wide_view(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            source = directory / "storyboard.json"
+            source.write_text(json.dumps({
+                "roundId": "release", "revision": 2, "title": "Release review", "goal": "Verify CI",
+                "outcome": "Hold if blocked", "frames": [{
+                    "id": "blocked", "label": "Blocked", "svg": '<svg viewBox="0 0 200 100" />',
+                    "story": {"what": "Missing CI", "why": "Job failed", "consequence": "Block release",
+                              "dissent": '<script>example()</script>'},
+                }],
+            }), encoding="utf-8")
+            result = subprocess.run([
+                sys.executable, "-B", str(SKILL_DIR / "scripts" / "render_codex_review.py"),
+                "--thread-dir", str(directory), "--name", "review", str(source),
+            ], check=True, capture_output=True, text=True)
+            reference = result.stdout.strip().removeprefix("visualize").removesuffix("")
+            self.assertEqual(json.loads(reference)["mode"], "wide")
+            fragment = (directory / "review.html").read_text(encoding="utf-8")
+            self.assertIn('data-frame="blocked"', fragment)
+            self.assertIn('data-consequence="Block release"', fragment)
+            self.assertIn('data-dissent="&lt;script&gt;example()&lt;/script&gt;"', fragment)
+            self.assertIn("Verify CI", fragment)
+            self.assertIn("Hold if blocked", fragment)
+
     def test_fragment_preserves_source_targets_and_scopes_references_per_frame(self) -> None:
         svg = (
             '<svg viewBox="0 0 200 100" aria-labelledby="heading">'
