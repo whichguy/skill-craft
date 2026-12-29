@@ -98,14 +98,54 @@ class AuditRemoteSkillTest(unittest.TestCase):
             self.assertIn("env_access", cats)
             self.assertIn("dynamic_code_exec", cats)
 
-    def test_github_auth_header_scoped_to_api_only(self) -> None:
+    def test_github_auth_header_scoped_to_api_and_redirects(self) -> None:
         import importlib.util
+        import urllib.request
         spec = importlib.util.spec_from_file_location("audit_mod", str(SCRIPT))
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         self.assertTrue(mod._should_attach_github_auth("https://api.github.com/repos/a/b"))
         self.assertFalse(mod._should_attach_github_auth("https://raw.githubusercontent.com/a/b/main/x.js"))
         self.assertFalse(mod._should_attach_github_auth("https://example.com/api.github.com"))
+
+        handler = mod._NoCrossOriginAuthRedirect()
+        req = urllib.request.Request(
+            "https://api.github.com/repos/a/b",
+            headers={"Authorization": "Bearer secret-tok", "User-Agent": "test"},
+        )
+        redir_off = handler.redirect_request(
+            req, None, 302, "Found", {}, "https://raw.githubusercontent.com/a/b/main/x.js"
+        )
+        self.assertNotIn("Authorization", redir_off.headers)
+        self.assertNotIn("Authorization", redir_off.unredirected_hdrs)
+        redir_api = handler.redirect_request(
+            req, None, 302, "Found", {}, "https://api.github.com/repos/a/c"
+        )
+        self.assertEqual(redir_api.headers.get("Authorization"), "Bearer secret-tok")
+
+    def test_missing_license_does_not_suppress_review_required(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            (d / "dist").mkdir()
+            (d / "dist" / "index.js").write_text("eval(userInput);\n", encoding="utf-8")
+            res = self._run("--from-dir", str(d), "--json", "--fail-on-review")
+            self.assertEqual(res.returncode, 2, res.stderr)
+            report = json.loads(res.stdout)
+            self.assertEqual(report["verdict"], "REVIEW_REQUIRED")
+            self.assertIsNone(report["license"])
+
+    def test_incomplete_coverage_prevents_unqualified_pass(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            (d / "LICENSE").write_text("MIT License\n", encoding="utf-8")
+            (d / "lib").mkdir()
+            for i in range(62):
+                (d / "lib" / f"f{i:02d}.js").write_text("export const x = 1;\n", encoding="utf-8")
+            res = self._run("--from-dir", str(d), "--json")
+            self.assertEqual(res.returncode, 0, res.stderr)
+            report = json.loads(res.stdout)
+            self.assertEqual(report["verdict"], "CONDITIONAL")
+            self.assertGreater(report["files_skipped"], 0)
 
 
 if __name__ == "__main__":

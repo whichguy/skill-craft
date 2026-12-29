@@ -39,6 +39,24 @@ SCANNABLE_EXTS = {".md", ".js", ".mjs", ".cjs", ".ts", ".py", ".sh", ".json", ".
 LIFECYCLE_SCRIPTS = ("preinstall", "install", "postinstall", "prepare", "prepublishOnly")
 
 
+class _NoCrossOriginAuthRedirect(urllib.request.HTTPRedirectHandler):
+    """Strip Authorization headers whenever a redirect leaves api.github.com."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if redirected is not None and not _should_attach_github_auth(newurl):
+            for header_name in list(redirected.headers):
+                if header_name.lower() == "authorization":
+                    del redirected.headers[header_name]
+            for header_name in list(redirected.unredirected_hdrs):
+                if header_name.lower() == "authorization":
+                    del redirected.unredirected_hdrs[header_name]
+        return redirected
+
+
+_HTTP_OPENER = urllib.request.build_opener(_NoCrossOriginAuthRedirect())
+
+
 def _should_attach_github_auth(url: str) -> bool:
     """Attach GitHub auth tokens strictly to api.github.com (never raw/CDN/other hosts)."""
     return url.startswith("https://api.github.com/")
@@ -51,7 +69,7 @@ def _http_get(url: str, timeout: int = 15) -> bytes:
         if token:
             headers["Authorization"] = f"Bearer {token}"
     req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with _HTTP_OPENER.open(req, timeout=timeout) as resp:
         return resp.read(MAX_FILE_BYTES + 1)
 
 
@@ -59,29 +77,58 @@ def _get_json(url: str) -> Any:
     return json.loads(_http_get(url).decode("utf-8", errors="replace"))
 
 
-def _get_text(url: str) -> str:
+def _get_text_with_truncation(url: str) -> tuple[str, bool]:
     raw = _http_get(url)
-    return raw[:MAX_FILE_BYTES].decode("utf-8", errors="replace")
+    truncated = len(raw) > MAX_FILE_BYTES
+    return raw[:MAX_FILE_BYTES].decode("utf-8", errors="replace"), truncated
 
 
 def _is_candidate_file(rel_path: str) -> bool:
     lower = rel_path.lower()
     name = Path(rel_path).name.lower()
-    if any(part in ("node_modules", ".git", "test", "tests", "fixtures", "benchmarks", "docs", "dist", "build") for part in Path(lower).parts):
+    # Do NOT exclude dist/ or build/: MCP packages often ship executable entry points there.
+    if any(part in ("node_modules", ".git", "test", "tests", "fixtures", "benchmarks", "docs") for part in Path(lower).parts):
         return False
     if name in ("skill.md", "package.json", "dockerfile", "requirements.txt", "pyproject.toml", "license", "license.md", "plugin.json"):
         return True
     return Path(lower).suffix in SCANNABLE_EXTS
 
 
-def _priority_key(rel_path: str) -> tuple[int, str]:
+def _priority_key(rel_path: str, manifest_entries: set[str] | None = None) -> tuple[int, str]:
     lower = rel_path.lower()
     name = Path(rel_path).name.lower()
+    norm = rel_path.lstrip("./")
     if name in ("skill.md", "package.json", "plugin.json", "dockerfile", "requirements.txt", "pyproject.toml"):
         return (0, rel_path)
-    if any(k in lower for k in ("script", "bin/", "mcp", "server", "hook", "install", "update", "share", "agent")):
+    if manifest_entries and norm in manifest_entries:
+        return (0, rel_path)
+    if any(k in lower for k in ("script", "bin/", "mcp", "server", "hook", "install", "update", "share", "agent", "dist/", "build/")):
         return (1, rel_path)
     return (2, rel_path)
+
+
+def _extract_package_entries(pkg_text: str) -> set[str]:
+    entries: set[str] = set()
+    try:
+        pkg = json.loads(pkg_text)
+    except json.JSONDecodeError:
+        return entries
+    if not isinstance(pkg, dict):
+        return entries
+    main_entry = pkg.get("main")
+    if isinstance(main_entry, str) and main_entry.strip():
+        entries.add(main_entry.strip().lstrip("./"))
+    module_entry = pkg.get("module")
+    if isinstance(module_entry, str) and module_entry.strip():
+        entries.add(module_entry.strip().lstrip("./"))
+    bin_entry = pkg.get("bin")
+    if isinstance(bin_entry, str) and bin_entry.strip():
+        entries.add(bin_entry.strip().lstrip("./"))
+    elif isinstance(bin_entry, dict):
+        for val in bin_entry.values():
+            if isinstance(val, str) and val.strip():
+                entries.add(val.strip().lstrip("./"))
+    return entries
 
 
 def _scan_text(rel_path: str, text: str) -> list[dict[str, Any]]:
@@ -131,15 +178,20 @@ def _scan_text(rel_path: str, text: str) -> list[dict[str, Any]]:
     return findings
 
 
-def _verdict_from_findings(license_id: str | None, findings: list[dict[str, Any]]) -> str:
+def _verdict_from_findings(
+    license_id: str | None,
+    findings: list[dict[str, Any]],
+    *,
+    incomplete_coverage: bool = False,
+) -> str:
     high = [f for f in findings if f["severity"] == "high"]
-    if not license_id:
-        return "CONDITIONAL"
+    # Evaluate high-severity execution/lifecycle risks BEFORE license completeness
+    # so missing licenses never suppress REVIEW_REQUIRED in automated gates.
     if any(f["category"] in ("dynamic_code_exec", "lifecycle_script") for f in high):
         return "REVIEW_REQUIRED"
-    if high:
+    if not license_id:
         return "CONDITIONAL"
-    if findings:
+    if high or findings or incomplete_coverage:
         return "CONDITIONAL"
     return "PASS"
 
@@ -148,8 +200,14 @@ def _audit_local_dir(root: Path) -> dict[str, Any]:
     if not root.is_dir():
         raise ValueError(f"Directory does not exist: {root}")
     scanned: list[str] = []
+    truncated_files: list[str] = []
     findings: list[dict[str, Any]] = []
     license_id: str | None = None
+    manifest_entries: set[str] = set()
+
+    pkg_path = root / "package.json"
+    if pkg_path.is_file():
+        manifest_entries.update(_extract_package_entries(pkg_path.read_text(encoding="utf-8", errors="replace")[:MAX_FILE_BYTES]))
 
     all_candidates = sorted(
         (
@@ -157,7 +215,7 @@ def _audit_local_dir(root: Path) -> dict[str, Any]:
             for path in root.rglob("*")
             if path.is_file() and _is_candidate_file(path.relative_to(root).as_posix())
         ),
-        key=_priority_key,
+        key=lambda rel: _priority_key(rel, manifest_entries),
     )
     for path in sorted(root.rglob("*")):
         if path.is_file() and path.relative_to(root).as_posix().lower() in ("license", "license.md"):
@@ -170,7 +228,10 @@ def _audit_local_dir(root: Path) -> dict[str, Any]:
     for rel in to_scan:
         path = root / rel
         scanned.append(rel)
-        text = path.read_text(encoding="utf-8", errors="replace")[:MAX_FILE_BYTES]
+        raw = path.read_bytes()
+        if len(raw) > MAX_FILE_BYTES:
+            truncated_files.append(rel)
+        text = raw[:MAX_FILE_BYTES].decode("utf-8", errors="replace")
         if rel.lower().endswith("package.json") and license_id is None:
             try:
                 lic = json.loads(text).get("license")
@@ -180,6 +241,7 @@ def _audit_local_dir(root: Path) -> dict[str, Any]:
                 pass
         findings.extend(_scan_text(rel, text))
 
+    incomplete = bool(skipped or truncated_files)
     return {
         "source": str(root),
         "pinned_ref": "local-dir",
@@ -187,7 +249,9 @@ def _audit_local_dir(root: Path) -> dict[str, Any]:
         "files_scanned": len(scanned),
         "files_skipped": len(skipped),
         "skipped_sample": skipped[:10],
-        "verdict": _verdict_from_findings(license_id, findings),
+        "tree_truncated": False,
+        "files_truncated": truncated_files,
+        "verdict": _verdict_from_findings(license_id, findings, incomplete_coverage=incomplete),
         "findings": findings,
     }
 
@@ -205,24 +269,40 @@ def _audit_github_repo(repo: str, ref: str | None) -> dict[str, Any]:
         raise ValueError(f"Expected GitHub repo as owner/repo, got: {repo}")
     sha, license_spdx = _resolve_github_sha(repo, ref)
     tree = _get_json(f"https://api.github.com/repos/{repo}/git/trees/{sha}?recursive=1")
-    all_candidates = sorted(
-        (
-            item["path"]
-            for item in tree.get("tree", [])
-            if item.get("type") == "blob" and _is_candidate_file(item["path"])
-        ),
-        key=_priority_key,
-    )
+    tree_truncated = bool(tree.get("truncated"))
+    blob_paths = [
+        item["path"]
+        for item in tree.get("tree", [])
+        if item.get("type") == "blob" and _is_candidate_file(item["path"])
+    ]
+    manifest_entries: set[str] = set()
+    truncated_files: list[str] = []
+    if "package.json" in blob_paths:
+        pkg_text, pkg_trunc = _get_text_with_truncation(f"https://raw.githubusercontent.com/{repo}/{sha}/package.json")
+        if pkg_trunc:
+            truncated_files.append("package.json")
+        manifest_entries.update(_extract_package_entries(pkg_text))
+        prefetched = {"package.json": pkg_text}
+    else:
+        prefetched = {}
+
+    all_candidates = sorted(blob_paths, key=lambda rel: _priority_key(rel, manifest_entries))
     candidates = all_candidates[:MAX_SCANNED_FILES]
     skipped = all_candidates[MAX_SCANNED_FILES:]
 
     findings: list[dict[str, Any]] = []
     for rel in candidates:
-        raw_url = f"https://raw.githubusercontent.com/{repo}/{sha}/{rel}"
-        text = _get_text(raw_url)
+        if rel in prefetched:
+            text = prefetched[rel]
+        else:
+            raw_url = f"https://raw.githubusercontent.com/{repo}/{sha}/{rel}"
+            text, was_trunc = _get_text_with_truncation(raw_url)
+            if was_trunc:
+                truncated_files.append(rel)
         findings.extend(_scan_text(rel, text))
 
     license_id = license_spdx or None
+    incomplete = bool(skipped or tree_truncated or truncated_files)
     return {
         "source": f"https://github.com/{repo}",
         "pinned_ref": sha,
@@ -230,17 +310,22 @@ def _audit_github_repo(repo: str, ref: str | None) -> dict[str, Any]:
         "files_scanned": len(candidates),
         "files_skipped": len(skipped),
         "skipped_sample": skipped[:10],
-        "verdict": _verdict_from_findings(license_id, findings),
+        "tree_truncated": tree_truncated,
+        "files_truncated": truncated_files,
+        "verdict": _verdict_from_findings(license_id, findings, incomplete_coverage=incomplete),
         "findings": findings,
     }
 
 
 def _format_text(report: dict[str, Any]) -> str:
+    trunc_note = ""
+    if report.get("tree_truncated") or report.get("files_truncated"):
+        trunc_note = f", tree_truncated={bool(report.get('tree_truncated'))}, files_truncated={len(report.get('files_truncated') or [])}"
     lines = [
         f"Source:        {report['source']}",
         f"Pinned SHA:    {report['pinned_ref']}",
         f"License:       {report['license'] or 'NONE'}",
-        f"Files scanned: {report['files_scanned']} (skipped: {report.get('files_skipped', 0)})",
+        f"Files scanned: {report['files_scanned']} (skipped: {report.get('files_skipped', 0)}{trunc_note})",
         f"Verdict:       {report['verdict']}",
         f"Findings:      {len(report['findings'])}",
     ]
