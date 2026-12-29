@@ -720,3 +720,5 @@ node test/diagram-annotator-browser.mjs \
 ```
 
 If Playwright is installed outside Node's search path, set `PLAYWRIGHT_MODULE` to its module entry. Set `CHROMIUM_PATH` to an existing Chrome executable when using system Chrome. This exercises the packaged page and simulated host recovery. Verify native Codex or Antigravity handoffs in the corresponding desktop host when making a claim about that host.
+
+For the Codex Desktop prompt canvas, use the same package build and browser settings with `node test/prompt-canvas-browser.mjs "$review_build/plugins/skill-craft/skills/illustrated-authoring/assets" "$review_build/canvas-evidence"`. Use a fresh evidence directory. Browser automation checks editing and the study harness. Collect human timing separately in the paired trial.

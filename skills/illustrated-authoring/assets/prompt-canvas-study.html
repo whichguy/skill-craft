@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prompt edit study</title>
+<style>
+:root{font:16px/1.5 system-ui,sans-serif;color:#17212b;background:#f2f5f8}*{box-sizing:border-box}body{margin:0}header,main{width:min(1080px,calc(100% - 32px));margin:auto}header{padding:24px 0 16px;display:flex;justify-content:space-between;align-items:center;gap:16px}h1,h2,p{margin:0}h1{font-size:1.55rem}h2{font-size:1.15rem}.muted{color:#536273}.layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:18px;align-items:start}.side{display:grid;gap:14px}.card{background:white;border:1px solid #d8e0e8;border-radius:14px;padding:17px;box-shadow:0 3px 16px #1937520d}.side .card{padding:15px}.steps{padding-left:1.25rem;margin:0}.steps li+li{margin-top:7px}.instructions{display:grid;gap:13px}.pill{display:inline-block;border-radius:999px;background:#e9f1fb;color:#214e7a;padding:3px 9px;font-size:.88rem}button,textarea{font:inherit}button{min-height:42px;padding:8px 14px;border:1px solid #b7c5d2;border-radius:9px;background:white;color:#17212b;cursor:pointer}button:hover:not(:disabled){background:#edf4fa}button:focus-visible,textarea:focus-visible{outline:3px solid #3988d3;outline-offset:2px}button.primary{background:#175c9b;border-color:#175c9b;color:#fff;font-weight:650}.prompt{padding:12px;border:1px solid #d8e0e8;border-radius:8px;background:#f7f9fb;overflow-wrap:anywhere;margin:12px 0}textarea{width:100%;min-height:94px;border:1px solid #aebbc8;border-radius:9px;padding:12px;resize:vertical}label{display:block;margin-bottom:5px}.work{min-height:640px}.workhead{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:14px}#canvasFrame{display:block;width:100%;height:min(72vh,760px);min-height:500px;border:1px solid #cbd6e0;border-radius:10px;background:white}.notice{min-height:27px;color:#526477}.notice[data-tone=error]{color:#a12e20}.notice[data-tone=success]{color:#147244}.metric{display:grid;grid-template-columns:1fr auto;gap:9px;padding:5px 0;border-bottom:1px solid #e7edf2}.hidden{display:none!important}details summary{cursor:pointer;font-weight:600}details p{margin-top:8px}@media(max-width:760px){.layout{grid-template-columns:1fr}.side{grid-template-columns:repeat(2,minmax(0,1fr))}.work{min-height:auto}}@media(max-width:480px){header,main{width:calc(100% - 20px)}.side{grid-template-columns:1fr}.workhead{align-items:start;flex-direction:column}.card{padding:14px}}
+</style>
+<body>
+<header><div><h1>Prompt edit study</h1><p class="muted">Compare two ways to make the same spatial edit.</p></div><span id="badge" class="pill">Ready</span></header>
+<main><div class="layout">
+<aside class="side" aria-label="Study instructions and progress">
+<section id="intro" class="card instructions"><h2>One matched task</h2><ol class="steps"><li>Place the warning inside the confirmation dialog, above its action button.</li><li>Keep the existing permission sentence.</li><li>Use each route once. This page balances method and task order.</li><li>Check your result. You can correct and retry.</li></ol><p class="muted">Timing starts when the task appears and ends after a correct check. Mistakes and retries count.</p><p class="muted">This anonymous pair records time, attempts, pointer and keyboard input locally. Nothing is sent.</p><button id="start" class="primary">Start paired task</button></section>
+<section id="progressCard" class="card hidden"><h2>Progress</h2><div class="metric"><span>Route order</span><strong id="order"></strong></div><div class="metric"><span>Completed</span><strong id="progress">0 / 2</strong></div><p class="muted">One spatial edit per route. Optional storyboard scenes are outside the speed comparison.</p></section>
+<section id="summaryCard" class="card hidden"><h2>Paired result</h2><div id="summary"></div><p class="muted" id="interpretation"></p><button class="primary" id="download">Download pair</button><button id="restart">Run another pair</button></section>
+<section class="card"><details><summary>How to read this pilot</summary><p class="muted" style="margin-top:8px">The same participant edits the same prompt through direct text and SVG canvas. Route order is randomized. Each version starts clean. One pair is exploratory and cannot establish which route is faster. For a product decision, choose the sample before inspecting results, then report paired differences, completion, errors and unintended edits. The proposed 20% is a product margin to evaluate, not a result or an established standard.</p></details></section>
+</aside>
+<section class="card work" aria-live="polite">
+<div id="idle"><h2>Same task, both routes</h2><p class="muted" style="margin-top:8px">Each route gets a clean copy. Only the editing method changes. The task appears after you start.</p><p class="muted" style="margin-top:12px">A single edit is a small exploratory test, not evidence that one route is faster for everyone.</p></div>
+<div id="task" class="hidden"><div class="workhead"><div><h2 id="routeTitle"></h2><p class="muted" id="taskInstruction">Make the requested edit and preserve the permission sentence.</p></div><span id="clock" class="pill">0.0 s</span></div><div class="prompt"><strong>Requested final prompt</strong><br><span id="targetText"></span></div>
+<div id="direct" class="hidden"><label for="directText"><strong>Revised prompt</strong></label><textarea id="directText" spellcheck="false"></textarea><p class="muted">Edit the placement sentence. Keep the permission sentence.</p><button id="checkDirect" class="primary">Check result</button><button id="skipDirect">Record unfinished</button></div>
+<div id="canvas" class="hidden"><iframe id="canvasFrame" title="One scene SVG editor"></iframe><button id="checkCanvas" class="primary">Check result</button><button id="skipCanvas">Record unfinished</button></div><p id="feedback" class="notice" role="status" aria-live="polite"></p></div>
+<div id="done" class="hidden"><h2>Pair complete</h2><p class="muted" style="margin-top:8px">Both versions were checked. Download the pair for study records.</p></div>
+</section></div></main>
+<script>
+(() => {
+  "use strict";
+  const tasks = [
+    { button: "Publish", initial: "Show the warning beside the Publish button. Editors can publish.", target: "Show the warning inside the confirmation dialog, above the Publish button. Editors can publish." },
+    { button: "Save", initial: "Show the warning beside the Save button. Editors can save.", target: "Show the warning inside the confirmation dialog, above the Save button. Editors can save." }
+  ];
+  const schedules = [["direct", "canvas", [0, 1]], ["canvas", "direct", [1, 0]], ["direct", "canvas", [1, 0]], ["canvas", "direct", [0, 1]]];
+  const trial = { order: [], variantOrder: [], condition: 0, baselineRevision: 0, baselineSpatialActions: 0, index: 0, startedAt: 0, pointer: 0, keyboard: 0, attempts: 0, errors: 0, results: [] };
+  let active = false;
+  let clockFrame = 0;
+  const element = (selector) => document.querySelector(selector);
+  const show = (selector, visible) => element(selector).classList.toggle("hidden", !visible);
+
+  function setFeedback(message, tone = "") {
+    element("#feedback").textContent = message;
+    element("#feedback").dataset.tone = tone;
+  }
+
+  function updateClock() {
+    if (!active) return;
+    element("#clock").textContent = `${((performance.now() - trial.startedAt) / 1000).toFixed(1)} s`;
+    clockFrame = requestAnimationFrame(updateClock);
+  }
+
+  function currentTask() {
+    return tasks[trial.variantOrder[trial.index]];
+  }
+
+  function beginTrial() {
+    const task = currentTask();
+    const route = trial.order[trial.index];
+    trial.startedAt = performance.now();
+    trial.pointer = 0;
+    trial.keyboard = 0;
+    trial.attempts = 0;
+    trial.errors = 0;
+    active = true;
+    element("#routeTitle").textContent = route === "direct" ? "Direct text" : "SVG canvas";
+    element("#taskInstruction").textContent = `Place the warning inside the confirmation dialog, above ${task.button}. Keep “Editors can ${task.button === "Publish" ? "publish" : "save"}.” The exact requested wording is shown below.`;
+    element("#targetText").textContent = task.target;
+    show("#intro", false);
+    show("#progressCard", true);
+    show("#idle", false);
+    show("#task", true);
+    show("#direct", route === "direct");
+    show("#canvas", route === "canvas");
+    element("#order").textContent = trial.order.map((item) => item === "direct" ? "Text" : "Canvas").join(" → ");
+    element("#progress").textContent = `${trial.index} / 2`;
+    setFeedback("");
+    if (route === "direct") {
+      element("#checkDirect").disabled = false;
+      element("#directText").value = task.initial;
+      element("#directText").focus();
+    } else {
+      element("#checkCanvas").disabled = true;
+      if (!location.origin.startsWith("http://127.0.0.1:") && !location.origin.startsWith("http://localhost:")) {
+        setFeedback("Open the study and editor from the same local loopback server. Record this route as unfinished if the editor cannot load.", "error");
+        return;
+      }
+      const frame = element("#canvasFrame");
+      frame.onload = () => {
+        try {
+          if (frame.contentWindow.location.origin !== location.origin || !frame.contentWindow.PromptCanvas) throw new Error("Editor bridge is unavailable");
+          frame.contentWindow.PromptCanvas.reset({ buttonLabel: task.button });
+          trial.baselineRevision = frame.contentWindow.PromptCanvas.getState().revision;
+          trial.baselineSpatialActions = frame.contentWindow.PromptCanvas.getMetrics().spatialActions;
+          element("#checkCanvas").disabled = false;
+          frame.contentDocument.addEventListener("pointerdown", () => { if (active) trial.pointer += 1; }, true);
+          frame.contentDocument.addEventListener("keydown", (event) => {
+            if (active && !["Tab", "Shift", "Control", "Alt", "Meta"].includes(event.key)) trial.keyboard += 1;
+          }, true);
+        } catch (_) {
+          element("#checkCanvas").disabled = true;
+          setFeedback("The editor could not be checked from this local page. You can record this route as unfinished.", "error");
+        }
+      };
+      frame.src = `prompt-canvas.html?study=1&button=${encodeURIComponent(task.button)}`;
+    }
+    updateClock();
+  }
+
+  function recordAttempt(route, completed) {
+    if (!active || trial.order[trial.index] !== route) return;
+    trial.results.push({
+      route,
+      variant: currentTask().button,
+      durationMs: Math.round(performance.now() - trial.startedAt),
+      attempts: trial.attempts,
+      incorrectAttempts: trial.errors,
+      pointerEvents: trial.pointer,
+      keyboardEvents: trial.keyboard,
+      completed,
+      checkedAt: new Date().toISOString()
+    });
+    active = false;
+    cancelAnimationFrame(clockFrame);
+    trial.index += 1;
+    if (trial.index < 2) {
+      element("#progress").textContent = `${trial.index} / 2`;
+      setFeedback(completed ? "Correct. The other task starts from its original prompt." : "Recorded as unfinished. The other task starts from its original prompt.", completed ? "success" : "");
+      setTimeout(beginTrial, 700);
+    } else {
+      finishPair();
+    }
+  }
+
+  function check(route) {
+    if (!active) return;
+    trial.attempts += 1;
+    let text;
+    if (route === "direct") {
+      text = element("#directText").value;
+    } else {
+      try {
+        const frame = element("#canvasFrame");
+        if (frame.contentWindow.location.origin !== location.origin) throw new Error("Different origin");
+        const state = frame.contentWindow.PromptCanvas.getState();
+        text = typeof state === "string" ? state : state?.source;
+        if (state) {
+          const metrics = frame.contentWindow.PromptCanvas.getMetrics();
+          if (state.revision <= trial.baselineRevision || state.storedText !== currentTask().target || state.hasProposal || state.relation?.containment !== "inside" || state.relation?.ordering !== "above" || state.relation?.container !== "Confirmation dialog" || state.relation?.target !== currentTask().button || metrics.spatialActions <= trial.baselineSpatialActions) text = null;
+        }
+      } catch (_) {
+        text = null;
+      }
+    }
+    if (typeof text !== "string") {
+      trial.errors += 1;
+      setFeedback("The edit could not be scored. Check the editor and retry.", "error");
+      return;
+    }
+    if (text.trim().replace(/\s+/g, " ") !== currentTask().target) {
+      trial.errors += 1;
+      setFeedback("The placement or permission sentence still needs an edit. Try again.", "error");
+      return;
+    }
+    recordAttempt(route, true);
+  }
+
+  function finishPair() {
+    show("#task", false);
+    show("#done", true);
+    show("#summaryCard", true);
+    element("#badge").textContent = "Pair complete";
+    const direct = trial.results.find((row) => row.route === "direct");
+    const canvas = trial.results.find((row) => row.route === "canvas");
+    const complete = direct.completed && canvas.completed;
+    const delta = complete ? canvas.durationMs - direct.durationMs : null;
+    const rows = [
+      ["Direct text", direct.completed ? `${(direct.durationMs / 1000).toFixed(1)} s` : "Unfinished"],
+      ["SVG canvas", canvas.completed ? `${(canvas.durationMs / 1000).toFixed(1)} s` : "Unfinished"],
+      ["Canvas minus text", complete ? `${delta >= 0 ? "+" : ""}${(delta / 1000).toFixed(1)} s` : "Not comparable"],
+      ["Incorrect attempts", direct.incorrectAttempts + canvas.incorrectAttempts],
+      ["Pointer events", direct.pointerEvents + canvas.pointerEvents],
+      ["Keyboard events", direct.keyboardEvents + canvas.keyboardEvents]
+    ];
+    element("#summary").replaceChildren(...rows.map(([label, value]) => {
+      const row = document.createElement("div");
+      const name = document.createElement("span");
+      const result = document.createElement("strong");
+      row.className = "metric";
+      name.textContent = label;
+      result.textContent = value;
+      row.append(name, result);
+      return row;
+    }));
+    element("#interpretation").textContent = complete
+      ? "This is one paired observation. It cannot establish that either route is faster."
+      : "At least one route was unfinished. Keep completion data and leave the time comparison unresolved.";
+  }
+
+  function exportPair() {
+    const direct = trial.results.find((row) => row.route === "direct");
+    const canvas = trial.results.find((row) => row.route === "canvas");
+    const complete = direct.completed && canvas.completed;
+    const data = {
+      schema: "prompt-canvas-study-pair-v1",
+      condition: trial.condition,
+      variants: trial.variantOrder.map((index) => tasks[index].button),
+      routes: trial.order,
+      results: trial.results,
+      durationDifferenceCanvasMinusDirectMs: complete ? canvas.durationMs - direct.durationMs : null,
+      note: complete ? "One anonymous paired exploratory observation. No speed conclusion inferred." : "Incomplete route retained. Pair timing is unresolved."
+    };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "prompt-canvas-study-pair.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  document.addEventListener("pointerdown", () => { if (active) trial.pointer += 1; }, true);
+  document.addEventListener("keydown", (event) => {
+    if (active && !["Tab", "Shift", "Control", "Alt", "Meta"].includes(event.key)) trial.keyboard += 1;
+  }, true);
+  element("#start").addEventListener("click", () => {
+    const requestedText = new URLSearchParams(location.search).get("condition");
+    const requested = requestedText === null ? null : Number(requestedText);
+    const validRequested = Number.isInteger(requested) && requested >= 0 && requested < schedules.length;
+    const stored = Number(localStorage.getItem("promptCanvasStudyNextCondition") || 0);
+    trial.condition = validRequested ? requested : ((Number.isInteger(stored) ? stored : 0) % schedules.length);
+    if (!validRequested) localStorage.setItem("promptCanvasStudyNextCondition", String(trial.condition + 1));
+    const schedule = schedules[trial.condition];
+    trial.order = schedule.slice(0, 2);
+    trial.variantOrder = schedule[2];
+    trial.index = 0;
+    trial.results = [];
+    element("#badge").textContent = "Pair in progress";
+    beginTrial();
+  });
+  element("#checkDirect").addEventListener("click", () => check("direct"));
+  element("#checkCanvas").addEventListener("click", () => check("canvas"));
+  element("#skipDirect").addEventListener("click", () => recordAttempt("direct", false));
+  element("#skipCanvas").addEventListener("click", () => recordAttempt("canvas", false));
+  element("#download").addEventListener("click", exportPair);
+  element("#restart").addEventListener("click", () => location.reload());
+})();
+</script></body></html>
