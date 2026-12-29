@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-29
 
+### skill-craft 6.19.1
+
+- Skills: question-cards 0.6.2
+
+### question-cards 0.6.2
+
+- Keep inline Question Cards last in Antigravity chat: instruct models in `SKILL.md`, `present_question_cards`'s tool description, and its tool result to emit rich context/tables before calling the tool and add no prose or tables below the card.
+
 ### skill-craft 6.19.0
 
 - Skills: finish-feature 0.8.0, shape-and-ship 0.5.5

@@ -358,7 +358,13 @@ class QuestionCardsServer:
         sc = {k: doc[k] for k in ("roundId", "version", "brief", "questions", "comparisons", "showComparison", "review", "binding")}
         label = f"{len(questions)} decision" + ("" if len(questions) == 1 else "s")
         return {
-            "content": [{"type": "text", "text": f"Presented Question Cards round {round_id} ({label})."}],
+            "content": [{
+                "type": "text",
+                "text": (
+                    f"Presented Question Cards round {round_id} ({label}) inline. "
+                    "Do not add summaries, tables, or prose below the card; end the turn with empty text or at most one short line so the card stays last in view."
+                ),
+            }],
             "structuredContent": sc,
         }
 
@@ -482,7 +488,10 @@ class QuestionCardsServer:
         return [
             {
                 "name": "present_question_cards",
-                "description": "Present an interactive Question Cards round inline in chat (scrollable: false).",
+                "description": (
+                    "Present an interactive Question Cards round inline in chat (scrollable: false). "
+                    "Emit any rich context, summaries, or tables BEFORE calling this tool as the final call of the turn, and add no prose or tables below it."
+                ),
                 "inputSchema": {"type": "object", "properties": round_props, "additionalProperties": False},
                 "_meta": {"ui": {"resourceUri": RESOURCE_URI}},
             },
