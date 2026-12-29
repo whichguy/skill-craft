@@ -129,11 +129,13 @@
     gap: 8px;
   }
   .queue-counts { font-size: 11px; color: var(--color-text-secondary, #64748b); font-variant-numeric: tabular-nums; }
-  .pin-item.is-highlighted { border-color: #0284c7; background: #f0f9ff; }
+  .pin-item.is-highlighted { border-color: #0284c7; background: light-dark(#f0f9ff, #0c4a6e); color: light-dark(#0f172a, #f0f9ff); }
+  .pin-item.is-highlighted .pin-details { color: light-dark(#334155, #bae6fd); }
+  .pin-item.is-highlighted .orphan-label { color: light-dark(#581c87, #e9d5ff); }
   .pin-group.is-highlighted circle, .pin-group.is-highlighted rect, .pin-group.is-highlighted line, .pin-group.is-highlighted polyline { filter: drop-shadow(0 0 3px rgba(2, 132, 199, 0.85)); }
   .pin-details { margin-top: 3px; font-size: 11px; color: var(--color-text-secondary, #64748b); }
   .pin-details summary { cursor: pointer; user-select: none; }
-  .pin-details code { font-size: 10.5px; background: #f1f5f9; padding: 1px 4px; border-radius: 4px; }
+  .pin-details code { font-size: 10.5px; background: #f1f5f9; color: #0f172a; padding: 1px 4px; border-radius: 4px; }
   .split-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; position: sticky; top: 10px; }
   .split-rail { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .split-rail .story-card { grid-template-columns: 1fr; gap: 7px; padding: 9px 11px; font-size: 11.5px; line-height: 1.35; }
@@ -200,9 +202,9 @@
   .story-cell.conseq { border-color: #d97706; }
   .story-cell.dissent { border-color: #dc2626; }
   .story-cell b { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-secondary, #475569); margin-bottom: 2px; }
-  .story-cell.why b { color: #0369a1; }
-  .story-cell.conseq b { color: #92400e; }
-  .story-cell.dissent b { color: #991b1b; }
+  .story-cell.why b { color: light-dark(#0369a1, #7dd3fc); }
+  .story-cell.conseq b { color: light-dark(#92400e, #fcd34d); }
+  .story-cell.dissent b { color: light-dark(#991b1b, #fca5a5); }
   .status {
     font-size: 12px;
     color: var(--color-text-secondary, #475569);
@@ -248,6 +250,7 @@
   .status-chip.resolved { background: #dcfce7; color: #166534; }
   .fresh-lbl { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--color-text-secondary, #475569); cursor: pointer; }
   .fresh-lbl input { margin: 0; }
+  button:focus-visible, a.btn:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid #0284c7; outline-offset: 2px; }
   .pin-group:focus-visible circle { stroke: #0284c7; stroke-width: 3.5; }
   .pin-group:focus-visible { outline: none; }
   .pin-item:focus-visible { outline: 2px solid #0284c7; outline-offset: 1px; }
@@ -257,10 +260,14 @@
     background: var(--color-background-secondary, #fef2f2); border-radius: 6px;
     color: var(--color-text-primary, #0f172a);
   }
-  .story-inline b { color: #991b1b; }
+  .story-inline b { color: light-dark(#991b1b, #fca5a5); }
   button.challenge { border-color: #d97706; color: #92400e; background: #fffbeb; }
   .popover {
     position: fixed; z-index: 60; width: 286px;
+    max-width: calc(100vw - 20px);
+    max-height: calc(100vh - 20px);
+    max-height: calc(100dvh - 20px);
+    overflow-y: auto;
     background: var(--color-background-primary, #ffffff);
     border: 1px solid var(--color-border-primary, #cbd5e1);
     border-radius: 10px;
@@ -282,8 +289,32 @@
     background: var(--color-background-secondary, #f8fafc);
     color: var(--color-text-primary, #0f172a);
   }
-  .pop-actions { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-  .pop-actions .right { display: flex; gap: 6px; margin-left: auto; }
+  .pop-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; }
+  .pop-actions .right { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+  @media (pointer: coarse) {
+    button, a.btn, button.icon-btn, .tool-seg button, .pin-actions button, .status-undo, .mobile-frame-select {
+      min-height: 44px;
+    }
+    button.icon-btn, .pin-actions button, .pop-actions button {
+      min-width: 44px;
+    }
+    .pin-item, .fresh-lbl {
+      min-height: 44px;
+    }
+    .pin-details summary {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+    }
+    .mobile-frame-select {
+      height: auto;
+      line-height: 1.3;
+      font-size: 16px;
+    }
+    .popover textarea {
+      font-size: 16px;
+    }
+  }
   .export-box {
     border: 1px solid var(--color-border-primary, #cbd5e1);
     border-radius: 10px;
@@ -308,7 +339,7 @@
 <div class="wrap">
   <header class="bar">
     <div class="title-block">
-      <h1 id="docTitle">Diagram Annotator</h1>
+      <h1 id="docTitle" tabindex="-1">Diagram Annotator</h1>
       <p id="docDesc">Waiting for a diagram from present_diagram or open_diagram_pane…</p>
     </div>
     <div class="controls">
@@ -587,6 +618,7 @@
     const descendants = [...svgEl.querySelectorAll("*")];
     if (descendants.length > 6000) return null;
     for (const el of descendants) {
+      if (el.localName.toLowerCase() === "parsererror") return null;
       if (el.namespaceURI !== SVG_NS || !SVG_ALLOWED_TAGS.has(el.localName.toLowerCase())) {
         el.remove();
       }
@@ -674,6 +706,80 @@
     return layer;
   }
 
+  const wrapEl = document.querySelector(".wrap");
+
+  function hasExternalFocus() {
+    const ae = document.activeElement;
+    if (!ae || ae === document.body || ae === document.documentElement) return false;
+    return !((wrapEl && wrapEl.contains(ae)) || popover.contains(ae));
+  }
+
+  function focusWithoutScroll(el) {
+    if (!el || typeof el.focus !== "function" || el.disabled) return false;
+    try { el.focus({ preventScroll: true }); } catch { try { el.focus(); } catch { return false; } }
+    return document.activeElement === el;
+  }
+
+  function captureWidgetFocus() {
+    const ae = document.activeElement;
+    if (!ae || ae === document.body || ae === document.documentElement) return null;
+    if (popover.contains(ae)) return null;
+    if (svgStage.contains(ae)) {
+      const g = ae.closest(".pin-group[data-pin-id]");
+      if (g) return { kind: "svg-pin", id: g.getAttribute("data-pin-id") };
+    }
+    if (pinList.contains(ae)) {
+      const li = ae.closest(".pin-item[data-pin-id]");
+      if (li) {
+        const sub = ae.closest("button.challenge") ? "challenge" : ae.closest("summary") ? "summary" : "row";
+        return { kind: "list-pin", id: li.getAttribute("data-pin-id"), sub };
+      }
+    }
+    if (filmstrip.contains(ae)) {
+      const btn = ae.closest(".thumb[data-frame-id]");
+      if (btn) return { kind: "thumb", id: btn.dataset.frameId };
+    }
+    if (ae === mobileFrameSelect) return { kind: "mobile-select" };
+    if (ae.id && wrapEl && wrapEl.contains(ae)) return { kind: "id", id: ae.id };
+    return null;
+  }
+
+  function restoreWidgetFocus(saved) {
+    if (!saved || hasExternalFocus()) return;
+    const ae = document.activeElement;
+    if (ae && ae !== document.body && ae !== document.documentElement && ae.isConnected && !ae.disabled) {
+      return;
+    }
+    let target = null;
+    if (saved.kind === "svg-pin") {
+      target = svgStage.querySelector(`.pin-group[data-pin-id="${CSS.escape(saved.id)}"]`);
+    } else if (saved.kind === "list-pin") {
+      const li = pinList.querySelector(`.pin-item[data-pin-id="${CSS.escape(saved.id)}"]`);
+      if (li) {
+        if (saved.sub === "challenge") {
+          const btn = li.querySelector("button.challenge");
+          target = (btn && !btn.disabled) ? btn : li;
+        } else if (saved.sub === "summary") {
+          target = li.querySelector("summary") || li;
+        } else {
+          target = li;
+        }
+      }
+    } else if (saved.kind === "thumb") {
+      target = filmstrip.querySelector(`.thumb[data-frame-id="${CSS.escape(saved.id)}"]`);
+    } else if (saved.kind === "mobile-select") {
+      target = mobileFrameSelect;
+    } else if (saved.kind === "id") {
+      const el = document.getElementById(saved.id);
+      target = (el && !el.disabled && !el.classList.contains("hidden")) ? el : null;
+    }
+    if (focusWithoutScroll(target)) return;
+    if (saved.kind === "list-pin" || saved.kind === "svg-pin" || saved.kind === "thumb" || saved.kind === "id") {
+      if (focusWithoutScroll(annotateBtn)) return;
+      focusWithoutScroll(docTitle);
+    }
+  }
+
   function renderFilmstrip() {
     const multi = Boolean(currentDoc && currentDoc.frames.length >= 2);
     mobileFrameSelect.classList.toggle("has-multi", multi);
@@ -694,19 +800,30 @@
     filmstrip.classList.remove("hidden");
     if (stepsHeading) stepsHeading.classList.remove("hidden");
     filmstrip.innerHTML = "";
-    mobileFrameSelect.innerHTML = "";
+    const reuseSelectOpts = mobileFrameSelect.options.length === currentDoc.frames.length;
+    if (!reuseSelectOpts) mobileFrameSelect.innerHTML = "";
     currentDoc.frames.forEach((f, idx) => {
       const activeCnt = annotations.filter(a => a.frameId === f.id && a.status !== "resolved").length;
       const resolvedCnt = annotations.filter(a => a.frameId === f.id && a.status === "resolved").length;
-      const opt = document.createElement("option");
-      opt.value = String(idx);
-      opt.textContent = `${f.label || f.id}${activeCnt ? ` (${activeCnt} active)` : resolvedCnt ? ` (${resolvedCnt} resolved)` : ""}`;
-      opt.selected = idx === activeFrameIdx;
-      mobileFrameSelect.appendChild(opt);
+      const optText = `${f.label || f.id}${activeCnt ? ` (${activeCnt} active)` : resolvedCnt ? ` (${resolvedCnt} resolved)` : ""}`;
+      if (reuseSelectOpts) {
+        const opt = mobileFrameSelect.options[idx];
+        opt.value = String(idx);
+        opt.textContent = optText;
+        opt.selected = idx === activeFrameIdx;
+      } else {
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        opt.textContent = optText;
+        opt.selected = idx === activeFrameIdx;
+        mobileFrameSelect.appendChild(opt);
+      }
 
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "thumb" + (idx === activeFrameIdx ? " active" : "");
+      btn.dataset.frameId = f.id;
+      btn.setAttribute("aria-pressed", String(idx === activeFrameIdx));
       if (resolvedCnt) btn.title = `${activeCnt} active, ${resolvedCnt} resolved`;
       const thumbnail = document.createElement("img");
       thumbnail.alt = "";
@@ -1076,6 +1193,7 @@
   }
 
   function renderPins() {
+    const savedFocus = captureWidgetFocus();
     const svgEl = getActiveSvg();
     const frame = getActiveFrame();
     if (svgEl && frame) {
@@ -1129,9 +1247,9 @@
     undoDismissBtn.disabled = loadingDraft;
     clearBtn.disabled = frameOpenCount === 0 || loadingDraft;
     clearBtn.textContent = frameOpenCount > 0 ? `Clear open (${frameOpenCount})` : "Clear open";
-    exportIconBtn.disabled = !frame || exporting;
-    finishBtn.disabled = activeCount === 0 || exporting;
-    challengeDiagBtn.disabled = !frame || exporting;
+    exportIconBtn.disabled = !frame || exporting || loadingDraft;
+    finishBtn.disabled = activeCount === 0 || exporting || loadingDraft;
+    challengeDiagBtn.disabled = !frame || exporting || loadingDraft;
     const showQueue = total > 0;
     pinSection.classList.toggle("hidden", !showQueue);
     pinsHeadRow.classList.toggle("hidden", !showQueue);
@@ -1240,6 +1358,7 @@
       pinList.appendChild(emptyLi);
     }
     renderFilmstrip();
+    restoreWidgetFocus(savedFocus);
   }
 
   function clientToSvg(svgEl, clientX, clientY) {
@@ -1457,8 +1576,12 @@
     const captured = dragState;
     dragState = null;
     clearPreviewLayer();
-    if (captured && captured.svgEl.hasPointerCapture(captured.pointerId)) {
-      captured.svgEl.releasePointerCapture(captured.pointerId);
+    if (captured) {
+      try {
+        if (captured.svgEl.hasPointerCapture(captured.pointerId)) {
+          captured.svgEl.releasePointerCapture(captured.pointerId);
+        }
+      } catch {}
     }
   }
 
@@ -1599,6 +1722,11 @@
       reattachPin = null;
       reconcileAnnotationsToFrames(currentDoc.frames);
       renderPins();
+      if (!hasExternalFocus()) {
+        const movedEl = svgStage.querySelector(`.pin-group[data-pin-id="${CSS.escape(String(pin.id))}"]`)
+          || pinList.querySelector(`.pin-item[data-pin-id="${CSS.escape(String(pin.id))}"]`);
+        focusWithoutScroll(movedEl);
+      }
       persistJsonOnly();
       setStatus(`Moved annotation #${pin.id} to ${pin.targetLabel} (original coords preserved).`);
       return;
@@ -1655,11 +1783,13 @@
     if (!created) {
       popToggleStatus.textContent = pin.status === "resolved" ? "Reopen" : "Resolve";
     }
-    const left = Math.min(Math.max(10, window.innerWidth - 300), Math.max(10, cx + 12));
-    const top = Math.min(Math.max(10, window.innerHeight - 170), Math.max(10, cy + 12));
+    popover.classList.add("open");
+    const popW = popover.offsetWidth || 286;
+    const popH = popover.offsetHeight || 220;
+    const left = Math.min(Math.max(10, window.innerWidth - popW - 10), Math.max(10, cx + 12));
+    const top = Math.min(Math.max(10, window.innerHeight - popH - 10), Math.max(10, cy + 12));
     popover.style.left = `${left}px`;
     popover.style.top = `${top}px`;
-    popover.classList.add("open");
     if (created && pin.kind && pin.kind !== "pin") {
       const svgEl = getActiveSvg();
       const vb = parseViewBox(svgEl);
@@ -1668,7 +1798,7 @@
       drawMarkup(preview, pin, radius, vb);
       ensurePreviewLayer(svgEl).replaceChildren(preview);
     }
-    popInput.focus();
+    focusWithoutScroll(popInput);
   }
 
   function closePopover(restoreFocus = true) {
@@ -1676,7 +1806,7 @@
     popover.classList.remove("open");
     editing = null;
     isNew = false;
-    if (restoreFocus) {
+    if (restoreFocus && !hasExternalFocus()) {
       let target = lastTriggerEl && lastTriggerEl.isConnected ? lastTriggerEl : null;
       if (!target && lastTriggerPinId) {
         const [kind, pid] = lastTriggerPinId.split(":");
@@ -1684,9 +1814,7 @@
           ? svgStage.querySelector(`.pin-group[data-pin-id="${CSS.escape(pid)}"]`)
           : pinList.querySelector(`.pin-item[data-pin-id="${CSS.escape(pid)}"]`);
       }
-      if (target && typeof target.focus === "function") {
-        try { target.focus(); } catch {}
-      }
+      focusWithoutScroll(target);
     }
     lastTriggerEl = null;
     lastTriggerPinId = null;
@@ -1783,12 +1911,12 @@
     closePopover(false);
     if (currentDoc) reconcileAnnotationsToFrames(currentDoc.frames);
     renderPins();
-    if (restorePinKey) {
+    if (restorePinKey && !hasExternalFocus()) {
       const [kind, pid] = restorePinKey.split(":");
       const nextEl = kind === "svg"
         ? svgStage.querySelector(`.pin-group[data-pin-id="${CSS.escape(pid)}"]`)
         : pinList.querySelector(`.pin-item[data-pin-id="${CSS.escape(pid)}"]`);
-      if (nextEl && typeof nextEl.focus === "function") try { nextEl.focus(); } catch {}
+      focusWithoutScroll(nextEl);
     }
     persistJsonOnly();
     setStatus(`${verb} ${mark} #${savedId}.`);
@@ -1797,27 +1925,40 @@
   popDelete.addEventListener("click", () => {
     if (!editing || loadingDraft) return;
     const delId = editing.id;
-    const idx = annotations.findIndex(a => a.id === delId);
+    const visibleBefore = [...pinList.querySelectorAll(".pin-item[data-pin-id]")].map(el => el.getAttribute("data-pin-id"));
+    const visIdx = visibleBefore.indexOf(String(delId));
     annotations = annotations.filter(a => a.id !== delId);
     closePopover(false);
     if (currentDoc) reconcileAnnotationsToFrames(currentDoc.frames);
     renderPins();
-    const fallbackPin = annotations[Math.min(idx, annotations.length - 1)];
-    const fallbackEl = fallbackPin
-      ? pinList.querySelector(`.pin-item[data-pin-id="${CSS.escape(String(fallbackPin.id))}"]`)
-      : annotateBtn;
-    if (fallbackEl && typeof fallbackEl.focus === "function") try { fallbackEl.focus(); } catch {}
+    if (!hasExternalFocus()) {
+      const visibleAfter = [...pinList.querySelectorAll(".pin-item[data-pin-id]")];
+      const nextRow = visibleAfter.length
+        ? visibleAfter[Math.min(Math.max(0, visIdx), visibleAfter.length - 1)]
+        : null;
+      if (!focusWithoutScroll(nextRow) && !focusWithoutScroll(annotateBtn)) {
+        focusWithoutScroll(docTitle);
+      }
+    }
     persistJsonOnly();
   });
   popToggleStatus.addEventListener("click", () => {
     if (!editing || loadingDraft) return;
     const pinId = String(editing.id);
+    const fromSvg = lastTriggerPinId?.startsWith("svg:");
     editing.status = editing.status === "resolved" ? "open" : "resolved";
     closePopover(false);
     if (currentDoc) reconcileAnnotationsToFrames(currentDoc.frames);
     renderPins();
-    const surviving = pinList.querySelector(`.pin-item[data-pin-id="${CSS.escape(pinId)}"]`) || annotateBtn;
-    if (surviving && typeof surviving.focus === "function") try { surviving.focus(); } catch {}
+    if (!hasExternalFocus()) {
+      const primary = fromSvg
+        ? svgStage.querySelector(`.pin-group[data-pin-id="${CSS.escape(pinId)}"]`)
+        : pinList.querySelector(`.pin-item[data-pin-id="${CSS.escape(pinId)}"]`);
+      const secondary = pinList.querySelector(`.pin-item[data-pin-id="${CSS.escape(pinId)}"]`);
+      if (!focusWithoutScroll(primary) && !focusWithoutScroll(secondary) && !focusWithoutScroll(annotateBtn)) {
+        focusWithoutScroll(docTitle);
+      }
+    }
     persistJsonOnly();
   });
   popChallenge.addEventListener("click", () => {
@@ -1879,15 +2020,27 @@
     reconcileAnnotationsToFrames(currentDoc.frames);
     renderPins();
     persistJsonOnly();
+    if (!hasExternalFocus()) {
+      if (!focusWithoutScroll(annotateBtn)) focusWithoutScroll(docTitle);
+    }
     setStatus(`Restored ${restored.length} cleared annotation(s); subsequent edits preserved.`);
   });
   undoDismissBtn.addEventListener("click", () => {
     undoBackup = null;
     undoBanner.classList.add("hidden");
+    if (!hasExternalFocus()) {
+      if (!focusWithoutScroll(annotateBtn)) focusWithoutScroll(docTitle);
+    }
+  });
+  popover.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && !ev.isComposing) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      closePopover(true);
+    }
   });
   popInput.addEventListener("keydown", (ev) => {
     if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); if (!popSave.disabled) popSave.click(); }
-    if (ev.key === "Escape") closePopover();
   });
 
   function setActiveTool(tool) {
@@ -1980,6 +2133,7 @@
     persistJsonOnly();
     undoBannerText.textContent = `Cleared ${toClear.length} open annotation(s) on ${frame.label || frame.id} (reviewing, resolved, and other frames preserved).`;
     undoBanner.classList.remove("hidden");
+    if (!hasExternalFocus()) focusWithoutScroll(undoRestoreBtn);
     setStatus(`Cleared ${toClear.length} open annotation(s) on ${frame.label || frame.id}.`);
   });
 
@@ -2402,7 +2556,14 @@
   async function dispatchAction(text, label) {
     if (bridge && bridge.canSend()) {
       const result = await bridge.sendMessage({ text });
-      if (result?.isError === true) throw new Error("The host rejected the message.");
+      if (result === false || result?.isError === true || result?.cancelled === true ||
+          result?.canceled === true || result?.sent === false) {
+        throw new Error(
+          result?.cancelled === true || result?.canceled === true
+            ? "The host canceled the message."
+            : "The host rejected the message."
+        );
+      }
       return "sent";
     }
     if (bridge && bridge.canContext()) {
@@ -2413,7 +2574,7 @@
   }
 
   async function makePacket(action, pin = null) {
-    if (!currentDoc?.frames.length || exporting) return;
+    if (!currentDoc?.frames.length || exporting || loadingDraft) return;
     const myMount = mountSeq;
     const doc = structuredClone(currentDoc);
     const pins = structuredClone(annotations);
@@ -2449,7 +2610,8 @@
       }
       showPacket(packet);
       localCopyReady = true;
-      exportBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      const reducedMotion = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      exportBox.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest" });
       if (action === "export" || !bridge) {
         setStatus("Review snapshot ready. Download the JSON or individual frame PNGs.");
         return;
