@@ -1,6 +1,6 @@
 # Optional Annotation & Review Contract
 
-Use this companion contract when a diagram or storyboard needs pinned feedback, a challenge, or an owner-approved edit. The [Codex Desktop inline preview](host-matrix.md#codex-desktop-inline-svg-preview) uses the same semantic IDs for inspection. Create the typed evidence packet in the annotation workbench.
+Use this companion contract when a diagram or storyboard needs durable pinned feedback, a challenge, or an owner-approved edit. The [Codex Desktop inline preview](host-matrix.md#codex-desktop-inline-svg-preview) sends informal feedback with the same round, revision, frame, and source element IDs. Create the typed PNG-backed packet in the annotation workbench using the original storyboard.
 
 ## SVG authoring requirements
 - Give every meaningful node and trust boundary a **stable `id`** and concise **`data-label`** (for example, `id="node-release-gate" data-label="Release Gate"`).
@@ -13,13 +13,26 @@ Use this companion contract when a diagram or storyboard needs pinned feedback, 
 - **Preserve held concerns:** when patching one challenged pin, pass `resolvePins: [<id>]` and keep all other open pins intact (re-anchored to moved node IDs; flag removed frames/targets as orphaned rather than dropping them silently).
 - **Hand off unresolved choices:** present contrarian review options through your host's decision interface (for example, `question-cards`) rather than building a competing interview UI inside the diagram viewer.
 
+## Choose a markup tool
+
+Click a node, edge, or open space with **Pin**. Drag with **Region** for a box around several elements, **Arrow** for a connection from source to target, or **Ink** for a freehand highlight. Finish the comment with the corresponding **Save** button. Press Escape to cancel a drawing in progress.
+
+| Kind | Packet fields | Behavior across revisions |
+| --- | --- | --- |
+| `pin` | Click point `x`, `y`; badge `pinX`, `pinY`; `targetId` and `targetLabel` | Reanchors to a moved node with the same ID. A removed target is marked orphaned. |
+| `region` | `region: {x, y, w, h, enclosedIds, enclosedLabels}` | Keeps the rectangle and recomputes which node bounds it fully contains. |
+| `arrow` | `arrow: {x1, y1, x2, y2, fromId, fromLabel, toId, toLabel}` | Keeps both coordinates. A missing referenced endpoint is marked orphaned. An endpoint in open space uses `canvas`. |
+| `ink` | `points: [[x, y], ...]`, simplified to 2–80 points | Keeps the original stroke coordinates. |
+
+Earlier packets without `kind` open as point pins. Every current frame PNG shows the markup associated with that frame. For a removed frame, the workbench keeps the original frame ID and geometry and can link to an older packet that the reviewer opened or downloaded.
+
 ## Create and consume a review packet
 
 1. Open [the standalone workbench](../assets/annotator.html) in a browser. Choose **Open local review file** and select an SVG, a storyboard document, or a saved review JSON. In Antigravity, `present_diagram` and `open_diagram_pane` can open the same source as an MCP App.
-2. Select a frame and click the relevant shape. Enter a specific observation and choose **Save pin**. Choose **Prepare feedback** in the standalone workbench, then **Download review JSON**. The PNG for each frame is included in the JSON and can also be downloaded from the review export panel.
+2. Select a frame and use one of the markup tools. Enter a specific observation and save it. Choose **Prepare feedback** in the standalone workbench, then **Download review JSON**. The PNG for each frame is included in the JSON and can also be downloaded from the review export panel.
 3. Attach the downloaded JSON to the review conversation or reopen it with **Open local review file** to inspect the evidence. Check its `schema`, `packetId`, `document.roundId`, `document.revision`, `focusFrameId`, `focusPinId`, annotations and frame PNGs. Preserve the file as received. Inline inspection, a note, and a challenge preserve the owner's edit decision.
 
-Portable packets use `schema: "diagram-annotator-review/v1"`. Each snapshot records `packetId`, `createdAt`, `action` (`export`, `feedback`, `challenge_diagram` or `challenge_pin`), `route` (`independent` or `forked` for a challenge, otherwise `null`), `focusFrameId`, nullable `focusPinId`, `document`, `annotations`, `heldPinIds`, and `framePngs`. Each `framePngs` entry has `frameId` and a `pngDataUrl`. A pin carries its ID, source frame and target IDs, label, coordinates, comment, and status (`open`, `reviewing`, or `resolved`). The workbench marks a missing frame or target as orphaned and retains its original IDs.
+Portable packets use `schema: "diagram-annotator-review/v1"`. Each snapshot records `packetId`, `createdAt`, `action` (`export`, `feedback`, `challenge_diagram` or `challenge_pin`), `route` (`independent` or `forked` for a challenge, otherwise `null`), `focusFrameId`, nullable `focusPinId`, `document`, `annotations`, `heldPinIds`, and `framePngs`. Each `framePngs` entry has `frameId` and a `pngDataUrl`. An annotation carries its kind, ID, source frame and target IDs, label, coordinates, comment, and status (`open`, `reviewing`, or `resolved`). The workbench marks a missing frame or target as orphaned and retains its original IDs.
 
 ### Example. Resolve one approved pin
 

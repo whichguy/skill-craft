@@ -64,6 +64,36 @@ async function packet(page, trigger) {
   return JSON.parse(await readFile(await (await pending).path()));
 }
 
+async function draw(page, kind, points, comment) {
+  await page.locator(`#toolSeg button[data-tool="${kind}"]`).click();
+  const coords = await page.locator("#svgStage > svg").evaluate((svgRoot, input) =>
+    input.map(([x, y]) => {
+      const point = new DOMPoint(x, y).matrixTransform(svgRoot.getScreenCTM());
+      return [point.x, point.y];
+    }), points);
+  await page.mouse.move(...coords[0]);
+  await page.mouse.down();
+  for (const [x, y] of coords.slice(1)) await page.mouse.move(x, y, { steps: 5 });
+  await page.mouse.up();
+  await page.locator("#popInput").fill(comment);
+  await page.locator("#popInput").press("Enter");
+  await status(page, `Added ${kind === "ink" ? "sketch" : kind}`);
+}
+
+async function readPixelPatch(page, url, coordinates) {
+  return page.evaluate(async ({ url, coordinates: [x, y] }) => {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(image, 0, 0);
+    return Array.from(ctx.getImageData(x - 5, y - 5, 11, 11).data);
+  }, { url, coordinates });
+}
+
 try {
   const page = await context.newPage();
   await page.goto(url);
@@ -139,6 +169,79 @@ try {
   assert.equal(challenge.action, "challenge_diagram");
   assert.deepEqual(challenge.heldPinIds, [1, 3]);
 
+  const marking = await context.newPage();
+  await marking.goto(url);
+  const markupFrame = {
+    id: "markup", label: "Markup",
+    svg: svg("source").replace("</svg>",
+      '<g id="destination" data-label="Destination"><rect x="255" y="75" width="120" height="70" fill="#e0f2fe"/></g></svg>'),
+  };
+  const markupDoc = { ...doc, roundId: "geometry", frames: [markupFrame, doc.frames[2]] };
+  await openLocal(marking, "geometry.json", markupDoc);
+  await status(marking, "Click a node");
+  const clean = await packet(marking, () => marking.locator("#exportIconBtn").click());
+  await draw(marking, "region", [[55, 50], [280, 160]], "This area contains the complete source node.");
+  await draw(marking, "arrow", [[135, 100], [305, 100]], "Connect these nodes in this direction.");
+  await draw(marking, "ink", [[45, 190], [110, 210], [165, 216]], "Highlight the lower path.");
+  const marked = await packet(marking, () => marking.locator("#finishBtn").click());
+  const [region, arrow, ink] = marked.annotations;
+  assert.deepEqual(marked.annotations.map(mark => mark.kind), ["region", "arrow", "ink"]);
+  assert.deepEqual(region.region.enclosedIds, ["source"]);
+  assert.deepEqual([arrow.arrow.fromId, arrow.arrow.toId], ["source", "destination"]);
+  assert.ok(ink.points.length >= 3);
+  assert.deepEqual(marked.framePngs.map(png => png.frameId), ["markup", "publish"]);
+  assert.equal(marked.framePngs[1].pngDataUrl, clean.framePngs[1].pngDataUrl);
+  for (const [x, y] of [[55, 100], [205, 100], [110, 210]]) {
+    const pixels = [2 * (10 + x), 2 * y];
+    const before = await readPixelPatch(marking, clean.framePngs[0].pngDataUrl, pixels);
+    const after = await readPixelPatch(marking, marked.framePngs[0].pngDataUrl, pixels);
+    assert.notDeepEqual(after, before, `Expected visible geometry near ${x},${y}`);
+  }
+
+  const markupFresh = await context.newPage();
+  await markupFresh.goto(url);
+  await openLocal(markupFresh, "markup-review.json", marked, true);
+  await status(markupFresh, "Opened review snapshot");
+  assert.deepEqual(await packet(markupFresh), marked);
+  for (const [id, selector] of [[1, "rect"], [2, "line"], [3, "polyline"]]) {
+    assert.equal(await markupFresh.locator(`#svgStage .pin-group[data-pin-id="${id}"] ${selector}`).count(), 1);
+  }
+  await row(markupFresh, 2).press("Enter");
+  assert.equal(await markupFresh.locator("#popover").isVisible(), true);
+  assert.equal(await markupFresh.locator("#popSave").textContent(), "Save arrow");
+  await markupFresh.locator("#popInput").press("Escape");
+
+  const malformed = structuredClone(marked);
+  malformed.annotations[2].points = [[1, 2]];
+  await openLocal(markupFresh, "bad-geometry.json", malformed);
+  await status(markupFresh, "invalid markup geometry");
+  assert.deepEqual(await packet(markupFresh), marked);
+  const markupRevision = {
+    ...markupDoc, revision: 2, resolvePins: [1], frames: [
+      { ...markupFrame, svg: svg("source", 320).replace("</svg>",
+        '<g id="replacement" data-label="Replacement"><rect x="95" y="75" width="120" height="70" fill="#fef9c3"/></g></svg>') },
+      doc.frames[2],
+    ],
+  };
+  await openLocal(markupFresh, "geometry-revision.json", markupRevision);
+  await status(markupFresh, "including 1 orphaned");
+  const shifted = await packet(markupFresh, () => row(markupFresh, 2).getByRole("button", { name: "Challenge" }).click());
+  assert.equal(shifted.focusFrameId, "markup");
+  assert.equal(shifted.focusPinId, 2);
+  assert.deepEqual(shifted.heldPinIds, [3]);
+  assert.equal(shifted.annotations[0].status, "resolved");
+  assert.deepEqual(shifted.annotations[0].region.enclosedIds, ["replacement"]);
+  assert.deepEqual(shifted.annotations[1].arrow, arrow.arrow);
+  assert.equal(shifted.annotations[1].orphanReason, "missing-target");
+  assert.deepEqual(shifted.annotations[2].points, ink.points);
+  assert.match(await markupFresh.locator("#svgStage .pin-group[data-pin-id='2']").getAttribute("aria-label"), /Arrow.*target removed/);
+  await openLocal(markupFresh, "geometry-no-frame.json", { ...markupRevision, revision: 3, frames: [doc.frames[2]] });
+  await status(markupFresh, "including 3 orphaned");
+  const historical = await packet(markupFresh, () => row(markupFresh, 3).getByRole("button", { name: "Challenge" }).click());
+  assert.equal(historical.historicalEvidence.packetId, shifted.packetId);
+  assert.deepEqual(historical.framePngs.map(frame => frame.frameId), ["publish"]);
+  assert.equal(await markupFresh.locator("#downloadPng").isVisible(), false);
+
   // Replace only the bridge. Browser editing, writes, errors, and retries use the real UI.
   const hosted = await context.newPage();
   await hosted.addInitScript(() => {
@@ -212,9 +315,16 @@ try {
   await status(hosted, "Sent challenge pin #1");
   await hosted.waitForFunction(() => window.fixture.stored[0]?.status === "reviewing");
 
+  await draw(hosted, "ink", [[45, 185], [110, 207], [166, 213]], "Persist this freehand trace.");
+  await hosted.waitForFunction(() => window.fixture.stored.some(mark => mark.kind === "ink"));
+  const hostedMark = await hosted.evaluate(() => window.fixture.stored.find(mark => mark.kind === "ink"));
+  assert.ok(hostedMark.points.length >= 3);
+  const hostedExport = await packet(hosted, () => hosted.locator("#exportIconBtn").click());
+  assert.deepEqual(hostedExport.annotations.find(mark => mark.kind === "ink").points, hostedMark.points);
+
   assert.deepEqual(errors, []);
   assert.deepEqual(remoteRequests, []);
-  process.stdout.write("Passed offline roundtrip, keyboard and revisions, plus simulated hosted draft recovery.\n");
+  process.stdout.write("Passed pin and markup roundtrips, PNG geometry, keyboard, revisions, and simulated hosted draft recovery.\n");
 } finally {
   await browser.close();
 }

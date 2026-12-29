@@ -35,6 +35,24 @@
   button.annotate-on { background: #fef2f2; color: #991b1b; border-color: #fca5a5; font-weight: 600; }
   button.primary { background: #0f172a; color: #f8fafc; border-color: #0f172a; font-weight: 600; }
   button.chip-on { border-color: #0284c7; color: #0369a1; background: #e0f2fe; }
+  .tool-seg {
+    display: inline-flex;
+    border: 1px solid var(--color-border-primary, #cbd5e1);
+    border-radius: 7px;
+    overflow: hidden;
+    background: var(--color-background-secondary, #ffffff);
+  }
+  .tool-seg button {
+    border: 0;
+    border-right: 1px solid var(--color-border-primary, #cbd5e1);
+    border-radius: 0;
+    padding: 6px 9px;
+    font-size: 11.5px;
+    background: transparent;
+  }
+  .tool-seg button:last-child { border-right: 0; }
+  .tool-seg button.tool-active { background: #0f172a; color: #f8fafc; font-weight: 600; }
+  #svgStage svg.drag-tool { touch-action: none; user-select: none; }
   #svgStage svg.readable { min-width: 760px; }
   .filmstrip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 4px; }
   .thumb {
@@ -240,6 +258,12 @@
       <button id="challengeDiagBtn" class="challenge" disabled>Challenge diagram</button>
       <label class="fresh-lbl" title="Request a fresh neutral reviewer (vs. context-aware forked review). Only runs when you click Challenge."><input id="freshReviewerChk" type="checkbox" />Fresh reviewer</label>
       <button id="annotateBtn" class="annotate-on" aria-pressed="true" disabled>● Annotate: ON</button>
+      <div id="toolSeg" class="tool-seg" role="group" aria-label="Annotation tool">
+        <button type="button" data-tool="pin" class="tool-active" aria-pressed="true" title="Click a node, edge, or spot to drop a pin" disabled>Pin</button>
+        <button type="button" data-tool="region" aria-pressed="false" title="Drag a dashed box to select a region or multiple nodes" disabled>Region</button>
+        <button type="button" data-tool="arrow" aria-pressed="false" title="Drag from source to target to sketch a redirect arrow" disabled>Arrow</button>
+        <button type="button" data-tool="ink" aria-pressed="false" title="Draw a freehand highlight stroke" disabled>Ink</button>
+      </div>
       <button id="snapBtn" class="chip-on" aria-pressed="true" title="Snap pins to the top-right corner of clicked nodes so text stays legible">Snap: Corner</button>
       <button id="zoomBtn" class="chip-on" aria-pressed="true" title="Keep diagram readable with horizontal scroll on narrow screens instead of shrinking labels">Readable size</button>
       <button id="showResolvedBtn" aria-pressed="false" title="Toggle visibility of resolved pins">Show resolved</button>
@@ -314,6 +338,7 @@
   const FRAME_ID = /^[a-z0-9][a-z0-9_-]{0,47}$(?![\s\S])/;
   const MAX_FRAMES = 8;
   const MAX_PINS = 200;
+  const MAX_COORD = 1_000_000;
   const MAX_SVG_BYTES = 400_000;
   const MAX_PNG_BYTES = 6 * 1024 * 1024;
   const MAX_FILE_BYTES = 72 * 1024 * 1024;
@@ -330,6 +355,7 @@
   const downloadReview = document.getElementById("downloadReview");
   const frameDownloads = document.getElementById("frameDownloads");
   const missingEvidence = document.getElementById("missingEvidence");
+  const toolButtons = [...document.querySelectorAll("#toolSeg button")];
   const docTitle = document.getElementById("docTitle");
   const docDesc = document.getElementById("docDesc");
   const annotateBtn = document.getElementById("annotateBtn");
@@ -373,6 +399,9 @@
   let currentDoc = null; // { roundId, revision, title, description, frames: [{id,label,caption,svg}] }
   let activeFrameIdx = 0;
   let annotateMode = true;
+  let activeTool = "pin";
+  let dragState = null;
+  let suppressNextClick = false;
   let snapCorner = true;
   let readableSize = true;
   let showResolved = false;
@@ -483,7 +512,7 @@
         const n = attr.name.toLowerCase();
         const v = String(attr.value || "").trim();
         const isAllowed = SVG_ALLOWED_ATTRS.has(n) || n.startsWith("data-") || n.startsWith("aria-");
-        if (!isAllowed || n === "id" && v === "__da_pins" ||
+        if (!isAllowed || n === "id" && (v === "__da_pins" || v === "__da_preview") ||
             n === "xmlns" && v !== SVG_NS ||
             n === "xmlns:xlink" && v !== "http://www.w3.org/1999/xlink") {
           el.removeAttribute(attr.name);
@@ -649,7 +678,120 @@
     if (storyHeading) storyHeading.classList.remove("hidden");
   }
 
+  function ensurePreviewLayer(svgEl) {
+    let layer = svgEl.querySelector("#__da_preview");
+    if (!layer) {
+      layer = document.createElementNS(SVG_NS, "g");
+      layer.setAttribute("id", "__da_preview");
+      layer.setAttribute("pointer-events", "none");
+      svgEl.appendChild(layer);
+    }
+    return layer;
+  }
+
+  function clearPreviewLayer() {
+    const svgEl = getActiveSvg();
+    const layer = svgEl && svgEl.querySelector("#__da_preview");
+    if (layer) layer.innerHTML = "";
+  }
+
+  function simplifyPoints(pts, minDist = 6, maxPts = 80) {
+    if (!Array.isArray(pts) || pts.length <= 2) return pts || [];
+    const out = [pts[0]];
+    for (let i = 1; i < pts.length - 1; i++) {
+      const prev = out[out.length - 1];
+      const cur = pts[i];
+      if (Math.hypot(cur[0] - prev[0], cur[1] - prev[1]) >= minDist) {
+        out.push(cur);
+      }
+    }
+    out.push(pts[pts.length - 1]);
+    if (out.length <= maxPts) return out;
+    const step = (out.length - 1) / (maxPts - 1);
+    const sampled = [];
+    for (let i = 0; i < maxPts; i++) {
+      sampled.push(out[Math.round(i * step)]);
+    }
+    return sampled;
+  }
+
+  function hitNodeAtPoint(svgEl, pt) {
+    const nodes = [...svgEl.querySelectorAll("g[id]:not(#__da_pins):not(#__da_preview)")];
+    for (let i = nodes.length - 1; i >= 0; i--) {
+      const g = nodes[i];
+      const gid = g.id || "";
+      if (!gid || gid.length > 120 || gid.startsWith("boundary-")) continue;
+      const shape = g.querySelector("rect, ellipse, circle, polygon") || g;
+      try {
+        const bb = shape.getBBox();
+        const shapeCtm = shape.getCTM && shape.getCTM();
+        const rootCtm = svgEl.getCTM && svgEl.getCTM();
+        let x1 = bb.x, y1 = bb.y, x2 = bb.x + bb.width, y2 = bb.y + bb.height;
+        if (shapeCtm && rootCtm) {
+          const m = rootCtm.inverse().multiply(shapeCtm);
+          const corners = [[bb.x, bb.y], [bb.x + bb.width, bb.y], [bb.x, bb.y + bb.height], [bb.x + bb.width, bb.y + bb.height]].map(([x, y]) => {
+            const p = svgEl.createSVGPoint(); p.x = x; p.y = y;
+            const r = p.matrixTransform(m);
+            return [r.x, r.y];
+          });
+          x1 = Math.min(...corners.map(c => c[0]));
+          y1 = Math.min(...corners.map(c => c[1]));
+          x2 = Math.max(...corners.map(c => c[0]));
+          y2 = Math.max(...corners.map(c => c[1]));
+        }
+        if (pt.x >= x1 && pt.x <= x2 && pt.y >= y1 && pt.y <= y2 && (x2 - x1) < 600) {
+          return { id: gid, label: textField(g.getAttribute("data-label"), 160) || gid };
+        }
+      } catch {}
+    }
+    return null;
+  }
+
+  function findEnclosedNodes(svgEl, rect) {
+    const ids = [];
+    const labels = [];
+    const rx2 = rect.x + rect.w;
+    const ry2 = rect.y + rect.h;
+    for (const g of svgEl.querySelectorAll("g[id]:not(#__da_pins):not(#__da_preview)")) {
+      const gid = g.id || "";
+      if (!gid || gid.length > 120 || gid.startsWith("boundary-")) continue;
+      const shape = g.querySelector("rect, ellipse, circle, polygon") || g;
+      try {
+        const bb = shape.getBBox();
+        const shapeCtm = shape.getCTM && shape.getCTM();
+        const rootCtm = svgEl.getCTM && svgEl.getCTM();
+        let x1 = bb.x, y1 = bb.y, x2 = bb.x + bb.width, y2 = bb.y + bb.height;
+        if (shapeCtm && rootCtm) {
+          const m = rootCtm.inverse().multiply(shapeCtm);
+          const corners = [[bb.x, bb.y], [bb.x + bb.width, bb.y], [bb.x, bb.y + bb.height], [bb.x + bb.width, bb.y + bb.height]].map(([x, y]) => {
+            const p = svgEl.createSVGPoint(); p.x = x; p.y = y;
+            const r = p.matrixTransform(m);
+            return [r.x, r.y];
+          });
+          x1 = Math.min(...corners.map(c => c[0]));
+          y1 = Math.min(...corners.map(c => c[1]));
+          x2 = Math.max(...corners.map(c => c[0]));
+          y2 = Math.max(...corners.map(c => c[1]));
+        }
+        const fullyContained = x1 >= rect.x && x2 <= rx2 && y1 >= rect.y && y2 <= ry2;
+        if (fullyContained && (x2 - x1) < 600) {
+          ids.push(gid);
+          labels.push(textField(g.getAttribute("data-label"), 160) || gid);
+        }
+      } catch {}
+    }
+    return { ids: ids.slice(0, 40), labels: labels.slice(0, 40) };
+  }
+
+  function arrowHeadPoints(x1, y1, x2, y2, size = 12) {
+    const angle = Math.atan2(y2 - y1, x2 - x1);
+    const a1 = angle - Math.PI / 6;
+    const a2 = angle + Math.PI / 6;
+    return `${x2},${y2} ${(x2 - size * Math.cos(a1)).toFixed(1)},${(y2 - size * Math.sin(a1)).toFixed(1)} ${(x2 - size * Math.cos(a2)).toFixed(1)},${(y2 - size * Math.sin(a2)).toFixed(1)}`;
+  }
+
   function renderActiveFrame() {
+    onSvgPointerCancel();
     const frame = getActiveFrame();
     svgStage.innerHTML = "";
     if (!frame) return;
@@ -661,7 +803,13 @@
     svgEl.removeAttribute("width");
     svgEl.removeAttribute("height");
     svgEl.classList.toggle("readable", readableSize);
+    svgEl.classList.toggle("drag-tool", annotateMode && activeTool !== "pin");
     svgEl.addEventListener("click", onSvgClick);
+    svgEl.addEventListener("pointerdown", onSvgPointerDown);
+    svgEl.addEventListener("pointermove", onSvgPointerMove);
+    svgEl.addEventListener("pointerup", onSvgPointerUp);
+    svgEl.addEventListener("pointercancel", onSvgPointerCancel);
+    svgEl.addEventListener("lostpointercapture", onSvgPointerCancel);
     svgStage.appendChild(svgEl);
     renderStory({ ...frame.story, what: frame.story?.what || frame.caption });
     renderPins();
@@ -691,6 +839,77 @@
       return Math.max(start + margin, Math.min(value, start + span - margin));
     };
     return { x: clamp(pin.pinX, vb.x, vb.w), y: clamp(pin.pinY, vb.y, vb.h) };
+  }
+
+  function drawMarkup(group, p, radius, vb, highlighted = false) {
+    const kind = p.kind || "pin";
+    const color = pinColor(p);
+    const g = group;
+    const r = radius;
+    if (kind === "region" && p.region) {
+      const box = document.createElementNS(SVG_NS, "rect");
+      box.setAttribute("x", String(p.region.x));
+      box.setAttribute("y", String(p.region.y));
+      box.setAttribute("width", String(Math.max(4, p.region.w)));
+      box.setAttribute("height", String(Math.max(4, p.region.h)));
+      box.setAttribute("rx", "8");
+      box.setAttribute("fill", color + "18");
+      box.setAttribute("stroke", color);
+      box.setAttribute("stroke-width", "2.2");
+      box.setAttribute("stroke-dasharray", "6,4");
+      box.setAttribute("pointer-events", "stroke");
+      g.appendChild(box);
+    } else if (kind === "arrow" && p.arrow) {
+      const line = document.createElementNS(SVG_NS, "line");
+      line.setAttribute("x1", String(p.arrow.x1));
+      line.setAttribute("y1", String(p.arrow.y1));
+      line.setAttribute("x2", String(p.arrow.x2));
+      line.setAttribute("y2", String(p.arrow.y2));
+      line.setAttribute("stroke", color);
+      line.setAttribute("stroke-width", "3");
+      line.setAttribute("stroke-linecap", "round");
+      if (p.orphan) line.setAttribute("stroke-dasharray", "6,4");
+      g.appendChild(line);
+      const head = document.createElementNS(SVG_NS, "polygon");
+      head.setAttribute("points", arrowHeadPoints(p.arrow.x1, p.arrow.y1, p.arrow.x2, p.arrow.y2, Math.max(10, r * 0.95)));
+      head.setAttribute("fill", color);
+      g.appendChild(head);
+    } else if (kind === "ink" && Array.isArray(p.points) && p.points.length >= 2) {
+      const poly = document.createElementNS(SVG_NS, "polyline");
+      poly.setAttribute("points", p.points.map(pt => `${pt[0]},${pt[1]}`).join(" "));
+      poly.setAttribute("fill", "none");
+      poly.setAttribute("stroke", color);
+      poly.setAttribute("stroke-width", "3.5");
+      poly.setAttribute("stroke-linecap", "round");
+      poly.setAttribute("stroke-linejoin", "round");
+      poly.setAttribute("opacity", "0.85");
+      g.appendChild(poly);
+    }
+
+    const badge = document.createElementNS(SVG_NS, "g");
+    drawPinMarker(badge, p, radius, vb, highlighted);
+    group.appendChild(badge);
+  }
+
+  function markupKindTitle(kind) {
+    if (kind === "region") return "Region";
+    if (kind === "arrow") return "Arrow";
+    if (kind === "ink") return "Sketch";
+    return "Pin";
+  }
+
+  function formatMarkupMeta(p) {
+    const kind = p.kind || "pin";
+    if (kind === "region" && p.region) {
+      return `(${Math.round(p.region.x)}, ${Math.round(p.region.y)}, ${Math.round(p.region.w)}×${Math.round(p.region.h)})`;
+    }
+    if (kind === "arrow" && p.arrow) {
+      return `(${Math.round(p.arrow.x1)}, ${Math.round(p.arrow.y1)} → ${Math.round(p.arrow.x2)}, ${Math.round(p.arrow.y2)})`;
+    }
+    if (kind === "ink" && Array.isArray(p.points)) {
+      return `(${p.points.length} pts @ ${Math.round(p.x)}, ${Math.round(p.y)})`;
+    }
+    return `(${Math.round(p.x)}, ${Math.round(p.y)})`;
   }
 
   function drawPinMarker(group, pin, radius, vb, highlighted = false) {
@@ -739,12 +958,12 @@
         g.setAttribute("data-pin-id", String(p.id));
         g.setAttribute("tabindex", "0");
         g.setAttribute("role", "button");
-        const markerLabel = `Pin ${p.id} (${p.status}${p.orphan ? `, ${orphanLabel(p)}` : ""}) on ${p.targetLabel}: ${p.comment}`;
+        const markerLabel = `${markupKindTitle(p.kind)} ${p.id} (${p.status}${p.orphan ? `, ${orphanLabel(p)}` : ""}) on ${p.targetLabel}: ${p.comment}`;
         g.setAttribute("aria-label", markerLabel);
         const title = document.createElementNS(SVG_NS, "title");
         title.textContent = markerLabel;
         g.appendChild(title);
-        drawPinMarker(g, p, r, vb);
+        drawMarkup(g, p, r, vb);
         const openThisPin = (cx, cy) => {
           lastTriggerEl = g;
           lastTriggerPinId = `svg:${p.id}`;
@@ -768,6 +987,7 @@
 
     const total = annotations.length;
     const activeCount = annotations.filter(a => a.status !== "resolved").length;
+    for (const button of toolButtons) button.disabled = !frame || loadingDraft;
     clearBtn.disabled = activeCount === 0 || loadingDraft;
     exportIconBtn.disabled = !frame || exporting;
     finishBtn.disabled = activeCount === 0 || exporting;
@@ -782,7 +1002,7 @@
       li.setAttribute("data-pin-id", String(p.id));
       li.setAttribute("tabindex", "0");
       li.setAttribute("role", "button");
-      li.setAttribute("aria-label", `Edit pin ${p.id} (${st}${p.orphan ? `, ${orphanLabel(p)}` : ""}) on ${p.targetLabel}`);
+      li.setAttribute("aria-label", `Edit ${markupKindTitle(p.kind).toLowerCase()} ${p.id} (${st}${p.orphan ? `, ${orphanLabel(p)}` : ""}) on ${p.targetLabel}`);
       const dot = document.createElement("span");
       dot.className = `pin-dot ${st}${p.orphan ? " orphan" : ""}`;
       dot.setAttribute("aria-hidden", "true");
@@ -797,7 +1017,7 @@
       head.textContent = `${prefix}${p.targetLabel} `;
       const meta = document.createElement("span");
       meta.style.opacity = "0.65";
-      meta.textContent = `(${Math.round(p.x)}, ${Math.round(p.y)}): `;
+      meta.textContent = `${formatMarkupMeta(p)}: `;
       const txt = document.createElement("span");
       txt.textContent = p.comment;
       body.appendChild(chip);
@@ -960,6 +1180,22 @@
         for (const a of ordered) {
           a.orphan = false;
           a.orphanReason = "";
+          if (a.kind === "region") {
+            const enclosed = svgEl ? findEnclosedNodes(svgEl, a.region) : { ids: [], labels: [] };
+            a.region = { ...a.region, enclosedIds: enclosed.ids, enclosedLabels: enclosed.labels };
+            a.targetLabel = enclosed.labels.length ? `Region: ${enclosed.labels.join(", ")}`.slice(0, 160) : "Region";
+            continue;
+          }
+          if (a.kind === "arrow") {
+            const missingEndpoint = [a.arrow.fromId, a.arrow.toId].some(id =>
+              id && id !== "canvas" && !svgEl?.querySelector(`#${CSS.escape(id)}`));
+            if (missingEndpoint) {
+              a.orphan = true;
+              a.orphanReason = "missing-target";
+            }
+            continue;
+          }
+          if (a.kind === "ink") continue;
           if (a.targetId && a.targetId !== "canvas" && a.targetId !== "edge") {
             const node = svgEl?.querySelector(`#${CSS.escape(a.targetId)}`);
             if (!node) {
@@ -973,9 +1209,12 @@
               const anchor = bboxCornerInRootSpace(svgEl, shape);
               if (snapCorner && !a.targetId.startsWith("boundary-") && anchor.w >= 30 && anchor.h >= 24 && anchor.w < 600) {
                 const idx = slotCounts.get(a.targetId) || 0;
-                a.pinX = anchor.x - idx * 28;
-                a.pinY = anchor.y;
-                slotCounts.set(a.targetId, idx + 1);
+                const pinX = anchor.x - idx * 28;
+                if (validCoord(pinX) && validCoord(anchor.y)) {
+                  a.pinX = pinX;
+                  a.pinY = anchor.y;
+                  slotCounts.set(a.targetId, idx + 1);
+                }
               }
             } catch {}
           }
@@ -988,7 +1227,186 @@
     }
   }
 
+  function onSvgPointerDown(ev) {
+    if (!annotateMode || loadingDraft || activeTool === "pin" || !canAddMarkup()) return;
+    if (dragState) return;
+    if (ev.button !== 0 && ev.pointerType === "mouse") return;
+    if (ev.target.closest && ev.target.closest(".pin-group")) return;
+    const svgEl = getActiveSvg();
+    const frame = getActiveFrame();
+    if (!svgEl || !frame) return;
+    const pt = clientToSvg(svgEl, ev.clientX, ev.clientY);
+    dragState = { kind: activeTool, pointerId: ev.pointerId, start: pt, points: [[pt.x, pt.y]], svgEl, frame };
+    try { svgEl.setPointerCapture(ev.pointerId); } catch {}
+    ev.preventDefault();
+  }
+
+  function onSvgPointerMove(ev) {
+    if (!dragState || ev.pointerId !== dragState.pointerId) return;
+    const { svgEl, kind, start } = dragState;
+    const pt = clientToSvg(svgEl, ev.clientX, ev.clientY);
+    const layer = ensurePreviewLayer(svgEl);
+    layer.innerHTML = "";
+    if (kind === "region") {
+      const rx = Math.min(start.x, pt.x), ry = Math.min(start.y, pt.y);
+      const rw = Math.abs(pt.x - start.x), rh = Math.abs(pt.y - start.y);
+      const r = document.createElementNS(SVG_NS, "rect");
+      r.setAttribute("x", String(rx)); r.setAttribute("y", String(ry));
+      r.setAttribute("width", String(rw)); r.setAttribute("height", String(rh));
+      r.setAttribute("rx", "8");
+      r.setAttribute("fill", "rgba(220,38,38,0.10)");
+      r.setAttribute("stroke", "#dc2626"); r.setAttribute("stroke-width", "2");
+      r.setAttribute("stroke-dasharray", "6,4");
+      layer.appendChild(r);
+    } else if (kind === "arrow") {
+      const l = document.createElementNS(SVG_NS, "line");
+      l.setAttribute("x1", String(start.x)); l.setAttribute("y1", String(start.y));
+      l.setAttribute("x2", String(pt.x)); l.setAttribute("y2", String(pt.y));
+      l.setAttribute("stroke", "#dc2626"); l.setAttribute("stroke-width", "3");
+      layer.appendChild(l);
+      const h = document.createElementNS(SVG_NS, "polygon");
+      h.setAttribute("points", arrowHeadPoints(start.x, start.y, pt.x, pt.y, 12));
+      h.setAttribute("fill", "#dc2626");
+      layer.appendChild(h);
+    } else if (kind === "ink") {
+      const last = dragState.points[dragState.points.length - 1];
+      if (!last || Math.hypot(pt.x - last[0], pt.y - last[1]) >= 4) {
+        dragState.points.push([pt.x, pt.y]);
+        if (dragState.points.length > 320) dragState.points = simplifyPoints(dragState.points, 6, 160);
+      }
+      const pl = document.createElementNS(SVG_NS, "polyline");
+      pl.setAttribute("points", dragState.points.map(p => `${p[0]},${p[1]}`).join(" "));
+      pl.setAttribute("fill", "none"); pl.setAttribute("stroke", "#dc2626");
+      pl.setAttribute("stroke-width", "3.5"); pl.setAttribute("stroke-linecap", "round");
+      pl.setAttribute("stroke-linejoin", "round"); pl.setAttribute("opacity", "0.85");
+      layer.appendChild(pl);
+    }
+  }
+
+  function onSvgPointerCancel(ev) {
+    if (ev && dragState && ev.pointerId !== undefined && ev.pointerId !== dragState.pointerId) return;
+    const captured = dragState;
+    dragState = null;
+    clearPreviewLayer();
+    if (captured && captured.svgEl.hasPointerCapture(captured.pointerId)) {
+      captured.svgEl.releasePointerCapture(captured.pointerId);
+    }
+  }
+
+  function onSvgPointerUp(ev) {
+    if (!dragState || ev.pointerId !== dragState.pointerId) return;
+    const { svgEl, frame, kind, start, points } = dragState;
+    const cur = clientToSvg(svgEl, ev.clientX, ev.clientY);
+    if (kind === "ink") {
+      const last = points[points.length - 1];
+      if (!last || Math.hypot(cur.x - last[0], cur.y - last[1]) >= 2) {
+        points.push([cur.x, cur.y]);
+      }
+    }
+    dragState = null;
+    clearPreviewLayer();
+    try { svgEl.releasePointerCapture(ev.pointerId); } catch {}
+    suppressNextClick = true;
+    setTimeout(() => { suppressNextClick = false; }, 0);
+
+    if (loadingDraft) return;
+    if ([start.x, start.y, cur.x, cur.y].some(value => !validCoord(value))) {
+      setStatus("Draw markup within the supported coordinate range.");
+      return;
+    }
+    if (kind === "region") {
+      const x = Math.min(start.x, cur.x), y = Math.min(start.y, cur.y);
+      const w = Math.abs(cur.x - start.x), h = Math.abs(cur.y - start.y);
+      if (w > MAX_COORD || h > MAX_COORD) {
+        setStatus("Draw a smaller region within the supported coordinate range.");
+        return;
+      }
+      if (w < 12 || h < 12) {
+        setStatus("Region too small — drag a larger rectangle around the area you want to comment on.");
+        return;
+      }
+      const enclosed = findEnclosedNodes(svgEl, { x, y, w, h });
+      openPopover({
+        id: nextId,
+        kind: "region",
+        frameId: frame.id,
+        frameLabel: frame.label || frame.id,
+        x: Math.round(x + w / 2),
+        y: Math.round(y + h / 2),
+        pinX: Math.round(x + w - 4),
+        pinY: Math.round(y + 4),
+        targetId: "region",
+        targetLabel: enclosed.labels.length ? `Region: ${enclosed.labels.join(", ")}`.slice(0, 160) : "Region",
+        region: { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), enclosedIds: enclosed.ids, enclosedLabels: enclosed.labels },
+        status: "open",
+        comment: "",
+      }, ev.clientX, ev.clientY, true);
+    } else if (kind === "arrow") {
+      if (Math.hypot(cur.x - start.x, cur.y - start.y) < 16) {
+        setStatus("Arrow too short — drag from source to target.");
+        return;
+      }
+      const fromHit = hitNodeAtPoint(svgEl, start);
+      const toHit = hitNodeAtPoint(svgEl, cur);
+      const lbl = (fromHit || toHit)
+        ? `Arrow: ${fromHit ? fromHit.label : "canvas"} → ${toHit ? toHit.label : "canvas"}`.slice(0, 160)
+        : "Arrow";
+      openPopover({
+        id: nextId,
+        kind: "arrow",
+        frameId: frame.id,
+        frameLabel: frame.label || frame.id,
+        x: Math.round((start.x + cur.x) / 2),
+        y: Math.round((start.y + cur.y) / 2),
+        pinX: Math.round((start.x + cur.x) / 2),
+        pinY: Math.round((start.y + cur.y) / 2),
+        targetId: "arrow",
+        targetLabel: lbl,
+        arrow: {
+          x1: start.x, y1: start.y, x2: cur.x, y2: cur.y,
+          fromId: fromHit ? fromHit.id : "canvas",
+          fromLabel: fromHit ? fromHit.label : "canvas",
+          toId: toHit ? toHit.id : "canvas",
+          toLabel: toHit ? toHit.label : "canvas",
+        },
+        status: "open",
+        comment: "",
+      }, ev.clientX, ev.clientY, true);
+    } else if (kind === "ink") {
+      const simplified = simplifyPoints(points.filter(([x, y]) => validCoord(x) && validCoord(y)));
+      if (simplified.length < 2) return;
+      openPopover({
+        id: nextId,
+        kind: "ink",
+        frameId: frame.id,
+        frameLabel: frame.label || frame.id,
+        x: simplified[0][0],
+        y: simplified[0][1],
+        pinX: simplified[0][0],
+        pinY: simplified[0][1],
+        targetId: "ink",
+        targetLabel: "Sketch",
+        points: simplified,
+        status: "open",
+        comment: "",
+      }, ev.clientX, ev.clientY, true);
+    }
+  }
+
+  function canAddMarkup() {
+    if (nextId >= Number.MAX_SAFE_INTEGER) {
+      setStatus("This review has no available annotation IDs.");
+      return false;
+    }
+    if (annotations.length >= MAX_PINS) {
+      setStatus(`This review already has ${MAX_PINS} annotations. Delete one before adding another.`);
+      return false;
+    }
+    return true;
+  }
+
   function onSvgClick(ev) {
+    if (suppressNextClick) return;
     const nodeG = ev.target.closest && ev.target.closest("[data-why], [data-consequence], [data-dissent]");
     if (nodeG) {
       renderStory({
@@ -998,29 +1416,26 @@
         dissent: nodeG.getAttribute("data-dissent") || "",
       });
     }
-    if (!annotateMode || loadingDraft) return;
-    if (annotations.length >= MAX_PINS) {
-      setStatus(`This review already has ${MAX_PINS} pins. Delete a pin before adding another.`);
-      return;
-    }
+    if (!annotateMode || loadingDraft || activeTool !== "pin" || !canAddMarkup()) return;
     if (ev.target.closest && ev.target.closest(".pin-group")) return;
     const svgEl = getActiveSvg();
     const frame = getActiveFrame();
     if (!svgEl || !frame) return;
     const clickPt = clientToSvg(svgEl, ev.clientX, ev.clientY);
-    const hit = findTargetAndAnchor(svgEl, ev.target, clickPt, frame.id);
-    if (nextId >= Number.MAX_SAFE_INTEGER) {
-      setStatus("This review has no available pin IDs.");
+    if (!validCoord(clickPt.x) || !validCoord(clickPt.y)) {
+      setStatus("Place pins within the supported coordinate range.");
       return;
     }
+    const hit = findTargetAndAnchor(svgEl, ev.target, clickPt, frame.id);
     openPopover({
       id: nextId,
+      kind: "pin",
       frameId: frame.id,
       frameLabel: frame.label || frame.id,
       x: clickPt.x,
       y: clickPt.y,
-      pinX: hit.pinX,
-      pinY: hit.pinY,
+      pinX: validCoord(hit.pinX) ? hit.pinX : clickPt.x,
+      pinY: validCoord(hit.pinY) ? hit.pinY : clickPt.y,
       targetId: hit.targetId,
       targetLabel: hit.targetLabel.slice(0, 160),
       status: "open",
@@ -1031,7 +1446,9 @@
   function openPopover(pin, cx, cy, created) {
     editing = pin;
     isNew = created;
-    popTitle.textContent = `Pin #${pin.id}`;
+    const label = markupKindTitle(pin.kind);
+    popTitle.textContent = `${label} #${pin.id}`;
+    popSave.textContent = `Save ${label.toLowerCase()}`;
     popTarget.textContent = pin.orphan ? `${pin.targetLabel} · ${orphanLabel(pin)}` : pin.targetLabel;
     popInput.value = pin.comment || "";
     popDelete.classList.toggle("hidden", created);
@@ -1114,7 +1531,7 @@
           revision: currentDoc.revision,
           draftGeneration: state.generation,
           title: currentDoc.title,
-          annotations: annotations.map(pin => ({ ...pin })),
+          annotations: structuredClone(annotations),
         });
         if (!saved?.ok || !Number.isSafeInteger(saved.draftGeneration) ||
             saved.draftGeneration <= state.generation) {
@@ -1144,6 +1561,7 @@
     editing.comment = txt;
     const savedId = editing.id;
     const verb = isNew ? "Added" : "Updated";
+    const mark = markupKindTitle(editing.kind).toLowerCase();
     if (isNew) {
       annotations.push(editing);
       nextId += 1;
@@ -1160,7 +1578,7 @@
       if (nextEl && typeof nextEl.focus === "function") try { nextEl.focus(); } catch {}
     }
     persistJsonOnly();
-    setStatus(`${verb} pin #${savedId}.`);
+    setStatus(`${verb} ${mark} #${savedId}.`);
   });
   popCancel.addEventListener("click", () => closePopover(true));
   popDelete.addEventListener("click", () => {
@@ -1208,14 +1626,56 @@
     if (ev.key === "Escape") closePopover();
   });
 
+  function setActiveTool(tool) {
+    onSvgPointerCancel();
+    activeTool = tool;
+    for (const btn of toolButtons) {
+      const on = btn.dataset.tool === tool;
+      btn.classList.toggle("tool-active", on);
+      btn.setAttribute("aria-pressed", String(on));
+    }
+    if (!annotateMode) {
+      annotateMode = true;
+      stageCard.classList.add("annotate-mode");
+      annotateBtn.classList.add("annotate-on");
+      annotateBtn.setAttribute("aria-pressed", "true");
+      annotateBtn.textContent = "● Annotate: ON";
+    }
+    const svgEl = getActiveSvg();
+    if (svgEl) svgEl.classList.toggle("drag-tool", annotateMode && activeTool !== "pin");
+    const hints = {
+      pin: "Pin tool — click any node, edge, or space to drop a numbered pin.",
+      region: "Region tool — drag a dashed rectangle around an area or multiple nodes.",
+      arrow: "Arrow tool — drag from source to target to sketch a redirect arrow.",
+      ink: "Ink tool — drag to draw a freehand highlight stroke.",
+    };
+    setStatus(hints[tool] || hints.pin);
+  }
+
+  for (const btn of toolButtons) {
+    btn.addEventListener("click", () => setActiveTool(btn.dataset.tool));
+  }
+
+  window.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && dragState) {
+      onSvgPointerCancel();
+      setStatus("Canceled drawing.");
+    }
+  });
+
   annotateBtn.addEventListener("click", () => {
     annotateMode = !annotateMode;
     stageCard.classList.toggle("annotate-mode", annotateMode);
     annotateBtn.classList.toggle("annotate-on", annotateMode);
     annotateBtn.setAttribute("aria-pressed", String(annotateMode));
     annotateBtn.textContent = annotateMode ? "● Annotate: ON" : "● Annotate: Off";
-    if (!annotateMode) closePopover();
-    setStatus(annotateMode ? "Annotate ON — click any box, boundary, arrow, or empty area to drop a pin." : "Annotate OFF.");
+    const svgEl = getActiveSvg();
+    if (svgEl) svgEl.classList.toggle("drag-tool", annotateMode && activeTool !== "pin");
+    if (!annotateMode) {
+      onSvgPointerCancel();
+      closePopover();
+    }
+    setStatus(annotateMode ? `Annotate ON (${activeTool} tool active).` : "Annotate OFF.");
   });
 
   snapBtn.addEventListener("click", () => {
@@ -1237,7 +1697,7 @@
   clearBtn.addEventListener("click", () => {
     const activeCount = annotations.filter(a => a.status !== "resolved").length;
     if (!activeCount || loadingDraft) return;
-    undoBackup = annotations.map(a => ({ ...a }));
+    undoBackup = structuredClone(annotations);
     annotations = annotations.filter(a => a.status === "resolved");
     closePopover();
     reconcileAnnotationsToFrames(currentDoc.frames);
@@ -1293,7 +1753,7 @@
     probe.font = "12px system-ui, -apple-system, sans-serif";
     const wrappedRows = framePins.map(p => {
       const status = p.orphan ? `${p.status}; ${orphanLabel(p)}` : p.status;
-      const prefix = `#${p.id} [${status}] ${p.targetLabel} @ ${Math.round(p.x)},${Math.round(p.y)}: `;
+      const prefix = `${markupKindTitle(p.kind)} #${p.id} [${status}] ${p.targetLabel} ${formatMarkupMeta(p)}: `;
       return { p, lines: wrapCanvasText(probe, prefix + p.comment, w - 72) };
     });
     const maxLines = Math.max(3, Math.floor(390 / Math.max(1, wrappedRows.length)));
@@ -1310,7 +1770,7 @@
     const pinLayer = document.createElementNS(SVG_NS, "g");
     for (const pin of framePins) {
       const marker = document.createElementNS(SVG_NS, "g");
-      drawPinMarker(marker, pin, radius, vb, pin.id === highlightPinId);
+      drawMarkup(marker, pin, radius, vb, pin.id === highlightPinId);
       pinLayer.appendChild(marker);
     }
     svgEl.appendChild(pinLayer);
@@ -1416,6 +1876,37 @@
     };
   }
 
+  function validCoord(value) {
+    return Number.isFinite(value) && Math.abs(value) <= MAX_COORD;
+  }
+
+  function normalizeMarkup(pin) {
+    const kind = pin.kind ?? "pin";
+    if (kind === "pin") return pin.kind === "pin" ? { kind } : {};
+    if (kind === "region") {
+      const { x, y, w, h, enclosedIds, enclosedLabels } = pin.region ?? {};
+      if ([x, y, w, h].every(validCoord) && w >= 0 && h >= 0 &&
+          Array.isArray(enclosedIds) && Array.isArray(enclosedLabels) &&
+          enclosedIds.length === enclosedLabels.length && enclosedIds.length <= 40 &&
+          [...enclosedIds, ...enclosedLabels].every(value => typeof value === "string")) {
+        return { kind, region: { x, y, w, h, enclosedIds: enclosedIds.map(value => textField(value, 120)),
+          enclosedLabels: enclosedLabels.map(value => textField(value, 160)) } };
+      }
+    }
+    if (kind === "arrow") {
+      const { x1, y1, x2, y2, fromId, toId, fromLabel, toLabel } = pin.arrow ?? {};
+      if ([x1, y1, x2, y2].every(validCoord) && typeof fromId === "string" && typeof toId === "string") {
+        return { kind, arrow: { x1, y1, x2, y2, fromId: textField(fromId, 120) || "canvas",
+          toId: textField(toId, 120) || "canvas", fromLabel: textField(fromLabel, 160), toLabel: textField(toLabel, 160) } };
+      }
+    }
+    if (kind === "ink" && Array.isArray(pin.points) && pin.points.length >= 2 && pin.points.length <= 80 &&
+        pin.points.every(point => Array.isArray(point) && point.length === 2 && point.every(validCoord))) {
+      return { kind, points: pin.points.map(([x, y]) => [x, y]) };
+    }
+    throw new Error("The review includes invalid markup geometry.");
+  }
+
   function normalizePins(raw) {
     if (!Array.isArray(raw) || raw.length > MAX_PINS) {
       throw new Error(`A review can contain up to ${MAX_PINS} pins.`);
@@ -1425,12 +1916,13 @@
       if (!pin || !Number.isSafeInteger(pin.id) || pin.id < 1 ||
           pin.id >= Number.MAX_SAFE_INTEGER || seen.has(pin.id) ||
           typeof pin.frameId !== "string" || !FRAME_ID.test(pin.frameId) || !PIN_STATUSES.has(pin.status) ||
-          [pin.x, pin.y, pin.pinX, pin.pinY].some(value => !Number.isFinite(value) || Math.abs(value) > 2_000_000)) {
+          [pin.x, pin.y, pin.pinX, pin.pinY].some(value => !validCoord(value))) {
         throw new Error("The review includes an invalid or duplicate pin.");
       }
       seen.add(pin.id);
       return {
         id: pin.id, frameId: pin.frameId, frameLabel: textField(pin.frameLabel, 80),
+        ...normalizeMarkup(pin),
         x: pin.x, y: pin.y, pinX: pin.pinX, pinY: pin.pinY,
         targetId: textField(pin.targetId, 120), targetLabel: textField(pin.targetLabel, 160),
         status: pin.status, comment: textField(pin.comment, 1000),
@@ -1503,6 +1995,15 @@
     };
   }
 
+  function describeMarkup(pin) {
+    const head = `${markupKindTitle(pin.kind)} #${pin.id} [${pin.frameId}]`;
+    const geometry = formatMarkupMeta(pin);
+    if (pin.kind === "region") return `${head} ${geometry} enclosing ${pin.region.enclosedIds.join(", ") || "no nodes"}`;
+    if (pin.kind === "arrow") return `${head} ${geometry} from #${pin.arrow.fromId} to #${pin.arrow.toId}`;
+    if (pin.kind === "ink") return `${head} ${geometry}`;
+    return `${head} on ${pin.targetLabel} ${geometry}`;
+  }
+
   function snapshotText(packet, saved) {
     const doc = packet.document;
     const focus = doc.frames.find(frame => frame.id === packet.focusFrameId);
@@ -1513,7 +2014,7 @@
       `Action: \`action=${packet.action}\`${packet.route ? `, \`route=${packet.route}\`` : ""}`,
     ];
     if (target) {
-      lines.push("", `Target: Pin #${target.id} [${target.frameId}] on ${target.targetLabel} — ${target.comment}`);
+      lines.push("", `Target: ${describeMarkup(target)} — ${target.comment}`);
       if (target.orphan) lines.push(orphanLabel(target) + ". Previous coordinates are historical.");
     }
     if (focus && saved?.pngPath) lines.push(`Focused frame \`${focus.id}\` PNG: ${saved.pngPath}`);
@@ -1534,7 +2035,7 @@
       if (!pins.length) continue;
       lines.push("", `### ${status === "resolved" ? "Resolved history" : status === "reviewing" ? "Under review" : "Open pins"}`);
       for (const p of pins) {
-        lines.push(`- Pin #${p.id} [${p.frameId}]${p.orphan ? ` (${orphanLabel(p)})` : ""} on ${p.targetLabel} at (${Math.round(p.x)}, ${Math.round(p.y)}): ${p.comment}`);
+        lines.push(`- ${describeMarkup(p)}${p.orphan ? ` (${orphanLabel(p)})` : ""}: ${p.comment}`);
       }
     }
     if (packet.action === "challenge_pin") {
@@ -1621,7 +2122,7 @@
     if (!currentDoc?.frames.length || exporting) return;
     const myMount = mountSeq;
     const doc = structuredClone(currentDoc);
-    const pins = annotations.map(a => ({ ...a }));
+    const pins = structuredClone(annotations);
     const focusFrameId = pin ? pin.frameId : getActiveFrame().id;
     const focusPinId = pin?.id ?? null;
     const route = action.startsWith("challenge_")
@@ -1673,7 +2174,7 @@
       if (!saved?.ok || saved.packetId !== packet.packetId) throw new Error("The host did not confirm the review packet.");
       const text = snapshotText(packet, saved);
       exportPacket.textContent = text;
-      const label = pin ? `Challenge pin #${pin.id}`
+      const label = pin ? `Challenge ${markupKindTitle(pin.kind).toLowerCase()} #${pin.id}`
         : action === "feedback" ? "Diagram feedback" : "Challenge diagram";
       const mode = await dispatchAction(text, label);
 
@@ -1760,6 +2261,7 @@
     }
     const seq = ++hostedLoadSeq;
     loadingDraft = true;
+    onSvgPointerCancel();
     loadError = "";
     closePopover(false);
     renderDraftNotice();
@@ -1838,7 +2340,7 @@
       if (payload.schema !== PACKET_SCHEMA) throw new Error("This review packet schema is unsupported.");
       const packet = await normalizePacket(payload);
       if (seq !== importSeq) return;
-      useDocument(packet.document, packet.annotations.map(pin => ({ ...pin })), packet.focusFrameId);
+      useDocument(packet.document, structuredClone(packet.annotations), packet.focusFrameId);
       rememberPacket(packet);
       showPacket(packet);
       setStatus(`Opened review snapshot ${packet.packetId}. Export again to save any edits in a new snapshot.`);

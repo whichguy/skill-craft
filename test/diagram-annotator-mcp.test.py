@@ -296,6 +296,135 @@ const missing = {found: false, roundId: draft.roundId, revision: 2, draftGenerat
             check=True, timeout=10,
         )
 
+    def test_markup_kinds_region_arrow_ink_and_pin_default(self) -> None:
+        mod = _load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            srv = mod.DiagramAnnotatorServer(Path(tmp))
+            srv._handle_present({"roundId": "markup-round", "svg": "<svg/>"}, allow_empty=False)
+            res = srv._handle_save_annotations({
+                "roundId": "markup-round",
+                "revision": 1,
+                "packetId": "pkt-markup",
+                "annotations": [
+                    {"id": 1, "frameId": "main", "x": 10, "y": 20, "comment": "legacy pin"},
+                    {
+                        "id": 2,
+                        "kind": "region",
+                        "frameId": "main",
+                        "x": 100,
+                        "y": 100,
+                        "region": {
+                            "x": 50, "y": 60, "w": -10, "h": 80,
+                            "enclosedIds": [f"n{i}" for i in range(50)],
+                            "enclosedLabels": [f"Node {i}" for i in range(50)],
+                        },
+                        "comment": "group these",
+                    },
+                    {
+                        "id": 3,
+                        "kind": "arrow",
+                        "frameId": "main",
+                        "x": 200,
+                        "y": 150,
+                        "arrow": {
+                            "x1": 100, "y1": 100, "x2": 300, "y2": 200,
+                            "fromId": "n1", "fromLabel": "A", "toId": "n2", "toLabel": "B",
+                        },
+                        "comment": "reroute here",
+                    },
+                    {
+                        "id": 4,
+                        "kind": "ink",
+                        "frameId": "main",
+                        "x": 20,
+                        "y": 30,
+                        "points": [[i, i * 2] for i in range(100)],
+                        "comment": "highlight",
+                    },
+                ],
+                "pngDataUrl": VALID_PNG,
+            })["structuredContent"]
+            doc = json.loads(Path(res["jsonPath"]).read_text(encoding="utf-8"))
+            anns = doc["annotations"]
+            self.assertEqual(anns[0]["kind"], "pin")
+            self.assertEqual(anns[1]["kind"], "region")
+            self.assertEqual(anns[1]["region"]["w"], 0.0)
+            self.assertEqual(len(anns[1]["region"]["enclosedIds"]), 40)
+            self.assertEqual(anns[2]["arrow"]["fromId"], "n1")
+            self.assertEqual(anns[2]["arrow"]["toId"], "n2")
+            self.assertEqual(len(anns[3]["points"]), 80)
+
+            # Reject missing geometry, <2 ink points, and non-finite coordinates.
+            for bad in (
+                {"id": 1, "kind": "region", "frameId": "main", "x": 0, "y": 0, "comment": "no box"},
+                {"id": 1, "kind": "arrow", "frameId": "main", "x": 0, "y": 0, "comment": "no arrow"},
+                {"id": 1, "kind": "ink", "frameId": "main", "x": 0, "y": 0, "points": [[1, 2]], "comment": "1 pt"},
+                {"id": 1, "kind": "pin", "frameId": "main", "x": float("nan"), "y": 0, "comment": "nan"},
+                {"id": 1, "kind": "pin", "frameId": "main", "x": float("inf"), "y": 0, "comment": "inf"},
+            ):
+                with self.assertRaises(ValueError, msg=str(bad)):
+                    srv._handle_save_annotations({
+                        "roundId": "markup-round",
+                        "revision": 1,
+                        "draftGeneration": 0,
+                        "annotations": [bad],
+                    })
+
+    def test_markup_draft_recovers_geometry_after_interrupted_resolution(self):
+        mod = _load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            srv = mod.DiagramAnnotatorServer(Path(tmp))
+            self.present(srv)
+            draft_path = srv._ann_round_dir("test-round") / "annotations.json"
+            draft_path.parent.mkdir(parents=True)
+            draft_path.write_text(json.dumps({
+                "revision": 1,
+                "annotations": [{"id": 1, "x": 5, "y": 7, "comment": "legacy pin"}],
+            }), encoding="utf-8")
+            legacy = self.load(srv)
+            self.assertEqual(legacy["draftGeneration"], 0)
+            source = legacy["annotations"] + [
+                {"id": 2, "kind": "region", "region": {
+                    "x": 8, "y": 6, "w": 10, "h": 20, "enclosedIds": ["node"], "enclosedLabels": ["Node"],
+                }},
+                {"id": 3, "kind": "arrow", "orphan": True, "orphanReason": "missing-target", "arrow": {
+                    "x1": 4, "y1": 1, "x2": 8, "y2": 9, "fromId": "node", "toId": "removed-node",
+                }},
+                {"id": 4, "kind": "ink", "points": [[2, 1], [5, 4], [6, 3]]},
+            ]
+            accepted = self.draft(srv, source)
+            first = self.load(srv)
+            self.assertEqual(accepted["draftGeneration"], 1)
+            self.assertEqual([pin["kind"] for pin in first["annotations"]], ["pin", "region", "arrow", "ink"])
+            snapshot = self.draft(srv, first["annotations"], updateLatest=False, packetId="old-geometry")
+            snapshot_path = Path(snapshot["jsonPath"])
+            original_packet = snapshot_path.read_bytes()
+
+            write = mod._atomic_write_bytes
+
+            def interrupt_resolution(base, target, raw):
+                if target == draft_path:
+                    raise OSError("interrupted markup resolution")
+                return write(base, target, raw)
+
+            mod._atomic_write_bytes = interrupt_resolution
+            try:
+                with self.assertRaisesRegex(OSError, "interrupted markup resolution"):
+                    self.present(srv, resolvePins=[2])
+            finally:
+                mod._atomic_write_bytes = write
+
+            reopened = mod.DiagramAnnotatorServer(Path(tmp))
+            with self.assertRaises(mod.DraftConflict):
+                self.draft(reopened, source, revision=1, generation=1)
+            with self.assertRaises(mod.DraftConflict):
+                self.draft(reopened, source, revision=2, generation=1)
+            recovered = self.load(reopened)
+            self.assertEqual((recovered["revision"], recovered["draftGeneration"]), (2, 2))
+            expected = [{**pin, "status": "resolved"} if pin["id"] == 2 else pin for pin in first["annotations"]]
+            self.assertEqual(recovered["annotations"], expected)
+            self.assertEqual(snapshot_path.read_bytes(), original_packet)
+
     def test_packaged_mcp_config_registers_diagram_annotator(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             built_root = Path(tmp) / "built"

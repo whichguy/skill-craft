@@ -16,6 +16,7 @@ import base64
 import binascii
 from contextlib import contextmanager
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -47,6 +48,7 @@ MAX_SVG_BYTES = 400_000
 MAX_FRAMES = 8
 MAX_PNG_BYTES = 6 * 1024 * 1024
 MAX_ANNOTATIONS = 200
+MAX_COORD_ABS = 1_000_000.0
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 STANDBY_ROUND_ID = "da-standby"
 
@@ -107,6 +109,18 @@ def _safe_read_json(base: Path, target: Path) -> dict | None:
     if not isinstance(value, dict):
         raise ValueError(f"expected a JSON object in {target.name}")
     return value
+
+
+def _finite_coord(val, field: str) -> float:
+    if isinstance(val, bool):
+        raise ValueError(f"{field} must be a finite number")
+    try:
+        num = float(val)
+    except (TypeError, ValueError):
+        raise ValueError(f"{field} must be a finite number") from None
+    if not math.isfinite(num) or abs(num) > MAX_COORD_ABS:
+        raise ValueError(f"{field} out of valid finite range")
+    return round(num, 1)
 
 
 def _draft_generation(doc: dict | None) -> int:
@@ -359,22 +373,65 @@ class DiagramAnnotatorServer:
             status = str(item.get("status") or "open")
             if status not in ("open", "reviewing", "resolved"):
                 status = "open"
-            clean_ann.append({
+            kind = str(item.get("kind") or "pin")
+            if kind not in ("pin", "region", "arrow", "ink"):
+                kind = "pin"
+            rec: dict = {
                 "id": int(item.get("id", idx)),
+                "kind": kind,
                 "frameId": _validate_frame_id(item.get("frameId") or "main"),
                 "frameLabel": str(item.get("frameLabel") or "")[:80],
-                "x": round(float(item.get("x", 0)), 1),
-                "y": round(float(item.get("y", 0)), 1),
-                "pinX": round(float(item.get("pinX", item.get("x", 0))), 1),
-                "pinY": round(float(item.get("pinY", item.get("y", 0))), 1),
+                "x": _finite_coord(item.get("x", 0), "x"),
+                "y": _finite_coord(item.get("y", 0), "y"),
+                "pinX": _finite_coord(item.get("pinX", item.get("x", 0)), "pinX"),
+                "pinY": _finite_coord(item.get("pinY", item.get("y", 0)), "pinY"),
                 "targetId": str(item.get("targetId") or "")[:120],
                 "targetLabel": str(item.get("targetLabel") or "")[:160],
                 "status": status,
                 "orphan": bool(item.get("orphan", False)),
                 "comment": str(item.get("comment") or "")[:1000],
-            })
-            if clean_ann[-1]["orphan"] and item.get("orphanReason") in ("missing-frame", "missing-target"):
-                clean_ann[-1]["orphanReason"] = item["orphanReason"]
+            }
+            if kind == "region":
+                if not isinstance(item.get("region"), dict):
+                    raise ValueError("region annotation requires a region geometry object")
+                rg = item["region"]
+                raw_ids = rg.get("enclosedIds") if isinstance(rg.get("enclosedIds"), list) else []
+                raw_lbls = rg.get("enclosedLabels") if isinstance(rg.get("enclosedLabels"), list) else []
+                rec["region"] = {
+                    "x": _finite_coord(rg.get("x", 0), "region.x"),
+                    "y": _finite_coord(rg.get("y", 0), "region.y"),
+                    "w": max(0.0, _finite_coord(rg.get("w", 0), "region.w")),
+                    "h": max(0.0, _finite_coord(rg.get("h", 0), "region.h")),
+                    "enclosedIds": [str(v)[:120] for v in raw_ids[:40]],
+                    "enclosedLabels": [str(v)[:160] for v in raw_lbls[:40]],
+                }
+            elif kind == "arrow":
+                if not isinstance(item.get("arrow"), dict):
+                    raise ValueError("arrow annotation requires an arrow geometry object")
+                ar = item["arrow"]
+                rec["arrow"] = {
+                    "x1": _finite_coord(ar.get("x1", 0), "arrow.x1"),
+                    "y1": _finite_coord(ar.get("y1", 0), "arrow.y1"),
+                    "x2": _finite_coord(ar.get("x2", 0), "arrow.x2"),
+                    "y2": _finite_coord(ar.get("y2", 0), "arrow.y2"),
+                    "fromId": str(ar.get("fromId") or "canvas")[:120],
+                    "fromLabel": str(ar.get("fromLabel") or "canvas")[:160],
+                    "toId": str(ar.get("toId") or "canvas")[:120],
+                    "toLabel": str(ar.get("toLabel") or "canvas")[:160],
+                }
+            elif kind == "ink":
+                if not isinstance(item.get("points"), list):
+                    raise ValueError("ink annotation requires a points list")
+                pts: list[list[float]] = []
+                for pt in item["points"][:80]:
+                    if isinstance(pt, (list, tuple)) and len(pt) == 2:
+                        pts.append([_finite_coord(pt[0], "points.x"), _finite_coord(pt[1], "points.y")])
+                if len(pts) < 2:
+                    raise ValueError("ink annotation requires at least 2 finite [x, y] points")
+                rec["points"] = pts
+            if rec["orphan"] and item.get("orphanReason") in ("missing-frame", "missing-target"):
+                rec["orphanReason"] = item["orphanReason"]
+            clean_ann.append(rec)
 
         out_dir = self._ann_round_dir(round_id)
 

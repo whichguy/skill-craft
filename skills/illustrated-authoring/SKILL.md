@@ -6,7 +6,7 @@ description: >-
   medium routing, closed-loop visual critique, and economical prose. Use for
   document authoring or an explicit illustrated rewrite, not routine
   source-code edits or incidental Markdown corrections.
-version: 0.1.0
+version: 0.2.0
 license: MIT
 platforms:
   - linux
@@ -70,7 +70,7 @@ In **Codex Desktop**, when the user wants to inspect an SVG or storyboard in the
 In **Antigravity**, use the bundled **`diagram-annotator`** MCP App server (`host-mcp.json`) as the default pin-review workbench for SVG architectures and multi-step storyboards:
 
 - **`present_diagram`** (inline, `scrollable: false`) or **`open_diagram_pane`** (side pane): renders the **split-narrative workbench** (desktop: Goal/Outcome brief strip, sticky interactive SVG stage on left, numbered storyboard steps + `What / Why / Material consequence / Dissenting concern` Story Card + review pins with `Challenge` buttons on right; stacks cleanly on narrow/mobile screens).
-- **Review loop:** `Annotate: ON` by default, corner-snapped pins with sibling recompute, strict SVG allowlist sanitization, `Clear open` preserving resolved pins + `Undo`, immutable per-packet 2× PNG + JSON snapshots (`packets/<packetId>/`), multi-frame revision reconciliation with `orphan` flagging, and `Send feedback` / `⤓` export copy.
+- **Review loop:** `Annotate: ON` by default with **`Pin | Region | Arrow | Ink`** toolbar modes, corner-snapped pins with sibling recompute, dashed ring + `orphan` label for orphaned canvas pins, strict SVG allowlist sanitization, `Clear open` preserving resolved pins + `Undo`, immutable per-packet 2× PNG + JSON snapshots (`packets/<packetId>/`), multi-frame revision reconciliation, and `Send feedback` / `⤓` export copy.
 
 Use the [portable review workflow and packet contract](references/annotation-contract.md) when review needs pinned observations, PNG evidence, or an owner-approved edit. See the [host matrix](references/host-matrix.md) for rendering capabilities across hosts.
 
