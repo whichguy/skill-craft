@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import html
 from concurrent.futures import ThreadPoolExecutor
 import importlib.util
 import json
@@ -38,6 +39,54 @@ class DiagramAnnotatorMcpTest(unittest.TestCase):
 
     def load(self, server):
         return server._handle_load_annotations({"roundId": "test-round"})["structuredContent"]
+
+    def test_source_refs_are_bound_and_sanitized_without_fetching_paths(self) -> None:
+        mod = _load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            server = mod.DiagramAnnotatorServer(Path(tmp))
+            svg = '<svg viewBox="0 0 100 50"><g id="gate" data-label="Ask First (BEH-816)" /></svg>'
+            good = {
+                "id": "beh-816", "label": "BEH-816", "nodeId": "gate",
+                "path": "docs/foundations/behavior.md", "startLine": 88, "endLine": 91,
+                "excerpt": "Ask first and wait for confirmation.",
+                "relevance": "This node is the authorization gate before any external route.",
+                "href": "https://example.invalid/behavior#L88-L91",
+            }
+            result = server._handle_present({
+                "roundId": "source-context", "svg": svg, "sourceRefs": [good],
+            }, allow_empty=False)["structuredContent"]
+            self.assertEqual(result["frames"][0]["sourceRefs"], [good])
+            self.assertFalse(result["frames"][0]["sourceRefsWarning"])
+            state = server._read_state("source-context")[0]
+            self.assertEqual(state["frames"][0]["sourceRefs"], [good])
+            duplicate = {**good, "label": "Second ambiguous BEH-816"}
+            duplicated = server._handle_present({
+                "roundId": "source-context-duplicate", "svg": svg, "sourceRefs": [good, duplicate],
+            }, allow_empty=False)["structuredContent"]["frames"][0]
+            self.assertEqual(duplicated["sourceRefs"], [])
+            self.assertEqual(duplicated["sourceRefsWarnings"], ["beh-816:duplicate-id"])
+            missing_node = {**good, "id": "missing", "nodeId": "removed"}
+            absolute_path = {**good, "id": "absolute", "path": "/private/docs/behavior.md"}
+            javascript_link = {**good, "id": "unsafe", "href": "javascript:alert(1)"}
+            invalid_url_host = {**good, "id": "invalid-host", "href": "https://[bad/"}
+            malformed = server._handle_present({
+                "roundId": "source-context-next", "svg": svg,
+                "sourceRefs": [missing_node, absolute_path, javascript_link, invalid_url_host],
+            }, allow_empty=False)["structuredContent"]["frames"][0]
+            self.assertEqual(malformed["sourceRefs"], [])
+            self.assertTrue(malformed["sourceRefsWarning"])
+            self.assertEqual(malformed["sourceRefsWarnings"], [
+                "missing:missing-node", "absolute:invalid-path", "unsafe:invalid-link", "invalid-host:invalid-link",
+            ])
+            reopened = server._handle_present({
+                "roundId": "source-context-reopened", "svg": svg,
+                "sourceRefs": [], "sourceRefsWarnings": malformed["sourceRefsWarnings"],
+            }, allow_empty=False)["structuredContent"]["frames"][0]
+            self.assertEqual(reopened["sourceRefs"], [])
+            self.assertEqual(reopened["sourceRefsWarnings"], malformed["sourceRefsWarnings"])
+            legacy = server._handle_present({"roundId": "source-context-legacy", "svg": "<svg/>"}, allow_empty=False)["structuredContent"]["frames"][0]
+            self.assertEqual(legacy["sourceRefs"], [])
+            self.assertFalse(legacy["sourceRefsWarning"])
 
     def draft(self, server, annotations, *, revision=1, generation=0, **kwargs):
         return server._handle_save_annotations({
@@ -572,6 +621,109 @@ class CodexSvgReviewTest(unittest.TestCase):
             rerun = subprocess.run(command, capture_output=True)
             self.assertNotEqual(rerun.returncode, 0)
             self.assertEqual(output.read_text(encoding="utf-8"), fragment)
+
+    def test_codex_fragment_attaches_author_supplied_source_context_to_node(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            source = directory / "storyboard.json"
+            source.write_text(json.dumps({
+                "roundId": "release", "revision": 3,
+                "frames": [{
+                    "id": "gate", "label": "Gate",
+                    "svg": '<svg viewBox="0 0 200 100"><g id="ask-first" data-label="Ask First (BEH-816)" /></svg>',
+                    "sourceRefs": [{
+                        "id": "beh-816-source", "label": "BEH-816", "nodeId": "ask-first",
+                        "path": "docs/use-cases/BEH-816.md", "startLine": 12, "endLine": 14,
+                        "excerpt": '<script>unsafe()</script>',
+                        "relevance": "The node cannot continue without the exact question and OK click.",
+                        "href": "https://example.invalid/beh-816#L12-L14",
+                    }],
+                }],
+            }), encoding="utf-8")
+            result = subprocess.run([
+                sys.executable, "-B", str(SKILL_DIR / "scripts" / "render_codex_review.py"),
+                "--thread-dir", str(directory), "--name", "review", str(source),
+            ], check=True, capture_output=True, text=True)
+            fragment = (directory / "review.html").read_text(encoding="utf-8")
+            self.assertIn('data-node-id="ask-first"', fragment)
+            self.assertIn('data-label="BEH-816"', fragment)
+            self.assertIn('data-excerpt="&lt;script&gt;unsafe()&lt;/script&gt;"', fragment)
+            self.assertIn('data-relevance="The node cannot continue without the exact question and OK click."', fragment)
+            self.assertIn('data-href="https://example.invalid/beh-816#L12-L14"', fragment)
+            self.assertIn("Why this node matters", fragment)
+            self.assertNotIn('<script>unsafe()</script>', fragment)
+            self.assertEqual(json.loads(result.stdout.strip().removeprefix("visualize").removesuffix("")),
+                             {"path": str((directory / "review.html").resolve())})
+
+    def test_invalid_source_context_is_reported_without_breaking_legacy_svg(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            source = directory / "storyboard.json"
+            source.write_text(json.dumps({
+                "roundId": "release", "revision": 3,
+                "frames": [{
+                    "id": "gate", "svg": '<svg viewBox="0 0 200 100"><g id="gate" data-label="Gate" /></svg>',
+                    "sourceRefs": [{
+                        "id": "bad", "label": "BEH-816", "nodeId": "missing",
+                        "path": "docs/use-cases/BEH-816.md", "startLine": 0, "endLine": 2,
+                        "excerpt": "Unverified context", "relevance": "Unverified reason.",
+                        "href": "javascript:alert(1)",
+                    }],
+                }, {"id": "legacy", "svg": '<svg viewBox="0 0 200 100" />'}],
+            }), encoding="utf-8")
+            subprocess.run([
+                sys.executable, "-B", str(SKILL_DIR / "scripts" / "render_codex_review.py"),
+                "--thread-dir", str(directory), "--name", "review", str(source),
+            ], check=True, capture_output=True, text=True)
+            fragment = (directory / "review.html").read_text(encoding="utf-8")
+            self.assertIn('data-invalid-sources="true"', fragment)
+            self.assertIn('data-frame="legacy"', fragment)
+            self.assertIn("Some source references could not be opened", fragment)
+            self.assertNotIn("javascript:alert", fragment)
+            self.assertNotIn('data-node-id="missing"', fragment)
+
+    def test_inline_refs_preserve_normalized_warnings_and_reject_ambiguous_links(self) -> None:
+        svg = '<svg viewBox="0 0 200 100"><g id="gate" data-label="Gate" /></svg>'
+        valid = {
+            "id": "beh-816", "label": "BEH-816", "nodeId": "gate", "path": "docs/BEH-816.md",
+            "startLine": 12, "endLine": 14, "excerpt": "Exact permission check.",
+            "relevance": "This node requires the user to confirm.",
+        }
+        raw_refs = [
+            {**valid}, {**valid},
+            {**valid, "id": "bad-link", "href": "https://user:secret@example.invalid/BEH"},
+            {**valid, "id": "bad-path", "path": "docs/../private.md"},
+            {**valid, "id": "missing", "nodeId": "not-in-svg"},
+            {**valid, "id": "good-link", "href": "https://example.invalid/BEH-816#L12-L14"},
+            *[{**valid, "id": f"extra-{number}"} for number in range(20)],
+        ]
+        mod = _load_mod()
+        normalized, warnings = mod._source_refs(raw_refs, svg, ["older:missing-node"])
+        self.assertEqual([ref["id"] for ref in normalized], ["good-link", *[f"extra-{number}" for number in range(18)]])
+        self.assertIn("beh-816:duplicate-id", warnings)
+        self.assertIn("bad-link:invalid-link", warnings)
+        self.assertIn("bad-path:invalid-fields", warnings)
+        self.assertIn("missing:missing-node", warnings)
+        self.assertIn("sourceRefs:too-many", warnings)
+        self.assertIn("older:missing-node", warnings)
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            source = directory / "normalized.json"
+            source.write_text(json.dumps({
+                "roundId": "release", "revision": 4,
+                "frames": [{"id": "gate", "svg": svg, "sourceRefs": normalized, "sourceRefsWarnings": warnings}],
+            }), encoding="utf-8")
+            subprocess.run([
+                sys.executable, "-B", str(SKILL_DIR / "scripts" / "render_codex_review.py"),
+                "--thread-dir", str(directory), "--name", "review", str(source),
+            ], check=True, capture_output=True, text=True)
+            fragment = (directory / "review.html").read_text(encoding="utf-8")
+            self.assertEqual(fragment.count('data-node-id="gate"'), len(normalized))
+            self.assertIn('data-id="good-link"', fragment)
+            self.assertNotIn('data-id="beh-816"', fragment)
+            self.assertNotIn('data-href="https://user:secret@example.invalid/BEH"', fragment)
+            for warning in warnings:
+                self.assertIn(f'<template data-source-warning>{html.escape(warning)}</template>', fragment)
 
     def test_unsupported_or_active_svg_never_produces_a_fragment(self) -> None:
         cases = (

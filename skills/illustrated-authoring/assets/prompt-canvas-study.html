@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Prompt edit study</title>
 <style>
-:root{font:16px/1.5 system-ui,sans-serif;color:#17212b;background:#f2f5f8}*{box-sizing:border-box}body{margin:0}header,main{width:min(1080px,calc(100% - 32px));margin:auto}header{padding:24px 0 16px;display:flex;justify-content:space-between;align-items:center;gap:16px}h1,h2,p{margin:0}h1{font-size:1.55rem}h2{font-size:1.15rem}.muted{color:#536273}.layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:18px;align-items:start}.side{display:grid;gap:14px}.card{background:white;border:1px solid #d8e0e8;border-radius:14px;padding:17px;box-shadow:0 3px 16px #1937520d}.side .card{padding:15px}.steps{padding-left:1.25rem;margin:0}.steps li+li{margin-top:7px}.instructions{display:grid;gap:13px}.pill{display:inline-block;border-radius:999px;background:#e9f1fb;color:#214e7a;padding:3px 9px;font-size:.88rem}button,textarea{font:inherit}button{min-height:42px;padding:8px 14px;border:1px solid #b7c5d2;border-radius:9px;background:white;color:#17212b;cursor:pointer}button:hover:not(:disabled){background:#edf4fa}button:focus-visible,textarea:focus-visible{outline:3px solid #3988d3;outline-offset:2px}button.primary{background:#175c9b;border-color:#175c9b;color:#fff;font-weight:650}.prompt{padding:12px;border:1px solid #d8e0e8;border-radius:8px;background:#f7f9fb;overflow-wrap:anywhere;margin:12px 0}textarea{width:100%;min-height:94px;border:1px solid #aebbc8;border-radius:9px;padding:12px;resize:vertical}label{display:block;margin-bottom:5px}.work{min-height:640px}.workhead{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:14px}#canvasFrame{display:block;width:100%;height:min(72vh,760px);min-height:500px;border:1px solid #cbd6e0;border-radius:10px;background:white}.notice{min-height:27px;color:#526477}.notice[data-tone=error]{color:#a12e20}.notice[data-tone=success]{color:#147244}.metric{display:grid;grid-template-columns:1fr auto;gap:9px;padding:5px 0;border-bottom:1px solid #e7edf2}.hidden{display:none!important}details summary{cursor:pointer;font-weight:600}details p{margin-top:8px}@media(max-width:760px){.layout{grid-template-columns:1fr}.side{grid-template-columns:repeat(2,minmax(0,1fr))}.work{min-height:auto}}@media(max-width:480px){header,main{width:calc(100% - 20px)}.side{grid-template-columns:1fr}.workhead{align-items:start;flex-direction:column}.card{padding:14px}}
+:root{font:16px/1.5 system-ui,sans-serif;color:#17212b;background:#f2f5f8}*{box-sizing:border-box}body{margin:0}header,main{width:min(1080px,calc(100% - 32px));margin:auto}header{padding:24px 0 16px;display:flex;justify-content:space-between;align-items:center;gap:16px}h1,h2,p{margin:0}h1{font-size:1.55rem}h2{font-size:1.15rem}.muted{color:#536273}.layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:18px;align-items:start}.side{display:grid;gap:14px}.card{background:white;border:1px solid #d8e0e8;border-radius:14px;padding:17px;box-shadow:0 3px 16px #1937520d}.side .card{padding:15px}.steps{padding-left:1.25rem;margin:0}.steps li+li{margin-top:7px}.instructions{display:grid;gap:13px}.pill{display:inline-block;border-radius:999px;background:#e9f1fb;color:#214e7a;padding:3px 9px;font-size:.88rem}button,textarea{font:inherit}button{min-height:42px;padding:8px 14px;border:1px solid #b7c5d2;border-radius:9px;background:white;color:#17212b;cursor:pointer}button:hover:not(:disabled){background:#edf4fa}button:focus-visible,textarea:focus-visible{outline:3px solid #3988d3;outline-offset:2px}button.primary{background:#175c9b;border-color:#175c9b;color:#fff;font-weight:650}button.primary:hover:not(:disabled){background:#0e4b82;border-color:#0e4b82;color:#fff}.prompt{padding:12px;border:1px solid #d8e0e8;border-radius:8px;background:#f7f9fb;overflow-wrap:anywhere;margin:12px 0}textarea{width:100%;min-height:94px;border:1px solid #aebbc8;border-radius:9px;padding:12px;resize:vertical}label{display:block;margin-bottom:5px}.work{min-height:640px}.workhead{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:14px}#canvasFrame{display:block;width:100%;height:min(72vh,760px);min-height:500px;border:1px solid #cbd6e0;border-radius:10px;background:white}.notice{min-height:27px;color:#526477}.notice[data-tone=error]{color:#a12e20}.notice[data-tone=success]{color:#147244}.metric{display:grid;grid-template-columns:1fr auto;gap:9px;padding:5px 0;border-bottom:1px solid #e7edf2}.hidden{display:none!important}details summary{cursor:pointer;font-weight:600}details p{margin-top:8px}@media(max-width:760px){.layout{grid-template-columns:1fr}.side{grid-template-columns:repeat(2,minmax(0,1fr))}.work{min-height:auto}}@media(max-width:480px){header,main{width:calc(100% - 20px)}.side{grid-template-columns:1fr}.workhead{align-items:start;flex-direction:column}.card{padding:14px}}
 </style>
 <body>
 <header><div><h1>Prompt edit study</h1><p class="muted">Compare two ways to make the same spatial edit.</p></div><span id="badge" class="pill">Ready</span></header>
@@ -19,7 +19,7 @@
 <div id="task" class="hidden"><div class="workhead"><div><h2 id="routeTitle"></h2><p class="muted" id="taskInstruction">Make the requested edit and preserve the permission sentence.</p></div><span id="clock" class="pill">0.0 s</span></div><div class="prompt"><strong>Requested final prompt</strong><br><span id="targetText"></span></div>
 <div id="direct" class="hidden"><label for="directText"><strong>Revised prompt</strong></label><textarea id="directText" spellcheck="false"></textarea><p class="muted">Edit the placement sentence. Keep the permission sentence.</p><button id="checkDirect" class="primary">Check result</button><button id="skipDirect">Record unfinished</button></div>
 <div id="canvas" class="hidden"><iframe id="canvasFrame" title="One scene SVG editor"></iframe><button id="checkCanvas" class="primary">Check result</button><button id="skipCanvas">Record unfinished</button></div><p id="feedback" class="notice" role="status" aria-live="polite"></p></div>
-<div id="done" class="hidden"><h2>Pair complete</h2><p class="muted" style="margin-top:8px">Both versions were checked. Download the pair for study records.</p></div>
+<div id="done" class="hidden"><h2>Pair recorded</h2><p class="muted" style="margin-top:8px">The results are ready to download, including unfinished routes.</p></div>
 </section></div></main>
 <script>
 (() => {
@@ -50,6 +50,10 @@
     return tasks[trial.variantOrder[trial.index]];
   }
 
+  function completedCount() {
+    return trial.results.filter((row) => row.completed).length;
+  }
+
   function beginTrial() {
     const task = currentTask();
     const route = trial.order[trial.index];
@@ -69,7 +73,7 @@
     show("#direct", route === "direct");
     show("#canvas", route === "canvas");
     element("#order").textContent = trial.order.map((item) => item === "direct" ? "Text" : "Canvas").join(" → ");
-    element("#progress").textContent = `${trial.index} / 2`;
+    element("#progress").textContent = `${completedCount()} / 2`;
     setFeedback("");
     if (route === "direct") {
       element("#checkDirect").disabled = false;
@@ -120,7 +124,7 @@
     cancelAnimationFrame(clockFrame);
     trial.index += 1;
     if (trial.index < 2) {
-      element("#progress").textContent = `${trial.index} / 2`;
+      element("#progress").textContent = `${completedCount()} / 2`;
       setFeedback(completed ? "Correct. The other task starts from its original prompt." : "Recorded as unfinished. The other task starts from its original prompt.", completed ? "success" : "");
       setTimeout(beginTrial, 700);
     } else {
@@ -162,10 +166,11 @@
   }
 
   function finishPair() {
+    element("#progress").textContent = `${completedCount()} / 2`;
     show("#task", false);
     show("#done", true);
     show("#summaryCard", true);
-    element("#badge").textContent = "Pair complete";
+    element("#badge").textContent = complete ? "Pair complete" : "Pair incomplete";
     const direct = trial.results.find((row) => row.route === "direct");
     const canvas = trial.results.find((row) => row.route === "canvas");
     const complete = direct.completed && canvas.completed;

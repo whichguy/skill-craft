@@ -106,6 +106,54 @@ try {
   assert.equal(await page.locator("#svgStage #sample").count(), 1);
   assert.equal(await page.locator("#svgStage metadata, #svgStage foreignObject").count(), 0);
 
+  const sourceContext = {
+    roundId: "source-context", revision: 1, title: "Source context",
+    frames: [{
+      id: "gate", label: "Gate", caption: "Review this gate",
+      svg: svg("ask-first").replace('id="ask-first" data-label="ask-first"', 'id="ask-first" data-label="Ask First (BEH-816)"'),
+      sourceRefs: [
+        {
+          id: "beh-816-source", label: "BEH-816", nodeId: "ask-first",
+          path: "docs/foundations/behavior.md", startLine: 18, endLine: 22,
+          excerpt: "Ask First requires the exact question and an owner confirmation.",
+          relevance: "This is the approval boundary for the node before the routed action.",
+          href: "https://example.invalid/behavior#L18-L22",
+        },
+        {
+          id: "ambiguous", label: "Ambiguous first", nodeId: "ask-first",
+          path: "docs/old.md", startLine: 2, endLine: 3,
+          excerpt: "Do not resolve this duplicate ID.", relevance: "Ambiguous context.",
+        },
+        {
+          id: "ambiguous", label: "Ambiguous second", nodeId: "ask-first",
+          path: "docs/other.md", startLine: 4, endLine: 5,
+          excerpt: "Do not bind to the first duplicate.", relevance: "Ambiguous context.",
+        },
+      ],
+    }],
+  };
+  await openLocal(page, "source-context.json", sourceContext);
+  const sourceControl = page.getByRole("button", { name: "Show source context for Ask First (BEH-816)" });
+  await sourceControl.waitFor();
+  assert.equal(await sourceControl.count(), 1);
+  await sourceControl.press("Enter");
+  const sourceDialog = page.getByRole("dialog", { name: /Source context/ });
+  await sourceDialog.waitFor();
+  assert.match(await sourceDialog.innerText(), /docs\/foundations\/behavior\.md:18–22/);
+  assert.match(await sourceDialog.innerText(), /exact question and an owner confirmation/);
+  assert.match(await sourceDialog.innerText(), /approval boundary for the node/);
+  assert.match(await sourceDialog.innerText(), /ambiguous:duplicate-id/);
+  assert.equal(await page.locator("#pinList [data-pin-id]").count(), 0);
+  await sourceDialog.getByRole("button", { name: "Close source context" }).click();
+  const firstSourcePacket = await packet(page, () => page.locator("#exportIconBtn").click());
+  assert.deepEqual(firstSourcePacket.document.frames[0].sourceRefsWarnings, ["ambiguous:duplicate-id"]);
+  assert.equal(firstSourcePacket.document.frames[0].sourceRefs.length, 1);
+  await openLocal(page, "source-context-roundtrip.json", firstSourcePacket);
+  await page.getByRole("button", { name: "Show source context for Ask First (BEH-816)" }).waitFor();
+  const reopenedSourcePacket = await packet(page, () => page.locator("#exportIconBtn").click());
+  assert.deepEqual(reopenedSourcePacket.document.frames[0].sourceRefsWarnings, ["ambiguous:duplicate-id"]);
+  assert.equal(await page.getByRole("button", { name: "Show source context for Ask First (BEH-816)" }).count(), 1);
+
   await openLocal(page, "story.json", doc);
   await status(page, "Click a node");
   await pin(page, "node-author", "Keep the author intervention explicit.");

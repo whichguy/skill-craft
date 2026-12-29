@@ -185,6 +185,7 @@ async function runStudyPair(context, { condition, order, variants, exerciseRetri
 
   assert.notEqual(scripted[0].initial, scripted[1].initial, "The two routes get equivalent variants instead of a memorized answer");
   await study.locator("#summaryCard").waitFor();
+  assert.match(await study.locator("#progress").innerText(), /^2\s*\/\s*2$/);
   const result = await readDownload(study, "#download");
   assert.equal(result.condition, condition);
   assert.deepEqual(result.routes, order);
@@ -213,8 +214,12 @@ async function checkIncompletePair(context) {
   await study.locator("#checkDirect").click();
   await study.locator("#feedback[data-tone='error']").waitFor();
   await study.locator("#skipDirect").dblclick();
-  await study.locator("#skipCanvas").click();
+  const skipCanvas = study.locator("#skipCanvas");
+  await skipCanvas.waitFor();
+  assert.match(await study.locator("#progress").innerText(), /^0\s*\/\s*2$/);
+  await skipCanvas.click();
   await study.locator("#summaryCard").waitFor();
+  assert.match(await study.locator("#progress").innerText(), /^0\s*\/\s*2$/);
   const result = await readDownload(study, "#download");
   assert.deepEqual(result.results.map(({ route, completed, attempts }) => ({ route, completed, attempts })), [
     { route: "direct", completed: false, attempts: 1 },

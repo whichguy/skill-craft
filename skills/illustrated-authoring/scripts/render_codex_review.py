@@ -10,6 +10,7 @@ import math
 import re
 import sys
 import uuid
+import urllib.parse
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -44,6 +45,8 @@ PAINT_VALUE = re.compile(
 LOCAL_URL = re.compile(r"url\(\s*(['\"]?)#([^\s'\")]+)\1\s*\)")
 TEMPLATE = Path(__file__).resolve().parents[1] / "assets" / "codex-review.html"
 STORY_FIELDS = ("what", "why", "consequence", "dissent")
+SOURCE_FIELDS = ("id", "label", "nodeId", "path", "startLine", "endLine", "excerpt", "relevance")
+MAX_SOURCE_REFS = 24
 
 
 def _plain_text(record: dict, key: str, default: str = "") -> str:
@@ -110,6 +113,106 @@ def _svg(markup: str, prefix: str) -> str:
     return ET.tostring(root, encoding="unicode")
 
 
+def _source_refs(frame: dict, frame_id: str, source_ids: set[str]) -> tuple[str, list[str]]:
+    refs = frame.get("sourceRefs")
+    warnings: list[str] = []
+    if refs is None:
+        refs = []
+    elif not isinstance(refs, list):
+        warnings.append("sourceRefs:invalid-list")
+        refs = []
+    prior_warnings = frame.get("sourceRefsWarnings", [])
+    warning_pattern = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}:[a-z-]{1,64}")
+    if isinstance(prior_warnings, list):
+        for warning in prior_warnings[:24]:
+            if isinstance(warning, str) and warning_pattern.fullmatch(warning):
+                warnings.append(warning[:180])
+            else:
+                warnings.append("sourceRefs:invalid-warning")
+    elif "sourceRefsWarnings" in frame:
+        warnings.append("sourceRefs:invalid-warning")
+    if frame.get("sourceRefsWarning") is True and not warnings:
+        warnings.append("unresolved-source-refs:preserved")
+    if len(refs) > 24:
+        warnings.append("sourceRefs:too-many")
+
+    counts: dict[str, int] = {}
+    for item in refs:
+        if isinstance(item, dict) and isinstance(item.get("id"), str):
+            counts[item["id"]] = counts.get(item["id"], 0) + 1
+
+    templates = []
+    seen: set[str] = set()
+    for index, item in enumerate(refs[:24]):
+        if not isinstance(item, dict):
+            warnings.append(f"entry-{index + 1}:invalid-entry")
+            continue
+        ref_id = item.get("id")
+        node_id = item.get("nodeId")
+        label = item.get("label")
+        path = item.get("path")
+        excerpt = item.get("excerpt")
+        relevance = item.get("relevance")
+        start, end, href = item.get("startLine"), item.get("endLine"), item.get("href")
+
+        valid_path = isinstance(path, str) and 1 <= len(path.strip()) <= 500
+        if valid_path:
+            clean_path = path.strip()
+            valid_path = (
+                not clean_path.startswith("/")
+                and not re.match(r"^[A-Za-z]:[\\/]", clean_path)
+                and all(part and part not in {".", ".."} for part in re.split(r"[/\\]", clean_path))
+            )
+        valid = (
+            isinstance(ref_id, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", ref_id)
+            and counts.get(ref_id, 0) == 1
+            and isinstance(node_id, str) and node_id in source_ids
+            and isinstance(label, str) and 1 <= len(label.strip()) <= 120
+            and valid_path
+            and type(start) is int and type(end) is int and 1 <= start <= end <= 10_000_000
+            and isinstance(excerpt, str) and 1 <= len(excerpt.strip()) <= 1200
+            and isinstance(relevance, str) and 1 <= len(relevance.strip()) <= 600
+        )
+        clean_href = None
+        if href is not None:
+            if not isinstance(href, str) or len(href) > 2048:
+                valid = False
+            else:
+                clean_href = href.strip()
+                try:
+                    parts = urllib.parse.urlsplit(clean_href)
+                    valid = valid and parts.scheme == "https" and bool(parts.hostname) and not parts.username and not parts.password
+                except ValueError:
+                    valid = False
+
+        if not valid:
+            safe_id = ref_id if isinstance(ref_id, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", ref_id) else f"entry-{index + 1}"
+            reason = (
+                "duplicate-id" if isinstance(ref_id, str) and counts.get(ref_id, 0) > 1 else
+                "missing-node" if isinstance(node_id, str) and node_id not in source_ids else
+                "invalid-path" if not isinstance(path, str) or path.strip().startswith("/") or re.match(r"^[A-Za-z]:[\\/]", str(path)) else
+                "invalid-link" if href is not None else "invalid-fields"
+            )
+            warnings.append(f"{safe_id}:{reason}")
+            continue
+
+        if ref_id in seen:
+            warnings.append(f"{ref_id}:duplicate-id")
+            continue
+        seen.add(ref_id)
+        values = {
+            "id": ref_id, "label": label.strip(), "nodeId": node_id, "path": clean_path,
+            "startLine": start, "endLine": end, "excerpt": excerpt.strip(), "relevance": relevance.strip(),
+        }
+        attrs = " ".join(
+            f'data-{re.sub(r"([A-Z])", lambda match: "-" + match[1].lower(), key)}="{html.escape(str(value), quote=True)}"'
+            for key, value in values.items()
+        )
+        if clean_href is not None:
+            attrs += f' data-href="{html.escape(clean_href, quote=True)}"'
+        templates.append(f"<template {attrs}></template>")
+    return "".join(templates), list(dict.fromkeys(warnings))[:24]
+
 def render(source: Path) -> tuple[str, bool]:
     if not source.is_file():
         raise ValueError("source must be a regular local file")
@@ -165,12 +268,18 @@ def render(source: Path) -> tuple[str, bool]:
             raise ValueError(f"frame {frame_id} needs inline SVG markup")
         try:
             diagram = _svg(markup, f"{root}-{number}")
+            original_svg = ET.fromstring(markup)
+            source_ids = {element.get("id") for element in original_svg.iter() if element.get("id")}
+            source_refs, source_warnings = _source_refs(frame, frame_id, source_ids)
         except (ValueError, ET.ParseError, RecursionError) as exc:
             raise ValueError(f"frame {frame_id}: {exc}") from exc
         frame_ids.add(frame_id)
         templates.append(
             f'<template data-frame="{frame_id}" data-label="{html.escape(label)}" '
-            f'data-caption="{html.escape(caption)}" {story_attrs}>{diagram}</template>'
+            f'data-caption="{html.escape(caption)}" {story_attrs}'
+            f'data-invalid-sources="{str(bool(source_warnings)).lower()}">{diagram}{source_refs}'
+            + "".join(f'<template data-source-warning>{html.escape(warning)}</template>' for warning in source_warnings)
+            + "</template>"
         )
     values = {
         "ROOT": root, "ROUND": round_id, "REVISION": str(revision), "FRAMES": "\n".join(templates),
