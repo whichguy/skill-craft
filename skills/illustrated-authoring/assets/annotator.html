@@ -685,7 +685,7 @@
       nameSpan.textContent = f.label || f.id;
       const cntSpan = document.createElement("span");
       cntSpan.className = "tcnt";
-      cntSpan.textContent = activeCnt ? `${activeCnt} open` : (resolvedCnt ? `${resolvedCnt} done` : "");
+      cntSpan.textContent = activeCnt ? `${activeCnt} active` : (resolvedCnt ? `${resolvedCnt} done` : "");
       if (!activeCnt && resolvedCnt) cntSpan.style.color = "#15803d";
       lbl.appendChild(nameSpan);
       lbl.appendChild(cntSpan);
@@ -1709,14 +1709,20 @@
     toggleRailBtn.textContent = railOpen ? "Hide rail" : "Show rail";
   });
   undoRestoreBtn.addEventListener("click", () => {
-    if (!undoBackup) return;
-    annotations = undoBackup;
+    if (!undoBackup || !currentDoc || undoBackup.roundId !== currentDoc.roundId) {
+      undoBackup = null;
+      undoBanner.classList.add("hidden");
+      return;
+    }
+    const existingIds = new Set(annotations.map(a => a.id));
+    const restored = undoBackup.cleared.filter(a => !existingIds.has(a.id)).map(a => ({ ...a }));
+    annotations = [...annotations, ...restored].sort((a, b) => Number(a.id) - Number(b.id));
     undoBackup = null;
     undoBanner.classList.add("hidden");
-    if (currentDoc) reconcileAnnotationsToFrames(currentDoc.frames);
+    reconcileAnnotationsToFrames(currentDoc.frames);
     renderPins();
     persistJsonOnly();
-    setStatus(`Restored ${annotations.length} annotation(s).`);
+    setStatus(`Restored ${restored.length} cleared annotation(s); subsequent edits preserved.`);
   });
   undoDismissBtn.addEventListener("click", () => {
     undoBackup = null;
@@ -1802,10 +1808,10 @@
 
   clearBtn.addEventListener("click", () => {
     const frame = getActiveFrame();
-    if (!frame) return;
+    if (!frame || !currentDoc) return;
     const toClear = annotations.filter(a => a.frameId === frame.id && (a.status || "open") === "open");
     if (!toClear.length) return;
-    undoBackup = annotations.map(a => ({ ...a }));
+    undoBackup = { roundId: currentDoc.roundId, cleared: toClear.map(a => ({ ...a })) };
     const clearIds = new Set(toClear.map(a => a.id));
     annotations = annotations.filter(a => !clearIds.has(a.id));
     exportBox.classList.remove("open");
@@ -2238,6 +2244,9 @@
 
   async function mountDiagram(doc) {
     onSvgPointerCancel();
+    reattachPin = null;
+    undoBackup = null;
+    undoBanner.classList.add("hidden");
     const mySeq = ++mountSeq;
     currentDoc = doc;
     activeFrameIdx = 0;
