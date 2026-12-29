@@ -303,6 +303,7 @@ _CORE_SUITES = (
     _suite("agent-harness-boundaries", "core", "test/agent-harness-boundaries.test.py", "python3", "-B", "test/agent-harness-boundaries.test.py", groups=("agent-harness", "in-parallel")),
     _suite("agent-harness-audit", "core", "test/experiments/agent_harness/test_audit.py", "python3", "-B", "test/experiments/agent_harness/test_audit.py", groups=("agent-harness", "in-parallel")),
     _suite("skill-interop-hygiene", "core", "test/skill-interop-hygiene.test.sh", "bash", "test/skill-interop-hygiene.test.sh"),
+    _suite("audit-remote-skill", "core", "test/audit-remote-skill.test.py", "python3", "-B", "test/audit-remote-skill.test.py"),
     _suite("sync-plugin-views", "core", "test/sync-plugin-views.test.sh", "bash", "test/sync-plugin-views.test.sh"),
     _suite("release-flow", "core", "test/release-flow.test.sh", "bash", "test/release-flow.test.sh"),
     _suite("release-boundary", "core", "test/release-boundary.test.sh", "bash", "test/release-boundary.test.sh"),

@@ -1,0 +1,72 @@
+---
+name: illustrated-authoring
+description: >-
+  Create or substantially revise human-facing Markdown and HTML explanations,
+  guides, reports, and technical documentation with purposeful illustrations,
+  medium routing, closed-loop visual critique, and economical prose. Use for
+  document authoring or an explicit illustrated rewrite, not routine
+  source-code edits or incidental Markdown corrections.
+version: 0.1.0
+license: MIT
+platforms:
+  - linux
+  - macos
+metadata:
+  skill_craft:
+    kind: prompt-only
+  hermes:
+    category: software-development
+    tags:
+      - documentation
+      - diagrams
+      - visual-explanation
+      - portable-skill
+      - multi-host
+---
+
+# Illustrated Authoring
+
+Produce a document that helps the intended reader understand, decide, or act. Preserve explicit requirements and factual distinctions. Respect an existing template and the user's requested deliverable. Do not create extra formats or companion applications unless they serve the request.
+
+## Route each visual to the right medium
+
+Never force every idea into one-shot Mermaid or flat boxes-and-arrows SVG. Choose the medium before drafting:
+
+| What you need to show | Default medium |
+| --- | --- |
+| Conceptual, editorial, metaphor, or cross-section illustration | **Host image-generation capability** when available (short, exact, verified labels); otherwise crisp layered HTML/SVG |
+| Interactive architecture, trust boundary, request trace, or multi-step flow | **Standalone HTML + semantic SVG** (step buttons, click-to-inspect nodes, boundary/overlay toggles) |
+| Exact quantitative data or trends | **Code-generated charts / HTML plots** — never image generation or guessed SVG coordinates |
+| Exact comparisons, thresholds, or rule matrices | **Tables** with concrete values and status labels |
+| Compact Git/README-native inline flow where HTML is unavailable | **Fenced Mermaid** |
+
+Before pulling in any external diagramming skill or MCP server, run a read-only remote security review and pin an exact commit or release SHA.
+
+## Run a closed-loop workflow (Plan → Style → Visualize → Critic)
+
+Avoid single-pass "blind drawing" where one prompt guesses layout, styling, and content simultaneously. Load [main prompt](prompts/main.prompt.md) when framing a substantial illustrated rewrite.
+
+1. **Retrieve & frame:** Identify the reader's main question, 1–2 fitting visual conventions (split comparison, trust-boundary swimlane, fan-out, timeline, small multiples), and exact source facts that must appear.
+2. **Plan the visual argument:** Encode meaning in shape and position, not uniform grids. Give each figure **one distinct claim** and a caption stating that takeaway. Put **verbs on every arrow**. Embed **concrete artifacts** (JSON snippets, status codes, rule IDs) inside nodes instead of vague labels like "Service" or "Processor." Keep decisive guards, prerequisites, and failure branches visible beside their decision.
+3. **Style deliberately:** Use a calm, high-contrast palette and readable hierarchy (`>= 12px` text). Avoid neon glows, glassmorphism, gradient blobs/text, decorative heroes, clip-art/emoji markers, and light-on-pastel or dark-on-dark contrast traps. Keep labels clear of container borders and dashed walls.
+4. **Visualize:** Allocate each idea to its best representation from the table above. Connect visuals with economical prose; avoid repeating the same sequence in a diagram, table, long example, and recap. Use one compact worked example when it tests an important distinction; label invented values as hypothetical.
+5. **Critic (render-in-the-loop):** Inspect **rendered pixels** before delivering:
+   - View every generated image directly, and inspect every HTML/SVG page in the host's browser or rendering tool at desktop (`1440×900`) and narrow widths.
+   - Check explicitly for **clipped labels, overlapping or piercing edges, floating unconnected boxes, detached labels, poor text-on-fill contrast, orphan grid cards, typos in generated imagery, console errors, and failed network requests**.
+   - Patch concrete defects and re-check the patched output. If rendering cannot be inspected, state that explicitly rather than claiming visual verification.
+
+## Markdown output
+
+Use semantic headings, short connected paragraphs, fenced examples, and readable tables. Keep source links near the supported claim without repeating citations after each sentence. Put the main conclusion or action near the beginning; keep execution-critical conditions visible where needed. Use fenced Mermaid only when the destination supports it and the diagram stays compact; otherwise provide a rendered SVG/PNG/image with descriptive alt text and retain editable source where useful.
+
+## HTML output
+
+Use a semantic article layout, readable text measure, clear hierarchy, and figures adjacent to the text they explain. Render diagrams visibly as inline SVG or embedded images — a Mermaid code block alone is not a finished HTML illustration. Prefer standalone HTML files for multi-figure or interactive explainers over cramped inline boxes. Provide accessible figure captions and alt text; omit authoring metadata, internal scores, token counts, or tool details unless the document calls for them.
+
+## Host matrix
+
+See [host-matrix.md](references/host-matrix.md) for prompt-only support and rendering caveats across hosts.
+
+## Check the delivered artifact
+
+Check material facts, prerequisites, required inputs, and failure boundaries against the source. Fix omissions, unreadable labels, clipped content, literal escape sequences, and redundant explanation. Preserve machine-facing contracts and structured formats while improving explanatory material. Report the resulting file and any unverified rendering check concisely.

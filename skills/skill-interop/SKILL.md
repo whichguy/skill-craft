@@ -36,6 +36,7 @@ Review or design **skills** so they work across hosts: **prompt-first**, optiona
 | Mode | When | How |
 |------|------|-----|
 | **Review** | Existing skill tree needs an interop audit | Follow **Review procedure** below; load `prompts/review-skill.prompt.md` |
+| **Remote security audit** | External GitHub skill or MCP repo before installing | Run bound `AUDIT_REMOTE` read-only pre-flight before any clone/install |
 | **Create (prompt-only)** | New portable skill from scratch | Run the bound `SCAFFOLD` helper (templates under `references/create-template/`) |
 | **Install** | Link a skill package into host skill homes (**skill-dir** side-load) | From a **skill-craft** checkout: `./install.sh --skill skill-interop` (or `--skill all` / any `skills/<name>` / `--from DIR`) installs for OpenCode; a host flag selects another host. `--agents` needs `--claude-only`, `--grok-only` or `--all` |
 | **Marketplace** | List/add marketplaces or install/uninstall **plugins** on Claude / Grok / Codex | Bound `MARKETPLACE_RUN` helper (see **Marketplace procedure** below) |
@@ -58,6 +59,7 @@ is not a portable shell environment variable.
 SKILL_ROOT="/absolute/directory-containing-the-loaded-SKILL.md"
 SCAFFOLD="$SKILL_ROOT/scripts/scaffold-skill.sh"
 MARKETPLACE_RUN="$SKILL_ROOT/scripts/marketplace-run.sh"
+AUDIT_REMOTE="$SKILL_ROOT/scripts/audit-remote-skill.py"
 ```
 
 Quote these absolute paths and bind them again for each independent tool call.
@@ -111,6 +113,18 @@ Templates live in `references/create-template/`. After scaffold: fill host matri
 Triggers/Procedure, and keep prompts free of model pins and host-only sole procedures.
 
 Name rules: `^[a-z0-9]([a-z0-9-]*[a-z0-9])?$`, length 2–64.
+
+## Remote security audit
+
+Before cloning, installing (`npx skills add`, plugin marketplace add, `curl | bash`), or running any external skill or MCP repository, inspect it read-only in memory and pin an exact commit SHA:
+
+```sh
+python3 "$AUDIT_REMOTE" owner/repo [--ref tag-or-sha] [--json]
+# Offline fixture / already-downloaded tree:
+python3 "$AUDIT_REMOTE" --from-dir /abs/path/to/skill [--json]
+```
+
+The script writes no files, installs nothing, and executes no inspected code. It reports the pinned commit SHA, license, lifecycle scripts (`preinstall`/`postinstall`/`install`/`prepare`), credential or `.env` reads, global rule writes (`CLAUDE.md`/`AGENTS.md`), wildcard binds/CORS (`0.0.0.0`, `cors()`), dynamic code execution (`eval`/`new Function`), outbound fetches, and unpinned installs. Treat `REVIEW_REQUIRED` as a manual inspection gate before installing, and prefer pinned commit/release SHAs over mutable `latest` refs.
 
 ## Install procedure
 

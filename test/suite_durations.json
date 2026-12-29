@@ -38,6 +38,7 @@
     "test/ask-agent-managed-harness.test.py": 53.5,
     "test/ask-agent-parallel.test.py": 130.227,
     "test/ask-agent-task.test.py": 29.321,
+    "test/audit-remote-skill.test.py": 0.991,
     "test/ask-agent-workspace.test.py": 79.436,
     "test/backchain-graph.test.py": 1.196,
     "test/ci-policy.test.py": 12.261,
