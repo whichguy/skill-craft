@@ -520,9 +520,15 @@ const missing = {found: false, roundId: draft.roundId, revision: 2, draftGenerat
             srv = mod.DiagramAnnotatorServer(Path(tmp))
             self.present(srv)
 
+            # Upper boundary matches browser normalizePins (id < Number.MAX_SAFE_INTEGER so nextId stays safe).
+            max_ok = 2**53 - 2
+            accepted = self.draft(srv, [{"id": max_ok, "comment": "max valid"}], updateLatest=False, packetId="pkt-max-ok")
+            self.assertEqual(json.loads(Path(accepted["jsonPath"]).read_text())["annotations"][0]["id"], max_ok)
+
             for bad_items, pattern in (
                 ([{"id": True, "comment": "bool id"}], "positive safe integer"),
                 ([{"id": 0, "comment": "zero id"}], "positive safe integer"),
+                ([{"id": 2**53 - 1, "comment": "max safe int rejected"}], "below MAX_SAFE_INTEGER"),
                 ([{"id": 1, "comment": "dup"}, {"id": 1, "comment": "dup2"}], "duplicate annotation id"),
                 ([{"id": 1, "comment": "half", "origX": 10}], "origX and origY"),
                 ([{"id": 1, "comment": "half", "origY": 20}], "origX and origY"),
@@ -531,10 +537,18 @@ const missing = {found: false, roundId: draft.roundId, revision: 2, draftGenerat
                     with self.assertRaisesRegex(ValueError, pattern):
                         self.draft(srv, bad_items, updateLatest=False, packetId=f"bad-{abs(hash(str(bad_items))) % 10000}")
 
-            # Simulate a mid-write crash while staging an immutable packet.
+            # Prove staging isolates incomplete packet writes: final dir never exists mid-write,
+            # while a sibling .staging-* dir holds the in-progress files, and disappears on failure.
+            packets_dir = srv._ann_round_dir("test-round") / "packets"
+            saw_staging_only = False
             orig_write = mod._atomic_write_bytes
             def boom(base, path, data):
+                nonlocal saw_staging_only
                 if path.name == "packet.json":
+                    saw_staging_only = (
+                        not (packets_dir / "pkt-fail").exists()
+                        and len(list(packets_dir.glob(".staging-pkt-fail-*"))) == 1
+                    )
                     raise RuntimeError("simulated mid-packet crash")
                 return orig_write(base, path, data)
             mod._atomic_write_bytes = boom
@@ -543,17 +557,98 @@ const missing = {found: false, roundId: draft.roundId, revision: 2, draftGenerat
                     self.draft(srv, [{"id": 1, "comment": "staged"}], updateLatest=False, packetId="pkt-fail")
             finally:
                 mod._atomic_write_bytes = orig_write
-            packets_dir = srv._ann_round_dir("test-round") / "packets"
+            self.assertTrue(saw_staging_only, "final packet dir must not exist while staging")
             self.assertFalse((packets_dir / "pkt-fail").exists())
             self.assertEqual(list(packets_dir.glob(".staging-*")), [])
 
         annotator_html = (SKILL_DIR / "assets" / "annotator.html").read_text(encoding="utf-8")
+        # Behavioral check (A): makePacket must gate hosted dispatch on confirmed draft persistence,
+        # while still building the local downloadable packet when draft saving fails.
+        js = r"""
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const html = fs.readFileSync(process.argv[1], "utf8");
+function extract(startMarker, endMarker) {
+  const s = html.indexOf(startMarker);
+  const e = html.indexOf(endMarker, s);
+  assert.ok(s >= 0 && e > s, `missing ${startMarker}`);
+  return html.slice(s, e);
+}
+const flushSrc = extract("  async function flushDraft(state) {", "  popSave.addEventListener");
+const makeSrc = extract("  async function makePacket(action, pin = null) {", "  function challengePin");
+const statusLog = [];
+const events = [];
+let draftShouldFail = true;
+const ctx = {
+  currentDoc: { roundId: "r", revision: 2, title: "T", frames: [{ id: "f1", label: "F1", svg: "<svg/>" }] },
+  annotations: [{ id: 1, frameId: "f1", kind: "pin", status: "open", comment: "c", x: 1, y: 1, pinX: 1, pinY: 1, orphan: true }],
+  draftSession: { generation: 0, dirty: true, writing: false, writePromise: null, error: "", conflict: false },
+  pendingHostedDoc: null,
+  loadingDraft: false,
+  exporting: false,
+  mountSeq: 1,
+  PACKET_SCHEMA: "s",
+  freshReviewerChk: { checked: false },
+  frameHistory: new Map(),
+  exportBox: { scrollIntoView() {} },
+  exportPacket: { textContent: "" },
+  crypto: { getRandomValues(arr) { arr.fill(1); return arr; } },
+  bridge: {
+    async saveAnnotations(args) {
+      if (args.packetId) {
+        events.push("packet");
+        return { ok: true, packetId: args.packetId };
+      }
+      events.push("draft");
+      if (draftShouldFail) throw new Error("boom");
+      return { ok: true, draftGeneration: args.draftGeneration + 1 };
+    },
+  },
+  getActiveFrame: () => ({ id: "f1" }),
+  reconcileAnnotationsToFrames: () => {},
+  rasterizeFrameToPng: async () => "data:image/png;base64,AAAA",
+  showPacket: () => events.push("local_packet"),
+  snapshotText: () => "handoff",
+  dispatchAction: async () => { events.push("dispatch"); return "sent"; },
+  markupKindTitle: () => "Pin",
+  renderPins: () => {},
+  renderDraftNotice: () => {},
+  persistJsonOnly: () => {},
+  mountHosted: () => {},
+  setStatus: (m) => statusLog.push(m),
+  structuredClone,
+  Number, Date, Array, Uint8Array, Error, JSON,
+};
+vm.runInNewContext(`${flushSrc}\n${makeSrc}\nthis.flushDraft = flushDraft; this.makePacket = makePacket;`, ctx);
+(async () => {
+  // 1. Failing draft save blocks hosted packet & dispatch, keeps local packet.
+  await ctx.makePacket("challenge_pin", ctx.annotations[0]);
+  assert.deepEqual(events, ["local_packet", "draft"]);
+  assert.equal(ctx.draftSession.dirty, true);
+  assert.match(statusLog.at(-1), /Draft save failed\. The downloadable review is still available/);
+
+  // 2. Clearing error and succeeding saves draft BEFORE packet & dispatch.
+  events.length = 0;
+  draftShouldFail = false;
+  ctx.draftSession.error = "";
+  await ctx.makePacket("challenge_pin", ctx.annotations[0]);
+  assert.deepEqual(events, ["local_packet", "draft", "packet", "dispatch"]);
+  assert.equal(ctx.draftSession.dirty, false);
+  assert.equal(ctx.draftSession.generation, 1);
+  console.log("ok");
+})().catch((err) => { console.error(err); process.exit(1); });
+"""
+        proc = subprocess.run(
+            ["node", "-e", js, str(SKILL_DIR / "assets" / "annotator.html")],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         self.assertIn('"clippathunits"', annotator_html)
         self.assertIn(
             'title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64) || "diagram"',
             annotator_html,
         )
-        self.assertIn("reconcileAnnotationsToFrames(doc.frames);\n    if (draftSession && JSON.stringify(annotations) !== beforeReconcile)", annotator_html)
 
 
 class CodexSvgReviewTest(unittest.TestCase):

@@ -421,8 +421,8 @@ class DiagramAnnotatorServer:
             if not isinstance(item, dict):
                 raise ValueError("each annotation must be an object")
             raw_id = item.get("id", idx)
-            if isinstance(raw_id, bool) or not isinstance(raw_id, int) or not (1 <= raw_id <= 2**53 - 1):
-                raise ValueError(f"annotation id must be a positive safe integer: {raw_id!r}")
+            if isinstance(raw_id, bool) or not isinstance(raw_id, int) or not (1 <= raw_id < 2**53 - 1):
+                raise ValueError(f"annotation id must be a positive safe integer below MAX_SAFE_INTEGER: {raw_id!r}")
             if raw_id in seen_ids:
                 raise ValueError(f"duplicate annotation id: {raw_id}")
             seen_ids.add(raw_id)

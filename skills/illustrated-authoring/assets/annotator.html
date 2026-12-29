@@ -1728,37 +1728,43 @@
   }
 
   async function flushDraft(state) {
-    if (state !== draftSession || state.writing || state.error || !state.dirty) return;
+    if (state !== draftSession || state.error) return;
+    if (state.writing) return state.writePromise;
+    if (!state.dirty) return;
     state.writing = true;
-    try {
-      while (state.dirty && state === draftSession) {
-        state.dirty = false;
-        const saved = await bridge.saveAnnotations({
-          roundId: currentDoc.roundId,
-          revision: currentDoc.revision,
-          draftGeneration: state.generation,
-          title: currentDoc.title,
-          annotations: structuredClone(annotations),
-        });
-        if (!saved?.ok || !Number.isSafeInteger(saved.draftGeneration) ||
-            saved.draftGeneration <= state.generation) {
-          throw new Error("The host did not confirm the draft generation.");
+    state.writePromise = (async () => {
+      try {
+        while (state.dirty && state === draftSession) {
+          state.dirty = false;
+          const saved = await bridge.saveAnnotations({
+            roundId: currentDoc.roundId,
+            revision: currentDoc.revision,
+            draftGeneration: state.generation,
+            title: currentDoc.title,
+            annotations: structuredClone(annotations),
+          });
+          if (!saved?.ok || !Number.isSafeInteger(saved.draftGeneration) ||
+              saved.draftGeneration <= state.generation) {
+            throw new Error("The host did not confirm the draft generation.");
+          }
+          state.generation = saved.draftGeneration;
         }
-        state.generation = saved.draftGeneration;
+      } catch (error) {
+        state.dirty = true;
+        state.conflict = error.code === "DRAFT_CONFLICT";
+        state.error = state.conflict
+          ? "The host draft or diagram changed. Local edits are still here. Download a review before reloading."
+          : `Draft save failed. Local edits are still here. ${error.message}`;
+      } finally {
+        state.writing = false;
+        state.writePromise = null;
+        if (state === draftSession) {
+          renderDraftNotice();
+          if (!state.dirty && pendingHostedDoc && !loadingDraft) mountHosted(pendingHostedDoc, true);
+        }
       }
-    } catch (error) {
-      state.dirty = true;
-      state.conflict = error.code === "DRAFT_CONFLICT";
-      state.error = state.conflict
-        ? "The host draft or diagram changed. Local edits are still here. Download a review before reloading."
-        : `Draft save failed. Local edits are still here. ${error.message}`;
-    } finally {
-      state.writing = false;
-      if (state === draftSession) {
-        renderDraftNotice();
-        if (!state.dirty && pendingHostedDoc && !loadingDraft) mountHosted(pendingHostedDoc, true);
-      }
-    }
+    })();
+    return state.writePromise;
   }
 
   popSave.addEventListener("click", () => {
@@ -2447,6 +2453,16 @@
       if (action === "export" || !bridge) {
         setStatus("Review snapshot ready. Download the JSON or individual frame PNGs.");
         return;
+      }
+      if (draftSession) {
+        if (draftSession.dirty || draftSession.writing) {
+          await flushDraft(draftSession);
+          if (myMount !== mountSeq || loadingDraft) return;
+        }
+        if (draftSession.dirty || draftSession.error || draftSession.conflict) {
+          setStatus("Draft save failed. The downloadable review is still available; retry saving before sending to the conversation.");
+          return;
+        }
       }
 
       const focused = packet.framePngs.find(frame => frame.frameId === focusFrameId);
