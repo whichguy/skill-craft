@@ -247,11 +247,20 @@ Open a fresh session and review the commands and their source in `/hooks`. Expec
 | A modified companion | Inspect the package changes and review the commands in `/hooks` before approving them again. |
 | Rolling back to bundled hooks | Remove the companion with `codex plugin remove shiploop-hooks@whichguy` before restoring the previous main release. Recheck the four entries under the original name. |
 
-### Question Cards UI in Antigravity
+### Question Cards across hosts
 
-`skill-craft@whichguy` bundles the Antigravity Question Cards SEP-1865 MCP App UI directly (no separate companion plugin). `skills/question-cards/host-mcp.json` generates root `mcp_config.json` inside `plugins/skill-craft/` for Antigravity only, running a zero-dependency Python 3 stdlib stdio server (`skills/question-cards/scripts/question_cards_mcp.py`) with the pinned pre-minified `@modelcontextprotocol/ext-apps` IIFE bridge (`skills/question-cards/assets/question-cards-ext-apps-bridge.min.js`, rebuilt via `scripts/build-question-cards-bridge.mjs` in a temp dir). It exposes `present_question_cards` (inline, `scrollable: false`) and `open_question_cards_pane` (`aux_pane` for side-pane / overflow rounds).
+`skills/question-cards/` is one portable skill shipped in `skill-craft@whichguy` across every host. All hosts share the same decision-triage and comparison contract in `SKILL.md` (check project records first, classify `decide`/`disclose`/`ask`, stack editable pre-answers, split 100 recommendation points, explain priority/strength/confidence and switching conditions, and keep approvals explicit), while each harness renders through its richest supported UI adapter without reducing other hosts to a lowest common denominator:
 
-After updating `skill-craft`, reload MCP servers or restart Antigravity so the resident stdio server picks up the new version. Because `release-refresh.py` exempts the resident `question_cards_mcp.py` process from Antigravity's live-run process guard (while still blocking live `shiploop` and other plugin processes), routine releases do not deadlock while Antigravity is open.
+| Harness | Rendering adapter | Always-on host pointer (optional, local) |
+|---------|-------------------|------------------------------------------|
+| **Antigravity** | Bundled SEP-1865 MCP App (`skills/question-cards/host-mcp.json` → plugin root `mcp_config.json`, zero-dependency Python 3 stdlib `question_cards_mcp.py`, pinned `@modelcontextprotocol/ext-apps` IIFE bridge) exposing `present_question_cards` (inline, `scrollable: false`) and `open_question_cards_pane` (`aux_pane` for side-pane / overflow rounds) with atomic `PLUGIN_DATA` persistence, instant Finish, 2.25 s cancelable `autoSubmit`, and `Attach as context` | `~/.gemini/config/rules/use-question-cards.md` (`trigger: always_on`) |
+| **Codex** | Codex Visualize inline HTML widget (`skills/question-cards/scripts/render.py` → `window.openai` bridge) with keyboard navigation, 2.25 s cancelable Finish, editable pre-answer stack, and contrarian review | `~/.codex/AGENTS.md` |
+| **Claude Code** | Structured `AskUserQuestion` fallback (`SKILL.md` `## Fallback`) preserving pre-answers, 100-point weights, trade-offs, and switching conditions today, ready for a richer Claude-native UI adapter when the host supports inline interactive surfaces | `~/.claude/CLAUDE.md` |
+| **Cursor / Grok / Gemini CLI / OpenCode** | Same `SKILL.md` contract via the host's native question picker or numbered chat fallback (disclosing why on fallback) | Host global instructions |
+
+Plugins cannot self-install global user rules, so keeping a short, thin pointer in each host's global rules file (pointing at `skill-craft:question-cards` rather than duplicating the skill body) preserves card routing for ad-hoc questions, `/plan`, decision cards, close-out choices, and post-compaction turns.
+
+In Antigravity, `skill-craft@whichguy` bundles the MCP App directly (no separate companion plugin; the pre-minified bridge `skills/question-cards/assets/question-cards-ext-apps-bridge.min.js` is rebuilt via `scripts/build-question-cards-bridge.mjs` in a temp dir). After updating `skill-craft`, reload MCP servers or restart Antigravity so the resident stdio server picks up the new version. Because `release-refresh.py` exempts the resident `question_cards_mcp.py` process from Antigravity's live-run process guard (while still blocking live `shiploop` and other plugin processes), routine releases do not deadlock while Antigravity is open.
 
 ### Install IDs and skill namespaces
 
