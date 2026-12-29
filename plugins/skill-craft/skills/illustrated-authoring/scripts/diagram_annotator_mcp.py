@@ -321,6 +321,9 @@ class DiagramAnnotatorServer:
                 "orphan": bool(item.get("orphan", False)),
                 "comment": str(item.get("comment") or "")[:1000],
             }
+            if item.get("origX") is not None and item.get("origY") is not None:
+                rec["origX"] = _finite_coord(item.get("origX"), "origX")
+                rec["origY"] = _finite_coord(item.get("origY"), "origY")
             if kind == "region":
                 if not isinstance(item.get("region"), dict):
                     raise ValueError("region annotation requires a region geometry object")
@@ -550,6 +553,7 @@ class DiagramAnnotatorServer:
                         "roundId": {"type": "string"},
                         "revision": {"type": "integer"},
                         "packetId": {"type": "string", "description": "Optional immutable snapshot ID."},
+                        "updateLatest": {"type": "boolean", "description": "Whether to update latest annotations.json/annotated.png convenience copies (defaults to false for immutable packet snapshots, true for draft saves)."},
                         "title": {"type": "string"},
                         "annotations": {"type": "array"},
                         "pngDataUrl": {"type": "string"},
