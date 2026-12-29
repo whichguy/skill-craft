@@ -152,6 +152,21 @@ class DiagramAnnotatorMcpTest(unittest.TestCase):
             self.assertEqual(anns[2]["arrow"]["toId"], "n2")
             self.assertEqual(len(anns[3]["points"]), 80)
 
+            # Reject missing geometry, <2 ink points, and non-finite coordinates.
+            for bad in (
+                {"id": 1, "kind": "region", "frameId": "main", "x": 0, "y": 0, "comment": "no box"},
+                {"id": 1, "kind": "arrow", "frameId": "main", "x": 0, "y": 0, "comment": "no arrow"},
+                {"id": 1, "kind": "ink", "frameId": "main", "x": 0, "y": 0, "points": [[1, 2]], "comment": "1 pt"},
+                {"id": 1, "kind": "pin", "frameId": "main", "x": float("nan"), "y": 0, "comment": "nan"},
+                {"id": 1, "kind": "pin", "frameId": "main", "x": float("inf"), "y": 0, "comment": "inf"},
+            ):
+                with self.assertRaises(ValueError, msg=str(bad)):
+                    srv._handle_save_annotations({
+                        "roundId": "markup-round",
+                        "revision": 1,
+                        "annotations": [bad],
+                    })
+
     def test_packaged_mcp_config_registers_diagram_annotator(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             built_root = Path(tmp) / "built"

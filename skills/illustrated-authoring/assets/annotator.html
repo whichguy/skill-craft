@@ -718,8 +718,8 @@
           x2 = Math.max(...corners.map(c => c[0]));
           y2 = Math.max(...corners.map(c => c[1]));
         }
-        const overlaps = x1 < rx2 && x2 > rect.x && y1 < ry2 && y2 > rect.y;
-        if (overlaps && (x2 - x1) < 600) {
+        const fullyContained = x1 >= rect.x && x2 <= rx2 && y1 >= rect.y && y2 <= ry2;
+        if (fullyContained && (x2 - x1) < 600) {
           ids.push(gid);
           labels.push(g.getAttribute("data-label") || gid);
         }
@@ -848,6 +848,7 @@
   }
 
   function renderActiveFrame() {
+    onSvgPointerCancel();
     const frame = getActiveFrame();
     svgStage.innerHTML = "";
     if (!frame) return;
@@ -1104,7 +1105,13 @@
             a.targetLabel = enclosed.labels.length ? `Region: ${enclosed.labels.join(", ")}`.slice(0, 160) : "Region";
             continue;
           }
-          if (kind === "arrow" || kind === "ink") {
+          if (kind === "arrow" && a.arrow && svgEl) {
+            const missingFrom = a.arrow.fromId && a.arrow.fromId !== "canvas" && !svgEl.querySelector(`#${CSS.escape(a.arrow.fromId)}`);
+            const missingTo = a.arrow.toId && a.arrow.toId !== "canvas" && !svgEl.querySelector(`#${CSS.escape(a.arrow.toId)}`);
+            if (missingFrom || missingTo) a.orphan = true;
+            continue;
+          }
+          if (kind === "ink") {
             continue;
           }
           if (svgEl && a.targetId && a.targetId !== "canvas" && a.targetId !== "edge") {
@@ -1136,19 +1143,20 @@
 
   function onSvgPointerDown(ev) {
     if (!annotateMode || activeTool === "pin") return;
+    if (dragState) return;
     if (ev.button !== 0 && ev.pointerType === "mouse") return;
     if (ev.target.closest && ev.target.closest(".pin-group")) return;
     const svgEl = getActiveSvg();
     const frame = getActiveFrame();
     if (!svgEl || !frame) return;
     const pt = clientToSvg(svgEl, ev.clientX, ev.clientY);
-    dragState = { kind: activeTool, start: pt, cur: pt, points: [[pt.x, pt.y]], svgEl, frame };
+    dragState = { kind: activeTool, pointerId: ev.pointerId, start: pt, cur: pt, points: [[pt.x, pt.y]], svgEl, frame };
     try { svgEl.setPointerCapture(ev.pointerId); } catch {}
     ev.preventDefault();
   }
 
   function onSvgPointerMove(ev) {
-    if (!dragState) return;
+    if (!dragState || ev.pointerId !== dragState.pointerId) return;
     const { svgEl, kind, start } = dragState;
     const pt = clientToSvg(svgEl, ev.clientX, ev.clientY);
     dragState.cur = pt;
@@ -1189,14 +1197,22 @@
     }
   }
 
-  function onSvgPointerCancel() {
+  function onSvgPointerCancel(ev) {
+    if (ev && dragState && ev.pointerId !== undefined && ev.pointerId !== dragState.pointerId) return;
     dragState = null;
     clearPreviewLayer();
   }
 
   function onSvgPointerUp(ev) {
-    if (!dragState) return;
-    const { svgEl, frame, kind, start, cur, points } = dragState;
+    if (!dragState || ev.pointerId !== dragState.pointerId) return;
+    const { svgEl, frame, kind, start, points } = dragState;
+    const cur = clientToSvg(svgEl, ev.clientX, ev.clientY);
+    if (kind === "ink") {
+      const last = points[points.length - 1];
+      if (!last || Math.hypot(cur.x - last[0], cur.y - last[1]) >= 2) {
+        points.push([cur.x, cur.y]);
+      }
+    }
     dragState = null;
     clearPreviewLayer();
     try { svgEl.releasePointerCapture(ev.pointerId); } catch {}
@@ -1315,7 +1331,9 @@
   function openPopover(pin, cx, cy, created) {
     editing = pin;
     isNew = created;
-    popTitle.textContent = `${markupKindTitle(pin.kind || "pin")} #${pin.id}`;
+    const kTitle = markupKindTitle(pin.kind || "pin");
+    popTitle.textContent = `${kTitle} #${pin.id}`;
+    popSave.textContent = `Save ${kTitle.toLowerCase()}`;
     popTarget.textContent = pin.targetLabel;
     popInput.value = pin.comment || "";
     popDelete.classList.toggle("hidden", created);
@@ -1371,6 +1389,7 @@
     const txt = popInput.value.trim();
     if (!txt) return;
     editing.comment = txt;
+    const savedKind = editing.kind || "pin";
     const savedId = editing.id;
     if (isNew) {
       annotations.push(editing);
@@ -1388,7 +1407,8 @@
       if (nextEl && typeof nextEl.focus === "function") try { nextEl.focus(); } catch {}
     }
     persistJsonOnly();
-    setStatus(`Saved pin #${savedId}. Click anywhere to add another, or click Send feedback.`);
+    const kName = markupKindTitle(savedKind).toLowerCase();
+    setStatus(`Saved ${kName} #${savedId}. Add another or click Send feedback.`);
   });
   popCancel.addEventListener("click", () => closePopover(true));
   popDelete.addEventListener("click", () => {
@@ -1911,6 +1931,7 @@
   });
 
   async function mountDiagram(doc) {
+    onSvgPointerCancel();
     const mySeq = ++mountSeq;
     currentDoc = doc;
     activeFrameIdx = 0;
