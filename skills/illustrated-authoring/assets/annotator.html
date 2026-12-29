@@ -2438,6 +2438,7 @@
       for (const frame of doc.frames) {
         const sameFrame = pins.filter(p => p.frameId === frame.id);
         const pngDataUrl = await rasterizeFrameToPng(frame, sameFrame, focusPinId);
+        if (myMount !== mountSeq || loadingDraft) return;
         packet.framePngs.push({ frameId: frame.id, pngDataUrl });
       }
       showPacket(packet);
@@ -2460,6 +2461,7 @@
         ...(focused ? { pngDataUrl: focused.pngDataUrl } : {}),
         framePngs: packet.framePngs,
       });
+      if (myMount !== mountSeq || loadingDraft) return;
       if (!saved?.ok || saved.packetId !== packet.packetId) throw new Error("The host did not confirm the review packet.");
       const text = snapshotText(packet, saved);
       exportPacket.textContent = text;
@@ -2467,7 +2469,8 @@
         : action === "feedback" ? "Diagram feedback" : "Challenge diagram";
       const mode = await dispatchAction(text, label);
 
-      if (pin && mode !== "standalone" && myMount === mountSeq && !loadingDraft) {
+      if (myMount !== mountSeq || loadingDraft) return;
+      if (pin && mode !== "standalone") {
         const live = annotations.find(a => a.id === pin.id);
         const captured = pins.find(a => a.id === pin.id);
         if (live?.status === "open" && JSON.stringify(live) === JSON.stringify(captured)) {
@@ -2480,12 +2483,15 @@
         : mode === "attached" ? `Attached ${label.toLowerCase()} for the next message.`
         : "Review snapshot ready. Download the JSON or copy the handoff text.");
     } catch (error) {
+      if (myMount !== mountSeq || loadingDraft) return;
       setStatus(localCopyReady
         ? `Host handoff failed. The downloadable review is still available. ${error.message}`
         : `Could not export review. ${error.message}`);
     } finally {
-      exporting = false;
-      renderPins();
+      if (myMount === mountSeq) {
+        exporting = false;
+        renderPins();
+      }
     }
   }
 
@@ -2506,6 +2512,7 @@
 
   function useDocument(doc, pins, focusFrameId = null) {
     ++mountSeq;
+    exporting = false;
     closePopover(false);
     undoBackup = null;
     undoBanner.classList.add("hidden");

@@ -318,6 +318,16 @@ try {
   await hosted.addInitScript(() => {
     const host = { stored: [], revision: 1, generation: 0, loadFailure: true, writeFailure: false, writes: [], packets: [], messages: [], attachments: [] };
     window.fixture = host;
+    async function pauseHandoff(stage) {
+      if (host.pauseStage !== stage) return;
+      host.pauseStage = null;
+      await new Promise(resume => { host.resumeHandoff = resume; });
+    }
+    const nativeDecode = HTMLImageElement.prototype.decode;
+    HTMLImageElement.prototype.decode = async function () {
+      await nativeDecode.call(this);
+      if (this.src.startsWith("blob:")) await pauseHandoff("raster");
+    };
     window.__daHostBridge = {
       onDiagram(callback) { host.open = callback; },
       onError() {},
@@ -325,6 +335,7 @@ try {
       canContext: () => true,
       async sendMessage(message) {
         host.messages.push(message);
+        await pauseHandoff("ack");
         return host.rejectMessage ? { isError: true } : {};
       },
       async attachContext(attachment) {
@@ -339,6 +350,7 @@ try {
       async saveAnnotations(payload) {
         if (payload.updateLatest === false) {
           host.packets.push(structuredClone(payload));
+          await pauseHandoff("save");
           return { ok: true, packetId: payload.packetId };
         }
         host.writes.push(structuredClone(payload));
@@ -424,9 +436,53 @@ try {
   const hostedExport = await packet(hosted, () => hosted.locator("#exportIconBtn").click());
   assert.deepEqual(hostedExport.annotations.find(mark => mark.kind === "ink").points, hostedMark.points);
 
+  // Pause each async stage of a hosted export while a different packet takes over the workbench.
+  const oldReview = { ...doc, roundId: "stale-source", title: "Old hosted source", frames: [doc.frames[0]] };
+  const retainedPng = initial.framePngs.find(frame => frame.frameId === initial.focusFrameId).pngDataUrl;
+  for (const stage of ["raster", "save", "ack"]) {
+    const before = await hosted.evaluate(async ({ stage, oldReview }) => {
+      const host = window.fixture;
+      host.contextOnly = false;
+      host.rejectMessage = false;
+      host.revision = oldReview.revision;
+      host.pauseStage = stage;
+      await host.open(oldReview);
+      return { packets: host.packets.length, messages: host.messages.length, writes: host.writes.length };
+    }, { stage, oldReview });
+    await hosted.getByRole("heading", { name: /Old hosted source/ }).waitFor();
+    await hosted.locator("#finishBtn").click();
+    await hosted.waitForFunction(() => Boolean(window.fixture.resumeHandoff));
+    await openLocal(hosted, "other-review.json", initial);
+    await status(hosted, `Opened review snapshot ${initial.packetId}`);
+    const retainedText = await hosted.locator("#exportPacket").textContent();
+    await hosted.evaluate(async () => {
+      const host = window.fixture;
+      const resume = host.resumeHandoff;
+      host.resumeHandoff = null;
+      resume();
+      // The native decode has completed. Let the released continuation and its bridge promises settle.
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+    assert.equal(await hosted.locator("#docTitle").textContent(), `${initial.document.title} (rev 1)`);
+    assert.deepEqual(await packet(hosted), initial, `Retain the new portable packet after old ${stage}`);
+    assert.equal((await downloadJSON(hosted, "#downloadJson")).packetId, initial.packetId);
+    assert.equal(await hosted.locator("#downloadPng").getAttribute("href"), retainedPng);
+    assert.equal(await hosted.locator("#exportPacket").textContent(), retainedText);
+    await status(hosted, `Opened review snapshot ${initial.packetId}`);
+    assert.deepEqual(await hosted.evaluate(() => ({
+      packets: window.fixture.packets.length,
+      messages: window.fixture.messages.length,
+      writes: window.fixture.writes.length,
+    })), {
+      packets: before.packets + Number(stage !== "raster"),
+      messages: before.messages + Number(stage === "ack"),
+      writes: before.writes,
+    }, `Old ${stage} completion cannot start a new handoff or change the draft`);
+  }
+
   assert.deepEqual(errors, []);
   assert.deepEqual(remoteRequests, []);
-  process.stdout.write("Passed portable markup, PNG geometry, keyboard, layout filters, scoped Undo, reattachment, mobile frame selection, and simulated hosted draft recovery.\n");
+  process.stdout.write("Passed portable markup, PNG geometry, keyboard, layout filters, scoped Undo, reattachment, mobile frame selection, simulated hosted draft recovery, and document isolation during delayed exports.\n");
 } finally {
   await browser.close();
 }
