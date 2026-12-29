@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -621,6 +623,952 @@ class QuestionCardsMcpTests(unittest.TestCase):
                     proc.stdout.close()
                 if proc.stderr:
                     proc.stderr.close()
+
+    def test_real_browser_chrome_e2e(self) -> None:
+        """Real-browser headless Chrome CDP E2E for layout, contrast, keyboard focus, and Antigravity bridge flows."""
+        require_e2e = os.environ.get("REQUIRE_BROWSER_E2E") == "1"
+
+        chrome_candidates = [
+            os.environ.get("CHROME_EXECUTABLE_PATH"),
+            os.environ.get("BROWSER_EXECUTABLE_PATH"),
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            shutil.which("google-chrome"),
+            shutil.which("chromium"),
+            shutil.which("chromium-browser"),
+        ]
+        chrome_bin = next((c for c in chrome_candidates if c and Path(c).is_file() and os.access(c, os.X_OK)), None)
+        if not chrome_bin:
+            if require_e2e:
+                self.fail("REQUIRE_BROWSER_E2E=1 set, but no Chrome/Chromium executable was found")
+            self.skipTest("Chrome/Chromium executable not installed")
+
+        node_bin = shutil.which("node")
+        if not node_bin:
+            if require_e2e:
+                self.fail("REQUIRE_BROWSER_E2E=1 set, but node executable was not found")
+            self.skipTest("node executable not installed")
+
+        ws_probe = subprocess.run(
+            [node_bin, "-e", "process.exit(typeof WebSocket === 'function' ? 0 : 1)"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        if ws_probe.returncode != 0:
+            if require_e2e:
+                self.fail("REQUIRE_BROWSER_E2E=1 set, but Node runtime lacks built-in WebSocket")
+            self.skipTest("Node runtime lacks built-in WebSocket")
+
+        spec = importlib.util.spec_from_file_location("qc_mcp_mod", str(MCP_SCRIPT))
+        assert spec is not None and spec.loader is not None
+        qc_mcp = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(qc_mcp)
+        cards_html = (ROOT / "skills" / "question-cards" / "assets" / "cards.html").read_text(encoding="utf-8")
+
+        codex_payload = {
+            "brief": {
+                "mode": "grill-with-docs",
+                "goal": "Align visual hierarchy and keyboard focus across Question Cards",
+                "plan": "Surface assumptions and evidence above the action dock while preserving keyboard focus across rerenders.",
+                "term": "Focus preservation",
+                "definition": "Restoring semantic focus and draft caret across full card rerenders.",
+            },
+            "questions": [
+                [
+                    "Rollout",
+                    "How should we roll out the card layout update?",
+                    [
+                        [
+                            "Ship together with focus preservation",
+                            "Users get the clearer layout and stable keyboard focus in one release.",
+                            "Single cohesive release with real-browser E2E.",
+                            "Slightly larger diff to review.",
+                            "Both improvements land together in v0.7.1.",
+                            "Real-browser tests catch both layout and focus regressions.",
+                            "A host issue blocks focus testing.",
+                        ],
+                        [
+                            "Ship layout alone first",
+                            "Smaller first patch, defer focus preservation to a second release.",
+                            "Narrower initial diff.",
+                            "Leaves keyboard focus drops unfixed for another cycle.",
+                            "Requires two releases and two review passes.",
+                            "Splitting adds release overhead without reducing risk.",
+                            "Focus preservation needs a major refactor.",
+                        ],
+                    ],
+                    {
+                        "handling": "ask",
+                        "basis": "Bundling both changes into one real-browser-tested release eliminates duplicate review cycles.",
+                        "weights": [85, 15],
+                        "source": "Phase 5 blind UI comparison",
+                        "destination": "skills/question-cards/assets/cards.html",
+                        "comparison": {
+                            "strength": "Clear",
+                            "priority": "Fastest path to accessible, scannable cards",
+                            "confidence": "High",
+                            "evidence": "Blind judge picked Draft A at both 720px and 360px.",
+                            "options": [
+                                ["Strong", "you want layout and keyboard focus verified together"],
+                                ["Moderate", "you prefer two separate releases"],
+                            ],
+                        },
+                    },
+                ],
+                [
+                    "Verification",
+                    "How strict should the browser E2E gate be?",
+                    [
+                        [
+                            "Run headless Chrome E2E on every PR",
+                            "Catches overflow, contrast, and focus regressions automatically.",
+                            "Real browser coverage with zero external dependencies.",
+                            "Adds ~3 seconds to the MCP test suite.",
+                            "Every change runs against real Chrome layout and DOM focus.",
+                            "Mock DOM tests missed real focus drops and CSS width bugs.",
+                            "CI runners drop headless Chrome.",
+                        ],
+                        [
+                            "Manual browser checks only",
+                            "Keep automated tests strictly on Node vm mocks.",
+                            "Zero browser launch time.",
+                            "Layout and focus regressions can ship undetected.",
+                            "Relies on manual visual inspection before each release.",
+                            "Fast locally but weak regression protection.",
+                            "Browser startup exceeds CI limits.",
+                        ],
+                    ],
+                    {
+                        "handling": "ask",
+                        "basis": "A single shared headless Chrome process keeps E2E under a few seconds.",
+                        "weights": [100, 0],
+                        "comparison": {
+                            "strength": "Clear",
+                            "priority": "Catch real layout and focus regressions",
+                            "confidence": "High",
+                            "evidence": "Zero-dependency CDP reuse keeps runtime low.",
+                            "options": [
+                                ["Strong", "you want deterministic automated regression coverage"],
+                                ["Conditional", "headless Chrome is unavailable in your environment"],
+                            ],
+                        },
+                    },
+                ],
+                [
+                    "Telemetry",
+                    "Should Question Cards keep zero telemetry?",
+                    [
+                        [
+                            "Zero telemetry (local only)",
+                            "No external beacons or analytics.",
+                            "Privacy-preserving by default.",
+                            "No aggregate usage metrics.",
+                            "All card state stays on the user's machine.",
+                            "Matches repository security rules.",
+                            "Explicit opt-in telemetry is ever requested.",
+                        ],
+                        [
+                            "Opt-in anonymous metrics",
+                            "Collect opt-in interaction counts.",
+                            "Shows which controls users click.",
+                            "Adds network and privacy surface.",
+                            "Requires consent and endpoint management.",
+                            "Unnecessary for a local skill.",
+                            "Product requires hosted analytics.",
+                        ],
+                    ],
+                    {
+                        "handling": "disclose",
+                        "basis": "Assumed local-only state with zero outbound calls.",
+                        "weights": [90, 10],
+                        "comparison": {
+                            "strength": "Clear",
+                            "priority": "Keep state local and private",
+                            "confidence": "High",
+                            "evidence": "Repository policy forbids outbound telemetry.",
+                            "options": [
+                                ["Strong", "all interaction data stays local"],
+                                ["Conditional", "explicit opt-in metrics are requested"],
+                            ],
+                        },
+                    },
+                ],
+                [
+                    "Storage format",
+                    "Keep JSON round storage format?",
+                    [
+                        [
+                            "JSON files in plugin data",
+                            "Human-readable and zero-dependency.",
+                            "Works with Python standard library.",
+                            "No SQL query layer.",
+                            "Existing saved rounds stay compatible.",
+                            "Simplest durable storage.",
+                            "Rounds exceed megabytes.",
+                        ],
+                        [
+                            "SQLite database",
+                            "Single database file for all rounds.",
+                            "Indexed lookups.",
+                            "Migration overhead for existing files.",
+                            "Requires schema migration code.",
+                            "Overkill for small per-round JSON blobs.",
+                            "Thousands of concurrent rounds.",
+                        ],
+                    ],
+                    {
+                        "handling": "decide",
+                        "basis": "Preserves existing round and state file compatibility.",
+                        "weights": [95, 5],
+                        "comparison": {
+                            "strength": "Clear",
+                            "priority": "Preserve zero-dependency compatibility",
+                            "confidence": "High",
+                            "evidence": "Existing rounds use atomic JSON files.",
+                            "options": [
+                                ["Strong", "existing saved rounds must stay readable"],
+                                ["Conditional", "thousands of concurrent rounds need indexing"],
+                            ],
+                        },
+                    },
+                ],
+            ],
+            "comparisons": [
+                [1, "Splitting into two patches makes each individual diff slightly smaller."],
+                [1, "Skipping Chrome shaves a few seconds off local runs."],
+                [1, "Opt-in metrics would expose UI drop-off rates."],
+                [1, "SQLite supports richer cross-round queries."],
+            ],
+        }
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            frag_path = tmp_path / "codex-frag.html"
+            subprocess.run(
+                [sys.executable, "-B", str(RENDER_PY), "--skill", "skill-craft:question-cards", str(frag_path)],
+                input=json.dumps(codex_payload),
+                text=True,
+                capture_output=True,
+                check=True,
+            )
+            codex_frag = frag_path.read_text(encoding="utf-8")
+            codex_rid = re.search(r'<div id="(qc-[0-9a-f]{12})">', codex_frag)[1]
+            codex_ver = re.search(r"^const version='([a-f0-9]{64})';$", codex_frag, re.M)[1]
+
+            codex_html_path = tmp_path / "codex-page.html"
+            codex_html_path.write_text(
+                "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"
+                "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+                "<style>:root{color-scheme:light dark}html,body{margin:0;padding:8px;background:light-dark(#fff,#141717)}</style>"
+                "<script>"
+                "window.__sent=[];window.__savedStates=[];"
+                "window.openai={"
+                "sendFollowUpMessage:async(m)=>{window.__sent.push(m);return true;},"
+                "setWidgetState:async(s)=>{window.__savedStates.push(s);return true;}"
+                "};"
+                "</script></head><body>"
+                "<input id=\"ext\" aria-label=\"External composer\" value=\"keep focus\">"
+                + codex_frag
+                + "</body></html>\n",
+                encoding="utf-8",
+            )
+
+            mock_bridge_js = r"""
+(() => {
+  const listeners = { round: [], error: [] };
+  window.__bridge = {
+    sent: [],
+    saved: [],
+    attached: [],
+    nextSaveResult: null,
+    loadResult: { found: false },
+    emitRound(p) { listeners.round.forEach(fn => fn(p)); },
+    emitError(m) { listeners.error.forEach(fn => fn(m)); },
+  };
+  window.__qcHostBridge = {
+    canSend: () => true,
+    canContext: () => true,
+    onRound: fn => { listeners.round.push(fn); },
+    onError: fn => { listeners.error.push(fn); },
+    loadState: async () => window.__bridge.loadResult,
+    saveState: async (rid, st, opts) => {
+      window.__bridge.saved.push({ rid, st, opts });
+      if (window.__bridge.nextSaveResult) {
+        const res = window.__bridge.nextSaveResult;
+        window.__bridge.nextSaveResult = null;
+        return typeof res === 'function' ? res(rid, st, opts) : res;
+      }
+      return { ok: true };
+    },
+    sendMessage: async (msg) => { window.__bridge.sent.push(msg); return { ok: true }; },
+    attachContext: async (ctx) => { window.__bridge.attached.push(ctx); return { ok: true }; },
+  };
+})();
+"""
+            ag_html_path = tmp_path / "ag-app.html"
+            ag_html_path.write_text(qc_mcp._build_app_html(cards_html, mock_bridge_js), encoding="utf-8")
+
+            runner_path = tmp_path / "chrome_e2e.mjs"
+            runner_path.write_text(
+                r"""
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+const cfg = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+
+function fail(msg) {
+  throw new Error(msg);
+}
+function assert(cond, msg) {
+  if (!cond) fail("ASSERT FAILED: " + msg);
+}
+
+async function waitForWs(proc) {
+  return await new Promise((resolve, reject) => {
+    let buf = "";
+    const timer = setTimeout(() => reject(new Error("Chrome CDP startup timeout: " + buf)), 15000);
+    proc.stderr.on("data", chunk => {
+      buf += chunk.toString("utf8");
+      const m = buf.match(/DevTools listening on (ws:\/\/[^\s]+)/);
+      if (m) {
+        clearTimeout(timer);
+        resolve(m[1]);
+      }
+    });
+    proc.on("exit", code => {
+      clearTimeout(timer);
+      reject(new Error(`Chrome exited ${code}: ${buf}`));
+    });
+  });
+}
+
+class CDP {
+  constructor(ws) {
+    this.ws = ws;
+    this.id = 0;
+    this.pending = new Map();
+    this.errors = [];
+    ws.addEventListener("message", ev => {
+      const msg = JSON.parse(ev.data);
+      if (msg.id && this.pending.has(msg.id)) {
+        const { resolve, reject } = this.pending.get(msg.id);
+        this.pending.delete(msg.id);
+        if (msg.error) reject(new Error(msg.error.message));
+        else resolve(msg.result);
+      } else if (msg.method === "Runtime.exceptionThrown") {
+        const d = msg.params?.exceptionDetails;
+        this.errors.push("Exception: " + (d?.exception?.description || d?.text || "unknown"));
+      } else if (msg.method === "Runtime.consoleAPICalled" && msg.params?.type === "error") {
+        const txt = (msg.params.args || []).map(a => a.value ?? a.description ?? "").join(" ");
+        this.errors.push("ConsoleError: " + txt);
+      }
+    });
+  }
+  send(method, params = {}, sessionId = undefined) {
+    const id = ++this.id;
+    const payload = { id, method, params };
+    if (sessionId) payload.sessionId = sessionId;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        if (this.pending.has(id)) {
+          this.pending.delete(id);
+          reject(new Error("CDP timeout on " + method));
+        }
+      }, 15000);
+      this.pending.set(id, {
+        resolve: v => { clearTimeout(timer); resolve(v); },
+        reject: e => { clearTimeout(timer); reject(e); },
+      });
+      this.ws.send(JSON.stringify(payload));
+    });
+  }
+}
+
+async function openTab(cdp, url, width = 720, height = 900) {
+  const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
+  const { sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
+  await cdp.send("Page.enable", {}, sessionId);
+  await cdp.send("Runtime.enable", {}, sessionId);
+  await cdp.send("Emulation.setDeviceMetricsOverride", {
+    width, height, deviceScaleFactor: 2, mobile: width <= 420
+  }, sessionId);
+  await cdp.send("Page.navigate", { url }, sessionId);
+  await new Promise(r => setTimeout(r, 250));
+  return { targetId, sessionId };
+}
+
+async function evalJson(cdp, sessionId, expr) {
+  const res = await cdp.send("Runtime.evaluate", {
+    expression: `Promise.resolve((${expr})()).then(v => JSON.stringify(v))`,
+    awaitPromise: true,
+    returnByValue: true,
+    userGesture: true,
+  }, sessionId);
+  if (res.exceptionDetails) {
+    throw new Error("Eval exception: " + (res.exceptionDetails.exception?.description || res.exceptionDetails.text));
+  }
+  return res.result?.value !== undefined ? JSON.parse(res.result.value) : null;
+}
+
+async function pressKey(cdp, sessionId, key, code, keyCode) {
+  const params = { type: "keyDown", key, code, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode };
+  if (key === "Enter") params.text = "\r";
+  await cdp.send("Input.dispatchKeyEvent", params, sessionId);
+  await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key, code, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode }, sessionId);
+  await new Promise(r => setTimeout(r, 30));
+}
+
+const chromeArgs = [
+  "--headless=new",
+  "--disable-gpu",
+  "--no-first-run",
+  "--no-default-browser-check",
+  "--disable-background-networking",
+  "--disable-sync",
+  "--disable-extensions",
+  "--remote-debugging-port=0",
+  `--user-data-dir=${cfg.profileDir}`,
+];
+if (process.platform === "linux") chromeArgs.push("--no-sandbox");
+chromeArgs.push("about:blank");
+
+const proc = spawn(cfg.chromeBin, chromeArgs, {
+  detached: true,
+  stdio: ["ignore", "ignore", "pipe"],
+  env: {
+    ...process.env,
+    HOME: cfg.xdgHome,
+    XDG_CONFIG_HOME: path.join(cfg.xdgHome, "config"),
+    XDG_CACHE_HOME: path.join(cfg.xdgHome, "cache"),
+    XDG_STATE_HOME: path.join(cfg.xdgHome, "state"),
+  },
+});
+
+const exitPromise = new Promise(resolve => proc.once("exit", resolve));
+let ws = null;
+try {
+  const wsUrl = await waitForWs(proc);
+  ws = new WebSocket(wsUrl);
+  await new Promise((resolve, reject) => {
+    ws.addEventListener("open", resolve, { once: true });
+    ws.addEventListener("error", reject, { once: true });
+  });
+  const cdp = new CDP(ws);
+
+  // =========================================================================
+  // 1. Codex Fragment: Responsive Layout, Hierarchy, Contrast & Coarse Pointer
+  // =========================================================================
+  const codexUrl = pathToFileURL(cfg.codexHtml).href;
+  const tab1 = await openTab(cdp, codexUrl, 720, 1200);
+
+  const codexRootSel = "#" + cfg.codexRid;
+  for (const width of [720, 591, 360, 320]) {
+    await cdp.send("Emulation.setDeviceMetricsOverride", {
+      width, height: 1200, deviceScaleFactor: 2, mobile: width <= 420
+    }, tab1.sessionId);
+    await new Promise(r => setTimeout(r, 80));
+
+    const m = await evalJson(cdp, tab1.sessionId, (() => {
+      const root = document.getElementById("__CODEX_RID__");
+      const scrollW = Math.ceil(Math.max(document.documentElement.scrollWidth, document.body.scrollWidth));
+      const slips = [...root.querySelectorAll(".stack .slip")].map(el => {
+        const r = el.getBoundingClientRect();
+        const openSlip = el.querySelector(".openSlip");
+        const osRect = openSlip.getBoundingClientRect();
+        const small = el.querySelector(".slipInfo small");
+        const smRect = small.getBoundingClientRect();
+        return {
+          top: r.top,
+          width: r.width,
+          openText: openSlip.textContent.trim(),
+          openW: osRect.width,
+          openH: osRect.height,
+          openFont: parseFloat(getComputedStyle(openSlip).fontSize),
+          smallText: small.textContent.trim(),
+          smallH: smRect.height,
+        };
+      });
+      const rectOf = sel => {
+        const el = root.querySelector(sel);
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height };
+      };
+      return {
+        innerWidth: window.innerWidth,
+        scrollW,
+        detailsCount: root.querySelectorAll("details").length,
+        barCount: root.querySelectorAll(".barTrack, .barFill").length,
+        pointsTexts: [...root.querySelectorAll(".points")].map(el => el.textContent.trim()),
+        evidence: rectOf(".evidence"),
+        options: rectOf(".options"),
+        against: rectOf(".against"),
+        deck: rectOf(".deck"),
+        commitDock: rectOf(".commitDock"),
+        analysis: rectOf(".analysis"),
+        reviews: rectOf(".reviews"),
+        slips,
+      };
+    }).toString().replaceAll("__CODEX_RID__", cfg.codexRid));
+
+    assert(m.scrollW <= m.innerWidth, `Horizontal overflow at ${width}px: scrollW=${m.scrollW} innerWidth=${m.innerWidth}`);
+    assert(m.detailsCount === 0, `Expected 0 <details> at ${width}px, got ${m.detailsCount}`);
+    assert(m.barCount === 0, `Expected 0 .barTrack/.barFill at ${width}px, got ${m.barCount}`);
+    assert(m.pointsTexts.includes("85/100"), `Expected 85/100 in .points at ${width}px, got ${JSON.stringify(m.pointsTexts)}`);
+    assert(m.evidence.top < m.options.top, `Evidence must appear above options at ${width}px`);
+    assert(m.options.bottom <= m.against.top + 1, `Options must appear above case-for-B at ${width}px`);
+    assert(m.against.bottom <= m.deck.top + 1, `Case-for-B must appear above deck at ${width}px`);
+    assert(m.deck.bottom <= m.commitDock.top + 1, `Deck must appear above commitDock at ${width}px`);
+    assert(m.commitDock.bottom <= m.analysis.top + 1, `CommitDock must appear above analysis at ${width}px`);
+    assert(m.analysis.bottom <= m.reviews.top + 1, `Analysis must appear above reviews at ${width}px`);
+    assert(m.slips.length === 2, `Expected 2 slips at ${width}px`);
+    for (const s of m.slips) {
+      assert(s.openText.includes("Edit"), `Edit label missing at ${width}px: ${s.openText}`);
+      assert(s.openW > 20 && s.openFont >= 11, `Edit button hidden/collapsed at ${width}px: w=${s.openW} font=${s.openFont}`);
+    }
+    if (width >= 591) {
+      assert(Math.abs(m.slips[0].top - m.slips[1].top) <= 2, `Desktop slips must be side-by-side at ${width}px`);
+      assert(Math.abs(m.slips[0].width - m.slips[1].width) <= 1, `Desktop slips must split 50/50 at ${width}px: ${m.slips[0].width} vs ${m.slips[1].width}`);
+      for (const s of m.slips) {
+        assert(s.openH <= 24, `Edit › wrapped to 2 lines at ${width}px: h=${s.openH}`);
+      }
+      if (width >= 720) {
+        const agentSlip = m.slips.find(s => s.smallText.includes("Storage format"));
+        assert(agentSlip && agentSlip.smallH <= 20, `Storage format · Agent choice wrapped at ${width}px: h=${agentSlip?.smallH}`);
+      }
+    }
+  }
+
+  // Worst-case 320px badge packing: pick Recommended option A so Recommended + ✓ Your choice + 85/100 all show
+  await evalJson(cdp, tab1.sessionId, () => {
+    document.querySelector('[data-act="pick0"]').click();
+    return true;
+  });
+  const packed320 = await evalJson(cdp, tab1.sessionId, () => {
+    const btn = document.querySelector('[data-act="pick0"]');
+    const meta = btn.querySelector(".optionMeta");
+    const br = btn.getBoundingClientRect();
+    const mr = meta.getBoundingClientRect();
+    const scrollW = Math.ceil(Math.max(document.documentElement.scrollWidth, document.body.scrollWidth));
+    return {
+      innerWidth: window.innerWidth,
+      scrollW,
+      metaText: meta.textContent.trim(),
+      metaRight: mr.right,
+      btnRight: br.right,
+    };
+  });
+  assert(packed320.metaText.includes("Recommended") && packed320.metaText.includes("Your choice") && packed320.metaText.includes("85/100"),
+    `Worst-case badges missing at 320px: ${packed320.metaText}`);
+  assert(packed320.scrollW <= packed320.innerWidth, `Worst-case 320px badges caused horizontal overflow: ${packed320.scrollW} > ${packed320.innerWidth}`);
+  assert(packed320.metaRight <= packed320.btnRight + 1, `optionMeta overflowed button at 320px: ${packed320.metaRight} > ${packed320.btnRight}`);
+
+  // Coarse pointer specificity check: @media (pointer: coarse) rule for #bb-interview .stack .slip sets min-height: 44px
+  await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true }, tab1.sessionId);
+  await cdp.send("Emulation.setDeviceMetricsOverride", { width: 360, height: 1200, deviceScaleFactor: 2, mobile: true }, tab1.sessionId);
+  await new Promise(r => setTimeout(r, 60));
+  const coarseCheck = await evalJson(cdp, tab1.sessionId, (() => {
+    const rid = "__CODEX_RID__";
+    const expectedSel = "#" + rid + " .stack .slip";
+    let foundRule = false;
+    let ruleMinH = "";
+    for (const sheet of document.styleSheets) {
+      for (const rule of sheet.cssRules) {
+        if (rule.type === CSSRule.MEDIA_RULE && /pointer\s*:\s*coarse/i.test(rule.conditionText || rule.media?.mediaText || "")) {
+          for (const sub of rule.cssRules) {
+            if (sub.selectorText && sub.selectorText.includes(expectedSel)) {
+              foundRule = true;
+              ruleMinH = sub.style.minHeight;
+            }
+          }
+        }
+      }
+    }
+    const matchesCoarse = window.matchMedia("(pointer: coarse)").matches;
+    const slipMinH = getComputedStyle(document.querySelector(expectedSel)).minHeight;
+    return { foundRule, ruleMinH, matchesCoarse, slipMinH };
+  }).toString().replaceAll("__CODEX_RID__", cfg.codexRid));
+  assert(coarseCheck.foundRule && coarseCheck.ruleMinH === "44px", `Coarse pointer rule missing or wrong: ${JSON.stringify(coarseCheck)}`);
+  if (coarseCheck.matchesCoarse) {
+    assert(coarseCheck.slipMinH === "44px", `Coarse pointer specificity lost on .stack .slip: computed minHeight=${coarseCheck.slipMinH}`);
+  }
+  await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false }, tab1.sessionId);
+
+  // Light and dark mode WCAG >= 4.5:1 contrast check
+  await cdp.send("Emulation.setDeviceMetricsOverride", { width: 720, height: 1200, deviceScaleFactor: 2, mobile: false }, tab1.sessionId);
+  for (const scheme of ["light", "dark"]) {
+    await cdp.send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-color-scheme", value: scheme }],
+    }, tab1.sessionId);
+    await new Promise(r => setTimeout(r, 60));
+    const contrasts = await evalJson(cdp, tab1.sessionId, (() => {
+      const rootSel = "#__CODEX_RID__";
+      const cvs = document.createElement("canvas");
+      cvs.width = 1; cvs.height = 1;
+      const ctx = cvs.getContext("2d", { willReadFrequently: true });
+      function effectiveBg(el) {
+        const chain = [];
+        for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) chain.push(cur);
+        chain.reverse();
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = getComputedStyle(document.body).backgroundColor || "#ffffff";
+        ctx.fillRect(0, 0, 1, 1);
+        for (const node of chain) {
+          const bg = getComputedStyle(node).backgroundColor;
+          if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") {
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, 1, 1);
+          }
+        }
+        return [...ctx.getImageData(0, 0, 1, 1).data];
+      }
+      function effectiveFg(el, bgRgb) {
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = `rgb(${bgRgb[0]},${bgRgb[1]},${bgRgb[2]})`;
+        ctx.fillRect(0, 0, 1, 1);
+        ctx.fillStyle = getComputedStyle(el).color;
+        ctx.fillRect(0, 0, 1, 1);
+        return [...ctx.getImageData(0, 0, 1, 1).data];
+      }
+      function relLum([r, g, b]) {
+        const f = v => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+        };
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+      }
+      function ratio(el) {
+        const bg = effectiveBg(el);
+        const fg = effectiveFg(el, bg);
+        const l1 = relLum(fg), l2 = relLum(bg);
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      }
+      const sels = [
+        rootSel + " .basis",
+        rootSel + " .slip.isProvisional .slipInfo small",
+        rootSel + " .slip.isProvisional small.slipNote",
+        rootSel + " .against b",
+        rootSel + " .progressPill",
+      ];
+      return Object.fromEntries(sels.map(s => {
+        const el = document.querySelector(s);
+        return [s, el ? Number(ratio(el).toFixed(2)) : null];
+      }));
+    }).toString().replaceAll("__CODEX_RID__", cfg.codexRid));
+    for (const [sel, val] of Object.entries(contrasts)) {
+      assert(typeof val === "number" && val >= 4.5, `WCAG contrast failed in ${scheme} mode for ${sel}: ${val}`);
+    }
+  }
+
+  // =========================================================================
+  // 2. Codex Keyboard Focus Preservation, Caret Retention, Slip Re-sort, Countdown
+  // =========================================================================
+  await cdp.send("Page.navigate", { url: codexUrl }, tab1.sessionId);
+  await new Promise(r => setTimeout(r, 200));
+
+  // 2a. ArrowDown from pick0 -> pick1
+  await evalJson(cdp, tab1.sessionId, () => {
+    document.querySelector('[data-act="pick0"]').focus();
+    return document.activeElement.dataset.act;
+  });
+  await pressKey(cdp, tab1.sessionId, "ArrowDown", "ArrowDown", 40);
+  const afterArrow = await evalJson(cdp, tab1.sessionId, () => document.activeElement?.dataset?.act || null);
+  assert(afterArrow === "pick1", `ArrowDown should focus pick1, got ${afterArrow}`);
+
+  // 2b. Edit provisional slip (index 2: Telemetry), pick option B (re-sorts .stack), Confirm & return -> returns focus to change2
+  await evalJson(cdp, tab1.sessionId, () => {
+    const slip = document.querySelector('[data-act="change2"]');
+    slip.focus();
+    slip.click();
+    return true;
+  });
+  const editH1 = await evalJson(cdp, tab1.sessionId, () => document.activeElement?.tagName || null);
+  assert(editH1 === "H1", `Entering slip edit should focus H1, got ${editH1}`);
+  await evalJson(cdp, tab1.sessionId, () => {
+    document.querySelector('[data-act="pick1"]').click();
+    document.querySelector('[data-act="return"]').click();
+    return true;
+  });
+  const afterSlipReturn = await evalJson(cdp, tab1.sessionId, () => document.activeElement?.dataset?.act || null);
+  assert(afterSlipReturn === "change2", `Returning from re-sorted slip should focus change2, got ${afterSlipReturn}`);
+
+  // 2c. Draft with leading newline + caret preservation across openai:set_globals restore()
+  const draftState = await evalJson(cdp, tab1.sessionId, async () => {
+    const ta = document.querySelector(".draft");
+    ta.focus();
+    ta.value = "\nhello";
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+    ta.setSelectionRange(3, 3);
+    await new Promise(r => setTimeout(r, 25));
+    const latest = window.__savedStates.at(-1);
+    const next = structuredClone(latest);
+    next.privateContent.revision += 5;
+    window.dispatchEvent(new CustomEvent("openai:set_globals", { detail: { globals: { widgetState: next } } }));
+    const ta2 = document.querySelector(".draft");
+    return {
+      savedDraft: latest?.privateContent?.view?.drafts?.[0] ?? null,
+      val: ta2.value,
+      focused: document.activeElement === ta2,
+      start: ta2.selectionStart,
+      end: ta2.selectionEnd,
+    };
+  });
+  assert(draftState.savedDraft === "\nhello", `Expected savedDraft to hold leading newline, got ${JSON.stringify(draftState)}`);
+  assert(draftState.val === "\nhello", `Leading newline lost on restore: ${JSON.stringify(draftState.val)}`);
+  assert(draftState.focused && draftState.start === 3 && draftState.end === 3, `Draft focus/caret lost on restore: ${JSON.stringify(draftState)}`);
+
+  // 2d. Back button disappearing on Q0 lands focus on H1 (not document.body)
+  await evalJson(cdp, tab1.sessionId, () => {
+    const ta = document.querySelector(".draft");
+    ta.value = "";
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+    document.querySelector('[data-act="pick0"]').click();
+    document.querySelector('[data-act="next"]').click();
+    const back = document.querySelector('[data-act="go0"]');
+    back.focus();
+    back.click();
+    return true;
+  });
+  const afterBack = await evalJson(cdp, tab1.sessionId, () => ({
+    tag: document.activeElement?.tagName,
+    inApp: document.getElementById("app").contains(document.activeElement),
+  }));
+  assert(afterBack.tag === "H1" && afterBack.inApp, `Back to Q0 must focus H1 inside #app, got ${JSON.stringify(afterBack)}`);
+
+  // 2e. Summary countdown outerHTML swap (continue -> cancel) and Escape restores continue with 0 sends
+  await evalJson(cdp, tab1.sessionId, () => {
+    document.querySelector('[data-act="next"]').click();
+    document.querySelector('[data-act="summary"]').click();
+    const cont = document.querySelector('[data-act="continue"]');
+    cont.focus();
+    return cont.dataset.act;
+  });
+  await pressKey(cdp, tab1.sessionId, "Enter", "Enter", 13);
+  const duringCountdown = await evalJson(cdp, tab1.sessionId, () => ({
+    active: document.activeElement?.dataset?.act || null,
+    hasCancel: !!document.querySelector('[data-act="cancel"]'),
+  }));
+  assert(duringCountdown.hasCancel && duringCountdown.active === "cancel",
+    `Countdown outerHTML swap must transfer focus to cancel, got ${JSON.stringify(duringCountdown)}`);
+  await pressKey(cdp, tab1.sessionId, "Escape", "Escape", 27);
+  const afterCancel = await evalJson(cdp, tab1.sessionId, () => ({
+    active: document.activeElement?.dataset?.act || null,
+    sentCount: window.__sent.length,
+  }));
+  assert(afterCancel.active === "continue" && afterCancel.sentCount === 0,
+    `Escape on summary countdown must restore continue with 0 sends, got ${JSON.stringify(afterCancel)}`);
+
+  // 2f. External input outside #bb-interview keeps focus across passive restore()
+  const extFocus = await evalJson(cdp, tab1.sessionId, () => {
+    const ext = document.getElementById("ext");
+    ext.focus();
+    const latest = window.__savedStates.at(-1);
+    const next = structuredClone(latest);
+    next.privateContent.revision += 5;
+    window.dispatchEvent(new CustomEvent("openai:set_globals", { detail: { globals: { widgetState: next } } }));
+    return document.activeElement?.id || null;
+  });
+  assert(extFocus === "ext", `Passive restore stole focus from external input: active=${extFocus}`);
+
+  await cdp.send("Target.closeTarget", { targetId: tab1.targetId });
+
+  // =========================================================================
+  // 3. Antigravity MCP App: autoSubmit sendNow Escape, Lock Conflict, Bridge Error
+  // =========================================================================
+  const agUrl = pathToFileURL(cfg.agHtml).href;
+
+  // 3a. Sanitized bridge error UI before onRound
+  const tabErr = await openTab(cdp, agUrl, 720, 900);
+  const errUi = await evalJson(cdp, tabErr.sessionId, () => {
+    window.__bridge.emitError('<img src=x onerror="window.__xss=1"> host error');
+    return {
+      xss: window.__xss ?? null,
+      imgCount: document.querySelectorAll("img").length,
+      text: document.getElementById("bb-interview").textContent,
+    };
+  });
+  assert(errUi.xss === null && errUi.imgCount === 0, `XSS/HTML injection in renderBridgeError: ${JSON.stringify(errUi)}`);
+  assert(errUi.text.includes("Could not load Question Cards") && errUi.text.includes("host error"),
+    `Missing bridge error message: ${errUi.text}`);
+  await cdp.send("Target.closeTarget", { targetId: tabErr.targetId });
+
+  // 3b. autoSubmit: true -> click pick0 -> focus sendNow -> press Escape -> focus moves to next (Finish), 0 sends
+  const tabAg = await openTab(cdp, agUrl, 720, 900);
+  const agRound = {
+    roundId: "qc-111111111111",
+    version: "a".repeat(64),
+    brief: { mode: "standard", autoSubmit: true, goal: "Test autoSubmit", plan: "Check sendNow Escape" },
+    questions: [
+      [
+        "Deploy",
+        "Deploy now?",
+        [
+          ["Yes", "Deploy now.", "Fast.", "Risk.", "Live.", "Direct.", "Later."],
+          ["No", "Hold deploy.", "Safe.", "Wait.", "Staged.", "Cautious.", "Urgent."],
+        ],
+        {
+          handling: "ask",
+          basis: "Simple toggle.",
+          weights: [60, 40],
+          comparison: {
+            strength: "Clear",
+            priority: "Ship safely",
+            confidence: "High",
+            evidence: "Smoke test ready.",
+            options: [["Strong", "tests are green"], ["Moderate", "waiting on verification"]],
+          },
+        },
+      ],
+    ],
+    comparisons: [[1, "Holding avoids immediate risk."]],
+    showComparison: false,
+  };
+  const beforeEsc = await evalJson(cdp, tabAg.sessionId, (() => {
+    window.__bridge.emitRound(JSON.parse(decodeURIComponent("__AG_ROUND__")));
+    return new Promise(resolve => setTimeout(() => {
+      document.querySelector('[data-act="pick0"]').click();
+      const sendNow = document.querySelector('[data-act="sendNow"]');
+      sendNow.focus();
+      resolve({ active: document.activeElement?.dataset?.act || null });
+    }, 50));
+  }).toString().replace("__AG_ROUND__", encodeURIComponent(JSON.stringify(agRound))));
+  assert(beforeEsc.active === "sendNow", `Expected focus on sendNow before Escape, got ${JSON.stringify(beforeEsc)}`);
+
+  await pressKey(cdp, tabAg.sessionId, "Escape", "Escape", 27);
+  const afterAgEsc = await evalJson(cdp, tabAg.sessionId, () => ({
+    hasSendNow: !!document.querySelector('[data-act="sendNow"]'),
+    active: document.activeElement?.dataset?.act || null,
+    sentCount: window.__bridge.sent.length,
+  }));
+  assert(!afterAgEsc.hasSendNow && afterAgEsc.active === "next" && afterAgEsc.sentCount === 0,
+    `Escape while sendNow focused must remove sendNow and move focus to next with 0 sends: ${JSON.stringify(afterAgEsc)}`);
+
+  // 3c. Concurrent lock conflicts (unlocked peer update -> locked peer receipt) with pre-inert focus capture
+  const unlockedConflict = await evalJson(cdp, tabAg.sessionId, () => {
+    window.__bridge.nextSaveResult = {
+      ok: false,
+      stale: true,
+      state: {
+        privateContent: {
+          round: "qc-111111111111",
+          version: "a".repeat(64),
+          revision: 50,
+          locked: false,
+          answers: [1],
+          picked: [true],
+          custom: [""],
+          q: 0,
+          returnTo: 0,
+          done: false,
+          editing: false,
+          mode: "forked",
+          view: { preview: [1], drafts: [""], skipped: [false], docsOpen: false, writing: false },
+        },
+      },
+    };
+    const nextBtn = document.querySelector('[data-act="next"]');
+    nextBtn.focus();
+    nextBtn.click();
+    return new Promise(resolve => setTimeout(() => resolve({
+      sentCount: window.__bridge.sent.length,
+      inert: document.getElementById("app").inert,
+      hint: document.getElementById("hints").textContent,
+      inApp: document.getElementById("app").contains(document.activeElement),
+      activeAct: document.activeElement?.dataset?.act || document.activeElement?.tagName || null,
+      chosen1: document.querySelector('[data-act="pick1"]')?.classList.contains("chosen") || false,
+    }), 80));
+  });
+  assert(unlockedConflict.sentCount === 0 && !unlockedConflict.inert && unlockedConflict.chosen1 && unlockedConflict.inApp,
+    `Unlocked conflict failed: ${JSON.stringify(unlockedConflict)}`);
+  assert(unlockedConflict.hint.includes("Another view updated these choices"), `Missing conflict hint: ${unlockedConflict.hint}`);
+
+  const lockedConflict = await evalJson(cdp, tabAg.sessionId, () => {
+    window.__bridge.nextSaveResult = {
+      ok: false,
+      stale: true,
+      state: {
+        privateContent: {
+          round: "qc-111111111111",
+          version: "a".repeat(64),
+          revision: 51,
+          locked: true,
+          answers: [1],
+          picked: [true],
+          custom: [""],
+          q: 0,
+          returnTo: 0,
+          done: true,
+          editing: false,
+          mode: "forked",
+        },
+      },
+    };
+    const nextBtn = document.querySelector('[data-act="next"]');
+    nextBtn.focus();
+    nextBtn.click();
+    return new Promise(resolve => setTimeout(() => resolve({
+      sentCount: window.__bridge.sent.length,
+      receiptH1: document.querySelector("section.receipt h1")?.textContent || null,
+      activeTag: document.activeElement?.tagName || null,
+      inReceipt: !!document.activeElement?.closest("section.receipt"),
+    }), 80));
+  });
+  assert(lockedConflict.sentCount === 0 && lockedConflict.receiptH1 === "Answers · Read only" &&
+    lockedConflict.activeTag === "H1" && lockedConflict.inReceipt,
+    `Locked conflict receipt focus failed: ${JSON.stringify(lockedConflict)}`);
+
+  await cdp.send("Target.closeTarget", { targetId: tabAg.targetId });
+  assert(cdp.errors.length === 0, `Browser console/page errors occurred: ${JSON.stringify(cdp.errors)}`);
+  console.log(JSON.stringify({ ok: true }));
+} finally {
+  try { ws?.close(); } catch {}
+  try { process.kill(-proc.pid, "SIGKILL"); } catch { try { proc.kill("SIGKILL"); } catch {} }
+  await Promise.race([exitPromise, new Promise(r => setTimeout(r, 3000))]);
+}
+""",
+                encoding="utf-8",
+            )
+
+            cfg_path = tmp_path / "e2e_cfg.json"
+            profile_dir = tmp_path / "chrome-profile"
+            xdg_home = tmp_path / "xdg-home"
+            profile_dir.mkdir()
+            xdg_home.mkdir()
+            cfg_path.write_text(
+                json.dumps({
+                    "chromeBin": chrome_bin,
+                    "codexHtml": str(codex_html_path),
+                    "agHtml": str(ag_html_path),
+                    "codexRid": codex_rid,
+                    "codexVer": codex_ver,
+                    "profileDir": str(profile_dir),
+                    "xdgHome": str(xdg_home),
+                }),
+                encoding="utf-8",
+            )
+
+            proc = subprocess.run(
+                [node_bin, str(runner_path), str(cfg_path)],
+                capture_output=True,
+                text=True,
+                timeout=45,
+                env={
+                    **os.environ,
+                    "HOME": str(xdg_home),
+                    "XDG_CONFIG_HOME": str(xdg_home / "config"),
+                    "XDG_CACHE_HOME": str(xdg_home / "cache"),
+                    "XDG_STATE_HOME": str(xdg_home / "state"),
+                },
+            )
+            self.assertEqual(
+                proc.returncode,
+                0,
+                f"Headless Chrome E2E failed (rc={proc.returncode}):\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}",
+            )
+            self.assertEqual(proc.stderr, "")
+            self.assertEqual(json.loads(proc.stdout.strip()), {"ok": True})
 
 
 if __name__ == "__main__":
