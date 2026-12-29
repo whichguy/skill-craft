@@ -134,6 +134,25 @@
   .pin-details { margin-top: 3px; font-size: 11px; color: var(--color-text-secondary, #64748b); }
   .pin-details summary { cursor: pointer; user-select: none; }
   .pin-details code { font-size: 10.5px; background: #f1f5f9; padding: 1px 4px; border-radius: 4px; }
+  .source-ref { grid-column: 1 / -1; border: 1px solid var(--color-border-primary, #cbd5e1); border-radius: 7px; padding: 8px 10px; background: var(--color-background-primary, #fff); }
+  .source-ref-heading { font-weight: 700; margin-bottom: 3px; }
+  .source-ref-locator { display: block; color: var(--color-text-secondary, #475569); overflow-wrap: anywhere; margin-bottom: 5px; }
+  .source-ref-excerpt { display: block; border-left: 2px solid #94a3b8; padding-left: 8px; white-space: pre-wrap; margin: 5px 0; }
+  .source-ref-relevance { display: block; }
+  .source-ref-warning { grid-column: 1 / -1; color: #854d0e; background: #fffbeb; border-radius: 6px; padding: 7px 9px; }
+  .source-context-control { cursor: pointer; }
+  .source-context-control:focus circle, .source-context-control:focus-visible circle { stroke: #0f172a; stroke-width: 3; }
+  .source-context-popover { position: fixed; z-index: 1000; width: min(420px, calc(100vw - 24px)); max-height: min(70vh, 620px); overflow: auto; background: #fff; color: #0f172a; border: 1px solid #94a3b8; border-radius: 10px; box-shadow: 0 12px 34px rgb(15 23 42 / 28%); padding: 13px; }
+  .source-context-popover.hidden { display: none; }
+  .source-context-popover-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 9px; }
+  .source-context-popover h3 { font-size: 14px; margin: 0; }
+  .source-context-popover button { min-height: 30px; padding: 4px 8px; }
+  .source-context-entry { border-top: 1px solid #e2e8f0; padding-top: 9px; margin-top: 9px; }
+  .source-context-entry h4 { font-size: 13px; margin: 0 0 3px; }
+  .source-context-entry .source-ref-locator { font-size: 11px; }
+  .source-context-entry .source-ref-excerpt { margin: 5px 0; color: #334155; }
+  .source-context-entry .source-ref-relevance { margin: 5px 0; }
+  .source-context-warning { color: #854d0e; background: #fffbeb; border-radius: 6px; padding: 7px 9px; font-size: 12px; }
   .split-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; position: sticky; top: 10px; }
   .split-rail { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .split-rail .story-card { grid-template-columns: 1fr; gap: 7px; padding: 9px 11px; font-size: 11.5px; line-height: 1.35; }
@@ -359,6 +378,7 @@
       <div id="stageCard" class="stage-card">
         <div id="svgStage"></div>
       </div>
+      <section id="sourceContextPopover" class="source-context-popover hidden" role="dialog" aria-labelledby="sourceContextTitle" aria-modal="false" tabindex="-1"></section>
       <div id="draftNotice" class="status draft-notice hidden" role="status"></div>
       <div id="statusBar" class="status" role="status">Ready. Annotate is ON — click any node, edge, or space to drop a numbered annotation.</div>
     </div>
@@ -484,6 +504,7 @@
   const downloadPng = document.getElementById("downloadPng");
   const copyPacketBtn = document.getElementById("copyPacketBtn");
   const popover = document.getElementById("popover");
+  const sourceContextPopover = document.getElementById("sourceContextPopover");
   const popTitle = document.getElementById("popTitle");
   const popTarget = document.getElementById("popTarget");
   const popInput = document.getElementById("popInput");
@@ -739,8 +760,8 @@
 
   mobileFrameSelect.addEventListener("change", () => switchFrame(Number(mobileFrameSelect.value)));
 
-  function renderStory(storyObj, scopeLabel = "") {
-    if (!storyObj || (!storyObj.what && !storyObj.why && !storyObj.consequence && !storyObj.dissent)) {
+  function renderStory(storyObj, scopeLabel = "", sourceRefs = [], sourceRefsWarnings = []) {
+    if (!storyObj || (!storyObj.what && !storyObj.why && !storyObj.consequence && !storyObj.dissent && !sourceRefs.length && !sourceRefsWarnings.length)) {
       storyCard.classList.add("hidden");
       if (storyHeading) storyHeading.classList.add("hidden");
       storyCard.innerHTML = "";
@@ -780,6 +801,42 @@
       div.appendChild(b);
       div.appendChild(span);
       storyCard.appendChild(div);
+    }
+    if (sourceRefsWarnings.length) {
+      const warning = document.createElement("div");
+      warning.className = "source-ref-warning";
+      warning.setAttribute("role", "status");
+      warning.textContent = `Some source notes need review: ${sourceRefsWarnings.join(", ")}`;
+      storyCard.appendChild(warning);
+    }
+    for (const ref of sourceRefs) {
+      const card = document.createElement("article");
+      card.className = "source-ref";
+      const title = document.createElement("div");
+      title.className = "source-ref-heading";
+      title.textContent = ref.label;
+      card.appendChild(title);
+      const locator = document.createElement("span");
+      locator.className = "source-ref-locator";
+      locator.textContent = `${ref.path}:${ref.startLine}${ref.endLine === ref.startLine ? "" : `–${ref.endLine}`}`;
+      card.appendChild(locator);
+      const excerpt = document.createElement("blockquote");
+      excerpt.className = "source-ref-excerpt";
+      excerpt.textContent = ref.excerpt;
+      card.appendChild(excerpt);
+      const relevance = document.createElement("span");
+      relevance.className = "source-ref-relevance";
+      relevance.textContent = ref.relevance;
+      card.appendChild(relevance);
+      if (ref.href) {
+        const link = document.createElement("a");
+        link.href = ref.href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "Open cited source";
+        card.appendChild(link);
+      }
+      storyCard.appendChild(card);
     }
     storyCard.classList.remove("hidden");
     if (storyHeading) storyHeading.classList.remove("hidden");
@@ -899,6 +956,7 @@
 
   function renderActiveFrame() {
     onSvgPointerCancel();
+    closeSourceContextPopover(false);
     const frame = getActiveFrame();
     svgStage.innerHTML = "";
     if (!frame) return;
@@ -918,8 +976,166 @@
     svgEl.addEventListener("pointercancel", onSvgPointerCancel);
     svgEl.addEventListener("lostpointercapture", onSvgPointerCancel);
     svgStage.appendChild(svgEl);
-    renderStory({ ...frame.story, what: frame.story?.what || frame.caption }, `Frame: ${frame.label || frame.id}`);
+    renderStory({ ...frame.story, what: frame.story?.what || frame.caption }, `Frame: ${frame.label || frame.id}`, [], frame.sourceRefsWarnings || []);
     renderPins();
+    addSourceContextControls(svgEl, frame);
+  }
+
+  function addSourceContextControls(svgEl, frame) {
+    const byNode = new Map();
+    for (const ref of frame?.sourceRefs || []) {
+      const refs = byNode.get(ref.nodeId) || [];
+      refs.push(ref);
+      byNode.set(ref.nodeId, refs);
+    }
+    const nodes = new Map();
+    const nodeCounts = new Map();
+    for (const node of svgEl.querySelectorAll("[id]")) {
+      nodeCounts.set(node.id, (nodeCounts.get(node.id) || 0) + 1);
+      nodes.set(node.id, node);
+    }
+    for (const [nodeId] of byNode) {
+      if (nodeCounts.get(nodeId) !== 1) continue;
+      const node = nodes.get(nodeId);
+      if (!node) continue;
+      let localBounds;
+      try {
+        localBounds = node.getBBox();
+      } catch {
+        continue;
+      }
+      const rootMatrix = svgEl.getScreenCTM();
+      const nodeMatrix = node.getScreenCTM();
+      if (!rootMatrix || !nodeMatrix ||
+          ![localBounds.x, localBounds.y, localBounds.width, localBounds.height].every(Number.isFinite)) continue;
+      let transform;
+      try {
+        transform = rootMatrix.inverse().multiply(nodeMatrix);
+      } catch {
+        continue;
+      }
+      const transformedCorners = [
+        [localBounds.x, localBounds.y],
+        [localBounds.x + localBounds.width, localBounds.y],
+        [localBounds.x, localBounds.y + localBounds.height],
+        [localBounds.x + localBounds.width, localBounds.y + localBounds.height],
+      ].map(([x, y]) => ({
+        x: transform.a * x + transform.c * y + transform.e,
+        y: transform.b * x + transform.d * y + transform.f,
+      }));
+      const bounds = {
+        x: Math.min(...transformedCorners.map(point => point.x)),
+        y: Math.min(...transformedCorners.map(point => point.y)),
+        width: Math.max(...transformedCorners.map(point => point.x)) - Math.min(...transformedCorners.map(point => point.x)),
+        height: Math.max(...transformedCorners.map(point => point.y)) - Math.min(...transformedCorners.map(point => point.y)),
+      };
+      const control = document.createElementNS(SVG_NS, "g");
+      const label = node.getAttribute("data-label") || nodeId;
+      control.setAttribute("class", "source-context-control");
+      control.setAttribute("data-source-context-node", nodeId);
+      control.setAttribute("role", "button");
+      control.setAttribute("tabindex", "0");
+      control.setAttribute("aria-haspopup", "dialog");
+      control.setAttribute("aria-label", `Show source context for ${label}`);
+      control.setAttribute("transform", `translate(${bounds.x + Math.max(13, bounds.width - 12)}, ${bounds.y + 12})`);
+      const circle = document.createElementNS(SVG_NS, "circle");
+      circle.setAttribute("r", "10");
+      circle.setAttribute("fill", "#fff");
+      circle.setAttribute("stroke", "#1d4ed8");
+      circle.setAttribute("stroke-width", "2");
+      const text = document.createElementNS(SVG_NS, "text");
+      text.setAttribute("text-anchor", "middle");
+      text.setAttribute("dominant-baseline", "central");
+      text.setAttribute("font-family", "system-ui, sans-serif");
+      text.setAttribute("font-size", "13");
+      text.setAttribute("font-weight", "700");
+      text.setAttribute("fill", "#1d4ed8");
+      text.textContent = "i";
+      control.append(circle, text);
+      const open = event => {
+        event.preventDefault();
+        event.stopPropagation();
+        showSourceContextPopover(nodeId, control);
+      };
+      control.addEventListener("click", open);
+      control.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") open(event);
+      });
+      svgEl.appendChild(control);
+    }
+  }
+
+  function closeSourceContextPopover(restoreFocus = true) {
+    if (sourceContextPopover.classList.contains("hidden")) return;
+    const returnTarget = sourceContextPopover._returnTarget;
+    sourceContextPopover.classList.add("hidden");
+    sourceContextPopover.replaceChildren();
+    sourceContextPopover._returnTarget = null;
+    if (restoreFocus && returnTarget?.isConnected) returnTarget.focus();
+  }
+
+  function showSourceContextPopover(nodeId, control) {
+    const frame = getActiveFrame();
+    const refs = (frame?.sourceRefs || []).filter(ref => ref.nodeId === nodeId);
+    if (!refs.length) return;
+    const nodes = getActiveSvg()?.querySelectorAll("[id]");
+    const target = nodes ? [...nodes].find(element => element.id === nodeId) : null;
+    const titleText = target?.getAttribute("data-label") || nodeId;
+    sourceContextPopover.replaceChildren();
+    const header = document.createElement("div");
+    header.className = "source-context-popover-head";
+    const title = document.createElement("h3");
+    title.id = "sourceContextTitle";
+    title.textContent = `Source context · ${titleText}`;
+    const close = document.createElement("button");
+    close.type = "button";
+    close.setAttribute("aria-label", "Close source context");
+    close.textContent = "Close";
+    close.addEventListener("click", () => closeSourceContextPopover());
+    header.append(title, close);
+    sourceContextPopover.appendChild(header);
+    for (const ref of refs) {
+      const entry = document.createElement("article");
+      entry.className = "source-context-entry";
+      const heading = document.createElement("h4");
+      heading.textContent = ref.label;
+      const locator = document.createElement("span");
+      locator.className = "source-ref-locator";
+      locator.textContent = `${ref.path}:${ref.startLine}${ref.endLine === ref.startLine ? "" : `–${ref.endLine}`}`;
+      const excerpt = document.createElement("blockquote");
+      excerpt.className = "source-ref-excerpt";
+      excerpt.textContent = ref.excerpt;
+      const relevance = document.createElement("p");
+      relevance.className = "source-ref-relevance";
+      relevance.textContent = ref.relevance;
+      entry.append(heading, locator, excerpt, relevance);
+      if (ref.href) {
+        const link = document.createElement("a");
+        link.href = ref.href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "Open cited source";
+        entry.appendChild(link);
+      }
+      sourceContextPopover.appendChild(entry);
+    }
+    const warnings = frame?.sourceRefsWarnings || [];
+    if (warnings.length) {
+      const warning = document.createElement("div");
+      warning.className = "source-context-warning";
+      warning.setAttribute("role", "status");
+      warning.textContent = `Other source notes need review: ${warnings.join(", ")}`;
+      sourceContextPopover.appendChild(warning);
+    }
+    const rect = control.getBoundingClientRect();
+    const width = Math.min(420, window.innerWidth - 24);
+    const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
+    const top = Math.max(12, Math.min(rect.bottom + 6, window.innerHeight - 260));
+    sourceContextPopover.style.left = `${left}px`;
+    sourceContextPopover.style.top = `${top}px`;
+    sourceContextPopover._returnTarget = control;
+    sourceContextPopover.classList.remove("hidden");
+    close.focus();
   }
 
   function pinColor(pin) {
@@ -1603,15 +1819,20 @@
       setStatus(`Moved annotation #${pin.id} to ${pin.targetLabel} (original coords preserved).`);
       return;
     }
-    const nodeG = ev.target.closest && ev.target.closest("[data-why], [data-consequence], [data-dissent]");
+    const nodeG = ev.target.closest && ev.target.closest("[data-why], [data-consequence], [data-dissent], [id]");
     if (nodeG) {
       const label = nodeG.getAttribute("data-label") || nodeG.id || "";
+      const frame = getActiveFrame();
+      const sourceRefs = (frame?.sourceRefs || []).filter(ref => ref.nodeId === nodeG.id);
+      const hasNodeStory = nodeG.hasAttribute("data-why") || nodeG.hasAttribute("data-consequence") || nodeG.hasAttribute("data-dissent");
+      if (hasNodeStory || sourceRefs.length) {
       renderStory({
         what: label,
         why: nodeG.getAttribute("data-why") || "",
         consequence: nodeG.getAttribute("data-consequence") || "",
         dissent: nodeG.getAttribute("data-dissent") || "",
-      }, `Node: ${label}`);
+      }, `Node: ${label}`, sourceRefs, frame.sourceRefsWarnings || []);
+      }
     }
     if (!annotateMode || loadingDraft || activeTool !== "pin" || !canAddMarkup()) return;
     if (ev.target.closest && ev.target.closest(".pin-group")) return;
@@ -1924,7 +2145,10 @@
 
   window.addEventListener("keydown", (ev) => {
     if (ev.key === "Escape") {
-      if (reattachPin) {
+      if (!sourceContextPopover.classList.contains("hidden")) {
+        ev.stopPropagation();
+        closeSourceContextPopover();
+      } else if (reattachPin) {
         reattachPin = null;
         setStatus("Canceled move/reattach.");
       } else if (dragState) {
@@ -2123,7 +2347,7 @@
     }
     const title = textField(raw.title, 160) || "Interactive Diagram";
     const description = textField(raw.description, 500);
-    const inputFrames = raw.frames ?? (raw.svg ? [{ id: "main", label: title, caption: description, svg: raw.svg }] : []);
+    const inputFrames = raw.frames ?? (raw.svg ? [{ id: "main", label: title, caption: description, svg: raw.svg, sourceRefs: raw.sourceRefs }] : []);
     if (!Array.isArray(inputFrames) || inputFrames.length > MAX_FRAMES || (!allowEmpty && !inputFrames.length)) {
       throw new Error(`A storyboard needs 1 to ${MAX_FRAMES} frames.`);
     }
@@ -2144,6 +2368,7 @@
         label: textField(frame.label, 80) || frame.id,
         caption: textField(frame.caption, 240),
         story: Object.fromEntries(STORY_FIELDS.map(key => [key, textField(frame.story?.[key], 320)])),
+        ...normalizeSourceRefs(frame.sourceRefs, clean, frame.sourceRefsWarnings, frame.sourceRefsWarning),
         svg,
       };
     });
@@ -2151,6 +2376,80 @@
       roundId: raw.roundId, revision, title, description,
       goal: textField(raw.goal, 300), outcome: textField(raw.outcome, 300), frames,
     };
+  }
+
+  function normalizeSourceRefs(rawRefs, svgEl, priorWarnings, priorWarning) {
+    const sourceRefsWarnings = Array.isArray(priorWarnings)
+      ? priorWarnings.filter(value => typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}:[a-z-]{1,64}$/.test(value)).slice(0, 24)
+      : [];
+    if (priorWarning === true && !sourceRefsWarnings.length) sourceRefsWarnings.push("unresolved-source-refs:preserved");
+    if (rawRefs === undefined) return { sourceRefs: [], sourceRefsWarnings, sourceRefsWarning: sourceRefsWarnings.length > 0 };
+    if (!Array.isArray(rawRefs)) {
+      sourceRefsWarnings.push("sourceRefs:invalid-list");
+      return { sourceRefs: [], sourceRefsWarnings: sourceRefsWarnings.slice(0, 24), sourceRefsWarning: true };
+    }
+    const idCounts = new Map();
+    const labelledIds = new Set();
+    for (const element of [svgEl, ...svgEl.querySelectorAll("[id]")]) {
+      if (element.id) {
+        idCounts.set(element.id, (idCounts.get(element.id) || 0) + 1);
+        if (element.getAttribute("data-label")?.trim()) labelledIds.add(element.id);
+      }
+    }
+    const sourceRefs = [];
+    const seen = new Set();
+    const counts = new Map();
+    for (const ref of rawRefs) {
+      if (ref && typeof ref.id === "string") counts.set(ref.id, (counts.get(ref.id) || 0) + 1);
+    }
+    if (rawRefs.length > 24) sourceRefsWarnings.push("sourceRefs:too-many");
+    for (const [index, ref] of rawRefs.slice(0, 24).entries()) {
+      const validText = (value, max) => typeof value === "string" && value.trim().length > 0 && value.length <= max;
+      const validPath = value => validText(value, 500) && !value.startsWith("/") && !/^[a-zA-Z]:[\\/]/.test(value) &&
+        value.split(/[\\/]/).every(part => part && part !== "." && part !== "..");
+      const duplicate = typeof ref?.id === "string" && counts.get(ref.id) > 1;
+      let valid = ref && typeof ref === "object" &&
+        typeof ref.id === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(ref.id) && !seen.has(ref.id) && !duplicate &&
+        typeof ref.nodeId === "string" && idCounts.get(ref.nodeId) === 1 && labelledIds.has(ref.nodeId) &&
+        validText(ref.label, 120) && validPath(ref.path) &&
+        Number.isSafeInteger(ref.startLine) && ref.startLine >= 1 &&
+        Number.isSafeInteger(ref.endLine) && ref.endLine >= ref.startLine && ref.endLine <= 10000000 &&
+        validText(ref.excerpt, 1200) && validText(ref.relevance, 600);
+      let href;
+      if (ref?.href !== undefined) {
+        try {
+          if (typeof ref.href !== "string") throw new Error("invalid link");
+          const url = new URL(ref.href);
+          if (url.protocol !== "https:" || !url.hostname || url.username || url.password || ref.href.length > 2048) throw new Error("unsafe link");
+          href = url.href;
+        } catch {
+          valid = false;
+        }
+      }
+      if (!valid) {
+        const identity = typeof ref?.id === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(ref.id) ? ref.id : `entry-${index + 1}`;
+        const reason = duplicate ? "duplicate-id" : typeof ref?.nodeId === "string" && idCounts.get(ref.nodeId) > 1 ? "ambiguous-node" :
+          typeof ref?.nodeId === "string" && !idCounts.has(ref.nodeId) ? "missing-node" :
+          typeof ref?.nodeId === "string" && idCounts.has(ref.nodeId) && !labelledIds.has(ref.nodeId) ? "unlabelled-node" :
+          typeof ref?.path !== "string" || !validPath(ref.path) ? "invalid-path" : ref?.href !== undefined ? "invalid-link" : "invalid-fields";
+        sourceRefsWarnings.push(`${identity}:${reason}`);
+        continue;
+      }
+      seen.add(ref.id);
+      sourceRefs.push({
+        id: ref.id,
+        label: ref.label.trim(),
+        nodeId: ref.nodeId,
+        path: ref.path.trim(),
+        startLine: ref.startLine,
+        endLine: ref.endLine,
+        excerpt: ref.excerpt.trim(),
+        relevance: ref.relevance.trim(),
+        href,
+      });
+    }
+    const warnings = [...new Set(sourceRefsWarnings)].slice(0, 24);
+    return { sourceRefs, sourceRefsWarnings: warnings, sourceRefsWarning: warnings.length > 0 };
   }
 
   function validCoord(value) {

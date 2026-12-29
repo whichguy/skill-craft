@@ -16,7 +16,13 @@
     #@ROOT@ dt { font-weight: 500; }
     #@ROOT@ dd { margin: 0 0 .25em; }
     #@ROOT@ [data-brief] dl, #@ROOT@ [data-story] dl { padding: .6em .85em; border-inline-start: 2px solid var(--border); }
+    #@ROOT@ [data-source-context] { padding: .6em .85em; border-inline-start: 2px solid var(--viz-series-2); background: var(--card); }
+    #@ROOT@ [data-source-context] [data-source-list] { display: grid; gap: .4em; }
+    #@ROOT@ [data-source-context] blockquote { margin: .5em 0; padding-inline-start: .75em; border-inline-start: 2px solid var(--border); white-space: pre-wrap; }
     #@ROOT@ [data-markers] { position: absolute; inset: 0; pointer-events: none; }
+    #@ROOT@ [data-source-markers] { position: absolute; inset: 0; pointer-events: none; }
+    #@ROOT@ .source-marker { position: absolute; pointer-events: auto; max-width: 11em; padding: .2em .45em; border: 1px solid var(--border); border-radius: 999px; color: var(--foreground); background: var(--card); font-size: .8em; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #@ROOT@ .source-marker:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
     #@ROOT@ .review-marker { position: absolute; display: grid; place-items: center; border-radius: 50%; width: 1.5em; height: 1.5em; color: var(--primary-foreground); background: var(--primary); font-weight: 500; transform: translate(-50%, -50%); }
     #@ROOT@ [data-pins] { margin: 0; padding-inline-start: 1.4em; }
     #@ROOT@ [data-pins] li { margin-block: .4em; }
@@ -50,6 +56,7 @@
         <div data-stage>
           <div data-diagram></div>
           <div data-markers aria-hidden="true"></div>
+          <div data-source-markers aria-label="Linked source references"></div>
         </div>
         <figcaption class="text-small" hidden></figcaption>
       </figure>
@@ -57,6 +64,7 @@
     <div data-review-panel>
       <div data-story hidden></div>
       <div aria-live="polite" data-details></div>
+      <section data-source-context hidden aria-label="Source context"></section>
       <div data-compose hidden>
         <label class="form-label">Pin comment
           <textarea class="form-control" rows="2" maxlength="500"></textarea>
@@ -92,6 +100,7 @@
   const zoom = root.querySelector("[data-zoom]");
   const caption = root.querySelector("figcaption");
   const details = root.querySelector("[data-details]");
+  const sourceContext = root.querySelector("[data-source-context]");
   const rich = root.dataset.rich === "true";
   const story = root.querySelector("[data-story]");
   const steps = root.querySelector("[data-steps]");
@@ -100,12 +109,16 @@
   const feedback = root.querySelector("[data-feedback]");
   const pinList = root.querySelector("[data-pins]");
   const markers = root.querySelector("[data-markers]");
+  const sourceMarkers = root.querySelector("[data-source-markers]");
   const send = root.querySelector("[data-send]");
   const unlockSend = root.querySelector("[data-unlock-send]");
   const copyField = root.querySelector("[data-copy-field]");
   const copyText = copyField.querySelector("textarea");
   const status = root.querySelector("[data-status]");
   let targets = new Map();
+  let sourceRefs = new Map();
+  let invalidSourceRefs = false;
+  let sourceWarnings = [];
   let selected = null;
   let fullViewBox = "";
   let zoomedViewBox = null;
@@ -225,7 +238,37 @@
     return [targetX, targetY, targetWidth, targetHeight].join(" ");
   }
 
-  function inspect(targetId) {
+  function markSourceRefs() {
+    sourceMarkers.replaceChildren();
+    const bounds = sourceMarkers.getBoundingClientRect();
+    const offsets = new Map();
+    for (const [targetId, refs] of sourceRefs) {
+      const target = targets.get(targetId);
+      if (!target) continue;
+      const rect = target.getBoundingClientRect();
+      if (rect.right < bounds.left || rect.left > bounds.right || rect.bottom < bounds.top || rect.top > bounds.bottom) continue;
+      for (const ref of refs) {
+        const offset = offsets.get(targetId) ?? 0;
+        offsets.set(targetId, offset + 1);
+        const marker = document.createElement("button");
+        marker.type = "button";
+        marker.className = "source-marker";
+        marker.textContent = `${ref.label} ↗`;
+        marker.setAttribute("aria-label", `Show source context for ${ref.label} on ${target.dataset.label}`);
+        marker.title = `Show source context for ${ref.label}`;
+        marker.style.left = `${Math.max(0, Math.min(bounds.width - 110, rect.right - bounds.left - 50))}px`;
+        marker.style.top = `${Math.max(0, rect.top - bounds.top - 13 + offset * 24)}px`;
+        marker.addEventListener("click", event => {
+          event.stopPropagation();
+          targetSelect.value = targetId;
+          inspect(targetId, ref.id);
+        });
+        sourceMarkers.append(marker);
+      }
+    }
+  }
+
+  function inspect(targetId, openSourceId = null) {
     selected?.removeAttribute("data-selected");
     selected = targets.get(targetId) ?? null;
     diagram.firstElementChild.setAttribute("viewBox", fullViewBox);
@@ -234,17 +277,109 @@
     zoom.textContent = "Zoom to element";
     if (rich) markPins();
     details.replaceChildren();
+    sourceContext.replaceChildren();
+    sourceContext.hidden = true;
     if (rich) {
       compose.hidden = !selected || pins.length >= maxPins;
       comment.value = drafts.get(`${frameSelect.value}/${targetId}`) ?? "";
     }
-    if (!selected) return;
+    if (!selected) {
+      if (sourceWarnings.length || invalidSourceRefs) {
+        sourceContext.hidden = false;
+        const heading = document.createElement("h3");
+        heading.textContent = "Some source links need review";
+        const list = document.createElement("ul");
+        for (const warningText of sourceWarnings) {
+          const row = document.createElement("li");
+          row.textContent = warningText;
+          list.append(row);
+        }
+        if (invalidSourceRefs && !sourceWarnings.length) {
+          const row = document.createElement("li");
+          row.textContent = "Some source references could not be opened because their metadata was incomplete or the target was ambiguous.";
+          list.append(row);
+        }
+        sourceContext.append(heading, list);
+      }
+      return;
+    }
     selected.setAttribute("data-selected", "");
     const {label, why, consequence, dissent} = selected.dataset;
     showDetails(details, [
       ["Element", `${label} (${frameSelect.value} / ${targetId})`],
       ["Why", why], ["Consequence", consequence], ["Dissent", dissent],
     ]);
+    const refs = sourceRefs.get(targetId) ?? [];
+    const invalidNotice = sourceWarnings.length
+      ? `Some source references need review: ${sourceWarnings.join(", ")}`
+      : invalidSourceRefs
+        ? "Some source references could not be opened because their metadata was incomplete or the target was ambiguous."
+        : "";
+    if (!refs.length) {
+      if (invalidNotice) {
+        sourceContext.hidden = false;
+        sourceContext.textContent = invalidNotice;
+      }
+      return;
+    }
+    sourceContext.hidden = false;
+    const heading = document.createElement("h3");
+    heading.textContent = "Why this node matters";
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "btn";
+    close.textContent = "Close source context";
+    close.addEventListener("click", () => {
+      sourceContext.hidden = true;
+      sourceMarkers.querySelector("button")?.focus();
+    });
+    const list = document.createElement("div");
+    list.dataset.sourceList = "";
+    for (const ref of refs) {
+      const item = document.createElement("details");
+      item.open = ref.id === openSourceId;
+      const summary = document.createElement("summary");
+      summary.textContent = `Source ${ref.label}`;
+      const excerpt = document.createElement("blockquote");
+      excerpt.textContent = ref.excerpt;
+      const relevance = document.createElement("p");
+      relevance.textContent = ref.relevance;
+      const location = document.createElement("p");
+      const sourceLocation = `${ref.path}:${ref.startLine}${ref.endLine === ref.startLine ? "" : `–${ref.endLine}`}`;
+      location.textContent = sourceLocation;
+      const copyLocation = document.createElement("button");
+      copyLocation.type = "button";
+      copyLocation.className = "btn";
+      copyLocation.textContent = "Copy source location";
+      copyLocation.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(sourceLocation);
+          copyLocation.textContent = "Location copied";
+        } catch {
+          const selection = document.createRange();
+          selection.selectNodeContents(location);
+          window.getSelection()?.removeAllRanges();
+          window.getSelection()?.addRange(selection);
+          copyLocation.textContent = "Select and copy the source location";
+        }
+      });
+      item.append(summary, excerpt, relevance, location, copyLocation);
+      if (ref.href) {
+        const link = document.createElement("a");
+        link.href = ref.href;
+        link.rel = "noopener noreferrer";
+        link.target = "_blank";
+        link.textContent = `Open ${ref.label}`;
+        item.append(link);
+      }
+      list.append(item);
+    }
+    sourceContext.append(heading, close, list);
+    if (invalidNotice) {
+      const warning = document.createElement("p");
+      warning.textContent = invalidNotice;
+      sourceContext.append(warning);
+    }
   }
 
   function showFrame() {
@@ -254,6 +389,12 @@
     caption.textContent = frame.dataset.caption;
     caption.hidden = !frame.dataset.caption;
     targets = new Map();
+    sourceRefs = new Map();
+    invalidSourceRefs = frame.dataset.invalidSources === "true";
+    sourceWarnings = Array.from(
+      frame.content.querySelectorAll("template[data-source-warning]"),
+      warning => warning.content.textContent,
+    );
     targetSelect.replaceChildren(new Option("Choose an element", ""));
     for (const element of diagram.querySelectorAll("[data-target-id]")) {
       const {targetId, label} = element.dataset;
@@ -261,9 +402,17 @@
       targetSelect.add(new Option(label, targetId));
       element.classList.add("cursor-interaction");
     }
+    for (const ref of frame.content.querySelectorAll("template[data-node-id]")) {
+      const value = {...ref.dataset};
+      delete value.nodeId;
+      const refs = sourceRefs.get(ref.dataset.nodeId) ?? [];
+      refs.push(value);
+      sourceRefs.set(ref.dataset.nodeId, refs);
+    }
     targetField.hidden = !targets.size;
     root.querySelector(".review-fields").hidden = !targets.size && frameField.hidden;
     inspect("");
+    markSourceRefs();
     if (rich) {
       const {what, why, consequence, dissent} = frame.dataset;
       showDetails(story, [["What", what], ["Why", why], ["Material consequence", consequence], ["Dissenting concern", dissent]]);
@@ -280,6 +429,7 @@
     const showingFull = svg.getAttribute("viewBox") === fullViewBox;
     svg.setAttribute("viewBox", showingFull ? zoomedViewBox : fullViewBox);
     zoom.textContent = showingFull ? "Fit diagram" : "Zoom to element";
+    markSourceRefs();
     if (rich) markPins();
   });
   window.addEventListener("beforeprint", () => {
@@ -295,6 +445,11 @@
     if (rich) markPins();
   });
   targetSelect.addEventListener("change", () => inspect(targetSelect.value));
+  root.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || sourceContext.hidden) return;
+    sourceContext.hidden = true;
+    sourceMarkers.querySelector("button")?.focus();
+  });
   diagram.addEventListener("click", event => {
     const element = event.target.closest("[data-target-id]");
     if (!element || !diagram.contains(element)) return;
@@ -321,6 +476,12 @@
       && typeof window.openai?.sendFollowUpMessage === "function";
     send.hidden = !canSend;
     new ResizeObserver(markPins).observe(diagram);
+    new ResizeObserver(markSourceRefs).observe(diagram);
+    new MutationObserver(markSourceRefs).observe(diagram, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["transform", "viewBox"],
+    });
     comment.addEventListener("input", () => drafts.set(`${frameSelect.value}/${targetSelect.value}`, comment.value));
     root.querySelector("[data-save-pin]").addEventListener("click", () => {
       const text = comment.value.trim();

@@ -4,6 +4,15 @@ Written by scripts/release.py.
 
 ## 2026-12-29
 
+### skill-craft 6.27.0
+
+- Skills: illustrated-authoring 0.5.0
+
+### illustrated-authoring 0.5.0
+
+- Edit a prompt draft beside a one-scene SVG in Codex Desktop, add a second scene for comparison, and time matched placement changes with the canvas and direct text editor.
+  Open a diagram reference to read its supporting passage, see why it applies at that node, and follow the source locator.
+
 ### skill-craft 6.26.1
 
 - Skills: finish-feature 0.9.1, illustrated-authoring 0.4.1, question-cards 0.9.1, skill-interop 0.3.2

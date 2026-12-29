@@ -6,7 +6,7 @@ description: >-
   medium routing, closed-loop visual critique, and economical prose. Use for
   document authoring or an explicit illustrated rewrite, not routine
   source-code edits or incidental Markdown corrections.
-version: 0.4.1
+version: 0.5.0
 license: MIT
 platforms:
   - linux
@@ -77,3 +77,7 @@ Use the [portable review workflow and packet contract](references/annotation-con
 ## Check the delivered artifact
 
 Check material facts, prerequisites, required inputs, and failure boundaries against the source. Fix omissions, unreadable labels, clipped content, literal escape sequences, and redundant explanation. Preserve machine-facing contracts and structured formats while improving explanatory material. Report the resulting file and any unverified rendering check concisely.
+
+For a prompt whose wording controls where objects appear, offer the [one-scene SVG pilot](references/host-matrix.md#codex-desktop-prompt-canvas-pilot). Open the local editor with direct text editing available. Add a second scene when the author asks to compare arrangements. When asked whether the canvas is faster, use the paired placement trial and report the observed scope and completion of each route.
+
+When a diagram names a requirement, file or other project source, prelink it during authoring. Read the exact passage and attach a short excerpt and a distinct explanation of why it applies at this node. Use the [node reference contract](references/annotation-contract.md#explain-a-diagram-reference) for the source locator, accessible pop-up and unresolved references.

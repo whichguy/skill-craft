@@ -42,3 +42,11 @@ python3 -u -m http.server --bind 127.0.0.1 --directory "$SKILL_DIR/assets" 0
 ```
 
 Use the port printed by the server and open `http://127.0.0.1:<port>/annotator.html`. Select **Open local review file** and choose the same SVG or storyboard JSON. Follow the [review packet workflow](annotation-contract.md#create-and-consume-a-review-packet) for PNG and JSON export, revision reconciliation, and approved edits. Leave the server running while the workbench is in use, then stop it.
+
+## Codex Desktop prompt canvas pilot
+
+Use the loopback command in [Codex Desktop full review workbench](#codex-desktop-full-review-workbench) to serve the installed skill’s assets. Open `http://127.0.0.1:<port>/prompt-canvas.html` in the Codex Desktop browser. Keep the server running during editing. The pilot operates on a local prompt draft. The author controls any subsequent handoff to a conversation or source file.
+
+Start with one scene. Edit the wording directly, or select the intended placement on the SVG, inspect the exact clause replacement, and apply it to the draft. For example, move a warning inside the confirmation dialog and above Publish while preserving the publishing-permission sentence. Add a second scene for another arrangement or point of view when needed.
+
+To compare routes, open `http://127.0.0.1:<port>/prompt-canvas-study.html` on the same server. Complete both placement tasks using the assigned routes. Record time through a verified result, failed checks and unfinished tasks. Report results as observations for that participant, pair and input method. Human trials are needed to estimate human editing speed.

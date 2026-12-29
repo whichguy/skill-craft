@@ -1,0 +1,1269 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Prompt Canvas — spatial editing pilot</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #17212b;
+        --muted: #526171;
+        --line: #d5dde5;
+        --blue: #175cd3;
+        --bluebg: #eff6ff;
+        --amber: #8a4b08;
+        --amberbg: #fff7e8;
+        --green: #11633a;
+        --greenbg: #eaf8ef;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f4f6f8;
+        color: var(--ink);
+        font:
+          15px/1.45 system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+      }
+      main {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 24px 22px 40px;
+      }
+      h1 {
+        font-size: 24px;
+        line-height: 1.2;
+        margin: 0 0 7px;
+      }
+      h2 {
+        font-size: 17px;
+        margin: 0 0 12px;
+      }
+      p {
+        margin: 0 0 12px;
+      }
+      .lede {
+        color: var(--muted);
+        max-width: 740px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.8fr);
+        gap: 16px;
+        margin-top: 20px;
+      }
+      .panel {
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 17px;
+        min-width: 0;
+      }
+      .canvas {
+        height: 340px;
+        position: relative;
+        border: 1px solid #c4ced9;
+        border-radius: 10px;
+        background-color: #fbfcfd;
+        background-image:
+          linear-gradient(#eef1f5 1px, transparent 1px),
+          linear-gradient(90deg, #eef1f5 1px, transparent 1px);
+        background-size: 24px 24px;
+        overflow: hidden;
+      }
+      .entity {
+        position: absolute;
+        border: 2px solid #9a6700;
+        border-radius: 9px;
+        background: var(--amberbg);
+        padding: 11px 14px;
+        font-weight: 650;
+        box-shadow: 0 2px 5px #17212b14;
+        cursor: grab;
+        user-select: none;
+      }
+      .entity:focus-visible {
+        outline: 3px solid #3b82f6;
+        outline-offset: 3px;
+      }
+      .entity:active {
+        cursor: grabbing;
+      }
+      .warning {
+        touch-action: none;
+      }
+      .warning {
+        left: 7%;
+        top: 14%;
+        width: 190px;
+        min-height: 72px;
+      }
+      .dialog {
+        left: 47%;
+        top: 29%;
+        width: 45%;
+        height: 53%;
+        border: 2px solid #66809a;
+        border-radius: 12px;
+        background: #fff;
+        padding: 14px;
+        box-shadow: 0 3px 10px #17212b0d;
+      }
+      .dialog-title {
+        font-size: 14px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .publish {
+        position: absolute;
+        right: 14px;
+        bottom: 14px;
+        background: var(--blue);
+        color: white;
+        border-radius: 7px;
+        padding: 8px 13px;
+        font-weight: 700;
+      }
+      .reviewer {
+        left: 6%;
+        bottom: 8%;
+        border: 1px solid #99a5b2;
+        background: #f2f4f7;
+        border-radius: 7px;
+        padding: 5px 9px;
+        font-size: 12px;
+        color: #344054;
+      }
+      .hint {
+        margin-top: 9px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .controls {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin: 13px 0 8px;
+      }
+      button {
+        font: inherit;
+        font-weight: 650;
+        border-radius: 8px;
+        padding: 9px 12px;
+        border: 1px solid #aab6c3;
+        background: #fff;
+        color: var(--ink);
+        cursor: pointer;
+      }
+      button.primary {
+        background: var(--blue);
+        border-color: var(--blue);
+        color: #fff;
+      }
+      button:hover {
+        filter: brightness(0.97);
+      }
+      button:focus-visible {
+        outline: 3px solid #82b1ff;
+        outline-offset: 2px;
+      }
+      .key {
+        font-family: ui-monospace, monospace;
+        background: #eef1f5;
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      .source {
+        background: #f7f8fa;
+        border-radius: 8px;
+        padding: 12px 13px;
+        margin: 8px 0 15px;
+      }
+      .source blockquote {
+        margin: 0;
+        font-size: 16px;
+      }
+      .source-label,
+      .small-label {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        font-weight: 700;
+      }
+      .proposal {
+        border: 1px solid #b7d2ff;
+        background: var(--bluebg);
+        padding: 13px;
+        border-radius: 9px;
+      }
+      .proposal p {
+        margin: 6px 0 0;
+      }
+      .diff {
+        display: grid;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .line {
+        padding: 9px 11px;
+        border-radius: 7px;
+      }
+      .minus {
+        background: #fff0f0;
+        color: #8d2424;
+      }
+      .plus {
+        background: var(--greenbg);
+        color: var(--green);
+      }
+      .preview {
+        margin-top: 14px;
+        border-top: 1px solid var(--line);
+        padding-top: 13px;
+      }
+      .preview-state {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #9aa5b1;
+      }
+      .dot.on {
+        background: #19a05b;
+      }
+      .foot {
+        margin-top: 13px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .review-context {
+        margin-top: 16px;
+        border-top: 1px solid var(--line);
+        padding-top: 13px;
+      }
+      .review-context p {
+        font-size: 13px;
+        color: var(--muted);
+        margin: 5px 0 0;
+      }
+      .is-preview .warning {
+        left: 51%;
+        top: 44%;
+        width: 38%;
+        min-height: 48px;
+        border-color: #147b47;
+        background: var(--greenbg);
+        color: #104d31;
+        padding: 7px 10px;
+        font-size: 14px;
+      }
+      .is-preview .dialog {
+        left: 43%;
+        top: 20%;
+        width: 52%;
+        height: 65%;
+        border-color: #147b47;
+      }
+      .is-preview .publish {
+        bottom: 12px;
+        right: 12px;
+      }
+      @media (max-width: 720px) {
+        main {
+          padding: 17px 14px 30px;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .panel {
+          padding: 14px;
+        }
+        .canvas {
+          height: 310px;
+        }
+        .warning {
+          left: 4%;
+          top: 12%;
+          width: 44%;
+          font-size: 14px;
+        }
+        .dialog {
+          left: 35%;
+          top: 32%;
+          width: 61%;
+          height: 47%;
+          padding: 11px;
+        }
+        .reviewer {
+          font-size: 11px;
+        }
+        .is-preview .warning {
+          left: 39%;
+          top: 45%;
+          width: 52%;
+          font-size: 13px;
+        }
+        .is-preview .dialog {
+          left: 30%;
+          top: 20%;
+          width: 66%;
+          height: 63%;
+        }
+      }
+      @media (max-width: 390px) {
+        h1 {
+          font-size: 21px;
+        }
+        .canvas {
+          height: 300px;
+        }
+        .warning {
+          width: 46%;
+          padding: 9px;
+        }
+        .dialog {
+          left: 32%;
+          width: 65%;
+        }
+        .is-preview .dialog {
+          left: 27%;
+          width: 70%;
+        }
+        .is-preview .warning {
+          left: 37%;
+          width: 55%;
+        }
+      }
+      .topline {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .prompt-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .mode-switch {
+        display: flex;
+        gap: 5px;
+      }
+      .mode-switch button {
+        padding: 6px 9px;
+        font-size: 12px;
+      }
+      .mode-switch button[aria-pressed="true"] {
+        background: #27384a;
+        color: #fff;
+      }
+      .proposal[hidden] {
+        display: none;
+      }
+      .scene-svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+      .scene-svg text {
+        font-family:
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        pointer-events: none;
+      }
+      .scene-svg [data-warning]:focus {
+        outline: none;
+      }
+      .scene-svg [data-warning]:focus-visible rect {
+        stroke: #175cd3;
+        stroke-width: 4;
+      }
+      .scene-svg .drop-zone {
+        fill: #fff;
+        stroke: #66809a;
+        stroke-width: 2;
+      }
+      .scene-svg .warning-shape {
+        fill: var(--amberbg);
+        stroke: var(--amber);
+        stroke-width: 2;
+      }
+      .scene-svg .warning-shape.inside {
+        fill: var(--greenbg);
+        stroke: var(--green);
+      }
+      .scene-svg .canvas-note {
+        fill: var(--muted);
+        font-size: 12px;
+      }
+      .scene-svg .button-shape {
+        fill: var(--blue);
+      }
+      textarea,
+      select {
+        font: inherit;
+        width: 100%;
+        border: 1px solid #b8c4cf;
+        border-radius: 8px;
+        background: #fff;
+        color: var(--ink);
+        padding: 10px 12px;
+      }
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+      textarea {
+        min-height: 120px;
+        line-height: 1.5;
+        resize: vertical;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .controls label {
+        align-self: center;
+      }
+      .controls select {
+        width: auto;
+        min-width: 145px;
+      }
+      .node-info {
+        cursor: pointer;
+      }
+      .node-info:focus-visible circle {
+        stroke: #175cd3;
+        stroke-width: 3;
+      }
+      .review-context a {
+        color: #175cd3;
+        text-underline-offset: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="topline">
+          <div>
+            <div class="source-label">Prompt Canvas · pilot</div>
+            <h1>Change the relationship you can see</h1>
+          </div>
+          <button id="add-scene" type="button">＋ Add comparison scene</button>
+        </div>
+        <p class="lede">
+          Move the warning into the confirmation dialog. Review the exact
+          sentence, then apply it to this scene.
+        </p>
+        <p>
+          <a id="study-link" target="_blank" rel="noopener noreferrer" href="prompt-canvas-study.html"
+            >Try the paired speed study</a
+          >
+        </p>
+      </header>
+      <nav id="scene-tabs" class="controls" aria-label="Scenes"></nav>
+      <div class="grid">
+        <section class="panel" aria-labelledby="canvas-heading">
+          <h2 id="canvas-heading">Scene composition</h2>
+          <div id="canvas" class="canvas">
+            <svg
+              id="scene-svg"
+              class="scene-svg"
+              viewBox="0 0 560 360"
+              role="group"
+              aria-label="Editable scene composition"
+            >
+              <text id="view-label" class="canvas-note" x="16" y="24">
+                CURRENT PROMPT
+              </text>
+              <rect
+                id="dialog"
+                class="drop-zone"
+                x="250"
+                y="88"
+                width="280"
+                height="226"
+                rx="14"
+                aria-label="Confirmation dialog. Drop the warning inside this region."
+              />
+              <text
+                x="270"
+                y="116"
+                font-size="16"
+                font-weight="700"
+                fill="#17212b"
+              >
+                Confirmation dialog
+              </text>
+              <text x="270" y="137" font-size="12" fill="#596878">
+                Review this action before continuing
+              </text>
+              <rect
+                x="430"
+                y="255"
+                width="76"
+                height="38"
+                rx="7"
+                class="button-shape"
+              />
+              <text
+                id="action-label"
+                x="468"
+                y="279"
+                text-anchor="middle"
+                font-size="14"
+                font-weight="700"
+                fill="white"
+              >
+                Publish
+              </text>
+              <g
+                id="warning"
+                data-warning
+                data-node-id="warning-placement"
+                data-why="This placement sentence describes the warning's relationship to the confirmation action."
+                tabindex="0"
+                role="button"
+                aria-controls="source-card"
+                aria-pressed="false"
+                aria-label="Warning. Drag into Confirmation dialog, or focus and press Enter to select a relationship."
+                transform="translate(35 142)"
+              >
+                <rect class="warning-shape" width="172" height="74" rx="10" />
+                <text
+                  x="14"
+                  y="29"
+                  font-size="15"
+                  font-weight="700"
+                  fill="#17212b"
+                >
+                  Warning
+                </text>
+                <text
+                  id="warning-caption"
+                  x="14"
+                  y="51"
+                  font-size="12"
+                  fill="#76501f"
+                >
+                  Show before publishing
+                </text>
+              </g>
+              <g
+                id="warning-info"
+                class="node-info"
+                transform="translate(223 148)"
+                tabindex="0"
+                role="button"
+                aria-controls="source-card"
+                aria-expanded="false"
+                aria-label="Open source and rationale for Warning placement"
+              >
+                <circle
+                  cx="0"
+                  cy="0"
+                  r="13"
+                  fill="#fff"
+                  stroke="#596878"
+                  stroke-width="1.5"
+                />
+                <text
+                  x="0"
+                  y="5"
+                  text-anchor="middle"
+                  font-size="15"
+                  font-weight="700"
+                  fill="#33475b"
+                >
+                  i
+                </text>
+              </g>
+              <text class="canvas-note" x="18" y="338">
+                Scene objects · select or drag
+              </text>
+            </svg>
+          </div>
+          <p id="stage-help" class="hint" aria-live="polite">
+            Drag Warning into the dialog, or use the relationship controls. This
+            is a preview until Apply.
+          </p>
+          <details id="source-card" class="review-context">
+            <summary>Source and rationale for Warning placement</summary>
+            <p id="source-relevance">
+              This clause changes where the warning appears. The permission
+              sentence describes a separate rule and stays intact.
+            </p>
+            <p id="source-excerpt"></p>
+            <p>
+              Source ·
+              <a
+                id="source-link" target="_blank" rel="noopener noreferrer"
+                href="https://github.com/whichguy/skill-craft/blob/36a8eb6a11918e2625b8223c446fc6d9d4b2bf58/skills/illustrated-authoring/references/annotation-contract.md#feedback--revision-discipline"
+                >Annotation contract, lines 11–13</a
+              >
+            </p>
+          </details>
+          <div class="controls">
+            <label for="containment" class="small-label"
+              >Warning placement</label
+            >
+            <select id="containment">
+              <option value="outside">Beside the dialog</option>
+              <option value="inside">Inside the dialog</option>
+            </select>
+            <label id="ordering-label" for="ordering" class="small-label"
+              >Relative to Publish</label
+            >
+            <select id="ordering">
+              <option id="ordering-option" value="above">Above Publish</option>
+            </select>
+            <button id="prepare" class="primary" type="button">
+              Review prompt change
+            </button>
+          </div>
+        </section>
+        <section class="panel" aria-labelledby="prompt-heading">
+          <div class="prompt-heading">
+            <h2 id="prompt-heading">
+              Prompt · <span id="scene-kind">Scene 1 · Editor</span>
+            </h2>
+            <div class="mode-switch" role="group" aria-label="Edit mode">
+              <button id="text-mode" type="button" aria-pressed="true">
+                Text</button
+              ><button id="canvas-mode" type="button" aria-pressed="false">
+                Canvas
+              </button>
+            </div>
+          </div>
+          <label for="prompt-text" class="small-label"
+            >Current prompt wording</label
+          >
+          <textarea id="prompt-text" spellcheck="false">
+Show the warning beside the Publish button. Editors can publish.</textarea>
+          <p class="hint">
+            Edit the sentence directly at any time, or use the canvas to propose
+            a spatial edit.
+          </p>
+          <div id="proposal" class="proposal" aria-live="polite" hidden>
+            <div class="small-label">Proposed wording · this scene</div>
+            <p id="proposal-text"></p>
+            <div class="diff">
+              <div id="diff-old" class="line minus"></div>
+              <div id="diff-new" class="line plus"></div>
+            </div>
+          </div>
+          <div class="controls">
+            <button id="apply" class="primary" type="button" disabled>
+              Apply to this scene</button
+            ><button id="undo" type="button" disabled>Undo this edit</button
+            ><button id="export" type="button">Export scene</button>
+          </div>
+          <p id="status" class="hint" role="status" aria-live="polite">
+            Ready. Choose a relationship or edit the wording.
+          </p>
+          <details class="review-context">
+            <summary>What changes when I apply?</summary>
+            <p>
+              Only the warning’s placement sentence changes. Permission wording
+              stays visible and untouched. Comparison scenes keep their own text
+              and canvas state.
+            </p>
+          </details>
+        </section>
+      </div>
+    </main>
+    <script>
+      (() => {
+        let buttonLabel = "Publish";
+        let initialPrompt =
+          "Show the warning beside the Publish button. Editors can publish.";
+        const el = (id) => document.getElementById(id);
+        const sceneTabs = el("scene-tabs");
+        const promptText = el("prompt-text");
+        const warning = el("warning");
+        const dialog = el("dialog");
+        const scenes = new Map();
+        const listeners = new Map();
+        const sourceRefs = [
+          {
+            id: "annotation-ownership",
+            label: "Annotation and revision discipline",
+            nodeId: "warning-placement",
+            path: "skills/illustrated-authoring/references/annotation-contract.md",
+            startLine: 11,
+            endLine: 13,
+            href: "https://github.com/whichguy/skill-craft/blob/36a8eb6a11918e2625b8223c446fc6d9d4b2bf58/skills/illustrated-authoring/references/annotation-contract.md#L11-L13",
+            excerpt:
+              "An annotation or question is not an authorized change until the owner chooses a disposition.",
+            relevance:
+              "The canvas proposes a change to this warning placement. The author reviews and applies it explicitly.",
+          },
+        ];
+        let currentId = "scene-1";
+        let nextScene = 2;
+        let proposalSnapshot = null;
+        let undoSnapshot = null;
+        let startedAt = performance.now();
+        let firstInteractionAt = null;
+        let firstProposalAt = null;
+        let firstApplyAt = null;
+        let spatialActions = 0;
+        let textInputEvents = 0;
+
+        function scene() {
+          return scenes.get(currentId);
+        }
+        function emit(type, values = {}) {
+          const detail = { type, ...values };
+          for (const handler of listeners.get(type) || []) handler(detail);
+          window.dispatchEvent(
+            new CustomEvent("promptcanvas:" + type, { detail }),
+          );
+        }
+        function touch() {
+          if (firstInteractionAt === null)
+            firstInteractionAt = performance.now();
+        }
+        function setStatus(message) {
+          el("status").textContent = message;
+        }
+        function relation() {
+          return {
+            containment: el("containment").value,
+            ordering: el("ordering").value,
+            container: "Confirmation dialog",
+            target: buttonLabel,
+          };
+        }
+        function replacement(source, nextRelation) {
+          const escaped = buttonLabel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          const pattern = new RegExp(
+            `Show the warning (?:beside the ${escaped} button|inside the confirmation dialog, above the ${escaped} button)\\.`,
+            "gi",
+          );
+          const matches = [...source.matchAll(pattern)].filter((match) => {
+            const prefix = source.slice(0, match.index);
+            return prefix.trim() === "" || /[.!?]\s*$|[\r\n]\s*$/.test(prefix);
+          });
+          if (matches.length !== 1) return null;
+          const match = matches[0];
+          const where =
+            nextRelation.containment === "inside"
+              ? "inside the confirmation dialog"
+              : `beside the ${buttonLabel} button`;
+          const sentence =
+            nextRelation.containment === "inside"
+              ? `Show the warning ${where}, above the ${buttonLabel} button.`
+              : `Show the warning beside the ${buttonLabel} button.`;
+          return (
+            source.slice(0, match.index) +
+            sentence +
+            source.slice(match.index + match[0].length)
+          );
+        }
+        function relationFromText(text, fallback) {
+          const placements = [
+            { containment: "outside", ordering: "above" },
+            { containment: "inside", ordering: "above" },
+          ];
+          return (
+            placements.find(
+              (placement) => replacement(text, placement) === text,
+            ) || { ...fallback }
+          );
+        }
+        function hideProposal() {
+          el("proposal").hidden = true;
+          proposalSnapshot = null;
+          el("apply").disabled = true;
+        }
+        function renderTabs() {
+          sceneTabs.replaceChildren();
+          for (const [id, item] of scenes) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = item.label;
+            button.setAttribute("aria-pressed", String(id === currentId));
+            button.addEventListener("click", () => switchScene(id));
+            sceneTabs.append(button);
+          }
+          el("add-scene").disabled = scenes.size >= 2;
+        }
+        function renderGeometry() {
+          const previewRelation = scene().pendingRelation;
+          const isInside = previewRelation.containment === "inside";
+          const relationChanged =
+            previewRelation.containment !== scene().relation.containment ||
+            previewRelation.ordering !== scene().relation.ordering;
+          warning.classList.toggle("is-inside", isInside);
+          const y = previewRelation.ordering === "above" ? 154 : 222;
+          const x = isInside ? 300 : 35;
+          const warningY = isInside ? y : 142;
+          warning.setAttribute("transform", `translate(${x} ${warningY})`);
+          el("warning-info").setAttribute(
+            "transform",
+            `translate(${x + 188} ${warningY + 6})`,
+          );
+          el("action-label").textContent = buttonLabel;
+          el("ordering-label").textContent = "Relative to " + buttonLabel;
+          el("ordering-option").textContent = "Above " + buttonLabel;
+          el("warning-caption").textContent =
+            buttonLabel === "Save"
+              ? "Show before saving"
+              : "Show before publishing";
+          warning.setAttribute("aria-pressed", String(isInside));
+          warning.setAttribute(
+            "aria-label",
+            relationChanged && isInside
+              ? "Warning preview. Inside Confirmation dialog, above the action. Apply to update prompt wording."
+              : isInside
+                ? "Warning. Inside Confirmation dialog, above the action."
+                : "Warning preview. Beside Confirmation dialog. Drag into the dialog or use relationship controls.",
+          );
+          el("view-label").textContent = relationChanged
+            ? "RELATIONSHIP PREVIEW"
+            : "CURRENT PROMPT";
+        }
+        function switchScene(id) {
+          if (!scenes.has(id) || id === currentId) return;
+          currentId = id;
+          const item = scene();
+          promptText.value = item.text;
+          el("containment").value = item.pendingRelation.containment;
+          el("ordering").value = item.pendingRelation.ordering;
+          hideProposal();
+          undoSnapshot = null;
+          el("undo").disabled = true;
+          el("scene-kind").textContent = item.label;
+          renderGeometry();
+          renderTabs();
+          setStatus("Showing " + item.label + ". Edits apply here only.");
+          emit("scene-added", {
+            sceneId: id,
+            label: item.label,
+            revision: item.revision,
+          });
+        }
+        function prepareEdit() {
+          touch();
+          spatialActions++;
+          const item = scene();
+          const source = promptText.value;
+          const nextText = replacement(source, relation());
+          if (nextText === null) {
+            hideProposal();
+            setStatus(
+              "Could not identify one placement sentence. Edit the text directly or restore the source sentence.",
+            );
+            return { ok: false, error: "ambiguous-placement-sentence" };
+          }
+          firstProposalAt ??= performance.now();
+          el("proposal-text").textContent = nextText;
+          el("diff-old").textContent = "Current · " + source;
+          el("diff-new").textContent = "Proposed · " + nextText;
+          el("proposal").hidden = false;
+          el("apply").disabled = false;
+          proposalSnapshot = {
+            source,
+            revision: item.revision,
+            nextText,
+            relation: relation(),
+          };
+          setStatus(
+            "Review the exact change. Permission wording stays visible and untouched.",
+          );
+          return { ok: true, text: nextText, revision: item.revision };
+        }
+        function applyEdit() {
+          touch();
+          if (!proposalSnapshot) return { ok: false, error: "no-proposal" };
+          const item = scene();
+          if (
+            item.revision !== proposalSnapshot.revision ||
+            promptText.value !== proposalSnapshot.source
+          ) {
+            hideProposal();
+            setStatus(
+              "This scene changed after preview. Review the wording again before applying.",
+            );
+            return { ok: false, error: "stale-preview" };
+          }
+          undoSnapshot = {
+            sceneId: currentId,
+            revision: item.revision,
+            text: item.text,
+            relation: { ...item.relation },
+          };
+          item.text = proposalSnapshot.nextText;
+          item.relation = { ...proposalSnapshot.relation };
+          item.pendingRelation = { ...proposalSnapshot.relation };
+          item.revision++;
+          promptText.value = item.text;
+          firstApplyAt ??= performance.now();
+          renderGeometry();
+          hideProposal();
+          el("undo").disabled = false;
+          setStatus("Applied to " + item.label + ". Undo is available.");
+          emit("apply", {
+            sceneId: currentId,
+            revision: item.revision,
+            text: item.text,
+          });
+          return { ok: true, text: item.text, revision: item.revision };
+        }
+        function undoEdit() {
+          touch();
+          if (!undoSnapshot || undoSnapshot.sceneId !== currentId)
+            return { ok: false, error: "no-matching-undo" };
+          const item = scene();
+          if (item.revision !== undoSnapshot.revision + 1) {
+            setStatus(
+              "This scene changed again. The earlier edit can’t be undone safely.",
+            );
+            return { ok: false, error: "stale-undo" };
+          }
+          item.text = undoSnapshot.text;
+          item.relation = { ...undoSnapshot.relation };
+          item.pendingRelation = { ...undoSnapshot.relation };
+          item.revision++;
+          promptText.value = item.text;
+          el("containment").value = item.relation.containment;
+          el("ordering").value = item.relation.ordering;
+          renderGeometry();
+          undoSnapshot = null;
+          el("undo").disabled = true;
+          setStatus("Restored the wording from before the last edit.");
+          emit("undo", {
+            sceneId: currentId,
+            revision: item.revision,
+            text: item.text,
+          });
+          return { ok: true, text: item.text, revision: item.revision };
+        }
+        function reset(options = {}) {
+          buttonLabel = options.buttonLabel === "Save" ? "Save" : "Publish";
+          initialPrompt =
+            buttonLabel === "Save"
+              ? "Show the warning beside the Save button. Editors can save."
+              : "Show the warning beside the Publish button. Editors can publish.";
+          scenes.clear();
+          currentId = "scene-1";
+          nextScene = 2;
+          scenes.set(currentId, {
+            id: currentId,
+            label: "Scene 1 · Editor",
+            text: initialPrompt,
+            relation: { containment: "outside", ordering: "above" },
+            pendingRelation: { containment: "outside", ordering: "above" },
+            revision: 0,
+          });
+          proposalSnapshot = null;
+          undoSnapshot = null;
+          startedAt = performance.now();
+          firstInteractionAt = null;
+          firstProposalAt = null;
+          firstApplyAt = null;
+          spatialActions = 0;
+          textInputEvents = 0;
+          promptText.value = initialPrompt;
+          el("containment").value = "outside";
+          el("ordering").value = "above";
+          el("scene-kind").textContent = scene().label;
+          hideProposal();
+          el("undo").disabled = true;
+          renderTabs();
+          renderGeometry();
+          setStatus("Ready. Choose a relationship or edit the wording.");
+          emit("reset", { sceneId: currentId, revision: 0 });
+          return { ok: true, state: getState() };
+        }
+        function addScene() {
+          const id = "scene-" + nextScene;
+          const label = "Scene " + nextScene + " · Reviewer";
+          nextScene++;
+          const sourceRelation = relationFromText(
+            promptText.value,
+            scene().relation,
+          );
+          scenes.set(id, {
+            id,
+            label,
+            text: promptText.value,
+            relation: { ...sourceRelation },
+            pendingRelation: { ...sourceRelation },
+            revision: 0,
+          });
+          renderTabs();
+          switchScene(id);
+        }
+        function exportScene() {
+          const item = scene();
+          const packet = {
+            schemaVersion: 1,
+            sceneId: item.id,
+            label: item.label,
+            prompt: item.text,
+            relation: { ...item.relation },
+            revision: item.revision,
+          };
+          const url = URL.createObjectURL(
+            new Blob([JSON.stringify(packet, null, 2)], {
+              type: "application/json",
+            }),
+          );
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = item.id + "-prompt.json";
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 0);
+          setStatus("Exported " + item.label + " as JSON.");
+          return packet;
+        }
+        function getState() {
+          const item = scene();
+          return {
+            sceneId: item.id,
+            label: item.label,
+            source: promptText.value,
+            storedText: item.text,
+            relation: { ...item.relation },
+            proposedRelation: { ...item.pendingRelation },
+            proposedText: proposalSnapshot?.nextText ?? null,
+            revision: item.revision,
+            hasProposal: Boolean(proposalSnapshot),
+          };
+        }
+        function getMetrics() {
+          return {
+            startedAt,
+            firstInteractionAt,
+            firstProposalAt,
+            firstApplyAt,
+            elapsedToFirstApplyMs:
+              firstApplyAt === null ? null : firstApplyAt - startedAt,
+            elapsedFromFirstInteractionMs:
+              firstApplyAt === null || firstInteractionAt === null
+                ? null
+                : firstApplyAt - firstInteractionAt,
+            spatialActions,
+            textInputEvents,
+            sceneCount: scenes.size,
+            currentSceneId: currentId,
+          };
+        }
+        const api = Object.freeze({
+          reset,
+          prepareSpatialEdit: prepareEdit,
+          applySpatialEdit() {
+            const ready = prepareEdit();
+            return ready.ok ? applyEdit() : ready;
+          },
+          getState,
+          getMetrics,
+          on(type, handler) {
+            const group = listeners.get(type) || new Set();
+            group.add(handler);
+            listeners.set(type, group);
+            return () => group.delete(handler);
+          },
+        });
+        // Same-origin study controls call PromptCanvas on the iframe's contentWindow.
+        // API: reset({ buttonLabel: "Save" }), prepareSpatialEdit, applySpatialEdit,
+        // getState, getMetrics, and on("change" | "apply" | "undo" | "reset").
+        // No messages, host calls, or network access are needed.
+        window.PromptCanvas = api;
+        const studyMode =
+          new URLSearchParams(window.location.search).get("study") === "1";
+        if (studyMode) {
+          promptText.readOnly = true;
+          el("add-scene").hidden = true;
+          el("export").hidden = true;
+          el("study-link").hidden = true;
+        }
+        el("prepare").addEventListener("click", prepareEdit);
+        el("apply").addEventListener("click", applyEdit);
+        el("undo").addEventListener("click", undoEdit);
+        el("add-scene").addEventListener("click", addScene);
+        el("export").addEventListener("click", exportScene);
+        el("text-mode").addEventListener("click", () => {
+          promptText.focus();
+          el("text-mode").setAttribute("aria-pressed", "true");
+          el("canvas-mode").setAttribute("aria-pressed", "false");
+        });
+        el("canvas-mode").addEventListener("click", () => {
+          warning.focus();
+          el("text-mode").setAttribute("aria-pressed", "false");
+          el("canvas-mode").setAttribute("aria-pressed", "true");
+        });
+        promptText.addEventListener("input", () => {
+          touch();
+          const item = scene();
+          item.text = promptText.value;
+          item.revision++;
+          textInputEvents++;
+          const nextRelation = relationFromText(
+            promptText.value,
+            item.relation,
+          );
+          if (
+            replacement(promptText.value, nextRelation) === promptText.value
+          ) {
+            item.relation = { ...nextRelation };
+            item.pendingRelation = { ...nextRelation };
+          }
+          el("containment").value = item.pendingRelation.containment;
+          el("ordering").value = item.pendingRelation.ordering;
+          renderGeometry();
+          hideProposal();
+          el("undo").disabled = true;
+          setStatus("Text changed in " + item.label + ".");
+          emit("change", {
+            sceneId: currentId,
+            revision: item.revision,
+            text: item.text,
+            relation: { ...item.relation },
+            source: "text",
+          });
+        });
+        for (const control of [el("containment"), el("ordering")])
+          control.addEventListener("change", () => {
+            touch();
+            scene().pendingRelation[control.id] = control.value;
+            renderGeometry();
+            hideProposal();
+            setStatus(
+              "Relationship preview changed. Review the wording before applying.",
+            );
+            emit("change", {
+              sceneId: currentId,
+              revision: scene().revision,
+              relation: relation(),
+              source: "relationship",
+            });
+          });
+        warning.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            el("containment").value =
+              scene().pendingRelation.containment === "inside"
+                ? "outside"
+                : "inside";
+            el("containment").dispatchEvent(
+              new Event("change", { bubbles: true }),
+            );
+          }
+        });
+        let pointer = null;
+        const svg = el("scene-svg");
+        function pointInSvg(event) {
+          const point = svg.createSVGPoint();
+          point.x = event.clientX;
+          point.y = event.clientY;
+          return point.matrixTransform(svg.getScreenCTM().inverse());
+        }
+        warning.addEventListener("pointerdown", (event) => {
+          if (event.button !== 0 && event.pointerType === "mouse") return;
+          touch();
+          const point = pointInSvg(event);
+          const [x, y] = warning
+            .getAttribute("transform")
+            .match(/[\d.]+/g)
+            .map(Number);
+          pointer = {
+            id: event.pointerId,
+            offsetX: point.x - x,
+            offsetY: point.y - y,
+          };
+          warning.setPointerCapture(pointer.id);
+          dialog.setAttribute("stroke", "#175cd3");
+          el("stage-help").textContent =
+            "Drop Warning inside Confirmation dialog.";
+        });
+        warning.addEventListener("pointermove", (event) => {
+          if (!pointer || pointer.id !== event.pointerId) return;
+          const point = pointInSvg(event);
+          const x = Math.max(0, Math.min(388, point.x - pointer.offsetX));
+          const y = Math.max(0, Math.min(286, point.y - pointer.offsetY));
+          warning.setAttribute("transform", "translate(" + x + " " + y + ")");
+        });
+        warning.addEventListener("pointerup", (event) => {
+          if (!pointer || pointer.id !== event.pointerId) return;
+          const point = pointInSvg(event);
+          const x = point.x - pointer.offsetX;
+          const y = point.y - pointer.offsetY;
+          const inside =
+            x + 86 >= 250 && x + 86 <= 530 && y + 37 >= 88 && y + 37 <= 314;
+          pointer = null;
+          dialog.removeAttribute("stroke");
+          el("containment").value = inside ? "inside" : "outside";
+          el("containment").dispatchEvent(
+            new Event("change", { bubbles: true }),
+          );
+          el("stage-help").textContent = inside
+            ? "Warning is inside Confirmation dialog. Review wording before applying."
+            : "Warning remains outside. Drop it in the dialog or use the control.";
+        });
+        warning.addEventListener("pointercancel", () => {
+          pointer = null;
+          dialog.removeAttribute("stroke");
+          renderGeometry();
+          el("stage-help").textContent = "Drag cancelled.";
+        });
+        el("warning-info").addEventListener("click", () => {
+          const card = el("source-card");
+          const reference = sourceRefs.find(
+            (item) => item.nodeId === warning.dataset.nodeId,
+          );
+          if (reference) {
+            el("source-relevance").textContent = reference.relevance;
+            el("source-excerpt").textContent = "“" + reference.excerpt + "”";
+            el("source-link").href = reference.href;
+            el("source-link").textContent =
+              reference.label +
+              ", lines " +
+              reference.startLine +
+              "–" +
+              reference.endLine;
+          }
+          card.open = !card.open;
+          el("warning-info").setAttribute("aria-expanded", String(card.open));
+        });
+        el("warning-info").addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            el("warning-info").dispatchEvent(
+              new MouseEvent("click", { bubbles: true }),
+            );
+          }
+        });
+        scenes.set(currentId, {
+          id: currentId,
+          label: "Scene 1 · Editor",
+          text: initialPrompt,
+          relation: { containment: "outside", ordering: "above" },
+          pendingRelation: { containment: "outside", ordering: "above" },
+          revision: 0,
+        });
+        renderTabs();
+        renderGeometry();
+      })();
+    </script>
+  </body>
+</html>

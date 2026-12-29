@@ -25,6 +25,8 @@ import shutil
 import stat
 import sys
 import tempfile
+from urllib.parse import urlsplit
+import xml.etree.ElementTree as ET
 
 if os.name == "nt":
     import msvcrt
@@ -48,6 +50,7 @@ MAX_SVG_BYTES = 400_000
 MAX_FRAMES = 8
 MAX_PNG_BYTES = 6 * 1024 * 1024
 MAX_ANNOTATIONS = 200
+MAX_SOURCE_REFS = 24
 MAX_COORD_ABS = 1_000_000.0
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 STANDBY_ROUND_ID = "da-standby"
@@ -74,6 +77,96 @@ def _validate_frame_id(val) -> str:
     if not isinstance(val, str) or not FRAME_ID_RE.fullmatch(val):
         raise ValueError("frame id must match ^[a-z0-9][a-z0-9_-]{0,47}$")
     return val
+
+
+def _source_refs(raw_refs, svg: str, prior_warnings=None, prior_warning=False) -> tuple[list[dict], list[str]]:
+    """Keep explicitly authored source excerpts; never open or read their paths."""
+    warnings = [value[:180] for value in prior_warnings[:24]
+                if isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}:[a-z-]{1,64}", value)] if isinstance(prior_warnings, list) else []
+    if prior_warning and not warnings:
+        warnings.append("unresolved-source-refs:preserved")
+    if raw_refs is None:
+        return [], warnings
+    if not isinstance(raw_refs, list):
+        return [], [*warnings, "sourceRefs:invalid-list"][:24]
+    try:
+        root = ET.fromstring(svg)
+    except ET.ParseError:
+        return [], [*warnings, "sourceRefs:invalid-svg"][:24]
+    node_id_counts: dict[str, int] = {}
+    labelled_node_ids: set[str] = set()
+    for element in root.iter():
+        node_id = element.get("id")
+        if node_id:
+            node_id_counts[node_id] = node_id_counts.get(node_id, 0) + 1
+            if element.get("data-label", "").strip():
+                labelled_node_ids.add(node_id)
+    clean: list[dict] = []
+    counts: dict[str, int] = {}
+    for item in raw_refs:
+        if isinstance(item, dict) and isinstance(item.get("id"), str):
+            counts[item["id"]] = counts.get(item["id"], 0) + 1
+    if len(raw_refs) > MAX_SOURCE_REFS:
+        warnings.append("sourceRefs:too-many")
+    for index, item in enumerate(raw_refs[:MAX_SOURCE_REFS]):
+        if not isinstance(item, dict):
+            warnings.append(f"entry-{index + 1}:invalid-entry")
+            continue
+        ref_id = item.get("id")
+        node_id = item.get("nodeId")
+        label = item.get("label")
+        path = item.get("path")
+        excerpt = item.get("excerpt")
+        relevance = item.get("relevance")
+        first = item.get("startLine")
+        last = item.get("endLine")
+        href = item.get("href")
+        valid = (
+            isinstance(ref_id, str) and re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}", ref_id)
+            and counts.get(ref_id, 0) == 1
+            and isinstance(node_id, str) and node_id_counts.get(node_id, 0) == 1 and node_id in labelled_node_ids
+            and isinstance(label, str) and 1 <= len(label.strip()) <= 120
+            and isinstance(path, str) and 1 <= len(path.strip()) <= 500
+            and not path.strip().startswith("/") and not re.match(r"^[A-Za-z]:[\\/]", path.strip())
+            and all(part and part not in (".", "..") for part in re.split(r"[/\\]", path.strip()))
+            and type(first) is int and type(last) is int and 1 <= first <= last <= 10_000_000
+            and isinstance(excerpt, str) and 1 <= len(excerpt.strip()) <= 1200
+            and isinstance(relevance, str) and 1 <= len(relevance.strip()) <= 600
+        )
+        if href is not None:
+            if not isinstance(href, str) or len(href) > 2048:
+                valid = False
+            else:
+                try:
+                    parts = urlsplit(href.strip())
+                    valid = valid and parts.scheme == "https" and bool(parts.hostname) and not parts.username and not parts.password
+                except ValueError:
+                    valid = False
+        if not valid:
+            reason = (
+                "duplicate-id" if isinstance(ref_id, str) and counts.get(ref_id, 0) > 1 else
+                "ambiguous-node" if isinstance(node_id, str) and node_id_counts.get(node_id, 0) > 1 else
+                "missing-node" if isinstance(node_id, str) and not node_id_counts.get(node_id) else
+                "unlabelled-node" if isinstance(node_id, str) and node_id in node_id_counts and node_id not in labelled_node_ids else
+                "invalid-path" if not isinstance(path, str) or path.strip().startswith("/") or re.match(r"^[A-Za-z]:[\\/]", str(path)) else
+                "invalid-link" if href is not None else "invalid-fields"
+            )
+            warnings.append(f"{ref_id if isinstance(ref_id, str) and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,63}', ref_id) else f'entry-{index + 1}'}:{reason}")
+            continue
+        ref = {
+            "id": ref_id,
+            "label": label.strip(),
+            "nodeId": node_id,
+            "path": path.strip(),
+            "startLine": first,
+            "endLine": last,
+            "excerpt": excerpt.strip(),
+            "relevance": relevance.strip(),
+        }
+        if href is not None:
+            ref["href"] = href.strip()
+        clean.append(ref)
+    return clean, list(dict.fromkeys(warnings))[:24]
 
 
 def _atomic_write_bytes(base: Path, target: Path, raw: bytes) -> None:
@@ -346,12 +439,18 @@ class DiagramAnnotatorServer:
                     "consequence": str(raw_story.get("consequence") or "")[:320],
                     "dissent": str(raw_story.get("dissent") or "")[:320],
                 }
+                source_refs, source_refs_warnings = _source_refs(
+                    item.get("sourceRefs"), svg, item.get("sourceRefsWarnings"), item.get("sourceRefsWarning") is True,
+                )
                 frames_out.append({
                     "id": fid,
                     "label": str(item.get("label") or fid).strip()[:80],
                     "caption": str(item.get("caption") or "").strip()[:240],
                     "story": story,
                     "svg": svg,
+                    "sourceRefs": source_refs,
+                    "sourceRefsWarnings": source_refs_warnings,
+                    "sourceRefsWarning": bool(source_refs_warnings),
                 })
         else:
             svg = args.get("svg")
@@ -359,11 +458,17 @@ class DiagramAnnotatorServer:
                 raise ValueError("svg must be a string containing <svg>")
             if len(svg.encode("utf-8")) > MAX_SVG_BYTES:
                 raise ValueError(f"svg exceeds {MAX_SVG_BYTES} bytes")
+            source_refs, source_refs_warnings = _source_refs(
+                args.get("sourceRefs"), svg, args.get("sourceRefsWarnings"), args.get("sourceRefsWarning") is True,
+            )
             frames_out.append({
                 "id": "main",
                 "label": title[:40] or "Main",
                 "caption": description[:240],
                 "svg": svg,
+                "sourceRefs": source_refs,
+                "sourceRefsWarnings": source_refs_warnings,
+                "sourceRefsWarning": bool(source_refs_warnings),
             })
 
         req_rev = args.get("revision")
@@ -681,9 +786,32 @@ class DiagramAnnotatorServer:
             "goal": {"type": "string", "description": "What we are trying to do (shown in the top brief strip)."},
             "outcome": {"type": "string", "description": "What this diagram should achieve / help decide."},
             "svg": {"type": "string", "description": "Single self-contained <svg> markup (use explicit hex colors and data-label/id on nodes for best pin snapping)."},
+            "sourceRefs": {
+                "type": "array",
+                "description": "Optional author-provided source excerpts for nodes in a single SVG. The app never fetches the source path.",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {"type": "string"},
+                        "label": {"type": "string"},
+                        "nodeId": {"type": "string"},
+                        "path": {"type": "string"},
+                        "startLine": {"type": "integer", "minimum": 1},
+                        "endLine": {"type": "integer", "minimum": 1},
+                        "href": {"type": "string", "description": "Optional HTTPS link to the exact source. Local files use the displayed path and line range instead."},
+                        "excerpt": {"type": "string"},
+                        "relevance": {"type": "string"},
+                    },
+                    "required": ["id", "label", "nodeId", "path", "startLine", "endLine", "excerpt", "relevance"],
+                    "additionalProperties": False,
+                },
+            },
+            "sourceRefsWarnings": {"type": "array", "items": {"type": "string", "maxLength": 180}, "maxItems": 24,
+                                    "description": "Preserved source-reference warnings from a prior frame export."},
+            "sourceRefsWarning": {"type": "boolean", "description": "Legacy warning marker retained for prior exports."},
             "frames": {
                 "type": "array",
-                "description": "Optional 1..8 storyboard frames ({id, label, caption, story:{what,why,consequence,dissent}, svg}) for multi-step/stateful flows.",
+                "description": "Optional 1..8 storyboard frames ({id, label, caption, story:{what,why,consequence,dissent}, sourceRefs, svg}). sourceRefs are author-provided excerpts linked to node IDs, with a source path, exact line range and a node-specific relevance explanation. They are not fetched.",
                 "items": {
                     "type": "object",
                     "properties": {
@@ -700,6 +828,28 @@ class DiagramAnnotatorServer:
                             },
                         },
                         "svg": {"type": "string"},
+                        "sourceRefs": {
+                            "type": "array",
+                            "description": "Optional author-provided source excerpts for visible node context. The app never fetches the source path.",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "id": {"type": "string"},
+                                    "label": {"type": "string"},
+                                    "nodeId": {"type": "string"},
+                                    "path": {"type": "string"},
+                                    "startLine": {"type": "integer", "minimum": 1},
+                                    "endLine": {"type": "integer", "minimum": 1},
+                                    "href": {"type": "string", "description": "Optional HTTPS link to the exact source. Local files use the displayed path and line range instead."},
+                                    "excerpt": {"type": "string"},
+                                    "relevance": {"type": "string"},
+                                },
+                                "required": ["id", "label", "nodeId", "path", "startLine", "endLine", "excerpt", "relevance"],
+                                "additionalProperties": False,
+                            },
+                        },
+                        "sourceRefsWarnings": {"type": "array", "items": {"type": "string", "maxLength": 180}, "maxItems": 24},
+                        "sourceRefsWarning": {"type": "boolean"},
                     },
                     "required": ["id", "svg"],
                 },
