@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Reproducibly builds the vendored SEP-1865 browser bridge for diagram-annotator
+ * Builds the vendored SEP-1865 browser bridge for diagram-annotator
  * using pinned @modelcontextprotocol/ext-apps@2.2.0 + bun build.
  */
 import { buildBridge } from "./build-ext-apps-bridge.mjs";

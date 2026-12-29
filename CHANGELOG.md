@@ -4,6 +4,26 @@ Written by scripts/release.py.
 
 ## 2026-12-29
 
+### skill-craft 6.26.1
+
+- Skills: finish-feature 0.9.1, illustrated-authoring 0.4.1, question-cards 0.9.1, skill-interop 0.3.2
+
+### finish-feature 0.9.1
+
+- Preserve the prior pending round ID in `linkedRoundIds` when rolling back onto an earlier sibling within the same pause family in `agy-goal-state.mjs`.
+
+### illustrated-authoring 0.4.1
+
+- Persist reconciled annotation metadata after document switches, allow `clipPathUnits` inside sanitized SVGs, align `.svg` filename `roundId` normalization with the Codex fragment renderer, validate unique safe-integer annotation IDs and complete `origX`/`origY` pairs, and stage immutable packet writes in a sibling directory before atomic rename.
+
+### question-cards 0.9.1
+
+- Fix the escaped whitespace regex (`\\s+` instead of `s+`) in `build-question-cards-bridge.mjs` and rebuild the vendored Antigravity host bridge so error messages collapse whitespace without stripping the letter `s`.
+
+### skill-interop 0.3.2
+
+- Separate passive global-config references (low) from write/redirect indicators (high) in `audit-remote-skill.py`, guard non-object `package.json` values, and print `missing_manifest_entries`, GitHub license metadata caveats, and qualified `PASS` wording in text output.
+
 ### skill-craft 6.26.0
 
 - Skills: question-cards 0.9.0
