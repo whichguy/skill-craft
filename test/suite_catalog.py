@@ -612,6 +612,7 @@ _PREFIX_SUITE_IDS = {
     "skills/shape-and-ship/": ("marketplace-package",),
     "skills/finish-feature/": ("finish-feature-agy-hooks", "finish-feature-evidence-diff", "marketplace-package"),
     "skills/question-cards/": ("question-cards-mcp", "marketplace-package", "native-marketplace-adapters", "sync-plugin-views", "dual-body-guard"),
+    "skills/illustrated-authoring/": ("diagram-annotator-mcp", "marketplace-package", "native-marketplace-adapters", "sync-plugin-views", "dual-body-guard"),
     "skills/in-parallel/": (*_IN_PARALLEL_IDS, "marketplace-package"),
     "test/experiments/in_parallel_queue/": ("in-parallel-queue-audit",),
     "agents/in-parallel.md": (*_IN_PARALLEL_IDS, "marketplace-package"),
