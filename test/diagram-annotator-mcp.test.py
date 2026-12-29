@@ -95,6 +95,63 @@ class DiagramAnnotatorMcpTest(unittest.TestCase):
                 mod._atomic_write_bytes = orig_write
             self.assertFalse((ann_dir / "packets" / "pkt-rollback").exists())
 
+    def test_markup_kinds_region_arrow_ink_and_pin_default(self) -> None:
+        mod = _load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            srv = mod.DiagramAnnotatorServer(Path(tmp))
+            res = srv._handle_save_annotations({
+                "roundId": "markup-round",
+                "revision": 1,
+                "packetId": "pkt-markup",
+                "annotations": [
+                    {"id": 1, "frameId": "main", "x": 10, "y": 20, "comment": "legacy pin"},
+                    {
+                        "id": 2,
+                        "kind": "region",
+                        "frameId": "main",
+                        "x": 100,
+                        "y": 100,
+                        "region": {
+                            "x": 50, "y": 60, "w": -10, "h": 80,
+                            "enclosedIds": [f"n{i}" for i in range(50)],
+                            "enclosedLabels": [f"Node {i}" for i in range(50)],
+                        },
+                        "comment": "group these",
+                    },
+                    {
+                        "id": 3,
+                        "kind": "arrow",
+                        "frameId": "main",
+                        "x": 200,
+                        "y": 150,
+                        "arrow": {
+                            "x1": 100, "y1": 100, "x2": 300, "y2": 200,
+                            "fromId": "n1", "fromLabel": "A", "toId": "n2", "toLabel": "B",
+                        },
+                        "comment": "reroute here",
+                    },
+                    {
+                        "id": 4,
+                        "kind": "ink",
+                        "frameId": "main",
+                        "x": 20,
+                        "y": 30,
+                        "points": [[i, i * 2] for i in range(100)],
+                        "comment": "highlight",
+                    },
+                ],
+                "pngDataUrl": VALID_PNG,
+            })["structuredContent"]
+            doc = json.loads(Path(res["jsonPath"]).read_text(encoding="utf-8"))
+            anns = doc["annotations"]
+            self.assertEqual(anns[0]["kind"], "pin")
+            self.assertEqual(anns[1]["kind"], "region")
+            self.assertEqual(anns[1]["region"]["w"], 0.0)
+            self.assertEqual(len(anns[1]["region"]["enclosedIds"]), 40)
+            self.assertEqual(anns[2]["arrow"]["fromId"], "n1")
+            self.assertEqual(anns[2]["arrow"]["toId"], "n2")
+            self.assertEqual(len(anns[3]["points"]), 80)
+
     def test_packaged_mcp_config_registers_diagram_annotator(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             built_root = Path(tmp) / "built"

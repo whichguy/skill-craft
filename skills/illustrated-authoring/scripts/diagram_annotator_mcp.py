@@ -287,8 +287,12 @@ class DiagramAnnotatorServer:
             status = str(item.get("status") or "open")
             if status not in ("open", "reviewing", "resolved"):
                 status = "open"
-            clean_ann.append({
+            kind = str(item.get("kind") or "pin")
+            if kind not in ("pin", "region", "arrow", "ink"):
+                kind = "pin"
+            rec: dict = {
                 "id": int(item.get("id", idx)),
+                "kind": kind,
                 "frameId": _validate_frame_id(item.get("frameId") or "main"),
                 "frameLabel": str(item.get("frameLabel") or "")[:80],
                 "x": round(float(item.get("x", 0)), 1),
@@ -300,7 +304,39 @@ class DiagramAnnotatorServer:
                 "status": status,
                 "orphan": bool(item.get("orphan", False)),
                 "comment": str(item.get("comment") or "")[:1000],
-            })
+            }
+            if kind == "region" and isinstance(item.get("region"), dict):
+                rg = item["region"]
+                raw_ids = rg.get("enclosedIds") if isinstance(rg.get("enclosedIds"), list) else []
+                raw_lbls = rg.get("enclosedLabels") if isinstance(rg.get("enclosedLabels"), list) else []
+                rec["region"] = {
+                    "x": round(float(rg.get("x", 0)), 1),
+                    "y": round(float(rg.get("y", 0)), 1),
+                    "w": max(0.0, round(float(rg.get("w", 0)), 1)),
+                    "h": max(0.0, round(float(rg.get("h", 0)), 1)),
+                    "enclosedIds": [str(v)[:120] for v in raw_ids[:40]],
+                    "enclosedLabels": [str(v)[:160] for v in raw_lbls[:40]],
+                }
+            elif kind == "arrow" and isinstance(item.get("arrow"), dict):
+                ar = item["arrow"]
+                rec["arrow"] = {
+                    "x1": round(float(ar.get("x1", 0)), 1),
+                    "y1": round(float(ar.get("y1", 0)), 1),
+                    "x2": round(float(ar.get("x2", 0)), 1),
+                    "y2": round(float(ar.get("y2", 0)), 1),
+                    "fromId": str(ar.get("fromId") or "canvas")[:120],
+                    "fromLabel": str(ar.get("fromLabel") or "canvas")[:160],
+                    "toId": str(ar.get("toId") or "canvas")[:120],
+                    "toLabel": str(ar.get("toLabel") or "canvas")[:160],
+                }
+            elif kind == "ink" and isinstance(item.get("points"), list):
+                pts: list[list[float]] = []
+                for pt in item["points"][:80]:
+                    if isinstance(pt, (list, tuple)) and len(pt) == 2:
+                        pts.append([round(float(pt[0]), 1), round(float(pt[1]), 1)])
+                if pts:
+                    rec["points"] = pts
+            clean_ann.append(rec)
 
         out_dir = self._ann_round_dir(round_id)
         png_path = ""

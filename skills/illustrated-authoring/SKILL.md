@@ -68,7 +68,7 @@ Use a semantic article layout, readable text measure, clear hierarchy, and figur
 In Antigravity, this skill bundles the **`diagram-annotator`** MCP App server (`host-mcp.json`) as the **default** interactive review workbench for SVG architectures and multi-step storyboards:
 
 - **`present_diagram`** (inline, `scrollable: false`) or **`open_diagram_pane`** (side pane): renders the **split-narrative workbench** (desktop: Goal/Outcome brief strip, sticky interactive SVG stage on left, numbered storyboard steps + `What / Why / Material consequence / Dissenting concern` Story Card + review pins with `Challenge` buttons on right; stacks cleanly on narrow/mobile screens).
-- **Review loop:** `Annotate: ON` by default, corner-snapped pins with sibling recompute, strict SVG allowlist sanitization, `Clear open` preserving resolved pins + `Undo`, immutable per-packet 2× PNG + JSON snapshots (`packets/<packetId>/`), multi-frame revision reconciliation with `orphan` flagging, and `Send feedback` / `⤓` export copy.
+- **Review loop:** `Annotate: ON` by default with **`Pin | Region | Arrow | Ink`** toolbar modes, corner-snapped pins with sibling recompute, dashed ring + `orphan` label for orphaned canvas pins, strict SVG allowlist sanitization, `Clear open` preserving resolved pins + `Undo`, immutable per-packet 2× PNG + JSON snapshots (`packets/<packetId>/`), multi-frame revision reconciliation, and `Send feedback` / `⤓` export copy.
 
 See [host-matrix.md](references/host-matrix.md) for prompt-only support and rendering caveats across hosts, and [annotation-contract.md](references/annotation-contract.md) for the portable pin-review packet contract.
 
