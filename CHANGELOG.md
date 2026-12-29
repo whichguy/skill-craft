@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-29
 
+### shiploop 1.7.1
+
+- Skills: shiploop 2.31.5
+
+### shiploop 2.31.5
+
+- Clarify how to preserve a saved run that lacks its delegation setting and start new work in a fresh run directory.
+
 ### skill-craft 6.27.2
 
 - Skills: question-cards 0.9.2
