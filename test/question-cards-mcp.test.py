@@ -378,6 +378,18 @@ class QuestionCardsMcpTests(unittest.TestCase):
                 self.assertIs(missing_tok["ok"], False)
                 self.assertIs(missing_tok["stale"], True)
 
+                # B1 regression: second locked write at a higher revision must be rejected as stale (no lock steal / double send)
+                lock_steal = client.call("tools/call", {
+                    "name": "save_card_state",
+                    "arguments": {
+                        "roundId": rid,
+                        "state": {"privateContent": {"round": rid, "version": sc["version"], "revision": 11, "locked": True, "lockToken": "tab-a-steal", "answers": [1]}},
+                    },
+                })["result"]["structuredContent"]
+                self.assertIs(lock_steal["ok"], False)
+                self.assertIs(lock_steal["stale"], True)
+                self.assertEqual(lock_steal["state"]["privateContent"]["lockToken"], tok)
+
                 # Matching unlockToken unlocks and strips lockToken
                 good_tok = client.call("tools/call", {
                     "name": "save_card_state",
@@ -478,13 +490,17 @@ class QuestionCardsMcpTests(unittest.TestCase):
                         })
                         self.assertIn("result", resp, f"privateContent {bad_pc!r} must not return JSON-RPC error")
                         self.assertIs(resp["result"].get("isError"), True)
-                    # Verify the round was not bricked and still accepts a valid state save.
+                    # Verify the round was not bricked: unlocked round accepts valid save, locked round rejects lock overwrite as stale.
                     ok_save = client.call("tools/call", {
                         "name": "save_card_state",
                         "arguments": {"roundId": target_rid, "state": {"privateContent": {"round": target_rid, "version": target_ver, "revision": 9, "locked": locked_flag}}},
                     })["result"]
                     self.assertNotIn("isError", ok_save)
-                    self.assertIs(ok_save["structuredContent"]["ok"], True)
+                    if locked_flag:
+                        self.assertIs(ok_save["structuredContent"]["ok"], False)
+                        self.assertIs(ok_save["structuredContent"]["stale"], True)
+                    else:
+                        self.assertIs(ok_save["structuredContent"]["ok"], True)
 
                 # Partial or mixed review-return arguments must fail closed instead of dropping fields
                 partial_req = client.call("tools/call", {

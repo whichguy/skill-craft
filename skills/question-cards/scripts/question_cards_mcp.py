@@ -491,7 +491,7 @@ class QuestionCardsServer:
                         and incoming_rev > existing_rev
                         and token_matches
                     )
-                    if (existing_locked and not incoming_locked and not unlock_allowed) or existing_rev >= incoming_rev:
+                    if (existing_locked and (incoming_locked or not unlock_allowed)) or existing_rev >= incoming_rev:
                         return {
                             "content": [{"type": "text", "text": f"Rejected stale state write for {round_id}"}],
                             "structuredContent": {"ok": False, "stale": True, "state": existing},

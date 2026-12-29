@@ -1261,6 +1261,35 @@ function makeHarness(autoSubmit, initialLoadState = null, { autoMount = true } =
   await h18.flush();
   assert.match(h18.app.innerHTML, /Answers · Read only/, 'late locked state must lock even after timeout');
 
+  // 18b. B2 regression: late malformed loadState after timeout must NOT disable recovery buttons.
+  const h18b = makeHarness(false);
+  await h18b.flush();
+  let resolveLoad18b;
+  h18b.setNextLoadFn(() => new Promise(r => { resolveLoad18b = r; }));
+  h18b.mount({
+    roundId: 'qc-badlate0001', version: 'd'.repeat(64),
+    brief: { mode: 'standard', autoSubmit: false, goal: 'Timeout', plan: 'Recover' },
+    questions: [['Mode', 'Pick?', [['A', 't','p','c','e','i','r'], ['B', 't','p','c','e','i','r']], { handling: 'ask', basis: 'b' }]],
+    comparisons: [], showComparison: false, review: null, binding: '',
+  });
+  h18b.advance(2100);
+  await h18b.flush();
+  assert.match(h18b.app.innerHTML, /data-act=continueUnverified/);
+  resolveLoad18b({
+    found: true,
+    state: {
+      privateContent: {
+        round: 'qc-badlate0001', version: 'wrong-version', revision: 4, locked: true,
+      },
+    },
+  });
+  await h18b.flush();
+  assert.match(h18b.app.innerHTML, /data-act=continueUnverified/, 'malformed late state must keep recovery screen');
+  h18b.click('continueUnverified');
+  await h18b.flush();
+  assert.doesNotMatch(h18b.app.innerHTML, /data-act=continueUnverified/, 'continueUnverified must remain clickable after malformed late state');
+  assert.match(h18b.hints.textContent, /Saved state was not verified/);
+
   // 19. P1-1: forced locked state overrides local oversized draft; malformed locked state fails closed to receipt.
   const h19 = makeHarness(false);
   await h19.flush();

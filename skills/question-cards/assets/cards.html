@@ -266,21 +266,26 @@ function mountRound(payload){
  }
  function invalidateAttachedContext(){
   if(!hostBridge||!canAttachCtx()||attachState==='none')return Promise.resolve(true);
-  attachState='stale-dirty';
+  attachState='invalidating';
   const note='Question Cards draft snapshot ('+roundId+') is outdated after card edits. Wait for re-attach or final submission.';
   return hostBridge.attachContext({text:note,label:'Draft outdated'}).then(res=>{
    if(myEpoch!==initEpoch)return false;
    if(res?.isError===true){
+    attachState='stale-dirty';
     syncStaleAttachHint();
     return false
    }
-   if(attachState==='stale-dirty'){
+   if(attachState==='invalidating'||attachState==='stale-dirty'){
     attachState='none';
+    if(hints.textContent.includes('Attached draft pill is outdated'))hints.textContent='';
     if(!locked&&!pending)save();
    }
    return true
   }).catch(()=>{
-   if(myEpoch===initEpoch)syncStaleAttachHint();
+   if(myEpoch===initEpoch){
+    attachState='stale-dirty';
+    syncStaleAttachHint();
+   }
    return false
   })
  }
@@ -724,7 +729,10 @@ function mountRound(payload){
    app.inert=false;
    if(staleState){
     restore(staleState,true);
-    if(!locked)hints.textContent='Another view updated these choices. Review them and press Finish again.';
+    if(!locked){
+     if(attachState!=='none')invalidateAttachedContext();
+     hints.textContent='Another view updated these choices. Review them and press Finish again.';
+    }
     return
    }
    finish(true);
@@ -1118,11 +1126,9 @@ ${safe(drafts[q])}</textarea>
     if(res?.found&&res?.state){
      const lp=res.state.privateContent;
      if(lp?.locked===true){
-      loadBlocked=false;
-      restore(res.state,true);
-     }else if(loadBlocked){
-      loadBlocked=false;
-      restore(res.state,true);
+      if(restore(res.state,true))loadBlocked=false;
+     }else if(loadBlocked&&!pending){
+      if(restore(res.state,true))loadBlocked=false;
      }else{
       hints.textContent='An earlier saved draft finished loading. Review your current choices before finishing.'
      }
