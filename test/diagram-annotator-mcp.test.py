@@ -181,6 +181,10 @@ class DiagramAnnotatorMcpTest(unittest.TestCase):
             self.assertIn("diagram-annotator", mcp_cfg["mcpServers"])
             mcp_bin = sc_pkg / "skills" / "illustrated-authoring" / "scripts" / "diagram_annotator_mcp.py"
             self.assertTrue(os.access(mcp_bin, os.X_OK))
+            mod = _load_mod()
+            srv = mod.DiagramAnnotatorServer(Path(tmp) / "data")
+            save_tool = next(t for t in srv.tools() if t["name"] == "save_annotations")
+            self.assertIn("updateLatest", save_tool["inputSchema"]["properties"])
 
 
 if __name__ == "__main__":
