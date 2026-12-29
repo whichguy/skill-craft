@@ -787,6 +787,26 @@ class QuestionCardsMcpTests(unittest.TestCase):
                 self.assertIs(rev2["structuredContent"]["review"]["originModified"], True)
                 self.assertEqual(rev2["structuredContent"]["review"]["originStateRevision"], 3)
 
+                # F6: Type confusion ([True] vs [0]) or malformed answers shape triggers originModified: True.
+                state_v4 = {
+                    "privateContent": {
+                        **state_v2["privateContent"],
+                        "revision": 4,
+                        "answers": [False],
+                    }
+                }
+                client.call("tools/call", {"name": "save_card_state", "arguments": {"roundId": orig_id, "state": state_v4}})
+                rev3 = client.call("tools/call", {
+                    "name": "present_question_cards",
+                    "arguments": {
+                        "roundId": "qc-rev000000003",
+                        "request": req_base,
+                        "findings": ["Obj 3", "Alt 3", "Assess 3"],
+                    },
+                })["result"]
+                self.assertNotIn("isError", rev3)
+                self.assertIs(rev3["structuredContent"]["review"]["originModified"], True)
+
                 # Corrupt JSON, non-dict privateContent, and symlink origin state fail closed as isError (never -32603).
                 state_file = data_dir / "question-cards" / "state" / f"{orig_id}.json"
                 state_file.write_text("{corrupt", encoding="utf-8")
@@ -1897,7 +1917,7 @@ try {
         index: 0,
         answers: [0, 0],
         picked: [false, true],
-        custom: ["   ", ""],
+        custom: ["   ", "I&#x27;d pick &lt;a&gt; &amp; &quot;b&quot;"],
         scope: "round",
         mode: "forked",
         actualRoute: "same-chat",
@@ -1914,15 +1934,25 @@ try {
     const findingLabel = document.querySelector(".finding .label")?.textContent || "";
     const priorText = document.querySelector(".prior b")?.textContent || "";
     const overflow320 = document.documentElement.scrollWidth > document.documentElement.clientWidth;
+    // F5: typing in draft must NOT duplicate .originWarn banners.
+    const draft = document.querySelector(".draft");
+    draft.value = "Changed draft";
+    draft.dispatchEvent(new Event("input", { bubbles: true }));
+    await new Promise(r => setTimeout(r, 20));
+    const warnCountAfterInput = document.querySelectorAll(".originWarn").length;
     document.querySelector('[data-act="go1"]').click();
     await new Promise(r => setTimeout(r, 20));
+    const q2Prior = document.querySelector(".prior b")?.textContent || "";
+    const q2InjectedLinks = document.querySelectorAll(".prior a").length;
     document.querySelector('[data-act="next"]').click();
     await new Promise(r => setTimeout(r, 20));
     const summaryReviews = [...document.querySelectorAll(".summaryReview")].map(el => el.textContent);
+    const summaryQ2Label = document.querySelectorAll(".summaryReview b")[1]?.textContent || "";
     const warnEl = document.querySelector(".originWarn");
     const warnStyle = warnEl ? getComputedStyle(warnEl) : null;
     return {
-      originWarn, findingLabel, priorText, overflow320, summaryReviews,
+      originWarn, findingLabel, priorText, overflow320, warnCountAfterInput,
+      q2Prior, q2InjectedLinks, summaryReviews, summaryQ2Label,
       warnColor: warnStyle?.color || "", warnBg: warnStyle?.backgroundColor || "",
     };
   });
@@ -1931,6 +1961,11 @@ try {
     `Route mismatch label wrong: ${JSON.stringify(phase3Ui)}`);
   assert(phase3Ui.priorText.includes("unanswered question") && !phase3Ui.priorText.includes("Opt A"),
     `Unanswered perQuestion wrongly attributed: ${JSON.stringify(phase3Ui)}`);
+  assert(phase3Ui.warnCountAfterInput === 1, `Duplicate originWarn after input: ${JSON.stringify(phase3Ui)}`);
+  assert(phase3Ui.q2Prior.includes(`I'd pick <a> & "b"`) && !phase3Ui.q2Prior.includes("&#x27;") && phase3Ui.q2InjectedLinks === 0,
+    `F1 double-escape or XSS in .prior: ${JSON.stringify(phase3Ui)}`);
+  assert(phase3Ui.summaryQ2Label.includes(`I'd pick <a> & "b"`) && !phase3Ui.summaryQ2Label.includes("&#x27;"),
+    `F1 double-escape in .summaryReview: ${JSON.stringify(phase3Ui)}`);
   assert(phase3Ui.summaryReviews.length === 2 && phase3Ui.summaryReviews[0].includes("Note for unanswered Q1"),
     `Summary perQuestion missing: ${JSON.stringify(phase3Ui)}`);
   assert(!phase3Ui.overflow320, `320px overflow on Phase 3 review UI: ${JSON.stringify(phase3Ui)}`);

@@ -405,14 +405,17 @@ function mountRound(payload){
    :'Same-chat review requested — awaiting return.';
   return head+(pr.stale?' Choices changed since this review was requested.':' Your choices stay editable here.')
  }
- function syncPendingReviewNotice(){
+ function syncPendingReviewNotice(force=false){
   if(!hostBridge||!pendingReview||locked)return;
   const el=app.querySelector('.reviews .notice');
-  if(el&&!el.textContent)el.textContent=pendingReviewText(pendingReview)
+  if(el&&(force||!el.textContent))el.textContent=pendingReviewText(pendingReview)
  }
  function noteEdit(){
   editGen++;
-  if(hostBridge&&pendingReview&&!pendingReview.stale)pendingReview={...pendingReview,stale:true};
+  if(hostBridge&&pendingReview&&!pendingReview.stale){
+   pendingReview={...pendingReview,stale:true};
+   syncPendingReviewNotice(true)
+  }
   if(hostBridge&&(attachState==='attached'||attachState==='stale-dirty'))invalidateAttachedContext();
  }
  const resume=review?.resume;
@@ -515,7 +518,7 @@ function mountRound(payload){
  function reviewedTarget(i){
   const opts=questions[i][2];
   const customText=review?.custom?.[i]?.trim();
-  if(review?.picked?.[i])return customText?safe(customText):opts[review.answers[i]][0];
+  if(review?.picked?.[i])return customText?safe(decode(customText)):opts[review.answers[i]][0];
   const h=route(i);
   if(h==='decide'||h==='disclose')return h+' pre-answer: '+opts[review.answers[i]][0];
   return 'unanswered question'
@@ -606,8 +609,8 @@ function mountRound(payload){
   }
   const savedFocus=captureFocus();
   stop();pending=true;
-  let staleState=null;
-  const checkpoint=save({skipAutoRestore:true,onStale:st=>{staleState=st}});
+  let staleState=null,timedOut=false;
+  const checkpoint=save({skipAutoRestore:true,onStale:st=>{staleState=st;if(timedOut||st?.privateContent?.locked===true)restore(st,true)}});
   const snapshot={view:snapshotView(),round:roundId,version,docs,index:q,picked:[...picked],answers:[...answers],mode,scope,deep,compare,custom:[...custom],resume:{revision,editing,returnTo,returnDone,returnDeep,expanded,separate,compare,done}};
   const target=scope==='round'?'the entire round':scope==='answer'?(preview[q]===-1?'custom draft':'option '+letters[preview[q]])+' to question '+(q+1):'the framing of question '+(q+1);
   const isIndependent=mode==='independent';
@@ -634,7 +637,7 @@ function mountRound(payload){
   }
   notice.textContent='Saving your place…';
   let timeout;
-  const saved=await Promise.race([checkpoint,new Promise(resolve=>{timeout=setTimeout(()=>resolve(false),5000)})]);
+  const saved=await Promise.race([checkpoint,new Promise(resolve=>{timeout=setTimeout(()=>{timedOut=true;resolve(false)},5000)})]);
   clearTimeout(timeout);
   if(locked||myEpoch!==initEpoch)return;
   if(!saved&&staleState){
@@ -1224,7 +1227,10 @@ ${safe(drafts[q])}</textarea>
   if(docs&&previousRecord)previousRecord.outerHTML=record();
   if(review){
    const finding=app.querySelector('.finding');
-   if(finding&&!matchesReview())finding.outerHTML=reviewPanel(false);
+   if(finding&&!matchesReview()){
+    app.querySelectorAll('.originWarn').forEach(el=>el.remove());
+    finding.outerHTML=reviewPanel(false);
+   }
    app.querySelector('.prior')?.remove();
    app.querySelectorAll('.option em').forEach(el=>{if(el.textContent==='After review')el.remove()})
   }

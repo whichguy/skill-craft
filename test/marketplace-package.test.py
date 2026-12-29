@@ -1770,6 +1770,52 @@ function runBridge({ rejectConnect = false, toolRes = { structuredContent: { ok:
             self.assertEqual(rev_obj["reviewerRef"], "agent:rev_1")
             self.assertNotIn("docs", rev_obj)
 
+            # F2: render.py with resume + caller comparisons preserves override instead of overwriting with original.
+            rev_cmp_out = tmp_path / "rev-cmp.html"
+            rev_cmp_payload = {
+                "request": {
+                    **req_html,
+                    "scope": "answer",
+                    "resume": {
+                        "revision": 1, "editing": False, "returnTo": 0, "returnDone": False,
+                        "returnDeep": False, "expanded": False, "separate": False, "compare": False, "done": False,
+                    },
+                },
+                "comparisons": [[1, "NEW_COMP_OVERRIDE"], [1, "NEW_COMP_2"]],
+                "findings": ["Obj", "Alt", "Assess"],
+            }
+            subprocess.run(
+                [sys.executable, "-B", str(render_py), str(rev_cmp_out), str(html_out)],
+                input=json.dumps(rev_cmp_payload),
+                text=True,
+                capture_output=True,
+                check=True,
+            )
+            rev_cmp_text = rev_cmp_out.read_text(encoding="utf-8")
+            self.assertIn("NEW_COMP_OVERRIDE", rev_cmp_text)
+            self.assertNotIn("COMP_LEAK_1", rev_cmp_text)
+
+            # F6: render.py rejects .json original (prevents silent brief=null), and review.py rejects invalid JSON roundId.
+            bad_render_json = subprocess.run(
+                [sys.executable, "-B", str(render_py), str(tmp_path / "rev-json.html"), str(json_out)],
+                input=json.dumps({"request": {**req_json, "scope": "answer"}, "findings": ["O", "A", "S"]}),
+                text=True,
+                capture_output=True,
+            )
+            self.assertNotEqual(bad_render_json.returncode, 0)
+            bad_json_rid = tmp_path / "bad-rid.json"
+            bad_json_ver = hashlib.sha256((json.dumps(enc_q) + json.dumps(enc_b)).encode()).hexdigest()
+            bad_json_rid.write_text(json.dumps({
+                "roundId": "../evil", "version": bad_json_ver, "brief": enc_b, "questions": enc_q,
+            }), encoding="utf-8")
+            bad_rev_rid = subprocess.run(
+                [sys.executable, "-B", str(review_py), str(bad_json_rid)],
+                input=json.dumps({**req_json, "round": "../evil", "version": bad_json_ver}),
+                text=True,
+                capture_output=True,
+            )
+            self.assertNotEqual(bad_rev_rid.returncode, 0)
+
             # Verify cards.html buildNeutralReviewBrief matches review.py identically.
             js_script = tmp_path / "parity.mjs"
             js_script.write_text(f"""

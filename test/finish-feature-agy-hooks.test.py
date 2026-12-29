@@ -1202,6 +1202,12 @@ with tempfile.TemporaryFile() as f:
         self.assertEqual(set(st_r2["linkedRoundIds"]), {"qc-orig1", "qc-rev1"})
         self.assertEqual(st_r2["pendingOpenItemIds"], ["item-a"])
 
+        # F3: same-round re-pause without --parent-round preserves active pause family & open items.
+        self._state(conv, "pause", "--kind", "question-cards", "--round", "qc-rev2", "--reason", "rev 2 updated reason")
+        st_r2_same = self._status(conv)
+        self.assertEqual(set(st_r2_same["linkedRoundIds"]), {"qc-orig1", "qc-rev1"})
+        self.assertEqual(st_r2_same["pendingOpenItemIds"], ["item-a"])
+
         # Recovery rollback onto unconsumed sibling qc-orig1 succeeds without dropping open items.
         self._state(conv, "pause", "--kind", "question-cards", "--round", "qc-orig1", "--reason", "rollback after failed rev3")
         st_rb = self._status(conv)

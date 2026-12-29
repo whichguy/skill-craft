@@ -24,7 +24,12 @@ def _load_source_raw(source):
             doc = json.loads(text)
         except ValueError:
             raise SystemExit("Invalid JSON round file")
-        if not isinstance(doc, dict) or not isinstance(doc.get("roundId"), str) or not isinstance(doc.get("questions"), list):
+        if (
+            not isinstance(doc, dict)
+            or not isinstance(doc.get("roundId"), str)
+            or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", doc["roundId"])
+            or not isinstance(doc.get("questions"), list)
+        ):
             raise SystemExit("Expected an original card round file")
         version_str = doc.get("version")
         if not isinstance(version_str, str) or not re.fullmatch(r"[a-f0-9]{64}", version_str):

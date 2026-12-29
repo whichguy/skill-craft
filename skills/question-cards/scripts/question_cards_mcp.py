@@ -321,19 +321,33 @@ class QuestionCardsServer:
         n = len(raw_questions)
         req_answers = request.get("answers")
         state_answers = orig_state_pc.get("answers")
-        if isinstance(state_answers, list) and len(state_answers) == n and state_answers != req_answers:
+        if (
+            not isinstance(state_answers, list)
+            or len(state_answers) != n
+            or any(type(v) is not int for v in state_answers)
+            or state_answers != req_answers
+        ):
             return True
         req_picked = request.get("picked", [False] * n)
         state_picked = orig_state_pc.get("picked")
         if state_picked is None:
             state_picked = [False] * n
-        if isinstance(state_picked, list) and len(state_picked) == n and state_picked != req_picked:
+        if (
+            not isinstance(state_picked, list)
+            or len(state_picked) != n
+            or any(type(v) is not bool for v in state_picked)
+            or state_picked != req_picked
+        ):
             return True
         req_custom = [s.strip() for s in request.get("custom", [""] * n)]
         raw_state_custom = orig_state_pc.get("custom")
-        if isinstance(raw_state_custom, list) and len(raw_state_custom) == n and all(isinstance(s, str) for s in raw_state_custom):
-            if [s.strip() for s in raw_state_custom] != req_custom:
-                return True
+        if (
+            not isinstance(raw_state_custom, list)
+            or len(raw_state_custom) != n
+            or any(not isinstance(s, str) for s in raw_state_custom)
+            or [s.strip() for s in raw_state_custom] != req_custom
+        ):
+            return True
         if request.get("scope") == "answer":
             req_view = request.get("view")
             state_view = orig_state_pc.get("view")

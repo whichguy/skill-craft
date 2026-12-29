@@ -126,6 +126,7 @@ def main():
         reviewer_ref = data.get("reviewerRef")
         has_actual_route = "actualRoute" in data and actual_route is not None
         has_reviewer_ref = "reviewerRef" in data and reviewer_ref is not None
+        require(args.original.suffix == ".html", "Codex render.py review return requires an .html original fragment")
         data = load(args.original, request)
         original = Path(args.original).read_text(encoding="utf8")
         header = re.search(r"^const brief=(.*);$", original, re.M)
@@ -159,7 +160,7 @@ def main():
             if "docs" in request:
                 resume["docs"] = request["docs"]
             previous = re.search(r"^const comparisons=(.*);$", original, re.M)
-            if previous and previous[1] != "[]":
+            if comparisons is None and previous and previous[1] != "[]":
                 comparisons = [[i, html.unescape(text)] for i, text in json.loads(previous[1])]
         if "view" in request:
             resume["view"] = dict(request["view"], drafts=[html.escape(d) for d in request["view"]["drafts"]])

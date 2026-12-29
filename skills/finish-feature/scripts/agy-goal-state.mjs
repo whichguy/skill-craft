@@ -354,9 +354,12 @@ function main() {
 				}
 				carryOpenItems = existing.status === 'paused';
 			} else if (existing.status === 'paused' && pendingRoundId) {
-				// Recovery rollback: allow re-pausing directly onto an unconsumed linked sibling (e.g. failed review-return render).
+				// Same-round re-pause (e.g. updating --reason) or rollback to an unconsumed linked sibling preserves the active pause family.
 				const priorLinks = Array.isArray(existing.linkedRoundIds) ? existing.linkedRoundIds : [];
-				if (priorLinks.includes(pendingRoundId)) {
+				if (existing.pendingRoundId === pendingRoundId) {
+					linkedRoundIds = priorLinks.filter(id => id !== pendingRoundId && !consumed.includes(id));
+					carryOpenItems = true;
+				} else if (priorLinks.includes(pendingRoundId)) {
 					linkedRoundIds = priorLinks.filter(id => id !== pendingRoundId && !consumed.includes(id));
 					carryOpenItems = true;
 				}
