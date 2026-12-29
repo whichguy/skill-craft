@@ -751,6 +751,76 @@ for(const action of ['next','cancel','pick0','expire']){
                 meta["weights"] = split
                 self.assertEqual(run("render.py", [row], folder / f"tie-{i}.html").returncode, 0)
 
+    def test_question_cards_schema_version_2_cli(self):
+        scripts = PLUGINS / "skill-craft/skills/question-cards/scripts"
+
+        def run(script, data, *args):
+            return subprocess.run([sys.executable, "-B", scripts / script, *args],
+                                  input=json.dumps(data), capture_output=True, text=True)
+
+        options = [[name] + ["detail"] * 6 for name in ("Strict", "Permissive")]
+        v2_payload = {
+            "schemaVersion": 2,
+            "brief": {
+                "mode": "grill-with-docs",
+                "goal": "Validate & preserve <schema>",
+                "plan": "Enforce strict v2 on new rounds.",
+                "term": "Schema & <v2>",
+                "definition": "Strict & explicit round contract.",
+            },
+            "questions": [
+                [
+                    "Schema",
+                    "Enforce v2 on new rounds?",
+                    options,
+                    {
+                        "handling": "ask",
+                        "basis": "Catches omitted metadata early.",
+                        "weights": [75, 25],
+                        "comparison": {
+                            "strength": "Clear",
+                            "priority": "Contract clarity",
+                            "confidence": "High",
+                            "evidence": "Observed drift.",
+                            "options": [["Strong", "new rounds"], ["Conditional", "legacy callers"]],
+                        },
+                    },
+                ]
+            ],
+            "comparisons": [[1, "Permissive skips required fields."]],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            legacy_row = ["Topic", "Old?", options]
+            # --strict and explicit schemaVersion: 2 reject legacy 3-field rows
+            self.assertNotEqual(run("render.py", [legacy_row], "--strict", folder / "bad-strict.html").returncode, 0)
+            self.assertNotEqual(run("render.py", {"schemaVersion": 2, "brief": v2_payload["brief"], "questions": [legacy_row], "comparisons": [[1, "c"]]}, folder / "bad-v2.html").returncode, 0)
+            # Valid v2 payload emits const schemaVersion=2; without altering version hash
+            orig = folder / "v2-orig.html"
+            res = run("render.py", v2_payload, orig)
+            self.assertEqual(res.returncode, 0, res.stderr)
+            orig_html = orig.read_text(encoding="utf-8")
+            self.assertIn("const schemaVersion=2;", orig_html)
+            rid = re.search(r'<div id="(qc-[0-9a-f]{12})">', orig_html)[1]
+            ver = re.search(r"^const version='([a-f0-9]{64})';$", orig_html, re.M)[1]
+            # review.py verifies v2 fragment identically
+            req = {"round": rid, "version": ver, "mode": "independent", "scope": "answer", "index": 0, "answers": [0], "picked": [False]}
+            brief_res = run("review.py", req, orig)
+            self.assertEqual(brief_res.returncode, 0, brief_res.stderr)
+            # render.py review-return preserves schemaVersion=2 and original comparisons without double-escaping
+            ret = folder / "v2-ret.html"
+            ret_res = run(
+                "render.py",
+                {"request": req, "actualRoute": "independent", "reviewerRef": "judge-01", "findings": ["Obj", "Alt", "Assess"]},
+                ret,
+                orig,
+            )
+            self.assertEqual(ret_res.returncode, 0, ret_res.stderr)
+            ret_html = ret.read_text(encoding="utf-8")
+            self.assertIn("const schemaVersion=2;", ret_html)
+            self.assertNotIn("&amp;amp;", ret_html)
+            self.assertNotIn("&amp;lt;", ret_html)
+
     def test_question_cards_antigravity_host_bridge_ux(self):
         cards_html = (PLUGINS / "skill-craft/skills/question-cards/assets/cards.html").read_text(encoding="utf-8")
         # Build a standalone Antigravity HTML snippet with placeholder declarations matching question_cards_mcp.py.
