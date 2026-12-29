@@ -2022,6 +2022,142 @@ try {
             self.assertEqual(proc.stderr, "")
             self.assertEqual(json.loads(proc.stdout.strip()), {"ok": True})
 
+    def test_schema_version_and_structured_mcp_input_schema(self) -> None:
+        """Verify Astra #9 strict schemaVersion 2 vs legacy v1 compat, pre-v2 persisted round reopen/review-return, and structured MCP inputSchema."""
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = Path(tmp) / "data"
+            client = StdioClient(MCP_SCRIPT, data_dir)
+            try:
+                # 1. Structured Draft-07/2020-12-safe inputSchema check
+                tools = {t["name"]: t for t in client.call("tools/list")["result"]["tools"]}
+                for name in ("present_question_cards", "open_question_cards_pane"):
+                    schema = tools[name]["inputSchema"]
+                    self.assertNotIn("required", schema)
+                    props = schema["properties"]
+                    self.assertEqual(props["schemaVersion"]["enum"], [1, 2])
+                    self.assertEqual(props["brief"]["required"], ["goal", "plan"])
+                    self.assertEqual(props["questions"]["items"]["minItems"], 3)
+                    self.assertEqual(props["questions"]["items"]["maxItems"], 4)
+                    self.assertEqual(props["comparisons"]["items"]["minItems"], 2)
+                    self.assertEqual(props["comparisons"]["items"]["maxItems"], 2)
+                    self.assertIn("compare", props["request"]["properties"])
+                    self.assertIn("view", props["request"]["properties"])
+                    self.assertIn("resume", props["request"]["properties"])
+                    self.assertEqual(props["findings"]["minItems"], 3)
+                    self.assertEqual(props["findings"]["maxItems"], 3)
+                    self.assertIn("actualRoute", props)
+                    self.assertIn("reviewerRef", props)
+
+                # 2. Valid schemaVersion 2 (default on MCP) & 0-question proposal-only round
+                res_v2 = client.call("tools/call", {"name": "present_question_cards", "arguments": sample_payload()})["result"]
+                self.assertNotIn("isError", res_v2)
+                sc_v2 = res_v2["structuredContent"]
+                self.assertEqual(sc_v2["schemaVersion"], 2)
+                standby = client.call("tools/call", {"name": "open_question_cards_pane", "arguments": {}})["result"]["structuredContent"]
+                self.assertEqual(standby["schemaVersion"], 2)
+                prop = client.call("tools/call", {
+                    "name": "present_question_cards",
+                    "arguments": {"brief": {"goal": "Memo", "plan": "FYI"}, "questions": []},
+                })["result"]
+                self.assertNotIn("isError", prop)
+                self.assertEqual(prop["structuredContent"]["schemaVersion"], 2)
+
+                # 3. Strict v2 rejections on newly authored MCP rounds
+                three_field = sample_payload()
+                three_field["questions"][0] = three_field["questions"][0][:3]
+                no_handling = sample_payload()
+                del no_handling["questions"][0][3]["handling"]
+                no_weights = sample_payload()
+                del no_weights["questions"][0][3]["weights"]
+                no_comp = sample_payload()
+                del no_comp["questions"][0][3]["comparison"]
+                del no_comp["questions"][0][3]["weights"]
+                no_comparisons = sample_payload()
+                del no_comparisons["comparisons"]
+                no_brief = sample_payload()
+                del no_brief["brief"]
+                with_routine = sample_payload()
+                del with_routine["questions"][0][3]["handling"]
+                with_routine["questions"][0][3]["routine"] = True
+                bad_sv_bool = {**sample_payload(), "schemaVersion": True}
+                bad_sv_num = {**sample_payload(), "schemaVersion": 3}
+                for label, bad_arg in (
+                    ("3-field", three_field),
+                    ("missing-handling", no_handling),
+                    ("missing-weights", no_weights),
+                    ("missing-comparison", no_comp),
+                    ("missing-comparisons", no_comparisons),
+                    ("missing-brief", no_brief),
+                    ("deprecated-routine", with_routine),
+                    ("bool-schemaVersion", bad_sv_bool),
+                    ("unsupported-schemaVersion", bad_sv_num),
+                ):
+                    with self.subTest(case=label):
+                        r = client.call("tools/call", {"name": "present_question_cards", "arguments": bad_arg})["result"]
+                        self.assertIs(r.get("isError"), True, f"{label} must fail under default schemaVersion 2")
+
+                # Mixed schemaVersion + reopen or review-return fails closed
+                self.assertIs(client.call("tools/call", {
+                    "name": "open_question_cards_pane",
+                    "arguments": {"roundId": sc_v2["roundId"], "schemaVersion": 2},
+                })["result"].get("isError"), True)
+                self.assertIs(client.call("tools/call", {
+                    "name": "present_question_cards",
+                    "arguments": {
+                        "schemaVersion": 2,
+                        "request": {"round": sc_v2["roundId"], "version": sc_v2["version"], "index": 0, "answers": [0], "picked": [True], "scope": "answer", "mode": "forked"},
+                        "findings": ["Obj", "Alt", "Assess"],
+                    },
+                })["result"].get("isError"), True)
+
+                # 4. Explicit legacy schemaVersion 1 accepts 3-field rows
+                legacy_create = client.call("tools/call", {
+                    "name": "present_question_cards",
+                    "arguments": {**three_field, "schemaVersion": 1},
+                })["result"]
+                self.assertNotIn("isError", legacy_create)
+                self.assertEqual(legacy_create["structuredContent"]["schemaVersion"], 1)
+
+                # 5. Pre-v2 persisted round JSON (missing schemaVersion key, 3-field row) reopens & review-returns cleanly with unchanged SHA-256 version
+                pre_rid = "qc-legacy000001"
+                pre_path = data_dir / "question-cards" / "rounds" / f"{pre_rid}.json"
+                pre_q = [[
+                    "Mode", "Legacy?", [
+                        ["A", "t", "p", "c", "e", "i", "r"],
+                        ["B", "t", "p", "c", "e", "i", "r"],
+                    ]
+                ]]
+                pre_brief = {"mode": "standard", "goal": "Old goal", "plan": "Old plan"}
+                pre_ver = hashlib.sha256((json.dumps(pre_q) + json.dumps(pre_brief)).encode()).hexdigest()
+                pre_path.write_text(json.dumps({
+                    "roundId": pre_rid,
+                    "version": pre_ver,
+                    "brief": pre_brief,
+                    "questions": pre_q,
+                    "comparisons": [],
+                    "showComparison": False,
+                    "review": None,
+                    "binding": "",
+                }), encoding="utf-8")
+                reopened_pre = client.call("tools/call", {"name": "open_question_cards_pane", "arguments": {"roundId": pre_rid}})["result"]
+                self.assertNotIn("isError", reopened_pre)
+                self.assertEqual(reopened_pre["structuredContent"]["schemaVersion"], 1)
+                self.assertEqual(reopened_pre["structuredContent"]["version"], pre_ver)
+                ret_pre = client.call("tools/call", {
+                    "name": "present_question_cards",
+                    "arguments": {
+                        "request": {"round": pre_rid, "version": pre_ver, "index": 0, "answers": [0], "picked": [True], "scope": "answer", "mode": "forked"},
+                        "findings": ["Obj", "Alt", "Assess"],
+                        "actualRoute": "same-chat",
+                    },
+                })["result"]
+                self.assertNotIn("isError", ret_pre)
+                self.assertEqual(ret_pre["structuredContent"]["schemaVersion"], 1)
+                self.assertEqual(ret_pre["structuredContent"]["review"]["actualRoute"], "same-chat")
+            finally:
+                stderr = client.close()
+            self.assertEqual(stderr, "")
+
 
 if __name__ == "__main__":
     unittest.main()

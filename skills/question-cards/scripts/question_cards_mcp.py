@@ -212,6 +212,7 @@ class QuestionCardsServer:
         version = self.render_core.compute_version("[]", json.dumps(escaped_brief))
         sc = {
             "roundId": STANDBY_ROUND_ID,
+            "schemaVersion": self.render_core.CURRENT_SCHEMA_VERSION,
             "version": version,
             "brief": escaped_brief,
             "questions": [],
@@ -240,6 +241,7 @@ class QuestionCardsServer:
         ):
             raise ValueError(f"Unknown or invalid roundId: {round_id}")
         sc = {k: doc[k] for k in ("roundId", "version", "brief", "questions", "comparisons", "showComparison", "review", "binding")}
+        sc["schemaVersion"] = doc.get("schemaVersion", self.render_core.LEGACY_SCHEMA_VERSION)
         return {
             "content": [{"type": "text", "text": f"Reopened Question Cards round {round_id} in the side pane."}],
             "structuredContent": sc,
@@ -375,8 +377,8 @@ class QuestionCardsServer:
         return False
 
     def _present_review_return(self, args: dict, *, surface: str = "inline") -> dict:
-        if any(k in args for k in ("brief", "questions")):
-            raise ValueError("Review return cannot be combined with brief or questions.")
+        if any(k in args for k in ("brief", "questions", "schemaVersion")):
+            raise ValueError("Review return cannot be combined with brief, questions, or schemaVersion.")
         request = args.get("request")
         findings = args.get("findings")
         if not isinstance(request, dict) or not _validate_round_id(request.get("round")):
@@ -450,6 +452,12 @@ class QuestionCardsServer:
         comparisons_to_use = args["comparisons"] if ("comparisons" in args and args["comparisons"] is not None) else (
             raw_comparisons if raw_comparisons else None
         )
+        orig_sv = orig_doc.get("schemaVersion", self.render_core.LEGACY_SCHEMA_VERSION)
+        if type(orig_sv) is not int or orig_sv not in (
+            self.render_core.LEGACY_SCHEMA_VERSION,
+            self.render_core.CURRENT_SCHEMA_VERSION,
+        ):
+            orig_sv = self.render_core.LEGACY_SCHEMA_VERSION
         return self._store_and_return_round(
             new_round_id,
             raw_brief,
@@ -457,6 +465,7 @@ class QuestionCardsServer:
             comparisons_to_use,
             show,
             review=resume,
+            schema_version=orig_sv,
             surface=surface,
         )
 
@@ -469,17 +478,20 @@ class QuestionCardsServer:
         show: bool,
         review=None,
         *,
+        schema_version: int = 2,
         surface: str = "inline",
     ) -> dict:
         if round_id == STANDBY_ROUND_ID:
             raise ValueError(f"Reserved roundId: {STANDBY_ROUND_ID}")
         brief, questions, comparisons, show_flag = self.render_core.validate_payload(
             {
+                "schemaVersion": schema_version,
                 "brief": raw_brief,
                 "questions": raw_questions,
                 "comparisons": raw_comparisons,
                 "showComparison": show,
-            }
+            },
+            default_schema_version=schema_version,
         )
         escaped_questions = self.render_core.escape_tree(questions)
         escaped_brief = self.render_core.escape_tree(brief)
@@ -489,6 +501,7 @@ class QuestionCardsServer:
         version = self.render_core.compute_version(encoded_questions, encoded_brief)
         doc = {
             "roundId": round_id,
+            "schemaVersion": schema_version,
             "version": version,
             "brief": escaped_brief,
             "questions": escaped_questions,
@@ -501,7 +514,7 @@ class QuestionCardsServer:
         }
         self._ensure_dirs()
         _atomic_write_json(self.qc_dir, self._round_path(round_id), doc, exclusive=True)
-        sc = {k: doc[k] for k in ("roundId", "version", "brief", "questions", "comparisons", "showComparison", "review", "binding")}
+        sc = {k: doc[k] for k in ("roundId", "schemaVersion", "version", "brief", "questions", "comparisons", "showComparison", "review", "binding")}
         label = f"{len(questions)} decision" + ("" if len(questions) == 1 else "s")
         if surface == "pane":
             text = f"Presented Question Cards round {round_id} ({label}) in the side pane."
@@ -533,12 +546,16 @@ class QuestionCardsServer:
                     raise ValueError("Invalid roundId format.")
             else:
                 round_id = self._mint_round_id()
+            schema_version = self.render_core.resolve_schema_version(
+                args, default=self.render_core.CURRENT_SCHEMA_VERSION
+            )
             return self._store_and_return_round(
                 round_id,
                 args.get("brief"),
                 args.get("questions", []),
                 args.get("comparisons"),
                 args.get("showComparison") is True,
+                schema_version=schema_version,
                 surface=surface,
             )
         except (ValueError, KeyError, TypeError) as exc:
@@ -640,15 +657,115 @@ class QuestionCardsServer:
 
     def tools(self) -> list[dict]:
         round_props = {
-            "roundId": {"type": "string", "description": "Optional round ID (a-z, 0-9, -, _)."},
-            "brief": {"type": "object", "description": "Goal, plan, mode, optional term/definition/demo/autoSubmit."},
-            "questions": {"type": "array", "description": "Question rows matching question-cards render.py schema."},
-            "comparisons": {"type": "array", "description": "One [altIndex, case] counterargument per question."},
+            "roundId": {
+                "type": "string",
+                "description": "Optional round ID (lowercase a-z, 0-9, -, _, max 64 chars). Immutable on create; pass alone to open_question_cards_pane to reopen, or pass a fresh roundId on review return.",
+            },
+            "schemaVersion": {
+                "type": "integer",
+                "enum": [1, 2],
+                "description": "Round schema version (default 2: requires brief, comparisons for non-empty questions, and 4-field question rows with handling, basis, comparison, and weights; 1: legacy compatibility).",
+            },
+            "brief": {
+                "type": "object",
+                "description": "Round goal, plan, interview mode, optional glossary term/definition, and demo/autoSubmit flags.",
+                "properties": {
+                    "goal": {"type": "string"},
+                    "plan": {"type": "string"},
+                    "mode": {"type": "string", "enum": ["standard", "grill-me", "grill-with-docs"]},
+                    "term": {"type": "string"},
+                    "definition": {"type": "string"},
+                    "demo": {"type": "boolean"},
+                    "autoSubmit": {"type": "boolean"},
+                },
+                "required": ["goal", "plan"],
+                "additionalProperties": False,
+            },
+            "questions": {
+                "type": "array",
+                "description": "Question rows: [topic, title, options, meta]. Each option is 7 plain-text strings [name, tradeoff, pro, con, consequence, insight, reconsiderIf]. Under schemaVersion 2, meta requires handling ('decide'|'disclose'|'ask'), basis, comparison ({strength, priority, confidence, evidence, options}), and weights (integers summing to 100); optional source and destination.",
+                "items": {
+                    "type": "array",
+                    "minItems": 3,
+                    "maxItems": 4,
+                },
+            },
+            "comparisons": {
+                "type": "array",
+                "description": "One [altIndex, case] counterargument per question (required for non-empty questions under schemaVersion 2).",
+                "items": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                },
+            },
             "showComparison": {"type": "boolean"},
-            "request": {"type": "object", "description": "Review snapshot request when returning review findings."},
-            "findings": {"type": "array", "description": "Three strings: objection, alternative, assessment."},
-            "afterReview": {"type": "integer"},
-            "perQuestion": {"type": "array"},
+            "request": {
+                "type": "object",
+                "description": "Frozen review snapshot copied from a card review request when returning review findings.",
+                "properties": {
+                    "round": {"type": "string"},
+                    "version": {"type": "string"},
+                    "index": {"type": "integer"},
+                    "answers": {"type": "array", "items": {"type": "integer"}},
+                    "picked": {"type": "array", "items": {"type": "boolean"}},
+                    "custom": {"type": "array", "items": {"type": "string"}},
+                    "mode": {"type": "string", "enum": ["forked", "independent"]},
+                    "scope": {"type": "string", "enum": ["answer", "question", "round"]},
+                    "docs": {"type": "boolean"},
+                    "deep": {"type": "boolean"},
+                    "compare": {"type": "boolean"},
+                    "view": {
+                        "type": "object",
+                        "properties": {
+                            "preview": {"type": "array", "items": {"type": "integer"}},
+                            "drafts": {"type": "array", "items": {"type": "string"}},
+                            "skipped": {"type": "array", "items": {"type": "boolean"}},
+                            "docsOpen": {"type": "boolean"},
+                            "writing": {"type": "boolean"},
+                        },
+                        "required": ["preview", "drafts", "skipped", "docsOpen", "writing"],
+                        "additionalProperties": False,
+                    },
+                    "resume": {
+                        "type": "object",
+                        "properties": {
+                            "revision": {"type": "integer"},
+                            "editing": {"type": "boolean"},
+                            "returnTo": {"type": "integer"},
+                            "returnDone": {"type": "boolean"},
+                            "returnDeep": {"type": "boolean"},
+                            "expanded": {"type": "boolean"},
+                            "separate": {"type": "boolean"},
+                            "compare": {"type": "boolean"},
+                            "done": {"type": "boolean"},
+                        },
+                        "required": [
+                            "revision", "editing", "returnTo", "returnDone",
+                            "returnDeep", "expanded", "separate", "compare", "done",
+                        ],
+                        "additionalProperties": False,
+                    },
+                },
+                "required": ["round", "version", "index", "answers", "mode", "scope"],
+                "additionalProperties": False,
+            },
+            "findings": {
+                "type": "array",
+                "items": {"type": "string"},
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "Three plain-text strings: [objection, alternative, assessment].",
+            },
+            "afterReview": {
+                "type": "integer",
+                "description": "Optional zero-based recommended option index after single-question/answer review.",
+            },
+            "perQuestion": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Optional per-question notes (one per question) for whole-round review returns.",
+            },
             "actualRoute": {
                 "type": "string",
                 "enum": list(ACTUAL_ROUTES),

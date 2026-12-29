@@ -87,7 +87,7 @@ Use Antigravity MCP App (`present_question_cards` inline `scrollable: false`, or
 
 ```sh
 python3 "$SKILL_DIR/scripts/render.py" --skill "$CARD_SKILL" "$THREAD_DIR/question-cards-round-one.html" <<'JSON'
-{"brief":{"mode":"grill-with-docs","autoSubmit":true,"goal":"Outcome for a specific user","plan":"Proposed approach and guardrail"},"questions": [
+{"schemaVersion":2,"brief":{"mode":"grill-with-docs","autoSubmit":true,"goal":"Outcome for a specific user","plan":"Proposed approach and guardrail"},"questions": [
   ["Short topic", "Complete question?", [
     ["Recommended answer", "Trade-off", "Pro", "Con", "Consequence", "Insight", "Reconsider if…"],
     ["Alternative", "Trade-off", "Pro", "Con", "Consequence", "Insight", "Reconsider if…"]

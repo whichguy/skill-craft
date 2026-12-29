@@ -33,21 +33,54 @@ def escape_tree(x):
 
 ACTUAL_ROUTES = ("forked", "independent", "same-chat", "subagent")
 REVIEWER_REF_RE = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
+LEGACY_SCHEMA_VERSION = 1
+CURRENT_SCHEMA_VERSION = 2
+
+
+def unescape_tree(x):
+    if isinstance(x, dict):
+        return {k: unescape_tree(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [unescape_tree(y) for y in x]
+    return html.unescape(x) if isinstance(x, str) else x
+
+
+def resolve_schema_version(data, default=LEGACY_SCHEMA_VERSION):
+    """Resolve and validate explicit schemaVersion (1=legacy, 2=strict current)."""
+    if isinstance(data, dict) and "schemaVersion" in data:
+        sv = data["schemaVersion"]
+        _check(
+            type(sv) is int and sv in (LEGACY_SCHEMA_VERSION, CURRENT_SCHEMA_VERSION),
+            "Unsupported schemaVersion (expected integer 1 for legacy or 2 for current rounds)",
+        )
+        return sv
+    return default
 
 
 def compute_version(encoded_questions, encoded_brief):
     return hashlib.sha256((encoded_questions + encoded_brief).encode()).hexdigest()
 
 
-def validate_payload(data):
+def validate_payload(data, *, default_schema_version=LEGACY_SCHEMA_VERSION):
     """Validate a plain-text round payload and return (brief, questions, comparisons, show_comparison).
 
+    When schemaVersion resolves to 2 (strict current-round contract), newly authored
+    non-empty rounds require brief, comparisons, 4-field question rows, explicit
+    handling, basis, comparison, and weights (rejecting deprecated routine/confidence).
+    When schemaVersion resolves to 1 (legacy), historical 3-field/unweighted rounds
+    remain valid without mutating input rows.
     Raises ValueError with a concise hint on any schema violation (never SystemExit).
     """
+    schema_version = resolve_schema_version(data, default=default_schema_version)
+    strict = schema_version >= CURRENT_SCHEMA_VERSION
+    if strict:
+        _check(isinstance(data, dict), "schemaVersion 2 requires a JSON object with brief and questions")
     brief = data.get("brief") if isinstance(data, dict) else None
     comparisons = data.get("comparisons") if isinstance(data, dict) else None
     show = isinstance(data, dict) and data.get("showComparison") is True
     questions = data.get("questions", []) if isinstance(data, dict) else data
+    if strict:
+        _check(brief is not None, "schemaVersion 2 requires a brief with goal and plan")
     if brief is not None:
         _check(isinstance(brief, dict) and set(brief) <= {"goal", "plan", "mode", "term", "definition", "demo", "autoSubmit"}
                and strings([brief.get("goal"), brief.get("plan")])
@@ -57,10 +90,14 @@ def validate_payload(data):
         if "term" in brief or "definition" in brief:
             _check(strings([brief.get("term"), brief.get("definition")]), "Supply both term and definition")
     _check(isinstance(questions, list) and (len(questions) > 0 or brief), "Supply decisions or a standalone brief")
+    if strict and len(questions) > 0:
+        _check(comparisons is not None, "schemaVersion 2 requires comparisons (one [altIndex, case] per question)")
     if comparisons is not None:
         _check(isinstance(comparisons, list) and len(comparisons) == len(questions), "Supply one comparison per question")
     for i, row in enumerate(questions, 1):
         _check(isinstance(row, list) and len(row) in (3, 4) and strings(row[:2]), f"Question {i} needs topic, title and options")
+        if strict:
+            _check(len(row) == 4, f"Question {i} requires a 4th metadata object under schemaVersion 2")
         if len(row) == 4:
             meta = row[3]
             _check(isinstance(meta, dict) and set(meta) <= {"confidence", "basis", "handling", "routine", "source", "destination", "comparison", "weights"}
@@ -70,6 +107,12 @@ def validate_payload(data):
                    and meta.get("handling", "ask") in ("decide", "disclose", "ask")
                    and type(meta.get("routine", False)) is bool and not ("handling" in meta and "routine" in meta),
                    f"Invalid decision metadata at question {i}")
+            if strict:
+                _check("routine" not in meta and "confidence" not in meta,
+                       f"Question {i} uses deprecated routine/confidence fields disallowed under schemaVersion 2")
+                _check("handling" in meta, f"Question {i} requires explicit handling ('decide', 'disclose', or 'ask') under schemaVersion 2")
+                _check("comparison" in meta, f"Question {i} requires comparison metadata under schemaVersion 2")
+                _check("weights" in meta, f"Question {i} requires recommendation weights under schemaVersion 2")
         options = row[2]
         _check(isinstance(options, list) and 2 <= len(options) <= 3, f"Supply 2–3 options at question {i}")
         if len(row) == 4 and "comparison" in meta:
@@ -105,6 +148,7 @@ def validate_payload(data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--skill", choices=("", "question-cards", "skill-craft:question-cards"), default="")
+    parser.add_argument("--strict", action="store_true", help="Enforce schemaVersion 2 validation when schemaVersion is omitted")
     parser.add_argument("output", type=Path)
     parser.add_argument("original", nargs="?", type=Path)
     args = parser.parse_args()
@@ -116,6 +160,7 @@ def main():
     comparisons = data.get("comparisons") if isinstance(data, dict) else None
     show = isinstance(data, dict) and data.get("showComparison") is True
     notes = None
+    default_sv = CURRENT_SCHEMA_VERSION if args.strict else LEGACY_SCHEMA_VERSION
     if args.original:
         from review import load
         notes = data.get('perQuestion')
@@ -130,7 +175,9 @@ def main():
         data = load(args.original, request)
         original = Path(args.original).read_text(encoding="utf8")
         header = re.search(r"^const brief=(.*);$", original, re.M)
-        brief = json.loads(header[1], object_hook=lambda obj: {k: html.unescape(v) if isinstance(v, str) else v for k, v in obj.items()}) if header else None
+        brief = unescape_tree(json.loads(header[1])) if header else None
+        orig_sv_match = re.search(r"^const schemaVersion=([12]);$", original, re.M)
+        orig_sv = int(orig_sv_match[1]) if orig_sv_match else LEGACY_SCHEMA_VERSION
         # Preserve the queue of pre-migration cards only when reopening their exact review.
         if not header and "resume" in request:
             for row in data:
@@ -159,8 +206,9 @@ def main():
             resume["resume"] = request["resume"]
             if "docs" in request:
                 resume["docs"] = request["docs"]
+        if comparisons is None:
             previous = re.search(r"^const comparisons=(.*);$", original, re.M)
-            if comparisons is None and previous and previous[1] != "[]":
+            if previous and previous[1] != "[]":
                 comparisons = [[i, html.unescape(text)] for i, text in json.loads(previous[1])]
         if "view" in request:
             resume["view"] = dict(request["view"], drafts=[html.escape(d) for d in request["view"]["drafts"]])
@@ -173,18 +221,27 @@ def main():
             require(request["scope"] != "round" and type(preferred) is int and
                     0 <= preferred < len(data[request["index"]][2]), "Invalid post-review recommendation")
             resume["afterReview"] = preferred
-        payload = {"brief": brief, "questions": data, "comparisons": comparisons, "showComparison": show}
+        payload = {"schemaVersion": orig_sv, "brief": brief, "questions": data, "comparisons": comparisons, "showComparison": show}
+        schema_version = orig_sv
     else:
         payload = data
+        try:
+            schema_version = resolve_schema_version(payload, default=default_sv)
+        except ValueError as exc:
+            raise SystemExit(str(exc))
     try:
-        brief, data, comparisons, show = validate_payload(payload)
+        brief, data, comparisons, show = validate_payload(payload, default_schema_version=schema_version)
     except ValueError as exc:
         raise SystemExit(str(exc))
     template = (Path(__file__).resolve().parents[1] / "assets" / "cards.html").read_text(encoding="utf8")
     encoded = json.dumps(escape_tree(data))
     fragment = template.replace("bb-interview", "qc-" + secrets.token_hex(6))
     header = json.dumps(escape_tree(brief))
-    fragment = fragment.replace("__VERSION__", compute_version(encoded, header))
+    version_line = f"const version='{compute_version(encoded, header)}';"
+    if schema_version == CURRENT_SCHEMA_VERSION:
+        fragment = fragment.replace("const version='__VERSION__';", f"{version_line}\nconst schemaVersion=2;", 1)
+    else:
+        fragment = fragment.replace("__VERSION__", compute_version(encoded, header))
     if resume:
         if "custom" in resume:
             resume["custom"] = [html.escape(s) for s in resume["custom"]]
