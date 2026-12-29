@@ -61,6 +61,24 @@ See also the [published skill-craft architecture](https://github.com/whichguy/sk
 - [ ] Hermetic tests cover install and contract surfaces used by this skill  
 - [ ] At a release commit, `sync-plugin-views.sh --check` is green; ordinary commits add a `changes/<leaf>/` note  
 
+## Remote audit
+
+- GitHub repository, commit, and tree metadata have an 8,000,000-byte limit per
+  response. The GitHub file scan covers up to 60 candidates and reads up to
+  250,000 bytes of each file. The reader uses one extra byte to detect an
+  over-limit metadata or file response.
+- Missing, malformed, or oversized required metadata stops the audit with
+  exit 1 and a message on stderr, including in `--json` mode. Check access and
+  the requested ref, or use `--from-dir` with an already available copy whose
+  commit you have verified.
+- When GitHub supplies a usable but truncated tree, the report marks
+  `tree_truncated`. Skipped files, truncated files, and missing declared
+  manifest entries also mark coverage incomplete. Review the uncovered
+  contents at the pinned commit before installing.
+- A report with incomplete coverage is at least `CONDITIONAL`. High-severity
+  execution or lifecycle findings still trigger `REVIEW_REQUIRED`. Reports
+  exit 0 by default. With `--fail-on-review`, a `REVIEW_REQUIRED` report exits 2.
+
 ## Host matrix
 
 | Host | Prompt-only | Scripts | Install |

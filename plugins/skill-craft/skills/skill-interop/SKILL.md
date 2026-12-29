@@ -7,7 +7,7 @@ description: >-
   skill for interop, or install across hosts. Covers prompt-first design, host matrix, anti-patterns
   (divergent copies, silent mode fallback, abs symlinks), and script-backed
   CLI contracts.
-version: 0.3.0
+version: 0.3.1
 author: whichguy
 license: MIT
 platforms:
@@ -125,6 +125,9 @@ python3 "$AUDIT_REMOTE" --from-dir /abs/path/to/skill [--json]
 ```
 
 The script writes no files, installs nothing, and executes no inspected code. It reports the pinned commit SHA, license, lifecycle scripts (`preinstall`/`postinstall`/`install`/`prepare`), credential or `.env` reads, global rule writes (`CLAUDE.md`/`AGENTS.md`), wildcard binds/CORS (`0.0.0.0`, `cors()`), dynamic code execution (`eval`/`new Function`), outbound fetches, and unpinned installs. Treat `REVIEW_REQUIRED` as a manual inspection gate before installing, and prefer pinned commit/release SHAs over mutable `latest` refs.
+
+Check [remote audit coverage and exit codes](references/checklist.md#remote-audit)
+before relying on an audit with incomplete coverage.
 
 ## Install procedure
 

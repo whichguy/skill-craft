@@ -9,6 +9,7 @@ executes inspected code. Fetches GitHub metadata/files in memory when given
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import re
@@ -21,6 +22,7 @@ from typing import Any
 USER_AGENT = "skill-interop-remote-audit/1.0"
 MAX_SCANNED_FILES = 60
 MAX_FILE_BYTES = 250_000
+MAX_GITHUB_METADATA_BYTES = 8_000_000
 MAX_HITS_PER_FILE = 12
 
 RISKY_PATTERNS: list[tuple[str, str, str]] = [
@@ -62,7 +64,7 @@ def _should_attach_github_auth(url: str) -> bool:
     return url.startswith("https://api.github.com/")
 
 
-def _http_get(url: str, timeout: int = 15) -> bytes:
+def _http_get(url: str, *, max_bytes: int, timeout: int = 15) -> bytes:
     headers = {"User-Agent": USER_AGENT}
     if _should_attach_github_auth(url):
         token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
@@ -70,15 +72,36 @@ def _http_get(url: str, timeout: int = 15) -> bytes:
             headers["Authorization"] = f"Bearer {token}"
     req = urllib.request.Request(url, headers=headers)
     with _HTTP_OPENER.open(req, timeout=timeout) as resp:
-        return resp.read(MAX_FILE_BYTES + 1)
+        return resp.read(max_bytes + 1)
 
 
-def _get_json(url: str) -> Any:
-    return json.loads(_http_get(url).decode("utf-8", errors="replace"))
+def _github_metadata_error(stage: str, reason: str) -> ValueError:
+    return ValueError(
+        f"Audit incomplete: GitHub {stage} metadata {reason}. "
+        "Check repository access and the requested ref, or use --from-dir with a verified local copy."
+    )
+
+
+def _get_github_metadata(url: str, stage: str) -> dict[str, Any]:
+    try:
+        raw = _http_get(url, max_bytes=MAX_GITHUB_METADATA_BYTES)
+    except urllib.error.HTTPError as exc:
+        raise _github_metadata_error(stage, f"could not be read (HTTP {exc.code})") from None
+    except (OSError, http.client.HTTPException):
+        raise _github_metadata_error(stage, "could not be read over the network") from None
+    if len(raw) > MAX_GITHUB_METADATA_BYTES:
+        raise _github_metadata_error(stage, f"exceeds the {MAX_GITHUB_METADATA_BYTES:,}-byte limit")
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except (ValueError, RecursionError):
+        raise _github_metadata_error(stage, "is not readable UTF-8 JSON") from None
+    if not isinstance(data, dict):
+        raise _github_metadata_error(stage, "is not a JSON object")
+    return data
 
 
 def _get_text_with_truncation(url: str) -> tuple[str, bool]:
-    raw = _http_get(url)
+    raw = _http_get(url, max_bytes=MAX_FILE_BYTES)
     truncated = len(raw) > MAX_FILE_BYTES
     return raw[:MAX_FILE_BYTES].decode("utf-8", errors="replace"), truncated
 
@@ -266,24 +289,44 @@ def _audit_local_dir(root: Path) -> dict[str, Any]:
 
 
 def _resolve_github_sha(repo: str, ref: str | None) -> tuple[str, str]:
-    repo_info = _get_json(f"https://api.github.com/repos/{repo}")
-    target = ref or repo_info["default_branch"]
-    commit = _get_json(f"https://api.github.com/repos/{repo}/commits/{target}")
-    lic = (repo_info.get("license") or {}).get("spdx_id")
-    return commit["sha"], lic or ""
+    api = f"https://api.github.com/repos/{repo}"
+    repo_info = _get_github_metadata(api, "repository")
+    target = ref or repo_info.get("default_branch")
+    if not isinstance(target, str) or not target.strip():
+        raise _github_metadata_error("repository", "does not specify a default branch")
+    license_info = repo_info.get("license")
+    if license_info is not None and not isinstance(license_info, dict):
+        raise _github_metadata_error("repository", "has an invalid license record")
+    lic = (license_info or {}).get("spdx_id")
+    if lic is not None and not isinstance(lic, str):
+        raise _github_metadata_error("repository", "has an invalid license identifier")
+    commit = _get_github_metadata(f"{api}/commits/{target}", "commit")
+    sha = commit.get("sha")
+    if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-fA-F]{40}", sha):
+        raise _github_metadata_error("commit", "does not contain a full commit SHA")
+    return sha, lic or ""
 
 
 def _audit_github_repo(repo: str, ref: str | None) -> dict[str, Any]:
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
         raise ValueError(f"Expected GitHub repo as owner/repo, got: {repo}")
     sha, license_spdx = _resolve_github_sha(repo, ref)
-    tree = _get_json(f"https://api.github.com/repos/{repo}/git/trees/{sha}?recursive=1")
-    tree_truncated = bool(tree.get("truncated"))
-    all_blob_paths = [
-        item["path"]
-        for item in tree.get("tree", [])
-        if item.get("type") == "blob"
-    ]
+    tree = _get_github_metadata(f"https://api.github.com/repos/{repo}/git/trees/{sha}?recursive=1", "tree")
+    tree_truncated = tree.get("truncated")
+    entries = tree.get("tree")
+    if not isinstance(tree_truncated, bool) or not isinstance(entries, list):
+        raise _github_metadata_error("tree", "lacks a usable entries list or truncation flag")
+    all_blob_paths: list[str] = []
+    for item in entries:
+        if (
+            not isinstance(item, dict)
+            or item.get("type") not in ("blob", "tree", "commit")
+            or not isinstance(item.get("path"), str)
+            or not item["path"]
+        ):
+            raise _github_metadata_error("tree", "contains an invalid entry")
+        if item["type"] == "blob":
+            all_blob_paths.append(item["path"])
     all_blob_set = set(all_blob_paths)
     manifest_entries: set[str] = set()
     truncated_files: list[str] = []
@@ -374,7 +417,7 @@ def main(argv: list[str] | None = None) -> int:
             report = _audit_local_dir(args.from_dir)
         else:
             report = _audit_github_repo(args.repo, args.ref)
-    except (ValueError, urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+    except (ValueError, urllib.error.URLError, TimeoutError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 

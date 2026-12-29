@@ -6,7 +6,7 @@ description: >-
   medium routing, closed-loop visual critique, and economical prose. Use for
   document authoring or an explicit illustrated rewrite, not routine
   source-code edits or incidental Markdown corrections.
-version: 0.3.0
+version: 0.4.0
 license: MIT
 platforms:
   - linux
@@ -40,7 +40,7 @@ Never force every idea into one-shot Mermaid or flat boxes-and-arrows SVG. Choos
 | Exact comparisons, thresholds, or rule matrices | **Tables** with concrete values and status labels |
 | Compact Git/README-native inline flow where HTML is unavailable | **Fenced Mermaid** |
 
-Before pulling in any external diagramming skill or MCP server, run a read-only remote security review and pin an exact commit or release SHA.
+For each selected workflow, [invoke its required companions](prompts/main.prompt.md#invoke-the-companions-required-by-the-chosen-workflow) and verify their output. Before using a new external diagramming skill or MCP server, invoke the **skill-interop** remote audit and pin an exact commit or release SHA.
 
 ## Run a closed-loop workflow (Plan → Style → Visualize → Critic)
 
@@ -63,14 +63,16 @@ Use semantic headings, short connected paragraphs, fenced examples, and readable
 
 Use a semantic article layout, readable text measure, clear hierarchy, and figures adjacent to the text they explain. Render diagrams visibly as inline SVG or embedded images — a Mermaid code block alone is not a finished HTML illustration. Prefer standalone HTML files for multi-figure or interactive explainers over cramped inline boxes. Provide accessible figure captions and alt text; omit authoring metadata, internal scores, token counts, or tool details unless the document calls for them.
 
-## Host matrix & default interactive annotator
+## Inspect or annotate an SVG in the current host
 
-In Antigravity, this skill bundles the **`diagram-annotator`** MCP App server (`host-mcp.json`) as the **default** interactive review workbench for SVG architectures and multi-step storyboards:
+In **Codex Desktop**, when the user wants to inspect an SVG or storyboard in the conversation, use the installed **Visualize** capability and the bundled [Codex reviewer](scripts/render_codex_review.py). Reuse the editable SVG, keep stable frame and element IDs, and carry over the goal, outcome, step labels, narrative, and meaningful blocked or failure frames. Reviewers can switch steps, click a named shape or use the keyboard-accessible selector, and save and send observation pins from a narrative storyboard. Follow the [companion instructions](prompts/main.prompt.md#invoke-the-companions-required-by-the-chosen-workflow) and the [Codex preview invocation](references/host-matrix.md#codex-desktop-inline-svg-preview). For PNG-backed packets, challenges or advanced markup, launch the [full workbench in Codex Desktop](references/host-matrix.md#codex-desktop-full-review-workbench).
+
+In **Antigravity**, use the bundled **`diagram-annotator`** MCP App server (`host-mcp.json`) as the default pin-review workbench for SVG architectures and multi-step storyboards:
 
 - **`present_diagram`** (inline, `scrollable: false`) or **`open_diagram_pane`** (side pane): renders the **split-narrative workbench** (desktop: Goal/Outcome brief strip, sticky interactive SVG stage on left, numbered storyboard steps + `What / Why / Material consequence / Dissenting concern` Story Card + review pins with `Challenge` buttons on right; stacks cleanly on narrow/mobile screens).
 - **Review loop:** `Annotate: ON` by default with **`Pin | Region | Arrow | Ink`** toolbar modes, corner-snapped pins with sibling recompute, dashed ring + `orphan` label for orphaned canvas pins, strict SVG allowlist sanitization, `Clear open` preserving resolved pins + `Undo`, immutable per-packet 2× PNG + JSON snapshots (`packets/<packetId>/`), multi-frame revision reconciliation, and `Send feedback` / `⤓` export copy.
 
-See [host-matrix.md](references/host-matrix.md) for prompt-only support and rendering caveats across hosts, and [annotation-contract.md](references/annotation-contract.md) for the portable pin-review packet contract.
+Use the [portable review workflow and packet contract](references/annotation-contract.md) when review needs pinned observations, PNG evidence, or an owner-approved edit. See the [host matrix](references/host-matrix.md) for rendering capabilities across hosts.
 
 ## Check the delivered artifact
 

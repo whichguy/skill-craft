@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import base64
 import binascii
+from contextlib import contextmanager
 import json
 import math
 import os
@@ -21,8 +22,14 @@ from pathlib import Path
 import re
 import secrets
 import shutil
+import stat
 import sys
 import tempfile
+
+if os.name == "nt":
+    import msvcrt
+else:
+    import fcntl
 
 sys.stdin.reconfigure(encoding="utf-8")
 sys.stdout.reconfigure(encoding="utf-8")
@@ -41,6 +48,7 @@ MAX_SVG_BYTES = 400_000
 MAX_FRAMES = 8
 MAX_PNG_BYTES = 6 * 1024 * 1024
 MAX_ANNOTATIONS = 200
+MAX_COORD_ABS = 1_000_000.0
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 STANDBY_ROUND_ID = "da-standby"
 
@@ -90,15 +98,17 @@ def _atomic_write_bytes(base: Path, target: Path, raw: bytes) -> None:
 def _safe_read_json(base: Path, target: Path) -> dict | None:
     if target.is_symlink():
         raise ValueError("refusing symlink file")
-    if not target.exists():
+    try:
+        mode = target.stat().st_mode
+    except FileNotFoundError:
         return None
-    if not target.is_file():
+    if not stat.S_ISREG(mode):
         raise ValueError("refusing non-regular file")
     target.resolve().relative_to(base)
-    return json.loads(target.read_text(encoding="utf-8"))
-
-
-MAX_COORD_ABS = 1_000_000.0
+    value = json.loads(target.read_text(encoding="utf-8"))
+    if not isinstance(value, dict):
+        raise ValueError(f"expected a JSON object in {target.name}")
+    return value
 
 
 def _finite_coord(val, field: str) -> float:
@@ -113,9 +123,19 @@ def _finite_coord(val, field: str) -> float:
     return round(num, 1)
 
 
-def frame_pngs_req(args: dict) -> bool:
-    fp = args.get("framePngs")
-    return isinstance(fp, list) and len(fp) > 0
+def _draft_generation(doc: dict | None) -> int:
+    if doc is None:
+        return 0
+    generation = doc.get("draftGeneration", 0)
+    if type(generation) is not int or generation < 0:
+        raise ValueError("invalid stored draft generation")
+    return generation
+
+
+class DraftConflict(ValueError):
+    def __init__(self, revision: int, generation: int):
+        super().__init__("The saved diagram or draft changed. Reload the latest diagram and draft before retrying.")
+        self.state = {"code": "DRAFT_CONFLICT", "revision": revision, "draftGeneration": generation}
 
 
 def _decode_png_data_url(data_url: str) -> bytes:
@@ -138,8 +158,10 @@ class DiagramAnnotatorServer:
         if data_dir.is_symlink():
             raise ValueError(f"data dir must not be a symlink: {data_dir}")
         self.base = data_dir.resolve()
-        self.rounds_dir = self.base / "diagram-annotator" / "rounds"
-        self.ann_dir = self.base / "diagram-annotator" / "annotations"
+        self.storage = self.base / "diagram-annotator"
+        self.rounds_dir = self.storage / "rounds"
+        self.ann_dir = self.storage / "annotations"
+        self.locks_dir = self.storage / "locks"
         self.server_version = server_version
         html_path = PLUGIN_ROOT / "assets" / "annotator.html"
         bridge_path = PLUGIN_ROOT / "assets" / "diagram-annotator-ext-apps-bridge.min.js"
@@ -154,6 +176,105 @@ class DiagramAnnotatorServer:
     def _ann_round_dir(self, round_id: str) -> Path:
         return self.ann_dir / round_id
 
+    @contextmanager
+    def _round_lock(self, round_id: str):
+        for folder in (self.base, self.storage, self.rounds_dir, self.ann_dir, self.locks_dir, self._ann_round_dir(round_id)):
+            if folder.is_symlink():
+                raise ValueError(f"refusing symlink storage folder: {folder.name}")
+        self.locks_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+        lock = self.locks_dir / f"{round_id}.lock"
+        if lock.is_symlink():
+            raise ValueError("refusing symlink lock file")
+        fd = os.open(lock, os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0), 0o600)
+        try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
+                raise ValueError("refusing non-regular lock file")
+            if os.name == "nt":
+                msvcrt.locking(fd, msvcrt.LK_LOCK, 1)
+                try:
+                    yield
+                finally:
+                    msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+            else:
+                fcntl.flock(fd, fcntl.LOCK_EX)
+                yield
+        finally:
+            os.close(fd)
+
+    def _write_json(self, path: Path, doc: dict) -> None:
+        _atomic_write_bytes(self.base, path, json.dumps(doc, ensure_ascii=False, indent=2).encode("utf-8"))
+
+    def _read_state(self, round_id: str) -> tuple[dict | None, dict | None]:
+        """Read under the round lock and finish any interrupted resolve transaction."""
+        diagram = _safe_read_json(self.base, self._round_file(round_id))
+        if diagram is not None and (
+            type(diagram.get("revision")) is not int or diagram["revision"] < 1
+        ):
+            raise ValueError("invalid stored diagram revision")
+        draft_path = self._ann_round_dir(round_id) / "annotations.json"
+        pending_path = draft_path.with_name("pending-resolution.json")
+        pending = _safe_read_json(self.base, pending_path)
+        if pending is not None:
+            # Replacing the round is the commit point. A crash before it leaves
+            # the previous draft intact. A crash after it is replayed here.
+            if diagram is not None and pending.get("revision") == diagram["revision"]:
+                self._write_json(draft_path, pending)
+            pending_path.unlink()
+        draft = _safe_read_json(self.base, draft_path)
+        if draft is not None:
+            if not isinstance(draft.get("annotations"), list):
+                raise ValueError("invalid stored annotations array")
+            _draft_generation(draft)
+        return diagram, draft
+
+    def _reopen(self, round_id: str) -> dict:
+        with self._round_lock(round_id):
+            diagram, _ = self._read_state(round_id)
+        if diagram is None:
+            raise ValueError(f"Unknown roundId: {round_id}")
+        return {
+            "content": [{"type": "text", "text": f"Reopened diagram round `{round_id}`."}],
+            "structuredContent": diagram,
+        }
+
+    def _pins_from_resolve_packet(
+        self, round_id: str, revision: int, draft: dict | None, packet_id: str, pin_ids: list[int],
+    ) -> list[dict]:
+        """Bind a resolution to the recorded pin under the round lock."""
+        packets = self._ann_round_dir(round_id) / "packets"
+        packet_dir = packets / packet_id
+        if packets.is_symlink() or packet_dir.is_symlink():
+            raise ValueError("refusing symlink packet folder")
+        packet = _safe_read_json(self.base, packet_dir / "packet.json")
+        if packet is None or packet.get("roundId") != round_id or packet.get("packetId") != packet_id:
+            raise ValueError("Resolve packet not found for this round. Use a packet saved by the hosted workbench.")
+        if packet.get("revision") != revision:
+            raise ValueError("Resolve packet belongs to a different diagram revision. Reopen the current diagram and re-challenge the pin.")
+        focus = packet.get("focusPinId")
+        if focus is not None and pin_ids != [focus]:
+            raise ValueError("Only the focused pin of a challenge packet can be resolved from it.")
+
+        captured = packet.get("annotations")
+        if not isinstance(captured, list):
+            raise ValueError("Resolve packet has no valid saved annotations.")
+        current = draft["annotations"] if draft is not None else []
+
+        def identity(pin: dict) -> dict:
+            # Delivery changes status without changing the observation. Legacy
+            # records omitted kind for ordinary pins.
+            return {"kind": "pin", **{key: value for key, value in pin.items() if key != "status"}}
+
+        matches = []
+        for pin_id in pin_ids:
+            original = [pin for pin in captured if isinstance(pin, dict) and pin.get("id") == pin_id]
+            live = [pin for pin in current if isinstance(pin, dict) and pin.get("id") == pin_id]
+            if len(original) != 1 or len(live) != 1 or identity(original[0]) != identity(live[0]):
+                raise ValueError(
+                    f"Pin #{pin_id} does not match the resolve packet. Reopen the current draft and re-challenge the intended pin."
+                )
+            matches.append(live[0])
+        return matches
+
     def _handle_present(self, args: dict, *, allow_empty: bool) -> dict:
         if not args and allow_empty:
             # Reopen latest saved round if one exists; else standby.
@@ -164,12 +285,7 @@ class DiagramAnnotatorServer:
                     reverse=True,
                 )
                 if files:
-                    saved = _safe_read_json(self.base, files[0])
-                    if isinstance(saved, dict):
-                        return {
-                            "content": [{"type": "text", "text": f"Reopened diagram round `{saved.get('roundId', files[0].stem)}`."}],
-                            "structuredContent": saved,
-                        }
+                    return self._reopen(_validate_round_id(files[0].stem))
             return {
                 "content": [{"type": "text", "text": "Diagram Annotator standby pane opened. Call `present_diagram` or `open_diagram_pane` with `svg` or `frames`."}],
                 "structuredContent": {"roundId": STANDBY_ROUND_ID, "title": "Diagram Annotator (Standby)", "description": "", "frames": []},
@@ -183,15 +299,22 @@ class DiagramAnnotatorServer:
         else:
             round_id = _validate_round_id(raw_id)
 
+        resolve_pins = args.get("resolvePins", [])
+        if not isinstance(resolve_pins, list) or not all(type(pin) is int and pin > 0 for pin in resolve_pins):
+            raise ValueError("resolvePins must be a list of positive integer pin IDs")
+        if len(resolve_pins) > MAX_ANNOTATIONS or len(set(resolve_pins)) != len(resolve_pins):
+            raise ValueError("resolvePins must contain distinct pin IDs within the annotation limit")
+        resolve_packet_id = args.get("resolvePacketId")
+        if resolve_pins and (not isinstance(resolve_packet_id, str) or not FRAME_ID_RE.fullmatch(resolve_packet_id)):
+            raise ValueError("resolvePins requires resolvePacketId from the hosted workbench")
+        if resolve_packet_id is not None and not resolve_pins:
+            raise ValueError("resolvePacketId requires resolvePins")
+
         # Reopen existing round by roundId alone.
         if "svg" not in args and "frames" not in args:
-            existing = _safe_read_json(self.base, self._round_file(round_id))
-            if not existing:
-                raise ValueError(f"Unknown roundId: {round_id}")
-            return {
-                "content": [{"type": "text", "text": f"Reopened diagram round `{round_id}`."}],
-                "structuredContent": existing,
-            }
+            if resolve_pins:
+                raise ValueError("Resolving pins requires revised svg or frames.")
+            return self._reopen(round_id)
 
         title = str(args.get("title") or "Interactive Diagram").strip()[:160]
         description = str(args.get("description") or "").strip()[:500]
@@ -243,42 +366,38 @@ class DiagramAnnotatorServer:
                 "svg": svg,
             })
 
-        prev = _safe_read_json(self.base, self._round_file(round_id))
-        prev_rev = int(prev.get("revision", 0)) if isinstance(prev, dict) else 0
         req_rev = args.get("revision")
-        revision = int(req_rev) if isinstance(req_rev, int) and req_rev >= 1 else (prev_rev + 1)
-
-        resolve_pins = args.get("resolvePins")
-        if resolve_pins is not None:
-            if not isinstance(resolve_pins, list) or not all(isinstance(x, int) for x in resolve_pins):
-                raise ValueError("resolvePins must be a list of integer pin IDs")
-            ann_path = self._ann_round_dir(round_id) / "annotations.json"
-            ann_doc = _safe_read_json(self.base, ann_path)
-            if isinstance(ann_doc, dict) and isinstance(ann_doc.get("annotations"), list):
-                resolve_set = set(resolve_pins)
-                for item in ann_doc["annotations"]:
-                    if isinstance(item, dict) and int(item.get("id", -1)) in resolve_set:
-                        item["status"] = "resolved"
-                _atomic_write_bytes(
-                    self.base,
-                    ann_path,
-                    json.dumps(ann_doc, indent=2, ensure_ascii=False).encode("utf-8"),
-                )
-
+        if req_rev is not None and (type(req_rev) is not int or req_rev < 1):
+            raise ValueError("revision must be a positive integer")
         payload = {
             "roundId": round_id,
-            "revision": revision,
             "title": title,
             "description": description,
             "goal": goal,
             "outcome": outcome,
             "frames": frames_out,
         }
-        _atomic_write_bytes(
-            self.base,
-            self._round_file(round_id),
-            json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
-        )
+        with self._round_lock(round_id):
+            previous, draft = self._read_state(round_id)
+            previous_revision = previous["revision"] if previous is not None else 0
+            if req_rev is not None and req_rev <= previous_revision:
+                raise ValueError(f"revision must exceed {previous_revision}; reopen the latest diagram or omit revision to increment it")
+            revision = req_rev if req_rev is not None else previous_revision + 1
+            payload["revision"] = revision
+            pending_path = self._ann_round_dir(round_id) / "pending-resolution.json"
+            changed = False
+            if resolve_pins:
+                matched = self._pins_from_resolve_packet(round_id, previous_revision, draft, resolve_packet_id, resolve_pins)
+                for pin in matched:
+                    if pin.get("status") != "resolved":
+                        pin["status"] = "resolved"
+                        changed = True
+                if changed:
+                    draft.update(revision=revision, draftGeneration=_draft_generation(draft) + 1)
+                    self._write_json(pending_path, draft)
+            self._write_json(self._round_file(round_id), payload)
+            if changed:
+                self._read_state(round_id)
         return {
             "content": [{
                 "type": "text",
@@ -362,11 +481,11 @@ class DiagramAnnotatorServer:
                 if len(pts) < 2:
                     raise ValueError("ink annotation requires at least 2 finite [x, y] points")
                 rec["points"] = pts
+            if rec["orphan"] and item.get("orphanReason") in ("missing-frame", "missing-target"):
+                rec["orphanReason"] = item["orphanReason"]
             clean_ann.append(rec)
 
         out_dir = self._ann_round_dir(round_id)
-        png_path = ""
-        frame_png_paths: list[dict] = []
 
         # Decode and validate ALL PNG inputs BEFORE creating packet_dir or writing any file,
         # so a later validation error cannot leave a partially written packet.
@@ -386,17 +505,59 @@ class DiagramAnnotatorServer:
                 seen_fids.add(fid)
                 frame_pngs_decoded.append((fid, _decode_png_data_url(fp.get("pngDataUrl"))))
 
-        revision = args.get("revision")
-        rev_num = int(revision) if isinstance(revision, int) and revision >= 1 else 1
+        rev_num = args.get("revision", 1)
+        if type(rev_num) is not int or rev_num < 1:
+            raise ValueError("revision must be a positive integer")
         raw_packet_id = args.get("packetId")
+        if raw_packet_id is not None and (
+            not isinstance(raw_packet_id, str) or not FRAME_ID_RE.fullmatch(raw_packet_id)
+        ):
+            raise ValueError("packetId must match ^[a-z0-9][a-z0-9_-]{0,47}$")
+        has_export = main_png_raw is not None or bool(frame_pngs_decoded) or raw_packet_id is not None
+        update_latest = args.get("updateLatest", not has_export)
+        if type(update_latest) is not bool:
+            raise ValueError("updateLatest must be a boolean")
+        make_packet = has_export or not update_latest
+        if "focusPinId" in args:
+            focus = args["focusPinId"]
+            if update_latest or type(focus) is not int or focus < 1 or sum(pin["id"] == focus for pin in clean_ann) != 1:
+                raise ValueError("focusPinId must identify exactly one annotation in a snapshot")
+        if update_latest and (
+            "revision" not in args or type(args.get("draftGeneration")) is not int or args["draftGeneration"] < 0
+        ):
+            raise ValueError("latest draft saves require revision and draftGeneration")
+
+        with self._round_lock(round_id):
+            generation = None
+            if update_latest:
+                diagram, draft = self._read_state(round_id)
+                if diagram is None:
+                    raise ValueError(f"Unknown roundId: {round_id}")
+                generation = _draft_generation(draft)
+                if rev_num != diagram["revision"] or args["draftGeneration"] != generation:
+                    raise DraftConflict(diagram["revision"], generation)
+                generation += 1
+            return self._store_annotations(
+                args, clean_ann, main_png_raw, frame_pngs_decoded, out_dir, rev_num, make_packet, generation,
+            )
+
+    def _store_annotations(
+        self, args: dict, annotations: list[dict], main_png_raw: bytes | None,
+        frame_pngs: list[tuple[str, bytes]], out_dir: Path, revision: int,
+        make_packet: bool, draft_generation: int | None,
+    ) -> dict:
+        round_id = out_dir.name
         packet_id = ""
         packet_dir = None
-        if main_png_raw is not None or frame_pngs_decoded:
+        png_path = ""
+        frame_png_paths: list[dict] = []
+        if make_packet:
             packets_root = out_dir / "packets"
+            if packets_root.is_symlink():
+                raise ValueError("refusing symlink packets folder")
             packets_root.mkdir(mode=0o700, parents=True, exist_ok=True)
+            raw_packet_id = args.get("packetId")
             if isinstance(raw_packet_id, str) and raw_packet_id:
-                if not FRAME_ID_RE.fullmatch(raw_packet_id):
-                    raise ValueError("packetId must match ^[a-z0-9][a-z0-9_-]{0,47}$")
                 packet_id = raw_packet_id
                 packet_dir = packets_root / packet_id
                 try:
@@ -405,7 +566,7 @@ class DiagramAnnotatorServer:
                     raise ValueError(f"packetId already exists and is immutable: {packet_id}") from None
             else:
                 for _ in range(8):
-                    candidate = f"pkt-r{rev_num}-{secrets.token_hex(4)}"
+                    candidate = f"pkt-r{revision}-{secrets.token_hex(4)}"
                     cand_dir = packets_root / candidate
                     try:
                         cand_dir.mkdir(mode=0o700, exist_ok=False)
@@ -424,73 +585,85 @@ class DiagramAnnotatorServer:
                 _atomic_write_bytes(self.base, pkt_png, main_png_raw)
                 png_path = str(pkt_png.resolve())
 
-            for fid, raw in frame_pngs_decoded:
+            for fid, raw in frame_pngs:
                 p = packet_dir / f"frame-{fid}.png"
                 _atomic_write_bytes(self.base, p, raw)
                 frame_png_paths.append({"frameId": fid, "path": str(p.resolve())})
 
             json_doc = {
                 "roundId": round_id,
-                "revision": rev_num,
+                "revision": revision,
                 "packetId": packet_id,
+                **({"focusPinId": args["focusPinId"]} if "focusPinId" in args else {}),
                 "title": str(args.get("title") or "")[:160],
-                "annotations": clean_ann,
+                "annotations": annotations,
                 "pngPath": png_path,
                 "framePngPaths": frame_png_paths,
             }
+            latest_path = out_dir / "annotations.json"
             if packet_dir is not None:
                 pkt_json = packet_dir / "packet.json"
-                _atomic_write_bytes(
-                    self.base,
-                    pkt_json,
-                    json.dumps(json_doc, indent=2, ensure_ascii=False).encode("utf-8"),
-                )
-                json_path_out = str(pkt_json.resolve())
+                self._write_json(pkt_json, json_doc)
+                output_path = pkt_json
             else:
-                json_path_out = str((out_dir / "annotations.json").resolve())
+                output_path = latest_path
+            # Immutable packet images are also the references in the latest JSON.
+            # The single JSON replace commits the entire new draft generation.
+            if draft_generation is not None:
+                self._write_json(latest_path, {**json_doc, "draftGeneration": draft_generation})
         except BaseException:
             if packet_dir is not None and packet_dir.exists():
                 shutil.rmtree(packet_dir, ignore_errors=True)
             raise
 
-        # Update latest convenience copies only when requested (draft saves or explicit updateLatest=True),
-        # so immutable challenge/snapshot exports never clobber concurrent draft edits.
-        update_latest = bool(args.get("updateLatest", packet_dir is None))
-        json_path = out_dir / "annotations.json"
-        if update_latest:
-            if main_png_raw is not None:
-                _atomic_write_bytes(self.base, out_dir / "annotated.png", main_png_raw)
-            _atomic_write_bytes(
-                self.base,
-                json_path,
-                json.dumps(json_doc, indent=2, ensure_ascii=False).encode("utf-8"),
-            )
+        # Keep the legacy convenience PNG after the draft commits. If this
+        # copy fails, the committed draft still references the immutable PNG.
+        if draft_generation is not None and main_png_raw is not None:
+            _atomic_write_bytes(self.base, out_dir / "annotated.png", main_png_raw)
+
         return {
-            "content": [{"type": "text", "text": f"Saved {len(clean_ann)} annotations for {round_id}."}],
+            "content": [{"type": "text", "text": f"Saved {len(annotations)} annotations for {round_id}."}],
             "structuredContent": {
                 "ok": True,
                 "roundId": round_id,
+                "revision": revision,
+                **({"draftGeneration": draft_generation} if draft_generation is not None else {}),
                 "packetId": packet_id,
-                "count": len(clean_ann),
+                "count": len(annotations),
                 "pngPath": png_path,
                 "framePngPaths": frame_png_paths,
-                "jsonPath": json_path_out,
-                "latestJsonPath": str(json_path.resolve()),
+                "jsonPath": str(output_path),
+                "latestJsonPath": str(latest_path),
             },
         }
 
     def _handle_load_annotations(self, args: dict) -> dict:
         round_id = _validate_round_id(args.get("roundId"))
-        doc = _safe_read_json(self.base, self._ann_round_dir(round_id) / "annotations.json")
-        if not doc:
-            return {"content": [{"type": "text", "text": "No saved annotations."}], "structuredContent": {"found": False, "annotations": []}}
-        return {"content": [{"type": "text", "text": f"Loaded {len(doc.get('annotations', []))} annotations."}], "structuredContent": {"found": True, **doc}}
+        with self._round_lock(round_id):
+            diagram, draft = self._read_state(round_id)
+        if diagram is None:
+            raise ValueError(f"Unknown roundId: {round_id}")
+        annotations = draft["annotations"] if draft is not None else []
+        return {
+            "content": [{"type": "text", "text": (
+                f"Loaded {len(annotations)} annotations." if draft is not None else "No saved annotations."
+            )}],
+            "structuredContent": {
+                **(draft or {}),
+                "found": draft is not None,
+                "annotations": annotations,
+                "roundId": round_id,
+                "revision": diagram["revision"],
+                "draftGeneration": _draft_generation(draft),
+            },
+        }
 
     def tools(self) -> list[dict]:
         diagram_props = {
             "roundId": {"type": "string", "description": "Stable ID matching ^[a-z0-9][a-z0-9_-]{0,63}$."},
-            "revision": {"type": "integer", "description": "Optional revision number (auto-increments per roundId if omitted)."},
-            "resolvePins": {"type": "array", "items": {"type": "integer"}, "description": "Optional pin IDs to mark resolved while keeping all other open pins intact."},
+            "revision": {"type": "integer", "minimum": 1, "description": "Optional revision greater than the current round revision (auto-increments if omitted)."},
+            "resolvePins": {"type": "array", "items": {"type": "integer", "minimum": 1}, "description": "Approved pin IDs from resolvePacketId. Other pins keep their status."},
+            "resolvePacketId": {"type": "string", "description": "Required with resolvePins. Immutable packet from the current hosted round and revision whose pin must match the current draft."},
             "title": {"type": "string", "description": "Short diagram title."},
             "description": {"type": "string", "description": "One-sentence takeaway caption."},
             "goal": {"type": "string", "description": "What we are trying to do (shown in the top brief strip)."},
@@ -551,9 +724,11 @@ class DiagramAnnotatorServer:
                     "type": "object",
                     "properties": {
                         "roundId": {"type": "string"},
-                        "revision": {"type": "integer"},
+                        "revision": {"type": "integer", "minimum": 1, "description": "Mounted diagram revision. Required when updating the draft."},
+                        "draftGeneration": {"type": "integer", "minimum": 0, "description": "Last loaded or acknowledged draft generation. Required when updating the draft."},
+                        "updateLatest": {"type": "boolean", "description": "Set false for an immutable snapshot, or true to update the draft with matching revision and draftGeneration. Defaults to true for annotation-only saves without a packetId."},
                         "packetId": {"type": "string", "description": "Optional immutable snapshot ID."},
-                        "updateLatest": {"type": "boolean", "description": "Whether to update latest annotations.json/annotated.png convenience copies (defaults to false for immutable packet snapshots, true for draft saves)."},
+                        "focusPinId": {"type": "integer", "minimum": 1, "description": "Optional challenged pin ID for an immutable snapshot."},
                         "title": {"type": "string"},
                         "annotations": {"type": "array"},
                         "pngDataUrl": {"type": "string"},
@@ -638,6 +813,12 @@ class DiagramAnnotatorServer:
                     res = {"isError": True, "content": [{"type": "text", "text": f"Unknown tool: {name}"}]}
                 return {"jsonrpc": "2.0", "id": req_id, "result": res}
             return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32601, "message": f"Method not found: {method}"}}
+        except DraftConflict as exc:
+            return {"jsonrpc": "2.0", "id": req_id, "result": {
+                "isError": True,
+                "content": [{"type": "text", "text": str(exc)}],
+                "structuredContent": exc.state,
+            }}
         except (ValueError, OSError, KeyError, TypeError) as exc:
             return {"jsonrpc": "2.0", "id": req_id, "result": {"isError": True, "content": [{"type": "text", "text": str(exc)}]}}
         except Exception as exc:

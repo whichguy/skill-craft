@@ -7,7 +7,7 @@ description: >-
   skill for interop, or install across hosts. Covers prompt-first design, host matrix, anti-patterns
   (divergent copies, silent mode fallback, abs symlinks), and script-backed
   CLI contracts.
-version: 0.3.0
+version: 0.3.1
 author: whichguy
 license: MIT
 platforms:

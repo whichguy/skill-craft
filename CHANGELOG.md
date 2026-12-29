@@ -4,6 +4,22 @@ Written by scripts/release.py.
 
 ## 2026-12-29
 
+### skill-craft 6.25.0
+
+- Skills: illustrated-authoring 0.4.0, skill-interop 0.3.1
+
+### illustrated-authoring 0.4.0
+
+- Require hosted pin resolutions to match a saved challenge packet and the current annotation. A challenge exported from a conflicting draft remains downloadable, and its pin number cannot resolve a different annotation from another pane.
+- Preview local semantic SVGs and multi-frame storyboards inline in Codex Desktop, with narrative steps, element inspection, and observation pins you can send or copy. Open the same source in the full workbench for advanced markup, PNG-backed review packets, and approved edits.
+- Report rejected review messages as delivery failures. Keep the export available for download and leave the pin open so the reviewer can retry.
+- Keep the active document’s downloads, pin status and host handoff intact when a reviewer opens another document during PNG rendering or delivery.
+
+### skill-interop 0.3.1
+
+- Allow larger GitHub metadata responses while keeping file scan limits. Report
+  unusable metadata as an incomplete audit with a diagnostic and exit 1.
+
 ### skill-craft 6.24.0
 
 - Skills: illustrated-authoring 0.3.0

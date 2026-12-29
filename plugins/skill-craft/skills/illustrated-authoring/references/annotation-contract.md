@@ -1,6 +1,6 @@
 # Optional Annotation & Review Contract
 
-Use this companion contract only when a diagram or multi-frame storyboard is reviewed through an interactive pin-based annotator (for example, an MCP App side pane). Keep the core `illustrated-authoring` skill portable and prompt-only.
+Use this companion contract when a diagram or storyboard needs durable pinned feedback, a challenge, or an owner-approved edit. The [Codex Desktop inline preview](host-matrix.md#codex-desktop-inline-svg-preview) sends informal feedback with the same round, revision, frame, and source element IDs. Create the typed PNG-backed packet in the annotation workbench using the original storyboard.
 
 ## SVG authoring requirements
 - Give every meaningful node and trust boundary a **stable `id`** and concise **`data-label`** (for example, `id="node-release-gate" data-label="Release Gate"`).
@@ -10,10 +10,34 @@ Use this companion contract only when a diagram or multi-frame storyboard is rev
 ## Feedback & revision discipline
 - **Separate observation, challenge, and accepted edit:** an annotation or question is not an authorized change until the owner chooses a disposition.
 - **Immutable review packets:** each challenge or feedback submission references an immutable snapshot (unique `packetId` + PNG + JSON) so later updates never rewrite earlier evidence.
-- **Preserve held concerns:** when patching one challenged pin, pass `resolvePins: [<id>]` and keep all other open pins intact (re-anchored to moved node IDs; flag removed frames/targets as orphaned with a dashed ring and `orphan` label rather than dropping them silently).
-- **Markup geometry types (backward-compatible; `kind` defaults to `"pin"`):**
-  - `pin`: point click `(x, y)` + corner-snapped badge `(pinX, pinY)` + `targetId` / `targetLabel`.
-  - `region`: rectangular selection `region: {x, y, w, h, enclosedIds, enclosedLabels}` (full bounding-box containment, recomputed on revision reconciliation).
-  - `arrow`: directional connector `arrow: {x1, y1, x2, y2, fromId, fromLabel, toId, toLabel}` (retains original coordinates; flagged `orphan` if a referenced non-`canvas` endpoint node is removed).
-  - `ink`: simplified freehand highlight `points: [[x, y], ...]` (2–80 finite points), baked onto the 2× PNG.
+- **Preserve held concerns:** after the owner approves a challenged pin, pass its ID in `resolvePins`. In Antigravity also pass the immutable hosted `resolvePacketId`. The server checks the packet’s round, revision and pin against the current draft before publishing the revised diagram. Preserve all other open pins, re-anchor them to moved node IDs, and flag removed frames or targets as orphaned.
 - **Hand off unresolved choices:** present contrarian review options through your host's decision interface (for example, `question-cards`) rather than building a competing interview UI inside the diagram viewer.
+
+## Choose a markup tool
+
+Click a node, edge, or open space with **Pin**. Drag with **Region** for a box around several elements, **Arrow** for a connection from source to target, or **Ink** for a freehand highlight. Finish the comment with the corresponding **Save** button. Press Escape to cancel a drawing in progress.
+
+The review queue opens on **This frame**. Choose **All frames** to inspect concerns elsewhere in the storyboard. **Clear open** removes open observations on the selected frame. **Undo** restores those observations while preserving later edits. For a misplaced pin, choose **Move** and select its new location. The packet keeps the original point in SVG coordinates as `origX` and `origY`.
+
+| Kind | Packet fields | Behavior across revisions |
+| --- | --- | --- |
+| `pin` | Click point `x`, `y`; badge `pinX`, `pinY`; `targetId` and `targetLabel` | Reanchors to a moved node with the same ID. A removed target is marked orphaned. |
+| `region` | `region: {x, y, w, h, enclosedIds, enclosedLabels}` | Keeps the rectangle and recomputes which node bounds it fully contains. |
+| `arrow` | `arrow: {x1, y1, x2, y2, fromId, fromLabel, toId, toLabel}` | Keeps both coordinates. A missing referenced endpoint is marked orphaned. An endpoint in open space uses `canvas`. |
+| `ink` | `points: [[x, y], ...]`, simplified to 2–80 points | Keeps the original stroke coordinates. |
+
+Earlier packets without `kind` open as point pins. Every current frame PNG shows the markup associated with that frame. For a removed frame, the workbench keeps the original frame ID and geometry and can link to an older packet that the reviewer opened or downloaded.
+
+## Create and consume a review packet
+
+1. Open [the standalone workbench](../assets/annotator.html) in a browser. Choose **Open local review file** and select an SVG, a storyboard document, or a saved review JSON. In Antigravity, `present_diagram` and `open_diagram_pane` can open the same source as an MCP App.
+2. Select a frame and use one of the markup tools. Enter a specific observation and save it. Choose **Prepare feedback** in the standalone workbench, then **Download review JSON**. The PNG for each frame is included in the JSON and can also be downloaded from the review export panel.
+3. Attach the downloaded JSON to the review conversation or reopen it with **Open local review file** to inspect the evidence. Check its `schema`, `packetId`, `document.roundId`, `document.revision`, `focusFrameId`, `focusPinId`, annotations and frame PNGs. Preserve the file as received. Inline inspection, a note, and a challenge preserve the owner's edit decision.
+
+Portable packets use `schema: "diagram-annotator-review/v1"`. Each snapshot records `packetId`, `createdAt`, `action` (`export`, `feedback`, `challenge_diagram` or `challenge_pin`), `route` (`independent` or `forked` for a challenge, otherwise `null`), `focusFrameId`, nullable `focusPinId`, `document`, `annotations`, `heldPinIds`, and `framePngs`. Each `framePngs` entry has `frameId` and a `pngDataUrl`. An annotation carries its kind, ID, source frame and target IDs, label, coordinates, comment, and status (`open`, `reviewing`, or `resolved`). The workbench marks a missing frame or target as orphaned and retains its original IDs.
+
+### Example. Resolve one approved pin
+
+Suppose a `feedback` packet for round `release-gate`, revision `1` contains open pin `7` on `ship / node-release-gate`, asking to change “Release gate” to “CI release gate.” Pin `9` asks who owns retries and remains under review. Inspect the `ship` PNG and check both IDs against the source SVG. After the owner approves pin `7`'s label edit, update the visible SVG text and `data-label` while retaining `id="node-release-gate"`. Verify the revised SVG at the intended display width.
+
+For standalone review, reopen the original packet, then open a storyboard JSON with the complete revised `frames`, `roundId: "release-gate"`, `revision: 2`, and `resolvePins: [7]`. For Antigravity, publish the revised frames with `present_diagram`, `resolvePins: [7]`, and `resolvePacketId` set to the hosted challenge’s packet ID. Verify pin `7` is resolved and pin `9` retains its prior status and target. Export a new packet for revision `2` and keep the revision `1` packet for evidence. If the hosted draft or diagram revision conflicts with the challenge, reopen the current draft and re-challenge the intended pin before applying the edit.
