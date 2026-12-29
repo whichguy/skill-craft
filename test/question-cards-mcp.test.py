@@ -1351,7 +1351,7 @@ try {
       return {
         innerWidth: window.innerWidth,
         scrollW,
-        detailsCount: root.querySelectorAll("details").length,
+        analysisExpanded: root.querySelector(".analysisToggle").getAttribute("aria-expanded"),
         barCount: root.querySelectorAll(".barTrack, .barFill").length,
         pointsTexts: [...root.querySelectorAll(".points")].map(el => el.textContent.trim()),
         evidence: rectOf(".evidence"),
@@ -1359,6 +1359,7 @@ try {
         against: rectOf(".against"),
         deck: rectOf(".deck"),
         commitDock: rectOf(".commitDock"),
+        analysisToggle: rectOf(".analysisToggle"),
         analysis: rectOf(".analysis"),
         reviews: rectOf(".reviews"),
         slips,
@@ -1366,15 +1367,27 @@ try {
     }).toString().replaceAll("__CODEX_RID__", cfg.codexRid));
 
     assert(m.scrollW <= m.innerWidth, `Horizontal overflow at ${width}px: scrollW=${m.scrollW} innerWidth=${m.innerWidth}`);
-    assert(m.detailsCount === 0, `Expected 0 <details> at ${width}px, got ${m.detailsCount}`);
+    assert(m.analysisExpanded === "false" && !m.analysis, `Analysis should start collapsed at ${width}px`);
     assert(m.barCount === 0, `Expected 0 .barTrack/.barFill at ${width}px, got ${m.barCount}`);
     assert(m.pointsTexts.includes("85/100"), `Expected 85/100 in .points at ${width}px, got ${JSON.stringify(m.pointsTexts)}`);
     assert(m.evidence.top < m.options.top, `Evidence must appear above options at ${width}px`);
     assert(m.options.bottom <= m.against.top + 1, `Options must appear above case-for-B at ${width}px`);
     assert(m.against.bottom <= m.deck.top + 1, `Case-for-B must appear above deck at ${width}px`);
     assert(m.deck.bottom <= m.commitDock.top + 1, `Deck must appear above commitDock at ${width}px`);
-    assert(m.commitDock.bottom <= m.analysis.top + 1, `CommitDock must appear above analysis at ${width}px`);
-    assert(m.analysis.bottom <= m.reviews.top + 1, `Analysis must appear above reviews at ${width}px`);
+    assert(m.commitDock.bottom <= m.analysisToggle.top + 1, `CommitDock must appear above analysis at ${width}px`);
+    assert(m.analysisToggle.bottom <= m.reviews.top + 1, `Analysis must appear above reviews at ${width}px`);
+    const disclosureWorks = await evalJson(cdp, tab1.sessionId, () => {
+      const toggle = () => document.querySelector(".analysisToggle");
+      toggle().click();
+      const revealed = document.querySelectorAll(".analysis section").length === document.querySelectorAll(".option").length;
+      toggle().click();
+      const collapsed = !document.querySelector(".analysis");
+      document.dispatchEvent(new KeyboardEvent("keydown", {key:"d", bubbles:true}));
+      const shortcutOpened = toggle().getAttribute("aria-expanded") === "true" && !!document.querySelector(".analysis");
+      toggle().click();
+      return revealed && collapsed && shortcutOpened;
+    });
+    assert(disclosureWorks, `Click and D should disclose detailed analysis at ${width}px`);
     assert(m.slips.length === 2, `Expected 2 slips at ${width}px`);
     for (const s of m.slips) {
       assert(s.openText.includes("Edit"), `Edit label missing at ${width}px: ${s.openText}`);
