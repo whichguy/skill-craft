@@ -2,7 +2,7 @@
 name: shape-and-ship
 description: >-
   Shape a feature idea with the user and carry agreed work through verified delivery.
-version: 0.5.5
+version: 0.5.6
 license: MIT
 platforms:
   - linux
@@ -83,4 +83,4 @@ Require compact results, including your own, with attempt, revision, named check
 
 ### Iterate on open items before closing
 
-Before closing an authorized delivery run, triage every remaining open item into `actionable` (in-scope work you can decide and execute now under project decision rights), `needs-owner` (unresolved boundary, priority, or approval that requires the owner), `deferred` (must record a concrete trigger or explicit out-of-scope boundary), or `dropped` (with rationale). Keep iterating automatically while any `actionable` item remains — decide within owner rules, implement, verify, and re-triage. When only `needs-owner` items remain, batch them into `question-cards` (inline `present_question_cards` on Antigravity) with your recommended option first and pause the host Goal loop (`agy-goal-state.mjs pause` on Antigravity) so the submitted card resumes iteration cleanly. Close only when zero `actionable` and zero `needs-owner` items remain (every `deferred` item carrying a concrete trigger). On Antigravity, record open items via `agy-goal-state.mjs open-item` so the completion gate enforces this deterministically.
+Before closing an authorized delivery run, triage every remaining open item into `actionable` (in-scope work you can decide and execute now under project decision rights), `needs-owner` (unresolved boundary, priority, or approval that requires the owner), `deferred` (must record a concrete trigger or explicit out-of-scope boundary), or `dropped` (with rationale). Keep iterating automatically while any `actionable` item remains — decide within owner rules, implement, verify, and re-triage. When only `needs-owner` items remain, batch them into `question-cards` with your recommended option first and pause the host Goal loop: on Antigravity, mint a fresh `roundId` (`qc-<12hex>`), run `agy-goal-state.mjs pause --kind question-cards --round <roundId> --reason "..."` **before** calling `present_question_cards` with that `roundId` as the final tool call (on a confirmed presentation error, run `agy-goal-state.mjs resume` immediately as a documented exception to final-tool-call; on a timeout/unknown outcome, reconcile whether the card rendered before resuming or retrying; review-return cards and side-pane reopens use manual `resume`). Close only when zero `actionable` and zero `needs-owner` items remain (every `deferred` and `dropped` item carrying a fresh explicit reason). On Antigravity, record open items via `agy-goal-state.mjs open-item` and pass `--reconciled-empty "<basis>"` when zero items were recorded so the completion gate prevents accidental empty closure (keeping the plan/Run Ledger authoritative for overall scope).

@@ -12,7 +12,8 @@ Antigravity does not expose `get_goal` or `update_goal` tools; `/goal` is a user
 
 - **Direct invocation:** `/finish-feature <outcome>`, `/skill-craft:finish-feature <outcome>`, `/shape-and-ship <outcome>`, or `/skill-craft:shape-and-ship <outcome>` (or bare `/finish-feature` mid-conversation to finish active work).
 - **Combined with `/goal`:** `/goal Use /skill-craft:finish-feature to deliver <outcome> for <users>. ...` or `/goal Use /skill-craft:shape-and-ship to deliver <outcome> for <users>. ...`
-- **Question Cards auto-resume:** When the loop is `paused` for a `needs-owner` card and the user submits a `Question Cards · qc-...` reply, `PreInvocation` automatically resumes the loop (`status: active`, clearing `pauseReason`) so execution continues through remaining open items.
+- **Question Cards auto-resume (wake-up deduplication):** To honor `question-cards`’s final-tool-call rule, generate a fresh `roundId` (`qc-<12hex>`, matching `^[a-z0-9][a-z0-9_-]{0,63}$`), run `pause --kind question-cards --round <roundId> --reason "..."` **before** calling `present_question_cards` with that `roundId`. On a confirmed presentation error, run `resume` immediately (documented exception to final-tool-call); on a timeout or unknown outcome, reconcile whether the card rendered before resuming or retrying. Review-return cards (`request`/`findings`, which mint their own ID) and side-pane reopens use manual `resume`. When the user submits a matching production card header (`Question Cards · <roundId>`, `Grill with Docs · <roundId>`, or `GrillMe · <roundId>`, never `Demo · …`, with a non-empty body after line 1), `PreInvocation` consumes that `roundId` (one auto-resume per round; partial rounds mint a fresh `roundId` for remaining questions), resumes the loop, and instructs verification against `question-cards/SKILL.md` before acting. Wake-up deduplication is not proof of submission authenticity. Plain-chat replies while paused keep `status: paused` and inject a reminder to check the reply and run `resume` or `cancel`.
+- **Cancellation, compaction & stalls:** Only standalone explicit cancel commands (`stop`/`cancel`/`abort` with optional loop name, or `/cancel`) cancel an active or paused loop; negated prose and card-reply bodies never cancel. `/compact` recovery works for both `active` and `paused` goals and reloads `shape-and-ship/SKILL.md` alongside `finish-feature/SKILL.md` when `triggerSkill === 'shape-and-ship'`. Repeated rapid stops without semantic progress set `status: stalled` with a persisted `pendingStallNotice` surfaced via `status` and delivered once on the next `PreInvocation`.
 - **Read-only planning or advice alone:** If the `PreInvocation` hook auto-armed a loop on a read-only planning/advice prompt, immediately cancel it before replying:
   ```sh
   node "$SKILL_DIR/scripts/agy-goal-state.mjs" cancel
@@ -26,13 +27,13 @@ Antigravity does not expose `get_goal` or `update_goal` tools; `/goal` is a user
 # Inspect current Goal state (returns conversationId and createdAtEpoch)
 node "$SKILL_DIR/scripts/agy-goal-state.mjs" status
 
-# Arm or sync the exact synthesized objective (idempotent if active)
-node "$SKILL_DIR/scripts/agy-goal-state.mjs" start --objective "<objective>"
+# Arm or sync the exact synthesized objective (fails closed if paused; pass --reset only after handoff)
+node "$SKILL_DIR/scripts/agy-goal-state.mjs" start --skill "<finish-feature|shape-and-ship>" --objective "<objective>"
 
-# Start a fresh successor Goal only after following references/recovery.md handoff rules
+# Start a fresh successor Goal only after following references/recovery.md handoff rules (preserves triggerSkill & sets closurePolicy: reconciled)
 node "$SKILL_DIR/scripts/agy-goal-state.mjs" start --reset --objective "<objective>"
 
-# Record milestone checkpoints (resets fast-stall counter and survives /compact)
+# Record milestone checkpoints (advances lastCheckpointAt / resets fast-stall counter only on semantic change)
 node "$SKILL_DIR/scripts/agy-goal-state.mjs" checkpoint \
   --worktree "<path>" \
   --starting-checkout "<repo-path>" \
@@ -41,22 +42,22 @@ node "$SKILL_DIR/scripts/agy-goal-state.mjs" checkpoint \
   --note "<run-ledger-path>" \
   --handoff "<what is done and next>"
 
-# Track open items before closing (actionable/needs-owner block `complete`; deferred/dropped require --reason)
+# Track open items before closing (status transitions to deferred/dropped/needs-owner require a fresh --reason)
 node "$SKILL_DIR/scripts/agy-goal-state.mjs" open-item \
   --id "<slug>" \
   --status "<actionable|needs-owner|deferred|dropped|done>" \
   --title "<short title>" \
   --reason "<concrete trigger for deferred, rationale for dropped, or question summary for needs-owner>"
 
-# Pause for an explicit human decision, then resume once answered (auto-resumes on Question Cards · qc-* replies)
-node "$SKILL_DIR/scripts/agy-goal-state.mjs" pause --reason "<reason>"
+# Pause BEFORE calling present_question_cards(roundId: <roundId>) as the final tool call (rejects consumed roundIds)
+node "$SKILL_DIR/scripts/agy-goal-state.mjs" pause --kind question-cards --round "<roundId>" --reason "<reason>"
 node "$SKILL_DIR/scripts/agy-goal-state.mjs" resume
 
-# Cancel if the user asks to stop or the request was read-only
+# Cancel if the user asks to stop or the request was read-only (clears pending pause fields)
 node "$SKILL_DIR/scripts/agy-goal-state.mjs" cancel
 
-# Mark complete once all closure gates pass
-node "$SKILL_DIR/scripts/agy-goal-state.mjs" complete --summary "<summary>"
+# Mark complete once all closure gates pass (--reconciled-empty required when closurePolicy is reconciled and openItems is empty)
+node "$SKILL_DIR/scripts/agy-goal-state.mjs" complete --summary "<summary>" [--reconciled-empty "<basis>"]
 ```
 
 Completion gates on `complete`:
@@ -65,9 +66,10 @@ Completion gates on `complete`:
 - If `worktree` is unset and `startingCheckout` is recorded, `startingCheckout` must exist and be a clean Git repository (non-Git or missing paths fail closed even with `--allow-unpushed`), and its `HEAD` must be an ancestor of `targetRef` unless `--allow-non-ancestor` or `--allow-unpushed` is passed.
 - If neither `worktree` nor `startingCheckout` is recorded and `complete` runs inside a Git repository, `.git/`, or bare repo, `complete` checks any `scripts/checkpoint.py` pending submission and tracked cleanliness (in a worktree) and fails closed unless `--allow-unpushed` is passed (`--allow-non-ancestor` does not waive recording a checkout). Outside any Git repository, `complete` succeeds for non-Git goals.
 - If a `scripts/checkpoint.py` record exists for `(conversationId, createdAtEpoch)`, it must have no unresolved `pending` submission.
-- If `openItems` are recorded via `open-item`, zero `actionable` and zero `needs-owner` items may remain, and every `deferred` item must carry a non-empty trigger/reason (listed in `warnings` on completion).
+- If `openItems` are recorded via `open-item`, zero `actionable` and zero `needs-owner` items may remain, and every `deferred` and `dropped` item must carry a non-empty reason (`deferred` triggers are listed in `warnings` on completion).
+- New goals carry `closurePolicy: "reconciled"` (preserved across `start --reset`): completing with an empty `openItems` list requires `--reconciled-empty "<basis>"` to prevent accidental empty closure (legacy goals without `closurePolicy` remain backwards-compatible).
 
-Runtime state is stored outside tracked source at `~/.gemini/config/state/finish-feature/<conversationId>.json` (`0700` dir, `0600` files; overrideable via `FINISH_FEATURE_STATE_DIR` for tests).
+Runtime state is stored outside tracked source at `~/.gemini/config/state/finish-feature/<conversationId>.json` (`0700` dir, `0600` files; overrideable via `FINISH_FEATURE_STATE_DIR` for tests). Mutations serialize through an owner-verified sibling lock (`<conversationId>.lock`, `O_CREAT | O_EXCL`) with bounded retry and **no blind timeout stealing**; contention fails visibly with `STATE_LOCK_CONTENTION` rather than clobbering or stealing a live lock.
 
 ## Mapping to `scripts/checkpoint.py` and private Run Ledger
 

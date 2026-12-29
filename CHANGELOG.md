@@ -4,6 +4,18 @@ Written by scripts/release.py.
 
 ## 2026-12-29
 
+### skill-craft 6.19.2
+
+- Skills: finish-feature 0.8.1, shape-and-ship 0.5.6
+
+### finish-feature 0.8.1
+
+- Harden Antigravity `finish-feature-loop` open-items handling: tighten standalone cancellation (excluding negated prose and card bodies), bind Question Cards auto-resume to `pause --kind question-cards --round <roundId>` and all three production card headers (`Question Cards`, `Grill with Docs`, `GrillMe`, excluding `Demo ·` and empty bodies) with one wake-up per round and verification-first messaging, fail closed on CLI `start` over paused state, require fresh `--reason` on status transitions into `deferred`/`dropped`/`needs-owner`, revalidate `dropped` rationale at `complete`, constrain direct slash trigger prefixes to exact `/goal`, add explicit `closurePolicy: "reconciled"` requiring `--reconciled-empty` for empty closes, guard semantic no-op `open-item`/`checkpoint` writes, surface `stalled` notices via `status` and next `PreInvocation`, support `/compact` while paused, and wrap state transactions in an owner-verified sibling lock with no blind timeout stealing.
+
+### shape-and-ship 0.5.6
+
+- Clarify the Antigravity pause-before-`present_question_cards` ordering (`pause --kind question-cards --round <roundId>` before presenting the card as the final tool call, with immediate `resume` on confirmed presentation failure and manual fallback for review-return/side-pane cards), require fresh explicit reasons on `deferred`/`dropped` transitions, and document `--reconciled-empty` for closing with zero recorded open items.
+
 ### skill-craft 6.19.1
 
 - Skills: question-cards 0.6.2

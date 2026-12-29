@@ -1,12 +1,17 @@
 import fs from 'node:fs';
 import {
 	checkCompletionGates,
+	clearPauseFields,
 	nextCreatedEpoch,
+	PAUSE_KINDS,
 	pruneOldStates,
 	readState,
+	ROUND_ID_RE,
 	runGitCleanEnv,
 	sanitizeId,
+	TRIGGER_SKILLS,
 	upsertOpenItem,
+	withStateLock,
 	writeState
 } from './agy-state-lib.mjs';
 
@@ -66,192 +71,271 @@ function main() {
 	}
 
 	const conversationId = resolveConversationId(flags);
-	const now = new Date().toISOString();
-	const existing = readState(conversationId);
-
 	if (subcommand === 'status') {
+		const existing = readState(conversationId);
 		process.stdout.write(JSON.stringify(existing || { status: 'none' }, null, 2) + '\n');
 		return;
 	}
 
-	if (subcommand === 'start') {
-		const defaultMax = Number.isFinite(existing?.maxContinuations) ? existing.maxContinuations : 0;
-		const maxContinuations = parseNonNegativeInt(flags['max-continuations'], defaultMax);
-		if (existing?.status === 'active' && !flags.reset) {
-			const createdAtEpoch = Number.isInteger(existing.createdAtEpoch)
-				? existing.createdAtEpoch
-				: nextCreatedEpoch(existing);
-			const updated = {
-				...existing,
+	const now = new Date().toISOString();
+	withStateLock(conversationId, () => {
+		const existing = readState(conversationId);
+
+		if (subcommand === 'start') {
+			if (existing?.status === 'paused' && !flags.reset) {
+				const roundInfo = existing.pendingRoundId ? `, round ${existing.pendingRoundId}` : '';
+				throw new Error(
+					`Cannot start over a paused Goal for ${conversationId} ` +
+						`(reason: ${existing.pauseReason || 'unspecified'}${roundInfo}). ` +
+						`Run \`resume\` to continue it, or follow successor-Goal handoff rules before passing \`--reset\`.`
+				);
+			}
+			const defaultMax = Number.isFinite(existing?.maxContinuations) ? existing.maxContinuations : 0;
+			const maxContinuations = parseNonNegativeInt(flags['max-continuations'], defaultMax);
+			let triggerSkill = existing?.triggerSkill || 'finish-feature';
+			if (flags.skill !== undefined) {
+				const rawSkill = String(flags.skill).trim().toLowerCase();
+				if (!TRIGGER_SKILLS.has(rawSkill)) {
+					throw new Error(`Invalid --skill: ${flags.skill} (expected finish-feature or shape-and-ship)`);
+				}
+				triggerSkill = rawSkill;
+			}
+			if (existing?.status === 'active' && !flags.reset) {
+				const createdAtEpoch = Number.isInteger(existing.createdAtEpoch)
+					? existing.createdAtEpoch
+					: nextCreatedEpoch(existing);
+				const updated = {
+					...existing,
+					createdAtEpoch,
+					triggerSkill,
+					...(existing.closurePolicy ? {} : { closurePolicy: 'reconciled' }),
+					...(flags.objective ? { objective: flags.objective.trim() } : {}),
+					...(flags['max-continuations'] !== undefined ? { maxContinuations } : {}),
+					updatedAt: now
+				};
+				writeState(conversationId, updated);
+				process.stdout.write(JSON.stringify(updated, null, 2) + '\n');
+				return;
+			}
+
+			const createdAtEpoch = nextCreatedEpoch(existing);
+			const fresh = {
+				status: 'active',
+				conversationId,
 				createdAtEpoch,
-				...(flags.objective ? { objective: flags.objective.trim() } : {}),
-				...(flags['max-continuations'] !== undefined ? { maxContinuations } : {}),
-				updatedAt: now
+				...(Number.isInteger(existing?.createdAtEpoch)
+					? { previousCreatedAtEpoch: existing.createdAtEpoch }
+					: {}),
+				triggerSkill,
+				closurePolicy: 'reconciled',
+				objective: (flags.objective || `Current conversation ${triggerSkill} objective`).trim(),
+				startedAt: now,
+				updatedAt: now,
+				continuations: 0,
+				maxContinuations,
+				fastStallStreak: 0,
+				needsRecoveryInject: false,
+				openItems: [],
+				consumedRoundIds: []
 			};
+			writeState(conversationId, fresh);
+			pruneOldStates();
+			process.stdout.write(JSON.stringify(fresh, null, 2) + '\n');
+			return;
+		}
+
+		if (!existing) {
+			throw new Error(`No finish-feature goal state found for conversation ${conversationId}`);
+		}
+
+		if (subcommand === 'checkpoint') {
+			const updated = { ...existing };
+			if (flags.objective !== undefined) {
+				updated.objective = flags.objective.trim() || existing.objective;
+			}
+			setOrClearStringField(updated, 'worktree', flags.worktree);
+			setOrClearStringField(updated, 'startingCheckout', flags['starting-checkout']);
+			setOrClearStringField(updated, 'targetRef', flags['target-ref']);
+			setOrClearStringField(updated, 'planPath', flags.plan);
+			setOrClearStringField(updated, 'notePath', flags.note);
+			setOrClearStringField(updated, 'handoff', flags.handoff);
+			if (flags['head-sha'] !== undefined) {
+				const trimmedSha = String(flags['head-sha']).trim();
+				if (trimmedSha && !/^[0-9a-f]{7,64}$/i.test(trimmedSha)) {
+					throw new Error(`Invalid --head-sha: expected 7-64 hex chars, got: ${flags['head-sha']}`);
+				}
+				setOrClearStringField(updated, 'worktreeHeadSha', trimmedSha);
+			} else {
+				if (flags.worktree !== undefined && updated.worktree !== existing.worktree) {
+					delete updated.worktreeHeadSha;
+				}
+				if (updated.worktree && fs.existsSync(updated.worktree)) {
+					const shaRes = runGitCleanEnv(updated.worktree, ['rev-parse', 'HEAD']);
+					if (shaRes.ok && shaRes.stdout.trim()) {
+						updated.worktreeHeadSha = shaRes.stdout.trim();
+					} else {
+						delete updated.worktreeHeadSha;
+					}
+				}
+			}
+
+			const checkpointFields = [
+				'objective',
+				'worktree',
+				'startingCheckout',
+				'targetRef',
+				'planPath',
+				'notePath',
+				'handoff',
+				'worktreeHeadSha'
+			];
+			const changed = checkpointFields.some(k => (existing[k] ?? null) !== (updated[k] ?? null));
+			updated.updatedAt = now;
+			if (changed) {
+				updated.lastCheckpointAt = now;
+				updated.fastStallStreak = 0;
+			}
+
 			writeState(conversationId, updated);
 			process.stdout.write(JSON.stringify(updated, null, 2) + '\n');
 			return;
 		}
 
-		const createdAtEpoch = nextCreatedEpoch(existing);
-		const fresh = {
-			status: 'active',
-			conversationId,
-			createdAtEpoch,
-			...(Number.isInteger(existing?.createdAtEpoch)
-				? { previousCreatedAtEpoch: existing.createdAtEpoch }
-				: {}),
-			objective: (flags.objective || 'Current conversation finish-feature objective').trim(),
-			startedAt: now,
-			updatedAt: now,
-			continuations: 0,
-			maxContinuations,
-			fastStallStreak: 0,
-			needsRecoveryInject: false,
-			openItems: []
-		};
-		writeState(conversationId, fresh);
-		pruneOldStates();
-		process.stdout.write(JSON.stringify(fresh, null, 2) + '\n');
-		return;
-	}
-
-	if (!existing) {
-		throw new Error(`No finish-feature goal state found for conversation ${conversationId}`);
-	}
-
-	if (subcommand === 'checkpoint') {
-		const updated = {
-			...existing,
-			updatedAt: now,
-			lastCheckpointAt: now,
-			fastStallStreak: 0
-		};
-
-		if (flags.objective !== undefined) {
-			updated.objective = flags.objective.trim() || existing.objective;
+		if (subcommand === 'open-item') {
+			const { openItems, changed } = upsertOpenItem(existing, {
+				id: flags.id,
+				status: flags.status,
+				title: flags.title,
+				reason: flags.reason,
+				now
+			});
+			const updated = {
+				...existing,
+				openItems,
+				updatedAt: now
+			};
+			if (changed) {
+				updated.lastCheckpointAt = now;
+				updated.fastStallStreak = 0;
+			}
+			writeState(conversationId, updated);
+			process.stdout.write(JSON.stringify(updated, null, 2) + '\n');
+			return;
 		}
-		setOrClearStringField(updated, 'worktree', flags.worktree);
-		setOrClearStringField(updated, 'startingCheckout', flags['starting-checkout']);
-		setOrClearStringField(updated, 'targetRef', flags['target-ref']);
-		setOrClearStringField(updated, 'planPath', flags.plan);
-		setOrClearStringField(updated, 'notePath', flags.note);
-		setOrClearStringField(updated, 'handoff', flags.handoff);
-		if (flags['head-sha'] !== undefined) {
-			const trimmedSha = String(flags['head-sha']).trim();
-			if (trimmedSha && !/^[0-9a-f]{7,64}$/i.test(trimmedSha)) {
-				throw new Error(`Invalid --head-sha: expected 7-64 hex chars, got: ${flags['head-sha']}`);
+
+		if (subcommand === 'complete') {
+			const reconciledEmpty =
+				flags['reconciled-empty'] !== undefined
+					? String(flags['reconciled-empty']).trim()
+					: typeof existing.reconciledEmpty === 'string'
+						? existing.reconciledEmpty.trim()
+						: '';
+			const gates = checkCompletionGates(existing, {
+				allowUnpushed: Boolean(flags['allow-unpushed']),
+				allowNonAncestor: Boolean(flags['allow-non-ancestor']),
+				reconciledEmpty
+			});
+			if (!gates.ok) {
+				const payload = {
+					ok: false,
+					status: existing.status,
+					blockers: gates.blockers,
+					warnings: gates.warnings
+				};
+				process.stdout.write(JSON.stringify(payload, null, 2) + '\n');
+				process.stderr.write(`Cannot complete finish-feature loop:\n- ${gates.blockers.join('\n- ')}\n`);
+				process.exitCode = 1;
+				return;
 			}
-			setOrClearStringField(updated, 'worktreeHeadSha', trimmedSha);
-		} else {
-			if (flags.worktree !== undefined && updated.worktree !== existing.worktree) {
-				delete updated.worktreeHeadSha;
+
+			const updated = {
+				...existing,
+				status: 'completed',
+				completedAt: now,
+				updatedAt: now,
+				summary: (flags.summary || existing.summary || '').trim(),
+				...(reconciledEmpty ? { reconciledEmpty } : {}),
+				needsRecoveryInject: false
+			};
+			clearPauseFields(updated);
+			delete updated.pendingStallNotice;
+			writeState(conversationId, updated);
+			const output = gates.warnings.length > 0 ? { ...updated, warnings: gates.warnings } : updated;
+			process.stdout.write(JSON.stringify(output, null, 2) + '\n');
+			return;
+		}
+
+		if (subcommand === 'pause') {
+			const kind = flags.kind !== undefined ? String(flags.kind).trim().toLowerCase() : 'manual';
+			if (!PAUSE_KINDS.has(kind)) {
+				throw new Error(`Invalid pause --kind: ${flags.kind} (expected question-cards or manual)`);
 			}
-			if (updated.worktree && fs.existsSync(updated.worktree)) {
-				const shaRes = runGitCleanEnv(updated.worktree, ['rev-parse', 'HEAD']);
-				if (shaRes.ok && shaRes.stdout.trim()) {
-					updated.worktreeHeadSha = shaRes.stdout.trim();
-				} else {
-					delete updated.worktreeHeadSha;
+			let pendingRoundId = '';
+			if (flags.round !== undefined) {
+				pendingRoundId = String(flags.round).trim().toLowerCase();
+				if (!ROUND_ID_RE.test(pendingRoundId)) {
+					throw new Error(
+						`Invalid pause --round: ${flags.round} (expected lowercase alphanumeric start, then [a-z0-9_-], max 64 chars)`
+					);
 				}
 			}
-		}
-
-		writeState(conversationId, updated);
-		process.stdout.write(JSON.stringify(updated, null, 2) + '\n');
-		return;
-	}
-
-	if (subcommand === 'open-item') {
-		const openItems = upsertOpenItem(existing, {
-			id: flags.id,
-			status: flags.status,
-			title: flags.title,
-			reason: flags.reason,
-			now
-		});
-		const updated = {
-			...existing,
-			openItems,
-			updatedAt: now,
-			lastCheckpointAt: now,
-			fastStallStreak: 0
-		};
-		writeState(conversationId, updated);
-		process.stdout.write(JSON.stringify(updated, null, 2) + '\n');
-		return;
-	}
-
-	if (subcommand === 'complete') {
-		const gates = checkCompletionGates(existing, {
-			allowUnpushed: Boolean(flags['allow-unpushed']),
-			allowNonAncestor: Boolean(flags['allow-non-ancestor'])
-		});
-		if (!gates.ok) {
-			const payload = {
-				ok: false,
-				status: existing.status,
-				blockers: gates.blockers,
-				warnings: gates.warnings
+			if (kind === 'question-cards' && !pendingRoundId) {
+				throw new Error(
+					'pause --kind question-cards requires --round <roundId> so auto-resume binds to the exact Question Cards round'
+				);
+			}
+			const consumed = Array.isArray(existing.consumedRoundIds) ? existing.consumedRoundIds : [];
+			if (pendingRoundId && consumed.includes(pendingRoundId)) {
+				throw new Error(
+					`Round ${pendingRoundId} was already consumed; mint a fresh roundId for a new pause or partial follow-up.`
+				);
+			}
+			const updated = {
+				...existing,
+				status: 'paused',
+				pauseKind: kind,
+				pauseReason: (flags.reason || 'Paused for user decision').trim(),
+				updatedAt: now
 			};
-			process.stdout.write(JSON.stringify(payload, null, 2) + '\n');
-			process.stderr.write(`Cannot complete finish-feature loop:\n- ${gates.blockers.join('\n- ')}\n`);
-			process.exit(1);
+			if (pendingRoundId) updated.pendingRoundId = pendingRoundId;
+			else delete updated.pendingRoundId;
+			delete updated.pendingStallNotice;
+			writeState(conversationId, updated);
+			process.stdout.write(JSON.stringify(updated, null, 2) + '\n');
+			return;
 		}
 
-		const updated = {
-			...existing,
-			status: 'completed',
-			completedAt: now,
-			updatedAt: now,
-			summary: (flags.summary || existing.summary || '').trim(),
-			needsRecoveryInject: false
-		};
-		writeState(conversationId, updated);
-		const output = gates.warnings.length > 0 ? { ...updated, warnings: gates.warnings } : updated;
-		process.stdout.write(JSON.stringify(output, null, 2) + '\n');
-		return;
-	}
+		if (subcommand === 'resume') {
+			const updated = {
+				...existing,
+				status: 'active',
+				fastStallStreak: 0,
+				updatedAt: now
+			};
+			clearPauseFields(updated);
+			delete updated.pendingStallNotice;
+			writeState(conversationId, updated);
+			process.stdout.write(JSON.stringify(updated, null, 2) + '\n');
+			return;
+		}
 
-	if (subcommand === 'pause') {
-		const updated = {
-			...existing,
-			status: 'paused',
-			pauseReason: (flags.reason || 'Paused for user decision').trim(),
-			updatedAt: now
-		};
-		writeState(conversationId, updated);
-		process.stdout.write(JSON.stringify(updated, null, 2) + '\n');
-		return;
-	}
+		if (subcommand === 'cancel') {
+			const updated = {
+				...existing,
+				status: 'cancelled',
+				cancelledAt: now,
+				updatedAt: now,
+				needsRecoveryInject: false
+			};
+			clearPauseFields(updated);
+			delete updated.pendingStallNotice;
+			writeState(conversationId, updated);
+			process.stdout.write(JSON.stringify(updated, null, 2) + '\n');
+			return;
+		}
 
-	if (subcommand === 'resume') {
-		const updated = {
-			...existing,
-			status: 'active',
-			fastStallStreak: 0,
-			updatedAt: now
-		};
-		delete updated.pauseReason;
-		writeState(conversationId, updated);
-		process.stdout.write(JSON.stringify(updated, null, 2) + '\n');
-		return;
-	}
-
-	if (subcommand === 'cancel') {
-		const updated = {
-			...existing,
-			status: 'cancelled',
-			cancelledAt: now,
-			updatedAt: now,
-			needsRecoveryInject: false
-		};
-		writeState(conversationId, updated);
-		process.stdout.write(JSON.stringify(updated, null, 2) + '\n');
-		return;
-	}
-
-	throw new Error(`Unknown subcommand: ${subcommand}`);
+		throw new Error(`Unknown subcommand: ${subcommand}`);
+	});
 }
 
 try {
