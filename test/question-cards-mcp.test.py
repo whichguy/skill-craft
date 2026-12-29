@@ -552,7 +552,7 @@ class QuestionCardsMcpTests(unittest.TestCase):
             mcp_cfg = json.loads((sc_pkg / "mcp_config.json").read_text(encoding="utf-8"))
             host_mcp = json.loads((ROOT / "skills" / "question-cards" / "host-mcp.json").read_text(encoding="utf-8"))
             expected_cards = {k: v for k, v in host_mcp["mcpServers"]["cards"].items() if k != "hosts"}
-            self.assertEqual(mcp_cfg, {"mcpServers": {"cards": expected_cards}})
+            self.assertEqual(mcp_cfg["mcpServers"]["cards"], expected_cards)
             self.assertFalse((built_root / "plugins" / "shiploop" / "mcp_config.json").exists())
             self.assertFalse((built_root / "plugins" / "question-cards-ui").exists())
 

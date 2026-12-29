@@ -159,7 +159,8 @@ class TestGroupTests(unittest.TestCase):
         # question-cards MCP App server suite adds one core suite (2026-12-28): 66.
         # Antigravity hourly refresh gate and PreInvocation skill-refresh hook add one core suite (2026-12-28): 67.
         # skill-interop remote security auditor adds one core suite (2026-12-29): 68.
-        self.assertEqual(len([suite for suite in suite_catalog.SUITES if suite.family == "core"]), 68)
+        # diagram-annotator-mcp adds one core suite (2026-12-29): 69.
+        self.assertEqual(len([suite for suite in suite_catalog.SUITES if suite.family == "core"]), 69)
         # Bundled Grok/GAS harness (2 suites), Closed Loop ShipLoop adapter (3 suites), and Salesforce/hosted cases (14 suites) retired (2026-11-19).
         # The pushpress suite left with its skill (2026-11-22): 190; shiploop-planning-loop adds one (2026-11-24): 191; shiploop-e2e-fork-completeness adds one (2026-11-24): 192; shiploop-evidence-testing adds one (2026-11-24): 193; shiploop-e2e-cloudybot adds one (2026-11-25): 194; shiploop-model-routing adds one (2026-11-25): 195; release-refresh adds one (2026-11-25): 196; retiring review-coverage removes one (2026-11-28): 195; ci-strategy adds one (2026-11-28): 196; retiring closed-loop removes one (2026-11-28): 195; shiploop-e2e-sail adds one (2026-12-01): 196; shiploop-e2e-scoring-id and shiploop-e2e-sail-readers add two (2026-12-07): 198; the local Hive suite: 199; shiploop-packet-vocabulary adds one (2026-12-08): 200.
         # Discovery's needed_inputs suite adds one ShipLoop suite (2026-12-08): 201.
@@ -168,7 +169,7 @@ class TestGroupTests(unittest.TestCase):
         # finish-feature-evidence-diff adds one core suite (2026-12-25): 204.
         # question-cards-mcp adds one core suite (2026-12-28): 207.
         # antigravity-skill-refresh adds one core suite (2026-12-28): 208.
-        self.assertEqual(len(suite_catalog.SUITES), 209)
+        self.assertEqual(len(suite_catalog.SUITES), 210)
         self.assertTrue(all(suite.hermetic for suite in suite_catalog.SUITES))
         self.assertTrue(all(suite.path in suite.argv for suite in suite_catalog.SUITES))
         self.assertTrue(all(suite.argv[0] in {"python3", "node", "bash"} for suite in suite_catalog.SUITES))
@@ -478,11 +479,12 @@ class TestGroupTests(unittest.TestCase):
         # question-cards-mcp joins core for single-plugin skill-craft MCP App (2026-12-28): 207.
         # antigravity-skill-refresh joins core and scripts/antigravity-*.py path selection (2026-12-28): 208.
         # audit-remote-skill joins core (2026-12-29): 209.
+        # diagram-annotator-mcp joins core (2026-12-29): 210.
         import hashlib
         records = [(s.id, s.family, s.path, list(s.argv), sorted(s.groups), s.timeout_seconds, s.hermetic)
                    for s in suite_catalog.SUITES]
         digest = hashlib.sha256(json.dumps(records, separators=(',', ':')).encode()).hexdigest()
-        self.assertEqual(digest, "8da80cee0668771ed4516029d786f9e413e00cbd6ed70497ad917d477e1e914b")
+        self.assertEqual(digest, "c063891236cf6243629e7e91ec743d4c7fa5b62fd69ccffa705a1a44fc487b0f")
 
     def test_smoke_stays_within_budget_and_hub_paths_identify_high_fanout_modules(self) -> None:
         self.assertEqual(suite_catalog.SMOKE_MAX_SECONDS, 30.0)

@@ -46,6 +46,7 @@
     "test/release-reuse.test.py": 1.0,
     "test/ci-strategy.test.py": 0.175,
     "test/ci-summary.test.py": 2.106,
+    "test/diagram-annotator-mcp.test.py": 20.955,
     "test/dual-body-guard.test.sh": 6.785,
     "test/experiments/agent_harness/test_audit.py": 2.227,
     "test/experiments/in_parallel_queue/test_experiment.py": 0.604,
