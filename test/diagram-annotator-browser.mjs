@@ -245,14 +245,22 @@ try {
   // Replace only the bridge. Browser editing, writes, errors, and retries use the real UI.
   const hosted = await context.newPage();
   await hosted.addInitScript(() => {
-    const host = { stored: [], revision: 1, generation: 0, loadFailure: true, writeFailure: false, writes: [], packets: [] };
+    const host = { stored: [], revision: 1, generation: 0, loadFailure: true, writeFailure: false, writes: [], packets: [], messages: [], attachments: [] };
     window.fixture = host;
     window.__daHostBridge = {
       onDiagram(callback) { host.open = callback; },
       onError() {},
-      canSend: () => true,
-      canContext: () => false,
-      async sendMessage() {},
+      canSend: () => !host.contextOnly,
+      canContext: () => true,
+      async sendMessage(message) {
+        host.messages.push(message);
+        return host.rejectMessage ? { isError: true } : {};
+      },
+      async attachContext(attachment) {
+        host.attachments.push(attachment);
+        if (host.rejectContext) throw new Error("fixture context denied");
+        return {};
+      },
       async loadAnnotations(roundId) {
         if (host.loadFailure) throw new Error("fixture read failed");
         return { roundId, revision: host.revision, draftGeneration: host.generation, found: host.generation > 0, annotations: structuredClone(host.stored) };
@@ -311,8 +319,31 @@ try {
   await hosted.getByRole("button", { name: "Reload and discard local edits" }).click();
   await status(hosted, "Loaded 1 pin(s), including 1 orphaned");
   assert.equal(await row(hosted, 2).count(), 0);
-  await row(hosted, 1).getByRole("button", { name: "Challenge" }).click();
-  await status(hosted, "Sent challenge pin #1");
+  const hostedChallenge = row(hosted, 1).getByRole("button", { name: "Challenge" });
+  await hosted.evaluate(() => { window.fixture.rejectMessage = true; });
+  const refused = await packet(hosted, () => hostedChallenge.click());
+  await status(hosted, "Host handoff failed");
+  assert.equal(refused.annotations[0].status, "open");
+  assert.deepEqual(await hosted.evaluate(() => ({
+    status: window.fixture.stored[0].status,
+    writes: window.fixture.writes.length,
+    attachments: window.fixture.attachments.length,
+  })), { status: "open", writes: 5, attachments: 0 });
+  assert.match(await row(hosted, 1).innerText(), /open/i);
+
+  await hosted.evaluate(() => {
+    window.fixture.contextOnly = true;
+    window.fixture.rejectContext = true;
+  });
+  const contextRefused = await packet(hosted, () => hostedChallenge.click());
+  await status(hosted, "fixture context denied");
+  assert.equal(contextRefused.annotations[0].status, "open");
+  assert.equal(await hosted.evaluate(() => window.fixture.writes.length), 5);
+  assert.equal(await hosted.evaluate(() => window.fixture.attachments.length), 1);
+
+  await hosted.evaluate(() => { window.fixture.rejectContext = false; });
+  await hostedChallenge.click();
+  await status(hosted, "Attached challenge pin #1");
   await hosted.waitForFunction(() => window.fixture.stored[0]?.status === "reviewing");
 
   await draw(hosted, "ink", [[45, 185], [110, 207], [166, 213]], "Persist this freehand trace.");

@@ -2039,7 +2039,12 @@
       }
     }
     if (packet.action === "challenge_pin") {
-      lines.push("", `Run a ${route} contrarian review of the target pin. Present 2–3 concrete options before editing. Preserve held pins and pass \`resolvePins: [${target.id}]\` only once the owner chooses.`);
+      lines.push("", `Run a ${route} contrarian review of the target pin. Present 2–3 concrete options before editing. Preserve held pins.`);
+      if (saved?.packetId === packet.packetId) {
+        lines.push(`After the owner chooses, pass \`resolvePacketId: "${packet.packetId}", resolvePins: [${target.id}]\` with the revised hosted diagram. If the packet or pin no longer matches, reopen the current draft and re-challenge the intended pin before applying the edit.`);
+      } else {
+        lines.push(`For a standalone revision, reopen this exact review packet before applying \`resolvePins: [${target.id}]\` with the revised storyboard. For a hosted revision, use a challenge saved by the hosted workbench.`);
+      }
     } else if (packet.action === "challenge_diagram") {
       lines.push("", `Run a ${route} contrarian review of frame ${focus.id} and its storyboard context. Look for missing trust boundaries, failure modes, unclear claims, or visual defects. Present 2–3 concrete options before editing.`);
     } else if (packet.action === "feedback") {
@@ -2108,7 +2113,8 @@
 
   async function dispatchAction(text, label) {
     if (bridge && bridge.canSend()) {
-      await bridge.sendMessage({ text });
+      const result = await bridge.sendMessage({ text });
+      if (result?.isError === true) throw new Error("The host rejected the message.");
       return "sent";
     }
     if (bridge && bridge.canContext()) {
@@ -2166,6 +2172,7 @@
         revision: doc.revision,
         title: doc.title,
         packetId: packet.packetId,
+        ...(action === "challenge_pin" ? { focusPinId } : {}),
         annotations: pins,
         updateLatest: false,
         ...(focused ? { pngDataUrl: focused.pngDataUrl } : {}),

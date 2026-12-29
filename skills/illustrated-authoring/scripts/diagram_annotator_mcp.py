@@ -237,6 +237,44 @@ class DiagramAnnotatorServer:
             "structuredContent": diagram,
         }
 
+    def _pins_from_resolve_packet(
+        self, round_id: str, revision: int, draft: dict | None, packet_id: str, pin_ids: list[int],
+    ) -> list[dict]:
+        """Bind a resolution to the recorded pin under the round lock."""
+        packets = self._ann_round_dir(round_id) / "packets"
+        packet_dir = packets / packet_id
+        if packets.is_symlink() or packet_dir.is_symlink():
+            raise ValueError("refusing symlink packet folder")
+        packet = _safe_read_json(self.base, packet_dir / "packet.json")
+        if packet is None or packet.get("roundId") != round_id or packet.get("packetId") != packet_id:
+            raise ValueError("Resolve packet not found for this round. Use a packet saved by the hosted workbench.")
+        if packet.get("revision") != revision:
+            raise ValueError("Resolve packet belongs to a different diagram revision. Reopen the current diagram and re-challenge the pin.")
+        focus = packet.get("focusPinId")
+        if focus is not None and pin_ids != [focus]:
+            raise ValueError("Only the focused pin of a challenge packet can be resolved from it.")
+
+        captured = packet.get("annotations")
+        if not isinstance(captured, list):
+            raise ValueError("Resolve packet has no valid saved annotations.")
+        current = draft["annotations"] if draft is not None else []
+
+        def identity(pin: dict) -> dict:
+            # Delivery changes status without changing the observation. Legacy
+            # records omitted kind for ordinary pins.
+            return {"kind": "pin", **{key: value for key, value in pin.items() if key != "status"}}
+
+        matches = []
+        for pin_id in pin_ids:
+            original = [pin for pin in captured if isinstance(pin, dict) and pin.get("id") == pin_id]
+            live = [pin for pin in current if isinstance(pin, dict) and pin.get("id") == pin_id]
+            if len(original) != 1 or len(live) != 1 or identity(original[0]) != identity(live[0]):
+                raise ValueError(
+                    f"Pin #{pin_id} does not match the resolve packet. Reopen the current draft and re-challenge the intended pin."
+                )
+            matches.append(live[0])
+        return matches
+
     def _handle_present(self, args: dict, *, allow_empty: bool) -> dict:
         if not args and allow_empty:
             # Reopen latest saved round if one exists; else standby.
@@ -261,8 +299,21 @@ class DiagramAnnotatorServer:
         else:
             round_id = _validate_round_id(raw_id)
 
+        resolve_pins = args.get("resolvePins", [])
+        if not isinstance(resolve_pins, list) or not all(type(pin) is int and pin > 0 for pin in resolve_pins):
+            raise ValueError("resolvePins must be a list of positive integer pin IDs")
+        if len(resolve_pins) > MAX_ANNOTATIONS or len(set(resolve_pins)) != len(resolve_pins):
+            raise ValueError("resolvePins must contain distinct pin IDs within the annotation limit")
+        resolve_packet_id = args.get("resolvePacketId")
+        if resolve_pins and (not isinstance(resolve_packet_id, str) or not FRAME_ID_RE.fullmatch(resolve_packet_id)):
+            raise ValueError("resolvePins requires resolvePacketId from the hosted workbench")
+        if resolve_packet_id is not None and not resolve_pins:
+            raise ValueError("resolvePacketId requires resolvePins")
+
         # Reopen existing round by roundId alone.
         if "svg" not in args and "frames" not in args:
+            if resolve_pins:
+                raise ValueError("Resolving pins requires revised svg or frames.")
             return self._reopen(round_id)
 
         title = str(args.get("title") or "Interactive Diagram").strip()[:160]
@@ -318,9 +369,6 @@ class DiagramAnnotatorServer:
         req_rev = args.get("revision")
         if req_rev is not None and (type(req_rev) is not int or req_rev < 1):
             raise ValueError("revision must be a positive integer")
-        resolve_pins = args.get("resolvePins", [])
-        if not isinstance(resolve_pins, list) or not all(type(pin) is int for pin in resolve_pins):
-            raise ValueError("resolvePins must be a list of integer pin IDs")
         payload = {
             "roundId": round_id,
             "title": title,
@@ -338,9 +386,10 @@ class DiagramAnnotatorServer:
             payload["revision"] = revision
             pending_path = self._ann_round_dir(round_id) / "pending-resolution.json"
             changed = False
-            if draft is not None and resolve_pins:
-                for pin in draft["annotations"]:
-                    if pin["id"] in resolve_pins and pin.get("status") != "resolved":
+            if resolve_pins:
+                matched = self._pins_from_resolve_packet(round_id, previous_revision, draft, resolve_packet_id, resolve_pins)
+                for pin in matched:
+                    if pin.get("status") != "resolved":
                         pin["status"] = "resolved"
                         changed = True
                 if changed:
@@ -466,6 +515,10 @@ class DiagramAnnotatorServer:
         if type(update_latest) is not bool:
             raise ValueError("updateLatest must be a boolean")
         make_packet = has_export or not update_latest
+        if "focusPinId" in args:
+            focus = args["focusPinId"]
+            if update_latest or type(focus) is not int or focus < 1 or sum(pin["id"] == focus for pin in clean_ann) != 1:
+                raise ValueError("focusPinId must identify exactly one annotation in a snapshot")
         if update_latest and (
             "revision" not in args or type(args.get("draftGeneration")) is not int or args["draftGeneration"] < 0
         ):
@@ -538,6 +591,7 @@ class DiagramAnnotatorServer:
                 "roundId": round_id,
                 "revision": revision,
                 "packetId": packet_id,
+                **({"focusPinId": args["focusPinId"]} if "focusPinId" in args else {}),
                 "title": str(args.get("title") or "")[:160],
                 "annotations": annotations,
                 "pngPath": png_path,
@@ -605,7 +659,8 @@ class DiagramAnnotatorServer:
         diagram_props = {
             "roundId": {"type": "string", "description": "Stable ID matching ^[a-z0-9][a-z0-9_-]{0,63}$."},
             "revision": {"type": "integer", "minimum": 1, "description": "Optional revision greater than the current round revision (auto-increments if omitted)."},
-            "resolvePins": {"type": "array", "items": {"type": "integer"}, "description": "Optional pin IDs to mark resolved while keeping all other open pins intact."},
+            "resolvePins": {"type": "array", "items": {"type": "integer", "minimum": 1}, "description": "Approved pin IDs from resolvePacketId. Other pins keep their status."},
+            "resolvePacketId": {"type": "string", "description": "Required with resolvePins. Immutable packet from the current hosted round and revision whose pin must match the current draft."},
             "title": {"type": "string", "description": "Short diagram title."},
             "description": {"type": "string", "description": "One-sentence takeaway caption."},
             "goal": {"type": "string", "description": "What we are trying to do (shown in the top brief strip)."},
@@ -670,6 +725,7 @@ class DiagramAnnotatorServer:
                         "draftGeneration": {"type": "integer", "minimum": 0, "description": "Last loaded or acknowledged draft generation. Required when updating the draft."},
                         "updateLatest": {"type": "boolean", "description": "Set false for an immutable snapshot, or true to update the draft with matching revision and draftGeneration. Defaults to true for annotation-only saves without a packetId."},
                         "packetId": {"type": "string", "description": "Optional immutable snapshot ID."},
+                        "focusPinId": {"type": "integer", "minimum": 1, "description": "Optional challenged pin ID for an immutable snapshot."},
                         "title": {"type": "string"},
                         "annotations": {"type": "array"},
                         "pngDataUrl": {"type": "string"},

@@ -182,6 +182,9 @@ class DiagramAnnotatorMcpTest(unittest.TestCase):
             srv = mod.DiagramAnnotatorServer(Path(tmp))
             self.present(srv)
             self.draft(srv, [{"id": 1, "comment": "chosen"}, {"id": 2, "comment": "held"}])
+            self.draft(
+                srv, self.load(srv)["annotations"], updateLatest=False, packetId="resolve-chosen", focusPinId=1,
+            )
             write = mod._atomic_write_bytes
 
             for failure_target, expected in (("test-round.json", (1, 1, "open")), ("annotations.json", (2, 2, "resolved"))):
@@ -194,7 +197,7 @@ class DiagramAnnotatorMcpTest(unittest.TestCase):
                     mod._atomic_write_bytes = fail_write
                     try:
                         with self.assertRaisesRegex(OSError, "interrupted resolve"):
-                            self.present(srv, resolvePins=[1])
+                            self.present(srv, resolvePins=[1], resolvePacketId="resolve-chosen")
                     finally:
                         mod._atomic_write_bytes = write
                     reopened = mod.DiagramAnnotatorServer(Path(tmp))
@@ -240,6 +243,49 @@ class DiagramAnnotatorMcpTest(unittest.TestCase):
             self.assertEqual(loser["structuredContent"], {"code": "DRAFT_CONFLICT", "revision": 1, "draftGeneration": 1})
             loaded = self.load(srv)
             self.assertEqual((loaded["annotations"][0]["comment"], loaded["draftGeneration"]), (winners[0], 1))
+
+    def test_conflicted_challenge_cannot_resolve_the_winning_pane_pin(self):
+        mod = _load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            winner = mod.DiagramAnnotatorServer(Path(tmp))
+            loser = mod.DiagramAnnotatorServer(Path(tmp))
+            self.present(winner)
+            winning_pins = [{"id": 1, "comment": "Winner's concern"}, {"id": 2, "comment": "Held concern"}]
+            losing_pins = [{"id": 1, "comment": "Loser's unrelated concern"}]
+            self.assertEqual(self.load(winner), self.load(loser))
+            self.draft(winner, winning_pins)
+            with self.assertRaises(mod.DraftConflict):
+                self.draft(loser, losing_pins)
+            rejected_packet = self.draft(
+                loser, losing_pins, updateLatest=False, packetId="loser-challenge", focusPinId=1,
+            )
+            self.assertEqual(
+                json.loads(Path(rejected_packet["jsonPath"]).read_text())["annotations"][0]["comment"],
+                "Loser's unrelated concern",
+            )
+            with self.assertRaisesRegex(ValueError, "Pin #1 does not match"):
+                self.present(winner, resolvePins=[1], resolvePacketId="loser-challenge")
+            with self.assertRaisesRegex(ValueError, "requires resolvePacketId"):
+                self.present(winner, resolvePins=[1])
+            with self.assertRaisesRegex(ValueError, "not found for this round"):
+                self.present(winner, resolvePins=[1], resolvePacketId="unavailable-packet")
+
+            still_open = self.load(winner)
+            self.assertEqual((still_open["revision"], still_open["draftGeneration"]), (1, 1))
+            self.assertEqual([pin["status"] for pin in still_open["annotations"]], ["open", "open"])
+            self.draft(
+                winner, winning_pins, updateLatest=False, packetId="winner-challenge", focusPinId=1,
+            )
+            with self.assertRaisesRegex(ValueError, "focused pin"):
+                self.present(loser, resolvePins=[2], resolvePacketId="winner-challenge")
+            winning_pins[0]["status"] = "reviewing"
+            self.draft(winner, winning_pins, generation=1)
+            self.present(winner, resolvePins=[1], resolvePacketId="winner-challenge")
+            resolved = self.load(winner)
+            self.assertEqual((resolved["revision"], resolved["draftGeneration"]), (2, 3))
+            self.assertEqual([pin["status"] for pin in resolved["annotations"]], ["resolved", "open"])
+            with self.assertRaisesRegex(ValueError, "different diagram revision"):
+                self.present(winner, resolvePins=[1], resolvePacketId="winner-challenge")
 
     def test_bridge_requires_confirmed_load_and_save(self):
         js = r"""
@@ -396,6 +442,8 @@ const missing = {found: false, roundId: draft.roundId, revision: 2, draftGenerat
             first = self.load(srv)
             self.assertEqual(accepted["draftGeneration"], 1)
             self.assertEqual([pin["kind"] for pin in first["annotations"]], ["pin", "region", "arrow", "ink"])
+            # A packet saved before focused pin metadata remains usable if the
+            # explicitly named pin still matches its immutable observation.
             snapshot = self.draft(srv, first["annotations"], updateLatest=False, packetId="old-geometry")
             snapshot_path = Path(snapshot["jsonPath"])
             original_packet = snapshot_path.read_bytes()
@@ -410,7 +458,7 @@ const missing = {found: false, roundId: draft.roundId, revision: 2, draftGenerat
             mod._atomic_write_bytes = interrupt_resolution
             try:
                 with self.assertRaisesRegex(OSError, "interrupted markup resolution"):
-                    self.present(srv, resolvePins=[2])
+                    self.present(srv, resolvePins=[2], resolvePacketId="old-geometry")
             finally:
                 mod._atomic_write_bytes = write
 
