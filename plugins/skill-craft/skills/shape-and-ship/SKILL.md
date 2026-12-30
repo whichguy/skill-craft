@@ -2,7 +2,7 @@
 name: shape-and-ship
 description: >-
   Shape a feature idea with the user and carry agreed work through verified delivery.
-version: 0.5.10
+version: 0.5.11
 license: MIT
 platforms:
   - linux
@@ -38,7 +38,7 @@ Host timestamps bound observations only. Confirm outcomes and owner involvement 
 
 Start with the person, problem and observable result. Distinguish current behavior from requirements. Trace high-level requests through setup and downstream use. Derive necessary outcomes, forbidden actions and what must survive failure. Keep optional ideas separate.
 
-Use text for routine questions. Open a storyboard when the answer depends on pointing, moving an element, or comparing what people see across steps. Honor an explicit request for a diagram even for a simple question, and honor requests for text. For every diagram, follow the [review isolation rules](references/journeys.md) before opening or resuming it. Use a compatible project review or this package’s illustrated-authoring skill with a surface that supports the requested answer (for example, a narrative frame for a pin). If opening fails, provide the matching resume link when available, or the editable artifact and a text fallback. Carry the returned answer into the current question as a proposal. Apply the approval rules below when a commitment is needed.
+Choose a storyboard independently of the question interface. Routine questions still follow the cards-first rule below. Open a storyboard when the answer depends on pointing, moving an element, or comparing what people see across steps. Honor an explicit request for a diagram even for a simple question, and honor requests for text. For every diagram, follow the [review isolation rules](references/journeys.md) before opening or resuming it. Use a compatible project review or this package’s illustrated-authoring skill with a surface that supports the requested answer (for example, a narrative frame for a pin). If opening fails, provide the matching resume link when available, or the editable artifact and a text fallback. Carry the returned answer into the current question as a proposal. Apply the approval rules below when a commitment is needed.
 
 Trace the request and actual changes through consumers at intake, on amendment or resume, and before delivery. Does anything change what someone knows, sees, decides or does next? Include data changes, missing or late signals, permissions, defaults and handoffs, even without screens. Investigate unknowns or keep affected checks open. Skip an unsolicited storyboard for changes without human consequences. Check minor effects locally. For material changes follow the [storyboard guide](references/journeys.md) before design or at first discovery.
 
@@ -46,7 +46,9 @@ Trace the request and actual changes through consumers at intake, on amendment o
 
 Check current code, terms, decisions and pending answers first. Test ambiguous terms with a concrete example, including failure, access or recovery. Use a sketch when it settles a choice. Resolve routine choices from evidence. In the existing record distinguish necessary decisions from avoidable reminders and corrections. Skip interviews when outcome and scope are clear. Ask only unresolved owner questions that affect the outcome. Defer only dependent choices. Recompute after each answer.
 
-For every unresolved multi-option owner decision or approval across shaping, planning, decision cards and close-out, use this package’s `question-cards` first (Antigravity `present_question_cards` / `open_question_cards_pane`, or Codex Visualize + `render.py`) rather than a native picker or plain-text option lists. Fall back to the native picker, then numbered text, only when inline cards are unavailable, fail, or the user asks for text — disclosing why and keeping the same comparison rules. Batch ready independent decisions, one per card, respecting explicit pacing. Recommend an option, explaining its advantage over the runner-up, deciding priorities, evidence quality and when alternatives win.
+Before **every** owner question during shaping, planning, implementation, verification, close-out or resume, check prior answers and available evidence. Reuse a settled answer without asking. Honor explicit text requests. Otherwise use this package’s `question-cards` first, even for one factual blocker without a storyboard. On Codex start a new round with its `scripts/route.py` before any native picker or chat question. Use `shortAnswer` for a missing fact, never to grant approval. Disclose an unavailable or failed card before fallback. Never repeat a possibly submitted question.
+
+For every unresolved multi-option owner decision or approval, batch ready independent decisions, one per card, respecting explicit pacing. Recommend an option, explaining its advantage over the runner-up, deciding priorities, evidence quality and when alternatives win. Keep approvals explicit.
 
 Apply submitted decisions, corrections and user instructions immediately. Record settled terms, reasons and decisions in authorized project records, or in conversation for read-only work. Recheck scope, authority and holds. Reuse answers through implementation, tests and final docs.
 

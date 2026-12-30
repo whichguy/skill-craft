@@ -155,6 +155,15 @@ def main():
     out = args.output
     require(out.is_absolute() and re.fullmatch(r"[a-z0-9-]+\.html", out.name), "Use an absolute path and lowercase slug.html")
     data = json.load(sys.stdin)
+    if isinstance(data, dict) and "shortAnswer" in data:
+        require(not args.original and set(data) == {"shortAnswer"} and strings([data["shortAnswer"]]),
+                "Provide one factual question only, without options, approval or automatic submission")
+        template = Path(__file__).resolve().parents[1] / "assets" / "short-answer.html"
+        fragment = template.read_text(encoding="utf8").replace("bb-interview", "qc-" + secrets.token_hex(6))
+        with out.open("x", encoding="utf8") as file:
+            file.write(fragment.replace("__QUESTION__", escape_tree(data["shortAnswer"])))
+        print("visualize" + json.dumps({"path": str(out)}) + "")
+        return
     resume = None
     brief = data.get("brief") if isinstance(data, dict) else None
     comparisons = data.get("comparisons") if isinstance(data, dict) else None

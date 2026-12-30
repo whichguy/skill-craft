@@ -4,6 +4,18 @@ Written by scripts/release.py.
 
 ## 2026-12-30
 
+### skill-craft 6.29.0
+
+- Skills: question-cards 0.11.0, shape-and-ship 0.5.11
+
+### question-cards 0.11.0
+
+- Ask for a single missing fact in a compact Codex card with explicit submission, without inventing choices or scores.
+
+### shape-and-ship 0.5.11
+
+- Keep cards first for unresolved questions throughout delivery and after resume, independently of storyboard selection.
+
 ### skill-craft 6.28.4
 
 - Skills: shape-and-ship 0.5.10
