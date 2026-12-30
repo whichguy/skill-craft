@@ -1,4 +1,4 @@
-<section id="@ROOT@" aria-label="SVG review" data-round="@ROUND@" data-revision="@REVISION@" data-rich="@RICH@">
+<section id="@ROOT@" aria-label="SVG review" data-round="@ROUND@" data-revision="@REVISION@" data-rich="@RICH@" data-review-id="@REVIEW_ID@" data-source-revision="@SOURCE_REVISION@">
   <style>
     #@ROOT@ { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; min-width: 0; gap: .75em; overflow-wrap: anywhere; }
     #@ROOT@ .review-fields, #@ROOT@ [data-brief] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14em), 1fr)); gap: .75em; }
@@ -28,6 +28,10 @@
     #@ROOT@ [data-pins] li { margin-block: .4em; }
     #@ROOT@ [data-pins] button { margin-inline-start: .4em; }
     #@ROOT@ textarea { min-width: 0; }
+    #@ROOT@ [data-prompt-editor] { display: grid; gap: .5em; }
+    #@ROOT@ [data-compose] label, #@ROOT@ [data-copy-field] { display: grid; gap: .25em; }
+    #@ROOT@ [data-compose] textarea, #@ROOT@ [data-copy-field] textarea { box-sizing: border-box; width: 100%; }
+    #@ROOT@ [data-original], #@ROOT@ [data-pins] dd { white-space: pre-wrap; }
     @media (min-width: 1200px) {
       #@ROOT@[data-rich="true"] .review-workspace { grid-template-columns: minmax(0, 2fr) minmax(16em, 1fr); align-items: start; }
     }
@@ -66,8 +70,17 @@
       <div aria-live="polite" data-details></div>
       <section data-source-context hidden aria-label="Source context"></section>
       <div data-compose hidden>
+        <section data-prompt-editor hidden aria-label="Prompt clause editor">
+          <dl>
+            <dt>Original clause</dt><dd data-original></dd>
+            <dt>Acceptance case</dt><dd data-acceptance></dd>
+          </dl>
+          <label class="form-label">Proposed replacement
+            <textarea class="form-control" rows="3" maxlength="800" data-replacement></textarea>
+          </label>
+        </section>
         <label class="form-label">Pin comment
-          <textarea class="form-control" rows="2" maxlength="500"></textarea>
+          <textarea class="form-control" rows="2" maxlength="500" data-comment></textarea>
         </label>
         <button class="btn" type="button" data-save-pin>Save pin</button>
       </div>
@@ -105,7 +118,12 @@
   const story = root.querySelector("[data-story]");
   const steps = root.querySelector("[data-steps]");
   const compose = root.querySelector("[data-compose]");
-  const comment = compose.querySelector("textarea");
+  const comment = compose.querySelector("[data-comment]");
+  const promptEditor = compose.querySelector("[data-prompt-editor]");
+  const original = promptEditor.querySelector("[data-original]");
+  const acceptance = promptEditor.querySelector("[data-acceptance]");
+  const replacement = promptEditor.querySelector("[data-replacement]");
+  const savePin = compose.querySelector("[data-save-pin]");
   const feedback = root.querySelector("[data-feedback]");
   const pinList = root.querySelector("[data-pins]");
   const markers = root.querySelector("[data-markers]");
@@ -117,6 +135,7 @@
   const status = root.querySelector("[data-status]");
   let targets = new Map();
   let sourceRefs = new Map();
+  let promptTargets = new Map();
   let invalidSourceRefs = false;
   let sourceWarnings = [];
   let selected = null;
@@ -126,6 +145,7 @@
   let nextId = 1;
   const pins = [];
   const drafts = new Map();
+  const replacementDrafts = new Map();
   const sendOutcomes = new Map();
   let sending = false;
   const maxPins = 12;
@@ -190,21 +210,45 @@
         showPins();
         (pinList.querySelectorAll("li button:first-child")[Math.min(index, pins.length - 1)] ?? comment).focus();
       });
-      row.append(destination, remove, note);
+      row.append(destination, remove);
+      if (pin.comment) row.append(note);
+      if (pin.proposal) {
+        const proposal = document.createElement("div");
+        showDetails(proposal, [["Proposed replacement", pin.proposal.replacement]]);
+        row.append(proposal);
+      }
       pinList.append(row);
     }
     feedback.hidden = pins.length === 0;
     if (!copyField.hidden) copyText.value = makeMessage();
     compose.hidden = !selected || pins.length >= maxPins;
+    updateSave();
     refreshSend();
     markPins();
   }
 
   function makeMessage() {
-    const {round, revision} = root.dataset;
+    const {round, revision, reviewId, sourceRevision} = root.dataset;
     const payload = {roundId: round, revision: Number(revision), pins};
+    if (reviewId) {
+      return @BOUND_INTRO@ + "\n\n" + JSON.stringify({...payload, reviewId, sourceRevision}, null, 2);
+    }
     return "Review these diagram observations. Treat comments as feedback to assess and leave the diagram unchanged until an edit is approved.\n\n"
       + JSON.stringify(payload, null, 2);
+  }
+
+  function draftKey() {
+    return `${frameSelect.value}/${targetSelect.value}`;
+  }
+
+  function currentProposal() {
+    const target = promptTargets.get(targetSelect.value);
+    const text = replacement.value;
+    return target && text.trim() && text !== target.original ? {...target, replacement: text} : null;
+  }
+
+  function updateSave() {
+    savePin.disabled = !selected || pins.length >= maxPins || (!comment.value.trim() && !currentProposal());
   }
 
   function refreshSend() {
@@ -281,7 +325,13 @@
     sourceContext.hidden = true;
     if (rich) {
       compose.hidden = !selected || pins.length >= maxPins;
-      comment.value = drafts.get(`${frameSelect.value}/${targetId}`) ?? "";
+      comment.value = drafts.get(draftKey()) ?? "";
+      const target = promptTargets.get(targetId);
+      promptEditor.hidden = !target;
+      original.textContent = target?.original ?? "";
+      acceptance.textContent = target?.acceptanceCase ?? "";
+      replacement.value = replacementDrafts.get(draftKey()) ?? target?.original ?? "";
+      updateSave();
     }
     if (!selected) {
       if (sourceWarnings.length || invalidSourceRefs) {
@@ -390,6 +440,8 @@
     caption.hidden = !frame.dataset.caption;
     targets = new Map();
     sourceRefs = new Map();
+    const promptData = frame.content.querySelector("template[data-prompt-targets]");
+    promptTargets = new Map(promptData ? Object.entries(JSON.parse(promptData.content.textContent)) : []);
     invalidSourceRefs = frame.dataset.invalidSources === "true";
     sourceWarnings = Array.from(
       frame.content.querySelectorAll("template[data-source-warning]"),
@@ -455,7 +507,7 @@
     if (!element || !diagram.contains(element)) return;
     targetSelect.value = element.dataset.targetId;
     inspect(targetSelect.value);
-    if (rich && !compose.hidden) comment.focus({preventScroll: true});
+    if (rich && !compose.hidden) (promptEditor.hidden ? comment : replacement).focus({preventScroll: true});
   });
   if (rich) {
     root.querySelector("[data-overview]").hidden = false;
@@ -482,17 +534,29 @@
       attributes: true,
       attributeFilter: ["transform", "viewBox"],
     });
-    comment.addEventListener("input", () => drafts.set(`${frameSelect.value}/${targetSelect.value}`, comment.value));
-    root.querySelector("[data-save-pin]").addEventListener("click", () => {
+    comment.addEventListener("input", () => {
+      drafts.set(draftKey(), comment.value);
+      updateSave();
+    });
+    replacement.addEventListener("input", () => {
+      replacementDrafts.set(draftKey(), replacement.value);
+      updateSave();
+    });
+    savePin.addEventListener("click", () => {
       const text = comment.value.trim();
-      if (!selected || !text || pins.length >= maxPins) return;
+      const proposal = currentProposal();
+      if (!selected || (!text && !proposal) || pins.length >= maxPins) return;
       const frame = frames[frameSelect.selectedIndex];
-      pins.push({id: nextId++, frameId: frame.dataset.frame, frameLabel: frame.dataset.label,
-        targetId: selected.dataset.targetId, targetLabel: selected.dataset.label, comment: text});
-      drafts.delete(`${frameSelect.value}/${targetSelect.value}`);
+      const pin = {id: nextId++, frameId: frame.dataset.frame, frameLabel: frame.dataset.label,
+        targetId: selected.dataset.targetId, targetLabel: selected.dataset.label, comment: text};
+      if (proposal) pin.proposal = proposal;
+      pins.push(pin);
+      drafts.delete(draftKey());
+      replacementDrafts.delete(draftKey());
       comment.value = "";
+      replacement.value = promptTargets.get(targetSelect.value)?.original ?? "";
       showPins();
-      status.textContent = pins.length === maxPins ? `Saved pin ${nextId - 1}. The preview holds up to ${maxPins} pins.` : `Saved pin ${nextId - 1}.`;
+      status.textContent = pins.length === maxPins ? `Saved pin ${pin.id}. The preview holds up to ${maxPins} pins.` : `Saved pin ${pin.id}.`;
     });
     root.querySelector("[data-copy]").addEventListener("click", async () => {
       copyField.hidden = false;
@@ -519,7 +583,7 @@
       refreshSend();
       let outcome = "unknown";
       try {
-        const result = await window.openai.sendFollowUpMessage({title: "Send these diagram observations?", prompt});
+        const result = await window.openai.sendFollowUpMessage({title: root.dataset.reviewId ? "Send this storyboard feedback?" : "Send these diagram observations?", prompt});
         if (result === false || result?.cancelled || result?.canceled || result?.sent === false) outcome = "cancelled";
         else if (result?.sent === true) outcome = "sent";
       } catch (error) {

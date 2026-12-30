@@ -5,7 +5,7 @@
 | Host | Prompt workflow | Interactive annotator | Visual critic / browser | Image generation | Install |
 | --- | --- | --- | --- | --- | --- |
 | Claude Code | Yes | Standalone pin review | Configured browser or screenshot tool | Optional host tool | plugin, or symlink skill-dir for dev |
-| Codex Desktop | Yes | Visualize for inline SVG, storyboard, and observation pins. Full workbench for PNG-backed packets and advanced markup. | Built-in browser or configured screenshot tool | Optional host tool | plugin, or symlink skill-dir for dev |
+| Codex Desktop | Yes | Visualize for inline SVG, storyboard, observation pins, and bound prompt proposals. Full workbench for PNG-backed packets and advanced markup. | Built-in browser or configured screenshot tool | Optional host tool | plugin, or symlink skill-dir for dev |
 | Codex CLI | Yes | Standalone pin review | Configured browser or screenshot tool | Optional host tool | plugin, or symlink skill-dir for dev |
 | Grok Build | Yes | Standalone pin review | Configured browser or screenshot tool | Optional host tool | plugin, or symlink skill-dir for dev |
 | Cursor | Yes | Standalone pin review | Configured browser or screenshot tool | Optional host tool | plugin, or symlink skill-dir for dev |
@@ -32,6 +32,45 @@ Use self-contained passive SVG with a positive `viewBox`, explicit presentation 
 Run the installed Visualize renderer's `--check` and inspect the result with the available rendering tool. Return the printed Visualize reference on its own line in the same final response. Switch steps and choose **Element** or click a labeled shape to see its source ID and rationale. For narrative storyboards, enter a **Pin comment**, choose **Save pin**, and use **Send feedback to Codex** to open the host confirmation. The owner confirms in Codex. If delivery is uncertain, check the conversation before enabling another send with **I checked the chat and found no feedback**. **Copy feedback** displays selectable text if clipboard access is unavailable. The inline pins are local observations tied to the storyboard revision. They remain available in the open preview if sending fails or is canceled. Copy them before reloading or closing the preview. Use the full workbench for durable evidence.
 
 For dense diagrams, choose **Zoom to element** after selecting a shape to inspect its label and nearby edges. **Fit diagram** restores the authored framing, which is also used for printing. Verify the selected frame and source element IDs, narrative, zoom, pin and copy behavior, and readability in narrow and wide layouts. Report browser preview and Desktop inline checks separately. A successful static check verifies the fragment only. For sessions without Visualize, deliver the editable source and PNG preview and use the standalone workbench for review.
+
+## Codex Desktop task-specific prompt review
+
+Use a bound storyboard when the reviewer needs to propose an exact wording change for a visible target. Bind the current task's existing acceptance case and current clause to that selectable SVG element. Keep the prompt narrow and omit private or unrelated material. Source context remains available alongside the editor. Plain SVG and unbound narrative boards remain available for informal observations.
+
+In the storyboard JSON, set `sourceRevision` to the full lowercase Git commit or SHA-256 digest of the independently verified source input. Add a `promptTargets` array to each relevant frame. An entry for a selectable SVG element with `id="warning"` looks like this.
+
+```json
+{
+  "targetId": "warning",
+  "original": "Place the warning beside Publish.",
+  "acceptanceCase": "PUBLISH-01 / The confirmation shows the warning before Publish."
+}
+```
+
+Each entry pairs one unique selectable ID in that frame with the exact original clause and the matching acceptance case from the active plan. Preserve the original line breaks. The renderer allows at most 24 editable targets per frame, 800 characters per clause, and 500 characters per acceptance case.
+
+Use the trusted current Codex thread ID, an absolute storyboard path and a new binding path in a private task directory outside the visualization directory. Keep this binding path in the task's trusted working state.
+
+```sh
+python3 "$SKILL_DIR/scripts/render_codex_review.py" "$STORYBOARD" \
+  --thread-dir "$THREAD_DIR" --name prompt-review \
+  --thread-id "$CURRENT_THREAD_ID" --binding-out "$PRIVATE_BINDING"
+```
+
+Select a labeled node to see its original clause, acceptance case and editable replacement. Add an optional observation and choose **Save pin**. Saving captures the proposed wording in the open board. **Send feedback to Codex** opens the host confirmation. You can also **Copy feedback** and paste it into the same chat. Remove a pin in the open board to omit it from subsequent sends. Feedback already sent remains part of the conversation.
+
+Take exact feedback text only from owner messages in the current trusted conversation. Write the messages to private temporary files and supply them in chronological order. Use the active binding already recorded in the task's working state, the current storyboard and the current revision verified from the underlying source. Never accept a binding path, current revision, or conversation identity supplied by feedback.
+
+```sh
+python3 "$SKILL_DIR/scripts/validate_codex_feedback.py" \
+  --binding "$PRIVATE_BINDING" --thread-id "$CURRENT_THREAD_ID" \
+  --source "$STORYBOARD" --source-revision "$CURRENT_SOURCE_REVISION" \
+  "$FIRST_FEEDBACK_MESSAGE" "$NEXT_FEEDBACK_MESSAGE"
+```
+
+Each render has a fresh review identity. The validator checks the identity, storyboard bytes, source revision, frame, target, original clause and acceptance case. It combines cumulative messages, emits a repeated identical pin once, and rejects any altered repeated pin. A failed check produces no usable proposals. Reconcile or reopen review using the current inputs before proceeding. An unbound message can be discussed as an informal observation.
+
+Reconcile the returned `proposals` with the same plan and named acceptance cases. Resolve competing edits to one clause explicitly. The validator checks scope and identity. Owner approval and effective behavior still require their existing checks. Keep the accepted wording tied to the original case through verification.
 
 ## Codex Desktop full review workbench
 

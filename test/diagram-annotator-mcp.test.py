@@ -823,6 +823,100 @@ vm.runInNewContext(`${flushSrc}\n${makeSrc}\nthis.flushDraft = flushDraft; this.
 
 
 class CodexSvgReviewTest(unittest.TestCase):
+    def test_bound_storyboard_feedback_rejects_mismatches_and_deduplicates_cumulative_pins(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            thread_dir = directory / "visuals"
+            thread_dir.mkdir()
+            source = directory / "storyboard.json"
+            source_revision = "a" * 40
+            original = "Show the warning beside Publish.\nKeep the check."
+            acceptance_case = "PUBLISH-01 / Warning precedes confirmation"
+            storyboard = {
+                "roundId": "release", "revision": 2, "sourceRevision": source_revision,
+                "frames": [{
+                    "id": "form", "label": "Form",
+                    "svg": '<svg viewBox="0 0 100 50"><g id="warning" data-label="Warning"><rect width="20" height="10"/></g></svg>',
+                    "promptTargets": [{"targetId": "warning", "original": original, "acceptanceCase": acceptance_case}],
+                }],
+            }
+            source.write_text(json.dumps(storyboard), encoding="utf-8")
+            render = [sys.executable, "-B", str(SKILL_DIR / "scripts" / "render_codex_review.py"),
+                      "--thread-dir", str(thread_dir)]
+            validate = [sys.executable, "-B", str(SKILL_DIR / "scripts" / "validate_codex_feedback.py")]
+            first = directory / "first.txt"
+            second = directory / "second.txt"
+            intro = (
+                "Review these storyboard observations and prompt proposals. Assess them against the current plan. "
+                "Each pin is feedback for review and conveys no approval to edit or execute.\n\n"
+            )
+            binding = directory / "binding.json"
+
+            def run(cmd):
+                return subprocess.run(cmd, capture_output=True, text=True, check=False)
+
+            bound = run([*render, "--name", "review", "--thread-id", "thread1", "--binding-out", str(binding), str(source)])
+            self.assertEqual(bound.returncode, 0, bound.stderr)
+            self.assertEqual(binding.stat().st_mode & 0o777, 0o600)
+            self.assertNotIn("thread1", (thread_dir / "review.html").read_text(encoding="utf-8"))
+            review = json.loads(binding.read_text(encoding="utf-8"))
+            just_rerendered = directory / "another.json"
+            result = run([*render, "--name", "again", "--thread-id", "thread1", "--binding-out", str(just_rerendered), str(source)])
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertNotEqual(json.loads(just_rerendered.read_text())["reviewId"], review["reviewId"])
+            payload = {key: review[key] for key in ("reviewId", "roundId", "revision", "sourceRevision")}
+            pin = {"id": 1, "frameId": "form", "frameLabel": "Form", "targetId": "warning", "targetLabel": "Warning",
+                   "comment": "Keep the permission check."}
+            edit = {**pin, "id": 2, "comment": "", "proposal": {"original": original, "acceptanceCase": acceptance_case,
+                    "replacement": "Show the warning above Publish.\nKeep the check."}}
+            first.write_text(intro + json.dumps({**payload, "pins": [pin]}), encoding="utf-8")
+
+            def result_after(*pins, fields=None, thread="thread1", revision=source_revision, active_binding=binding):
+                second.write_text(intro + json.dumps({**payload, **(fields or {}), "pins": pins}), encoding="utf-8")
+                return run([*validate, "--binding", str(active_binding), "--thread-id", thread, "--source", str(source),
+                            "--source-revision", revision, str(first), str(second)])
+
+            result = result_after(pin, edit)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            accepted = json.loads(result.stdout)
+            self.assertEqual([item["id"] for item in accepted["observations"]], [1])
+            self.assertEqual(accepted["proposals"], [{"id": 2, "frameId": "form", "targetId": "warning", **edit["proposal"]}])
+
+            stale_and_invalid = [
+                {"fields": {"reviewId": "other"}}, {"fields": {"roundId": "other"}}, {"fields": {"revision": 3}},
+                {"fields": {"sourceRevision": "b" * 40}}, {"fields": {"approved": True}}, {"thread": "thread2"},
+                {"revision": "b" * 40}, {"active_binding": just_rerendered},
+            ]
+            for changes in stale_and_invalid:
+                with self.subTest(changes=changes):
+                    result = result_after(pin, edit, **changes)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertEqual(result.stdout, "")
+            bad_pins = [
+                {**edit, "frameId": "wrong"}, {**edit, "targetId": "wrong"},
+                {**edit, "proposal": {**edit["proposal"], "original": "wrong"}},
+                {**edit, "proposal": {**edit["proposal"], "acceptanceCase": "wrong"}},
+                {**edit, "proposal": {**edit["proposal"], "replacement": ""}},
+                {**pin, "comment": "substitute a previously received observation"},
+                {**edit, "proposal": {**edit["proposal"], "approved": True}},
+            ]
+            for changed in bad_pins:
+                with self.subTest(pin=changed):
+                    result = result_after(changed)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertEqual(result.stdout, "")
+            source.write_text(json.dumps(storyboard) + "\n", encoding="utf-8")
+            self.assertNotEqual(result_after(pin, edit).returncode, 0)
+
+            unbound = run([*render, "--name", "unbound", str(source)])
+            self.assertIn("prompt targets require a bound review", unbound.stderr)
+            storyboard["frames"][0]["promptTargets"][0]["targetId"] = "absent"
+            source.write_text(json.dumps(storyboard), encoding="utf-8")
+            invalid = run([*render, "--name", "invalid", "--thread-id", "thread1",
+                           "--binding-out", str(directory / "invalid.json"), str(source)])
+            self.assertIn("unique selectable SVG ID", invalid.stderr)
+            self.assertFalse((directory / "invalid.json").exists())
+
     def test_narrative_storyboard_carries_plain_text_and_requests_wide_view(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)

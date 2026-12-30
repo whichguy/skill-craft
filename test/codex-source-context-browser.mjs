@@ -14,11 +14,20 @@ const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const work = await mkdtemp(resolve(tmpdir(), "codex-source-context-"));
 const evidence = resolve(process.argv[2]);
 await mkdir(evidence, { recursive: true });
+const served = resolve(work, "visuals");
+await mkdir(served);
 const source = resolve(work, "storyboard.json");
+const binding = resolve(work, "binding.json");
+const threadId = "codex-browser-test";
+const sourceRevision = "a".repeat(40);
+const original = "Show the warning beside Publish.\nRequire publishing permission.";
+const acceptanceCase = "PUBLISH-01 / Show the warning above Publish and preserve the permission check.";
+const replacement = original.replace("beside", "above");
 await writeFile(source, JSON.stringify({
-  roundId: "source-check", revision: 1, goal: "Preserve pin review",
+  roundId: "source-check", revision: 1, sourceRevision, goal: "Preserve pin review",
   frames: [{ id: "editor", label: "Editor", story: { what: "Review a gate" },
-    svg: '<svg viewBox="0 0 420 180"><g id="gate" data-label="Gate"><rect width="250" height="110" rx="14"/><text x="20" y="60">Gate (BEH-816)</text></g></svg>',
+    svg: '<svg viewBox="0 0 420 180"><g id="gate" data-label="Gate"><rect width="250" height="110" rx="14" fill="#e9f3ff" stroke="#296ba3"/><text x="20" y="60" fill="#10283d">Gate (BEH-816)</text></g><g id="publish" data-label="Publish"><rect x="310" y="135" width="90" height="30" rx="4" fill="#e9f3ff" stroke="#296ba3"/><text x="326" y="156" fill="#10283d">Publish</text></g></svg>',
+    promptTargets: [{targetId: "gate", original, acceptanceCase}],
     sourceRefs: [
       { id: "beh-816", label: "BEH-816", nodeId: "gate", path: "docs/BEH-816.md", startLine: 12, endLine: 14,
         excerpt: "Require the exact question and an OK click.", relevance: "This gate owns the explicit permission check.", href: "https://example.invalid/BEH-816#L12-L14" },
@@ -29,12 +38,18 @@ await writeFile(source, JSON.stringify({
     ] }],
 }), "utf8");
 const rendered = spawnSync(process.env.PYTHON || "python3", [resolve(repo, "skills/illustrated-authoring/scripts/render_codex_review.py"),
-  "--thread-dir", work, "--name", "review", source], { encoding: "utf8" });
+  "--thread-dir", served, "--name", "review", "--thread-id", threadId, "--binding-out", binding, source], { encoding: "utf8" });
 if (rendered.status !== 0) throw new Error(rendered.stderr);
+if (process.env.VISUALIZE_RENDERER) {
+  const checked = spawnSync(process.env.PYTHON || "python3", [
+    process.env.VISUALIZE_RENDERER, "--check", resolve(served, "review.html"),
+  ], { encoding: "utf8" });
+  assert.equal(checked.status, 0, checked.stderr);
+}
 const server = createServer(async (request, response) => {
   try {
-    const path = resolve(work, `.${new URL(request.url, "http://localhost").pathname}`);
-    if (!path.startsWith(`${work}${sep}`)) throw new Error("invalid path");
+    const path = resolve(served, `.${new URL(request.url, "http://localhost").pathname}`);
+    if (!path.startsWith(`${served}${sep}`)) throw new Error("invalid path");
     const data = await readFile(path);
     response.writeHead(200, { "Content-Type": extname(path) === ".html" ? "text/html; charset=utf-8" : "text/plain" });
     response.end(data);
@@ -43,6 +58,15 @@ const server = createServer(async (request, response) => {
 await new Promise(done => server.listen(0, "127.0.0.1", done));
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const context = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"] });
+await context.addInitScript(() => {
+  window.bridgeCalls = [];
+  window.openai = {
+    async sendFollowUpMessage(message) {
+      window.bridgeCalls.push(message);
+      return window.bridgeCalls.length === 1 ? {cancelled: true} : {sent: true};
+    },
+  };
+});
 const page = await context.newPage();
 const errors = [];
 const requests = [];
@@ -83,13 +107,74 @@ try {
   await popup.getByRole("button", { name: "Close source context" }).click();
   assert.equal(await popup.isVisible(), false);
   await page.locator('[data-target-id="gate"]').click();
-  await page.locator("[data-compose] textarea").fill("The Ask First pin still works.");
-  await page.locator("[data-save-pin]").click();
+  const editor = page.getByRole("region", {name: "Prompt clause editor"});
+  const proposedField = editor.getByRole("textbox", {name: "Proposed replacement"});
+  const send = page.getByRole("button", {name: "Send feedback to Codex"});
+  const save = page.getByRole("button", {name: "Save pin"});
+  const originalSource = await readFile(source, "utf8");
+  assert.equal(await proposedField.inputValue(), original);
+  assert.equal(await editor.locator("[data-original]").textContent(), original);
+  assert.equal(await editor.locator("[data-acceptance]").textContent(), acceptanceCase);
+  assert.equal(await save.isEnabled(), false);
+  await page.locator("[data-comment]").fill("The Ask First pin still works.");
+  await save.click();
   assert.match(await page.locator("[data-pins]").innerText(), /The Ask First pin still works/);
+  assert.equal(await page.evaluate(() => window.bridgeCalls.length), 0);
+
+  await send.click();
+  await page.getByText("Feedback was not sent. Your pins are still here.").waitFor();
+  assert.match(await page.locator("[data-pins]").innerText(), /The Ask First pin still works/);
+  await send.click();
+  await page.getByText("Feedback sent. Your pins are still here.").waitFor();
+  assert.equal(await send.isEnabled(), false);
+
+  await proposedField.fill(replacement);
+  await page.locator("[data-target-select]").selectOption("publish");
+  assert.equal(await editor.isVisible(), false);
+  await page.locator("[data-target-select]").selectOption("gate");
+  assert.equal(await proposedField.inputValue(), replacement);
+  assert.equal(await page.evaluate(() => window.bridgeCalls.length), 2);
+  await page.screenshot({path: resolve(evidence, "codex-prompt-review-editing.png"), fullPage: true});
+  await save.click();
+  assert.equal(await proposedField.inputValue(), original);
+  assert.equal(await page.evaluate(() => window.bridgeCalls.length), 2);
+  assert.match(await page.locator("[data-pins]").innerText(), /Show the warning above Publish/);
+  await send.click();
+  await page.getByText("Feedback sent. Your pins are still here.").waitFor();
+  await page.getByRole("button", {name: "Copy feedback"}).click();
+  const calls = await page.evaluate(() => window.bridgeCalls);
+  assert.equal(calls.length, 3);
+  const [cancelled, first, cumulative] = calls;
+  assert.equal(cancelled.prompt, first.prompt);
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), cumulative.prompt);
+  assert.equal(await readFile(source, "utf8"), originalSource);
+
+  const firstMessage = resolve(work, "first.txt");
+  const nextMessage = resolve(work, "next.txt");
+  await writeFile(firstMessage, first.prompt);
+  await writeFile(nextMessage, cumulative.prompt);
+  const validated = spawnSync(process.env.PYTHON || "python3", [
+    resolve(repo, "skills/illustrated-authoring/scripts/validate_codex_feedback.py"),
+    "--binding", binding, "--thread-id", threadId, "--source", source, "--source-revision", sourceRevision,
+    firstMessage, nextMessage,
+  ], {encoding: "utf8"});
+  assert.equal(validated.status, 0, validated.stderr);
+  const feedback = JSON.parse(validated.stdout);
+  assert.equal(feedback.observations.length, 1);
+  assert.deepEqual(feedback.proposals, [
+    {id: 2, frameId: "editor", targetId: "gate", original, acceptanceCase, replacement},
+  ]);
+  assert.equal(await (await context.request.get(`http://127.0.0.1:${server.address().port}/binding.json`)).status(), 404);
   assert.equal(errors.length, 0, errors.join("\n"));
   assert.equal(requests.some(url => url.includes("example.invalid")), false);
-  await page.screenshot({ path: resolve(evidence, "codex-source-context.png"), fullPage: true });
-  console.log("PASS discoverable source marker, focus and Enter, opened context, excerpt and rationale, explicit dismissals, copy location, no remote fetch, pin interaction");
+  await page.screenshot({path: resolve(evidence, "codex-source-context.png"), fullPage: true});
+  await page.setViewportSize({width: 390, height: 844});
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+  assert.equal(await editor.isVisible(), true);
+  await page.screenshot({path: resolve(evidence, "codex-prompt-review-narrow.png"), fullPage: true});
+  console.log("PASS source context, keyboard, explicit dismissal, copy location, pinning and no remote fetch");
+  console.log("PASS task-specific edit, two-node scoping, canceled send, stable retry, second cumulative send, copy parity, validation and narrow layout");
+  console.log("Capability measure: 1 task-specific replacement submitted and validated, versus 0 supported by the observation-only baseline. Simulated bridge, no human timing.");
 } finally {
   await context.close();
   await browser.close();
