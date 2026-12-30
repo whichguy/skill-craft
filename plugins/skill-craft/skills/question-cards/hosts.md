@@ -22,11 +22,17 @@ All hosts share the decision triage, project-record check, recommendation points
 
 Apply this before asking during shaping, implementation, verification and after any resume, with or without a storyboard. Reuse known answers silently. Honor explicit text requests directly in chat. Otherwise present cards first, including a single factual blocker. Never start with a native picker just because a fact is missing.
 
-On Codex use [route.py](scripts/route.py) for new rounds. It calls `render.py` for Visualize. For one missing fact, pass only the following shape using the paths defined in SKILL.md.
+Resolve before presenting. Check applicable decisions, docs and current behavior, including contrary evidence and a safe lookup when useful. Match scope, actor, target and freshness. An answer from another project requires a shared rule that applies here. Never carry private feedback or approval across contexts.
+
+- Decide settled and reversible delegated details without interruption. Keep meaningful `decide` and `disclose` rows editable in their original order. Only `ask` rows require a decision. Explain the recommended path, evidence, alternative and consequence. Preserve manual approvals.
+- For a physical step such as unlocking a device, state the blocker, exact action and what can continue. Skip the form and scheduling question. Never request credentials.
+- For a fact only the owner can supply, state the lookup result and why this information changes the next action. If there is a choice, use a decision card instead. A bad payload requires repair, never a fallback question.
+
+On Codex use [route.py](scripts/route.py) for new rounds. It calls `render.py` for Visualize. For an existing handoff you may also pass `{"resolution":"settled","basis":"Current project rule applies"}` (or `delegated` or `action`) to route without a form. Skip the tool for decisions already resolved. For an owner-only fact use the paths defined in SKILL.md.
 
 ```sh
-python3 "$SKILL_DIR/scripts/route.py" --skill "$CARD_SKILL" "$THREAD_DIR/provider.html" <<'JSON'
-{"shortAnswer":"Which existing provider has included capacity?"}
+python3 "$SKILL_DIR/scripts/route.py" --skill "$CARD_SKILL" "$THREAD_DIR/alias.html" <<'JSON'
+{"shortAnswer":"Which project alias is current?","evidence":"The index lists two aliases without an active designation. The lookup is unavailable.","impact":"I need the current alias to finish the export. Other checks can continue."}
 JSON
 ```
 

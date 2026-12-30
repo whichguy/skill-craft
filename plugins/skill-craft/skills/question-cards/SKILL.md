@@ -2,7 +2,7 @@
 name: question-cards
 description: >-
   Present unresolved decisions as interactive question cards. Stack editable pre-answers and compare recommendation points, evidence and when each option wins. Use alone, with Shape and Ship or alongside another interview skill. Fall back to native questions or text.
-version: 0.11.0
+version: 0.12.0
 license: MIT
 platforms:
   - linux
@@ -24,7 +24,7 @@ Map every material decision to its controlling sources and existing destination 
 
 ## First interface
 
-Before every question, including implementation, verification and resume, reuse known answers and honor explicit text requests. Otherwise use cards first, regardless of storyboard. On Codex start new rounds with [route.py](scripts/route.py) as below. For one missing fact pass only `{"shortAnswer":"Your factual question?"}`. No options, scores, secrets or auto-submit. Match the round and treat the explicit answer as data only, never approval. Keep approvals manual. [Disclose unsupported or failed cards](hosts.md#first-interface-for-every-owner-question) before fallback. Never resend on uncertain delivery.
+On resume and before every question, apply the [assessment rules](hosts.md#first-interface-for-every-owner-question). Prefer zero questions. Honor text requests. Otherwise use cards first. On Codex start with [route.py](scripts/route.py). Reserve assessed `shortAnswer` for an owner-only fact. Keep approvals manual. Never repeat uncertain sends.
 
 ## Record decisions as they settle
 

@@ -4,9 +4,11 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html
 import json
 import math
+import os
 import re
 import sys
 import uuid
@@ -14,8 +16,9 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from validate_codex_feedback import BOUND_INTRO, MAX_BYTES, MAX_CASE, MAX_CLAUSE, SOURCE_REVISION, read_limited, valid_text
+
 SVG_NS = "http://www.w3.org/2000/svg"
-MAX_BYTES = 900_000
 SVG_ID = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.:-]{0,95}")
 ROUND_ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 FRAME_ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,47}")
@@ -213,13 +216,25 @@ def _source_refs(frame: dict, frame_id: str, source_ids: set[str]) -> tuple[str,
         templates.append(f"<template {attrs}></template>")
     return "".join(templates), list(dict.fromkeys(warnings))[:24]
 
-def render(source: Path) -> tuple[str, bool]:
-    if not source.is_file():
-        raise ValueError("source must be a regular local file")
-    with source.open("rb") as stream:
-        raw = stream.read(MAX_BYTES + 1)
-    if len(raw) > MAX_BYTES:
-        raise ValueError("diagram input exceeds the size limit")
+def _prompt_targets(frame: dict, selectable: dict[str, str]) -> dict[str, dict]:
+    targets = frame.get("promptTargets", [])
+    if not isinstance(targets, list) or len(targets) > 24:
+        raise ValueError("promptTargets must have at most 24 entries per frame")
+    result = {}
+    for target in targets:
+        if not isinstance(target, dict) or target.keys() != {"targetId", "original", "acceptanceCase"}:
+            raise ValueError("prompt target needs targetId, original, and acceptanceCase")
+        target_id = target["targetId"]
+        if not isinstance(target_id, str) or target_id not in selectable or target_id in result:
+            raise ValueError("prompt target must refer to a unique selectable SVG ID")
+        if not valid_text(target["original"], MAX_CLAUSE) or not valid_text(target["acceptanceCase"], MAX_CASE):
+            raise ValueError("invalid original clause or acceptance case")
+        result[target_id] = {"original": target["original"], "acceptanceCase": target["acceptanceCase"]}
+    return result
+
+
+def render(source: Path, thread_id: str | None = None) -> tuple[str, bool, dict | None]:
+    raw = read_limited(source)
     content = raw.decode("utf-8-sig")
     if source.suffix.lower() == ".svg":
         round_id = re.sub(r"[^a-z0-9]+", "-", source.stem.lower()).strip("-")[:64] or "diagram"
@@ -245,6 +260,18 @@ def render(source: Path) -> tuple[str, bool]:
     outcome = _plain_text(document, "outcome")
     rich = bool(goal or outcome)
     root = f"svg-review-{uuid.uuid4().hex}"
+    binding = None
+    if thread_id is not None:
+        source_revision = document.get("sourceRevision")
+        if not isinstance(source_revision, str) or not SOURCE_REVISION.fullmatch(source_revision):
+            raise ValueError("bound review requires an immutable sourceRevision")
+        if not re.fullmatch(r"[A-Za-z0-9_.:-]{1,200}", thread_id):
+            raise ValueError("invalid current thread ID")
+        binding = {
+            "kind": "codex-storyboard-binding-v1", "threadId": thread_id, "reviewId": uuid.uuid4().hex,
+            "roundId": round_id, "revision": revision, "sourceRevision": source_revision,
+            "storyboardDigest": hashlib.sha256(raw).hexdigest(), "targets": [],
+        }
     frame_ids = set()
     templates = []
     for number, frame in enumerate(frames):
@@ -271,6 +298,21 @@ def render(source: Path) -> tuple[str, bool]:
             original_svg = ET.fromstring(markup)
             source_ids = {element.get("id") for element in original_svg.iter() if element.get("id")}
             source_refs, source_warnings = _source_refs(frame, frame_id, source_ids)
+            selectable = {
+                element.attrib["id"]: element.attrib["data-label"]
+                for element in original_svg.iter() if "data-label" in element.attrib
+            }
+            prompt_targets = _prompt_targets(frame, selectable)
+            if prompt_targets and binding is None:
+                raise ValueError("prompt targets require a bound review")
+            if binding is not None:
+                if "\r" in label or "\x00" in label:
+                    raise ValueError("invalid frame label for bound review")
+                binding["targets"].extend(
+                    {"frameId": frame_id, "frameLabel": label, "targetId": target_id, "targetLabel": target_label,
+                     **prompt_targets.get(target_id, {})}
+                    for target_id, target_label in selectable.items()
+                )
         except (ValueError, ET.ParseError, RecursionError) as exc:
             raise ValueError(f"frame {frame_id}: {exc}") from exc
         frame_ids.add(frame_id)
@@ -279,18 +321,24 @@ def render(source: Path) -> tuple[str, bool]:
             f'data-caption="{html.escape(caption)}" {story_attrs}'
             f'data-invalid-sources="{str(bool(source_warnings)).lower()}">{diagram}{source_refs}'
             + "".join(f'<template data-source-warning>{html.escape(warning)}</template>' for warning in source_warnings)
+            + (f'<template data-prompt-targets>{html.escape(json.dumps(prompt_targets))}</template>' if prompt_targets else "")
             + "</template>"
         )
+    if binding is not None:
+        rich = True
     values = {
+        "REVIEW_ID": binding["reviewId"] if binding else "",
+        "SOURCE_REVISION": binding["sourceRevision"] if binding else "",
+        "BOUND_INTRO": json.dumps(BOUND_INTRO),
         "ROOT": root, "ROUND": round_id, "REVISION": str(revision), "FRAMES": "\n".join(templates),
         "RICH": "true" if rich else "false", "TITLE": html.escape(title),
         "GOAL": html.escape(goal), "OUTCOME": html.escape(outcome),
     }
-    fragment = re.sub(r"@(ROOT|ROUND|REVISION|FRAMES|RICH|TITLE|GOAL|OUTCOME)@", lambda match: values[match[1]],
+    fragment = re.sub(r"@(ROOT|ROUND|REVISION|FRAMES|RICH|TITLE|GOAL|OUTCOME|REVIEW_ID|SOURCE_REVISION|BOUND_INTRO)@", lambda match: values[match[1]],
                       TEMPLATE.read_text(encoding="utf-8"))
     if len(fragment.encode("utf-8")) > MAX_BYTES:
         raise ValueError("rendered fragment exceeds the size limit")
-    return fragment, rich
+    return fragment, rich, binding
 
 
 def main() -> None:
@@ -298,14 +346,40 @@ def main() -> None:
     parser.add_argument("source", type=Path)
     parser.add_argument("--thread-dir", type=Path, required=True)
     parser.add_argument("--name", required=True, help="lowercase hyphenated filename without .html")
+    parser.add_argument("--thread-id", help="trusted current host conversation ID for bound review")
+    parser.add_argument("--binding-out", type=Path, help="new absolute private path outside the visualization directory")
     args = parser.parse_args()
     if not args.thread_dir.is_absolute() or not SLUG.fullmatch(args.name):
         parser.error("use an absolute thread directory and a lowercase hyphenated filename")
     try:
-        output = args.thread_dir.resolve(strict=True) / f"{args.name}.html"
-        fragment, rich = render(args.source)
-        with output.open("x", encoding="utf-8") as stream:
-            stream.write(fragment)
+        directory = args.thread_dir.resolve(strict=True)
+        output = directory / f"{args.name}.html"
+        if (args.thread_id is None) != (args.binding_out is None):
+            raise ValueError("supply --thread-id and --binding-out together")
+        binding_path = args.binding_out
+        if binding_path is not None:
+            if not binding_path.is_absolute() or binding_path.resolve().is_relative_to(directory):
+                raise ValueError("binding path must be absolute and outside the visualization directory")
+        fragment, rich, binding = render(args.source, args.thread_id)
+        if binding_path is not None:
+            # Bound expansion as well as the on-disk size. Labels repeat per target.
+            encoded = bytearray()
+            for part in json.JSONEncoder(ensure_ascii=False).iterencode(binding):
+                encoded.extend(part.encode("utf-8"))
+                if len(encoded) > MAX_BYTES:
+                    raise ValueError("review binding too large, split the storyboard into smaller reviews")
+            descriptor = os.open(binding_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            try:
+                with os.fdopen(descriptor, "wb") as stream:
+                    stream.write(encoded)
+                with output.open("x", encoding="utf-8") as stream:
+                    stream.write(fragment)
+            except OSError:
+                binding_path.unlink()
+                raise
+        else:
+            with output.open("x", encoding="utf-8") as stream:
+                stream.write(fragment)
     except (OSError, ValueError, RecursionError) as exc:
         parser.exit(1, f"Cannot render SVG review: {exc}\n")
     reference = {"path": str(output)}

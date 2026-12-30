@@ -4,6 +4,23 @@ Written by scripts/release.py.
 
 ## 2026-12-30
 
+### skill-craft 6.30.0
+
+- Skills: illustrated-authoring 0.6.0, question-cards 0.12.0, shape-and-ship 0.5.12
+
+### illustrated-authoring 0.6.0
+
+- Review exact prompt replacements on selectable nodes in a Codex storyboard. Save a replacement with an optional observation, then explicitly send or copy the feedback. Validate feedback against the current review, source revision and acceptance case before returning it to the plan for review.
+
+### question-cards 0.12.0
+
+- Resolve routine choices from current evidence. Separate physical steps from questions and explain what was checked before requesting an owner-only fact.
+
+### shape-and-ship 0.5.12
+
+- Resolve routine choices from current evidence. Separate physical steps from questions and explain what was checked before requesting an owner-only fact.
+- Connect editable storyboard proposals to their original plan, acceptance cases and final verification.
+
 ### skill-craft 6.29.0
 
 - Skills: question-cards 0.11.0, shape-and-ship 0.5.11

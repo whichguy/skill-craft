@@ -145,6 +145,14 @@ def validate_payload(data, *, default_schema_version=LEGACY_SCHEMA_VERSION):
     return brief, questions, comparisons, show
 
 
+def validate_fact(data, *, legacy=False):
+    fields = set(data)
+    if legacy and fields == {"shortAnswer"} and strings(data.values()):
+        return
+    _check(fields == {"shortAnswer", "evidence", "impact"} and strings(data.values()),
+           "Give one owner-only fact, what you checked and what depends on it. No approval or options.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--skill", choices=("", "question-cards", "skill-craft:question-cards"), default="")
@@ -156,12 +164,19 @@ def main():
     require(out.is_absolute() and re.fullmatch(r"[a-z0-9-]+\.html", out.name), "Use an absolute path and lowercase slug.html")
     data = json.load(sys.stdin)
     if isinstance(data, dict) and "shortAnswer" in data:
-        require(not args.original and set(data) == {"shortAnswer"} and strings([data["shortAnswer"]]),
-                "Provide one factual question only, without options, approval or automatic submission")
+        require(not args.original, "Facts cannot replace a decision round")
+        try:
+            validate_fact(data, legacy=True)
+        except ValueError as error:
+            parser.error(str(error))
+        context = ""
+        if "evidence" in data:
+            context = (f'<p><strong>What I checked</strong><br>{escape_tree(data["evidence"])}</p>'
+                       f'<p><strong>Why I need your input</strong><br>{escape_tree(data["impact"])}</p>')
         template = Path(__file__).resolve().parents[1] / "assets" / "short-answer.html"
         fragment = template.read_text(encoding="utf8").replace("bb-interview", "qc-" + secrets.token_hex(6))
         with out.open("x", encoding="utf8") as file:
-            file.write(fragment.replace("__QUESTION__", escape_tree(data["shortAnswer"])))
+            file.write(fragment.replace("__QUESTION__", escape_tree(data["shortAnswer"])).replace("<!--assessment-->", context))
         print("visualize" + json.dumps({"path": str(out)}) + "")
         return
     resume = None
