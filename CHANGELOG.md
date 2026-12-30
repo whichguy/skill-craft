@@ -4,6 +4,17 @@ Written by scripts/release.py.
 
 ## 2026-12-29
 
+### skill-craft 6.28.0
+
+- Skills: question-cards 0.10.0
+
+### question-cards 0.10.0
+
+- Add complete-path authoring guidance, 2–4 option (`A–D`) support, compact stacked expanded analysis rows, and a closed-by-default metadata drawer to `question-cards`:
+  - Define decision scope/horizon before drafting options, separate independent decisions into separate cards, and compare complete interacting plans (including credible combined paths with explicit ordering, incremental value/cost, stop conditions, and remaining approvals) using holistic 100-point recommendation allocations.
+  - Widen option count validation in `render.py` and `cards.html` (`letters='ABCD'`) from 2–3 to 2–4 options (normally 2–3; 4th when a distinct material path would otherwise disappear), including 4-option tie support (`25/25/25/25`, `30/30/30/10`, `34/33/33/0`), preserving `schemaVersion` 1/2 compatibility and unchanged SHA-256 round hashes.
+  - Preserve `0.9.2`'s collapsed-by-default `▸ Detailed option analysis` toggle below `Finish` (`D` opens it) and upgrade its expanded body to compact stacked `.analysisRow` cards so 2–4 options never crush at desktop or narrow widths; collapse secondary `Goal/Approach` and `Source/Record location` metadata into a closed-by-default `<details class="metaDrawer">` (keeping `0`-question proposal briefs and Grill with Docs `.record` previews visible outside the drawer, canceling active `autoSubmit` countdowns on toggle/focus/Enter/Space, preserving `docsOpen` and `summary` focus, and keeping `44px` coarse-pointer targets with visible disclosure marker).
+
 ### shiploop 1.7.1
 
 - Skills: shiploop 2.31.5

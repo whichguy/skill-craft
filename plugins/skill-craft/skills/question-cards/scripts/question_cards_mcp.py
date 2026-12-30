@@ -683,7 +683,7 @@ class QuestionCardsServer:
             },
             "questions": {
                 "type": "array",
-                "description": "Question rows: [topic, title, options, meta]. Each option is 7 plain-text strings [name, tradeoff, pro, con, consequence, insight, reconsiderIf]. Under schemaVersion 2, meta requires handling ('decide'|'disclose'|'ask'), basis, comparison ({strength, priority, confidence, evidence, options}), and weights (integers summing to 100); optional source and destination.",
+                "description": "Question rows: [topic, title, options, meta]. Supply 2-4 complete-path options (ABCD; normally 2-3, 4th when a distinct material path would otherwise disappear). Each option is 7 plain-text strings [name, tradeoff, pro, con, consequence, insight, reconsiderIf]. Under schemaVersion 2, meta requires handling ('decide'|'disclose'|'ask'), basis, comparison ({strength, priority, confidence, evidence, options}), and weights (integers summing to 100); optional source and destination.",
                 "items": {
                     "type": "array",
                     "minItems": 3,

@@ -114,7 +114,7 @@ def validate_payload(data, *, default_schema_version=LEGACY_SCHEMA_VERSION):
                 _check("comparison" in meta, f"Question {i} requires comparison metadata under schemaVersion 2")
                 _check("weights" in meta, f"Question {i} requires recommendation weights under schemaVersion 2")
         options = row[2]
-        _check(isinstance(options, list) and 2 <= len(options) <= 3, f"Supply 2–3 options at question {i}")
+        _check(isinstance(options, list) and 2 <= len(options) <= 4, f"Supply 2–4 options at question {i}")
         if len(row) == 4 and "comparison" in meta:
             c = meta["comparison"]
             _check("confidence" not in meta and isinstance(c, dict)
@@ -132,8 +132,8 @@ def validate_payload(data, *, default_schema_version=LEGACY_SCHEMA_VERSION):
                        and all(type(w) is int and 0 <= w <= 100 for w in weights)
                        and sum(weights) == 100 and weights[0] == max(weights),
                        f"Question {i} needs one integer weight per option totaling 100, with A leading or tied")
-                # An even three-way split needs one rounding point.
-                tied = weights[0] == max(weights[1:]) or weights == [34, 33, 33]
+                # An even three-way split needs one rounding point (including with a 0-weight 4th option in any non-leader slot).
+                tied = weights[0] == max(weights[1:]) or sorted(weights, reverse=True) in ([34, 33, 33], [34, 33, 33, 0])
                 _check(tied == (c["strength"] == "Tie"), f"Question {i} weights disagree with tie status")
         for j, option in enumerate(options, 1):
             _check(isinstance(option, list) and len(option) == 7 and strings(option),
