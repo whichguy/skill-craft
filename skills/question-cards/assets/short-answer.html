@@ -1,0 +1,72 @@
+<div id="bb-interview">
+ <label for="bb-interview-answer">__QUESTION__</label>
+ <textarea id="bb-interview-answer" rows="2" aria-describedby="bb-interview-note"></textarea>
+ <div><span id="bb-interview-note" role="status">Answer only · no approval</span>
+ <button type="button" disabled>Finish</button></div>
+</div>
+<style>
+#bb-interview{color:var(--color-text-primary,light-dark(#183330,#eef8f7));background:var(--color-background-primary,light-dark(white,#202424));font:14px/1.45 system-ui,sans-serif;padding:16px;border:1px solid #849e9966;border-radius:16px}
+#bb-interview label{display:block;font-weight:600;font-size:17px;overflow-wrap:anywhere}
+#bb-interview textarea{display:block;width:100%;box-sizing:border-box;resize:vertical;background:transparent;color:inherit;font:inherit;border:1px solid #789992;border-radius:9px;padding:9px;margin:12px 0}
+#bb-interview div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#bb-interview span{font-size:13px;overflow-wrap:anywhere}
+#bb-interview button{background:#076456;color:white;border:0;padding:9px 16px;border-radius:9px;font:600 14px system-ui;cursor:pointer}
+#bb-interview button:disabled{opacity:.55;cursor:default}
+#bb-interview :focus-visible{outline:2px solid #39a99b;outline-offset:2px}
+</style>
+<script>
+(()=>{
+ const root=document.getElementById('bb-interview'),field=root.querySelector('textarea');
+ const action=root.querySelector('button'),note=root.querySelector('span');
+ const question=root.querySelector('label').textContent;
+ const host=window.openai,round=root.id;
+ let locked=false,timer,tick,revision=0,cancelledThrough=0;
+ function restore(state){
+   const prior=state?.privateContent;
+   if(prior?.round!==round||typeof prior.answer!=='string'||typeof prior.locked!=='boolean'
+      ||!Number.isSafeInteger(prior.revision)||locked||prior.revision<=0)return;
+   // Draft edits on a fresh mount cannot supersede a delayed submission receipt.
+   if(prior.locked?prior.revision<=cancelledThrough:prior.revision<=revision)return;
+   clearTimeout(timer);clearInterval(tick);timer=null;
+   revision=Math.max(revision,prior.revision);field.value=prior.answer;locked=prior.locked;
+   update();
+ }
+ function save(){
+   const privateContent={round,answer:field.value,locked,revision:++revision};
+   if([...field.value].length>2000)return;
+   try{Promise.resolve(host?.setWidgetState?.({modelContent:null,privateContent})).catch(()=>{})}catch{}
+ }
+ window.addEventListener('openai:set_globals',e=>restore(e.detail?.globals?.widgetState));
+ restore(host?.widgetState);
+ function update(){
+   field.readOnly=locked;
+   action.disabled=locked||!field.value.trim()||[...field.value].length>2000||!host?.sendFollowUpMessage;
+   action.textContent=locked?'Locked':'Finish';
+   note.textContent=locked?'Check chat before retrying. Delivery may be pending.':
+     !host?.sendFollowUpMessage?'Sending unavailable. Copy your answer to chat.':
+     [...field.value].length>2000?'Over 2,000 characters. Shorten or copy to chat.':'Answer only · no approval';
+ }
+ field.oninput=()=>{update();save()};
+ action.onclick=()=>{
+   if(locked||action.disabled)return;
+   if(timer){clearTimeout(timer);clearInterval(tick);timer=null;update();return}
+   const prompt='Question Cards · '+round+'\n1. '+question+'\nFactual answer — '+JSON.stringify(field.value.trim());
+   if(new TextEncoder().encode(prompt).length>10000){note.textContent='Reply too large. Copy your answer to chat.';return}
+   field.readOnly=true;
+   action.textContent='Cancel';
+   let quarters=9;
+   note.textContent='Sending in 2.25 seconds…';
+   tick=setInterval(()=>{if(--quarters>0)note.textContent='Sending in '+(quarters/4).toFixed(2)+' seconds…'},250);
+   timer=setTimeout(async()=>{
+     clearInterval(tick);timer=null;locked=true;update();save();
+     let result;
+     try{result=await host.sendFollowUpMessage({title:'Send my answer?',prompt})}
+     catch(e){if(e?.name!=='AbortError'&&!e?.cancelled&&!e?.canceled)return;result=false}
+     if(result===false||result?.sent===false||result?.cancelled||result?.canceled||result?.isError===true){
+       cancelledThrough=revision;locked=false;update();save();note.textContent='Not sent. Edit or try again.';
+     }else if(result?.sent===true)note.textContent='Answer sent.';
+   },2250);
+ };
+ update();
+})();
+</script>

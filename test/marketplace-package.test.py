@@ -477,6 +477,81 @@ class PackageTests(unittest.TestCase):
             fit["options"].pop()
             self.assertNotEqual(run("render.py", [row], Path(directory) / "incomplete.html").returncode, 0)
 
+    def test_resumed_verification_first_interface(self):
+        skills = PLUGINS / "skill-craft/skills"
+        for name in ("shape-and-ship", "question-cards"):
+            guide = (skills / name / "SKILL.md").read_text()
+            self.assertIn("scripts/route.py", guide)
+            self.assertIn("shortAnswer", guide)
+            self.assertNotIn("Use text for routine questions", guide)
+        cards = skills / "question-cards"
+        prompt = "Which existing provider has included capacity?"
+        fact = {"shortAnswer": prompt}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "round.html"
+
+            def first(payload, *flags):
+                return subprocess.run([sys.executable, "-B", str(cards / "scripts/route.py"),
+                                       *flags, str(path)], input=json.dumps(payload),
+                                      capture_output=True, text=True, check=True).stdout
+
+            for flag, expected in [("--answered", "Already answered"), ("--text", "Use chat"),
+                                   ("--unavailable", "Disclose that inline cards are unavailable")]:
+                self.assertTrue(first(fact, flag).startswith(expected))
+                self.assertFalse(path.exists())
+            self.assertTrue(first(fact).startswith("visualize"))
+            page = path.read_text()
+            self.assertIn(prompt, page)
+            self.assertEqual(page.count("<textarea"), 1)
+            self.assertNotIn("weights", page)
+            self.assertNotIn("recommendation", page)
+            self.assertIn("Disclose that inline rendering failed", first(fact))
+            self.assertEqual(path.read_text(), page)
+            subprocess.run(["node", "-e", r"""
+const assert=require('node:assert/strict'),vm=require('node:vm');
+const src=require('node:fs').readFileSync(process.argv[1],'utf8').split('<script>')[1].split('</script>')[0];
+let calls=[],saved,timer,restoreGlobals;
+function mount(result){
+ const textarea={value:''},button={},span={},label={textContent:'Which existing provider has included capacity?'};
+ const root={id:'qc-test',querySelector:k=>({textarea,button,span,label})[k]};
+ vm.runInNewContext(src,{document:{getElementById:()=>root}, TextEncoder,
+   setTimeout:(fn,delay)=>{assert.equal(delay,2250);return timer=fn},clearTimeout:()=>timer=null,
+   setInterval:()=>1,clearInterval(){},window:{addEventListener:(event,fn)=>restoreGlobals=fn,openai:{widgetState:saved,
+   setWidgetState:s=>saved={privateContent:s.privateContent,modelContent:s.modelContent},sendFollowUpMessage:async m=>{calls.push(m.prompt);return result}}}});
+ return {textarea,button}
+}
+(async()=>{
+ const {textarea,button}=mount(false);
+ for(const v of [' ', 'x'.repeat(2001)]){textarea.value=v;textarea.oninput();assert.ok(button.disabled)}
+ textarea.value='Provider A';textarea.oninput();assert.equal(calls.length,0);
+ button.onclick();button.onclick();assert.equal(timer,null);assert.equal(calls.length,0);
+ button.onclick();await timer();assert.equal(calls.length,1);assert.equal(button.disabled,false);
+ assert.match(calls[0],/Factual answer — "Provider A"/);assert.doesNotMatch(calls[0],/approve|implement/i);
+ const retry=mount(undefined);assert.equal(retry.textarea.value,'Provider A');
+ retry.button.onclick();await timer();retry.button.onclick();
+ assert.equal(calls.length,2);assert.ok(mount().button.disabled);
+ assert.equal(saved.modelContent,null);assert.equal(saved.privateContent.locked,true);
+ const receipt=saved;saved=null;const late=mount();
+ late.textarea.value='new draft';
+ for(let i=0;i<receipt.privateContent.revision;i++)late.textarea.oninput();
+ late.button.onclick();assert.ok(timer);
+ restoreGlobals({detail:{globals:{widgetState:receipt}}});
+ assert.equal(timer,null);assert.equal(late.textarea.value,'Provider A');assert.ok(late.textarea.readOnly);
+ restoreGlobals({detail:{globals:{widgetState:{privateContent:{...receipt.privateContent,locked:false,revision:999}}}}});
+ assert.ok(late.button.disabled);
+})().catch(e=>{console.error(e);process.exitCode=1});
+""", str(path)], check=True)
+            path.unlink()
+            for bad in ({"shortAnswer": " "}, dict(fact, approval=True), dict(fact, questions=[]),
+                        dict(fact, autoSubmit=True)):
+                self.assertIn("rendering failed", first(bad))
+                self.assertFalse(path.exists())
+            guide = (cards / "SKILL.md").read_text()
+            decision = json.loads(guide.split("question-cards-round-one.html\" <<'JSON'\n")[1].split("\nJSON")[0])
+            self.assertTrue(first(decision, "--skill", "question-cards").startswith("visualize"))
+            self.assertIn('const binding="question-cards"', path.read_text())
+            self.assertIn("const questions=", path.read_text())
+
     def test_question_cards_single_use_handoff(self):
         # Exercise the generated script and its actual event handlers with a
         # minimal host. Hold the prompt open to exercise same-turn reentry.
