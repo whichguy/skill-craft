@@ -2,7 +2,7 @@
 name: shape-and-ship
 description: >-
   Shape a feature idea with the user and carry agreed work through verified delivery.
-version: 0.5.8
+version: 0.5.9
 license: MIT
 platforms:
   - linux
@@ -44,7 +44,7 @@ Trace the request and actual changes through consumers at intake, on amendment o
 
 ## Decide and continue
 
-Check current code, terms, decisions and pending answers first. Test ambiguous terms with a concrete example, including failure, access or recovery. Use a sketch when it settles a choice. Resolve routine choices from evidence. Skip interviews when outcome and scope are clear. Ask only unresolved owner questions that affect the outcome. Defer only dependent choices. Recompute after each answer.
+Check current code, terms, decisions and pending answers first. Test ambiguous terms with a concrete example, including failure, access or recovery. Use a sketch when it settles a choice. Resolve routine choices from evidence. In the existing record distinguish necessary decisions from avoidable reminders and corrections. Skip interviews when outcome and scope are clear. Ask only unresolved owner questions that affect the outcome. Defer only dependent choices. Recompute after each answer.
 
 For every unresolved multi-option owner decision or approval across shaping, planning, decision cards and close-out, use this package’s `question-cards` first (Antigravity `present_question_cards` / `open_question_cards_pane`, or Codex Visualize + `render.py`) rather than a native picker or plain-text option lists. Fall back to the native picker, then numbered text, only when inline cards are unavailable, fail, or the user asks for text — disclosing why and keeping the same comparison rules. Batch ready independent decisions, one per card, respecting explicit pacing. Recommend an option, explaining its advantage over the runner-up, deciding priorities, evidence quality and when alternatives win.
 
@@ -62,6 +62,10 @@ For substantial unsettled layouts meeting this test, use the project comparison 
 
 Stop at decisive evidence or the stated limit. Record results, limits and choice. Report material changes, repeat affected reviews before building, and reuse matching evidence through delivery. If inconclusive, choose a safe fallback or hold only dependent work.
 
+## Show the first outcome
+
+After safety and risk prerequisites, exercise the owner’s primary path end to end under intended permissions. At the first useful result or blocker, tell the owner what happened, what remains unproved and what runs next. After a blocker, report the first verified recovery before broader testing, naming remaining checks. Correct stale updates when evidence changes. Tie success to the actual downstream effect on that transaction, actor, target and build. Keep pending effects open. Continue authorized work without waiting for feedback. Expand from the nearest meaningful variant through refusal, interruption, recovery and affected consumers. Preserve all required checks and independent review.
+
 ## Coordinate evidence
 
 Keep one coordinator and the existing delivery harness. At intake, amendment and resume reconcile original sources, interviews, corrections, pending edits, assumptions and holds in the existing plan. Restore omissions, retire superseded outcomes and replan affected work. Link sources, decisions and authorized exclusions. For each required outcome record actor, expected behavior and proof, including roles and builds. Identify any agreed sample. Never substitute sampling for required coverage.
@@ -70,7 +74,7 @@ Before seeing proposed tests or results, record cases from original rules and af
 
 Before delegating or retrieving, check the ledger for matching question, scope, actor, target, inputs, revision, route and independence. Rejoin active work. Reuse only current verified optional results with accessible proof. Recheck changed or uncertain inputs. Preserve mandatory repetition and fresh independent closure.
 
-Keep discovery with the coordinator where practical. Give workers the outcome, constraints, changed inputs and proof pointers. Give independent reviewers the original request, authorized amendments and permitted primary evidence. Withhold revealing traces and proposed fixes until blind judgment is recorded.
+Keep discovery with the coordinator. Let substantial optional work finish separately only with isolated ownership, a tracked handoff and independent delivery. Keep required proof on the delivery path. Give workers the outcome, constraints, changed inputs and proof pointers. Give independent reviewers the original request, authorized amendments and permitted primary evidence. Withhold revealing traces and proposed fixes until blind judgment is recorded.
 
 Require compact results, including your own, with attempt, revision, named checks and counts, exceptions, restrictions, terminal state, next step and safe evidence pointer. Expand missing, truncated, conflicting or consequential details. Compare named outcomes with requirements including skips and nested failures. Never rely on a summary or exit code alone.
 

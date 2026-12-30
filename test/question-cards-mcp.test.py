@@ -2,6 +2,7 @@
 """Hermetic unit & stdio integration tests for Question Cards MCP App server."""
 from __future__ import annotations
 
+import errno
 import hashlib
 import importlib.util
 import json
@@ -100,6 +101,18 @@ class StdioClient:
         if self.proc.stderr:
             self.proc.stderr.close()
         return err
+
+
+def remove_chrome_profile(profile):
+    # A final Chrome write can race rmdir even after the launcher exits.
+    for attempt in range(5):
+        try:
+            shutil.rmtree(profile)
+            return
+        except OSError as error:
+            if error.errno != errno.ENOTEMPTY or attempt == 4:
+                raise
+            time.sleep(0.05 * (2 ** attempt))
 
 
 class QuestionCardsMcpTests(unittest.TestCase):
@@ -2798,6 +2811,8 @@ console.log('ABCD_DRAWER_E2E_OK');
                         proc_chrome.wait(timeout=5)
                     except subprocess.TimeoutExpired:
                         proc_chrome.kill()
+                        proc_chrome.wait(timeout=5)
+                    remove_chrome_profile(profile)
             finally:
                 stderr = client.close()
             self.assertEqual(stderr, "")

@@ -382,6 +382,14 @@ class PackageTests(unittest.TestCase):
             self.assertIn(boundary, body)
         self.assertNotIn("breezybot", body.lower())
 
+    def test_shape_packaged_journey_route(self):
+        root = PLUGINS / "skill-craft/skills/shape-and-ship"
+        body = (root / "SKILL.md").read_text(encoding="utf-8")
+        routes = re.findall(r"\[[^\]]+\]\((references/journeys\.md)\)", body)
+        self.assertTrue(routes, "Missing journey guide route")
+        for route in routes:
+            self.assertTrue((root / route).read_text(encoding="utf-8").strip())
+
     def test_codex_goal_recovery_is_reachable_on_reload(self):
         # Check package routing. Separate scenario replay tests interpretation.
         finish = PLUGINS / "skill-craft/skills/finish-feature"

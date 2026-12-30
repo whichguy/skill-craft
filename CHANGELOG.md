@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-30
 
+### skill-craft 6.28.3
+
+- Skills: shape-and-ship 0.5.9
+
+### shape-and-ship 0.5.9
+
+- Show the first verified outcome or blocker before widening checks. Preserve required qualification, keep optional background work accountable and isolate visual feedback by conversation and revision.
+
 ### skill-craft 6.28.2
 
 - Skills: finish-feature 0.9.2, shape-and-ship 0.5.8
