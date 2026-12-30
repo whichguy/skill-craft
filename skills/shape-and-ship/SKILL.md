@@ -38,6 +38,8 @@ Host timestamps bound observations only. Confirm outcomes and owner involvement 
 
 Start with the person, problem and observable result. Distinguish current behavior from requirements. Trace high-level requests through setup and downstream use. Derive necessary outcomes, forbidden actions and what must survive failure. Keep optional ideas separate.
 
+When asking a shaping question, open an editable storyboard if the answer depends on pointing to a location, moving an element, or comparing what different actors see across steps. Honor an explicit request to answer on the storyboard even for a simple question. Otherwise use the lightest suitable question format and respect requests for text. Reuse the current project’s matching review when available, or use this package’s illustrated-authoring skill to frame the question on the host’s supported surface. If opening fails, give the working resume link when available, or offer the editable artifact and a text answer. Record returned annotations against the question as proposals. Use the owner decision and approval rules below when a commitment is needed.
+
 Trace the request and actual changes through consumers at intake, on amendment or resume, and before delivery. Does anything change what someone knows, sees, decides or does next? Include data changes, missing or late signals, permissions, defaults and handoffs, even without screens. Investigate unknowns or keep affected checks open. No human consequence means no storyboard. Check minor effects locally. For material changes follow the [storyboard guide](references/journeys.md) before design or at first discovery.
 
 ## Decide and continue
