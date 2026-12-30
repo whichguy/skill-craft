@@ -1046,10 +1046,17 @@ function mountRound(payload){
   }
   say.textContent='Sending in '+duration+' seconds. Press Escape to cancel.'
  }
+ function announce(message){
+  if(say.textContent!==message)say.textContent=message
+ }
+ function draftWarning(message){
+  app.querySelector('.cue').textContent=message;
+  announce(selectionStatus()+'. '+message)
+ }
  function oversizedDraft(){
   const box=app.querySelector('.draft');
   if(!box||typeof box.value!=='string'||fitsAnswer(box.value))return false;
-  app.querySelector('.cue').textContent='Over 2,000 characters. Shorten your answer or copy it into chat. This draft is only here.';
+  draftWarning('Over 2,000 characters. Shorten your answer or copy it into chat. This draft is only here.');
   return true
  }
  function act(action){
@@ -1092,7 +1099,11 @@ function mountRound(payload){
   else if(action==='next'||action==='return'||action==='leave'||action.startsWith('go')){
    const accept=action==='next'||action==='return';
    if(accept&&picked[q]&&!matchesPick(q))stop();
-   if(accept&&!choose(q,preview[q])){hints.textContent='Write an answer or choose an option.';app.querySelector('.draft')?.focus();return}
+   if(accept&&!choose(q,preview[q])){
+    app.querySelector('.draft')?.focus();
+    draftWarning('No answer confirmed. Write an answer or choose an option.');
+    return
+   }
    if(editing){
     if(!accept&&action!=='leave')return;
     const backAct=returnFocusAct;
@@ -1133,6 +1144,9 @@ function mountRound(payload){
   if(matchesPick(q)||(!picked[q]&&preview[q]===0))return '';
   return 'Previewing '+previewLabel(q)
  }
+ function selectionStatus(){
+  return picked[q]?'Selected '+answerLabel(q):'None selected'
+ }
  function confirmationLabel(){
   const target=matchesPick(q)||preview[q]===-1&&!drafts[q].trim()?'':previewLabel(q);
   if(editing)return target?'Confirm '+target+' & return':'Confirm & return';
@@ -1149,7 +1163,6 @@ function mountRound(payload){
   const badge=i=>i===updated?'After review':i===0&&!tied?(reviewed?'Original':'Recommended'):'';
   const weights=meta?.weights;
   const lead=tied?'No clear winner':fit?.strength+' lead for A';
-  const answerState=picked[q]?'Selected '+answerLabel(q):'None selected';
   const cards=opts.map(([name,desc],i)=>{
    const selected=picked[q]&&!custom[q].trim()&&answers[q]===i;
    return `<button class="option ${i===a&&(a!==0||picked[q])?'previewing':''} ${selected?'chosen':''}" aria-pressed="${selected}" data-act="pick${i}">
@@ -1185,7 +1198,7 @@ function mountRound(payload){
   ${reviewPanel(false)}
   ${fit?`<p class=rank><b>${review?'Original · ':''}${lead}</b> · ${fit.confidence} evidence confidence</p>`:''}
   ${fit?`<div class=evidence><p><b>Priority</b> ${fit.priority}</p><p><b>Evidence</b> ${fit.evidence}</p></div>`:''}
-  <div class=answerStatus><span><strong>Your answer</strong> ${answerState}</span>${weights?`<span class=weightKey>${review?'Original recommendation points':'Recommendation points'}</span>`:''}</div>
+  <div class=answerStatus><span><strong>Your answer</strong> ${selectionStatus()}</span>${weights?`<span class=weightKey>${review?'Original recommendation points':'Recommendation points'}</span>`:''}</div>
   <section class=options aria-label="Answers">${cards}</section>
   ${comparison()}
   ${prefills()}
@@ -1208,7 +1221,7 @@ ${safe(drafts[q])}</textarea>
   hints.textContent='';
   syncStaleAttachHint();
   syncPendingReviewNotice();
-  say.textContent=progress()+'. '+topic+'. '+answerState+(cue()?'. '+cue():'')+'. '+help;
+  announce(progress()+'. '+topic+'. '+selectionStatus()+(cue()?'. '+cue():'')+'. '+help);
   restoreFocus(savedFocus,focusOpts?.prefer);
   if(clock)app.querySelector('.actions').scrollIntoView({block:'nearest'})
  }
@@ -1254,7 +1267,9 @@ ${safe(drafts[q])}</textarea>
   app.querySelector('[data-act=type]')?.remove();
   app.querySelector('.keys').textContent='Your draft stays editable.';
   app.querySelector('[data-act=answer]').textContent=reviewTarget();
-  app.querySelector('.cue').textContent=cue();
+  const draftCue=cue();
+  app.querySelector('.cue').textContent=draftCue;
+  announce(selectionStatus()+'. '+draftCue);
   const previousRecord=app.querySelector('.record');
   if(docs&&previousRecord)previousRecord.outerHTML=record();
   if(review){

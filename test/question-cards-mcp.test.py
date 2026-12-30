@@ -2550,20 +2550,55 @@ const liveCheck = await evalJson(cdp, sid, () => {
   const root = document.querySelector('[id^="qc-"]');
   root.querySelector('[data-act="pick3"]').click();
   const pickedD = root.querySelector('[data-act="pick3"]').classList.contains('chosen');
+  document.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowDown', bubbles:true}));
+  document.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowDown', bubbles:true}));
+  const say = root.querySelector('#say');
+  const previewAnnouncement = say.textContent;
   const draft = root.querySelector('.draft');
-  draft.value = 'Custom D refinement';
-  draft.dispatchEvent(new Event('input', { bubbles: true }));
+  const type = value => {
+    draft.value = value;
+    draft.dispatchEvent(new Event('input', { bubbles:true }));
+  };
+  type('Custom D refinement');
   const recAfterDraft = root.querySelector('.record').textContent;
   const pressedAfterDraft = root.querySelector('[data-act="pick3"]').getAttribute('aria-pressed');
   const draftAction = root.querySelector('[data-act="next"]').textContent;
-  draft.value = '';
-  draft.dispatchEvent(new Event('input', { bubbles: true }));
+  const draftAnnouncement = say.textContent;
+  const observer = new MutationObserver(() => {});
+  observer.observe(say, {childList:true, subtree:true, characterData:true});
+  type('Custom D refinement!');
+  const repeatedAnnouncements = observer.takeRecords().length;
+  observer.disconnect();
+  type('');
+  root.querySelector('[data-act="next"]').click();
+  const refused = say.textContent;
+  const visiblyRefused = root.querySelector('.cue').textContent;
+  const stillPressed = root.querySelector('[data-act="pick3"]').getAttribute('aria-pressed');
+  type('Replacement');
+  const recovered = say.textContent;
+  const visibleRecovery = root.querySelector('.cue').textContent;
+  root.querySelector('[data-act="next"]').click();
+  const customSelected = root.querySelector('.answerStatus').textContent;
+  root.querySelector('[data-act="cancel"]').click();
+  const sent = window.__sent.length;
   root.querySelector('[data-act="pick3"]').click();
-  return { pickedD, recAfterDraft, pressedAfterDraft, draftAction };
+  return {pickedD, recAfterDraft, pressedAfterDraft, draftAction, previewAnnouncement,
+    draftAnnouncement, repeatedAnnouncements, refused, visiblyRefused, stillPressed,
+    recovered, visibleRecovery, customSelected, sent};
 });
 assert.equal(liveCheck.pickedD, true);
 assert.equal(liveCheck.pressedAfterDraft, 'true', 'Typing must preserve the confirmed option');
 assert.match(liveCheck.draftAction, /with draft$/);
+assert.match(liveCheck.previewAnnouncement, /Selected D.*Previewing B/);
+assert.match(liveCheck.draftAnnouncement, /Selected D.*Finish uses your draft/);
+assert.equal(liveCheck.repeatedAnnouncements, 0);
+assert.match(liveCheck.refused, /Selected D.*No answer confirmed/);
+assert.match(liveCheck.visiblyRefused, /No answer confirmed/);
+assert.equal(liveCheck.stillPressed, 'true');
+assert.match(liveCheck.recovered, /Selected D.*Finish uses your draft/);
+assert.match(liveCheck.visibleRecovery, /Finish uses your draft/);
+assert.match(liveCheck.customSelected, /Selected Custom/);
+assert.equal(liveCheck.sent, 0);
 assert.ok(liveCheck.recAfterDraft.includes('Your draft'), `Live .record did not update: ${liveCheck.recAfterDraft}`);
 
 // 3. Toggle drawer persists docsOpen=true across rerender without duplicate save
