@@ -1548,6 +1548,8 @@ try {
       }
       const sels = [
         rootSel + " .basis",
+        rootSel + " .answerStatus strong",
+        rootSel + " .weightKey",
         rootSel + " .slip.isProvisional .slipInfo small",
         rootSel + " .slip.isProvisional small.slipNote",
         rootSel + " .against b",
@@ -2517,6 +2519,31 @@ for (const w of [720, 591, 360, 320]) {
   assert.equal(check.expandedRows, 4);
 }
 
+// Recommendation, local selection and the pending confirmation are independent.
+const selectionStates = await evalJson(cdp, sid, () => {
+  const root = document.querySelector('[id^="qc-"]');
+  const read = () => ({
+    status: root.querySelector('.answerStatus > span').textContent,
+    pressed: [...root.querySelectorAll('.option[aria-pressed="true"]')].map(b => b.dataset.act),
+    confirm: root.querySelector('[data-act="next"]').textContent,
+  });
+  const initial = read();
+  root.querySelector('[data-act="pick3"]').click();
+  document.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowDown', bubbles:true}));
+  const previewA = read();
+  document.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowDown', bubbles:true}));
+  const previewB = read();
+  return {initial, previewA, previewB};
+});
+assert.deepEqual(selectionStates.initial.pressed, []);
+assert.match(selectionStates.initial.status, /None selected/);
+assert.match(selectionStates.initial.confirm, /with A$/);
+for (const [state, letter] of [[selectionStates.previewA, 'A'], [selectionStates.previewB, 'B']]) {
+  assert.deepEqual(state.pressed, ['pick3']);
+  assert.match(state.status, /Selected D/);
+  assert.ok(state.confirm.endsWith('with ' + letter));
+}
+
 // 2. Live .record update on draft input + selecting D
 await cdp.send('Emulation.setDeviceMetricsOverride', { width: 720, height: 1400, deviceScaleFactor: 2, mobile: false }, sid);
 const liveCheck = await evalJson(cdp, sid, () => {
@@ -2527,12 +2554,16 @@ const liveCheck = await evalJson(cdp, sid, () => {
   draft.value = 'Custom D refinement';
   draft.dispatchEvent(new Event('input', { bubbles: true }));
   const recAfterDraft = root.querySelector('.record').textContent;
+  const pressedAfterDraft = root.querySelector('[data-act="pick3"]').getAttribute('aria-pressed');
+  const draftAction = root.querySelector('[data-act="next"]').textContent;
   draft.value = '';
   draft.dispatchEvent(new Event('input', { bubbles: true }));
   root.querySelector('[data-act="pick3"]').click();
-  return { pickedD, recAfterDraft };
+  return { pickedD, recAfterDraft, pressedAfterDraft, draftAction };
 });
 assert.equal(liveCheck.pickedD, true);
+assert.equal(liveCheck.pressedAfterDraft, 'true', 'Typing must preserve the confirmed option');
+assert.match(liveCheck.draftAction, /with draft$/);
 assert.ok(liveCheck.recAfterDraft.includes('Your draft'), `Live .record did not update: ${liveCheck.recAfterDraft}`);
 
 // 3. Toggle drawer persists docsOpen=true across rerender without duplicate save

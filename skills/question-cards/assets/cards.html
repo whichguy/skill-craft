@@ -18,8 +18,7 @@
  & h2{font:600 15px/1.25 system-ui;margin:4px 0 8px}
  & .option{width:100%;text-align:left}
  & .option i{display:inline-flex;align-items:center;justify-content:center;font:650 12px/1 system-ui;font-style:normal;flex:none;width:22px;height:22px;background:var(--wash);color:var(--ink);border-radius:6px}
- & .active{background:var(--wash);border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea)}
- & .primary,& .active i{background:var(--sea);color:var(--sea-fg,var(--paper));border-color:var(--sea)}
+ & .primary{background:var(--sea);color:var(--sea-fg,var(--paper));border-color:var(--sea)}
  & small,& #hints{display:block;font:400 12px/1.4 system-ui;color:var(--mut);margin-top:3px}
  & aside{background:var(--warn-bg);padding:8px 12px;border-radius:10px;font-size:13px;line-height:1.42}
  & p{margin:6px 0}
@@ -30,7 +29,7 @@
  & #say{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
  & .against{margin:0 0 11px;background:var(--warn-bg);border:1px solid var(--warn-line);border-left:3px solid var(--warn-fg);padding:8px 12px;border-radius:10px}
  & .against b{display:inline-block;margin-right:6px;color:var(--warn-fg)}
- & .rankRow{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:3px 8px;margin:0 0 8px}
+ & .answerStatus{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:3px 8px;margin:0 0 8px}
  & .options{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:0 0 8px}
  & .options button{display:flex;flex-direction:column;padding:9px 12px;border-radius:11px;align-items:stretch;justify-content:flex-start}
  & .optionTitle{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -98,21 +97,22 @@
  & .summary{display:flow-root}
  & textarea.draft{display:block;padding:7px 10px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px}
  & .summary{padding:6px 0;border-top:1px solid var(--line)}
- & .mast,.rank,.tools,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+ & .mast,.tools,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
  & .mast{font-size:12px;color:var(--sea);font-weight:650;margin:0 72px 5px 0}
  & .progressPill{background:var(--wash);color:var(--ink);border-radius:999px;padding:2px 8px;font-size:11.5px;font-weight:600}
- & .tag,& .rank span{border-radius:6px;background:var(--wash);padding:2px 7px;font-size:11.5px;font-weight:500}
+ & .tag{border-radius:6px;background:var(--wash);padding:2px 7px;font-size:11.5px;font-weight:500}
  & select{max-width:100%;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:7px;padding:5px}
  & .keys,& .cue{color:var(--mut);font-size:12px}
  & .progressLine{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--mut);margin:0 0 10px}
  & .progressLine select{font-size:12px}
- & .rank{gap:6px;font-size:12.5px;color:var(--sea)}
+ & .rank,& .answerStatus{font-size:12px;color:var(--mut)}
+ & .rank{margin:0 0 5px}
+ & .answerStatus strong{color:var(--ink);margin-right:5px}
  & .basis{font-size:13.5px;line-height:1.45;margin:0 0 7px}
  & .option strong{font-weight:630}
  & .option em{font-size:11.5px}
- & .option.active:not(.chosen){box-shadow:none;border:1px dashed var(--sea)}
- & .active:not(.chosen) i{background:var(--paper);color:var(--sea);border:1px solid color-mix(in srgb,var(--sea) 35%,var(--line))}
- & .chosen{border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea)}
+ & .option.previewing:not(.chosen){border-style:dashed;border-color:var(--sea)}
+ & .chosen{background:var(--wash);border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea)}
  & .chosen i,& .chosenTag{background:var(--sea);color:var(--sea-fg,var(--paper))}
  & .chosenTag{border-radius:5px;padding:2px 5px}
  & .tools{margin:0 0 5px;justify-content:space-between}
@@ -1130,8 +1130,15 @@ function mountRound(payload){
    if(q!==open.at(-1))return 'Next uses your draft';
    return unanswered().some(i=>i!==q)?'Review includes your draft':'Finish uses your draft'
   }
-  if(matchesPick(q))return '';
-  return 'Previewing '+previewLabel(q)+(picked[q]?' · Saved '+answerLabel(q):' · No answer yet')
+  if(matchesPick(q)||(!picked[q]&&preview[q]===0))return '';
+  return 'Previewing '+previewLabel(q)
+ }
+ function confirmationLabel(){
+  const target=matchesPick(q)||preview[q]===-1&&!drafts[q].trim()?'':previewLabel(q);
+  if(editing)return target?'Confirm '+target+' & return':'Confirm & return';
+  if(q!==open.at(-1))return target?'Next with '+target:'Next →';
+  const action=unanswered().some(i=>i!==q)?'Review answers':'Finish';
+  return target?action+' with '+target:action
  }
  function render(focusOpts=null){
   const savedFocus=focusOpts?.saved!==undefined?focusOpts.saved:captureFocus();
@@ -1141,11 +1148,11 @@ function mountRound(payload){
   const updated=reviewed&&matchesReview()?review.afterReview:null;
   const badge=i=>i===updated?'After review':i===0&&!tied?(reviewed?'Original':'Recommended'):'';
   const weights=meta?.weights;
-  const gap=weights?weights[0]-Math.max(...weights.slice(1)):0;
-  const lead=tied?'No clear winner':weights?(fit?`${fit.strength} · `:'')+`A leads by ${gap} point${gap===1?'':'s'}`:fit?fit.strength+' preference for A':'';
+  const lead=tied?'No clear winner':fit?.strength+' lead for A';
+  const answerState=picked[q]?'Selected '+answerLabel(q):'None selected';
   const cards=opts.map(([name,desc],i)=>{
-   const selected=a>=0&&picked[q]&&!custom[q].trim()&&answers[q]===i;
-   return `<button class="option ${i===a?'active':''} ${selected?'chosen':''}" aria-pressed="${selected}" data-act="pick${i}">
+   const selected=picked[q]&&!custom[q].trim()&&answers[q]===i;
+   return `<button class="option ${i===a&&(a!==0||picked[q])?'previewing':''} ${selected?'chosen':''}" aria-pressed="${selected}" data-act="pick${i}">
     <span class=optionTitle><i>${letters[i]}</i><strong>${name}</strong>
      <span class=optionMeta>${badge(i)?`<em class=optionBadge>${badge(i)}</em>`:''}${selected?'<em class=chosenTag>✓ Your choice</em>':''}${points(q,i)}</span></span>
     <span class=trade>${desc}</span>
@@ -1166,18 +1173,19 @@ function mountRound(payload){
    hostBridge?(mayTime()?'Choosing an option starts a '+duration+'s countdown (Send now or Cancel).':'Finish sends immediately.'):
    mayTime()?'Choosing an option or pressing Finish starts a '+duration+'s countdown.':
    'Finish starts a '+duration+'s countdown.';
-  const move=editing?'<button data-act=leave aria-label="Back without confirming the preview">← Back</button><button class=primary data-act=return>Confirm &amp; return</button>':
+  const move=editing?`<button data-act=leave aria-label="Back without confirming the preview">← Back</button><button class=primary data-act=return>${confirmationLabel()}</button>`:
    `${pos>0?`<button data-act="go${pos-1}">← Back</button>`:''}
     ${!picked[q]?`<button class=link data-act="${last?'summary':'go'+(pos+1)}">Skip</button>`:''}
-    ${clock?cancelButton():`<button class=primary data-act=next>${last?(partial?'Review answers':'Finish'):'Next →'}</button>`}`;
+    ${clock?cancelButton():`<button class=primary data-act=next>${confirmationLabel()}</button>`}`;
   const docHtml=record();
   const drawerHtml=metaDrawer(context(),references(q));
   app.innerHTML=header('<span class=progressPill>'+progress()+'</span>')+`
   <h1 tabindex=-1>${title}</h1>
   ${meta?`<p class=basis>${basis(q)}</p>`:''}
   ${reviewPanel(false)}
-  ${(fit||weights)?`<div class=rankRow>${fit?`<div class=rank><b>${review?'Original · ':''}${lead}</b><span>${fit.confidence} evidence confidence</span></div>`:''}${weights?'<p class=weightKey>Recommendation strength · 100 points split between options</p>':''}</div>`:''}
+  ${fit?`<p class=rank><b>${review?'Original · ':''}${lead}</b> · ${fit.confidence} evidence confidence</p>`:''}
   ${fit?`<div class=evidence><p><b>Priority</b> ${fit.priority}</p><p><b>Evidence</b> ${fit.evidence}</p></div>`:''}
+  <div class=answerStatus><span><strong>Your answer</strong> ${answerState}</span>${weights?`<span class=weightKey>${review?'Original recommendation points':'Recommendation points'}</span>`:''}</div>
   <section class=options aria-label="Answers">${cards}</section>
   ${comparison()}
   ${prefills()}
@@ -1200,7 +1208,7 @@ ${safe(drafts[q])}</textarea>
   hints.textContent='';
   syncStaleAttachHint();
   syncPendingReviewNotice();
-  say.textContent=progress()+'. '+topic+'. '+(cue()||'Chosen '+answerLabel(q))+'. '+help;
+  say.textContent=progress()+'. '+topic+'. '+answerState+(cue()?'. '+cue():'')+'. '+help;
   restoreFocus(savedFocus,focusOpts?.prefer);
   if(clock)app.querySelector('.actions').scrollIntoView({block:'nearest'})
  }
@@ -1240,12 +1248,9 @@ ${safe(drafts[q])}</textarea>
   preview[q]=-1;writing=true;
   drafts[q]=e.target.value;
   noteEdit();
-  app.querySelector('.option.active')?.classList.remove('active');
-  const previous=app.querySelector('.option.chosen');
-  if(previous){
-   previous.classList.remove('chosen');previous.setAttribute('aria-pressed','false');
-   previous.querySelector('.chosenTag').remove()
-  }
+  app.querySelector('.option.previewing')?.classList.remove('previewing');
+  const confirmButton=findAct(editing?'return':'next');
+  if(confirmButton)confirmButton.textContent=confirmationLabel();
   app.querySelector('[data-act=type]')?.remove();
   app.querySelector('.keys').textContent='Your draft stays editable.';
   app.querySelector('[data-act=answer]').textContent=reviewTarget();
