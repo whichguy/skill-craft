@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-29
 
+### skill-craft 6.28.1
+
+- Skills: question-cards 0.10.1
+
+### question-cards 0.10.1
+
+- Question Cards show your selected answer above the options, label recommendation points, and identify which preview the confirmation button uses. The compact header brings mobile choices higher on the card.
+
 ### skill-craft 6.28.0
 
 - Skills: question-cards 0.10.0

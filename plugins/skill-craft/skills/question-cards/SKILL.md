@@ -2,7 +2,7 @@
 name: question-cards
 description: >-
   Present unresolved decisions as interactive question cards. Stack editable pre-answers and compare recommendation points, evidence and when each option wins. Use alone, with Shape and Ship or alongside another interview skill. Fall back to native questions or text.
-version: 0.10.0
+version: 0.10.1
 license: MIT
 platforms:
   - linux
@@ -100,6 +100,7 @@ JSON
 Shared card invariants across inline hosts:
 - The editable stack shows all pre-answers (**Edit** to change one; **Back** returns without confirming a preview). When all decisions are handled, show the editable stack without starting a timer or requiring a reply.
 - Lead with a plain-language recommendation, stack full-width complete-path options (`A–D`) with numeric recommendation points and switching conditions, show the strongest opposing case immediately, keep the custom answer visible, keep trade-offs to one short sentence, keep detailed option analysis (`Pro`, `Con`, `Outcome`, `Insight`, `Reconsider if`) collapsed below the answer controls until opened (rendering compact stacked per-option cards when expanded), and collapse secondary `Goal/Approach` and `Source/Record location` metadata into a closed-by-default drawer below (leaving `0`-question proposal-only briefs and Grill with Docs draft previews visible outside the drawer).
+- Above the options, show the user’s selected answer or “None selected” and label recommendation points. Keep strength and evidence confidence compact. Reserve selected styling for a confirmed choice, including while previewing another option or drafting. When confirmation would apply the preview, name it on the action.
 - Skipped questions lead to an editable summary for deliberate partial submission. A timer or prefill never confirms a preview, grants permission, or proves delivery.
 - After a send request, the card becomes a read-only receipt. Only an explicit cancellation or confirmed non-send unlocks it; an unknown outcome stays locked. Keep drafts ≤ 2,000 Unicode characters and full replies ≤ 10,000 UTF-8 bytes (else offer copy-to-chat without truncation). Do not apply a repeated handoff twice.
 
