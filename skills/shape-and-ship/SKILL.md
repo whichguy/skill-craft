@@ -62,7 +62,7 @@ Stop at decisive evidence or the stated limit. Record results, limits and choice
 
 ## Show the first outcome
 
-After safety and risk prerequisites, exercise the owner’s primary path end to end under intended permissions. At the first useful result or blocker, tell the owner what happened, what remains unproved and what runs next. Correct stale updates when evidence changes. Tie success to the actual downstream effect on that transaction, actor, target and build. Keep pending effects open. Continue authorized work without waiting for feedback. Expand from the nearest meaningful variant through refusal, interruption, recovery and affected consumers. Preserve all required checks and independent review.
+After safety and risk prerequisites, exercise the owner’s primary path end to end under intended permissions. At the first useful result or blocker, tell the owner what happened, what remains unproved and what runs next. After a blocker, report the first verified recovery before broader testing, naming remaining checks. Correct stale updates when evidence changes. Tie success to the actual downstream effect on that transaction, actor, target and build. Keep pending effects open. Continue authorized work without waiting for feedback. Expand from the nearest meaningful variant through refusal, interruption, recovery and affected consumers. Preserve all required checks and independent review.
 
 ## Coordinate evidence
 

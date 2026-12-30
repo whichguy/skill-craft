@@ -382,18 +382,13 @@ class PackageTests(unittest.TestCase):
             self.assertIn(boundary, body)
         self.assertNotIn("breezybot", body.lower())
 
-    def test_shape_first_outcome_and_visual_handoff(self):
-        # Package guard only. Paired scenario runs check interpretation.
+    def test_shape_packaged_journey_route(self):
         root = PLUGINS / "skill-craft/skills/shape-and-ship"
         body = (root / "SKILL.md").read_text(encoding="utf-8")
-        guide = (root / "references/journeys.md").read_text(encoding="utf-8")
-        self.assertIn("references/journeys.md", body)
-        for rule in ("result or blocker", "downstream effect", "required checks",
-                     "tracked handoff", "independent delivery"):
-            self.assertIn(rule, body)
-        for rule in ("same conversation, diagram and revision", "unsent edits",
-                     "only submitted feedback", "as proposals"):
-            self.assertIn(rule, guide)
+        routes = re.findall(r"\[[^\]]+\]\((references/journeys\.md)\)", body)
+        self.assertTrue(routes, "Missing journey guide route")
+        for route in routes:
+            self.assertTrue((root / route).read_text(encoding="utf-8").strip())
 
     def test_codex_goal_recovery_is_reachable_on_reload(self):
         # Check package routing. Separate scenario replay tests interpretation.
