@@ -2,7 +2,7 @@
 name: shape-and-ship
 description: >-
   Shape a feature idea with the user and carry agreed work through verified delivery.
-version: 0.5.9
+version: 0.5.10
 license: MIT
 platforms:
   - linux
@@ -38,7 +38,9 @@ Host timestamps bound observations only. Confirm outcomes and owner involvement 
 
 Start with the person, problem and observable result. Distinguish current behavior from requirements. Trace high-level requests through setup and downstream use. Derive necessary outcomes, forbidden actions and what must survive failure. Keep optional ideas separate.
 
-Trace the request and actual changes through consumers at intake, on amendment or resume, and before delivery. Does anything change what someone knows, sees, decides or does next? Include data changes, missing or late signals, permissions, defaults and handoffs, even without screens. Investigate unknowns or keep affected checks open. No human consequence means no storyboard. Check minor effects locally. For material changes follow the [storyboard guide](references/journeys.md) before design or at first discovery.
+Use text for routine questions. Open a storyboard when the answer depends on pointing, moving an element, or comparing what people see across steps. Honor an explicit request for a diagram even for a simple question, and honor requests for text. For every diagram, follow the [review isolation rules](references/journeys.md) before opening or resuming it. Use a compatible project review or this package’s illustrated-authoring skill with a surface that supports the requested answer (for example, a narrative frame for a pin). If opening fails, provide the matching resume link when available, or the editable artifact and a text fallback. Carry the returned answer into the current question as a proposal. Apply the approval rules below when a commitment is needed.
+
+Trace the request and actual changes through consumers at intake, on amendment or resume, and before delivery. Does anything change what someone knows, sees, decides or does next? Include data changes, missing or late signals, permissions, defaults and handoffs, even without screens. Investigate unknowns or keep affected checks open. Skip an unsolicited storyboard for changes without human consequences. Check minor effects locally. For material changes follow the [storyboard guide](references/journeys.md) before design or at first discovery.
 
 ## Decide and continue
 

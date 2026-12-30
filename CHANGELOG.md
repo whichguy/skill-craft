@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-30
 
+### skill-craft 6.28.4
+
+- Skills: shape-and-ship 0.5.10
+
+### shape-and-ship 0.5.10
+
+- Open a storyboard for questions best answered by pointing, moving, or comparing views. Owners can also choose to answer a simple question visually.
+
 ### skill-craft 6.28.3
 
 - Skills: shape-and-ship 0.5.9
