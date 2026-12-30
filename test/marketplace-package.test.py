@@ -486,7 +486,8 @@ class PackageTests(unittest.TestCase):
             self.assertNotIn("Use text for routine questions", guide)
         cards = skills / "question-cards"
         prompt = "Which existing provider has included capacity?"
-        fact = {"shortAnswer": prompt}
+        fact = {"shortAnswer": prompt, "evidence": "No allowance in <billing> & access is limited",
+                "impact": "The live check needs included capacity."}
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "round.html"
 
@@ -495,6 +496,10 @@ class PackageTests(unittest.TestCase):
                                        *flags, str(path)], input=json.dumps(payload),
                                       capture_output=True, text=True, check=True).stdout
 
+            for kind in ("settled", "delegated", "action"):
+                result = first({"resolution": kind, "basis": "Verified target"}, "--unavailable")
+                self.assertIn("action notice" if kind == "action" else "Continue without asking", result)
+                self.assertFalse(path.exists())
             for flag, expected in [("--answered", "Already answered"), ("--text", "Use chat"),
                                    ("--unavailable", "Disclose that inline cards are unavailable")]:
                 self.assertTrue(first(fact, flag).startswith(expected))
@@ -502,6 +507,8 @@ class PackageTests(unittest.TestCase):
             self.assertTrue(first(fact).startswith("visualize"))
             page = path.read_text()
             self.assertIn(prompt, page)
+            self.assertIn("&lt;billing&gt; &amp; access", page)
+            self.assertIn(fact["impact"], page)
             self.assertEqual(page.count("<textarea"), 1)
             self.assertNotIn("weights", page)
             self.assertNotIn("recommendation", page)
@@ -542,12 +549,28 @@ function mount(result){
 })().catch(e=>{console.error(e);process.exitCode=1});
 """, str(path)], check=True)
             path.unlink()
-            for bad in ({"shortAnswer": " "}, dict(fact, approval=True), dict(fact, questions=[]),
-                        dict(fact, autoSubmit=True)):
-                self.assertIn("rendering failed", first(bad))
-                self.assertFalse(path.exists())
+            for bad in ({"shortAnswer": prompt}, dict(fact, shortAnswer=" "), dict(fact, approval=True),
+                        dict(fact, evidence=" "), dict(fact, impact=""), dict(fact, questions=[]),
+                        dict(fact, autoSubmit=True), {"resolution": "settled", "basis": " "},
+                        {"schemaVersion": 1, "questions": []}):
+                for flags in ([], ["--unavailable"], ["--text"]):
+                    with self.assertRaises(subprocess.CalledProcessError) as caught:
+                        first(bad, *flags)
+                    self.assertIn("Repair the assessment", caught.exception.stderr)
+                    self.assertFalse(path.exists())
+            subprocess.run([sys.executable, "-B", str(cards / "scripts/render.py"), str(path)],
+                           input=json.dumps({"shortAnswer": prompt}), text=True, capture_output=True, check=True)
+            self.assertIn(prompt, path.read_text())
+            path.unlink()
             guide = (cards / "SKILL.md").read_text()
             decision = json.loads(guide.split("question-cards-round-one.html\" <<'JSON'\n")[1].split("\nJSON")[0])
+            meta = decision["questions"][0][3]
+            original = meta["handling"]
+            for kind in ("decide", "disclose"):
+                meta["handling"] = kind
+                self.assertIn("without requesting a reply", first(decision, "--unavailable"))
+                self.assertFalse(path.exists())
+            meta["handling"] = original
             self.assertTrue(first(decision, "--skill", "question-cards").startswith("visualize"))
             self.assertIn('const binding="question-cards"', path.read_text())
             self.assertIn("const questions=", path.read_text())
