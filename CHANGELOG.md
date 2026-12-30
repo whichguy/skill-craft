@@ -2,6 +2,20 @@
 
 Written by scripts/release.py.
 
+## 2026-12-30
+
+### skill-craft 6.28.2
+
+- Skills: finish-feature 0.9.2, shape-and-ship 0.5.8
+
+### finish-feature 0.9.2
+
+- Reconcile Codex Goal identity and pending effects before creating, resuming or closing. Distinguish delivery from host confirmation.
+
+### shape-and-ship 0.5.8
+
+- Check native Goal state on resume and keep owner approvals separate from an explicit request to pause Codex.
+
 ## 2026-12-29
 
 ### skill-craft 6.28.1

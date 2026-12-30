@@ -1,5 +1,24 @@
 # Publication and recovery
 
+## Codex Goal checks
+
+Compare the live thread, creation time and objective with the original ledger, latest request and holds. Use the current tool contract. Only the coordinator changes status.
+
+| Observed state | Next action |
+|---|---|
+| No Goal or completed predecessor | For an explicit new Goal request only, reconcile predecessor effects below, then create once. Verify the returned objective, active state and identity. Do not reopen completed work on a replay. |
+| Matching active Goal | Rejoin the existing ledger and pending jobs. Continue the next authorized step once. A status question does not change scope. |
+| Blocked, paused or limited | Preserve the Goal and holds. Only the user or host can reactivate it. On a follow-up, continue separately authorized independent work where permitted. If continuation matters, explain the remaining constraint and next action once per change. Claim automatic continuation only after observing the same Goal active again. |
+| Different unfinished Goal, unclear identity, missing tools or failed read | Never treat this as an empty slot. Keep conflicting work on hold. Report the conflict or missing capability. A local ledger cannot establish host state. |
+
+On a collision, interrupted write or unclear receipt, reread once and reconcile the original operation. Never blindly retry. If unresolved, preserve the original ledger and hold further writes. Record the trigger, observed transition, remaining blocker and next safe action. Separate approvals and scope changes from explicit restart requests. A later active state alone does not identify who resumed it.
+
+Before a status change, reread and require the same active Goal and unchanged authority. Stop on a mismatch. The read and write are not atomic. Verify the returned identity and status. Honor budget limits and report final usage on budgeted completion.
+
+- Pause only on an explicit user request. Report the returned status and stop.
+- Block only after the same impasse persists for three consecutive Goal turns including the initial turn, with no meaningful authorized progress possible without input or an external change. Then mark blocked. Count turns, not calls. Reset on resume or a changed blocker.
+- Complete only after all delivery gates pass. If already completed, verify the original outcome without issuing another update.
+
 ## One record for each native Goal
 
 Trusted POSIX checkout + Python 3.9+ + Git 2.31+: use `scripts/checkpoint.py` unless the repo already has a single **equivalent durable coordinator** (single-flight pre-submit reservation + durable pending state across crashes + post-outcome reconciliation). Key by live Goal `(thread, created)`, never by branch or summary. Keep Run Ledger beside it (`0700` dir, `0600` file). Never store secrets, signed URLs, or tokens.
