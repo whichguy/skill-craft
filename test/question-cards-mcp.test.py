@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -1358,10 +1359,20 @@ try {
         const r = el.getBoundingClientRect();
         return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height };
       };
+      const drawers = [...root.querySelectorAll("details")];
+      const drawerInfo = drawers.map(d => ({
+        isMeta: d.classList.contains("metaDrawer"),
+        open: d.open,
+        text: d.textContent.trim(),
+        hasRationale: /\b(Pro|Con|Outcome|Insight|Reconsider if)\b/.test(d.textContent),
+        hasRecord: Boolean(d.querySelector(".record")),
+      }));
       return {
         innerWidth: window.innerWidth,
         scrollW,
         analysisExpanded: root.querySelector(".analysisToggle").getAttribute("aria-expanded"),
+        detailsCount: drawers.length,
+        drawerInfo,
         barCount: root.querySelectorAll(".barTrack, .barFill").length,
         pointsTexts: [...root.querySelectorAll(".points")].map(el => el.textContent.trim()),
         evidence: rectOf(".evidence"),
@@ -1371,6 +1382,7 @@ try {
         commitDock: rectOf(".commitDock"),
         analysisToggle: rectOf(".analysisToggle"),
         analysis: rectOf(".analysis"),
+        metaDrawer: rectOf("details.metaDrawer"),
         reviews: rectOf(".reviews"),
         slips,
       };
@@ -1378,26 +1390,31 @@ try {
 
     assert(m.scrollW <= m.innerWidth, `Horizontal overflow at ${width}px: scrollW=${m.scrollW} innerWidth=${m.innerWidth}`);
     assert(m.analysisExpanded === "false" && !m.analysis, `Analysis should start collapsed at ${width}px`);
+    assert(m.detailsCount === 1, `Expected 1 metadata-only <details> at ${width}px, got ${m.detailsCount}`);
+    assert(m.drawerInfo[0].isMeta && !m.drawerInfo[0].open && !m.drawerInfo[0].hasRationale && !m.drawerInfo[0].hasRecord,
+      `Metadata drawer violated metadata-only invariant at ${width}px: ${JSON.stringify(m.drawerInfo[0])}`);
     assert(m.barCount === 0, `Expected 0 .barTrack/.barFill at ${width}px, got ${m.barCount}`);
     assert(m.pointsTexts.includes("85/100"), `Expected 85/100 in .points at ${width}px, got ${JSON.stringify(m.pointsTexts)}`);
     assert(m.evidence.top < m.options.top, `Evidence must appear above options at ${width}px`);
     assert(m.options.bottom <= m.against.top + 1, `Options must appear above case-for-B at ${width}px`);
     assert(m.against.bottom <= m.deck.top + 1, `Case-for-B must appear above deck at ${width}px`);
     assert(m.deck.bottom <= m.commitDock.top + 1, `Deck must appear above commitDock at ${width}px`);
-    assert(m.commitDock.bottom <= m.analysisToggle.top + 1, `CommitDock must appear above analysis at ${width}px`);
-    assert(m.analysisToggle.bottom <= m.reviews.top + 1, `Analysis must appear above reviews at ${width}px`);
+    assert(m.commitDock.bottom <= m.analysisToggle.top + 1, `CommitDock must appear above analysisToggle at ${width}px`);
+    assert(m.analysisToggle.bottom <= m.metaDrawer.top + 1, `AnalysisToggle must appear above metaDrawer at ${width}px`);
+    assert(m.metaDrawer.bottom <= m.reviews.top + 1, `MetaDrawer must appear above reviews at ${width}px`);
     const disclosureWorks = await evalJson(cdp, tab1.sessionId, () => {
       const toggle = () => document.querySelector(".analysisToggle");
       toggle().click();
-      const revealed = document.querySelectorAll(".analysis section").length === document.querySelectorAll(".option").length;
+      const revealed = document.querySelectorAll(".analysis .analysisRow").length === document.querySelectorAll(".option").length;
+      const expandedScrollW = Math.ceil(Math.max(document.documentElement.scrollWidth, document.body.scrollWidth));
       toggle().click();
       const collapsed = !document.querySelector(".analysis");
       document.dispatchEvent(new KeyboardEvent("keydown", {key:"d", bubbles:true}));
-      const shortcutOpened = toggle().getAttribute("aria-expanded") === "true" && !!document.querySelector(".analysis");
+      const shortcutOpened = toggle().getAttribute("aria-expanded") === "true" && !!document.querySelector(".analysis .analysisRow");
       toggle().click();
-      return revealed && collapsed && shortcutOpened;
+      return revealed && expandedScrollW <= window.innerWidth && collapsed && shortcutOpened;
     });
-    assert(disclosureWorks, `Click and D should disclose detailed analysis at ${width}px`);
+    assert(disclosureWorks, `Click and D should disclose compact .analysisRow cards without overflow at ${width}px`);
     assert(m.slips.length === 2, `Expected 2 slips at ${width}px`);
     for (const s of m.slips) {
       assert(s.openText.includes("Edit"), `Edit label missing at ${width}px: ${s.openText}`);
@@ -1463,16 +1480,25 @@ try {
     }
     const matchesCoarse = window.matchMedia("(pointer: coarse)").matches;
     const slipMinH = getComputedStyle(document.querySelector(expectedSel)).minHeight;
-    return { foundRule, ruleMinH, matchesCoarse, slipMinH };
+    const sumEl = document.querySelector("#" + rid + " .metaDrawer > summary");
+    const sumStyle = sumEl ? getComputedStyle(sumEl) : null;
+    return { foundRule, ruleMinH, matchesCoarse, slipMinH, sumMinH: sumStyle?.minHeight, sumDisplay: sumStyle?.display };
   }).toString().replaceAll("__CODEX_RID__", cfg.codexRid));
   assert(coarseCheck.foundRule && coarseCheck.ruleMinH === "44px", `Coarse pointer rule missing or wrong: ${JSON.stringify(coarseCheck)}`);
   if (coarseCheck.matchesCoarse) {
     assert(coarseCheck.slipMinH === "44px", `Coarse pointer specificity lost on .stack .slip: computed minHeight=${coarseCheck.slipMinH}`);
+    assert(coarseCheck.sumMinH === "44px", `Coarse pointer 44px lost on .metaDrawer > summary: ${JSON.stringify(coarseCheck)}`);
+    assert(coarseCheck.sumDisplay === "list-item", `Disclosure marker erased on .metaDrawer > summary: ${JSON.stringify(coarseCheck)}`);
   }
   await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false }, tab1.sessionId);
 
-  // Light and dark mode WCAG >= 4.5:1 contrast check
+  // Light and dark mode WCAG >= 4.5:1 contrast check (expand analysis so .analysisRow elements are tested too)
   await cdp.send("Emulation.setDeviceMetricsOverride", { width: 720, height: 1200, deviceScaleFactor: 2, mobile: false }, tab1.sessionId);
+  await evalJson(cdp, tab1.sessionId, () => {
+    const t = document.querySelector(".analysisToggle");
+    if (t && t.getAttribute("aria-expanded") !== "true") t.click();
+    return true;
+  });
   for (const scheme of ["light", "dark"]) {
     await cdp.send("Emulation.setEmulatedMedia", {
       features: [{ name: "prefers-color-scheme", value: scheme }],
@@ -1526,6 +1552,10 @@ try {
         rootSel + " .slip.isProvisional small.slipNote",
         rootSel + " .against b",
         rootSel + " .progressPill",
+        rootSel + " .metaDrawer > summary",
+        rootSel + " .analysisToggle",
+        rootSel + " .analysisRow h2",
+        rootSel + " .analysisRow b",
       ];
       return Object.fromEntries(sels.map(s => {
         const el = document.querySelector(s);
@@ -2180,6 +2210,528 @@ try {
                 self.assertNotIn("isError", ret_pre)
                 self.assertEqual(ret_pre["structuredContent"]["schemaVersion"], 1)
                 self.assertEqual(ret_pre["structuredContent"]["review"]["actualRoute"], "same-chat")
+            finally:
+                stderr = client.close()
+            self.assertEqual(stderr, "")
+
+    def test_four_option_abcd_ties_neutral_brief_and_drawer_semantics(self):
+        """OV-1 & OV-2: 2-4 options (ABCD), 4-option ties, neutral brief leak guard, compact 'D', and metadata-only drawer."""
+        def make_4opt_payload(*, weights=None, strength="Narrow", mode="standard", auto_submit=False):
+            return {
+                "schemaVersion": 2,
+                "brief": {
+                    "mode": mode,
+                    "goal": "Pick the rollout plan",
+                    "plan": "Execute one verified plan",
+                    "autoSubmit": auto_submit,
+                },
+                "questions": [[
+                    "Rollout",
+                    "Which complete plan should we run?",
+                    [
+                        ["Run X then Y", "Clears both in order.", "Zero leftovers", "Longer single goal", "Ships both cleanly", "Order matters for risk", "You want a checkpoint after X"],
+                        ["Run X only", "Fast single slice.", "Low blast radius", "Defers Y", "Ships X today", "Clears urgent fix", "Y blocks another team today"],
+                        ["Run Y only", "Skips X.", "Immediate Y value", "Leaves X open", "Ships Y today", "Focuses on Y", "X risk cannot wait"],
+                        ["Defer both", "No changes now.", "Zero risk", "No progress", "Keeps current state", "Gives testing time", "Either item is urgent"],
+                    ],
+                    {
+                        "handling": "ask",
+                        "basis": "Sequencing X before Y delivers both safely.",
+                        "source": "docs/plan.md#rollout",
+                        "destination": "docs/decisions.md",
+                        "weights": weights or [45, 30, 15, 10],
+                        "comparison": {
+                            "strength": strength,
+                            "priority": "Safety before breadth",
+                            "confidence": "High",
+                            "evidence": "Direct code review confirmed both paths.",
+                            "options": [
+                                ["Strong", "you want both shipped in one pass"],
+                                ["Strong", "you prefer a short checkpoint after X"],
+                                ["Moderate", "Y is urgent today"],
+                                ["Conditional", "you want to pause before editing"],
+                            ],
+                        },
+                    },
+                ]],
+                "comparisons": [[3, "Deferring both avoids churn if you want to validate current state first."]],
+            }
+
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = Path(tmp) / "data"
+            # 1. render.py validation for 4-option payloads, ties, and 5-option rejection
+            valid_cases = (
+                ("normal-4opt", [45, 30, 15, 10], "Narrow"),
+                ("tie-4way", [25, 25, 25, 25], "Tie"),
+                ("tie-3way-of-4", [30, 30, 30, 10], "Tie"),
+                ("tie-3way-rounded-of-4", [34, 33, 33, 0], "Tie"),
+                ("tie-3way-rounded-of-4-mid-zero", [34, 33, 0, 33], "Tie"),
+            )
+            for label, w, s in valid_cases:
+                with self.subTest(valid=label):
+                    out_html = Path(tmp) / f"{label}.html"
+                    proc = subprocess.run(
+                        [sys.executable, "-B", str(RENDER_PY), "--strict", str(out_html)],
+                        input=json.dumps(make_4opt_payload(weights=w, strength=s)),
+                        text=True, capture_output=True, check=False,
+                    )
+                    self.assertEqual(proc.returncode, 0, proc.stderr)
+                    frag = out_html.read_text(encoding="utf-8")
+                    self.assertIn("const letters='ABCD';", frag)
+
+            # Reject [50, 49, 1] as Tie (not a real tie) and reject 5 options
+            bad_tie = make_4opt_payload(weights=[50, 49, 1, 0], strength="Tie")
+            proc_bad_tie = subprocess.run(
+                [sys.executable, "-B", str(RENDER_PY), "--strict", str(Path(tmp) / "bad-tie.html")],
+                input=json.dumps(bad_tie), text=True, capture_output=True, check=False,
+            )
+            self.assertNotEqual(proc_bad_tie.returncode, 0)
+
+            five_opt = make_4opt_payload()
+            five_opt["questions"][0][2].append(["Option E", "t", "p", "c", "e", "i", "r"])
+            five_opt["questions"][0][3]["weights"] = [40, 20, 15, 15, 10]
+            five_opt["questions"][0][3]["comparison"]["options"].append(["Conditional", "extra"])
+            proc_five = subprocess.run(
+                [sys.executable, "-B", str(RENDER_PY), "--strict", str(Path(tmp) / "five-opt.html")],
+                input=json.dumps(five_opt), text=True, capture_output=True, check=False,
+            )
+            self.assertNotEqual(proc_five.returncode, 0)
+            self.assertIn("2–4 options", proc_five.stderr)
+
+            # 2. MCP server 4-option round + review return on option D (index 3) + neutral brief leak check
+            client = StdioClient(MCP_SCRIPT, data_dir)
+            try:
+                client.call("initialize", {"protocolVersion": "2025-11-25"})
+                client.notify("notifications/initialized")
+                created = client.call("tools/call", {
+                    "name": "present_question_cards",
+                    "arguments": make_4opt_payload(),
+                })["result"]
+                self.assertNotIn("isError", created)
+                sc = created["structuredContent"]
+                rid = sc["roundId"]
+                ver = sc["version"]
+                round_file = data_dir / "question-cards" / "rounds" / f"{rid}.json"
+
+                req_snap = {
+                    "round": rid, "version": ver, "index": 0, "answers": [3],
+                    "picked": [True], "scope": "answer", "mode": "independent",
+                    "view": {"preview": [3], "drafts": [""], "skipped": [False], "docsOpen": False, "writing": False},
+                }
+                brief_proc = subprocess.run(
+                    [sys.executable, "-B", str(REVIEW_PY), str(round_file)],
+                    input=json.dumps(req_snap), text=True, capture_output=True, check=True,
+                )
+                brief_items = json.loads(brief_proc.stdout)
+                self.assertEqual(len(brief_items), 1)
+                self.assertEqual(brief_items[0]["selection"], "Defer both")
+                self.assertEqual(len(brief_items[0]["alternatives"]), 4)
+                for forbidden in ("weights", "basis", "comparison", "comparisons", "plan", "destination"):
+                    self.assertNotIn(forbidden, brief_items[0])
+
+                # Return review recommending option D (afterReview: 3)
+                ret = client.call("tools/call", {
+                    "name": "present_question_cards",
+                    "arguments": {
+                        "request": req_snap,
+                        "findings": ["Objection D", "Alternative D", "Assessment D"],
+                        "afterReview": 3,
+                        "actualRoute": "independent",
+                    },
+                })["result"]
+                self.assertNotIn("isError", ret)
+                self.assertEqual(ret["structuredContent"]["review"]["afterReview"], 3)
+                self.assertNotIn("originModified", ret["structuredContent"]["review"])
+
+                # 3. Chrome CDP behavioral verification for 4-option ABCD, compact 'D', drawer toggle/countdown/lock, Grill with Docs .record, and 0-question finish
+                require_e2e = os.environ.get("REQUIRE_BROWSER_E2E") == "1"
+                chrome_candidates = [
+                    os.environ.get("CHROME_EXECUTABLE_PATH"),
+                    os.environ.get("BROWSER_EXECUTABLE_PATH"),
+                    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                    shutil.which("google-chrome"),
+                    shutil.which("chromium"),
+                    shutil.which("chromium-browser"),
+                ]
+                chrome = next((c for c in chrome_candidates if c and Path(c).is_file() and os.access(c, os.X_OK)), None)
+                if not chrome:
+                    if require_e2e:
+                        self.fail("REQUIRE_BROWSER_E2E=1 set, but no Chrome/Chromium executable was found")
+                    self.skipTest("Chrome/Chromium executable not installed")
+
+                html_4 = Path(tmp) / "four-opt-live.html"
+                subprocess.run(
+                    [sys.executable, "-B", str(RENDER_PY), "--strict", str(html_4)],
+                    input=json.dumps(make_4opt_payload(mode="grill-with-docs", auto_submit=True)),
+                    text=True, capture_output=True, check=True,
+                )
+                frag_4 = html_4.read_text(encoding="utf-8")
+                rid_m = re.search(r'<div id="(qc-[0-9a-f]+)">', frag_4)
+                self.assertIsNotNone(rid_m)
+                frag_rid = rid_m.group(1)
+                page_html = Path(tmp) / "four-opt-page.html"
+                page_html.write_text(
+                    "<!doctype html><html><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'></head>"
+                    "<body style='margin:0;padding:12px'>" + frag_4 + "</body></html>",
+                    encoding="utf-8",
+                )
+
+                # 41-question 4-option round to force compact() reply encoding (tests letters='ABCD' vs silent 'D' drop)
+                q41_payload = make_4opt_payload()
+                base_q = q41_payload["questions"][0]
+                q41_payload["questions"] = [
+                    [f"Q{k+1}", f"Decision {k+1}?", base_q[2], base_q[3]] for k in range(41)
+                ]
+                q41_payload["comparisons"] = [[3, f"Case for D on Q{k+1}."] for k in range(41)]
+                html_41 = Path(tmp) / "four-opt-41.html"
+                subprocess.run(
+                    [sys.executable, "-B", str(RENDER_PY), "--strict", str(html_41)],
+                    input=json.dumps(q41_payload),
+                    text=True, capture_output=True, check=True,
+                )
+                page_41 = Path(tmp) / "four-opt-41-page.html"
+                page_41.write_text(
+                    "<!doctype html><html><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'></head>"
+                    "<body style='margin:0;padding:12px'>" + html_41.read_text(encoding="utf-8") + "</body></html>",
+                    encoding="utf-8",
+                )
+
+                # 0-question proposal-only round (legacy v1 supports count === 0 finish() brief unwrapped)
+                html_0 = Path(tmp) / "zero-q.html"
+                subprocess.run(
+                    [sys.executable, "-B", str(RENDER_PY), str(html_0)],
+                    input=json.dumps({"brief": {"mode": "standard", "goal": "No open questions", "plan": "Proceed directly"}, "questions": []}),
+                    text=True, capture_output=True, check=True,
+                )
+                page_0 = Path(tmp) / "zero-q-page.html"
+                page_0.write_text(
+                    "<!doctype html><html><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'></head>"
+                    "<body style='margin:0;padding:12px'>" + html_0.read_text(encoding="utf-8") + "</body></html>",
+                    encoding="utf-8",
+                )
+
+                # Antigravity host-bridge page to verify delayed toggle during pending/forceLock and <details open> hydration
+                spec = importlib.util.spec_from_file_location("qc_mcp_mod_4opt", str(MCP_SCRIPT))
+                assert spec is not None and spec.loader is not None
+                qc_mcp_4 = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(qc_mcp_4)
+                cards_html_src = (ROOT / "skills" / "question-cards" / "assets" / "cards.html").read_text(encoding="utf-8")
+                ag_bridge_js = r"""
+(() => {
+  const listeners = { round: [], error: [] };
+  window.__ag = { saves: [], sent: [], loadResult: { found: false }, saveGate: null, emitRound(p) { listeners.round.forEach(f => f(p)); } };
+  window.__qcHostBridge = {
+    canSend: () => true, canContext: () => true,
+    onRound: fn => listeners.round.push(fn), onError: fn => listeners.error.push(fn),
+    loadState: async () => window.__ag.loadResult,
+    saveState: async (rid, st, opts) => {
+      window.__ag.saves.push({ rid, st: structuredClone(st), opts });
+      if (window.__ag.saveGate) { const p = window.__ag.saveGate; window.__ag.saveGate = null; await p; }
+      return { ok: true };
+    },
+    sendMessage: async (m) => { window.__ag.sent.push(m); return { ok: true }; },
+    attachContext: async () => ({ ok: true }),
+  };
+})();
+"""
+                page_ag = Path(tmp) / "four-opt-ag.html"
+                page_ag.write_text(qc_mcp_4._build_app_html(cards_html_src, ag_bridge_js), encoding="utf-8")
+
+                driver = Path(tmp) / "abcd_driver.mjs"
+                driver.write_text(r"""
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { pathToFileURL } from 'node:url';
+const cfg = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+class CDP {
+  constructor(ws) { this.ws = ws; this.id = 0; this.pending = new Map();
+    ws.onmessage = ev => { const m = JSON.parse(ev.data); if (m.id && this.pending.has(m.id)) { const p = this.pending.get(m.id); this.pending.delete(m.id); m.error ? p.reject(new Error(m.error.message)) : p.resolve(m.result); } };
+  }
+  send(method, params = {}, sessionId = undefined) {
+    return new Promise((resolve, reject) => {
+      const id = ++this.id; this.pending.set(id, { resolve, reject });
+      const msg = { id, method, params }; if (sessionId) msg.sessionId = sessionId;
+      this.ws.send(JSON.stringify(msg));
+    });
+  }
+}
+async function evalJson(cdp, sid, fn) {
+  const r = await cdp.send('Runtime.evaluate', { expression: `(${fn})()`, returnByValue: true, awaitPromise: true, userGesture: true }, sid);
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.text || JSON.stringify(r.exceptionDetails));
+  return r.result.value;
+}
+const ver = await (await fetch(`http://127.0.0.1:${cfg.port}/json/version`)).json();
+const ws = new WebSocket(ver.webSocketDebuggerUrl);
+await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+const cdp = new CDP(ws);
+const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
+const { sessionId: sid } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
+await cdp.send('Page.enable', {}, sid);
+await cdp.send('Runtime.enable', {}, sid);
+await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
+  source: `
+    window.__saves = [];
+    window.__sent = [];
+    window.openai = {
+      setWidgetState(st) { window.__saves.push(structuredClone(st)); return true; },
+      async sendFollowUpMessage(m) { window.__sent.push(m); return true; },
+    };
+  `
+}, sid);
+await cdp.send('Page.navigate', { url: pathToFileURL(cfg.pageHtml).href }, sid);
+await new Promise(r => setTimeout(r, 250));
+
+// 1. Check 4-option layout at 720, 591, 360, 320 (no overflow, Case for D, .record outside <details>)
+for (const w of [720, 591, 360, 320]) {
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: 1400, deviceScaleFactor: 2, mobile: w <= 590 }, sid);
+  await new Promise(r => setTimeout(r, 50));
+  const check = await evalJson(cdp, sid, () => {
+    const root = document.querySelector('[id^="qc-"]');
+    const scrollW = Math.ceil(Math.max(document.documentElement.scrollWidth, document.body.scrollWidth));
+    const opts = [...root.querySelectorAll('.options button')];
+    const letters = opts.map(b => b.querySelector('i').textContent.trim());
+    const againstText = root.querySelector('.against')?.textContent || '';
+    const drawer = root.querySelector('details.metaDrawer');
+    const record = root.querySelector('.record');
+    const toggle = root.querySelector('.analysisToggle');
+    const collapsedInitial = toggle?.getAttribute('aria-expanded') === 'false' && !root.querySelector('.analysis');
+    toggle.click();
+    const expandedRows = root.querySelectorAll('.analysisRow').length;
+    const expandedScrollW = Math.ceil(Math.max(document.documentElement.scrollWidth, document.body.scrollWidth));
+    root.querySelector('.analysisToggle').click();
+    return {
+      innerWidth: window.innerWidth, scrollW, expandedScrollW, letters, againstText,
+      drawerOpen: drawer?.open, drawerHasRecord: Boolean(drawer?.querySelector('.record')),
+      recordOutside: Boolean(record && !drawer?.contains(record)),
+      collapsedInitial, expandedRows,
+    };
+  });
+  assert.ok(check.scrollW <= check.innerWidth, `4-opt overflow at ${w}px: ${check.scrollW} > ${check.innerWidth}`);
+  assert.ok(check.expandedScrollW <= check.innerWidth, `4-opt expanded analysis overflow at ${w}px: ${check.expandedScrollW} > ${check.innerWidth}`);
+  assert.deepEqual(check.letters, ['A', 'B', 'C', 'D']);
+  assert.ok(check.againstText.includes('Case for D'), `Missing Case for D: ${check.againstText}`);
+  assert.equal(check.drawerOpen, false);
+  assert.equal(check.drawerHasRecord, false);
+  assert.equal(check.recordOutside, true);
+  assert.equal(check.collapsedInitial, true);
+  assert.equal(check.expandedRows, 4);
+}
+
+// 2. Live .record update on draft input + selecting D
+await cdp.send('Emulation.setDeviceMetricsOverride', { width: 720, height: 1400, deviceScaleFactor: 2, mobile: false }, sid);
+const liveCheck = await evalJson(cdp, sid, () => {
+  const root = document.querySelector('[id^="qc-"]');
+  root.querySelector('[data-act="pick3"]').click();
+  const pickedD = root.querySelector('[data-act="pick3"]').classList.contains('chosen');
+  const draft = root.querySelector('.draft');
+  draft.value = 'Custom D refinement';
+  draft.dispatchEvent(new Event('input', { bubbles: true }));
+  const recAfterDraft = root.querySelector('.record').textContent;
+  draft.value = '';
+  draft.dispatchEvent(new Event('input', { bubbles: true }));
+  root.querySelector('[data-act="pick3"]').click();
+  return { pickedD, recAfterDraft };
+});
+assert.equal(liveCheck.pickedD, true);
+assert.ok(liveCheck.recAfterDraft.includes('Your draft'), `Live .record did not update: ${liveCheck.recAfterDraft}`);
+
+// 3. Toggle drawer persists docsOpen=true across rerender without duplicate save
+const drawerCheck = await evalJson(cdp, sid, async () => {
+  const root = document.querySelector('[id^="qc-"]');
+  const savesBefore = window.__saves.length;
+  const drawer = root.querySelector('details.metaDrawer');
+  drawer.querySelector('summary').focus();
+  drawer.open = true;
+  drawer.dispatchEvent(new Event('toggle'));
+  await new Promise(r => setTimeout(r, 30));
+  const savesAfterOpen = window.__saves.length;
+  const docsOpenSaved = window.__saves.at(-1)?.privateContent?.view?.docsOpen;
+  root.querySelector('[data-act="pick3"]').click();
+  await new Promise(r => setTimeout(r, 30));
+  const stillOpenAfterRerender = root.querySelector('details.metaDrawer').open;
+  return { savesDelta: savesAfterOpen - savesBefore, docsOpenSaved, stillOpenAfterRerender };
+});
+assert.equal(drawerCheck.savesDelta, 1, `Expected single save on drawer toggle, got ${drawerCheck.savesDelta}`);
+assert.equal(drawerCheck.docsOpenSaved, true);
+assert.equal(drawerCheck.stillOpenAfterRerender, true);
+
+// 4. Countdown cancels on Enter on summary, and receipt has zero <details>
+const finishCheck = await evalJson(cdp, sid, async () => {
+  const root = document.querySelector('[id^="qc-"]');
+  const drawer = root.querySelector('details.metaDrawer');
+  drawer.open = false;
+  drawer.dispatchEvent(new Event('toggle'));
+  await new Promise(r => setTimeout(r, 20));
+  root.querySelector('[data-act="next"]').click(); // starts 2.25s countdown on Codex
+  const timerStarted = Boolean(root.querySelector('.timer'));
+  const sum = root.querySelector('details.metaDrawer > summary');
+  sum.focus();
+  sum.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  const timerCanceledOnEnter = !root.querySelector('.timer');
+  root.querySelector('[data-act="next"]').click();
+  await new Promise(r => setTimeout(r, 2500));
+  const receiptHtml = root.querySelector('#app').innerHTML;
+  return {
+    timerStarted, timerCanceledOnEnter,
+    sentCount: window.__sent.length,
+    sentPrompt: window.__sent[0]?.prompt || '',
+    receiptHasDetails: /<details|<summary/i.test(receiptHtml),
+  };
+});
+assert.equal(finishCheck.timerStarted, true);
+assert.equal(finishCheck.timerCanceledOnEnter, true);
+assert.equal(finishCheck.sentCount, 1);
+assert.ok(finishCheck.sentPrompt.includes('Defer both'), `Prompt missing option D label: ${finishCheck.sentPrompt}`);
+assert.equal(finishCheck.receiptHasDetails, false, 'Receipt must not contain <details> or <summary>');
+
+// 5. 41-question compact() encoding proves index 3 -> 'D' (catches letters='ABC' silent drop) AND count>0 finish() wraps metadata in .metaDrawer
+await cdp.send('Page.navigate', { url: pathToFileURL(cfg.page41).href }, sid);
+await new Promise(r => setTimeout(r, 250));
+const compactCheck = await evalJson(cdp, sid, async () => {
+  const root = document.querySelector('[id^="qc-"]');
+  root.querySelector('[data-act="pick3"]').click(); // Q1 = D (index 3)
+  root.querySelector('[data-act="next"]').click();  // advance to Q2
+  root.querySelector('[data-act="pick0"]').click(); // Q2 = A (index 0)
+  const sel = root.querySelector('select');
+  sel.value = '40';
+  sel.dispatchEvent(new Event('change', { bubbles: true })); // jump to Q41 (last question)
+  root.querySelector('[data-act="summary"]').click();
+  await new Promise(r => setTimeout(r, 30));
+  const lastState = window.__saves.at(-1);
+  return {
+    summaryHasDrawer: Boolean(root.querySelector('details.metaDrawer')),
+    summaryDrawerOpen: root.querySelector('details.metaDrawer')?.open ?? null,
+    answerLetters: lastState?.modelContent?.answerLetters || null,
+  };
+});
+assert.equal(compactCheck.summaryHasDrawer, true, 'count>0 summary finish() must wrap context in .metaDrawer');
+assert.equal(compactCheck.summaryDrawerOpen, false, 'summary .metaDrawer must start closed');
+assert.equal(typeof compactCheck.answerLetters, 'string', `Expected compact() answerLetters on 41-question round: ${JSON.stringify(compactCheck)}`);
+assert.equal(compactCheck.answerLetters.length, 41, `Expected 41 answerLetters, got ${compactCheck.answerLetters.length}`);
+assert.equal(compactCheck.answerLetters.slice(0, 2), 'DA', `Expected Q1=D Q2=A, got ${compactCheck.answerLetters.slice(0, 4)}`);
+
+// 6. 0-question finish() keeps brief.goal and brief.plan visible outside <details>
+await cdp.send('Page.navigate', { url: pathToFileURL(cfg.page0).href }, sid);
+await new Promise(r => setTimeout(r, 200));
+const zeroCheck = await evalJson(cdp, sid, () => {
+  const root = document.querySelector('[id^="qc-"]');
+  return {
+    detailsCount: root.querySelectorAll('details').length,
+    text: root.querySelector('#app').textContent,
+  };
+});
+assert.equal(zeroCheck.detailsCount, 0, '0-question proposal-only finish() must not collapse brief into <details>');
+assert.ok(zeroCheck.text.includes('No open questions') && zeroCheck.text.includes('Proceed directly'));
+
+// 7. Antigravity host bridge: <details open> hydration fires 0 spurious saves, and delayed toggle during pending forceLock does not queue a second save or abort send
+await cdp.send('Page.navigate', { url: pathToFileURL(cfg.pageAg).href }, sid);
+await new Promise(r => setTimeout(r, 200));
+const agCheck = await evalJson(cdp, sid, async () => {
+  const round = {
+    roundId: 'qc-4optlock0001', version: 'b'.repeat(64),
+    brief: { mode: 'standard', goal: 'Test lock guard', plan: 'Verify delayed toggle' },
+    questions: [[
+      'Choice', 'Pick one?',
+      [
+        ['Opt A', 't', 'p', 'c', 'e', 'i', 'r'],
+        ['Opt B', 't', 'p', 'c', 'e', 'i', 'r'],
+        ['Opt C', 't', 'p', 'c', 'e', 'i', 'r'],
+        ['Opt D', 't', 'p', 'c', 'e', 'i', 'r'],
+      ],
+      {
+        handling: 'ask', basis: 'Basis', weights: [40, 30, 20, 10],
+        comparison: { strength: 'Narrow', priority: 'P', confidence: 'High', evidence: 'E', options: [['Strong', 'a'], ['Moderate', 'b'], ['Moderate', 'c'], ['Conditional', 'd']] },
+      },
+    ]],
+    comparisons: [[3, 'Case for D']], showComparison: false,
+  };
+  window.__ag.loadResult = {
+    found: true,
+    state: {
+      privateContent: {
+        round: 'qc-4optlock0001', version: 'b'.repeat(64), revision: 2,
+        docs: false, expanded: false, separate: false, returnDeep: false,
+        custom: [''], editing: false, returnTo: 0, returnDone: false,
+        picked: [true], answers: [3], q: 0, mode: 'forked', compare: false, manual: true, deep: false, done: false,
+        view: { preview: [3], drafts: [''], skipped: [false], docsOpen: true, writing: false },
+      },
+    },
+  };
+  window.__ag.emitRound(round);
+  await new Promise(r => setTimeout(r, 80));
+  const savesAfterHydrate = window.__ag.saves.length;
+  const hydratedOpen = document.querySelector('details.metaDrawer')?.open;
+
+  // Hold forceLock save open while firing a delayed toggle on .metaDrawer
+  let releaseLock;
+  window.__ag.saveGate = new Promise(res => { releaseLock = res; });
+  document.querySelector('[data-act="next"]').click(); // Antigravity Finish -> forceLock save
+  await new Promise(r => setTimeout(r, 20));
+  const drawer = document.querySelector('details.metaDrawer');
+  drawer.open = false;
+  drawer.dispatchEvent(new Event('toggle'));
+  await new Promise(r => setTimeout(r, 20));
+  const savesMidLock = window.__ag.saves.length;
+  releaseLock();
+  await new Promise(r => setTimeout(r, 80));
+  return {
+    savesAfterHydrate, hydratedOpen, savesMidLock,
+    savesAfterLock: window.__ag.saves.length,
+    sentCount: window.__ag.sent.length,
+    sentText: window.__ag.sent[0]?.text || '',
+  };
+});
+assert.equal(agCheck.hydratedOpen, true, 'Restored docsOpen:true should open .metaDrawer');
+assert.equal(agCheck.savesAfterHydrate, 0, `Hydrating <details open> must not trigger spurious saveState, got ${agCheck.savesAfterHydrate}`);
+assert.equal(agCheck.savesMidLock, 1, `Delayed toggle during pending forceLock must not enqueue extra saveState, got ${agCheck.savesMidLock}`);
+assert.equal(agCheck.savesAfterLock, 1, `Expected only the single forceLock save, got ${agCheck.savesAfterLock}`);
+assert.equal(agCheck.sentCount, 1, 'forceLock send must complete cleanly');
+assert.ok(agCheck.sentText.includes('Opt D'), `Expected Opt D in Antigravity reply: ${agCheck.sentText}`);
+
+ws.close();
+console.log('ABCD_DRAWER_E2E_OK');
+""", encoding="utf-8")
+                profile = Path(tmp) / "chrome-prof"
+                xdg = Path(tmp) / "xdg"
+                profile.mkdir(); xdg.mkdir()
+                proc_chrome = subprocess.Popen(
+                    [chrome, "--headless=new", "--disable-gpu", "--no-sandbox",
+                     "--remote-debugging-port=0", f"--user-data-dir={profile}", "about:blank"],
+                    stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True,
+                    env={**os.environ, "XDG_CONFIG_HOME": str(xdg), "XDG_CACHE_HOME": str(xdg), "XDG_DATA_HOME": str(xdg)},
+                )
+                try:
+                    port = None
+                    deadline = time.monotonic() + 15
+                    while time.monotonic() < deadline:
+                        line = proc_chrome.stderr.readline()
+                        if not line:
+                            break
+                        pm = re.search(r"ws://127\.0\.0\.1:(\d+)/", line)
+                        if pm:
+                            port = int(pm.group(1))
+                            break
+                    self.assertIsNotNone(port, "Chrome debugging port did not appear")
+                    cfg_path = Path(tmp) / "cfg.json"
+                    cfg_path.write_text(json.dumps({
+                        "port": port,
+                        "pageHtml": str(page_html),
+                        "page41": str(page_41),
+                        "page0": str(page_0),
+                        "pageAg": str(page_ag),
+                        "rid": frag_rid,
+                    }), encoding="utf-8")
+                    run_d = subprocess.run(["node", str(driver), str(cfg_path)], capture_output=True, text=True, timeout=45, check=False)
+                    self.assertEqual(run_d.returncode, 0, run_d.stdout + run_d.stderr)
+                    self.assertIn("ABCD_DRAWER_E2E_OK", run_d.stdout)
+                finally:
+                    if proc_chrome.stderr:
+                        proc_chrome.stderr.close()
+                    proc_chrome.terminate()
+                    try:
+                        proc_chrome.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        proc_chrome.kill()
             finally:
                 stderr = client.close()
             self.assertEqual(stderr, "")
