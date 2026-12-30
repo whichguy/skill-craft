@@ -855,6 +855,19 @@ class CodexSvgReviewTest(unittest.TestCase):
             def run(cmd):
                 return subprocess.run(cmd, capture_output=True, text=True, check=False)
 
+            # A repeated frame label can expand past the reader limit while the
+            # SVG and preview still fit. Never deliver that unusable review.
+            large = directory / "large.json"
+            nodes = "".join(f'<g id="t{i}" data-label="T"/>' for i in range(1500))
+            large.write_text(json.dumps({**storyboard, "frames": [{
+                "id": "large", "label": "A" * 600, "svg": f'<svg viewBox="0 0 20 20">{nodes}</svg>'
+            }]}), encoding="utf-8")
+            oversized = run([*render, "--name", "large", "--thread-id", "thread1",
+                             "--binding-out", str(binding), str(large)])
+            self.assertIn("split", oversized.stderr)
+            self.assertFalse(binding.exists())
+            self.assertFalse((thread_dir / "large.html").exists())
+
             bound = run([*render, "--name", "review", "--thread-id", "thread1", "--binding-out", str(binding), str(source)])
             self.assertEqual(bound.returncode, 0, bound.stderr)
             self.assertEqual(binding.stat().st_mode & 0o777, 0o600)

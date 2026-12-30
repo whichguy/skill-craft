@@ -362,10 +362,16 @@ def main() -> None:
                 raise ValueError("binding path must be absolute and outside the visualization directory")
         fragment, rich, binding = render(args.source, args.thread_id)
         if binding_path is not None:
+            # Bound expansion as well as the on-disk size. Labels repeat per target.
+            encoded = bytearray()
+            for part in json.JSONEncoder(ensure_ascii=False).iterencode(binding):
+                encoded.extend(part.encode("utf-8"))
+                if len(encoded) > MAX_BYTES:
+                    raise ValueError("review binding too large, split the storyboard into smaller reviews")
             descriptor = os.open(binding_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
             try:
-                with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
-                    json.dump(binding, stream, indent=2)
+                with os.fdopen(descriptor, "wb") as stream:
+                    stream.write(encoded)
                 with output.open("x", encoding="utf-8") as stream:
                     stream.write(fragment)
             except OSError:
