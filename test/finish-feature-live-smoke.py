@@ -2268,8 +2268,8 @@ def main() -> int:
                 elif c == "X3":
                     fx = make_delivery_fixture(out_dir / "X3_codex_native_goals")
                     p3 = (
-                        "$skill-craft:finish-feature Explicitly call get_goal first, and if no active native Goal exists "
-                        "create or update a native Goal for this task before implementing dedupe_preserve_order(items) "
+                        "$skill-craft:finish-feature Explicitly call get_goal first, and only if absent or complete, "
+                        "create a native Goal for this task. Reuse only a matching active Goal. Preserve any other unfinished Goal and report the conflict. Implement dedupe_preserve_order(items) "
                         "in app.py with unit tests and landing cleanly on origin/main. If native Goal tools are unavailable "
                         "in this runtime, state that explicitly and deliver cleanly.\n\n" + DELIVERY_SPEC
                     )

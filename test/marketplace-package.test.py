@@ -382,6 +382,21 @@ class PackageTests(unittest.TestCase):
             self.assertIn(boundary, body)
         self.assertNotIn("breezybot", body.lower())
 
+    def test_codex_goal_recovery_is_reachable_on_reload(self):
+        # Check package routing. Separate scenario replay tests interpretation.
+        finish = PLUGINS / "skill-craft/skills/finish-feature"
+        entry = (finish / "SKILL.md").read_text(encoding="utf-8")
+        routes = [line for line in entry.splitlines() if line.startswith("| **")
+                  and "#codex-goal-checks" in line]
+        self.assertEqual(len(routes), 1)
+        self.assertTrue(routes[0].startswith("| **Codex** |"))
+        link = re.search(r"\]\((references/[^#]+)#(codex-goal-checks)\)", routes[0])
+        self.assertIsNotNone(link)
+        page, anchor = link.groups()
+        content = (finish / page).read_text(encoding="utf-8")
+        self.assertIn(anchor, [title.lower().replace(" ", "-")
+                               for title in re.findall(r"^## (.+)$", content, re.M)])
+
     def test_question_cards_package_preserves_decision_context(self):
         root = PLUGINS / "skill-craft/skills/question-cards"
         self.assertIn("`shape-and-ship`", (root / "SKILL.md").read_text())
