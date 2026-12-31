@@ -69,14 +69,41 @@ def reconcile(manifest, ledger):
             "counts": dict(counts), "gaps": gaps}
 
 
+def summarize(journeys, expected, gaps):
+    """Group current cases without weakening the case-level verdict."""
+    require(type(journeys) is dict and journeys.keys() == expected.keys())
+    groups = {}
+    for case, name in journeys.items():
+        require(type(name) is str and KEY.fullmatch(name))
+        states = groups.setdefault(name, set())
+        if expected[case]["state"] != "excluded":
+            states.add(gaps.get(case, "pass"))
+    by_id = {}
+    for name, states in groups.items():
+        if not states:
+            status = "excluded"
+        elif states == {"pass"}:
+            status = "all_passed"
+        elif "pass" in states:
+            status = "partial"
+        elif states == {"missing"}:
+            status = "missing"
+        else:
+            status = "unresolved"
+        by_id[name] = status
+    return {"counts": dict(Counter(by_id.values())), "by_id": by_id}
+
+
 def main():
     try:
         raw = sys.stdin.buffer.read(4_194_305)
         require(len(raw) <= 4_194_304)
         packet = json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
-        require(type(packet) is dict and set(packet) == {"expected", "events", "length"})
+        require(type(packet) is dict and set(packet) - {"journeys"} == {"expected", "events", "length"})
         require(type(packet["length"]) is int and packet["length"] == len(packet["events"]))
         result = reconcile(packet["expected"], packet["events"])
+        if "journeys" in packet:
+            result["journeys"] = summarize(packet["journeys"], packet["expected"], result["gaps"])
     except (ValueError, TypeError, RecursionError):
         print('{"consistent":false,"error":"invalid projection"}')
         return 2

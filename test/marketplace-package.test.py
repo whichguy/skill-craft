@@ -369,6 +369,53 @@ class PackageTests(unittest.TestCase):
             self.assertEqual(json.loads(result.stdout)["consistent"], code == 0)
             self.assertNotIn("do-not-echo", result.stdout + result.stderr)
 
+    def test_shape_groups_only_current_case_evidence(self):
+        script = PLUGINS / "skill-craft/skills/shape-and-ship/scripts/acceptance.py"
+        base = dict(task="a", source="request", actor="member", target="stage", revision="v1")
+        packet = {"expected": {}, "journeys": {}, "events": []}
+        for i in range(18):
+            for outcome in ("draft", "reply"):
+                name = f"{outcome}{i}"
+                row = dict(base, outcome=outcome)
+                packet["expected"][name] = dict(row, state="required")
+                packet["journeys"][name] = f"path{i}"
+                if i < 10 or i < 16 and outcome == "reply":
+                    packet["events"].append(dict(row, case=name, seq=len(packet["events"]) + 1,
+                                                 attempt=name, status="pass", proof=name))
+
+        def run(code):
+            packet["length"] = len(packet["events"])
+            proc = subprocess.run([sys.executable, "-I", "-B", str(script)],
+                                  input=json.dumps(packet), text=True, capture_output=True)
+            self.assertEqual(proc.returncode, code, proc.stderr)
+            return json.loads(proc.stdout)
+
+        result = run(1)
+        self.assertEqual(result["counts"], {"pass": 26, "missing": 10})
+        self.assertEqual(result["journeys"]["counts"], {"all_passed": 10, "partial": 6, "missing": 2})
+        self.assertEqual(result["gaps"]["draft10"], "missing")
+        # Separate proof of both steps cannot replace a joint transaction.
+        packet["expected"]["joint"] = dict(base, outcome="linked", state="required")
+        self.assertIn("error", run(2))
+        packet["journeys"]["joint"] = "path0"
+        packet["expected"]["draft1"]["state"] = "held"
+        for name in ("draft2", "reply2"):
+            packet["expected"][name]["state"] = "excluded"
+        packet["expected"]["reply10"]["revision"] = "v2"
+        packet["events"].append(dict(packet["events"][-1], seq=27, status="fail"))
+        result = run(1)
+        groups = result["journeys"]["by_id"]
+        self.assertEqual(groups["path0"], "partial")
+        self.assertEqual(groups["path1"], "partial")
+        self.assertEqual(groups["path2"], "excluded")
+        self.assertEqual(groups["path10"], "unresolved")
+        self.assertEqual(groups["path15"], "unresolved")
+        self.assertEqual(result["gaps"]["reply15"], "conflict")
+        self.assertEqual(result["gaps"]["reply10"], "stale")
+        self.assertEqual(result["gaps"]["draft1"], "held")
+        packet["journeys"]["joint"] = ""
+        self.assertIn("error", run(2))
+
     def test_shape_and_ship_delivery_boundaries(self):
         # Check the delivered instructions. Separate scenario runs test interpretation.
         root = PLUGINS / "skill-craft/skills"
