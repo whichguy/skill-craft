@@ -8,10 +8,61 @@ import sys
 from render import CURRENT_SCHEMA_VERSION, strings, validate_fact, validate_payload
 
 
-def dispatch(payload, present, *, answered=False, text=False, unavailable=False):
-    """Return the first handoff. Never retry a possibly delivered question."""
+DECISION_FIELDS = {"id", "plan", "revision", "scope", "actor", "target", "effects", "authority", "state", "question", "comparison"}
+
+
+def reconcile_decisions(payload, *, answered=False):
+    """Filter the current round using per-row records from its existing plan/ledger."""
+    if not isinstance(payload, dict) or "decisions" not in payload:
+        return payload, None
     if answered:
+        raise ValueError("Use per-question decision states, not --answered, with a decisions list")
+    if set(payload) != {"decisions", "round"} or not isinstance(payload["decisions"], list):
+        raise ValueError("Supply exactly one decisions list and one round")
+    round_data, records = payload["round"], payload["decisions"]
+    if not isinstance(round_data, dict):
+        raise ValueError("Supply a current round object")
+    if any(key in round_data for key in ("confirmed", "unanswered", "agentDecisions", "assumptions", "corrections")):
+        raise ValueError("Reconcile saved answer arrays against the source round before filtering rows")
+    if set(round_data) - {"schemaVersion", "brief", "showComparison"} or not records:
+        raise ValueError("Supply round settings only and one self-contained decision per question")
+    if round_data.get("schemaVersion", CURRENT_SCHEMA_VERSION) != CURRENT_SCHEMA_VERSION:
+        raise ValueError("Use the current schema for new rounds")
+    if any(not isinstance(item, dict) or set(item) != DECISION_FIELDS
+           or not strings([v for k, v in item.items() if k not in ("question", "comparison")])
+           or item["state"] not in ("new", "pending", "confirmed", "superseded", "uncertain")
+           for item in records):
+        raise ValueError("Bind each question and comparison to its id, plan, revision, scope, actor, target, effects, authority and state")
+    if len({item["id"].strip() for item in records}) != len(records):
+        raise ValueError("Decision IDs must be unique within a round")
+    selected = [item for item in records if item["state"] == "new"]
+    if not selected:
+        return None, "No new decision needs an interface. Continue independent work; check pending or uncertain responses before resuming them."
+    filtered = dict(round_data, questions=[item["question"] for item in selected],
+                    comparisons=[item["comparison"] for item in selected])
+    if isinstance(filtered.get("brief"), dict) and filtered["brief"].get("autoSubmit", False):
+        raise ValueError("Decision records require a manual-submit round; set brief.autoSubmit to false")
+    return filtered, None
+
+
+def dispatch(payload, present, *, answered=False, state=None, text=False, unavailable=False):
+    """Return the first handoff. Never retry a possibly delivered question."""
+    if answered and state is not None:
+        raise ValueError("Use either --answered or one --state value, not both")
+    if state not in (None, "unresolved", "new", "pending", "confirmed", "superseded", "uncertain"):
+        raise ValueError("Use new, pending, confirmed, superseded or uncertain state")
+    if isinstance(payload, dict) and "decisions" in payload and state is not None:
+        raise ValueError("Use per-question decision states, not --state, with a decisions list")
+    payload, handoff = reconcile_decisions(payload, answered=answered)
+    if handoff:
+        return handoff
+    if ((answered or state not in (None, "unresolved", "new")) and isinstance(payload, dict)
+            and isinstance(payload.get("questions"), list) and len(payload["questions"]) > 1):
+        raise ValueError("Use per-question decision states for a mixed round")
+    if answered or state == "confirmed":
         return "Already answered. Continue without asking."
+    if state in ("pending", "superseded", "uncertain"):
+        return "Do not present this prior decision again. Check its matching response or superseding record before resuming it."
     # The skill judges authority. Invalid authoring never becomes an owner fallback.
     if not isinstance(payload, dict):
         raise ValueError("Supply a current round object")
@@ -45,9 +96,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--skill", choices=("", "question-cards", "skill-craft:question-cards"), default="")
     parser.add_argument("output", type=Path)
+    parser.add_argument("--state", action="append", choices=("unresolved", "new", "pending", "confirmed", "superseded", "uncertain"),
+                        help="Current state of this exact question in the existing plan or ledger")
     for flag in ("answered", "text", "unavailable"):
         parser.add_argument("--" + flag, action="store_true")
     args = parser.parse_args()
+
+    if args.state and len(args.state) > 1:
+        parser.error("Supply --state only once")
 
     def present(payload):
         result = subprocess.run(
@@ -60,7 +116,7 @@ def main():
         return result.stdout.strip()
 
     try:
-        print(dispatch(json.load(sys.stdin), present, answered=args.answered,
+        print(dispatch(json.load(sys.stdin), present, answered=args.answered, state=args.state[0] if args.state else None,
                        text=args.text, unavailable=args.unavailable))
     except ValueError as exc:
         parser.error(f"Repair the assessment before asking. {exc}")

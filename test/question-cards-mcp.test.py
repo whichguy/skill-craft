@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hermetic unit & stdio integration tests for Question Cards MCP App server."""
+"""Hermetic unit & stdio integration tests for Question Cards routing and MCP App server."""
 from __future__ import annotations
 
 import errno
@@ -2816,6 +2816,146 @@ console.log('ABCD_DRAWER_E2E_OK');
             finally:
                 stderr = client.close()
             self.assertEqual(stderr, "")
+
+
+ROUTE = ROOT / "skills/question-cards/scripts/route.py"
+sys.path.insert(0, str(ROUTE.parent))
+spec = importlib.util.spec_from_file_location("question_cards_route", ROUTE)
+route = importlib.util.module_from_spec(spec)
+assert spec.loader
+spec.loader.exec_module(route)
+
+
+def decision(index, state, name):
+    return {"id": name, "plan": "docs/plan.md#" + name, "revision": "rev-7",
+            "scope": "synthetic walkthrough", "actor": "administrator", "target": "test workspace",
+            "effects": "discard one synthetic draft", "authority": "current", "state": state, "index": index}
+
+
+def row(title):
+    options = [["Proceed", "Do scoped action.", "Keeps moving.", "One synthetic effect.", "Proceed.", "Fast.", "If intended."],
+               ["Keep", "Preserve draft.", "Avoids discard.", "Pause.", "Keep.", "Safe.", "If preservation matters."]]
+    meta = {"handling": "ask", "basis": "Plan leaves this open.", "weights": [60, 40],
+            "comparison": {"strength": "Narrow", "priority": "walkthrough", "confidence": "Medium",
+                           "evidence": "Synthetic only.", "options": [["Strong", "planned path"], ["Moderate", "preservation"]]}}
+    return [title, title + "?", options, meta]
+
+
+def round_payload(*titles):
+    return {"schemaVersion": 2, "brief": {"goal": "Resume walkthrough", "plan": "Check current plan",
+            "mode": "grill-with-docs", "autoSubmit": False}, "questions": [row(t) for t in titles],
+            "comparisons": [[1, "Preserve the draft if authority is not current."] for _ in titles]}
+
+
+class RouteTests(unittest.TestCase):
+    def setUp(self):
+        self.calls = []
+
+    def present(self, payload):
+        self.calls.append(payload)
+        return "VISUALIZE"
+
+    def payload(self, round_, *states):
+        rows, comparisons = round_.pop("questions"), round_.pop("comparisons")
+        for item in states:
+            index = item.pop("index")
+            item.update(question=rows[index], comparison=comparisons[index])
+        return {"round": round_, "decisions": list(states)}
+
+    def test_pending_destructive_approval_is_not_resent_after_resume(self):
+        payload = self.payload(round_payload("Discard synthetic draft"), decision(0, "pending", "D-discard"))
+        result = route.dispatch(payload, self.present)
+        self.assertIn("No new decision", result)
+        self.assertEqual(self.calls, [])
+
+    def test_new_permission_decision_uses_cards_as_first_interface(self):
+        payload = self.payload(round_payload("May administrator continue the walkthrough"),
+                               decision(0, "new", "D-walkthrough"))
+        self.assertEqual(route.dispatch(payload, self.present), "VISUALIZE")
+        self.assertEqual(len(self.calls), 1)
+
+    def test_auto_submit_round_with_decision_records_fails_closed(self):
+        round_ = round_payload("Discard synthetic draft")
+        round_["brief"]["autoSubmit"] = True
+        payload = self.payload(round_, decision(0, "new", "D-discard"))
+        with self.assertRaisesRegex(ValueError, "manual-submit round"):
+            route.dispatch(payload, self.present)
+        self.assertEqual(self.calls, [])
+
+    def test_mixed_partial_round_keeps_unrelated_new_question_and_requires_manual_submit(self):
+        payload = self.payload(round_payload("Previously confirmed discard", "Administrator walkthrough"),
+                               decision(0, "confirmed", "D-discard"), decision(1, "new", "D-walkthrough"))
+        self.assertEqual(route.dispatch(payload, self.present), "VISUALIZE")
+        self.assertEqual(len(self.calls), 1)
+        self.assertEqual([r[0] for r in self.calls[0]["questions"]], ["Administrator walkthrough"])
+        self.assertEqual(len(self.calls[0]["comparisons"]), 1)
+        self.assertFalse(self.calls[0]["brief"]["autoSubmit"])
+
+    def test_superseded_and_uncertain_items_are_not_replayed(self):
+        payload = self.payload(round_payload("Old authority", "Uncertain send"),
+                               decision(0, "superseded", "D-old"), decision(1, "uncertain", "D-send"))
+        result = route.dispatch(payload, self.present)
+        self.assertIn("No new decision", result)
+        self.assertEqual(self.calls, [])
+
+    def test_legacy_answer_flag_is_rejected_with_per_row_records(self):
+        payload = self.payload(round_payload("Pending"), decision(0, "pending", "D-pending"))
+        with self.assertRaisesRegex(ValueError, "per-question decision states"):
+            route.dispatch(payload, self.present, answered=True)
+        self.assertEqual(self.calls, [])
+
+    def test_cli_state_cannot_override_per_row_state(self):
+        payload = self.payload(round_payload("Pending"), decision(0, "pending", "D-pending"))
+        with self.assertRaisesRegex(ValueError, "per-question decision states"):
+            route.dispatch(payload, self.present, state="confirmed")
+        self.assertEqual(self.calls, [])
+
+    def test_duplicate_decision_ids_and_saved_answer_arrays_fail_closed(self):
+        payload = self.payload(round_payload("First", "Second"), decision(0, "new", "D-same"),
+                               decision(1, "new", "D-same"))
+        with self.assertRaisesRegex(ValueError, "Decision IDs must be unique"):
+            route.dispatch(payload, self.present)
+        payload = self.payload(round_payload("First", "Second"), decision(0, "confirmed", "D-1"),
+                               decision(1, "new", "D-2"))
+        payload["round"]["confirmed"] = [0]
+        with self.assertRaisesRegex(ValueError, "saved answer arrays"):
+            route.dispatch(payload, self.present)
+        self.assertEqual(self.calls, [])
+
+    def test_whole_question_flags_cannot_suppress_a_mixed_round(self):
+        for flags in ({"answered": True}, {"state": "pending"}, {"state": "confirmed"}):
+            with self.assertRaisesRegex(ValueError, "mixed round"):
+                route.dispatch(round_payload("First", "Second"), self.present, **flags)
+        self.assertEqual(self.calls, [])
+
+    def test_reorder_keeps_the_decision_with_its_question_and_comparison(self):
+        payload = self.payload(round_payload("Discard", "Inspect"), decision(0, "pending", "D-1"),
+                               decision(1, "new", "D-2"))
+        payload["decisions"].reverse()
+        route.dispatch(payload, self.present)
+        self.assertEqual([r[0] for r in self.calls[0]["questions"]], ["Inspect"])
+        self.assertNotIn("decisions", self.calls[0])
+        payload["round"]["questions"] = [row("Discard")]
+        with self.assertRaisesRegex(ValueError, "self-contained"):
+            route.dispatch(payload, self.present)
+
+    def test_cli_rejects_duplicate_and_conflicting_flags(self):
+        payload = self.payload(round_payload("Discard"), decision(0, "pending", "D-1"))
+        single = round_payload("Discard")
+        for body, flags in ((single, ["--state", "pending", "--state", "new"]),
+                            (single, ["--answered", "--state", "pending"]),
+                            (payload, ["--state", "unresolved"])):
+            result = subprocess.run([sys.executable, "-B", str(ROUTE), *flags, "unused.html"],
+                                    input=json.dumps(body), capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("--state", result.stderr)
+
+    def test_research_resolution_text_opt_out_and_fallback_are_kept(self):
+        settled = {"resolution": "settled", "basis": "Safe read-only lookup answered the provider fact"}
+        self.assertIn("Continue without asking", route.dispatch(settled, self.present))
+        self.assertEqual(route.dispatch(round_payload("Permission choice"), self.present, text=True), "Use chat as requested.")
+        self.assertIn("unavailable", route.dispatch(round_payload("Permission choice"), self.present, unavailable=True))
+        self.assertEqual(self.calls, [])
 
 
 if __name__ == "__main__":

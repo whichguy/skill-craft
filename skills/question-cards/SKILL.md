@@ -26,6 +26,8 @@ Map every material decision to its controlling sources and existing destination 
 
 On resume and before every question, apply the [assessment rules](hosts.md#first-interface-for-every-owner-question). Prefer zero questions. Honor text requests. Otherwise use cards first. On Codex start with [route.py](scripts/route.py). Reserve assessed `shortAnswer` for an owner-only fact. Keep approvals manual. Never repeat uncertain sends.
 
+For resumed or mixed decision rounds, follow the linked assessment rules to bind each question to its current plan record. Submit manually. Route only new questions. Keep pending, confirmed, superseded and uncertain items out of the form. Verify matching responses before dependent work. Reassess changed scope, actor, target, effects or authority without reopening unrelated answers.
+
 ## Record decisions as they settle
 
 After each submitted round or typed correction, reconcile the original questions and sources with the user's actual words before proceeding. Distinguish confirmed durable decisions from preferences for this task, tentative selections, untouched defaults and assumptions. Never promote a timer, score, preview or recommendation into an owner decision. Confirm ambiguity only when material. In authorized work, update the owning record during the same work block, before relying on it in a later round. Do not defer this to a future skill. Never write from a demo, review, read-only request or unsubmitted UI state.
