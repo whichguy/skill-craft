@@ -4,6 +4,18 @@ Written by scripts/release.py.
 
 ## 2026-12-30
 
+### skill-craft 6.31.0
+
+- Skills: illustrated-authoring 0.7.0, shape-and-ship 0.5.13
+
+### illustrated-authoring 0.7.0
+
+- Send full storyboard review packets from the browser to the originating Codex chat and resume submitted annotations.
+
+### shape-and-ship 0.5.13
+
+- Open the packaged Codex browser workbench for marked reviews and reconcile returned packets in the originating plan.
+
 ### skill-craft 6.30.0
 
 - Skills: illustrated-authoring 0.6.0, question-cards 0.12.0, shape-and-ship 0.5.12

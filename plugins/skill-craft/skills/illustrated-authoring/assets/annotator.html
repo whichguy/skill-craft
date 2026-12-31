@@ -503,6 +503,9 @@
   const challengeDiagBtn = document.getElementById("challengeDiagBtn");
   const clearBtn = document.getElementById("clearBtn");
   const exportIconBtn = document.getElementById("exportIconBtn");
+  const relayElement = document.getElementById("codex-review-session");
+  const relay = !bridge && relayElement ? JSON.parse(relayElement.textContent) : null;
+  let lastSubmission = null;
   const finishBtn = document.getElementById("finishBtn");
   const briefStrip = document.getElementById("briefStrip");
   const briefGoal = document.getElementById("briefGoal");
@@ -1464,6 +1467,9 @@
     clearBtn.disabled = frameOpenCount === 0 || loadingDraft;
     clearBtn.textContent = frameOpenCount > 0 ? `Clear open (${frameOpenCount})` : "Clear open";
     exportIconBtn.disabled = !frame || exporting || loadingDraft;
+    if (relay) {
+      finishBtn.textContent = `Finish & send to chat · ${annotations.length} saved`;
+    }
     finishBtn.disabled = activeCount === 0 || exporting || loadingDraft;
     challengeDiagBtn.disabled = !frame || exporting || loadingDraft;
     const showQueue = total > 0;
@@ -1632,9 +1638,9 @@
           }
         } catch {}
       }
-    } else if (targetEl.tagName && /^(path|line|polyline)$/i.test(targetEl.tagName)) {
-      targetId = targetEl.id || "edge";
-      targetLabel = targetEl.getAttribute("data-label") || "connector arrow";
+    } else if (targetEl.id && targetEl.matches("path, line, polyline")) {
+      targetId = targetEl.id;
+      targetLabel = targetEl.getAttribute("data-label") || targetEl.id;
     }
     return { targetId, targetLabel, pinX, pinY };
   }
@@ -2907,10 +2913,25 @@
         if (myMount !== mountSeq || loadingDraft) return;
         packet.framePngs.push({ frameId: frame.id, pngDataUrl });
       }
-      showPacket(packet);
+      if (relay && action === "feedback") {
+        const key = JSON.stringify(pins);
+        if (lastSubmission?.key !== key) lastSubmission = { key, packet: { ...packet, document: relay.document } };
+      }
+      showPacket(relay && action === "feedback" ? lastSubmission.packet : packet);
       localCopyReady = true;
       const reducedMotion = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       exportBox.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest" });
+      if (relay && action === "feedback") {
+        const response = await fetch("/send-review", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Review-Key": relay.token },
+          body: JSON.stringify(lastSubmission.packet),
+        });
+        const receipt = await response.json();
+        if (!response.ok || !receipt.queued) throw new Error(receipt.error || "Check the chat before retrying.");
+        setStatus("Queued for the originating Codex chat. Continue editing to send another review.");
+        return;
+      }
       if (action === "export" || !bridge) {
         setStatus("Review snapshot ready. Download the JSON or individual frame PNGs.");
         return;
@@ -3091,6 +3112,7 @@
 
   openFileBtn.addEventListener("click", () => reviewFile.click());
   reviewFile.addEventListener("change", async () => {
+    if (relay) return;
     const [file] = reviewFile.files;
     if (!file) return;
     reviewFile.value = "";
@@ -3128,6 +3150,19 @@
     }
   });
 
+  if (relay) {
+    if (relay.packet) {
+      normalizePacket(relay.packet).then(saved => {
+        useDocument(saved.document, saved.annotations, saved.focusFrameId);
+        lastSubmission = {key: JSON.stringify(saved.annotations), packet: relay.packet};
+        setStatus(relay.delivery === "uncertain" ? "Delivery unconfirmed. Check the originating chat before sending any further feedback." : "Resumed the submitted review. Select a frame to continue editing.");
+      }).catch(error => setStatus(`Could not resume review: ${error.message}`));
+    } else {
+      try { mountStandalone(relay.document); }
+      catch (error) { setStatus(`Could not open the bound storyboard: ${error.message}`); }
+    }
+    return;
+  }
   window.__daMountDiagram = bridge ? mountHosted : mountStandalone;
   if (bridge) {
     bridge.onDiagram(mountHosted);
