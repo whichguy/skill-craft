@@ -2848,6 +2848,47 @@ def round_payload(*titles):
 
 
 class RouteTests(unittest.TestCase):
+    def test_live_goal_first_interface(self):
+        data = round_payload("Same", "Pending", "Assume", "Same", "Done", "Unknown", "Old")
+        data["questions"][2][3]["handling"] = "disclose"
+        states = ["new", "pending", "new", "new", "confirmed", "uncertain", "superseded"]
+        payload = self.payload(data, *(decision(i, state, f"D{i}") for i, state in enumerate(states)))
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "unused.html"
+            def first(value, *flags, ok=True):
+                result = subprocess.run([sys.executable, "-B", str(ROUTE), "--live-goal", *flags, str(path)],
+                                        input=value if isinstance(value, str) else json.dumps(value),
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode == 0, ok, result.stderr)
+                self.assertFalse(path.exists())
+                return result.stdout
+
+            packet = json.loads(first(payload))
+            self.assertEqual([(b["id"], b["sourceIndex"], b["questionIndex"]) for b in packet["bindings"]],
+                             [("D0", 0, 0), ("D3", 3, 1)])
+            native = packet["request_user_input_async"]
+            self.assertEqual(set(native), {"questions"})
+            a, b = native["questions"]
+            self.assertEqual(set(b), {"title", "options"})
+            self.assertNotEqual(a["title"], b["title"])
+            for key in ("revision", "actor", "target", "scope", "effects", "authority"):
+                self.assertIn(payload["decisions"][3][key], b["title"])
+            self.assertEqual(b["options"], ["A. Proceed — Proceed.", "B. Keep — Keep."])
+            self.assertIn("Use chat", first(payload, "--text"))
+            payload["decisions"][3]["state"] = "confirmed"
+            payload["decisions"][0]["state"] = "uncertain"
+            self.assertNotIn("request_user_input_async", json.loads(first(payload)))
+            fact = {"shortAnswer": "Which provider?", "evidence": "Checked plan.", "impact": "Live trial."}
+            item, = json.loads(first(fact, "--unavailable"))["request_user_input_async"]["questions"]
+            self.assertEqual(set(item), {"title"})
+            self.assertIn("Live trial.", item["title"])
+            self.assertNotIn("request_user_input_async", first(fact, "--state", "pending"))
+            bad = round_payload("Bad")
+            first(dict(bad, confirmed=[]), ok=False)
+            bad["brief"]["autoSubmit"] = True
+            first(bad, ok=False)
+            first('{"shortAnswer":"one","shortAnswer":"two","evidence":"x","impact":"y"}', ok=False)
+
     def setUp(self):
         self.calls = []
 
