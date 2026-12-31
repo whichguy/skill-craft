@@ -4,6 +4,18 @@ Written by scripts/release.py.
 
 ## 2026-12-31
 
+### skill-craft 6.33.0
+
+- Skills: question-cards 0.13.0, shape-and-ship 0.6.1
+
+### question-cards 0.13.0
+
+- Keep live Codex Goal comparisons in the conversation and collect fresh answers through native inline controls to avoid queued Finish messages.
+
+### shape-and-ship 0.6.1
+
+- Route new questions in active Codex Goals through Question Cards’ native live reply path, including after resume.
+
 ### skill-craft 6.32.0
 
 - Skills: question-cards 0.12.1, shape-and-ship 0.6.0

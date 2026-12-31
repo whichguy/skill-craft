@@ -2,7 +2,7 @@
 name: shape-and-ship
 description: >-
   Shape a feature idea with the user and carry agreed work through verified delivery.
-version: 0.6.0
+version: 0.6.1
 license: MIT
 platforms:
   - linux
@@ -48,7 +48,7 @@ Check current code, terms, decisions and pending answers first. Test ambiguous t
 
 Before **every** interruption, including implementation, verification or resume, try to resolve it. Check controlling docs, prior answers, actual behavior and the strongest contrary case. Use a safe lookup when available. Reuse a decision only within its current authority, project, actor and target. Prefer zero questions. Choose reversible details, disclose material assumptions with consequences and continue independent work. For consequential uncertainty use existing independent review before escalating. Never infer permission.
 
-For a physical action, state the blocker and exact step once. Skip scheduling questions. Honor text requests. Otherwise use this package’s `question-cards` first for remaining questions, independently of storyboards. On Codex use its `scripts/route.py` before asking, even for a single account or permission exception. Reconcile each decision separately on resume. Leave pending requests in place, with dependent work held. Route only new items. Reserve `shortAnswer` for facts only the owner knows. Include evidence checked and the consequence. Repair incomplete assessments before asking. Disclose actual rendering failures before fallback. Never repeat a possibly submitted question.
+For a physical action, state the blocker and exact step once. Skip scheduling questions. Honor text requests. Otherwise use this package’s `question-cards` first for remaining questions, independently of storyboards. For an active or uncertain Codex Goal use Question Cards’ `--live-goal` route first, including on resume. Present the comparison in commentary and ask only via request_user_input_async. Never send a Visualize follow-up or retry a pending question. Otherwise on Codex use its `scripts/route.py` before asking, even for a single account or permission exception. Reconcile each decision separately on resume. Leave pending requests in place, with dependent work held. Route only new items. Reserve `shortAnswer` for facts only the owner knows. Include evidence checked and the consequence. Repair incomplete assessments before asking. Disclose actual rendering failures before fallback. Never repeat a possibly submitted question.
 
 For every unresolved multi-option owner decision or approval, batch ready independent decisions, one per card, respecting explicit pacing. Recommend an option, explaining its advantage over the runner-up, deciding priorities, evidence quality and when alternatives win. Keep approvals explicit.
 

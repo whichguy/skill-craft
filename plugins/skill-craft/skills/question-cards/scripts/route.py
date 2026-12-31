@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+import uuid
 
 from render import CURRENT_SCHEMA_VERSION, strings, validate_fact, validate_payload
 
@@ -92,10 +93,56 @@ def dispatch(payload, present, *, answered=False, state=None, text=False, unavai
         return "Disclose that inline rendering failed before using the fallback."
 
 
+def unique_fields(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("Duplicate JSON field in live round")
+    return result
+
+
+def live_packet(payload, records):
+    """Prepare one native call. Only the coordinator can check the Goal and send."""
+    packet = {"roundId": "qc-" + uuid.uuid4().hex, "bindings": []}
+    questions = []
+
+    def ask(title, index, options=None):
+        binding = {"sourceIndex": index, "questionIndex": len(questions)}
+        if records:
+            item = records[index]
+            binding.update({k: item[k] for k in sorted(DECISION_FIELDS - {"question", "comparison"})})
+            title += " · " + " · ".join(f"{key}={item[key]}" for key in
+                                      ("id", "revision", "scope", "actor", "target", "effects", "authority"))
+        packet["bindings"].append(binding)
+        question = {"title": f"{len(questions)+1}. {title}"}
+        if options:
+            question["options"] = options
+        questions.append(question)
+
+    if "shortAnswer" in payload:
+        ask(f'{payload["shortAnswer"]} Checked {payload["evidence"]} Impact {payload["impact"]}', 0)
+    else:
+        if set(payload) - {"brief", "schemaVersion", "questions", "comparisons", "showComparison"}:
+            raise ValueError("Use only fresh live rows without saved answers")
+        if payload["brief"].get("autoSubmit"):
+            raise ValueError("Live replies require manual submission")
+        packet["context"] = payload
+        indexes = ([i for i, item in enumerate(records) if item["state"] == "new"]
+                   if records else range(len(payload.get("questions", []))))
+        for i, index in enumerate(indexes):
+            topic, title, options, meta = payload["questions"][i]
+            if meta["handling"] == "ask":
+                labels = [f"{letter}. {o[0]} — {o[4]}" for letter, o in zip("ABCD", options)]
+                ask(title, index, labels)
+    if questions:
+        packet["request_user_input_async"] = {"questions": questions}
+    return json.dumps(packet, ensure_ascii=False)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--skill", choices=("", "question-cards", "skill-craft:question-cards"), default="")
-    parser.add_argument("output", type=Path)
+    parser.add_argument("--live-goal", action="store_true", help="Prepare native inline input for an active Codex Goal")
+    parser.add_argument("output", type=Path, nargs="?")
     parser.add_argument("--state", action="append", choices=("unresolved", "new", "pending", "confirmed", "superseded", "uncertain"),
                         help="Current state of this exact question in the existing plan or ledger")
     for flag in ("answered", "text", "unavailable"):
@@ -105,7 +152,12 @@ def main():
     if args.state and len(args.state) > 1:
         parser.error("Supply --state only once")
 
+    if not args.live_goal and args.output is None:
+        parser.error("Supply an output path for Visualize")
+
     def present(payload):
+        if args.live_goal:
+            return live_packet(payload, source.get("decisions"))
         result = subprocess.run(
             [sys.executable, str(Path(__file__).with_name("render.py")), "--strict",
              "--skill", args.skill, str(args.output)],
@@ -116,8 +168,9 @@ def main():
         return result.stdout.strip()
 
     try:
-        print(dispatch(json.load(sys.stdin), present, answered=args.answered, state=args.state[0] if args.state else None,
-                       text=args.text, unavailable=args.unavailable))
+        source = json.load(sys.stdin, object_pairs_hook=unique_fields if args.live_goal else None)
+        print(dispatch(source, present, answered=args.answered, state=args.state[0] if args.state else None,
+                       text=args.text, unavailable=args.unavailable and not args.live_goal))
     except ValueError as exc:
         parser.error(f"Repair the assessment before asking. {exc}")
 
