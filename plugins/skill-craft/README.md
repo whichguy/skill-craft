@@ -41,11 +41,11 @@ Every skill is namespaced by this plugin: in Claude, invoke `/skill-craft:<skill
 | [illustrated-authoring](skills/illustrated-authoring/SKILL.md) | `/skill-craft:illustrated-authoring` | 0.7.0 | Create or substantially revise human-facing Markdown and HTML explanations, guides, reports, and technical… |
 | [plan-docs-review](skills/plan-docs-review/SKILL.md) | `/skill-craft:plan-docs-review` | 0.2.6 | Review any design spec, ADR/RFC, or implementation plan against the working repository's docs/ folder (use cases… |
 | [project-chat-sync](skills/project-chat-sync/SKILL.md) | `/skill-craft:project-chat-sync` | 0.1.0 | Bring selected regular Claude or Claude Code conversations into a Codex project, or refresh existing mirrors with new… |
-| [question-cards](skills/question-cards/SKILL.md) | `/skill-craft:question-cards` | 0.12.0 | Present unresolved decisions as interactive question cards. Stack editable pre-answers and compare recommendation… |
+| [question-cards](skills/question-cards/SKILL.md) | `/skill-craft:question-cards` | 0.12.1 | Present unresolved decisions as interactive question cards. Stack editable pre-answers and compare recommendation… |
 | [rubric-eval](skills/rubric-eval/SKILL.md) | `/skill-craft:rubric-eval` | 0.2.3 | Evaluate a prompt change against a rubric over a scenario catalog: run arms on a subject model (Grok by default)… |
 | [run-status](skills/run-status/SKILL.md) | `/skill-craft:run-status` | 0.5.0 | Show a status board for any work that runs longer than about 2.5 minutes (a deploy, a test or build run, a migration… |
 | [scoped-test](skills/scoped-test/SKILL.md) | `/skill-craft:scoped-test` | 0.1.7 | Choose a focused test suite for a specific change using project use cases, requirements, evidence and the actual diff… |
-| [shape-and-ship](skills/shape-and-ship/SKILL.md) | `/skill-craft:shape-and-ship` | 0.5.13 | Shape a feature idea with the user and carry agreed work through verified delivery. |
+| [shape-and-ship](skills/shape-and-ship/SKILL.md) | `/skill-craft:shape-and-ship` | 0.6.0 | Shape a feature idea with the user and carry agreed work through verified delivery. |
 | [skill-interop](skills/skill-interop/SKILL.md) | `/skill-craft:skill-interop` | 0.3.2 | Use when authoring or reviewing a portable multi-host agent skill (Claude Code, Codex, Grok, Cursor, Antigravity… |
 | [test-runner](skills/test-runner/SKILL.md) | `/skill-craft:test-runner` | 0.1.2 | Execute a supplied selection of established checks or monitor a specific CI run. Return compact evidence for the… |
 

@@ -2,6 +2,21 @@
 
 Written by scripts/release.py.
 
+## 2026-12-31
+
+### skill-craft 6.32.0
+
+- Skills: question-cards 0.12.1, shape-and-ship 0.6.0
+
+### question-cards 0.12.1
+
+- Route resumed questions against per-question plan or ledger records so outstanding, confirmed, superseded and uncertain decisions are not resent. Keep new independent questions, approvals manual, and explicit text or disclosed fallback behavior intact.
+
+### shape-and-ship 0.6.0
+
+- Summarize related acceptance cases from the existing ledger. Distinguish partial coverage from missing evidence, retain individual gaps, and verify the ordered journey separately.
+- Check source controls when simplifying a storyboard, test long replies through Undo and distinguish the original draft from the reviewed result. Rejoin existing operations before delegating more work.
+
 ## 2026-12-30
 
 ### skill-craft 6.31.0

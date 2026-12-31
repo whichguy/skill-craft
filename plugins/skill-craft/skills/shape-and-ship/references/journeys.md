@@ -6,7 +6,7 @@ For spatial choices use an available illustrated authoring canvas or a compatibl
 
 ### Prompt UI through delivery
 
-For a wording or layout decision, start from the current plan, controlling passage and acceptance case. Put the recommendation in the actual scene. Show the alternative, strongest objection, consequence and relevant blocked or recovery state. Reuse exact source links. Keep optional feedback out of the blocking question queue.
+For a wording or layout decision, start from the current plan, controlling passage and acceptance case. Put the recommendation in the actual scene. Before simplifying, compare source controls, decision range and visible consequences. Show a non-preset input and its downstream effect when applicable. Disclose omitted controls and keep required ones open. Show the alternative, strongest objection, consequence and relevant blocked or recovery state. Reuse exact source links. Keep optional feedback out of the blocking question queue.
 
 On Codex, for editable wording use the packaged illustrated-authoring **Codex Desktop task-specific prompt review** in its `references/host-matrix.md`. Bind each `promptTargets` entry to the exact clause and case. Keep the private binding with the active plan. For a full browser review that sends marked frames back to this Codex conversation, launch the packaged illustrated-authoring **Codex Desktop full review workbench** for the current storyboard and private plan directory. Prefer the built-in browser and preserve the current tab for unsent edits. Reopen the matching resume URL for submitted work. When the packet arrives, inspect its marked frames and reconcile it into this plan before the next iteration. Never substitute the standalone example for the task. If a host lacks the editor, retain the same proposal and case in a supported review and disclose the limitation.
 
@@ -18,6 +18,8 @@ Reconcile each review and pin once into the **same** plan under its scene and ca
 Before edits sketch current and proposed paths. Text suffices for commands, conversations, automation and handoffs. Map each transition to a case. Record actor, starting state, trigger, what each person learns and when, durable effect and next safe decision. Include denial, interruption and recovery where relevant. Distinguish intended silence from lost or late signals. Verify absence through a defined deadline or leave it open. Never invent a replacement signal.
 
 Have the independent challenger derive scenes from the request before seeing yours. Check orientation, hierarchy, consistency, continuity and unnecessary steps. Include the current layout in any comparison. At handoff and integration reconcile concurrent edits against current sources, preserving both contributions and resolving conflicts.
+
+For generated content check the unedited output, reviewer changes and delivered result separately. In conversational editors verify that a long reply stays readable beside its input after a change and Undo, including on narrow screens.
 
 On the combined build assert each ordered path in one run across intended actors on the same transaction. Verify signals, durable effects or their absence, and duplicate prevention. For each material browser path, run the smallest authorized automated browser check (add one if needed), including relevant keyboard, focus, announcement and narrow-view behavior. Use equivalent domain checks elsewhere. Link each transition assertion as a case. Service passes and isolated frames cannot prove browser journeys.
 
