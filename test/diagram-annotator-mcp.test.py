@@ -8,16 +8,26 @@ from concurrent.futures import ThreadPoolExecutor
 import importlib.util
 import json
 import os
+import re
+import select
 import subprocess
 import sys
 import tempfile
+from datetime import datetime, timezone
 import unittest
+from contextlib import contextmanager
 from pathlib import Path
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+from fixture_process import stop_child
 
 ROOT = Path(__file__).resolve().parent.parent
 SKILL_DIR = ROOT / "skills" / "illustrated-authoring"
 MCP_SCRIPT = SKILL_DIR / "scripts" / "diagram_annotator_mcp.py"
 BUILD_PACKAGES_PY = ROOT / "scripts" / "build-packages.py"
+RELAY_SCRIPT = SKILL_DIR / "scripts" / "serve_codex_review.py"
+RELAY_FIXTURE = ROOT / "test" / "fixtures" / "codex-review-relay"
 
 VALID_PNG = "data:image/png;base64," + base64.b64encode(
     b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde"
@@ -765,6 +775,7 @@ const ctx = {
   exportBox: { scrollIntoView() {} },
   exportPacket: { textContent: "" },
   crypto: { getRandomValues(arr) { arr.fill(1); return arr; } },
+  relay: null,
   bridge: {
     async saveAnnotations(args) {
       if (args.packetId) {
@@ -820,6 +831,166 @@ vm.runInNewContext(`${flushSrc}\n${makeSrc}\nthis.flushDraft = flushDraft; this.
             'title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64) || "diagram"',
             annotator_html,
         )
+
+
+class CodexReviewRelayTest(unittest.TestCase):
+    thread = "01234567-8901-4321-8123-012345678901"
+    other_thread = "01234567-8901-4321-8123-012345678902"
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.source = self.root / "storyboard.json"
+        self.queue_log = self.root / "queue-attempts.jsonl"
+        self.state = self.root / "review-state"
+        self.doc = {
+            "roundId": "relay-review", "revision": 2, "sourceRevision": "a" * 40,
+            "title": "Independent review", "description": "Keep </script> inside JSON data.",
+            "frames": [{"id": "draft", "label": "Draft", "svg":
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 40">'
+                '<rect id="clause" data-label="Clause" width="20" height="10"/></svg>'}],
+        }
+        self.source.write_text(json.dumps(self.doc), encoding="utf-8")
+        self.cmd = [sys.executable, "-B", str(RELAY_SCRIPT), str(self.source), "--state-dir", str(self.state)]
+
+    @contextmanager
+    def serve(self, *, thread=None, unknown=False):
+        env = {**os.environ, "CODEX_THREAD_ID": thread or self.thread,
+               "PATH": os.pathsep.join((str(RELAY_FIXTURE), os.defpath, os.environ.get("PATH", ""))),
+               "REVIEW_QUEUE_LOG": str(self.queue_log), "REVIEW_QUEUE_UNKNOWN": "1" if unknown else ""}
+        with subprocess.Popen(self.cmd, cwd=self.root, env=env, stdin=subprocess.DEVNULL,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as child:
+            try:
+                self.assertTrue(select.select([child.stdout], [], [], 5)[0], "Relay did not announce a URL")
+                url = child.stdout.readline().strip()
+                if not url and child.poll() is not None:
+                    self.fail(child.stderr.read())
+                self.assertRegex(url, r"^http://127\.0\.0\.1:[0-9]+/resume/[A-Za-z0-9_-]+$")
+                yield url
+            finally:
+                stop_child(child)
+
+    def request(self, url, *, packet=None, token=None, origin=None, host=None):
+        headers = {} if host is None else {"Host": host}
+        body = None
+        if packet is not None:
+            body = json.dumps(packet).encode()
+            headers.update({"Content-Type": "application/json", "Origin": origin,
+                            "X-Review-Key": token})
+        try:
+            response = urlopen(Request(url, data=body, headers=headers), timeout=5)
+        except HTTPError as error:
+            response = error
+        with response:
+            return response.status, response.headers, response.read().decode()
+
+    def session(self, launch):
+        status, headers, page = self.request(launch)
+        self.assertEqual(status, 200)
+        self.assertEqual(headers["Cache-Control"], "no-store")
+        embedded = re.search(r'<script type="application/json" id="codex-review-session">(.*?)</script>', page)
+        self.assertIsNotNone(embedded)
+        return json.loads(embedded.group(1))
+
+    def send(self, launch, packet, token, *, origin=None):
+        base = launch.partition("/resume/")[0]
+        status, _, body = self.request(base + "/send-review", packet=packet, token=token, origin=origin or base)
+        return status, json.loads(body)
+
+    def attempts(self):
+        if not self.queue_log.exists():
+            return []
+        return [json.loads(line) for line in self.queue_log.read_text(encoding="utf-8").splitlines()]
+
+    def packet(self):
+        return {
+            "schema": "diagram-annotator-review/v1", "packetId": "pkt-relay-1",
+            "createdAt": datetime.now(timezone.utc).isoformat(), "action": "feedback", "route": None,
+            "focusFrameId": "draft", "focusPinId": None, "document": self.doc,
+            "annotations": [{"id": 1, "frameId": "draft", "x": 9, "y": 5, "pinX": 9, "pinY": 5,
+                             "targetId": "clause", "targetLabel": "Clause", "status": "open",
+                             "comment": "Move this note above the field.", "orphan": False, "orphanReason": ""}],
+            "heldPinIds": [], "framePngs": [{"frameId": "draft", "pngDataUrl":
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a08sAAAAASUVORK5CYII="}],
+        }
+
+    def test_mount_bound_document_without_serving_private_files(self):
+        with self.serve() as launch:
+            session = self.session(launch)
+            base = launch.partition("/resume/")[0]
+            self.assertEqual(session["document"], self.doc)
+            self.assertIsNone(session["packet"])
+            self.assertTrue(session["token"])
+            self.assertIsNone(session["delivery"])
+            for path in ("/", "/resume", "/storyboard.json", "/review.json", "/%2e%2e/storyboard.json"):
+                self.assertEqual(self.request(base + path)[0], 404, path)
+            self.assertEqual(self.request(launch, host="unrelated.invalid")[0], 404)
+            self.assertEqual(self.attempts(), [])
+
+    def test_invalid_or_unbound_submissions_have_no_queue_attempt(self):
+        with self.serve() as base:
+            token = self.session(base)["token"]
+            packet = self.packet()
+            self.assertEqual(self.send(base, packet, "invalid")[0], 403)
+            self.assertEqual(self.send(base, packet, token, origin="http://other.invalid")[0], 403)
+            variants = {
+                "empty": {**packet, "annotations": []},
+                "wrong round": {**packet, "document": {**self.doc, "roundId": "other"}},
+                "wrong revision": {**packet, "document": {**self.doc, "revision": 3}},
+                "wrong source": {**packet, "document": {**self.doc, "sourceRevision": "b" * 40}},
+                "wrong frame image": {**packet, "framePngs": [{**packet["framePngs"][0], "frameId": "other"}]},
+                "non-feedback action": {**packet, "action": "export"},
+            }
+            for name, invalid in variants.items():
+                with self.subTest(name=name):
+                    self.assertGreaterEqual(self.send(base, invalid, token)[0], 400)
+            self.assertIsNone(self.session(base)["packet"])
+            self.assertEqual(self.attempts(), [])
+
+    def test_duplicate_submissions_and_restart_return_the_saved_packet_once(self):
+        packet = self.packet()
+        with self.serve() as base:
+            token = self.session(base)["token"]
+            self.assertEqual(self.send(base, packet, token), (200, {"queued": True}))
+            self.assertEqual(self.send(base, packet, token), (200, {"queued": True}))
+        with self.serve() as base:
+            session = self.session(base)
+            self.assertNotEqual(session["token"], token)
+            self.assertEqual(session["packet"], packet)
+            self.assertEqual(session["delivery"], "queued")
+            self.assertEqual(self.send(base, packet, session["token"]), (200, {"queued": True}))
+        with self.serve(thread=self.other_thread) as base:
+            self.assertIsNone(self.session(base)["packet"])
+        for changed_doc in ({**self.doc, "revision": 3}, {**self.doc, "title": "A different storyboard"}):
+            self.source.write_text(json.dumps(changed_doc), encoding="utf-8")
+            with self.serve() as base:
+                self.assertIsNone(self.session(base)["packet"])
+        [call] = self.attempts()
+        self.assertEqual(call[:4], ["queue", "--thread", self.thread, "--message"])
+        self.assertEqual(call[5:], ["--resume"])
+        self.assertNotIn(packet["annotations"][0]["comment"], call[4])
+        packets = list(self.state.rglob("review.json"))
+        self.assertEqual(len(packets), 1)
+        self.assertTrue(packets[0].is_absolute())
+        self.assertIn(str(packets[0]), call[4])
+        self.assertEqual(json.loads(packets[0].read_text(encoding="utf-8")), packet)
+
+    def test_unknown_queue_outcome_survives_restart_without_automatic_retry(self):
+        packet = self.packet()
+        with self.serve(unknown=True) as base:
+            token = self.session(base)["token"]
+            status, body = self.send(base, packet, token)
+            self.assertGreaterEqual(status, 400)
+            self.assertFalse(body.get("queued"))
+        with self.serve() as base:
+            session = self.session(base)
+            self.assertEqual(session["packet"], packet)
+            self.assertEqual(session["delivery"], "uncertain")
+            status, body = self.send(base, packet, session["token"])
+            self.assertGreaterEqual(status, 400)
+            self.assertFalse(body.get("queued"))
+        self.assertEqual(len(self.attempts()), 1)
 
 
 class CodexSvgReviewTest(unittest.TestCase):

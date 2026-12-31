@@ -74,6 +74,14 @@ Reconcile the returned `proposals` with the same plan and named acceptance cases
 
 ## Codex Desktop full review workbench
 
+For a Shape and Ship review with **Finish & send to chat**, run the packaged launcher from the originating Codex session. Supply the current storyboard JSON and a private directory for review receipts. Keep the process running and open its printed loopback URL in the built-in browser. Use that same URL in Chrome if needed.
+
+```sh
+python3 "$SKILL_DIR/scripts/serve_codex_review.py" storyboard.json --state-dir "$PRIVATE_PLAN_DIR/storyboard-reviews"
+```
+
+Save an annotation and choose **Finish & send to chat**. The originating conversation receives the review packet location. Inspect its frame PNGs, match the frame and target IDs against the active revision, and record the proposal in the same plan. Continue editing to send another round. If delivery is uncertain, check the chat and saved receipt before retrying. If the chat confirms absence but the receipt remains uncertain, attach the saved packet in the originating conversation. Use the export workflow below if the session lacks a Codex thread or queue command.
+
 For formal review or region, arrow, and ink markup, serve the bundled workbench over loopback and open it in the Codex Desktop built-in browser:
 
 ```sh
@@ -84,7 +92,7 @@ Use the port printed by the server and open `http://127.0.0.1:<port>/annotator.h
 
 ## Codex Desktop prompt canvas pilot
 
-Use the loopback command in [Codex Desktop full review workbench](#codex-desktop-full-review-workbench) to serve the installed skill’s assets. Open `http://127.0.0.1:<port>/prompt-canvas.html` in the Codex Desktop browser. Keep the server running during editing. The pilot operates on a local prompt draft. The author controls any subsequent handoff to a conversation or source file.
+Use the static `python3 -u -m http.server` command in [Codex Desktop full review workbench](#codex-desktop-full-review-workbench) to serve the installed skill’s assets. Open `http://127.0.0.1:<port>/prompt-canvas.html` in the Codex Desktop browser. Keep the server running during editing. The pilot operates on a local prompt draft. The author controls any subsequent handoff to a conversation or source file.
 
 Start with one scene. Edit the wording directly, or select the intended placement on the SVG, inspect the exact clause replacement, and apply it to the draft. For example, move a warning inside the confirmation dialog and above Publish while preserving the publishing-permission sentence. Add a second scene for another arrangement or point of view when needed.
 

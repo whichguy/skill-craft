@@ -1,9 +1,12 @@
 // Given the freshly built package's assets/annotator.html, exercise it with Playwright offline.
 // PLAYWRIGHT_MODULE and CHROMIUM_PATH can point to existing local installations.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { delimiter, dirname, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
 if (process.argv.length !== 3) throw new Error("Pass the built package's assets/annotator.html path.");
@@ -96,6 +99,89 @@ async function readPixelPatch(page, url, coordinates) {
     ctx.drawImage(image, 0, 0);
     return Array.from(ctx.getImageData(x - 5, y - 5, 11, 11).data);
   }, { url, coordinates });
+}
+
+async function checkCodexRelay() {
+  const runtime = await mkdtemp(resolve(tmpdir(), "storyboard-review-relay-"));
+  const source = resolve(runtime, "storyboard.json");
+  const state = resolve(runtime, "state");
+  const queueLog = resolve(runtime, "queue-attempts.jsonl");
+  const fixture = fileURLToPath(new URL("./fixtures/codex-review-relay/", import.meta.url));
+  const relay = resolve(dirname(fileURLToPath(url)), "../scripts/serve_codex_review.py");
+  const thread = "01234567-8901-4321-8123-012345678901";
+  const relayContext = await browser.newContext({ acceptDownloads: true });
+  relayContext.setDefaultTimeout(8000);
+  const observedOrigins = new Set();
+  const relayOrigins = new Set();
+  relayContext.on("request", request => observedOrigins.add(new URL(request.url()).origin));
+  relayContext.on("page", page => page.on("pageerror", error => errors.push(error.message)));
+  const attempts = async () => (await readFile(queueLog, "utf8")).trim().split("\n").map(line => JSON.parse(line));
+
+  async function withRelay(check) {
+    const child = spawn(process.env.PYTHON || "python3", ["-B", relay, source, "--state-dir", state], {
+      cwd: runtime,
+      env: { ...process.env, PATH: `${fixture}${delimiter}${process.env.PATH}`, CODEX_THREAD_ID: thread,
+        REVIEW_QUEUE_LOG: queueLog, REVIEW_QUEUE_UNKNOWN: "" },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    const closed = once(child, "close");
+    let stderr = "";
+    child.stderr.on("data", data => { stderr += data; });
+    try {
+      const ready = await Promise.race([
+        once(child.stdout, "data", { signal: AbortSignal.timeout(5000) }).then(([data]) => data.toString().trim()),
+        closed.then(([code]) => { throw new Error(`Relay exited before ready (${code}): ${stderr}`); }),
+      ]);
+      assert.match(ready, /^http:\/\/127\.0\.0\.1:\d+\/resume\/[A-Za-z0-9_-]+$/);
+      relayOrigins.add(new URL(ready).origin);
+      const page = await relayContext.newPage();
+      try {
+        await page.goto(ready);
+        await check(page);
+      } finally {
+        await page.close();
+      }
+    } finally {
+      child.kill();
+      await closed;
+    }
+  }
+
+  try {
+    await writeFile(source, JSON.stringify({ ...doc, sourceRevision: "a".repeat(40) }));
+    await withRelay(async page => {
+      await page.getByRole("heading", { name: /Decision storyboard/ }).waitFor();
+      const finish = page.getByRole("button", { name: /Finish & send to chat/ });
+      assert.equal(await finish.isDisabled(), true);
+      await pin(page, "node-author", "Carry this distinction into the next draft.");
+      await assert.rejects(readFile(queueLog), { code: "ENOENT" });
+      await finish.click();
+      await status(page, "Queued for the originating Codex chat");
+      const exported = await packet(page);
+      assert.deepEqual(exported.framePngs.map(frame => frame.frameId), ["draft", "gate", "publish"]);
+      assert.ok(exported.framePngs.every(frame => frame.pngDataUrl.startsWith("data:image/png;base64,")));
+      const [first] = await attempts();
+      assert.deepEqual(first.slice(0, 4), ["queue", "--thread", thread, "--message"]);
+      assert.equal(first[5], "--resume");
+    });
+    await withRelay(async page => {
+      await status(page, /Resumed.*review/);
+      await row(page, 1).getByText("Carry this distinction into the next draft.").waitFor();
+      const finish = page.getByRole("button", { name: /Finish & send to chat/ });
+      await finish.click();
+      await status(page, "Queued for the originating Codex chat");
+      assert.equal((await attempts()).length, 1);
+      await page.locator('#filmstrip .thumb[data-frame-id="gate"]').click();
+      await pin(page, "node-gate", "Clarify the decision in the next draft.");
+      await finish.click();
+      await status(page, "Queued for the originating Codex chat");
+      assert.equal((await attempts()).length, 2);
+    });
+    assert.deepEqual(observedOrigins, relayOrigins);
+  } finally {
+    await relayContext.close();
+    await rm(runtime, { recursive: true, force: true });
+  }
 }
 
 try {
@@ -653,9 +739,11 @@ try {
   assert.ok(popBox.minH >= 44, `Expected >=44px min-height on coarse pointer: ${JSON.stringify(popBox)}`);
   await mobileCtx.close();
 
+  await checkCodexRelay();
   assert.deepEqual(errors, []);
   assert.deepEqual(remoteRequests, []);
   process.stdout.write("Passed portable markup, PNG geometry, keyboard, layout filters, scoped Undo, reattachment, mobile frame selection, simulated hosted draft recovery, document isolation during delayed exports, and parity focus/cancellation/touch checks.\n");
+  process.stdout.write("Passed loopback Codex storyboard mount, explicit send, marked frame PNGs, restart and idempotent return, and continued editing with a fixture queue.\n");
 } finally {
   await browser.close();
 }

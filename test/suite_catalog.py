@@ -541,6 +541,7 @@ _PATH_SUITE_IDS = {
     "skills/illustrated-authoring/assets/diagram-annotator-ext-apps-bridge.min.js": ("diagram-annotator-mcp", "marketplace-package"),
     "skills/illustrated-authoring/assets/diagram-annotator-ext-apps-bridge.meta.json": ("diagram-annotator-mcp",),
     "scripts/build-diagram-annotator-bridge.mjs": ("diagram-annotator-mcp", "marketplace-package"),
+    "test/diagram-annotator-browser.mjs": ("diagram-annotator-mcp",),
     "catalog/assets/shiploop-icon.png": ("sync-plugin-views", "marketplace-package"),
     "catalog/assets/skill-craft-icon.png": ("sync-plugin-views", "marketplace-package"),
     # Comparison loads the boundary suite's fixture. Cataloged suite paths bypass reference lookup.
@@ -610,6 +611,7 @@ _PREFIX_SUITE_IDS = {
     "test/experiments/shiploop_spec_discovery/": ("planning-score",),
     "test/experiments/shiploop_security/": ("security-harness",),
     "test/fixtures/native-setup-pilot/": ("native-setup-pilot",),
+    "test/fixtures/codex-review-relay/": ("diagram-annotator-mcp",),
     "skills/shape-and-ship/": ("marketplace-package",),
     "skills/finish-feature/": ("finish-feature-agy-hooks", "finish-feature-evidence-diff", "marketplace-package"),
     "skills/question-cards/": ("question-cards-mcp", "marketplace-package", "native-marketplace-adapters", "sync-plugin-views", "dual-body-guard"),
