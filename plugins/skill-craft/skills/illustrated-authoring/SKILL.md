@@ -6,7 +6,7 @@ description: >-
   medium routing, closed-loop visual critique, and economical prose. Use for
   document authoring or an explicit illustrated rewrite, not routine
   source-code edits or incidental Markdown corrections.
-version: 0.7.0
+version: 0.7.1
 license: MIT
 platforms:
   - linux
@@ -67,7 +67,7 @@ Use a semantic article layout, readable text measure, clear hierarchy, and figur
 
 In **Codex Desktop**, when the user wants to inspect an SVG or storyboard in the conversation, use the installed **Visualize** capability and the bundled [Codex reviewer](scripts/render_codex_review.py). Reuse the editable SVG, keep stable frame and element IDs, and carry over the goal, outcome, step labels, narrative, and meaningful blocked or failure frames. Reviewers can switch steps, click a named shape or use the keyboard-accessible selector, and save and send observation pins from a narrative storyboard. Follow the [companion instructions](prompts/main.prompt.md#invoke-the-companions-required-by-the-chosen-workflow) and the [Codex preview invocation](references/host-matrix.md#codex-desktop-inline-svg-preview). For PNG-backed packets, challenges or advanced markup, launch the [full workbench in Codex Desktop](references/host-matrix.md#codex-desktop-full-review-workbench).
 
-In **Antigravity**, use the bundled **`diagram-annotator`** MCP App server (`host-mcp.json`) as the default pin-review workbench for SVG architectures and multi-step storyboards:
+In **Antigravity**, use the bundled **`diagrams`** MCP App server (`host-mcp.json`) as the default pin-review workbench for SVG architectures and multi-step storyboards:
 
 - **`present_diagram`** (inline, `scrollable: false`) or **`open_diagram_pane`** (side pane): renders the **split-narrative workbench** (desktop: Goal/Outcome brief strip, sticky interactive SVG stage on left, numbered storyboard steps + `What / Why / Material consequence / Dissenting concern` Story Card + review pins with `Challenge` buttons on right; stacks cleanly on narrow/mobile screens). `open_diagram_pane({})` opens standby without scanning rounds from other conversations; pass `{"roundId": "<id>"}` alone to reopen an existing round.
 - **Review loop:** `Annotate: ON` by default with **`Pin | Region | Arrow | Ink`** toolbar modes, corner-snapped pins with sibling recompute, dashed ring + `orphan` label for orphaned canvas pins, strict SVG allowlist sanitization, `Clear open` preserving resolved pins + `Undo`, immutable per-packet 2× PNG + JSON snapshots (`packets/<packetId>/`), multi-frame revision reconciliation, and `Send feedback` / `⤓` export copy.

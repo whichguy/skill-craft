@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "diagram-annotator": {
+    "diagrams": {
       "hosts": ["antigravity"],
       "command": "python3",
       "args": [

@@ -35,6 +35,7 @@ MAX_REVIEW_SNAPSHOT_STR = 2000
 MAX_LOCK_TOKEN_LEN = 64
 REVIEW_KEYS = ("request", "findings", "afterReview", "perQuestion", "actualRoute", "reviewerRef")
 CREATE_KEYS = ("brief", "questions", "comparisons", "showComparison")
+SHORT_ANSWER_KEYS = ("shortAnswer", "evidence", "impact")
 ACTUAL_ROUTES = ("forked", "independent", "same-chat", "subagent")
 REVIEWER_REF_RE = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 
@@ -233,6 +234,28 @@ class QuestionCardsServer:
             return self._standby_result()
         self._assert_no_symlink_dirs()
         doc = _safe_read_json(self.qc_dir, self._round_path(round_id))
+        if isinstance(doc, dict) and doc.get("kind") == "short-answer":
+            if (
+                doc.get("roundId") != round_id
+                or not isinstance(doc.get("version"), str)
+                or not isinstance(doc.get("shortAnswer"), str)
+                or not isinstance(doc.get("evidence"), str)
+                or not isinstance(doc.get("impact"), str)
+            ):
+                raise ValueError(f"Unknown or invalid roundId: {round_id}")
+            sc = {
+                k: doc[k]
+                for k in (
+                    "roundId", "kind", "shortAnswer", "evidence", "impact",
+                    "version", "brief", "questions", "comparisons",
+                    "showComparison", "review", "binding",
+                )
+            }
+            sc["schemaVersion"] = doc.get("schemaVersion", self.render_core.CURRENT_SCHEMA_VERSION)
+            return {
+                "content": [{"type": "text", "text": f"Reopened Question Cards short-answer round {round_id} in the side pane."}],
+                "structuredContent": sc,
+            }
         if (
             not isinstance(doc, dict)
             or doc.get("roundId") != round_id
@@ -397,6 +420,8 @@ class QuestionCardsServer:
         orig_doc = _safe_read_json(self.qc_dir, self._round_path(request["round"]))
         if not orig_doc:
             raise ValueError("Original round not found")
+        if orig_doc.get("kind") == "short-answer":
+            raise ValueError("Short-answer rounds do not support contrarian review.")
         if not (isinstance(findings, list) and len(findings) == 3 and self.render_core.strings(findings)):
             raise ValueError("Expected objection, alternative and assessment")
         resume, raw_questions, raw_comparisons = self._validate_review_request(request, orig_doc)
@@ -528,10 +553,75 @@ class QuestionCardsServer:
             "structuredContent": sc,
         }
 
+    def _store_and_return_short_answer(self, round_id: str, args: dict, *, surface: str = "inline") -> dict:
+        if round_id == STANDBY_ROUND_ID:
+            raise ValueError(f"Reserved roundId: {STANDBY_ROUND_ID}")
+        if any(k in args for k in (*REVIEW_KEYS, *CREATE_KEYS, "schemaVersion")):
+            raise ValueError("shortAnswer cannot be combined with decision round or review fields.")
+        extra = set(args) - (set(SHORT_ANSWER_KEYS) | {"roundId"})
+        if extra:
+            raise ValueError(f"Unexpected shortAnswer fields: {', '.join(sorted(extra))}")
+        fact = {k: args.get(k) for k in SHORT_ANSWER_KEYS}
+        self.render_core.validate_fact(fact, legacy=False)
+        escaped = self.render_core.escape_tree(fact)
+        version = self.render_core.compute_version(
+            json.dumps(escaped, sort_keys=True),
+            "short-answer",
+        )
+        doc = {
+            "roundId": round_id,
+            "kind": "short-answer",
+            "schemaVersion": self.render_core.CURRENT_SCHEMA_VERSION,
+            "version": version,
+            "shortAnswer": escaped["shortAnswer"],
+            "evidence": escaped["evidence"],
+            "impact": escaped["impact"],
+            "brief": None,
+            "questions": [],
+            "comparisons": [],
+            "showComparison": False,
+            "review": None,
+            "binding": "",
+            "createdAtNs": time.time_ns(),
+            "savedAt": time.monotonic_ns(),
+        }
+        self._ensure_dirs()
+        _atomic_write_json(self.qc_dir, self._round_path(round_id), doc, exclusive=True)
+        sc = {
+            k: doc[k]
+            for k in (
+                "roundId", "kind", "schemaVersion", "version",
+                "shortAnswer", "evidence", "impact",
+                "brief", "questions", "comparisons",
+                "showComparison", "review", "binding",
+            )
+        }
+        if surface == "pane":
+            text = f"Presented Question Cards short-answer round {round_id} in the side pane."
+        else:
+            text = (
+                f"Presented Question Cards short-answer round {round_id} inline. "
+                "Do not add summaries, tables, or option lists below the card; end the turn with one short line pointing to the card above so it stays last in view."
+            )
+        return {
+            "content": [{"type": "text", "text": text}],
+            "structuredContent": sc,
+        }
+
     def _handle_present(self, args: dict, *, allow_empty: bool, surface: str = "inline") -> dict:
         if not isinstance(args, dict):
             return {"isError": True, "content": [{"type": "text", "text": "Arguments must be an object."}]}
         try:
+            if any(k in args for k in SHORT_ANSWER_KEYS):
+                if any(k in args for k in (*REVIEW_KEYS, *CREATE_KEYS, "schemaVersion")):
+                    raise ValueError("shortAnswer cannot be combined with decision round or review fields.")
+                round_id = args.get("roundId")
+                if round_id is not None:
+                    if not _validate_round_id(round_id):
+                        raise ValueError("Invalid roundId format.")
+                else:
+                    round_id = self._mint_round_id()
+                return self._store_and_return_short_answer(round_id, args, surface=surface)
             if any(k in args for k in REVIEW_KEYS):
                 return self._present_review_return(args, surface=surface)
             if allow_empty and not args:
@@ -700,6 +790,18 @@ class QuestionCardsServer:
                 },
             },
             "showComparison": {"type": "boolean"},
+            "shortAnswer": {
+                "type": "string",
+                "description": "Single owner-only factual question (answer only, no options or approval). Pair with evidence and impact; do not combine with brief, questions, schemaVersion, or review fields.",
+            },
+            "evidence": {
+                "type": "string",
+                "description": "Required with shortAnswer: what was already checked before interrupting the owner.",
+            },
+            "impact": {
+                "type": "string",
+                "description": "Required with shortAnswer: why this missing fact changes the next action.",
+            },
             "request": {
                 "type": "object",
                 "description": "Frozen review snapshot copied from a card review request when returning review findings.",
@@ -781,7 +883,8 @@ class QuestionCardsServer:
                 "name": "present_question_cards",
                 "description": (
                     "Present an interactive Question Cards round inline in chat (scrollable: false). "
-                    "For review returns, pass request+findings (plus optional fresh roundId, actualRoute, reviewerRef, comparisons, afterReview, perQuestion). "
+                    "Pass brief/questions for decision rounds, {shortAnswer, evidence, impact} for a single owner-only factual question (no options or approval), "
+                    "or request+findings (plus optional fresh roundId, actualRoute, reviewerRef, comparisons, afterReview, perQuestion) for review returns. "
                     "Emit any rich context, summaries, or tables BEFORE calling this tool as the final call of the turn, and end with one short line pointing to the card above."
                 ),
                 "inputSchema": {"type": "object", "properties": round_props, "additionalProperties": False},
@@ -791,7 +894,8 @@ class QuestionCardsServer:
                 "name": "open_question_cards_pane",
                 "description": (
                     "Open Question Cards in the side pane (aux_pane). "
-                    "Empty args show standby; pass roundId alone to reopen an existing round, brief/questions to create a new round, or request+findings (with optional fresh roundId) to return a review."
+                    "Empty args show standby; pass roundId alone to reopen an existing round, brief/questions to create a new round, "
+                    "{shortAnswer, evidence, impact} for a single owner-only factual question, or request+findings (with optional fresh roundId) to return a review."
                 ),
                 "inputSchema": {"type": "object", "properties": round_props, "additionalProperties": False},
                 "_meta": {

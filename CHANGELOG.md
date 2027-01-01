@@ -4,6 +4,18 @@ Written by scripts/release.py.
 
 ## 2026-12-31
 
+### skill-craft 6.35.0
+
+- Skills: illustrated-authoring 0.7.1, question-cards 0.14.0
+
+### illustrated-authoring 0.7.1
+
+- Shorten the Antigravity MCP server key in `host-mcp.json` from `diagram-annotator` to `diagrams` so `agy plugin validate --strict` passes with zero tool-name-length warnings.
+
+### question-cards 0.14.0
+
+- Add native `shortAnswer` single-fact card parity to Antigravity's `question_cards_mcp.py` MCP App (`present_question_cards` and `open_question_cards_pane`) with atomic lock-before-send, draft persistence, reopen support, and cancellation rollback.
+
 ### skill-craft 6.34.1
 
 - Skills: agentic-execution 0.1.2, finish-feature 0.9.3, plan-docs-review 0.2.7, shape-and-ship 0.7.1

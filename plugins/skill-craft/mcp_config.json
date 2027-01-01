@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "diagram-annotator": {
+    "diagrams": {
       "command": "python3",
       "args": [
         "-I",
