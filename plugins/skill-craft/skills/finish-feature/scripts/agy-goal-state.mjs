@@ -40,6 +40,15 @@ const ALLOWED_FLAGS = {
 	cancel: new Set(['conversation'])
 };
 
+function completionRefusal(status) {
+	if (status === 'completed') return 'Goal already completed. No action needed.';
+	if (status === 'cancelled') return 'Goal cancelled. Start a new Goal only if authorized.';
+	if (['paused', 'stalled', 'max_continuations'].includes(status)) {
+		return `Goal is ${status}. Resolve the blocker and resume when authorized before completing.`;
+	}
+	return 'Completion requires an active Goal. Check the saved state.';
+}
+
 function parseArgs(argv) {
 	const [subcommand, ...rest] = argv;
 	const allowed = subcommand ? ALLOWED_FLAGS[subcommand] : null;
@@ -257,11 +266,15 @@ function main() {
 					: typeof existing.reconciledEmpty === 'string'
 						? existing.reconciledEmpty.trim()
 						: '';
-			const gates = checkCompletionGates(existing, {
+			const gates = existing.status === 'active' ? checkCompletionGates(existing, {
 				allowUnpushed: Boolean(flags['allow-unpushed']),
 				allowNonAncestor: Boolean(flags['allow-non-ancestor']),
 				reconciledEmpty
-			});
+			}) : {
+				ok: false,
+				warnings: [],
+				blockers: [completionRefusal(existing.status)]
+			};
 			if (!gates.ok) {
 				const payload = {
 					ok: false,

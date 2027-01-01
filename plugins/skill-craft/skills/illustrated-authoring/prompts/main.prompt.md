@@ -41,7 +41,7 @@ insufficient evidence of invocation.
 
 | When the reader needs | Required action and evidence |
 | --- | --- |
-| An interactive diagram inside Codex chat | Load the installed **Visualize** skill. Generate the scoped fragment with the bundled Codex renderer, validate it with Visualize and return its content reference. Use the original editable SVG or storyboard. |
+| An interactive diagram inside Codex chat | Apply the [Codex Goal check](../references/host-matrix.md#codex-desktop-inline-svg-preview) first. If eligible, load the installed **Visualize** skill. Generate the scoped fragment with the bundled Codex renderer, validate it with Visualize and return its content reference. Use the original editable SVG or storyboard. |
 | A durable annotated review | Open the bundled workbench with the same source. Use the Antigravity diagram-annotator App when available there, or open the local workbench in the desktop browser. Verify the downloaded or saved packet and its frame-specific PNGs. |
 | A comparison between substantively different layouts | Invoke **compare-ui** on the same frozen brief. Retain both renders and the blind verdict. |
 | An owner choice after a diagram challenge | Invoke **question-cards** on the unresolved decision and wait for the owner's explicit disposition before applying edits. Honor the selected reviewer route for the challenge. |

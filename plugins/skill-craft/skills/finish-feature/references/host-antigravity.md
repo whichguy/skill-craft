@@ -56,11 +56,12 @@ node "$SKILL_DIR/scripts/agy-goal-state.mjs" resume
 # Cancel if the user asks to stop or the request was read-only (clears pending pause fields)
 node "$SKILL_DIR/scripts/agy-goal-state.mjs" cancel
 
-# Mark complete once all closure gates pass (--reconciled-empty required when closurePolicy is reconciled and openItems is empty)
+# Mark complete only from active status once all closure gates pass (--reconciled-empty required when closurePolicy is reconciled and openItems is empty)
 node "$SKILL_DIR/scripts/agy-goal-state.mjs" complete --summary "<summary>" [--reconciled-empty "<basis>"]
 ```
 
 Completion gates on `complete`:
+- Resolve holds or stalls before an authorized `resume`. Resuming after `max_continuations` preserves the count, so expect another stop at the cap. Never resume a cancelled or completed Goal.
 - If `worktree` is recorded and exists, tracked files must be clean, and `HEAD` must be an ancestor of `targetRef` (defaults to `origin/main`) unless `--allow-non-ancestor` or `--allow-unpushed` is passed.
 - If `worktree` was recorded and already removed before `complete`, `startingCheckout` must exist and be clean, and both `worktreeHeadSha` (auto-captured by `checkpoint` while the worktree exists, or passed via `--head-sha <sha>`) and `startingCheckout` `HEAD` must be ancestors of `targetRef`. If `worktreeHeadSha` is missing, `complete` fails closed unless `--allow-non-ancestor` (verified squash-merge PR) or `--allow-unpushed` (authorized local-only run) is passed.
 - If `worktree` is unset and `startingCheckout` is recorded, `startingCheckout` must exist and be a clean Git repository (non-Git or missing paths fail closed even with `--allow-unpushed`), and its `HEAD` must be an ancestor of `targetRef` unless `--allow-non-ancestor` or `--allow-unpushed` is passed.

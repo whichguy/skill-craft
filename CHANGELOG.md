@@ -4,6 +4,23 @@ Written by scripts/release.py.
 
 ## 2027-01-01
 
+### skill-craft 6.38.1
+
+- Skills: finish-feature 0.9.8, illustrated-authoring 0.8.1, shape-and-ship 0.9.2
+
+### finish-feature 0.9.8
+
+- Refuse completion of inactive Antigravity Goals without clearing pending rounds or rewriting terminal state.
+
+### illustrated-authoring 0.8.1
+
+- Keep storyboard notes distinct across reloads. Check earlier sends before retyping because retyped notes get new identities. Avoid queued review replies during live Codex Goals.
+- Enforce canonical XML SVG tag casing (root `<svg>` and camelCase descendants) in `storyboard_bridge.py`, close a `..` symlink traversal bypass in write-target validation (`_check_no_symlink_components`), and fix false-positive rejections on quoted semicolons and CSS comments in inline `style` attributes.
+
+### shape-and-ship 0.9.2
+
+- Route new storyboard decisions during active or uncertain Codex Goals through native replies with the current scene and clause binding. Preserve pending submissions.
+
 ### skill-craft 6.38.0
 
 - Skills: illustrated-authoring 0.8.0, question-cards 0.15.1, shape-and-ship 0.9.1

@@ -6,7 +6,7 @@ description: >-
   medium routing, closed-loop visual critique, and economical prose. Use for
   document authoring or an explicit illustrated rewrite, not routine
   source-code edits or incidental Markdown corrections.
-version: 0.8.0
+version: 0.8.1
 license: MIT
 platforms:
   - linux
@@ -65,7 +65,9 @@ Use a semantic article layout, readable text measure, clear hierarchy, and figur
 
 ## Inspect or annotate an SVG in the current host
 
-In **Codex Desktop**, when the user wants to inspect an SVG or storyboard in the conversation, use the installed **Visualize** capability and the bundled [Codex reviewer](scripts/render_codex_review.py). Reuse the editable SVG, keep stable frame and element IDs, and carry over the goal, outcome, step labels, narrative, and meaningful blocked or failure frames. Reviewers can switch steps, click a named shape or use the keyboard-accessible selector, and save and send observation pins from a narrative storyboard. Follow the [companion instructions](prompts/main.prompt.md#invoke-the-companions-required-by-the-chosen-workflow) and the [Codex preview invocation](references/host-matrix.md#codex-desktop-inline-svg-preview). For PNG-backed packets, challenges or advanced markup, launch the [full workbench in Codex Desktop](references/host-matrix.md#codex-desktop-full-review-workbench).
+Before opening or resuming either Codex reviewer check the current Goal. If active or uncertain, skip both inline and full-workbench sends. Preserve drafts and pending submissions. Show the scene separately and use [live Question Cards](../question-cards/hosts.md#live-codex-goal) for new decisions.
+
+Otherwise in **Codex Desktop**, respect pauses and holds. When the user wants to inspect an SVG or storyboard in the conversation, use the installed **Visualize** capability and the bundled [Codex reviewer](scripts/render_codex_review.py). Reuse the editable SVG, keep stable frame and element IDs, and carry over the goal, outcome, step labels, narrative, and meaningful blocked or failure frames. Reviewers can switch steps, click a named shape or use the keyboard-accessible selector, and save and send observation pins from a narrative storyboard. Follow the [companion instructions](prompts/main.prompt.md#invoke-the-companions-required-by-the-chosen-workflow) and the [Codex preview invocation](references/host-matrix.md#codex-desktop-inline-svg-preview). For PNG-backed packets, challenges or advanced markup, launch the [full workbench in Codex Desktop](references/host-matrix.md#codex-desktop-full-review-workbench).
 
 In **Antigravity**, use the bundled **`diagrams`** MCP App server (`host-mcp.json`) as the default pin-review workbench for SVG architectures and multi-step storyboards:
 
@@ -79,7 +81,7 @@ Use the [portable review workflow and packet contract](references/annotation-con
 
 Check material facts, prerequisites, required inputs, and failure boundaries against the source. Fix omissions, unreadable labels, clipped content, literal escape sequences, and redundant explanation. Preserve machine-facing contracts and structured formats while improving explanatory material. Report the resulting file and any unverified rendering check concisely.
 
-For a real task-specific prompt clause in a Codex review, use the [bound storyboard editor](references/host-matrix.md#codex-desktop-task-specific-prompt-review). Copy the exact clause and name the existing acceptance case on its visible target. Validate the returned owner feedback against the active review before reconciling it with the same plan and case. An observation or proposal carries no approval to edit or execute. Keep the approval rules for the task.
+For an eligible Codex review after the Goal check, use the [bound storyboard editor](references/host-matrix.md#codex-desktop-task-specific-prompt-review). Copy the exact clause and name the existing acceptance case on its visible target. Validate the returned owner feedback against the active review before reconciling it with the same plan and case. An observation or proposal carries no approval to edit or execute. Keep the approval rules for the task.
 
 For a demonstration or standalone comparison of spatial editing routes, use the [one-scene SVG pilot](references/host-matrix.md#codex-desktop-prompt-canvas-pilot). Add another scene when the author asks to compare arrangements. For a timing comparison, run the paired placement trial and report the observed scope and completion of each route.
 

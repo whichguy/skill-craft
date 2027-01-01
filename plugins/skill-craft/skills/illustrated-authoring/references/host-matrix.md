@@ -15,6 +15,10 @@
 
 ## Codex Desktop inline SVG preview
 
+Before any Codex review below apply the [Goal check](../SKILL.md). For an active or uncertain Goal skip both editors. Preserve drafts, warn against sends from older tabs and reconcile earlier submissions. For new decisions use [live Question Cards](../../question-cards/hosts.md#live-codex-goal). Show the exact clause and bind the case, passage, revision and target. Recheck before using a reply as a proposal.
+
+Pin numbers are local to the page. After reload identify observations by frame, target and text. Reconcile uncertain sends before retyping. Retyped pins get new identities.
+
 Load the installed Visualize skill when the conversation needs inline inspection. Follow the [companion instructions](../prompts/main.prompt.md#invoke-the-companions-required-by-the-chosen-workflow). Resolve `SKILL_DIR` to this skill's folder and `THREAD_DIR` to the writable visualization directory for the current thread (or the fallback location allowed by Visualize).
 
 ```sh
