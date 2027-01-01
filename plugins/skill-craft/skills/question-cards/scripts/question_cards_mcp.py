@@ -810,7 +810,7 @@ class QuestionCardsServer:
             },
             "comparisons": {
                 "type": "array",
-                "description": "One [altIndex, case] counterargument per question (required for non-empty questions under schemaVersion 2).",
+                "description": "One [altIndex, case] counterargument per question (required for non-empty questions under schemaVersion 2). Index options from zero. Use 1 through the last index, never 0 (the starting option).",
                 "items": {
                     "type": "array",
                     "minItems": 2,

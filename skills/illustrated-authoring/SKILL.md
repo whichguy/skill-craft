@@ -6,7 +6,7 @@ description: >-
   medium routing, closed-loop visual critique, and economical prose. Use for
   document authoring or an explicit illustrated rewrite, not routine
   source-code edits or incidental Markdown corrections.
-version: 0.7.1
+version: 0.8.0
 license: MIT
 platforms:
   - linux

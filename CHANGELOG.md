@@ -4,6 +4,24 @@ Written by scripts/release.py.
 
 ## 2027-01-01
 
+### skill-craft 6.38.0
+
+- Skills: illustrated-authoring 0.8.0, question-cards 0.15.1, shape-and-ship 0.9.1
+
+### illustrated-authoring 0.8.0
+
+- Preserve held pins, reviewer scope and historical references across storyboard feedback. Check frame coverage, keep annotation text separate from instructions and resolve approved pins in the same hosted publication.
+  An outdated hosted review now requires reopening the current revision. Keep the downloaded packet as historical evidence.
+- Add `scripts/storyboard_bridge.py` (`check`, `publish`, `unpack`) to preflight SVGs against the annotator allowlist, publish storyboards directly to `--data-dir` so `present_diagram` reopens by `roundId` without inline SVG blobs, and unpack portable or hosted review packets into PNG-free JSON and a Turn N+1 brief.
+
+### question-cards 0.15.1
+
+- Explain which alternative indices are valid when a comparison points to the recommendation. Preserve manual decisions and strict validation.
+
+### shape-and-ship 0.9.1
+
+- Keep storyboard holds and historical evidence distinct on resume. Publish an authorized revision and resolve its approved pins together.
+
 ### skill-craft 6.37.0
 
 - Skills: question-cards 0.15.0, shape-and-ship 0.9.0
