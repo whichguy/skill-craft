@@ -4,6 +4,18 @@ Written by scripts/release.py.
 
 ## 2027-01-01
 
+### skill-craft 6.36.2
+
+- Skills: finish-feature 0.9.7, plan-docs-review 0.2.10
+
+### finish-feature 0.9.7
+
+- Restore `and reason` in `finish-feature` Step 4 fallback substitution logging now that body headroom allows parity with sibling review skills.
+
+### plan-docs-review 0.2.10
+
+- Clarify `{{GIT_HEAD}}` label in `review-plan.prompt.md` from `Pinned commit` to `Base commit / workspace status` to match the dirty/uncommitted status passed by `plan-docs-review/SKILL.md`.
+
 ### skill-craft 6.36.1
 
 - Skills: finish-feature 0.9.6
