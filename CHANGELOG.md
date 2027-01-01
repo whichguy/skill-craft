@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2027-01-01
 
+### skill-craft 6.36.1
+
+- Skills: finish-feature 0.9.6
+
+### finish-feature 0.9.6
+
+- Tighten `finish-feature` `SKILL.md` wording to reclaim Antigravity 24 KB body load-limit headroom without removing any operational rules, host guards, or contract links.
+
 ### skill-craft 6.36.0
 
 - Skills: agentic-execution 0.1.4, finish-feature 0.9.5, plan-docs-review 0.2.9, shape-and-ship 0.8.0
