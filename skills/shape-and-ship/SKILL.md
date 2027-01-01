@@ -46,6 +46,8 @@ Trace the request and actual changes through consumers at intake, on amendment o
 
 Only for explicitly enrolled changes, apply the [design pilot](references/design-pilot.md) at intake, before design and through verification.
 
+For iterative design feedback, follow [visual advisor review](references/visual-advice.md). When a decision depends on a screenshot, storyboard or flow, show its current frames with the relevant Question Cards options before requesting an answer. Preserve required approvals and hold only the dependent question if the evidence cannot be shown.
+
 ## Decide and continue
 
 Check current code, terms, decisions and pending answers first. Test ambiguous terms with a concrete example, including failure, access or recovery. Use a sketch when it settles a choice. Resolve routine choices from evidence. In the existing record distinguish necessary decisions from avoidable reminders and corrections. Skip interviews when outcome and scope are clear. Ask only unresolved owner questions that affect the outcome. Defer only dependent choices. Recompute after each answer.
