@@ -2,6 +2,7 @@
 """Hermetic unit & stdio integration tests for Question Cards routing and MCP App server."""
 from __future__ import annotations
 
+import base64
 import errno
 import hashlib
 import importlib.util
@@ -10,11 +11,13 @@ import os
 from pathlib import Path
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
 import time
 import unittest
+import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 MCP_SCRIPT = ROOT / "skills" / "question-cards" / "scripts" / "question_cards_mcp.py"
@@ -58,6 +61,95 @@ def sample_payload(*, auto_submit: bool = False, xss: bool = False) -> dict:
         ],
         "comparisons": [[1, "Choose side pane for dense rounds."]],
     }
+
+
+def png_frame(option, shade, *, alt="Interface preview", caption="Proposed placement"):
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    png = (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 0, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(bytes((0, shade))))
+        + chunk(b"IEND", b"")
+    )
+    return {
+        "option": option,
+        "alt": alt,
+        "caption": caption,
+        "src": "data:image/png;base64," + base64.b64encode(png).decode("ascii"),
+        "sha256": hashlib.sha256(png).hexdigest(),
+    }
+
+
+def visual_payload(*frames):
+    payload = {"schemaVersion": 2, **sample_payload()}
+    payload["questions"][0][3]["visual"] = {
+        "id": "deployment-layout",
+        "revision": "rev-1",
+        "frames": list(frames or (png_frame(None, 0),)),
+    }
+    return payload
+
+
+class VisualLiveRouteTests(unittest.TestCase):
+    def test_visual_attachment_is_local_and_bounded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "private.png"
+            data = visual_payload()
+            frame = data["questions"][0][3]["visual"]["frames"][0]
+            original = frame.copy()
+            path.write_bytes(base64.b64decode(frame.pop("src").split(",")[1]))
+            del frame["sha256"]
+            frame["path"] = str(path)
+
+            def attach():
+                return subprocess.run([sys.executable, "-B", str(RENDER_PY.with_name("attach.py"))],
+                                      input=json.dumps(data), text=True, capture_output=True)
+
+            result = attach()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertNotIn(str(path), result.stdout)
+            self.assertEqual(json.loads(result.stdout)["questions"][0][3]["visual"]["frames"][0], original)
+            path.write_bytes(b"x" * (512 * 1024 + 1))
+            self.assertIn("budget", attach().stderr)
+            path.unlink()
+            self.assertNotEqual(attach().returncode, 0)
+            path.symlink_to(RENDER_PY)
+            self.assertNotEqual(attach().returncode, 0)
+
+    def test_live_gate_binds_shown_frames_and_decision(self):
+        def run(payload, *args):
+            return subprocess.run([sys.executable, "-B", str(RENDER_PY.with_name("route.py")),
+                                   "--live-goal", *args], input=json.dumps(payload), text=True,
+                                  capture_output=True, check=False)
+
+        data = visual_payload()
+        first = run(data)
+        packet = json.loads(first.stdout)
+        self.assertNotIn("request_user_input_async", packet)
+        self.assertNotIn("data:image", first.stdout)
+        shown = ["--shown", packet["visualFingerprint"]]
+        ready = json.loads(run(data, *shown).stdout)
+        self.assertEqual(ready["bindings"], packet["bindings"])
+        self.assertEqual(set(ready["request_user_input_async"]["questions"][0]), {"title", "options"})
+        self.assertNotIn("data:image", json.dumps(ready))
+        for field in ("revision", "pixels", "option", "question", "removed"):
+            altered = visual_payload()
+            row = altered["questions"][0]
+            if field == "revision":
+                row[3]["visual"]["revision"] = "rev-2"
+            elif field == "pixels":
+                row[3]["visual"]["frames"] = [png_frame(None, 42)]
+            elif field == "option":
+                row[2].reverse()
+            elif field == "question":
+                row[1] += " Changed?"
+            else:
+                del row[3]["visual"]
+            result = run(altered, *shown)
+            self.assertNotEqual(result.returncode, 0, field)
+            self.assertFalse(result.stdout, field)
 
 
 class StdioClient:
@@ -2042,6 +2134,75 @@ try {
   assert(!phase3Ui.overflow320, `320px overflow on Phase 3 review UI: ${JSON.stringify(phase3Ui)}`);
 
   await cdp.send("Target.closeTarget", { targetId: tabAg.targetId });
+
+  // The same manual choice is available after every frame decodes, and blocked after a real image failure.
+  const tabVisual = await openTab(cdp, agUrl, 360, 900);
+  const visualState = await evalJson(cdp, tabVisual.sessionId, (async () => {
+    const good = JSON.parse(decodeURIComponent("__VISUAL_ROUND__"));
+    const bad = JSON.parse(decodeURIComponent("__BROKEN_VISUAL_ROUND__"));
+    const button = action => document.querySelector(`[data-act="${action}"]`);
+    const waitFor = async test => {
+      for (let n = 0; n < 50; n++) {
+        if (test()) return;
+        await new Promise(resolve => setTimeout(resolve, 20));
+      }
+      throw new Error(`Visual card did not settle: ${document.querySelector(".visualStatus")?.textContent}`);
+    };
+    window.__bridge.emitRound(good);
+    await waitFor(() => button("pick0") && !button("pick0").disabled
+      && [...document.querySelectorAll(".visualFrame img")].every(img => img.naturalWidth > 0));
+    const initialFinishDisabled = button("next").disabled;
+    document.body.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true, cancelable: true}));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const noDefaultChoice = !window.__bridge.sent.length && button("next")?.disabled
+      && ["pick0", "pick1"].every(action => button(action)?.getAttribute("aria-pressed") === "false");
+    if (!initialFinishDisabled || !noDefaultChoice) {
+      throw new Error(`Visual card confirmed an implicit choice: ${JSON.stringify({initialFinishDisabled, noDefaultChoice})}`);
+    }
+    const frames = [...document.querySelectorAll(".visualFrame img")].map(img => img.alt);
+    const tradeoffs = document.querySelector(".visualTradeoffs")?.textContent;
+    button("inspect0").click();
+    const dialog = document.querySelector(".visualDialog");
+    const inspected = dialog?.open && dialog.querySelector("img")?.alt;
+    dialog.querySelector("button").click();
+    const earlier = document.querySelector("textarea.draft");
+    earlier.value = "Hold for later";
+    earlier.dispatchEvent(new Event("input", {bubbles:true}));
+    button("pick0").click();
+    button("pick1").click();
+    if (button("pick0").getAttribute("aria-pressed") !== "false" ||
+        button("pick1").getAttribute("aria-pressed") !== "true") throw new Error("Expected one active visual choice");
+    button("clearChoice").click();
+    document.activeElement.dispatchEvent(new KeyboardEvent("keydown", {key:"Enter", bubbles:true, cancelable:true}));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    if (window.__bridge.sent.length || !button("type") || document.querySelector("textarea.draft")?.value !== "Hold for later")
+      throw new Error("Clear submitted or lost the earlier draft");
+    if (!button("next").disabled || !button("summary")) throw new Error("Clear did not restore unanswered state");
+    button("pick0").click();
+    const noAutoSend = !button("sendNow") && !window.__bridge.sent.length;
+    if (button("next").disabled) throw new Error("Visual Finish remained disabled after explicit selection");
+    button("next").click();
+    await waitFor(() => window.__bridge.sent.length === 1);
+
+    window.__bridge.emitRound(bad);
+    await waitFor(() => button("pick0")?.disabled && document.querySelector(".visualStatus")?.textContent.includes("fresh card")
+      && [...document.querySelectorAll(".visualFrame img")].some(img => img.complete && img.naturalWidth === 0));
+    button("pick0").click();
+    button("next")?.click();
+    const blocked = ["pick0", "pick1", "next", "question", "answer"].every(action => button(action)?.disabled);
+    const draft = document.querySelector(".draft");
+    draft.value = "Keep this draft";
+    draft.dispatchEvent(new Event("input", { bubbles: true }));
+    const editable = !draft.disabled && document.querySelector(".draft").value === "Keep this draft";
+    return {frames, tradeoffs, inspected, noAutoSend, blocked, editable,
+      sent: window.__bridge.sent.length};
+  }).toString().replace("__VISUAL_ROUND__", encodeURIComponent(JSON.stringify(cfg.visualRound)))
+    .replace("__BROKEN_VISUAL_ROUND__", encodeURIComponent(JSON.stringify(cfg.brokenVisualRound))));
+  assert(JSON.stringify(visualState.frames) === JSON.stringify(["Shared layout", "Inline layout", "Side pane layout"]),
+    `Missing visual frames or accessible image descriptions: ${JSON.stringify(visualState)}`);
+  assert(visualState.inspected && visualState.tradeoffs && visualState.noAutoSend && visualState.blocked
+    && visualState.editable && visualState.sent === 1, `Visual interaction or failure guard failed: ${JSON.stringify(visualState)}`);
+  await cdp.send("Target.closeTarget", { targetId: tabVisual.targetId });
   assert(cdp.errors.length === 0, `Browser console/page errors occurred: ${JSON.stringify(cdp.errors)}`);
   console.log(JSON.stringify({ ok: true }));
 } finally {
@@ -2059,6 +2220,12 @@ try {
             xdg_home = tmp_path / "xdg-home"
             profile_dir.mkdir()
             xdg_home.mkdir()
+            common_frame = png_frame(None, 127, alt="Shared layout")
+            inline_frame = png_frame(0, 0, alt="Inline layout")
+            pane_frame = png_frame(1, 255, alt="Side pane layout")
+            broken_bytes = b"\x89PNG\r\n\x1a\n"
+            broken_frame = {**pane_frame, "src": "data:image/png;base64," + base64.b64encode(broken_bytes).decode("ascii"),
+                            "sha256": hashlib.sha256(broken_bytes).hexdigest()}
             cfg_path.write_text(
                 json.dumps({
                     "chromeBin": chrome_bin,
@@ -2066,6 +2233,10 @@ try {
                     "agHtml": str(ag_html_path),
                     "codexRid": codex_rid,
                     "codexVer": codex_ver,
+                    "visualRound": {"roundId": "qc-visual-good", "version": "a" * 64,
+                                    **visual_payload(common_frame, inline_frame, pane_frame)},
+                    "brokenVisualRound": {"roundId": "qc-visual-bad", "version": "b" * 64,
+                                          **visual_payload(common_frame, inline_frame, broken_frame)},
                     "profileDir": str(profile_dir),
                     "xdgHome": str(xdg_home),
                 }),
@@ -2559,6 +2730,120 @@ try {
             finally:
                 stderr = client.close()
             self.assertEqual(stderr, "")
+
+    def test_visual_manifest_validation_and_codex_review_binding(self):
+        def render(payload, path):
+            return subprocess.run([sys.executable, "-B", str(RENDER_PY), str(path)],
+                                  input=json.dumps(payload), capture_output=True, text=True)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            frag = Path(tmp) / "visual-card.html"
+            frame = png_frame(None, 0, caption="Preview <b>A & B</b>")
+            raw = visual_payload(frame)
+            result = render(raw, frag)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            rendered = frag.read_text(encoding="utf-8")
+            rid = re.search(r'<div id="(qc-[0-9a-f]{12})">', rendered)[1]
+            version = re.search(r"^const version='([a-f0-9]{64})';$", rendered, re.M)[1]
+            self.assertIn(frame["src"], rendered)
+            self.assertNotIn(frame["caption"], rendered)
+            request = {"round": rid, "version": version, "index": 0, "answers": [0],
+                       "picked": [True], "scope": "answer", "mode": "forked"}
+
+            def review():
+                return subprocess.run([sys.executable, "-B", str(REVIEW_PY), str(frag)],
+                                      input=json.dumps(request), capture_output=True, text=True)
+
+            original_review = review()
+            self.assertEqual(original_review.returncode, 0, original_review.stderr)
+            self.assertEqual(json.loads(original_review.stdout)[0]["selection"], "Inline")
+            self.assertNotIn(frame["src"], original_review.stdout)
+            self.assertNotIn(frame["sha256"], original_review.stdout)
+
+            replacement = png_frame(None, 255, caption=frame["caption"])
+            frag.write_text(rendered.replace(frame["src"], replacement["src"])
+                            .replace(frame["sha256"], replacement["sha256"]), encoding="utf-8")
+            self.assertNotEqual(review().returncode, 0)
+            # A replacement is a distinct immutable card. Never overwrite a presented source.
+            frag = Path(tmp) / "replacement.html"
+            changed = render(visual_payload(replacement), frag)
+            self.assertEqual(changed.returncode, 0, changed.stderr)
+            self.assertNotIn(f"const version='{version}';", frag.read_text(encoding="utf-8"))
+
+            invalid = Path(tmp) / "invalid.html"
+            svg = b'<svg xmlns="http://www.w3.org/2000/svg"/>'
+            svg_b64 = base64.b64encode(svg).decode("ascii")
+            svg_hash = hashlib.sha256(svg).hexdigest()
+            for label, payload in (
+                ("incorrect digest", visual_payload({**frame, "sha256": "0" * 64})),
+                ("network source", visual_payload({**frame, "src": "https://example.invalid/preview.png"})),
+                ("active source", visual_payload({**frame, "src": "data:image/svg+xml;base64," + svg_b64,
+                                                   "sha256": svg_hash})),
+                ("mismatched MIME", visual_payload({**frame, "src": "data:image/png;base64," + svg_b64,
+                                                    "sha256": svg_hash})),
+                ("noncanonical source", visual_payload({**frame, "src": frame["src"] + "\n"})),
+                ("partial option coverage", visual_payload(frame, png_frame(0, 127))),
+                ("boolean option index", visual_payload(png_frame(False, 20), png_frame(1, 40))),
+                ("legacy schema", {**raw, "schemaVersion": 1}),
+                ("automatic submit", {**raw, "brief": {**raw["brief"], "autoSubmit": True}}),
+                ("implicit manual submit", {**raw, "brief": {"goal": "Compare", "plan": "Review"}}),
+                ("provisional decision", {**raw, "questions": [[*raw["questions"][0][:3],
+                     {**raw["questions"][0][3], "handling": "decide"}]]}),
+            ):
+                with self.subTest(case=label):
+                    error = render(payload, invalid)
+                    self.assertNotEqual(error.returncode, 0)
+                    self.assertFalse(invalid.exists())
+
+    def test_visual_mcp_round_trip_and_stale_visual_source(self):
+        frames = (png_frame(None, 127), png_frame(0, 0), png_frame(1, 255))
+        payload = visual_payload(*frames)
+        visual = payload["questions"][0][3]["visual"]
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = Path(tmp) / "data"
+            client = StdioClient(MCP_SCRIPT, data_dir)
+
+            def call(tool, args):
+                return client.call("tools/call", {"name": tool, "arguments": args})["result"]
+
+            try:
+                created = call("present_question_cards", payload)
+                self.assertNotIn("isError", created)
+                fields = created["structuredContent"]
+                self.assertEqual(fields["questions"][0][3]["visual"], visual)
+                self.assertIs(fields["brief"]["autoSubmit"], False)
+                rid, version = fields["roundId"], fields["version"]
+                reopened = call("open_question_cards_pane", {"roundId": rid})
+                self.assertEqual(reopened["structuredContent"], fields)
+
+                pc = {"round": rid, "version": version, "revision": 1, "answers": [1], "picked": [True]}
+                state = {"roundId": rid, "state": {"privateContent": pc}}
+                saved = call("save_card_state", state)
+                self.assertIs(saved["structuredContent"]["ok"], True)
+                loaded = call("load_card_state", {"roundId": rid})["structuredContent"]
+                self.assertEqual(loaded["state"]["privateContent"], pc)
+
+                request = {"round": rid, "version": version, "index": 0, "answers": [1],
+                           "picked": [True], "scope": "answer", "mode": "forked"}
+                review = {"request": request, "findings": ["Objection", "Alternative", "Assessment"]}
+                returned = call("present_question_cards", review)["structuredContent"]
+                self.assertEqual(returned["questions"][0][3]["visual"], visual)
+                self.assertEqual(returned["review"]["originVersion"], version)
+                self.assertEqual(returned["version"], version)
+
+                # An on-disk pixel substitution with its own valid digest must not inherit the bound version.
+                stored = data_dir / "question-cards" / "rounds" / f"{rid}.json"
+                document = json.loads(stored.read_text(encoding="utf-8"))
+                document["questions"][0][3]["visual"]["frames"][1] = png_frame(0, 1)
+                stored.write_text(json.dumps(document), encoding="utf-8")
+                pc["revision"] += 1
+                for tool, args in (("open_question_cards_pane", {"roundId": rid}),
+                                   ("load_card_state", {"roundId": rid}),
+                                   ("present_question_cards", review), ("save_card_state", state)):
+                    with self.subTest(tool=tool):
+                        self.assertIs(call(tool, args).get("isError"), True)
+            finally:
+                self.assertEqual(client.close(), "")
 
     def test_four_option_abcd_ties_neutral_brief_and_drawer_semantics(self):
         """OV-1 & OV-2: 2-4 options (ABCD), 4-option ties, neutral brief leak guard, compact 'D', and metadata-only drawer."""
