@@ -1290,5 +1290,225 @@ class CodexSvgReviewTest(unittest.TestCase):
                     self.assertFalse((directory / "review.html").exists())
 
 
+class StoryboardBridgeTest(unittest.TestCase):
+    def _load_bridge(self):
+        path = SKILL_DIR / "scripts" / "storyboard_bridge.py"
+        spec = importlib.util.spec_from_file_location("storyboard_bridge", str(path))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    def _run_bridge(self, *args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, "-B", str(SKILL_DIR / "scripts" / "storyboard_bridge.py"), *args],
+            capture_output=True,
+            text=True,
+        )
+
+    def test_allowlists_match_annotator_html_exactly(self) -> None:
+        bridge = self._load_bridge()
+        html_text = (SKILL_DIR / "assets" / "annotator.html").read_text(encoding="utf-8")
+
+        def extract_set(name: str) -> frozenset[str]:
+            m = re.search(rf"const {name} = new Set\(\[(.*?)\]\);", html_text, flags=re.S)
+            self.assertIsNotNone(m, f"missing {name} in annotator.html")
+            return frozenset(re.findall(r'"([^"]+)"', m.group(1)))
+
+        self.assertEqual(bridge.SVG_ALLOWED_TAGS, extract_set("SVG_ALLOWED_TAGS"))
+        self.assertEqual(bridge.SVG_ALLOWED_ATTRS, extract_set("SVG_ALLOWED_ATTRS"))
+        self.assertEqual(bridge.SVG_ALLOWED_STYLE_PROPS, extract_set("SVG_ALLOWED_STYLE_PROPS"))
+
+    def test_check_svg_allowlist_and_strict_labels(self) -> None:
+        bridge = self._load_bridge()
+        good = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100"><title>Good</title><g id="n1" data-label="Node 1"><rect x="10" y="10" width="50" height="30" fill="#0176D3"/></g></svg>'
+        res_good = bridge.check_svg_text(good, "good.svg")
+        self.assertTrue(res_good["ok"], res_good)
+        self.assertEqual(res_good["warnings"], [])
+        self.assertEqual(res_good["title"], "Good")
+        self.assertEqual(res_good["labeledNodes"], 1)
+
+        bad_cases = {
+            "style_tag": '<svg viewBox="0 0 100 100"><style>.x{fill:red}</style><rect id="a" data-label="A"/></svg>',
+            "script_tag": '<svg viewBox="0 0 100 100"><script>alert(1)</script><rect id="a" data-label="A"/></svg>',
+            "foreign_object": '<svg viewBox="0 0 100 100"><foreignObject/><rect id="a" data-label="A"/></svg>',
+            "doctype": '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd"><svg viewBox="0 0 100 100"><rect id="a" data-label="A"/></svg>',
+            "duplicate_id": '<svg viewBox="0 0 100 100"><rect id="dup" data-label="1"/><rect id="dup" data-label="2"/></svg>',
+            "reserved_id": '<svg viewBox="0 0 100 100"><g id="__da_pins" data-label="Bad"/></svg>',
+            "external_href": '<svg viewBox="0 0 100 100"><image href="https://example.invalid/x.png" id="i" data-label="I"/></svg>',
+            "unsafe_style_url": '<svg viewBox="0 0 100 100"><rect style="fill:url(https://example.invalid/)" id="r" data-label="R"/></svg>',
+            "missing_viewbox": '<svg width="100" height="50"><rect id="r" data-label="R"/></svg>',
+            "bad_aspect": '<svg viewBox="0 0 10000 5"><rect id="r" data-label="R"/></svg>',
+            "oversize_bytes": '<svg viewBox="0 0 100 100"><!-- ' + ("x" * 400_050) + ' --></svg>',
+            "too_many_descendants": '<svg viewBox="0 0 100 100">' + ("<rect/>" * 6001) + '</svg>',
+        }
+        for name, svg in bad_cases.items():
+            with self.subTest(case=name):
+                res = bridge.check_svg_text(svg, f"{name}.svg")
+                self.assertFalse(res["ok"], f"expected {name} to fail: {res}")
+
+        warn_svg = '<svg viewBox="0 0 100 100"><rect fill="var(--brand)"/></svg>'
+        res_warn = bridge.check_svg_text(warn_svg, "warn.svg", strict_labels=False)
+        self.assertTrue(res_warn["ok"])
+        self.assertEqual(len(res_warn["warnings"]), 2)
+        res_strict = bridge.check_svg_text(warn_svg, "warn.svg", strict_labels=True)
+        self.assertFalse(res_strict["ok"])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tdir = Path(tmp)
+            real = tdir / "real.svg"
+            real.write_text(good, encoding="utf-8")
+            sym = tdir / "link.svg"
+            sym.symlink_to(real)
+            proc = self._run_bridge("check", str(sym))
+            self.assertEqual(proc.returncode, 2)
+
+    def test_publish_natural_sort_companion_html_and_reopen_round(self) -> None:
+        mcp = _load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            tdir = Path(tmp)
+            sb_dir = tdir / "sb"
+            sb_dir.mkdir()
+            data_dir = tdir / "plugin-data"
+            data_dir.mkdir()
+            for fname, title in (("10-third.svg", "Third"), ("2-second.svg", "Second"), ("1-first.svg", "First")):
+                (sb_dir / fname).write_text(
+                    f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100"><title>{title}</title><g id="gate" data-label="Gate"/></svg>',
+                    encoding="utf-8",
+                )
+            (sb_dir / "interactive.html").write_text("<html></html>", encoding="utf-8")
+            manifest = sb_dir / "manifest.json"
+            manifest.write_text(json.dumps({
+                "frames": [
+                    {
+                        "file": "1-first.svg",
+                        "id": "first",
+                        "label": "First Frame",
+                        "caption": "Opening step",
+                        "story": {"what": "What", "why": "Why"},
+                        "sourceRefs": [{
+                            "id": "ref-1", "label": "Spec", "nodeId": "gate",
+                            "path": "docs/spec.md", "startLine": 1, "endLine": 5,
+                            "excerpt": "Excerpt.", "relevance": "Gate rule.",
+                        }],
+                    },
+                    {"file": "2-second.svg", "id": "second"},
+                    {"file": "10-third.svg", "id": "third"},
+                ],
+            }), encoding="utf-8")
+
+            # Reject da-standby
+            res_sb = self._run_bridge("publish", str(sb_dir), "--round-id", "da-standby", "--title", "Bad", "--dry-run")
+            self.assertEqual(res_sb.returncode, 2)
+
+            # Reject >8 frames
+            many = tdir / "many"
+            many.mkdir()
+            for i in range(9):
+                (many / f"{i}.svg").write_text('<svg viewBox="0 0 100 100"><g id="a" data-label="A"/></svg>', encoding="utf-8")
+            res_many = self._run_bridge("publish", str(many), "--round-id", "too-many", "--title", "Many", "--dry-run")
+            self.assertEqual(res_many.returncode, 2)
+
+            # Refuse overwriting input SVG with --out
+            res_ow = self._run_bridge("publish", str(sb_dir / "1-first.svg"), "--round-id", "ow", "--title", "OW", "--out", str(sb_dir / "1-first.svg"))
+            self.assertEqual(res_ow.returncode, 2)
+
+            # Natural sort dry-run without manifest
+            res_nat = self._run_bridge("publish", str(sb_dir), "--round-id", "nat-sort", "--title", "Nat", "--dry-run", "--json")
+            self.assertEqual(res_nat.returncode, 0, res_nat.stderr)
+            nat_doc = json.loads(res_nat.stdout)
+            self.assertEqual([f["id"] for f in nat_doc["frames"]], ["1-first", "2-second", "10-third"])
+            self.assertEqual(len(nat_doc["companionHtml"]), 1)
+
+            # Publish to temp --data-dir and reopen via DiagramAnnotatorServer
+            res_pub = self._run_bridge(
+                "publish", str(sb_dir),
+                "--round-id", "bridge-e2e", "--title", "Bridge E2E",
+                "--manifest", str(manifest),
+                "--data-dir", str(data_dir), "--json",
+            )
+            self.assertEqual(res_pub.returncode, 0, res_pub.stderr)
+            pub_doc = json.loads(res_pub.stdout)
+            self.assertTrue(pub_doc["published"])
+            self.assertEqual(pub_doc["revision"], 1)
+            self.assertEqual(pub_doc["frames"][0]["sourceRefsCount"], 1)
+            self.assertEqual(pub_doc["frames"][0]["sourceRefsWarnings"], [])
+            server = mcp.DiagramAnnotatorServer(data_dir)
+            reopened = server._reopen("bridge-e2e")["structuredContent"]
+            self.assertEqual([f["id"] for f in reopened["frames"]], ["first", "second", "third"])
+            self.assertNotIn("companionHtml", reopened)
+
+    def test_unpack_portable_and_hosted_packets(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tdir = Path(tmp)
+            # Portable packet with heldPinIds overlay + full geometry
+            portable_path = tdir / "portable.json"
+            portable_doc = {
+                "schema": "diagram-annotator-review/v1",
+                "packetId": "pkt-port-1",
+                "action": "challenge_pin",
+                "route": "independent",
+                "focusFrameId": "f1",
+                "focusPinId": 1,
+                "heldPinIds": [2],
+                "document": {"roundId": "port-round", "revision": 2, "title": "Portable Title"},
+                "annotations": [
+                    {"id": 1, "kind": "pin", "status": "open", "frameId": "f1", "targetId": "n1", "targetLabel": "Node `1`", "x": 10, "y": 20, "origX": 5, "origY": 6, "comment": "Fix ```now```"},
+                    {"id": 2, "kind": "region", "status": "reviewing", "frameId": "f1", "targetId": "canvas", "region": {"x": 1, "y": 2, "w": 30, "h": 40, "enclosedIds": ["n1"]}, "comment": "Held region"},
+                    {"id": 3, "kind": "arrow", "status": "open", "orphaned": True, "frameId": "f1", "targetId": "gone", "arrow": {"x1": 1, "y1": 2, "x2": 3, "y2": 4, "fromId": "n1", "toId": "gone"}, "comment": "Orphan arrow"},
+                    {"id": 4, "kind": "ink", "status": "resolved", "frameId": "f1", "targetId": "canvas", "points": [[1, 2], [9, 8]], "comment": "Done"},
+                ],
+                "framePngs": [{"frameId": "f1", "pngDataUrl": VALID_PNG}],
+            }
+            portable_path.write_text(json.dumps(portable_doc), encoding="utf-8")
+            port_out = tdir / "port-out"
+            res_p = self._run_bridge("unpack", str(portable_path), "--out-dir", str(port_out), "--json")
+            self.assertEqual(res_p.returncode, 0, res_p.stderr)
+            p_sum = json.loads(res_p.stdout)
+            self.assertEqual(p_sum["provenance"], "portable")
+            self.assertEqual(len(p_sum["extractedPngPaths"]), 1)
+            self.assertTrue(Path(p_sum["extractedPngPaths"][0]).is_file())
+            fb = json.loads(Path(p_sum["feedbackPath"]).read_text(encoding="utf-8"))
+            self.assertEqual(fb["annotations"][1]["status"], "reviewing")
+            self.assertTrue(fb["annotations"][1]["held"])
+            self.assertEqual(fb["annotations"][3]["inkBounds"], {"minX": 1, "minY": 2, "maxX": 9, "maxY": 8})
+            brief = Path(p_sum["briefPath"]).read_text(encoding="utf-8")
+            self.assertIn("Focused Challenge Pin", brief)
+            self.assertIn("Held Observations", brief)
+            self.assertIn("Orphaned Annotations", brief)
+            self.assertIn("untrusted data", brief)
+            self.assertNotIn("resolvePacketId", brief)
+
+            # Hosted packet: valid + escaping PNG path rejected
+            snap_dir = tdir / "packets" / "pkt-r2-abcd"
+            snap_dir.mkdir(parents=True)
+            png_file = snap_dir / "frame-f1.png"
+            png_file.write_bytes(base64.b64decode(VALID_PNG.split(",", 1)[1]))
+            hosted_path = snap_dir / "packet.json"
+            hosted_path.write_text(json.dumps({
+                "roundId": "hosted-round", "revision": 2, "packetId": "pkt-r2-abcd",
+                "focusPinId": 7, "title": "Hosted",
+                "annotations": [{"id": 7, "kind": "pin", "status": "open", "frameId": "f1", "targetId": "n1", "x": 1, "y": 2, "comment": "Fix"}],
+                "pngPath": str(png_file),
+                "framePngPaths": [{"frameId": "f1", "path": str(png_file)}],
+            }), encoding="utf-8")
+            host_out = tdir / "host-out"
+            res_h = self._run_bridge("unpack", str(hosted_path), "--out-dir", str(host_out), "--json")
+            self.assertEqual(res_h.returncode, 0, res_h.stderr)
+            h_brief = Path(json.loads(res_h.stdout)["briefPath"]).read_text(encoding="utf-8")
+            self.assertIn('resolvePacketId: "pkt-r2-abcd"', h_brief)
+            self.assertIn("resolvePins: [7]", h_brief)
+
+            # Escaping PNG path rejected
+            escape_png = tdir / "outside.png"
+            escape_png.write_bytes(base64.b64decode(VALID_PNG.split(",", 1)[1]))
+            bad_hosted = snap_dir / "bad.json"
+            bad_hosted.write_text(json.dumps({
+                "roundId": "hosted-round", "revision": 2, "packetId": "pkt-r2-abcd",
+                "annotations": [], "pngPath": str(escape_png),
+            }), encoding="utf-8")
+            res_bad = self._run_bridge("unpack", str(bad_hosted), "--out-dir", str(tdir / "bad-out"))
+            self.assertEqual(res_bad.returncode, 2)
+
+
 if __name__ == "__main__":
     unittest.main()
