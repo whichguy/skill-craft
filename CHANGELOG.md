@@ -4,6 +4,18 @@ Written by scripts/release.py.
 
 ## 2027-01-01
 
+### skill-craft 6.37.0
+
+- Skills: question-cards 0.15.0, shape-and-ship 0.9.0
+
+### question-cards 0.15.0
+
+- Show approved screenshots and storyboard frames beside visual choices. Inspect full-size art without losing drafts, require deliberate answers, and check the current evidence before live Goal input.
+
+### shape-and-ship 0.9.0
+
+- Resume authorized design conversations on changed screenshots with a compatible advisor. Preserve independent first judgments, scoped decisions and fresh closure. Show current artwork with visual questions.
+
 ### skill-craft 6.36.2
 
 - Skills: finish-feature 0.9.7, plan-docs-review 0.2.10

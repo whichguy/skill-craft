@@ -2,7 +2,7 @@
 name: shape-and-ship
 description: >-
   Shape a feature idea with the user and carry agreed work through verified delivery.
-version: 0.8.0
+version: 0.9.0
 license: MIT
 platforms:
   - linux
@@ -45,6 +45,8 @@ For material design choices, including indirect effects discovered later, follow
 Trace the request and actual changes through consumers at intake, on amendment or resume, and before delivery. Does anything change what someone knows, sees, decides or does next? Include data changes, missing or late signals, permissions, defaults and handoffs, even without screens. Investigate unknowns or keep affected checks open. Skip an unsolicited storyboard for changes without human consequences. Check minor effects locally. For material changes follow the [storyboard guide](references/journeys.md) before design or at first discovery.
 
 Only for explicitly enrolled changes, apply the [design pilot](references/design-pilot.md) at intake, before design and through verification.
+
+For iterative design feedback, follow [visual advisor review](references/visual-advice.md). When a decision depends on a screenshot, storyboard or flow, show its current frames with the relevant Question Cards options before requesting an answer. Preserve required approvals and hold only the dependent question if the evidence cannot be shown.
 
 ## Decide and continue
 

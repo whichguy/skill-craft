@@ -5,6 +5,8 @@ import json
 import re
 from pathlib import Path
 
+from render import has_visual, validate_visual_source
+
 
 def _unpack(x):
     if isinstance(x, dict):
@@ -38,7 +40,9 @@ def _load_source_raw(source):
         if hashlib.sha256(encoded.encode()).hexdigest() != version_str:
             raise SystemExit("Questions changed. Request a new review on the current card.")
         brief_obj = _unpack(doc.get("brief")) if isinstance(doc.get("brief"), dict) else None
-        return doc["roundId"], version_str, _unpack(doc["questions"]), brief_obj, True
+        questions = _unpack(doc["questions"])
+        validate_visual_source(questions, brief_obj, _unpack(doc.get("comparisons")), doc.get("schemaVersion", 1))
+        return doc["roundId"], version_str, questions, brief_obj, True
     key = re.search(r'<div id="([a-z0-9][a-z0-9_-]{0,63})">', text)
     match = re.search(r'^const questions=(.*);$', text, re.M)
     if not key or not match:
@@ -51,13 +55,24 @@ def _load_source_raw(source):
         raise SystemExit("Questions changed. Request a new review on the current card.")
     raw_brief = json.loads(header[1]) if header else None
     brief_obj = _unpack(raw_brief) if isinstance(raw_brief, dict) else None
-    return key[1], (version[1] if version else None), _unpack(json.loads(match[1])), brief_obj, has_version
+    questions = _unpack(json.loads(match[1]))
+    if has_visual(questions):
+        if not has_version:
+            raise SystemExit("Missing visual round version. Recover the original card.")
+        schema = re.search(r"^const schemaVersion=([12]);$", text, re.M)
+        comparisons = re.search(r"^const comparisons=(.*);$", text, re.M)
+        validate_visual_source(questions, brief_obj, _unpack(json.loads(comparisons[1])) if comparisons else None,
+                               int(schema[1]) if schema else 1)
+    return key[1], (version[1] if version else None), questions, brief_obj, has_version
 
 
 def load(source, request):
     if not isinstance(request, dict):
         raise SystemExit("Invalid review snapshot")
-    round_id, version_str, data, _, has_version = _load_source_raw(source)
+    try:
+        round_id, version_str, data, _, has_version = _load_source_raw(source)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
     if request.get('round') != round_id:
         raise SystemExit("Round mismatch. Recover the correct source card.")
     if has_version or 'version' in request:

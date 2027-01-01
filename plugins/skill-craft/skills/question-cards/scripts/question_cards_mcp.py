@@ -203,6 +203,22 @@ class QuestionCardsServer:
     def _mint_round_id(self) -> str:
         return "qc-" + secrets.token_hex(6)
 
+    def _check_round_source(self, doc: dict) -> None:
+        questions = doc.get("questions")
+        schema_version = doc.get("schemaVersion", self.render_core.LEGACY_SCHEMA_VERSION)
+        if doc.get("kind") == "short-answer" or (
+            schema_version != self.render_core.CURRENT_SCHEMA_VERSION and not self.render_core.has_visual(questions)
+        ):
+            return
+        brief = doc.get("brief")
+        version = self.render_core.compute_version(json.dumps(questions), json.dumps(brief))
+        if version != doc.get("version"):
+            raise ValueError("Round source changed. Request a new round.")
+        self.render_core.validate_visual_source(
+            _unescape_tree(questions), _unescape_tree(brief), _unescape_tree(doc.get("comparisons")),
+            schema_version,
+        )
+
     def _standby_result(self) -> dict:
         brief = {
             "mode": "standard",
@@ -263,6 +279,7 @@ class QuestionCardsServer:
             or not isinstance(doc.get("version"), str)
         ):
             raise ValueError(f"Unknown or invalid roundId: {round_id}")
+        self._check_round_source(doc)
         sc = {k: doc[k] for k in ("roundId", "version", "brief", "questions", "comparisons", "showComparison", "review", "binding")}
         sc["schemaVersion"] = doc.get("schemaVersion", self.render_core.LEGACY_SCHEMA_VERSION)
         return {
@@ -271,6 +288,7 @@ class QuestionCardsServer:
         }
 
     def _validate_review_request(self, request: dict, orig_doc: dict) -> tuple[dict, list, list]:
+        self._check_round_source(orig_doc)
         if not isinstance(request, dict):
             raise ValueError("Invalid review request")
         if request.get("round") != orig_doc.get("roundId"):
@@ -670,6 +688,10 @@ class QuestionCardsServer:
         round_doc = _safe_read_json(self.qc_dir, self._round_path(round_id))
         if not round_doc:
             return {"isError": True, "content": [{"type": "text", "text": f"Unknown roundId: {round_id}"}]}
+        try:
+            self._check_round_source(round_doc)
+        except ValueError as exc:
+            return {"isError": True, "content": [{"type": "text", "text": str(exc)}]}
         if ipc.get("version") != round_doc.get("version"):
             return {"isError": True, "content": [{"type": "text", "text": "State version mismatch."}]}
         incoming_locked = ipc.get("locked") is True
@@ -722,6 +744,12 @@ class QuestionCardsServer:
         if not _validate_round_id(round_id):
             return {"isError": True, "content": [{"type": "text", "text": "Invalid roundId."}]}
         self._assert_no_symlink_dirs()
+        try:
+            round_doc = _safe_read_json(self.qc_dir, self._round_path(round_id))
+            if round_doc:
+                self._check_round_source(round_doc)
+        except ValueError as exc:
+            return {"isError": True, "content": [{"type": "text", "text": str(exc)}]}
         state = _safe_read_json(self.qc_dir, self._state_path(round_id))
         return {
             "content": [{"type": "text", "text": f"Loaded state for {round_id}" if state else f"No state for {round_id}"}],
@@ -773,7 +801,7 @@ class QuestionCardsServer:
             },
             "questions": {
                 "type": "array",
-                "description": "Question rows: [topic, title, options, meta]. Supply 2-4 complete-path options (ABCD; normally 2-3, 4th when a distinct material path would otherwise disappear). Each option is 7 plain-text strings [name, tradeoff, pro, con, consequence, insight, reconsiderIf]. Under schemaVersion 2, meta requires handling ('decide'|'disclose'|'ask'), basis, comparison ({strength, priority, confidence, evidence, options}), and weights (integers summing to 100); optional source and destination.",
+                "description": "Question rows: [topic, title, options, meta]. Supply 2-4 complete-path options (ABCD; normally 2-3, 4th when a distinct material path would otherwise disappear). Each option is 7 plain-text strings [name, tradeoff, pro, con, consequence, insight, reconsiderIf]. Under schemaVersion 2, meta requires handling ('decide'|'disclose'|'ask'), basis, comparison ({strength, priority, confidence, evidence, options}), and weights (integers summing to 100); optional source and destination. Optional visual: {id, revision, frames: [{option, alt, caption, src, sha256}]}. Visual rows require handling 'ask', explicit brief.autoSubmit false and either shared frames (option null) or complete zero-based option coverage. Use verified PNG/JPEG base64 data URIs, at most 512 KiB decoded for the round. Local paths and remote URLs are rejected.",
                 "items": {
                     "type": "array",
                     "minItems": 3,

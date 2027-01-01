@@ -1,12 +1,14 @@
 """Select the first owner interface before rendering a new Codex round."""
 import argparse
+import hashlib
+from copy import deepcopy
 import json
 from pathlib import Path
 import subprocess
 import sys
 import uuid
 
-from render import CURRENT_SCHEMA_VERSION, strings, validate_fact, validate_payload
+from render import CURRENT_SCHEMA_VERSION, has_visual, strings, validate_fact, validate_payload
 
 
 DECISION_FIELDS = {"id", "plan", "revision", "scope", "actor", "target", "effects", "authority", "state", "question", "comparison"}
@@ -83,6 +85,9 @@ def dispatch(payload, present, *, answered=False, state=None, text=False, unavai
         _, rows, _, _ = validate_payload(payload, default_schema_version=CURRENT_SCHEMA_VERSION)
         if (text or unavailable) and all(row[3]["handling"] != "ask" for row in rows):
             return "Show the editable assumptions in text. Continue without requesting a reply."
+    if (text or unavailable) and has_visual(payload.get("questions")):
+        return ("Use text as requested. Clarify any missing visual context without implying consent." if text else
+                "Disclose that inline cards are unavailable. Show the current frames before asking or hold this decision.")
     if text:
         return "Use chat as requested."
     if unavailable:
@@ -90,6 +95,8 @@ def dispatch(payload, present, *, answered=False, state=None, text=False, unavai
     try:
         return present(payload)
     except OSError:
+        if has_visual(payload.get("questions")):
+            return "Disclose the failed render. Hold the visual decision until its current frames can be shown."
         return "Disclose that inline rendering failed before using the fallback."
 
 
@@ -100,10 +107,11 @@ def unique_fields(pairs):
     return result
 
 
-def live_packet(payload, records):
+def live_packet(payload, records, *, shown=None):
     """Prepare one native call. Only the coordinator can check the Goal and send."""
     packet = {"roundId": "qc-" + uuid.uuid4().hex, "bindings": []}
     questions = []
+    visual_round = False
 
     def ask(title, index, options=None):
         binding = {"sourceIndex": index, "questionIndex": len(questions)}
@@ -125,7 +133,7 @@ def live_packet(payload, records):
             raise ValueError("Use only fresh live rows without saved answers")
         if payload["brief"].get("autoSubmit"):
             raise ValueError("Live replies require manual submission")
-        packet["context"] = payload
+        packet["context"] = deepcopy(payload)
         indexes = ([i for i, item in enumerate(records) if item["state"] == "new"]
                    if records else range(len(payload.get("questions", []))))
         for i, index in enumerate(indexes):
@@ -133,6 +141,25 @@ def live_packet(payload, records):
             if meta["handling"] == "ask":
                 labels = [f"{letter}. {o[0]} — {o[4]}" for letter, o in zip("ABCD", options)]
                 ask(title, index, labels)
+                if "visual" in meta:
+                    visual = packet["context"]["questions"][i][3]["visual"]
+                    # Only approved local frames belong in commentary, never the native
+                    # input schema or the model's JSON context.
+                    for frame in visual["frames"]:
+                        del frame["src"]
+                    packet["bindings"][-1]["visual"] = visual
+                    visual_round = True
+    if visual_round:
+        body = json.dumps([packet["context"], packet["bindings"]], sort_keys=True)
+        fingerprint = hashlib.sha256(body.encode()).hexdigest()
+        packet["visualFingerprint"] = fingerprint
+        if shown is None:
+            packet["hold"] = "Show and verify these exact frames before preparing input with --shown."
+            return json.dumps(packet, ensure_ascii=False)
+        if shown != fingerprint:
+            raise ValueError("Visual evidence or decision changed. Reconcile before asking.")
+    elif shown is not None:
+        raise ValueError("No current visual evidence matches --shown")
     if questions:
         packet["request_user_input_async"] = {"questions": questions}
     return json.dumps(packet, ensure_ascii=False)
@@ -142,6 +169,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--skill", choices=("", "question-cards", "skill-craft:question-cards"), default="")
     parser.add_argument("--live-goal", action="store_true", help="Prepare native inline input for an active Codex Goal")
+    parser.add_argument("--shown", help="Live Goal only: fingerprint of visuals already presented and checked")
     parser.add_argument("output", type=Path, nargs="?")
     parser.add_argument("--state", action="append", choices=("unresolved", "new", "pending", "confirmed", "superseded", "uncertain"),
                         help="Current state of this exact question in the existing plan or ledger")
@@ -149,6 +177,8 @@ def main():
         parser.add_argument("--" + flag, action="store_true")
     args = parser.parse_args()
 
+    if args.shown is not None and not args.live_goal:
+        parser.error("--shown requires --live-goal")
     if args.state and len(args.state) > 1:
         parser.error("Supply --state only once")
 
@@ -157,7 +187,7 @@ def main():
 
     def present(payload):
         if args.live_goal:
-            return live_packet(payload, source.get("decisions"))
+            return live_packet(payload, source.get("decisions"), shown=args.shown)
         result = subprocess.run(
             [sys.executable, str(Path(__file__).with_name("render.py")), "--strict",
              "--skill", args.skill, str(args.output)],
@@ -168,7 +198,7 @@ def main():
         return result.stdout.strip()
 
     try:
-        source = json.load(sys.stdin, object_pairs_hook=unique_fields if args.live_goal else None)
+        source = json.load(sys.stdin, object_pairs_hook=unique_fields)
         print(dispatch(source, present, answered=args.answered, state=args.state[0] if args.state else None,
                        text=args.text, unavailable=args.unavailable and not args.live_goal))
     except ValueError as exc:
