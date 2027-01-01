@@ -2,6 +2,29 @@
 
 Written by scripts/release.py.
 
+## 2027-01-01
+
+### skill-craft 6.36.0
+
+- Skills: agentic-execution 0.1.4, finish-feature 0.9.5, plan-docs-review 0.2.9, shape-and-ship 0.8.0
+
+### agentic-execution 0.1.4
+
+- Switch async review isolation to an isolated read-only snapshot directory with ordinary file paths (adding explicit idle live-path guidance) and expand fallback to cover failed, empty, or timed-out review runs.
+
+### finish-feature 0.9.5
+
+- Allow the file-based Step 4 fallback when a cross-family reviewer cannot resume, switch async review isolation to a snapshot directory with explicit idle live-path guidance, and cover failed, empty, or timed-out review fallbacks.
+
+### plan-docs-review 0.2.9
+
+- For async or shared-checkout reviews, point all template path placeholders into an isolated snapshot directory outside the editable tree; expand fallback to cover failed, empty, or timed-out review runs with recorded substitution.
+
+### shape-and-ship 0.8.0
+
+- Recover material design decisions from project docs on intake and resume. Link the current choice, alternatives it supersedes and dated verification by user task so the next session can distinguish what was chosen from what actually worked.
+- For async or shared-checkout reviews, materialize an isolated read-only snapshot directory (capturing dirty and untracked inputs, omitting ignored files, rejecting escaping symlinks) as the reviewer's working directory instead of requiring shell-only git-show refs; expand fallback to cover nonzero exit, empty output, and timeout with recorded substitution.
+
 ## 2026-12-31
 
 ### skill-craft 6.35.1

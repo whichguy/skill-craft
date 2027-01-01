@@ -6,7 +6,7 @@ description: >-
   architecture decisions, and specs) via an independent reviewer agent before
   approval or execution. Counter-proposes an aligned plan citing exact
   misalignments and surfaces explicit spec-override and spec-addition options.
-version: 0.2.8
+version: 0.2.9
 author: local-skill
 license: MIT
 platforms:
@@ -45,7 +45,7 @@ Resolve `prompts/...` and `references/...` relative to `SKILL_ROOT` (the parent 
 Always advise and default to delegating the review to a **fresh, strictly read-only independent reviewer agent** (never an isolated worktree cut from `main` that hides uncommitted plan/doc changes):
 
 - **Hosts with explicit subagent model selection:** Pass the host's judgment/review model tier explicitly (avoid implicit default inheritance if the host defaults subagents to a lighter tier or denies unnamed spawns).
-- **Cross-family preference & explicit read-only invocation:** When the host has a configured reviewer from a different model family, prefer it over same-family review (falling back cleanly to the host's top review model if unavailable). Pass read-only mode explicitly on external review runners rather than relying on defaults, honor the runner's default review effort unless overridden, and run one bounded pass per material revision rather than looping until zero objections. When files may change while a review runs (async or shared checkout), freeze the mutable review subject at a clean commit or immutable snapshot outside the editable tree and pass revision-pinned references for larger repository context; pass live paths directly on an idle synchronous worktree.
+- **Cross-family preference & explicit read-only invocation:** When the host has a configured reviewer from a different model family, prefer it over same-family review (falling back cleanly to the host's top review model if unavailable or if the run fails with a nonzero exit, empty output, or timeout — recording the substitution and reason and never crediting an approval to a failed run). Pass read-only mode explicitly on external review runners rather than relying on defaults, honor the runner's default review effort unless overridden, and run one bounded pass per material revision rather than looping until zero objections. When files may change while a review runs (async or shared checkout), materialize an isolated snapshot directory outside the editable tree (capturing dirty edits and untracked files, omitting ignored files, and rejecting escaping symlinks) and point all path placeholders (`{{REPO_ROOT}}`, `{{DOCS_DIR}}`, `{{PLAN_INPUT}}`, `{{DESIGN_INPUT}}`, `{{EXTRA_REPO_CHECKS}}`) into that snapshot directory; pass live paths directly on an idle synchronous worktree.
 - **Fallback when subagents are unavailable:** If spawning an independent agent is impossible in the active environment, execute `prompts/review-plan.prompt.md` inline, prefix the report with `[Self-Review Fallback — author context]`, and never claim independent review.
 
 ## Repo-Native Check Precedence

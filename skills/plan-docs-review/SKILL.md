@@ -6,7 +6,7 @@ description: >-
   architecture decisions, and specs) via an independent reviewer agent before
   approval or execution. Counter-proposes an aligned plan citing exact
   misalignments and surfaces explicit spec-override and spec-addition options.
-version: 0.2.8
+version: 0.2.9
 author: local-skill
 license: MIT
 platforms:
