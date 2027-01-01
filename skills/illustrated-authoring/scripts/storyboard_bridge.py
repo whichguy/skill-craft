@@ -52,6 +52,19 @@ SVG_ALLOWED_TAGS = frozenset({
     "fedropshadow", "fegaussianblur", "feoffset", "feblend", "fecolormatrix",
     "femerge", "femergenode", "symbol",
 })
+SVG_CANONICAL_TAGS: dict[str, str] = {
+    **{t: t for t in SVG_ALLOWED_TAGS},
+    "lineargradient": "linearGradient",
+    "radialgradient": "radialGradient",
+    "clippath": "clipPath",
+    "fedropshadow": "feDropShadow",
+    "fegaussianblur": "feGaussianBlur",
+    "feoffset": "feOffset",
+    "feblend": "feBlend",
+    "fecolormatrix": "feColorMatrix",
+    "femerge": "feMerge",
+    "femergenode": "feMergeNode",
+}
 SVG_ALLOWED_ATTRS = frozenset({
     "xmlns", "xmlns:xlink", "version", "viewbox", "preserveaspectratio",
     "id", "class", "role", "tabindex", "focusable",
@@ -84,6 +97,7 @@ PAINT_UNSAFE_RE = re.compile(r"[\\@]|/\*|expression\s*\(|javascript:", re.I)
 PAINT_CHAR_RE = re.compile(r"[^A-Za-z0-9#.,%\s()-]")
 STYLE_UNSAFE_RE = re.compile(r"url\s*\(|@|\\|expression\s*\(|javascript:", re.I)
 CSS_VAR_RE = re.compile(r"\bvar\s*\(", re.I)
+CSS_QUOTED_RE = re.compile(r"'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"")
 DOCTYPE_RE = re.compile(r"<!DOCTYPE", re.I)
 URL_ATTRS = frozenset({"filter", "clip-path", "mask", "marker-start", "marker-mid", "marker-end"})
 PAINT_ATTRS = frozenset({"fill", "stroke"})
@@ -196,6 +210,56 @@ def _is_safe_svg_url(val: str) -> bool:
     return bool(DATA_IMG_RE.fullmatch(v))
 
 
+def _split_css_decls(style_text: str) -> tuple[list[str], list[str]]:
+    """Split inline CSS declarations respecting quotes and /* ... */ comments.
+
+    Conservative syntactic check rather than full browser CSSOM validation.
+    """
+    decls: list[str] = []
+    errors: list[str] = []
+    buf: list[str] = []
+    quote: str | None = None
+    i = 0
+    n = len(style_text)
+    while i < n:
+        ch = style_text[i]
+        if quote is not None:
+            buf.append(ch)
+            if ch == "\\" and i + 1 < n:
+                buf.append(style_text[i + 1])
+                i += 2
+                continue
+            if ch == quote:
+                quote = None
+            i += 1
+            continue
+        if ch in ("'", '"'):
+            quote = ch
+            buf.append(ch)
+            i += 1
+            continue
+        if ch == "/" and i + 1 < n and style_text[i + 1] == "*":
+            end = style_text.find("*/", i + 2)
+            if end == -1:
+                errors.append("unclosed CSS comment in inline style")
+                break
+            buf.append(" ")
+            i = end + 2
+            continue
+        if ch == ";":
+            decls.append("".join(buf))
+            buf = []
+            i += 1
+            continue
+        buf.append(ch)
+        i += 1
+    if quote is not None:
+        errors.append("unclosed quote in inline style")
+    if buf:
+        decls.append("".join(buf))
+    return decls, errors
+
+
 def check_svg_text(raw_text: str, source: str = "<svg>", *, strict_labels: bool = False) -> dict[str, Any]:
     errors: list[str] = []
     warnings: list[str] = []
@@ -225,7 +289,9 @@ def check_svg_text(raw_text: str, source: str = "<svg>", *, strict_labels: bool 
         return {"path": source, "ok": False, "errors": ["invalid XML: empty document"], "warnings": [], "title": None, "labeledNodes": 0}
 
     root_ns, root_local = _split_tag(root.tag)
-    if root_local.lower() != "svg" or root_ns not in (None, SVG_NS):
+    if root_local.lower() == "svg" and root_local != "svg":
+        return {"path": source, "ok": False, "errors": [f"root element <{root_local}> is case-sensitive in XML SVG (rename to <svg>)"], "warnings": [], "title": None, "labeledNodes": 0}
+    if root_local != "svg" or root_ns not in (None, SVG_NS):
         return {"path": source, "ok": False, "errors": [f"root element must be <svg> in SVG namespace or no namespace (got {root.tag!r})"], "warnings": [], "title": None, "labeledNodes": 0}
 
     all_els = list(root.iter())
@@ -256,6 +322,8 @@ def check_svg_text(raw_text: str, source: str = "<svg>", *, strict_labels: bool 
                 continue
             if tag_l not in SVG_ALLOWED_TAGS:
                 errors.append(f"disallowed SVG element <{tag_l}> (stripped by annotator sanitizer)")
+            elif el_local != SVG_CANONICAL_TAGS[tag_l]:
+                errors.append(f"SVG element <{el_local}> is case-sensitive in XML SVG (rename to <{SVG_CANONICAL_TAGS[tag_l]}>)")
 
         el_id = el.get("id")
         if el_id is not None:
@@ -287,14 +355,17 @@ def check_svg_text(raw_text: str, source: str = "<svg>", *, strict_labels: bool 
             if n == "xmlns:xlink" and v != XLINK_NS:
                 errors.append(f"invalid xmlns:xlink value {v!r} on <{tag_l}>")
                 continue
-            if CSS_VAR_RE.search(v):
+            if n != "style" and CSS_VAR_RE.search(v):
                 has_css_var = True
             if n in ("href", "xlink:href"):
                 ok = _is_safe_svg_url(v) if tag_l == "image" else bool(FRAG_REF_RE.fullmatch(v))
                 if not ok:
                     errors.append(f"disallowed {n} URL {v!r} on <{tag_l}>")
             elif n == "style":
-                for decl in v.split(";"):
+                decls, style_errs = _split_css_decls(v)
+                for err in style_errs:
+                    errors.append(f"{err} on <{tag_l}>")
+                for decl in decls:
                     decl = decl.strip()
                     if not decl:
                         continue
@@ -306,8 +377,12 @@ def check_svg_text(raw_text: str, source: str = "<svg>", *, strict_labels: bool 
                     pval_s = pval.strip()
                     if prop_l not in SVG_ALLOWED_STYLE_PROPS:
                         errors.append(f"disallowed inline style property {prop_l!r} on <{tag_l}>")
+                    elif not pval_s:
+                        errors.append(f"empty value in inline style {prop_l!r} on <{tag_l}>")
                     elif STYLE_UNSAFE_RE.search(pval_s):
                         errors.append(f"unsafe value in inline style {prop_l!r} on <{tag_l}>")
+                    elif CSS_VAR_RE.search(CSS_QUOTED_RE.sub("", pval_s)):
+                        has_css_var = True
             elif n in URL_ATTRS or n in PAINT_ATTRS:
                 is_frag_url = bool(FRAG_URL_RE.fullmatch(v))
                 if PAINT_UNSAFE_RE.search(v):
@@ -376,11 +451,11 @@ def _sanitize_frame_id(raw: str) -> str:
 
 
 def _check_no_symlink_components(path: Path, label: str = "output") -> None:
-    """Refuse symlinks on the target path and on any existing parent component below root."""
+    """Refuse symlinks on the target path, any ancestor, or any component traversed via '..'."""
     if path.is_symlink():
         raise ValueError(f"refusing symlink {label}: {path}")
-    abs_path = Path(os.path.abspath(str(path)))
-    cur = abs_path
+    base = Path(path.anchor) if path.is_absolute() else Path(os.getcwd())
+    cur = base
     while True:
         if cur.is_symlink() and str(cur) not in ("/tmp", "/var", "/etc"):
             raise ValueError(f"refusing symlink parent component for {label}: {cur}")
@@ -388,6 +463,17 @@ def _check_no_symlink_components(path: Path, label: str = "output") -> None:
         if parent == cur:
             break
         cur = parent
+    cur = base
+    parts = path.parts[1:] if path.is_absolute() else path.parts
+    for part in parts:
+        if part in ("", "."):
+            continue
+        if part == "..":
+            cur = cur.parent
+            continue
+        cur = cur / part
+        if cur.is_symlink() and str(cur) not in ("/tmp", "/var", "/etc"):
+            raise ValueError(f"refusing symlink component for {label}: {cur}")
 
 
 def _atomic_write_private(path: Path, raw: bytes) -> None:

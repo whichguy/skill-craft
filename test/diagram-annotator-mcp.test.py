@@ -1686,6 +1686,143 @@ class StoryboardBridgeTest(unittest.TestCase):
             self.assertEqual(res_dirty.returncode, 2)
             self.assertFalse(dirty_out.exists())
 
+    def test_bridge_canonical_tags_write_dotdot_symlink_and_css_style(self) -> None:
+        bridge = self._load_bridge()
+
+        # Uppercase root <SVG> rejected with case-sensitivity hint
+        uc_root = bridge.check_svg_text('<SVG viewBox="0 0 100 100"><rect id="r" data-label="R"/></SVG>')
+        self.assertFalse(uc_root["ok"])
+        self.assertTrue(any("case-sensitive" in e and "<svg>" in e for e in uc_root["errors"]), uc_root)
+
+        # Non-canonical descendant tag casing rejected; canonical camelCase accepted
+        for bad_markup, hint in [
+            ('<svg viewBox="0 0 100 100"><Rect id="r" data-label="R"/></svg>', "<rect>"),
+            ('<svg viewBox="0 0 100 100"><defs><lineargradient id="g"/></defs><rect id="r" data-label="R"/></svg>', "<linearGradient>"),
+            ('<svg viewBox="0 0 100 100"><defs><clippath id="c"/></defs><rect id="r" data-label="R"/></svg>', "<clipPath>"),
+        ]:
+            res = bridge.check_svg_text(bad_markup)
+            self.assertFalse(res["ok"], bad_markup)
+            self.assertTrue(any("case-sensitive" in e and hint in e for e in res["errors"]), res)
+
+        canon = bridge.check_svg_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
+            '<defs><linearGradient id="g"/><radialGradient id="rg"/><clipPath id="c"/>'
+            '<filter id="f"><feDropShadow/><feGaussianBlur/><feOffset/><feBlend/>'
+            '<feColorMatrix/><feMerge><feMergeNode/></feMerge></filter></defs>'
+            '<rect id="r" data-label="R" fill="url(#g)" clip-path="url(#c)" filter="url(#f)"/></svg>'
+        )
+        self.assertTrue(canon["ok"], canon)
+
+        # Quote- and comment-aware inline style splitting (incl. strict-labels var() in comments/quotes)
+        for ok_style in [
+            "font-family: 'Foo;Bar', sans-serif; fill: #111",
+            "/* card */ fill: #111; stroke: #222",
+            "font-family: &quot;/*keep*/&quot;; fill: #111",
+            "/* was var(--ink) */ fill: red",
+            "font-family: 'var(--font)'; fill: #111",
+        ]:
+            res = bridge.check_svg_text(
+                f'<svg viewBox="0 0 100 100"><text id="t" data-label="T" style="{ok_style}">Hi</text></svg>',
+                strict_labels=True,
+            )
+            self.assertTrue(res["ok"], (ok_style, res))
+
+        real_var = bridge.check_svg_text(
+            '<svg viewBox="0 0 100 100"><text id="t" data-label="T" style="fill: var(--ink)">Hi</text></svg>',
+            strict_labels=True,
+        )
+        self.assertFalse(real_var["ok"], real_var)
+        self.assertTrue(any("var(" in e for e in real_var["errors"]), real_var)
+
+        empty_val = bridge.check_svg_text(
+            '<svg viewBox="0 0 100 100"><text id="t" data-label="T" style="fill: /* note; more */; stroke: red">Hi</text></svg>'
+        )
+        self.assertFalse(empty_val["ok"], empty_val)
+        self.assertTrue(any("empty value" in e for e in empty_val["errors"]), empty_val)
+
+        unclosed_q = bridge.check_svg_text("""<svg viewBox="0 0 100 100"><text id="t" data-label="T" style="font-family: 'Foo; fill: #111">Hi</text></svg>""")
+        self.assertFalse(unclosed_q["ok"])
+        self.assertTrue(any("unclosed quote" in e for e in unclosed_q["errors"]), unclosed_q)
+
+        unclosed_c = bridge.check_svg_text('<svg viewBox="0 0 100 100"><text id="t" data-label="T" style="fill: #111 /* open">Hi</text></svg>')
+        self.assertFalse(unclosed_c["ok"])
+        self.assertTrue(any("unclosed CSS comment" in e for e in unclosed_c["errors"]), unclosed_c)
+
+        unsafe_after_q = bridge.check_svg_text("""<svg viewBox="0 0 100 100"><text id="t" data-label="T" style="font-family: 'A;B'; fill: url(https://evil.example/x)">Hi</text></svg>""")
+        self.assertFalse(unsafe_after_q["ok"])
+        self.assertTrue(any("unsafe value" in e for e in unsafe_after_q["errors"]), unsafe_after_q)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tdir = Path(tmp)
+            good_svg = tdir / "a.svg"
+            good_svg.write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g id="g" data-label="G"/></svg>', encoding="utf-8")
+
+            # Write-side link/../victim.json bypass blocked on publish --out and unpack --out-dir
+            target_parent = tdir / "target"
+            target_sub = target_parent / "sub"
+            target_sub.mkdir(parents=True)
+            victim = target_parent / "victim.json"
+            victim.write_text("KEEP", encoding="utf-8")
+            link = tdir / "link"
+            link.symlink_to(target_sub)
+
+            res_pub = self._run_bridge("publish", str(good_svg), "--round-id", "dd-out", "--title", "T", "--out", str(link / ".." / "victim.json"))
+            self.assertEqual(res_pub.returncode, 2, res_pub.stderr)
+            self.assertIn("refusing symlink component", res_pub.stderr)
+            self.assertEqual(victim.read_text(encoding="utf-8"), "KEEP")
+
+            # Positive control: normal non-symlink --out succeeds
+            ok_out = target_parent / "ok-out.json"
+            res_pub_ok = self._run_bridge("publish", str(good_svg), "--round-id", "dd-ok", "--title", "T", "--out", str(ok_out))
+            self.assertEqual(res_pub_ok.returncode, 0, res_pub_ok.stderr)
+            self.assertTrue(ok_out.is_file())
+
+            port = tdir / "port.json"
+            port.write_text(json.dumps({
+                "schema": "diagram-annotator-review/v1",
+                "packetId": "pkt-dd-1",
+                "action": "feedback",
+                "route": None,
+                "focusFrameId": "f1",
+                "focusPinId": None,
+                "heldPinIds": [],
+                "document": {"roundId": "r1", "revision": 1, "frames": [{"id": "f1"}]},
+                "annotations": [],
+                "framePngs": [{"frameId": "f1", "pngDataUrl": VALID_PNG}],
+            }), encoding="utf-8")
+            dotdot_out = link / ".." / "unpacked"
+            res_unp = self._run_bridge("unpack", str(port), "--out-dir", str(dotdot_out))
+            self.assertEqual(res_unp.returncode, 2, res_unp.stderr)
+            self.assertIn("refusing symlink component", res_unp.stderr)
+            self.assertFalse((target_parent / "unpacked").exists())
+
+            # Escaping intermediate symlink inside hosted packet snap_dir is already rejected
+            outside_dir = tdir / "outside"
+            outside_dir.mkdir()
+            png_bytes = base64.b64decode(VALID_PNG.split(",", 1)[1])
+            (outside_dir / "outside.png").write_bytes(png_bytes)
+            snap_dir = tdir / "packets" / "pkt-esc"
+            snap_dir.mkdir(parents=True)
+            (snap_dir / "sub").symlink_to(outside_dir)
+            hosted = snap_dir / "packet.json"
+            hosted.write_text(json.dumps({
+                "roundId": "r1", "revision": 1, "packetId": "pkt-esc",
+                "annotations": [], "pngPath": "sub/outside.png",
+            }), encoding="utf-8")
+            res_esc = self._run_bridge("unpack", str(hosted), "--out-dir", str(tdir / "esc-out"))
+            self.assertEqual(res_esc.returncode, 2, res_esc.stderr)
+            self.assertIn("escapes snapshot directory", res_esc.stderr)
+
+            # Positive control: real file inside snap_dir unpacks cleanly
+            (snap_dir / "local.png").write_bytes(png_bytes)
+            hosted_ok = snap_dir / "packet-ok.json"
+            hosted_ok.write_text(json.dumps({
+                "roundId": "r1", "revision": 1, "packetId": "pkt-esc",
+                "annotations": [], "pngPath": "local.png",
+            }), encoding="utf-8")
+            res_host_ok = self._run_bridge("unpack", str(hosted_ok), "--out-dir", str(tdir / "esc-ok"))
+            self.assertEqual(res_host_ok.returncode, 0, res_host_ok.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
