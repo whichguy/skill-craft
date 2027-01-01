@@ -2,6 +2,16 @@
 
 Written by scripts/release.py.
 
+## 2027-01-01
+
+### skill-craft 6.36.0
+
+- Skills: shape-and-ship 0.8.0
+
+### shape-and-ship 0.8.0
+
+- Recover material design decisions from project docs on intake and resume. Link the current choice, alternatives it supersedes and dated verification by user task so the next session can distinguish what was chosen from what actually worked.
+
 ## 2026-12-31
 
 ### skill-craft 6.35.1

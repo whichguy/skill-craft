@@ -2,7 +2,7 @@
 name: shape-and-ship
 description: >-
   Shape a feature idea with the user and carry agreed work through verified delivery.
-version: 0.7.2
+version: 0.8.0
 license: MIT
 platforms:
   - linux
@@ -39,6 +39,8 @@ Host timestamps bound observations only. Confirm outcomes and owner involvement 
 Start with the person, problem and observable result. Distinguish current behavior from requirements. Trace high-level requests through setup and downstream use. Derive necessary outcomes, forbidden actions and what must survive failure. Keep optional ideas separate.
 
 When asked where something belongs, answer with a specific placement and reason before opening the review. Show current and proposed states, including the failure path if it matters. For example, put language selection before check-in so visitors can understand the first step. Invite optional corrections. Never ask the owner to design the first proposal or require a gesture to ratify a delegated choice. Choose a storyboard independently of the question interface. Routine questions still follow the cards-first rule below. Open a storyboard when the answer depends on pointing, moving an element, or comparing what people see across steps. Honor an explicit request for a diagram even for a simple question, and honor requests for text. For every diagram, follow the [review isolation rules](references/journeys.md) before opening or resuming it. Use a compatible project review or this package’s illustrated-authoring skill with a surface that supports the requested answer (for example, a narrative frame for a pin). If opening fails, provide the matching resume link when available, or the editable artifact and a text fallback. For wording edits and feedback follow [Prompt UI through delivery](references/journeys.md#prompt-ui-through-delivery). Carry the returned answer into the current question as a proposal. Apply the approval rules below when a commitment is needed.
+
+For material design choices, including indirect effects discovered later, follow the [design decision guide](references/design-decisions.md) at intake or resume, when choices change and before handback. Start from the project's docs index before asking or proposing.
 
 Trace the request and actual changes through consumers at intake, on amendment or resume, and before delivery. Does anything change what someone knows, sees, decides or does next? Include data changes, missing or late signals, permissions, defaults and handoffs, even without screens. Investigate unknowns or keep affected checks open. Skip an unsolicited storyboard for changes without human consequences. Check minor effects locally. For material changes follow the [storyboard guide](references/journeys.md) before design or at first discovery.
 

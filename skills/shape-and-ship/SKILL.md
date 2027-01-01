@@ -2,7 +2,7 @@
 name: shape-and-ship
 description: >-
   Shape a feature idea with the user and carry agreed work through verified delivery.
-version: 0.7.2
+version: 0.8.0
 license: MIT
 platforms:
   - linux
