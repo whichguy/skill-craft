@@ -42,6 +42,8 @@ When asked where something belongs, answer with a specific placement and reason 
 
 Trace the request and actual changes through consumers at intake, on amendment or resume, and before delivery. Does anything change what someone knows, sees, decides or does next? Include data changes, missing or late signals, permissions, defaults and handoffs, even without screens. Investigate unknowns or keep affected checks open. Skip an unsolicited storyboard for changes without human consequences. Check minor effects locally. For material changes follow the [storyboard guide](references/journeys.md) before design or at first discovery.
 
+Only for explicitly enrolled changes, apply the [design pilot](references/design-pilot.md) at intake, before design and through verification.
+
 ## Decide and continue
 
 Check current code, terms, decisions and pending answers first. Test ambiguous terms with a concrete example, including failure, access or recovery. Use a sketch when it settles a choice. Resolve routine choices from evidence. In the existing record distinguish necessary decisions from avoidable reminders and corrections. Skip interviews when outcome and scope are clear. Ask only unresolved owner questions that affect the outcome. Defer only dependent choices. Recompute after each answer.
