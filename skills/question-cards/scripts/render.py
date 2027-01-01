@@ -221,8 +221,10 @@ def validate_payload(data, *, default_schema_version=LEGACY_SCHEMA_VERSION):
                    f"Question {i}, option {j} needs seven nonempty strings of at most 600 characters")
         if comparisons is not None:
             pair = comparisons[i - 1]
+            allowed = ", ".join(str(n) for n in range(1, len(options)))
             _check(isinstance(pair, list) and len(pair) == 2 and type(pair[0]) is int
-                   and 0 < pair[0] < len(options) and strings(pair[1:]), f"Invalid counterargument for question {i}")
+                   and 0 < pair[0] < len(options) and strings(pair[1:]), f"Invalid counterargument for question {i}. Use [altIndex, case] with a nonempty case. "
+                   f"Valid alternative indices are {allowed}. Option 0 is the starting option.")
     return brief, questions, comparisons, show
 
 

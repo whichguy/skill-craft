@@ -93,6 +93,25 @@ def visual_payload(*frames):
 
 
 class VisualLiveRouteTests(unittest.TestCase):
+    def test_counterargument_identifies_the_row_and_valid_alternative(self):
+        payload = sample_payload()
+        payload["schemaVersion"] = 2
+        payload["questions"].append(sample_payload()["questions"][0])
+        payload["comparisons"].append([0, "A is already the recommendation."])
+        route = [sys.executable, "-B", str(RENDER_PY.with_name("route.py")), "--live-goal"]
+        for index in (0, 2, True, 1):
+            with self.subTest(index=index):
+                payload["comparisons"][1][0] = index
+                proc = subprocess.run(route, input=json.dumps(payload), capture_output=True, text=True)
+                if type(index) is int and index == 1:
+                    self.assertEqual(proc.returncode, 0, proc.stderr)
+                    self.assertEqual(len(json.loads(proc.stdout)["bindings"]), 2)
+                else:
+                    self.assertNotEqual(proc.returncode, 0)
+                    self.assertIn("question 2", proc.stderr)
+                    self.assertIn("indices are 1.", proc.stderr)
+                    self.assertFalse(proc.stdout)
+
     def test_visual_attachment_is_local_and_bounded(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "private.png"
