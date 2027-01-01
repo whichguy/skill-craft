@@ -4,6 +4,26 @@ Written by scripts/release.py.
 
 ## 2026-12-31
 
+### skill-craft 6.35.1
+
+- Skills: agentic-execution 0.1.3, finish-feature 0.9.4, plan-docs-review 0.2.8, shape-and-ship 0.7.2
+
+### agentic-execution 0.1.3
+
+- Add async/shared-checkout review isolation guidance: freeze mutable review subjects outside the editable tree and pass revision-pinned repo references instead of pasting whole files.
+
+### finish-feature 0.9.4
+
+- Clarify unchanged-revision loop avoidance and freeze mutable review subjects with revision-pinned references when async edits may occur in Step 4.
+
+### plan-docs-review 0.2.8
+
+- For async or shared-checkout reviews where files may change in flight, freeze the mutable review subject outside the editable tree and pass revision-pinned repository references instead of pasting whole files.
+
+### shape-and-ship 0.7.2
+
+- For async or shared-checkout reviews where files may change in flight, freeze the mutable review subject outside the editable tree and pass revision-pinned repository references instead of pasting whole files; keep live paths for idle synchronous worktrees.
+
 ### skill-craft 6.35.0
 
 - Skills: illustrated-authoring 0.7.1, question-cards 0.14.0

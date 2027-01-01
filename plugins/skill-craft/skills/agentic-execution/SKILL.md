@@ -1,7 +1,7 @@
 ---
 name: agentic-execution
 description: Decide what to keep in the main session and how much context to delegate for complex work. Use for delegation boundaries, effort selection and compact evidence handoffs.
-version: 0.1.2
+version: 0.1.3
 license: MIT
 platforms:
   - linux
@@ -55,6 +55,7 @@ Do not put overall workflow philosophy, downstream orchestration, or long backgr
 - Keep subagent depth at one level.
 - Stop fan-out if agents are duplicating work.
 - Bound speculative exploratory, audit, and research fan-out: pause to synthesize and narrow rather than launching wide parallel sweeps (reassess before exceeding roughly 10 cumulative exploratory launches in one task unless the owner explicitly requested a broader audit).
+- For async or shared-checkout reviews where files may change in flight, freeze the mutable review subject outside the editable tree and pass revision-pinned repo references instead of pasting whole files or letting live targets mutate.
 - Do not add new MCP servers, dependencies, or credentials as part of agentic execution unless an evidence-first recommendation justifies it.
 - Prefer read-only agents for investigation and review.
 - Treat subagent output as evidence, not authority.
