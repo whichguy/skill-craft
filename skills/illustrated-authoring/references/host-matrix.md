@@ -9,7 +9,7 @@
 | Codex CLI | Yes | Standalone pin review | Configured browser or screenshot tool | Optional host tool | plugin, or symlink skill-dir for dev |
 | Grok Build | Yes | Standalone pin review | Configured browser or screenshot tool | Optional host tool | plugin, or symlink skill-dir for dev |
 | Cursor | Yes | Standalone pin review | Configured browser or screenshot tool | Optional host tool | plugin, or symlink skill-dir for dev |
-| Antigravity | Yes | **Default `diagram-annotator` MCP App** (`host-mcp.json`) | Built-in browser or artifact view | Built-in image generation | plugin |
+| Antigravity | Yes | **Default `diagrams` MCP App** (`host-mcp.json`) | Built-in browser or artifact view | Built-in image generation | plugin |
 | OpenCode | Yes | Standalone pin review | Configured browser or screenshot tool | Optional host tool | symlink skill-dir |
 | Hermes (opt-in) | Yes | Standalone pin review | Configured tool if mounted | Optional host tool | materialized copy |
 

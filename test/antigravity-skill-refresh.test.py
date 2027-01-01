@@ -1643,6 +1643,126 @@ def test_real_large_transcript_timing() -> None:
         assert warm_ms < 150, f"warm fast-path too slow: {warm_ms:.1f}ms"
 
 
+def test_refresh_gate_skill_craft_resident_mcp_exemption() -> None:
+    rg = load_module("rg_mcp", GATE)
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        env = make_env(root)
+        plugins_dir = Path(env["SKILL_REFRESH_PLUGINS_DIR"])
+        sc_dir = plugins_dir / "skill-craft" / ".antigravity-plugin"
+        sc_dir.mkdir(parents=True, exist_ok=True)
+        (sc_dir / "plugin.json").write_text(json.dumps({"name": "skill-craft", "version": "6.34.0"}))
+        status_path = Path(env["SKILL_REFRESH_STATUS_PATH"])
+        z_sc = root / "sc.zip"
+        sha_sc = make_plugin_zip(z_sc, "skill-craft", "6.35.0")
+        catalog = {
+            "plugins": [
+                {
+                    "name": "skill-craft",
+                    "version": "6.35.0",
+                    "source": {
+                        "type": "archive",
+                        "url": "https://github.com/whichguy/skill-craft/releases/download/skill-craft-v6.35.0/skill-craft-6.35.0.zip",
+                        "sha256": sha_sc,
+                    },
+                }
+            ]
+        }
+        plugin_state = {"skill-craft": {"name": "skill-craft", "version": "6.34.0", "enabled": True}}
+
+        # Long macOS Homebrew Framework Python command lines (>240 chars) must be classified BEFORE truncation.
+        qc_cmd = (
+            "/opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/"
+            "Resources/Python.app/Contents/MacOS/Python -I -B "
+            f"{plugins_dir}/skill-craft/skills/question-cards/scripts/question_cards_mcp.py "
+            f"--data-dir={root}/plugin_data/skill-craft"
+        )
+        da_cmd = (
+            "/opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/"
+            "Resources/Python.app/Contents/MacOS/Python -I -B "
+            f"{plugins_dir}/skill-craft/skills/illustrated-authoring/scripts/diagram_annotator_mcp.py "
+            f"--data-dir={root}/plugin_data/skill-craft"
+        )
+        assert len(da_cmd) > 240
+        ps_out = (
+            f"4741 Thu Dec 31 16:16:59 2026 {qc_cmd}\n"
+            f"4742 Thu Dec 31 16:17:00 2026 {da_cmd}\n"
+        )
+
+        side_dir = Path(env["SKILL_REFRESH_STATUS_PATH"]).parent
+        side_dir.mkdir(parents=True, exist_ok=True)
+        with (
+            mock.patch.dict(os.environ, env, clear=False),
+            mock.patch.object(rg, "GEMINI_CONFIG_DIR", root / "cfg"),
+            mock.patch.object(rg, "SIDE_DIR", side_dir),
+            mock.patch.object(rg, "LOCK_PATH", Path(env["SKILL_REFRESH_LOCK_PATH"])),
+            mock.patch.object(rg, "STATUS_PATH", status_path),
+            mock.patch.object(rg, "PLUGINS_DIR", plugins_dir),
+        ):
+            with mock.patch.object(rg.subprocess, "run", return_value=subprocess.CompletedProcess(["ps"], 0, ps_out, "")):
+                scanned = rg.scan_plugin_processes(["skill-craft"])
+            assert len(scanned["skill-craft"]) == 2
+            assert all(row["exempt"] is True for row in scanned["skill-craft"])
+            assert all(len(row["command"]) <= 240 for row in scanned["skill-craft"])
+
+            def fake_dl(_url: str, _sha: str, dest: Path) -> None:
+                shutil.copy2(z_sc, dest)
+
+            def fake_subproc(cmd, **kwargs):
+                if cmd and cmd[0] == rg.PS_BIN:
+                    return subprocess.CompletedProcess(cmd, 0, ps_out, "")
+                if "--reconcile" in cmd:
+                    return subprocess.CompletedProcess(cmd, 0, '{"changed_skills": []}\n', "")
+                if str(cmd[-1]).endswith("/skill-craft"):
+                    (sc_dir / "plugin.json").write_text(json.dumps({"name": "skill-craft", "version": "6.35.0"}))
+                    plugin_state["skill-craft"]["version"] = "6.35.0"
+                return subprocess.CompletedProcess(cmd, 0, "", "")
+
+            with (
+                mock.patch.object(rg, "fetch_remote_sha", return_value="c" * 40),
+                mock.patch.object(rg, "fetch_remote_catalog", return_value=rg.parse_catalog_manifest(catalog)),
+                mock.patch.object(rg, "resolve_agy", return_value="/fake/agy"),
+                mock.patch.object(rg, "list_agy_plugins", side_effect=lambda _: json.loads(json.dumps(plugin_state))),
+                mock.patch.object(rg, "download_and_verify_archive", side_effect=fake_dl),
+                mock.patch.object(rg, "notify_agent", return_value=None),
+                mock.patch.object(rg.subprocess, "run", side_effect=fake_subproc),
+            ):
+                assert rg.main([]) == 0
+
+            saved = json.loads(status_path.read_text(encoding="utf-8"))
+            assert saved["status"] == "updated"
+            assert saved["reload_required"] == ["skill-craft"]
+            assert saved["pending_reload"]["skill-craft"]["stale_processes"] == [
+                {"pid": 4741, "lstart": "Thu Dec 31 16:16:59 2026"},
+                {"pid": 4742, "lstart": "Thu Dec 31 16:17:00 2026"},
+            ]
+
+            # Non-MCP scripts under skill-craft and shiploop processes referencing MCP paths MUST still defer.
+            plugin_state["skill-craft"]["version"] = "6.34.0"
+            (sc_dir / "plugin.json").write_text(json.dumps({"name": "skill-craft", "version": "6.34.0"}))
+            for blocking_ps in (
+                f"5001 Thu Dec 31 16:20:00 2026 python3 {plugins_dir}/skill-craft/skills/shape-and-ship/scripts/acceptance.py\n",
+                f"5002 Thu Dec 31 16:20:00 2026 python3 {plugins_dir}/shiploop/skills/shiploop/scripts/shiploop inspect {plugins_dir}/skill-craft/skills/illustrated-authoring/scripts/diagram_annotator_mcp.py\n",
+            ):
+                def fake_block_ps(cmd, _out=blocking_ps, **kwargs):
+                    if cmd and cmd[0] == rg.PS_BIN:
+                        return subprocess.CompletedProcess(cmd, 0, _out, "")
+                    raise AssertionError(f"unexpected subprocess call during deferred-live: {cmd}")
+
+                with (
+                    mock.patch.object(rg, "fetch_remote_sha", return_value="c" * 40),
+                    mock.patch.object(rg, "fetch_remote_catalog", return_value=rg.parse_catalog_manifest(catalog)),
+                    mock.patch.object(rg, "resolve_agy", return_value="/fake/agy"),
+                    mock.patch.object(rg, "list_agy_plugins", side_effect=lambda _: json.loads(json.dumps(plugin_state))),
+                    mock.patch.object(rg.subprocess, "run", side_effect=fake_block_ps),
+                ):
+                    assert rg.main([]) == 0
+                deferred = json.loads(status_path.read_text(encoding="utf-8"))
+                assert deferred["status"] == "deferred-live"
+                assert deferred["live_processes"]
+                assert all("exempt" not in row for row in deferred["live_processes"])
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bench", action="store_true", help="include opt-in real-transcript timing benchmark")
@@ -1659,6 +1779,7 @@ def main() -> int:
         test_refresh_gate_catalog_validation_and_dry_run_zero_writes,
         test_safe_extract_archive_checks,
         test_refresh_gate_staging_mcp_reload_disablement_and_errors,
+        test_refresh_gate_skill_craft_resident_mcp_exemption,
         test_refresh_gate_deferred_live_ps_and_download,
         test_refresh_gate_transient_retry_and_suppression,
         test_print_setup_and_portable_defaults,

@@ -858,10 +858,10 @@ class ReleaseRefreshTests(unittest.TestCase):
         self.assertEqual(json.loads(missing_agy.stderr)["hosts"]["antigravity"]["status"], "failed")
 
     def test_antigravity_skill_craft_mcp_readback_and_resident_mcp_allowed(self) -> None:
-        # Add question-cards with host-mcp.json to skill-craft in the fixture repo.
+        # Add question-cards and illustrated-authoring with host-mcp.json to skill-craft in the fixture repo.
         cat = json.loads((self.repo / "catalog" / "plugins.json").read_text(encoding="utf-8"))
         sc_entry = next(p for p in cat["plugins"] if p["name"] == "skill-craft")
-        sc_entry["skills"] = sorted({*sc_entry["skills"], "question-cards"})
+        sc_entry["skills"] = sorted({*sc_entry["skills"], "question-cards", "illustrated-authoring"})
         (self.repo / "catalog" / "plugins.json").write_text(json.dumps(cat, indent=2) + "\n", encoding="utf-8")
         qc_dir = self.repo / "skills" / "question-cards"
         qc_dir.mkdir(parents=True, exist_ok=True)
@@ -878,16 +878,37 @@ class ReleaseRefreshTests(unittest.TestCase):
             }),
             encoding="utf-8",
         )
+        ia_dir = self.repo / "skills" / "illustrated-authoring"
+        ia_dir.mkdir(parents=True, exist_ok=True)
+        (ia_dir / "SKILL.md").write_text("---\nname: illustrated-authoring\nversion: 0.7.1\n---\n", encoding="utf-8")
+        (ia_dir / "host-mcp.json").write_text(
+            json.dumps({
+                "mcpServers": {
+                    "diagrams": {
+                        "hosts": ["antigravity"],
+                        "command": "python3",
+                        "args": ["-I", "-B", "${PLUGIN_ROOT}/skills/illustrated-authoring/scripts/diagram_annotator_mcp.py"],
+                    }
+                }
+            }),
+            encoding="utf-8",
+        )
         pkg = self.repo / "plugins" / "skill-craft"
         (pkg / "skills" / "question-cards").mkdir(parents=True, exist_ok=True)
         (pkg / "skills" / "question-cards" / "SKILL.md").write_text("---\nname: question-cards\nversion: 0.6.0\n---\n", encoding="utf-8")
+        (pkg / "skills" / "illustrated-authoring").mkdir(parents=True, exist_ok=True)
+        (pkg / "skills" / "illustrated-authoring" / "SKILL.md").write_text("---\nname: illustrated-authoring\nversion: 0.7.1\n---\n", encoding="utf-8")
         (pkg / "mcp_config.json").write_text(
             json.dumps({
                 "mcpServers": {
                     "cards": {
                         "command": "python3",
                         "args": ["-I", "-B", "${PLUGIN_ROOT}/skills/question-cards/scripts/question_cards_mcp.py"],
-                    }
+                    },
+                    "diagrams": {
+                        "command": "python3",
+                        "args": ["-I", "-B", "${PLUGIN_ROOT}/skills/illustrated-authoring/scripts/diagram_annotator_mcp.py"],
+                    },
                 }
             }),
             encoding="utf-8",
@@ -896,7 +917,8 @@ class ReleaseRefreshTests(unittest.TestCase):
         ps_file.write_text(
             f"12345 python3 -I -B {self.home}/.gemini/config/plugins/skill-craft/skills/question-cards/scripts/question_cards_mcp.py\n"
             f"12346 /usr/bin/python3 -I -B {self.home}/.gemini/config/plugins/skill-craft/skills/question-cards/scripts/question_cards_mcp.py\n"
-            f"12347 /opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python -I -B {self.home}/.gemini/config/plugins/skill-craft/skills/question-cards/scripts/question_cards_mcp.py\n",
+            f"12347 /opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python -I -B {self.home}/.gemini/config/plugins/skill-craft/skills/question-cards/scripts/question_cards_mcp.py\n"
+            f"12348 /opt/homebrew/Cellar/python@3.15/3.15.3/Frameworks/Python.framework/Versions/3.15/Resources/Python.app/Contents/MacOS/Python -I -B {self.home}/.gemini/config/plugins/skill-craft/skills/illustrated-authoring/scripts/diagram_annotator_mcp.py --data-dir={self.home}/.gemini/antigravity/plugin_data/skill-craft\n",
             encoding="utf-8",
         )
         env = dict(self.env, RELEASE_REFRESH_PS_FILE=str(ps_file))
@@ -904,12 +926,13 @@ class ReleaseRefreshTests(unittest.TestCase):
         self.assertEqual(res.returncode, 0, res.stderr)
         data = json.loads(res.stdout)["hosts"]["antigravity"]
         self.assertEqual(data["plugins"]["skill-craft"]["status"], "ok")
-        self.assertEqual(data["plugins"]["skill-craft"]["mcpServers"], ["cards"])
+        self.assertEqual(data["plugins"]["skill-craft"]["mcpServers"], ["cards", "diagrams"])
         self.assertIn("Reload MCP servers", data["note"])
 
         # A live shiploop process must STILL block refreshing Antigravity.
         ps_file.write_text(
             f"12345 python3 -I -B {self.home}/.gemini/config/plugins/skill-craft/skills/question-cards/scripts/question_cards_mcp.py\n"
+            f"12348 python3 -I -B {self.home}/.gemini/config/plugins/skill-craft/skills/illustrated-authoring/scripts/diagram_annotator_mcp.py\n"
             f"23456 python3 {self.home}/.gemini/config/plugins/shiploop/skills/shiploop/scripts/shiploop next\n",
             encoding="utf-8",
         )
@@ -917,15 +940,19 @@ class ReleaseRefreshTests(unittest.TestCase):
         self.assertEqual(blocked.returncode, 1)
         self.assertEqual(json.loads(blocked.stderr)["hosts"]["antigravity"]["status"], "blocked")
 
-        # Neon Medium-1: A shiploop process referencing question_cards_mcp.py in its args MUST still block.
-        ps_file.write_text(
-            f"34567 python3 {self.home}/.gemini/config/plugins/shiploop/skills/shiploop/scripts/shiploop "
-            f"inspect /repo/skills/question-cards/scripts/question_cards_mcp.py\n",
-            encoding="utf-8",
-        )
-        blocked_bypass = self.invoke("--host", "antigravity", env=env)
-        self.assertEqual(blocked_bypass.returncode, 1)
-        self.assertEqual(json.loads(blocked_bypass.stderr)["hosts"]["antigravity"]["status"], "blocked")
+        # Neon Medium-1: A shiploop process referencing either MCP script in its args MUST still block.
+        for script_rel in (
+            "question-cards/scripts/question_cards_mcp.py",
+            "illustrated-authoring/scripts/diagram_annotator_mcp.py",
+        ):
+            ps_file.write_text(
+                f"34567 python3 {self.home}/.gemini/config/plugins/shiploop/skills/shiploop/scripts/shiploop "
+                f"inspect /repo/skills/{script_rel}\n",
+                encoding="utf-8",
+            )
+            blocked_bypass = self.invoke("--host", "antigravity", env=env)
+            self.assertEqual(blocked_bypass.returncode, 1)
+            self.assertEqual(json.loads(blocked_bypass.stderr)["hosts"]["antigravity"]["status"], "blocked")
 
         # Neon Low-1: Corrupted or symlinked installed mcp_config.json fails --check-only readback.
         inst_mcp = self.home / ".gemini" / "config" / "plugins" / "skill-craft" / "mcp_config.json"

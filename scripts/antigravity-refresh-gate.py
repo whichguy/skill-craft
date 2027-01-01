@@ -5,9 +5,11 @@ Runs with zero LLM tokens on no-op hours: fetches commit-pinned
 `.antigravity-plugin/marketplace.json`, refreshes ONLY adopted plugins on disk
 (Option 1B) in safe order (`skill-craft`, `shiploop`, then remaining plugins
 alphabetically) using SHA-256-verified, safely extracted release archives,
-preserves intentional disablement, exempts only `question-cards-ui` from
-live-process blocking with UTC `(pid, lstart)` `pending_reload` tracking, and
-invokes `agentapi new-conversation` only when a plugin updates or an error occurs.
+preserves intentional disablement, exempts resident MCP server processes
+(`question_cards_mcp.py` and `diagram_annotator_mcp.py` inside `skill-craft`,
+plus legacy `question-cards-ui`) from live-process blocking with UTC
+`(pid, lstart)` `pending_reload` tracking, and invokes
+`agentapi new-conversation` only when a plugin updates or an error occurs.
 """
 
 from __future__ import annotations
@@ -362,6 +364,30 @@ def read_installed_version(plugin: str) -> str | None:
     return None
 
 
+def _resident_mcp_patterns() -> list[re.Pattern[str]]:
+    mcp_roots = {str(PLUGINS_DIR)}
+    try:
+        mcp_roots.add(str(PLUGINS_DIR.resolve()))
+    except OSError:
+        pass
+    return [
+        re.compile(
+            r"^\s*(?:\S*/)?[Pp]ython(?:3(?:\.\d+)?)?\s+(?:-[A-Za-z]+\s+)*[\"']?"
+            + re.escape(root_str.rstrip("/"))
+            + r"/skill-craft/skills/(?:question-cards/scripts/question_cards_mcp|illustrated-authoring/scripts/diagram_annotator_mcp)\.py[\"']?(?:\s|$)"
+        )
+        for root_str in sorted(mcp_roots)
+    ]
+
+
+def is_exempt_resident_mcp_process(plugin: str, cmd: str) -> bool:
+    if plugin in MCP_RESIDENT_EXEMPT:
+        return True
+    if plugin == "skill-craft":
+        return any(pat.match(cmd) for pat in _resident_mcp_patterns())
+    return False
+
+
 def scan_plugin_processes(plugin_names: list[str]) -> dict[str, list[dict]]:
     hits: dict[str, list[dict]] = {p: [] for p in plugin_names}
     if not plugin_names:
@@ -409,7 +435,12 @@ def scan_plugin_processes(plugin_names: list[str]) -> dict[str, list[dict]]:
         cmd = parts[6]
         for plugin, pats in patterns_by_plugin.items():
             if any(pat.search(cmd) for pat in pats):
-                hits[plugin].append({"pid": pid, "lstart": lstart, "command": cmd[:240]})
+                hits[plugin].append({
+                    "pid": pid,
+                    "lstart": lstart,
+                    "command": cmd[:240],
+                    "exempt": is_exempt_resident_mcp_process(plugin, cmd),
+                })
     return hits
 
 
@@ -985,14 +1016,24 @@ def main(argv: list[str] | None = None) -> int:
                 emit(payload)
                 return 0
 
-            blocking_plugins = [p for p in outdated if p not in MCP_RESIDENT_EXEMPT]
-            exempt_plugins = [p for p in outdated if p in MCP_RESIDENT_EXEMPT]
             live_by_plugin = scan_plugin_processes(outdated)
-            blocking_hits = [
-                {"plugin": p, **h}
-                for p in blocking_plugins
-                for h in live_by_plugin.get(p) or []
-            ]
+            blocking_hits: list[dict] = []
+            exempt_stale: dict[str, list[dict]] = {}
+            for p in outdated:
+                for h in live_by_plugin.get(p) or []:
+                    is_exempt = (
+                        h["exempt"]
+                        if isinstance(h.get("exempt"), bool)
+                        else is_exempt_resident_mcp_process(p, str(h.get("command") or ""))
+                    )
+                    if is_exempt:
+                        exempt_stale.setdefault(p, []).append(
+                            {"pid": h["pid"], "lstart": h["lstart"]}
+                        )
+                    else:
+                        blocking_hits.append(
+                            {"plugin": p, **{k: v for k, v in h.items() if k != "exempt"}}
+                        )
             if blocking_hits:
                 pending_reload = reconcile_pending_reload(prior_pending_reload)
                 payload = {
@@ -1013,15 +1054,6 @@ def main(argv: list[str] | None = None) -> int:
                     write_status_atomic(payload)
                 emit(payload)
                 return 0
-
-            exempt_stale: dict[str, list[dict]] = {}
-            for p in exempt_plugins:
-                stale_rows = [
-                    {"pid": h["pid"], "lstart": h["lstart"]}
-                    for h in live_by_plugin.get(p) or []
-                ]
-                if stale_rows:
-                    exempt_stale[p] = stale_rows
 
             if agy_bin is None:
                 agy_bin = resolve_agy()

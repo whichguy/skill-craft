@@ -571,7 +571,7 @@ const missing = {found: false, roundId: draft.roundId, revision: 2, draftGenerat
             sc_pkg = built_root / "plugins" / "skill-craft"
             mcp_cfg = json.loads((sc_pkg / "mcp_config.json").read_text(encoding="utf-8"))
             self.assertIn("cards", mcp_cfg["mcpServers"])
-            self.assertIn("diagram-annotator", mcp_cfg["mcpServers"])
+            self.assertIn("diagrams", mcp_cfg["mcpServers"])
             mcp_bin = sc_pkg / "skills" / "illustrated-authoring" / "scripts" / "diagram_annotator_mcp.py"
             self.assertTrue(os.access(mcp_bin, os.X_OK))
             mod = _load_mod()

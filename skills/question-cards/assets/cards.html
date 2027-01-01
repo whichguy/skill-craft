@@ -227,7 +227,269 @@ function renderBridgeError(msg){
  say.textContent='Question Cards unavailable. Reload the panel or reply directly in chat.'
 }
 
+function mountShortAnswer(payload){
+ mountedAny=true;
+ if(hostBridge){
+  if(roundAbort){try{roundAbort.abort()}catch{}}
+  if(activeClock){clearTimeout(activeClock);activeClock=null}
+  if(draftTimer){clearTimeout(draftTimer);draftTimer=null}
+  roundAbort=typeof AbortController==='function'?new AbortController():null;
+ }
+ const myEpoch=++initEpoch;
+ app.inert=false;
+ const roundId=payload.roundId||root.id;
+ const version=payload.version||'';
+ const decode=s=>{const t=document.createElement('textarea');t.innerHTML=String(s||'');return t.value};
+ const safe=s=>String(s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+ const question=decode(payload.shortAnswer);
+ const canSendMsg=()=>hostBridge?hostBridge.canSend():false;
+ const fitsAnswer=s=>typeof s==='string'&&Array.from(s).length<=2000;
+ const fitsReply=text=>new TextEncoder().encode(text).length<=10000;
+ const mintToken=()=>typeof crypto!=='undefined'&&typeof crypto?.randomUUID==='function'
+  ?crypto.randomUUID()
+  :'tok-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
+ let answer='',locked=false,pending=false,loadBlocked=false,loadAttempted=0,revision=0;
+ let writeQueue=Promise.resolve(true);
+ const factPrompt=()=>'Question Cards · '+roundId+'\n1. '+question+'\nFactual answer — '+JSON.stringify(answer.trim());
+ function buildState(opts={}){
+  const pc={round:roundId,version,kind:'short-answer',revision,answer,locked:opts.forceLock?true:locked};
+  if(pc.locked&&opts.lockToken)pc.lockToken=opts.lockToken;
+  return {modelContent:null,privateContent:pc};
+ }
+ function saveState(opts={}){
+  if(!hostBridge||!fitsAnswer(answer))return Promise.resolve(false);
+  const run=async()=>{
+   if(myEpoch!==initEpoch)return false;
+   if(locked&&!opts.forceLock&&!opts.unlockFromRevision)return false;
+   revision++;
+   if(opts.onRevision)opts.onRevision(revision);
+   const st=buildState(opts);
+   const saveOpts={};
+   if(Number.isSafeInteger(opts.unlockFromRevision))saveOpts.unlockFromRevision=opts.unlockFromRevision;
+   if(typeof opts.unlockToken==='string'&&opts.unlockToken)saveOpts.unlockToken=opts.unlockToken;
+   try{
+    const res=await hostBridge.saveState(roundId,st,saveOpts);
+    if(myEpoch!==initEpoch)return false;
+    if(res?.stale===true){
+     if(opts.onStale)opts.onStale(res.state);
+     else if(res.state)restoreState(res.state,true);
+     return false;
+    }
+    if(res?.ok===false||res?.isError===true)return false;
+    if(opts.forceLock)locked=true;
+    return true;
+   }catch{
+    return false;
+   }
+  };
+  const next=writeQueue.then(run,run);
+  writeQueue=next.catch(()=>false);
+  return next;
+ }
+ function queueDraftSave(){
+  if(draftTimer)clearTimeout(draftTimer);
+  draftTimer=setTimeout(()=>{draftTimer=null;if(!locked&&!pending&&!loadBlocked)saveState()},150);
+ }
+ function factCue(){
+  if(!canSendMsg())return 'Sending unavailable. Copy your answer into chat.';
+  if(!fitsAnswer(answer))return 'Over 2,000 characters. Shorten your answer or copy it into chat.';
+  if(answer.trim()&&!fitsReply(factPrompt()))return 'Reply too large. Copy your answer into chat.';
+  return 'Answer only · no approval';
+ }
+ function updateForm(){
+  const box=app.querySelector('.draft');
+  const btn=app.querySelector('[data-act=finish]');
+  const cueEl=app.querySelector('.cue');
+  const canFinish=!locked&&!pending&&!loadBlocked&&canSendMsg()&&answer.trim().length>0&&fitsAnswer(answer)&&fitsReply(factPrompt());
+  if(box)box.readOnly=locked||pending||loadBlocked;
+  if(btn)btn.disabled=!canFinish;
+  if(cueEl)cueEl.textContent=factCue();
+ }
+ function renderForm(){
+  const promptText=answer.trim()?factPrompt():'';
+  const showCopy=(!canSendMsg()||(answer.trim()&&(!fitsAnswer(answer)||!fitsReply(promptText))));
+  const copyHtml=showCopy
+   ?'<label class=custom>Copy your reply into chat<textarea readonly rows=4>'+safe(promptText||answer)+'</textarea></label>'
+   :'';
+  app.innerHTML='<div class=mast><span>Question Cards</span><span class=tag>Factual answer</span></div>'+
+   '<h1 tabindex=-1>'+String(payload.shortAnswer||'')+'</h1>'+
+   '<div class=evidence><p><b>What I checked</b> '+String(payload.evidence||'')+'</p>'+
+   '<p><b>Why I need your input</b> '+String(payload.impact||'')+'</p></div>'+
+   '<label class=custom for=qc-short-answer>Your answer'+
+   '<textarea id=qc-short-answer class=draft rows=3 placeholder="Type a brief factual answer…">'+safe(answer)+'</textarea></label>'+
+   '<p class=cue role=status>'+safe(factCue())+'</p>'+
+   copyHtml+
+   '<footer><button class=primary data-act=finish disabled>Finish</button></footer>';
+  const box=app.querySelector('.draft');
+  if(box){
+   box.addEventListener('input',e=>{
+    if(locked||pending||loadBlocked)return;
+    answer=e.target.value;
+    updateForm();
+    queueDraftSave();
+   },{signal:roundAbort?.signal});
+  }
+  hints.textContent='Answer only · no approval';
+  say.textContent='Factual question. '+question;
+  updateForm();
+ }
+ function renderReceipt(note='',copyText=''){
+  locked=true;pending=false;loadBlocked=false;
+  app.inert=false;
+  const copyBox=copyText
+   ?'<label class=custom>Copy your reply into chat<textarea readonly rows=4>'+safe(copyText)+'</textarea></label>'
+   :'';
+  app.innerHTML='<div class=mast><span>Question Cards</span><span class=tag>Factual answer</span></div>'+
+   '<section class=receipt><h1 tabindex=-1>Answer · Read only</h1>'+
+   '<div class=summary><small>Factual answer</small><h2>'+safe(question)+'</h2>'+
+   '<p>'+safe(answer.trim()||'(empty)')+'</p></div>'+
+   '<p>'+safe(note||'Check the conversation for your reply. If it’s missing, continue in chat.')+'</p>'+
+   copyBox+'</section>';
+  hints.textContent='';
+  say.textContent='Answer is read only. Check the conversation for your reply.';
+ }
+ function renderLoadRecovery(reason){
+  loadBlocked=true;app.inert=false;
+  app.innerHTML='<div class=mast><span>Question Cards</span><span class=tag>Recovery</span></div>'+
+   '<section class=receipt><h1 tabindex=-1>Could not verify saved state</h1>'+
+   '<p>'+safe(reason)+'</p><footer><button class=primary data-act=retryLoad>Retry load</button>'+
+   '<button data-act=continueUnverified>Continue as unverified draft</button></footer></section>';
+  hints.textContent='';
+  say.textContent='Could not verify saved state. Retry load or check chat before continuing.';
+ }
+ function restoreState(st,force=false){
+  const p=st?.privateContent;
+  if(!p||p.round!==roundId||p.version!==version||p.kind!=='short-answer'||!Number.isSafeInteger(p.revision))return false;
+  if(typeof p.answer!=='string'||typeof p.locked!=='boolean')return false;
+  if((locked&&!(force&&p.locked))||(!force&&p.revision<=revision))return false;
+  revision=p.revision;
+  answer=p.answer;
+  locked=p.locked;
+  if(locked)renderReceipt();
+  else renderForm();
+  return true;
+ }
+ async function submitFact(){
+  if(locked||pending||loadBlocked||!canSendMsg()||!answer.trim()||!fitsAnswer(answer))return;
+  const prompt=factPrompt();
+  if(!fitsReply(prompt))return;
+  if(draftTimer){clearTimeout(draftTimer);draftTimer=null}
+  pending=true;app.inert=true;
+  hints.textContent='Saving lock before sending…';
+  const attemptToken=mintToken();
+  let lockRev=0;
+  let staleState=null;
+  const lockSaved=await saveState({forceLock:true,lockToken:attemptToken,onRevision:r=>{lockRev=r},onStale:st=>{staleState=st}});
+  if(myEpoch!==initEpoch)return;
+  if(!lockSaved){
+   pending=false;app.inert=false;
+   if(staleState){
+    restoreState(staleState,true);
+    if(!locked)hints.textContent='Another view updated this answer. Review it and press Finish again.';
+    return;
+   }
+   renderForm();
+   hints.textContent='Could not save lock before sending. Copy your reply into chat instead.';
+   return;
+  }
+  pending=false;
+  renderReceipt('Sending answer…');
+  let result;
+  try{
+   result=await hostBridge.sendMessage({text:prompt});
+  }catch(error){
+   if(myEpoch!==initEpoch)return;
+   if(error?.cancelled===true||error?.canceled===true){
+    result=false;
+   }else{
+    renderReceipt('Delivery outcome unknown — check chat before retrying.');
+    return;
+   }
+  }
+  if(myEpoch!==initEpoch)return;
+  if(result===false||result?.cancelled===true||result?.canceled===true||result?.sent===false||result?.isError===true){
+   let rollbackStale=null;
+   locked=false;
+   const unlocked=await saveState({unlockFromRevision:lockRev,unlockToken:attemptToken,onStale:st=>{rollbackStale=st}});
+   if(myEpoch!==initEpoch)return;
+   if(unlocked){
+    renderForm();
+    hints.textContent='Not sent. You can edit your answer or try again.';
+    return;
+   }
+   if(rollbackStale){
+    locked=true;
+    restoreState(rollbackStale,true);
+    return;
+   }
+   renderReceipt('Not sent, but could not unlock saved state. Check chat or copy your reply below.',prompt);
+   return;
+  }
+  renderReceipt('Answer sent.');
+ }
+ function runLoadState(){
+  const attempt=++loadAttempted;
+  let settled=false;
+  loadBlocked=false;
+  app.inert=true;
+  renderForm();
+  const timerId=setTimeout(()=>{
+   if(settled||myEpoch!==initEpoch||attempt!==loadAttempted)return;
+   settled=true;
+   renderLoadRecovery('Timed out loading saved state. Check chat for an earlier reply before continuing.');
+  },2000);
+  Promise.resolve().then(()=>hostBridge.loadState(roundId)).then(res=>{
+   clearTimeout(timerId);
+   if(myEpoch!==initEpoch||attempt!==loadAttempted)return;
+   if(res?.error===true){
+    if(!settled){
+     settled=true;
+     renderLoadRecovery('Saved state could not be read from storage. Check chat before continuing.');
+    }
+    return;
+   }
+   if(settled){
+    if(res?.found&&res?.state){
+     const lp=res.state.privateContent;
+     if(lp?.locked===true||(loadBlocked&&!pending)){
+      if(restoreState(res.state,true))loadBlocked=false;
+     }
+    }
+    return;
+   }
+   settled=true;loadBlocked=false;app.inert=false;
+   if(res?.found&&res?.state)restoreState(res.state,false);
+   else updateForm();
+  }).catch(()=>{
+   clearTimeout(timerId);
+   if(myEpoch!==initEpoch||attempt!==loadAttempted)return;
+   if(!settled){
+    settled=true;
+    renderLoadRecovery('Saved state could not be read from storage. Check chat before continuing.');
+   }
+  });
+ }
+ app.onclick=e=>{
+  const b=e.target.closest('button');
+  if(!b||b.disabled||app.inert||pending||locked)return;
+  if(loadBlocked){
+   if(b.dataset.act==='retryLoad')runLoadState();
+   else if(b.dataset.act==='continueUnverified'){
+    loadBlocked=false;renderForm();
+    hints.textContent='Saved state was not verified. Check chat for an earlier reply before submitting.';
+   }
+   return;
+  }
+  if(b.dataset.act==='finish')submitFact();
+ };
+ runLoadState();
+}
+
 function mountRound(payload){
+ if(hostBridge&&payload?.kind==='short-answer'&&typeof payload.shortAnswer==='string'){
+  mountShortAnswer(payload);
+  return;
+ }
  mountedAny=true;
  if(hostBridge){
   if(roundAbort){try{roundAbort.abort()}catch{}}

@@ -1063,7 +1063,7 @@ def refresh_host(
             re.compile(
                 r"^\s*(?:\S*/)?[Pp]ython(?:3(?:\.\d+)?)?\s+(?:-[A-Za-z]+\s+)*[\"']?"
                 + re.escape(root_str.rstrip("/"))
-                + r"/skill-craft/skills/question-cards/scripts/question_cards_mcp\.py[\"']?(?:\s|$)"
+                + r"/skill-craft/skills/(?:question-cards/scripts/question_cards_mcp|illustrated-authoring/scripts/diagram_annotator_mcp)\.py[\"']?(?:\s|$)"
             )
             for root_str in sorted(mcp_roots)
         ]

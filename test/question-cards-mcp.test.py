@@ -2093,6 +2093,337 @@ try {
             self.assertEqual(proc.stderr, "")
             self.assertEqual(json.loads(proc.stdout.strip()), {"ok": True})
 
+    def test_short_answer_mcp_lifecycle_and_browser_e2e(self) -> None:
+        """Antigravity MCP App shortAnswer parity: stdio validation, reopen, state lock/unlock, and Chrome E2E."""
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = Path(tmp) / "data"
+            client = StdioClient(MCP_SCRIPT, data_dir)
+            try:
+                init = client.call("initialize", {"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}})
+                self.assertIn("result", init)
+                client.notify("notifications/initialized")
+                tools = {t["name"]: t for t in client.call("tools/list")["result"]["tools"]}
+                for name in ("present_question_cards", "open_question_cards_pane"):
+                    props = tools[name]["inputSchema"]["properties"]
+                    self.assertIn("shortAnswer", props)
+                    self.assertIn("evidence", props)
+                    self.assertIn("impact", props)
+
+                # Missing required evidence/impact fails closed
+                for bad in (
+                    {"shortAnswer": "Which alias?"},
+                    {"shortAnswer": "Which alias?", "evidence": "Checked index."},
+                    {"shortAnswer": "Which alias?", "evidence": "Checked.", "impact": "Unblocks.", "brief": {"goal": "g", "plan": "p"}},
+                    {"shortAnswer": "Which alias?", "evidence": "Checked.", "impact": "Unblocks.", "schemaVersion": 2},
+                    {"shortAnswer": "Which alias?", "evidence": "Checked.", "impact": "Unblocks.", "roundId": "qc-standby"},
+                    {"shortAnswer": "Which alias?", "evidence": "Checked.", "impact": "Unblocks.", "extra": "nope"},
+                ):
+                    err = client.call("tools/call", {"name": "present_question_cards", "arguments": bad})["result"]
+                    self.assertTrue(err.get("isError"), f"expected error for {bad}")
+
+                # Create with HTML/XSS characters and verify escaping + roundId immutability + reopen
+                xss_q = 'Which alias? <script>alert("x")</script> & "q"'
+                created = client.call(
+                    "tools/call",
+                    {
+                        "name": "present_question_cards",
+                        "arguments": {
+                            "roundId": "qc-fact-1",
+                            "shortAnswer": xss_q,
+                            "evidence": "Checked <b>config</b> & env.",
+                            "impact": "Needed to target the <i>right</i> org.",
+                        },
+                    },
+                )["result"]
+                self.assertFalse(created.get("isError", False), created)
+                self.assertIn("qc-fact-1", created["content"][0]["text"])
+                sc = created["structuredContent"]
+                self.assertEqual(sc["kind"], "short-answer")
+                self.assertEqual(sc["roundId"], "qc-fact-1")
+                self.assertEqual(sc["questions"], [])
+                self.assertNotIn("<script>", sc["shortAnswer"])
+                self.assertNotIn("<b>", sc["evidence"])
+                self.assertNotIn("<i>", sc["impact"])
+
+                # Duplicate roundId fails closed
+                dup = client.call(
+                    "tools/call",
+                    {
+                        "name": "present_question_cards",
+                        "arguments": {
+                            "roundId": "qc-fact-1",
+                            "shortAnswer": "Other?",
+                            "evidence": "Checked.",
+                            "impact": "Unblocks.",
+                        },
+                    },
+                )["result"]
+                self.assertTrue(dup.get("isError"))
+
+                # Reopen via open_question_cards_pane({roundId}) returns the short-answer payload
+                reopened = client.call(
+                    "tools/call",
+                    {"name": "open_question_cards_pane", "arguments": {"roundId": "qc-fact-1"}},
+                )["result"]
+                self.assertFalse(reopened.get("isError", False), reopened)
+                self.assertEqual(reopened["structuredContent"]["kind"], "short-answer")
+                self.assertEqual(reopened["structuredContent"]["version"], sc["version"])
+
+                # Contrarian review return against a short-answer round is rejected
+                rev = client.call(
+                    "tools/call",
+                    {
+                        "name": "present_question_cards",
+                        "arguments": {
+                            "request": {
+                                "round": "qc-fact-1",
+                                "version": sc["version"],
+                                "index": 0,
+                                "answers": [0],
+                                "mode": "forked",
+                                "scope": "question",
+                            },
+                            "findings": ["o", "a", "s"],
+                        },
+                    },
+                )["result"]
+                self.assertTrue(rev.get("isError"))
+                self.assertIn("Short-answer", rev["content"][0]["text"])
+
+                # State save -> lock -> stale reject -> unlock with token -> reload
+                base_pc = {"round": "qc-fact-1", "version": sc["version"], "kind": "short-answer"}
+                s1 = client.call("tools/call", {"name": "save_card_state", "arguments": {"roundId": "qc-fact-1", "state": {"modelContent": None, "privateContent": {**base_pc, "revision": 1, "answer": "sb", "locked": False}}}})["result"]
+                self.assertTrue(s1["structuredContent"]["ok"])
+                s2 = client.call("tools/call", {"name": "save_card_state", "arguments": {"roundId": "qc-fact-1", "state": {"modelContent": None, "privateContent": {**base_pc, "revision": 2, "answer": "sb12", "locked": True, "lockToken": "tok-1"}}}})["result"]
+                self.assertTrue(s2["structuredContent"]["ok"])
+                stale = client.call("tools/call", {"name": "save_card_state", "arguments": {"roundId": "qc-fact-1", "state": {"modelContent": None, "privateContent": {**base_pc, "revision": 3, "answer": "sb99", "locked": False}}}})["result"]
+                self.assertFalse(stale["structuredContent"]["ok"])
+                self.assertTrue(stale["structuredContent"]["stale"])
+                unlocked = client.call("tools/call", {"name": "save_card_state", "arguments": {"roundId": "qc-fact-1", "unlockFromRevision": 2, "unlockToken": "tok-1", "state": {"modelContent": None, "privateContent": {**base_pc, "revision": 3, "answer": "sb12", "locked": False}}}})["result"]
+                self.assertTrue(unlocked["structuredContent"]["ok"])
+                loaded = client.call("tools/call", {"name": "load_card_state", "arguments": {"roundId": "qc-fact-1"}})["result"]
+                self.assertTrue(loaded["structuredContent"]["found"])
+                self.assertEqual(loaded["structuredContent"]["state"]["privateContent"]["answer"], "sb12")
+                self.assertFalse(loaded["structuredContent"]["state"]["privateContent"]["locked"])
+            finally:
+                stderr = client.close()
+            self.assertEqual(stderr, "")
+
+        # Real-browser headless Chrome check for shortAnswer rendering, escaping, draft, lock-before-send, cancel-unlock, and locked receipt.
+        chrome_candidates = [
+            os.environ.get("CHROME_EXECUTABLE_PATH"),
+            os.environ.get("BROWSER_EXECUTABLE_PATH"),
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            shutil.which("google-chrome"),
+            shutil.which("chromium"),
+            shutil.which("chromium-browser"),
+        ]
+        chrome_bin = next((c for c in chrome_candidates if c and Path(c).is_file() and os.access(c, os.X_OK)), None)
+        node_bin = shutil.which("node")
+        if not chrome_bin or not node_bin:
+            self.skipTest("Chrome or node unavailable for shortAnswer browser E2E")
+        ws_probe = subprocess.run([node_bin, "-e", "process.exit(typeof WebSocket === 'function' ? 0 : 1)"], capture_output=True, text=True, timeout=10)
+        if ws_probe.returncode != 0:
+            self.skipTest("Node lacks built-in WebSocket")
+
+        spec = importlib.util.spec_from_file_location("qc_mcp_sa", str(MCP_SCRIPT))
+        assert spec is not None and spec.loader is not None
+        qc_mcp = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(qc_mcp)
+        cards_html = (ROOT / "skills" / "question-cards" / "assets" / "cards.html").read_text(encoding="utf-8")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            mock_bridge_js = r"""
+(() => {
+  const listeners = { round: [], error: [] };
+  window.__bridge = {
+    sent: [], saved: [], nextSaveResult: null, nextSendResult: null, loadResult: { found: false },
+    emitRound(p) { listeners.round.forEach(fn => fn(p)); },
+  };
+  window.__qcHostBridge = {
+    canSend: () => true,
+    canContext: () => true,
+    onRound: fn => listeners.round.push(fn),
+    onError: fn => listeners.error.push(fn),
+    loadState: async () => window.__bridge.loadResult,
+    saveState: async (rid, st, opts) => {
+      window.__bridge.saved.push({ rid, st, opts });
+      if (window.__bridge.nextSaveResult) {
+        const r = window.__bridge.nextSaveResult; window.__bridge.nextSaveResult = null;
+        return typeof r === 'function' ? r(rid, st, opts) : r;
+      }
+      return { ok: true };
+    },
+    sendMessage: async (msg) => {
+      window.__bridge.sent.push(msg);
+      if (window.__bridge.nextSendResult !== null) {
+        const r = window.__bridge.nextSendResult; window.__bridge.nextSendResult = null;
+        return typeof r === 'function' ? r(msg) : r;
+      }
+      return { ok: true };
+    },
+    attachContext: async () => ({ ok: true }),
+  };
+})();
+"""
+            html_path = tmp_path / "sa.html"
+            html_path.write_text(qc_mcp._build_app_html(cards_html, mock_bridge_js), encoding="utf-8")
+            runner = tmp_path / "sa_e2e.mjs"
+            runner.write_text(
+                r"""
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import { pathToFileURL } from "node:url";
+
+const cfg = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+const assert = (c, m) => { if (!c) throw new Error("ASSERT FAILED: " + m); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+const proc = spawn(cfg.chromeBin, [
+  "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
+  "--remote-debugging-port=0", `--user-data-dir=${cfg.profileDir}`, "about:blank",
+], { stdio: ["ignore", "ignore", "pipe"] });
+
+let ws;
+try {
+  const wsUrl = await new Promise((resolve, reject) => {
+    let buf = "";
+    const t = setTimeout(() => reject(new Error("timeout " + buf)), 15000);
+    proc.stderr.on("data", d => {
+      buf += d.toString("utf8");
+      const m = buf.match(/DevTools listening on (ws:\/\/[^\s]+)/);
+      if (m) { clearTimeout(t); resolve(m[1]); }
+    });
+    proc.on("exit", code => { clearTimeout(t); reject(new Error("exit " + code + " " + buf)); });
+  });
+  ws = new WebSocket(wsUrl);
+  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+  let nextId = 0; const pending = new Map(); const errors = [];
+  ws.onmessage = ev => {
+    const m = JSON.parse(String(ev.data));
+    if (m.id && pending.has(m.id)) {
+      const { res, rej } = pending.get(m.id); pending.delete(m.id);
+      if (m.error) rej(new Error(JSON.stringify(m.error))); else res(m.result);
+    } else if (m.method === "Runtime.exceptionThrown") errors.push(m.params);
+  };
+  const send = (method, params = {}, sessionId) => new Promise((res, rej) => {
+    const id = ++nextId; pending.set(id, { res, rej });
+    ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
+  });
+  const { targetId } = await send("Target.createTarget", { url: pathToFileURL(cfg.htmlPath).href });
+  const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
+  await send("Runtime.enable", {}, sessionId);
+  const evalJs = async expr => {
+    const r = await send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true }, sessionId);
+    if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
+    return r.result?.value;
+  };
+  for (let i = 0; i < 40; i++) {
+    if (await evalJs("Boolean(window.__bridge)")) break;
+    await sleep(50);
+  }
+  await evalJs(`window.__bridge.emitRound(${JSON.stringify(cfg.payload)})`);
+  await sleep(150);
+
+  // Verify escaping, labels, disabled Finish on empty, and zero options/timer
+  const initState = await evalJs(`({
+    hasScript: Boolean(document.querySelector('script[data-xss]')),
+    h1: document.querySelector('h1')?.textContent,
+    evidence: document.querySelector('.evidence')?.textContent,
+    finishDisabled: document.querySelector('[data-act=finish]')?.disabled,
+    optionCount: document.querySelectorAll('.option').length,
+    tag: document.querySelector('.tag')?.textContent,
+  })`);
+  assert(!initState.hasScript, "XSS script injected");
+  assert(initState.h1 === cfg.payload.plainQ, "escaped question not decoded in textContent: " + initState.h1);
+  assert(initState.evidence.includes("What I checked") && initState.evidence.includes("Why I need your input"), "missing evidence/impact labels");
+  assert(initState.finishDisabled === true, "Finish must start disabled when empty");
+  assert(initState.optionCount === 0, "shortAnswer must render no option buttons");
+  assert(initState.tag === "Factual answer", "unexpected tag: " + initState.tag);
+
+  // Over 2,000 chars disables Finish and shows warning
+  await evalJs(`(() => { const el = document.querySelector('.draft'); el.value = 'a'.repeat(2001); el.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  const over = await evalJs(`({ disabled: document.querySelector('[data-act=finish]')?.disabled, cue: document.querySelector('.cue')?.textContent })`);
+  assert(over.disabled === true && over.cue.includes("2,000"), "2000-char guard failed: " + JSON.stringify(over));
+
+  // Enter valid answer -> debounced draft save -> cancel send unlocks -> Finish sends exact format
+  await evalJs(`(() => { const el = document.querySelector('.draft'); el.value = '  sb14  '; el.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await sleep(250);
+  const draftSaves = await evalJs(`window.__bridge.saved.length`);
+  assert(draftSaves >= 1, "expected debounced draft save");
+
+  await evalJs(`window.__bridge.nextSendResult = { cancelled: true }`);
+  await evalJs(`document.querySelector('[data-act=finish]').click()`);
+  await sleep(150);
+  const afterCancel = await evalJs(`({
+    savedCount: window.__bridge.saved.length,
+    lastSaveLocked: window.__bridge.saved.at(-1)?.st?.privateContent?.locked,
+    lastUnlockToken: window.__bridge.saved.at(-1)?.opts?.unlockToken,
+    hasFinish: Boolean(document.querySelector('[data-act=finish]')),
+    hint: document.querySelector('#hints')?.textContent,
+  })`);
+  assert(afterCancel.lastSaveLocked === false && Boolean(afterCancel.lastUnlockToken), "cancel must unlock with token: " + JSON.stringify(afterCancel));
+  assert(afterCancel.hasFinish && afterCancel.hint.includes("Not sent"), "cancel must restore editable form: " + JSON.stringify(afterCancel));
+
+  await evalJs(`window.__bridge.nextSendResult = { ok: true }`);
+  await evalJs(`document.querySelector('[data-act=finish]').click()`);
+  await sleep(150);
+  const afterSend = await evalJs(`({
+    sent: window.__bridge.sent.map(x => x.text),
+    h1: document.querySelector('h1')?.textContent,
+    lockSavedBeforeSend: window.__bridge.saved.some(s => s.st?.privateContent?.locked === true),
+    hasFinish: Boolean(document.querySelector('[data-act=finish]')),
+  })`);
+  assert(afterSend.lockSavedBeforeSend, "must lock before send");
+  assert(!afterSend.hasFinish && afterSend.h1 === "Answer · Read only", "must show read-only receipt after send");
+  const expected = 'Question Cards · ' + cfg.payload.roundId + '\n1. ' + cfg.payload.plainQ + '\nFactual answer — "sb14"';
+  assert(afterSend.sent.at(-1) === expected, `unexpected reply: ${JSON.stringify(afterSend.sent.at(-1))} vs ${JSON.stringify(expected)}`);
+
+  // Reopen locked state restores read-only receipt immediately
+  await evalJs(`window.__bridge.loadResult = { found: true, state: { modelContent: null, privateContent: { round: ${JSON.stringify(cfg.payload.roundId)}, version: ${JSON.stringify(cfg.payload.version)}, kind: 'short-answer', revision: 9, answer: 'sb14', locked: true } } }`);
+  await evalJs(`window.__bridge.emitRound(${JSON.stringify(cfg.payload)})`);
+  await sleep(150);
+  const reopened = await evalJs(`document.querySelector('h1')?.textContent`);
+  assert(reopened === "Answer · Read only", "locked reopen must render receipt: " + reopened);
+
+  assert(errors.length === 0, "console/page errors: " + JSON.stringify(errors));
+  console.log(JSON.stringify({ ok: true }));
+} finally {
+  try { ws?.close(); } catch {}
+  try { proc.kill("SIGKILL"); } catch {}
+}
+""",
+                encoding="utf-8",
+            )
+            profile_dir = tmp_path / "chrome-profile"
+            profile_dir.mkdir()
+            plain_q = 'Which alias? <script data-xss="1">alert(1)</script> & "q"'
+            payload = {
+                "roundId": "qc-fact-e2e",
+                "kind": "short-answer",
+                "schemaVersion": 2,
+                "version": "v" * 64,
+                "shortAnswer": __import__("html").escape(plain_q),
+                "evidence": __import__("html").escape("Checked index & env."),
+                "impact": __import__("html").escape("Needed for next step."),
+                "brief": None,
+                "questions": [],
+                "comparisons": [],
+                "showComparison": False,
+                "review": None,
+                "binding": "",
+                "plainQ": plain_q,
+            }
+            cfg_path = tmp_path / "cfg.json"
+            cfg_path.write_text(json.dumps({"chromeBin": chrome_bin, "htmlPath": str(html_path), "profileDir": str(profile_dir), "payload": payload}), encoding="utf-8")
+            try:
+                proc = subprocess.run([node_bin, str(runner), str(cfg_path)], capture_output=True, text=True, timeout=60)
+                self.assertEqual(proc.returncode, 0, f"STDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}")
+                self.assertEqual(json.loads(proc.stdout.strip()), {"ok": True})
+            finally:
+                remove_chrome_profile(profile_dir)
+
     def test_schema_version_and_structured_mcp_input_schema(self) -> None:
         """Verify Astra #9 strict schemaVersion 2 vs legacy v1 compat, pre-v2 persisted round reopen/review-return, and structured MCP inputSchema."""
         with tempfile.TemporaryDirectory() as tmp:
