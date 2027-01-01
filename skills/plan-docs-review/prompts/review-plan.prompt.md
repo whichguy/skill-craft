@@ -1,7 +1,7 @@
 You are performing an independent, strictly READ-ONLY plan review against the active repository's documentation.
 
 Repository root: {{REPO_ROOT}}
-Pinned commit: {{GIT_HEAD}}
+Base commit / workspace status: {{GIT_HEAD}}
 Documentation directory: {{DOCS_DIR}}
 Plan to review: {{PLAN_INPUT}}
 Design document implemented (if any): {{DESIGN_INPUT}}
@@ -46,7 +46,7 @@ Return your review with these exact sections:
 
 ### 1. Provenance & Docs Inspected
 - **Reviewer mode:** `independent-subagent` (or `[Self-Review Fallback — author context]` if run inline)
-- Repository (`{{REPO_ROOT}}`), pinned commit (`{{GIT_HEAD}}`), plan source, design source (`{{DESIGN_INPUT}}`), repo-native checks (`{{EXTRA_REPO_CHECKS}}`).
+- Repository (`{{REPO_ROOT}}`), base commit / workspace status (`{{GIT_HEAD}}`), plan source, design source (`{{DESIGN_INPUT}}`), repo-native checks (`{{EXTRA_REPO_CHECKS}}`).
 - List of documentation & code files inspected (`path:start-end` for sliced files, or `full`), plus explicit paths checked if `No-Docs-Found`.
 
 ### 2. Verdict
