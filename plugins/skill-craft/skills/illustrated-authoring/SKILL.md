@@ -6,7 +6,7 @@ description: >-
   medium routing, closed-loop visual critique, and economical prose. Use for
   document authoring or an explicit illustrated rewrite, not routine
   source-code edits or incidental Markdown corrections.
-version: 0.7.1
+version: 0.8.0
 license: MIT
 platforms:
   - linux
@@ -71,6 +71,7 @@ In **Antigravity**, use the bundled **`diagrams`** MCP App server (`host-mcp.jso
 
 - **`present_diagram`** (inline, `scrollable: false`) or **`open_diagram_pane`** (side pane): renders the **split-narrative workbench** (desktop: Goal/Outcome brief strip, sticky interactive SVG stage on left, numbered storyboard steps + `What / Why / Material consequence / Dissenting concern` Story Card + review pins with `Challenge` buttons on right; stacks cleanly on narrow/mobile screens). `open_diagram_pane({})` opens standby without scanning rounds from other conversations; pass `{"roundId": "<id>"}` alone to reopen an existing round.
 - **Review loop:** `Annotate: ON` by default with **`Pin | Region | Arrow | Ink`** toolbar modes, corner-snapped pins with sibling recompute, dashed ring + `orphan` label for orphaned canvas pins, strict SVG allowlist sanitization, `Clear open` preserving resolved pins + `Undo`, immutable per-packet 2× PNG + JSON snapshots (`packets/<packetId>/`), multi-frame revision reconciliation, and `Send feedback` / `⤓` export copy.
+- **Publish & unpack by reference (`scripts/storyboard_bridge.py`):** Run `check <dir-or-svg>` to preflight SVGs against the annotator allowlist, `publish <dir-or-svg> --round-id <id> --title <title> --data-dir <plugin-data-dir>` (adding `--resolve-packet-id <id> --resolve-pin <n>` per approved pin for Turn 2+ revisions) to write via `DiagramAnnotatorServer` so `present_diagram({"roundId": "<id>"})` reopens directly from disk without pasting inline SVG markup (use `--out <json>` as a fallback), and `unpack <packet.json> --out-dir <dir>` to normalize portable (`diagram-annotator-review/v1`) or hosted (`packets/<id>/packet.json`) packets into PNGs, PNG-free `feedback.json`, and an untrusted-data-delimited Turn N+1 `brief.md`.
 
 Use the [portable review workflow and packet contract](references/annotation-contract.md) when review needs pinned observations, PNG evidence, or an owner-approved edit. See the [host matrix](references/host-matrix.md) for rendering capabilities across hosts.
 
