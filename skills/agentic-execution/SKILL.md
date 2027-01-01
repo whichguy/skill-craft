@@ -19,7 +19,7 @@ The primary session owns user intent, scope, permissions, decisions, coverage, a
 
 ## Decision Rule
 
-Keep required independent contrarian reviews fresh and read-only. Prefer a different model family when configured on the host (falling back cleanly when unavailable), invoke external review runners explicitly in read-only mode rather than assuming their default is read-only, honor runner effort defaults unless overridden, and run one fresh pass per material revision rather than looping until clean. Their value is independent judgment. Count their cost and preserve their scope, isolation and designated route.
+Keep required independent contrarian reviews fresh and read-only. Prefer a different model family when configured on the host (falling back cleanly if unavailable or if the run fails with a nonzero exit, empty output, or timeout — recording the substitution and reason and never crediting an approval to a failed run), invoke external review runners explicitly in read-only mode rather than assuming their default is read-only, honor runner effort defaults unless overridden, and run one fresh pass per material revision rather than looping until clean. Their value is independent judgment. Count their cost and preserve their scope, isolation and designated route.
 
 For optional execution, start with one capable permitted executor. Keep quick checks local. Reuse valid evidence and batch questions sharing inputs. Prefer existing scripts for deterministic collection, waits and reconciliation. Delegate a bounded investigation when isolation or reduced context justifies it. Parallelize independent work when the time saved warrants startup, repeated reads, coordination and integration. Check actual overlap before claiming a speedup.
 
@@ -55,7 +55,7 @@ Do not put overall workflow philosophy, downstream orchestration, or long backgr
 - Keep subagent depth at one level.
 - Stop fan-out if agents are duplicating work.
 - Bound speculative exploratory, audit, and research fan-out: pause to synthesize and narrow rather than launching wide parallel sweeps (reassess before exceeding roughly 10 cumulative exploratory launches in one task unless the owner explicitly requested a broader audit).
-- For async or shared-checkout reviews where files may change in flight, freeze the mutable review subject outside the editable tree and pass revision-pinned repo references instead of pasting whole files or letting live targets mutate.
+- For async or shared-checkout reviews where files may change in flight, materialize an isolated read-only snapshot directory outside the editable tree (capturing dirty and untracked inputs, omitting ignored files, and rejecting escaping symlinks) and pass it as the reviewer's working directory with ordinary file paths instead of pasting whole files; for synchronous reviews on an idle worktree, pass live paths directly.
 - Do not add new MCP servers, dependencies, or credentials as part of agentic execution unless an evidence-first recommendation justifies it.
 - Prefer read-only agents for investigation and review.
 - Treat subagent output as evidence, not authority.
