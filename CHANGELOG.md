@@ -4,6 +4,26 @@ Written by scripts/release.py.
 
 ## 2026-12-31
 
+### skill-craft 6.34.1
+
+- Skills: agentic-execution 0.1.2, finish-feature 0.9.3, plan-docs-review 0.2.7, shape-and-ship 0.7.1
+
+### agentic-execution 0.1.2
+
+- Align delegation and review rules with cross-family review preference, explicit read-only runner invocation, single-pass material-revision bounds, and a ~10-launch exploratory fan-out reassessment cap.
+
+### finish-feature 0.9.3
+
+- Prefer a configured cross-family reviewer when available, pass read-only mode explicitly, honor runner effort defaults, and avoid repeat-until-clean review loops in Step 4.
+
+### plan-docs-review 0.2.7
+
+- Prefer a configured cross-family reviewer when available, pass read-only mode explicitly on external runners, honor runner effort defaults, and bound reviews to one pass per material revision.
+
+### shape-and-ship 0.7.1
+
+- Prefer a configured cross-family read-only reviewer, pass read-only mode explicitly, bound reviews to one fresh pass per material revision, and cap speculative exploratory fan-out before reassessing.
+
 ### skill-craft 6.34.0
 
 - Skills: shape-and-ship 0.7.0

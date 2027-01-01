@@ -2,7 +2,7 @@
 name: shape-and-ship
 description: >-
   Shape a feature idea with the user and carry agreed work through verified delivery.
-version: 0.7.0
+version: 0.7.1
 license: MIT
 platforms:
   - linux
@@ -80,14 +80,14 @@ Before seeing proposed tests or results, record cases from original rules and af
 
 Before delegating or retrieving, check the ledger for matching question, scope, actor, target, inputs, revision, route and independence. Rejoin active work. Reuse only current verified optional results with accessible proof. Recheck changed or uncertain inputs. Preserve mandatory repetition and fresh independent closure.
 
-Keep discovery local. Delegate optional work only for a distinct, substantial result. Give the outcome, constraints, changed inputs and proof pointers instead of copying the chat. Allow independent delivery only with isolated ownership and a tracked handoff. Keep required proof on the delivery path. Give independent reviewers the original request, authorized amendments and permitted primary evidence. Withhold revealing traces and proposed fixes until blind judgment is recorded.
+Keep discovery local. Delegate optional work only for a distinct, substantial result, and bound speculative exploratory, audit or research fan-out: stop to synthesize and narrow rather than launching sprawling parallel sweeps (reassess before exceeding roughly ten cumulative exploratory launches in one task unless the owner asked for a wider audit). Give the outcome, constraints, changed inputs and proof pointers instead of copying the chat. Allow independent delivery only with isolated ownership and a tracked handoff. Keep required proof on the delivery path. For independent plan and closure reviews, prefer a fresh reviewer from a different model family when configured on the host (falling back cleanly to the host's configured top review model when unavailable), pass read-only mode explicitly rather than assuming a runner's default is read-only, honor host or runner effort defaults unless overridden, and bound reviews to one fresh pass per material revision rather than repeating until zero objections. Give independent reviewers the original request, authorized amendments and permitted primary evidence. Withhold revealing traces and proposed fixes until blind judgment is recorded.
 
 Require compact results, including your own, with attempt, revision, named checks and counts, exceptions, restrictions, terminal state, next step and safe evidence pointer. Expand missing, truncated, conflicting or consequential details. Compare named outcomes with requirements including skips and nested failures. Never rely on a summary or exit code alone.
 
 ## Ship the agreed scope
 
 1. Follow host Goal rules. Agreement or a quoted Goal cannot start one. At intake and on resume, reconcile the live Goal with the request and holds. On Codex follow the `finish-feature` Goal checks before creating or changing state. A wake or follow-up cannot prove reactivation. Leave unrelated Goals intact and resolve conflicts before competing work. Use `finish-feature` for authorized Goals where supported, preserving its ledger, independent closure and exit rules. Report unavailable coordinators and follow project procedures.
-2. Complete required plan checks and independent challenge. Batch remaining owner decisions. Surface material scope changes before acting. Continue independent authorized work.
+2. Complete one bounded plan check and fresh independent challenge per material revision (preferring a configured cross-family read-only reviewer when available). Batch remaining owner decisions. Surface material scope changes before acting. Continue independent authorized work.
 3. Implement, test and repair agreed cases including refusal and recovery. When revising regression tests, preserve existing setups, actions and assertions unless superseded. Add missing paths, including first use and recovery from both empty and populated states where relevant. Prove one new critical assertion catches a plausible defect. Where authorized, run clean, inject that defect in a disposable copy, verify the intended failure, then rerun clean. Strengthen weak tests or report gaps. Repeat affected checks. Bind proof to revision, environment and actor. Verify interacting changes together on the intended build even after a peer retires.
 4. On each result or resume match the operation ID to the ledger, reconcile once and name the next unproved outcome. Follow pending jobs, resolve failures and check for conflicting receipts even after a pass. Record consumed results and successors. After interruption check whether a successor already started. On verified terminal success recheck scope and holds, then immediately continue the next authorized step once. Duplicate notices must never repeat decisions or submissions.
 5. Before retrying interrupted external actions, reconcile original operation, target, revision and partial effects against authoritative state. Rule out duplicates even after failure. A lost reply never warrants resubmission. Hold uncertain effects and record the next check.
