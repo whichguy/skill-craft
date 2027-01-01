@@ -990,6 +990,32 @@ class FinishFeatureAgyHooksTest(unittest.TestCase):
         self.assertEqual(st["closurePolicy"], "reconciled")
         self.assertEqual(st["openItems"], [])
 
+    def test_complete_preserves_inactive_goals_and_pending_rounds(self) -> None:
+        conv = "conv-complete"
+        self._state(conv, "start", "--skill", "shape-and-ship")
+        self._state(conv, "pause", "--kind", "question-cards", "--round", "qc-review")
+        path = self.state_dir / f"{conv}.json"
+        paused = self._status(conv)
+        close = ("complete", "--allow-unpushed", "--reconciled-empty", "Checked ledger")
+        for status in ("paused", "cancelled", "completed", "stalled", "max_continuations", "unknown"):
+            with self.subTest(status=status):
+                state = dict(paused, status=status)
+                if status != "paused":
+                    for field in ("pauseKind", "pendingRoundId", "pauseReason", "linkedRoundIds"):
+                        state.pop(field, None)
+                path.write_text(json.dumps(state), encoding="utf-8")
+                before = path.read_bytes()
+                result = self._state(conv, *close, check=False)
+                self.assertEqual(result.returncode, 1)
+                refusal = json.loads(result.stdout)
+                self.assertFalse(refusal["ok"])
+                self.assertEqual(refusal["status"], status)
+                self.assertIn(refusal["blockers"][0], result.stderr)
+                self.assertEqual(path.read_bytes(), before)
+        path.write_text(json.dumps(paused), encoding="utf-8")
+        self._state(conv, "resume")
+        self.assertEqual(json.loads(self._state(conv, *close).stdout)["status"], "completed")
+
     def test_reconciled_empty_policy_and_legacy_backcompat(self) -> None:
         conv = "conv-reconciled-empty"
         self._pre(conv, "/shape-and-ship quick fix")

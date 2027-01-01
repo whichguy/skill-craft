@@ -153,27 +153,40 @@ try {
   const nextMessage = resolve(work, "next.txt");
   await writeFile(firstMessage, first.prompt);
   await writeFile(nextMessage, cumulative.prompt);
-  const validated = spawnSync(process.env.PYTHON || "python3", [
-    resolve(repo, "skills/illustrated-authoring/scripts/validate_codex_feedback.py"),
-    "--binding", binding, "--thread-id", threadId, "--source", source, "--source-revision", sourceRevision,
-    firstMessage, nextMessage,
-  ], {encoding: "utf8"});
-  assert.equal(validated.status, 0, validated.stderr);
-  const feedback = JSON.parse(validated.stdout);
-  assert.equal(feedback.observations.length, 1);
-  assert.deepEqual(feedback.proposals, [
-    {id: 2, frameId: "editor", targetId: "gate", original, acceptanceCase, replacement},
-  ]);
   assert.equal(await (await context.request.get(`http://127.0.0.1:${server.address().port}/binding.json`)).status(), 404);
   assert.equal(errors.length, 0, errors.join("\n"));
   assert.equal(requests.some(url => url.includes("example.invalid")), false);
   await page.screenshot({path: resolve(evidence, "codex-source-context.png"), fullPage: true});
   await page.setViewportSize({width: 390, height: 844});
+  // Let both ResizeObservers reposition the pin and source markers before measuring.
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
   assert.equal(await editor.isVisible(), true);
   await page.screenshot({path: resolve(evidence, "codex-prompt-review-narrow.png"), fullPage: true});
+  const reopened = resolve(work, "reopened.txt");
+  await page.reload();
+  await page.locator("[data-target-select]").selectOption("gate");
+  await page.locator("[data-comment]").fill("A second observation after reload.");
+  await save.click();
+  assert.match(await page.locator("[data-pins]").innerText(), /Pin 1:/);
+  await send.click();
+  await page.getByText("Feedback was not sent. Your pins are still here.").waitFor();
+  await send.click();
+  await page.getByText("Feedback sent. Your pins are still here.").waitFor();
+  await writeFile(reopened, await page.evaluate(() => window.bridgeCalls[1].prompt));
+  const validated = spawnSync(process.env.PYTHON || "python3", [
+    resolve(repo, "skills/illustrated-authoring/scripts/validate_codex_feedback.py"),
+    "--binding", binding, "--thread-id", threadId, "--source", source, "--source-revision", sourceRevision,
+    firstMessage, nextMessage, reopened,
+  ], {encoding: "utf8"});
+  assert.equal(validated.status, 0, validated.stderr);
+  const feedback = JSON.parse(validated.stdout);
+  assert.equal(feedback.observations.length, 2);
+  assert.deepEqual(feedback.proposals, [
+    {id: JSON.parse(cumulative.prompt.split("\n\n")[1]).pins[1].id, frameId: "editor", targetId: "gate", original, acceptanceCase, replacement},
+  ]);
   console.log("PASS source context, keyboard, explicit dismissal, copy location, pinning and no remote fetch");
-  console.log("PASS task-specific edit, two-node scoping, canceled send, stable retry, second cumulative send, copy parity, validation and narrow layout");
+  console.log("PASS task-specific edit, two-node scoping, canceled send, stable retry, second cumulative send, copy parity, reopened receipt validation and narrow layout");
   console.log("Capability measure: 1 task-specific replacement submitted and validated, versus 0 supported by the observation-only baseline. Simulated bridge, no human timing.");
 } finally {
   await context.close();
