@@ -576,9 +576,24 @@ try {
   assert.equal(await hosted.evaluate(() => window.fixture.attachments.length), 1);
 
   await hosted.evaluate(() => { window.fixture.rejectContext = false; });
+  await hosted.getByRole("button", { name: /Author/ }).first().click();
+  await pin(hosted, "node-replacement", "Keep this second concern on hold during the first challenge.");
+  await hosted.waitForFunction(() => window.fixture.stored.length === 2);
+  const heldId = await hosted.evaluate(() => window.fixture.stored[1].id);
   await hostedChallenge.click();
   await status(hosted, "Attached challenge pin #1");
   await hosted.waitForFunction(() => window.fixture.stored[0]?.status === "reviewing");
+  const savedChallenge = await hosted.evaluate(() => window.fixture.packets.at(-1));
+  assert.equal(savedChallenge.action, "challenge_pin");
+  assert.ok(["forked", "independent"].includes(savedChallenge.route));
+  assert.equal(savedChallenge.focusFrameId, "draft");
+  assert.equal(savedChallenge.focusPinId, 1);
+  assert.deepEqual(savedChallenge.heldPinIds, [heldId]);
+  assert.equal(savedChallenge.historicalEvidence, null);
+  assert.ok(!("frameIds" in savedChallenge), "the server derives the frame inventory");
+  assert.deepEqual(savedChallenge.framePngs.map(frame => frame.frameId).sort(),
+    revised.frames.map(frame => frame.id).sort());
+  assert.ok(savedChallenge.framePngs.every(frame => !("pngDataUrl" in frame) || frame.pngDataUrl.startsWith("data:image/png;base64,")));
 
   await draw(hosted, "ink", [[45, 185], [110, 207], [166, 213]], "Persist this freehand trace.");
   await hosted.waitForFunction(() => window.fixture.stored.some(mark => mark.kind === "ink"));

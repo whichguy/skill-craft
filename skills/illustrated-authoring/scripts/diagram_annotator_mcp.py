@@ -390,6 +390,11 @@ class DiagramAnnotatorServer:
         if packet.get("revision") != revision:
             raise ValueError("Resolve packet belongs to a different diagram revision. Reopen the current diagram and re-challenge the pin.")
         focus = packet.get("focusPinId")
+        held_ids = packet.get("heldPinIds", [])
+        if not isinstance(held_ids, list) or any(type(pin_id) is not int or pin_id < 1 for pin_id in held_ids):
+            raise ValueError("Resolve packet has an invalid held-pin list.")
+        if set(pin_ids).intersection(held_ids):
+            raise ValueError("A held pin cannot be resolved from this packet. Reopen the current draft and review the held pin directly.")
         if focus is not None and pin_ids != [focus]:
             raise ValueError("Only the focused pin of a challenge packet can be resolved from it.")
 
@@ -670,6 +675,48 @@ class DiagramAnnotatorServer:
         if type(update_latest) is not bool:
             raise ValueError("updateLatest must be a boolean")
         make_packet = has_export or not update_latest
+        packet_metadata = {"action", "route", "focusFrameId", "heldPinIds", "historicalEvidence"}
+        metadata_present = packet_metadata.intersection(args)
+        if metadata_present and (not make_packet or metadata_present != packet_metadata):
+            raise ValueError("Review packets require action, route, focusFrameId, heldPinIds and historicalEvidence fields together")
+        if metadata_present:
+            action = args["action"]
+            route = args["route"]
+            if action not in ("export", "feedback", "challenge_pin", "challenge_diagram"):
+                raise ValueError("action must identify a supported review packet action")
+            if route is not None and route not in ("forked", "independent"):
+                raise ValueError("route must be null, forked or independent")
+            if action.startswith("challenge_") != (route is not None):
+                raise ValueError("challenge actions require a review route and other actions must omit it")
+            focus_frame = args["focusFrameId"]
+            _validate_frame_id(focus_frame)
+            focus_id = args.get("focusPinId")
+            if (action == "challenge_pin") != (focus_id is not None):
+                raise ValueError("Only challenge_pin requires a focused annotation")
+            if action == "challenge_pin":
+                focused = [pin for pin in clean_ann if pin["id"] == focus_id]
+                if len(focused) != 1 or focused[0]["frameId"] != focus_frame:
+                    raise ValueError("challenge_pin focus must match one annotation on the focused frame")
+            held = args["heldPinIds"]
+            if (not isinstance(held, list) or len(held) > MAX_ANNOTATIONS or
+                    not all(type(pin_id) is int and pin_id > 0 for pin_id in held) or len(set(held)) != len(held)):
+                raise ValueError("heldPinIds must contain distinct positive annotation IDs")
+            expected_held = [
+                pin["id"] for pin in clean_ann if pin["id"] != focus_id and pin["status"] != "resolved"
+                and (action.startswith("challenge_") or pin["status"] == "reviewing")
+            ]
+            if held != expected_held:
+                raise ValueError("heldPinIds must match unresolved pins in the immutable review snapshot")
+            history = args["historicalEvidence"]
+            if history is not None:
+                if (action != "challenge_pin" or not isinstance(history, dict) or
+                        set(history) != {"packetId", "roundId", "frameId", "revision"} or
+                        not isinstance(history["packetId"], str) or not FRAME_ID_RE.fullmatch(history["packetId"]) or
+                        not isinstance(history["roundId"], str) or not ROUND_ID_RE.fullmatch(history["roundId"]) or
+                        not isinstance(history["frameId"], str) or not FRAME_ID_RE.fullmatch(history["frameId"]) or
+                        type(history["revision"]) is not int or history["revision"] < 1 or history["revision"] >= rev_num or
+                        history["roundId"] != round_id or history["frameId"] != focus_frame):
+                    raise ValueError("historicalEvidence must be a prior same-round frame reference only")
         if "focusPinId" in args:
             focus = args["focusPinId"]
             if update_latest or type(focus) is not int or focus < 1 or sum(pin["id"] == focus for pin in clean_ann) != 1:
@@ -681,22 +728,37 @@ class DiagramAnnotatorServer:
 
         with self._round_lock(round_id):
             generation = None
-            if update_latest:
-                diagram, draft = self._read_state(round_id)
+            verified_frame_ids = None
+            diagram, draft = self._read_state(round_id) if (update_latest or metadata_present) else (None, None)
+            if update_latest or metadata_present:
                 if diagram is None:
                     raise ValueError(f"Unknown roundId: {round_id}")
+            if update_latest:
                 generation = _draft_generation(draft)
                 if rev_num != diagram["revision"] or args["draftGeneration"] != generation:
                     raise DraftConflict(diagram["revision"], generation)
                 generation += 1
+            elif metadata_present and rev_num != diagram["revision"]:
+                raise ValueError("Review packet revision must match the current hosted diagram")
+            if metadata_present:
+                verified_frame_ids = [frame["id"] for frame in diagram.get("frames", [])]
+                frame_ids = set(verified_frame_ids)
+                png_ids = {fid for fid, _ in frame_pngs_decoded}
+                if png_ids != frame_ids:
+                    raise ValueError("Review packet PNG frames must match the current hosted diagram")
+                if args["focusFrameId"] not in frame_ids and args["action"] != "challenge_pin":
+                    raise ValueError("Only a focused pin can reference a removed frame")
+                if args["focusFrameId"] in frame_ids and args["historicalEvidence"] is not None:
+                    raise ValueError("Historical frame reference is only valid when the focus frame was removed")
             return self._store_annotations(
                 args, clean_ann, main_png_raw, frame_pngs_decoded, out_dir, rev_num, make_packet, generation,
+                verified_frame_ids,
             )
 
     def _store_annotations(
         self, args: dict, annotations: list[dict], main_png_raw: bytes | None,
         frame_pngs: list[tuple[str, bytes]], out_dir: Path, revision: int,
-        make_packet: bool, draft_generation: int | None,
+        make_packet: bool, draft_generation: int | None, verified_frame_ids: list[str] | None = None,
     ) -> dict:
         round_id = out_dir.name
         packet_id = ""
@@ -745,6 +807,12 @@ class DiagramAnnotatorServer:
                 "revision": revision,
                 "packetId": packet_id,
                 **({"focusPinId": args["focusPinId"]} if "focusPinId" in args else {}),
+                **({
+                    "action": args["action"], "route": args["route"], "focusFrameId": args["focusFrameId"],
+                    "focusPinId": args.get("focusPinId"), "heldPinIds": args["heldPinIds"],
+                    "historicalEvidence": args["historicalEvidence"],
+                } if "action" in args else {}),
+                **({"frameIds": verified_frame_ids} if verified_frame_ids is not None else {}),
                 "title": str(args.get("title") or "")[:160],
                 "annotations": annotations,
                 "pngPath": png_path,
@@ -929,6 +997,11 @@ class DiagramAnnotatorServer:
                         "updateLatest": {"type": "boolean", "description": "Set false for an immutable snapshot, or true to update the draft with matching revision and draftGeneration. Defaults to true for annotation-only saves without a packetId."},
                         "packetId": {"type": "string", "description": "Optional immutable snapshot ID."},
                         "focusPinId": {"type": "integer", "minimum": 1, "description": "Optional challenged pin ID for an immutable snapshot."},
+                        "action": {"type": "string", "enum": ["export", "feedback", "challenge_pin", "challenge_diagram"]},
+                        "route": {"type": ["string", "null"], "enum": ["forked", "independent", None]},
+                        "focusFrameId": {"type": "string"},
+                        "heldPinIds": {"type": "array", "items": {"type": "integer", "minimum": 1}},
+                        "historicalEvidence": {"type": ["object", "null"]},
                         "title": {"type": "string"},
                         "annotations": {"type": "array"},
                         "pngDataUrl": {"type": "string"},

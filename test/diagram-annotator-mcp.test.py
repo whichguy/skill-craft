@@ -1437,6 +1437,93 @@ class StoryboardBridgeTest(unittest.TestCase):
             self.assertEqual([f["id"] for f in reopened["frames"]], ["first", "second", "third"])
             self.assertNotIn("companionHtml", reopened)
 
+    def test_hosted_hold_round_trip_and_same_revision_resolution(self):
+        helper = DiagramAnnotatorMcpTest()
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            data = base / "data"
+            srv = _load_mod().DiagramAnnotatorServer(data)
+            helper.present(srv)
+            pins = [{"id": i, "frameId": "main", "x": 1, "y": 2, "comment": "Check"} for i in (7, 9)]
+            helper.draft(srv, pins)
+            args = dict(action="challenge_pin", focusPinId=7, focusFrameId="main", route="independent",
+                        heldPinIds=[9], historicalEvidence=None, updateLatest=False, packetId="pkt-focus",
+                        framePngs=[{"frameId": "main", "pngDataUrl": VALID_PNG}])
+            for delta in ({"heldPinIds": []}, {"focusPinId": True}, {"framePngs": []}, {"route": None}):
+                with self.assertRaises(ValueError):
+                    helper.draft(srv, pins, **{**args, **delta})
+            save = helper.draft(srv, pins, **args)
+            dest = base / "out"
+            result = self._run_bridge("unpack", save["jsonPath"], "--out-dir", str(dest))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            feedback = json.loads((dest / "feedback.json").read_text())
+            self.assertEqual(feedback["heldPinIds"], [9])
+            self.assertFalse(feedback["frameInventoryUnknown"])
+            self.assertEqual(feedback["unassessedFrames"], [])
+            whole_args = dict(args, action="challenge_diagram", heldPinIds=[7, 9], packetId="pkt-whole")
+            del whole_args["focusPinId"]
+            whole = helper.draft(srv, pins, **whole_args)
+            whole_path = Path(whole["jsonPath"])
+            bridge = self._load_bridge()
+            packet = bridge.normalize_hosted(json.loads(whole_path.read_text()), whole_path)
+            self.assertIn("Re-challenge", bridge._format_brief(packet, whole_path, []))
+            with self.assertRaisesRegex(ValueError, "held pin"):
+                helper.present(srv, resolvePacketId="pkt-whole", resolvePins=[7])
+            self.assertEqual(feedback["route"], "independent")
+            self.assertTrue(feedback["annotations"][1]["held"])
+            brief = (dest / "brief.md").read_text()
+            self.assertIn("Held Observations", brief)
+            self.assertNotIn("Actionable", brief)
+            self.assertIn("--resolve-packet-id", brief)
+            svg = base / "main.svg"
+            svg.write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 40"><title>Review</title><rect width="10" height="20"/></svg>')
+            publish = ("publish", str(svg), "--round-id", "test-round", "--title", "Edit", "--data-dir", str(data))
+            pair = ("--resolve-packet-id", "pkt-focus", "--resolve-pin")
+            self.assertNotEqual(self._run_bridge(*publish, *pair, "9").returncode, 0)
+            self.assertNotEqual(self._run_bridge(*publish, "--resolve-pin", "7").returncode, 0)
+            dry = self._run_bridge(*publish, *pair, "7", "--dry-run", "--json")
+            self.assertEqual(dry.returncode, 0, dry.stderr)
+            self.assertIn("Dry run only", str(json.loads(dry.stdout)["warnings"]))
+            success = self._run_bridge(*publish, *pair, "7")
+            self.assertEqual(success.returncode, 0, success.stderr)
+            current = helper.load(srv)
+            self.assertEqual([p["status"] for p in current["annotations"]], ["resolved", "open"])
+            self.assertEqual(current["revision"], 2)
+            stale = self._run_bridge(*publish, *pair, "7")
+            self.assertNotEqual(stale.returncode, 0)
+            self.assertIn("different diagram revision", stale.stderr)
+            self.assertEqual(helper.load(srv), current)
+
+    def test_review_evidence_boundaries(self):
+        bridge = self._load_bridge()
+        marker = "x\n\n## Unrelated heading\n```"
+        pin = dict(id=7, frameId="past", targetId=marker, targetLabel=marker, comment=marker,
+                   orphan=True, orphanReason="missing-frame", kind="region",
+                   region=dict(x=0, y=0, w=1, h=2, enclosedIds=[marker]))
+        history = dict(packetId="pkt-old", roundId="test-round", frameId="past", revision=1)
+        packet = dict(schema="diagram-annotator-review/v1", packetId="pkt-present", action="challenge_pin",
+                      route="forked", focusPinId=7, focusFrameId="past", heldPinIds=[], historicalEvidence=history,
+                      document=dict(roundId="test-round", revision=2, title=marker, frames=[{"id": "a"}, {"id": "b"}]),
+                      annotations=[pin], framePngs=[dict(frameId=f, pngDataUrl=VALID_PNG) for f in ("a", "b")])
+        norm = bridge.normalize_portable(packet)
+        brief = bridge._format_brief(norm, Path("feedback.json"), [])
+        self.assertEqual(norm["historicalEvidence"], history)
+        self.assertIn("pkt-old", brief)
+        self.assertNotIn("\n## Unrelated heading", brief)
+        self.assertNotIn("```", brief)
+        self.assertEqual(norm["annotations"][0]["comment"], marker)
+        for change in ({"action": marker}, {"route": marker}, {"annotations": [pin, None]},
+                       {"annotations": [pin, pin]}, {"historicalEvidence": dict(history, revision=2)},
+                       {"framePngs": []}, {"framePngs": packet["framePngs"][:1]},
+                       {"heldPinIds": [7]}, {"focusPinId": True}):
+            with self.assertRaises(ValueError):
+                bridge.normalize_portable({**packet, **change})
+        legacy = dict(packetId="pkt-old", roundId="test-round", revision=1, annotations=[dict(id=9)])
+        older = bridge.normalize_hosted(legacy, Path("packet.json"))
+        self.assertEqual(older["holdState"], "unknown")
+        self.assertTrue(older["annotations"][0]["held"])
+        self.assertIn("Hold state unknown", bridge._format_brief(older, Path("feedback.json"), []))
+
     def test_unpack_portable_and_hosted_packets(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             tdir = Path(tmp)
@@ -1450,7 +1537,7 @@ class StoryboardBridgeTest(unittest.TestCase):
                 "focusFrameId": "f1",
                 "focusPinId": 1,
                 "heldPinIds": [2],
-                "document": {"roundId": "port-round", "revision": 2, "title": "Portable Title"},
+                "document": {"roundId": "port-round", "revision": 2, "title": "Portable Title", "frames": [{"id": "f1"}]},
                 "annotations": [
                     {"id": 1, "kind": "pin", "status": "open", "frameId": "f1", "targetId": "n1", "targetLabel": "Node `1`", "x": 10, "y": 20, "origX": 5, "origY": 6, "comment": "Fix ```now```"},
                     {"id": 2, "kind": "region", "status": "reviewing", "frameId": "f1", "targetId": "canvas", "region": {"x": 1, "y": 2, "w": 30, "h": 40, "enclosedIds": ["n1"]}, "comment": "Held region"},
