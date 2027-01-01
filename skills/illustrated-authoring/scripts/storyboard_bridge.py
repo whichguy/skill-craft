@@ -21,6 +21,7 @@ from pathlib import Path
 import re
 import shlex
 import stat
+import struct
 import sys
 import tempfile
 from typing import Any
@@ -626,6 +627,10 @@ def _decode_png(data_url: str) -> bytes:
         raise ValueError(f"invalid PNG base64: {exc}") from exc
     if len(raw) > MAX_PNG_BYTES or not raw.startswith(PNG_MAGIC):
         raise ValueError("decoded PNG is invalid or exceeds 6 MiB limit")
+    if len(raw) >= 24 and raw[12:16] == b"IHDR":
+        w, h = struct.unpack(">II", raw[16:24])
+        if w == 0 or h == 0 or w > 16384 or h > 16384 or (w * h) > 16_000_000:
+            raise ValueError(f"decoded PNG dimensions exceed safety bounds: {w}x{h}")
     return raw
 
 
@@ -639,17 +644,20 @@ def _normalize_annotation(raw: dict[str, Any], held_ids: set[int]) -> dict[str, 
     kind = str(raw.get("kind") or "pin")
     if kind not in ("pin", "region", "arrow", "ink"):
         kind = "pin"
+    is_orphan = bool(raw.get("orphan", False))
     rec: dict[str, Any] = {
         "id": pin_id,
         "kind": kind,
         "status": status,
         "held": pin_id in held_ids,
-        "orphaned": bool(raw.get("orphaned")),
+        "orphan": is_orphan,
         "frameId": str(raw.get("frameId") or ""),
         "targetId": str(raw.get("targetId") or ""),
         "targetLabel": str(raw.get("targetLabel") or ""),
         "comment": str(raw.get("comment") or ""),
     }
+    if is_orphan and raw.get("orphanReason") in ("missing-frame", "missing-target"):
+        rec["orphanReason"] = raw["orphanReason"]
     for coord in ("x", "y", "pinX", "pinY", "origX", "origY"):
         if raw.get(coord) is not None and isinstance(raw.get(coord), (int, float)) and not isinstance(raw.get(coord), bool):
             rec[coord] = raw[coord]
@@ -661,8 +669,8 @@ def _normalize_annotation(raw: dict[str, Any], held_ids: set[int]) -> dict[str, 
         pts = raw["points"]
         rec["pointsCount"] = len(pts)
         if pts:
-            xs = [p[0] for p in pts if isinstance(p, list) and len(p) >= 2 and isinstance(p[0], (int, float))]
-            ys = [p[1] for p in pts if isinstance(p, list) and len(p) >= 2 and isinstance(p[1], (int, float))]
+            xs = [p[0] for p in pts if isinstance(p, list) and len(p) >= 2 and isinstance(p[0], (int, float)) and not isinstance(p[0], bool)]
+            ys = [p[1] for p in pts if isinstance(p, list) and len(p) >= 2 and isinstance(p[1], (int, float)) and not isinstance(p[1], bool)]
             if xs and ys:
                 rec["inkBounds"] = {"minX": min(xs), "minY": min(ys), "maxX": max(xs), "maxY": max(ys)}
     return rec
@@ -678,19 +686,27 @@ def normalize_portable(raw: dict[str, Any]) -> dict[str, Any]:
     if type(rev) is not int or rev < 1:
         raise ValueError("portable packet missing valid document.revision")
     packet_id = raw.get("packetId")
-    if not isinstance(packet_id, str) or not packet_id.strip():
-        raise ValueError("portable packet missing packetId")
+    if not isinstance(packet_id, str) or not FRAME_ID_RE.fullmatch(packet_id):
+        raise ValueError("portable packet missing valid packetId")
     raw_anns = raw.get("annotations")
     if not isinstance(raw_anns, list):
         raise ValueError("portable packet missing annotations array")
     held_raw = raw.get("heldPinIds") or []
     held_ids = {i for i in held_raw if type(i) is int and i > 0} if isinstance(held_raw, list) else set()
     anns = [_normalize_annotation(a, held_ids) for a in raw_anns if isinstance(a, dict)]
+    raw_pngs = raw.get("framePngs") or []
+    if not isinstance(raw_pngs, list) or len(raw_pngs) > MAX_FRAMES:
+        raise ValueError(f"portable packet framePngs must be a list of at most {MAX_FRAMES} items")
     pngs: list[tuple[str, bytes]] = []
-    for item in raw.get("framePngs") or []:
+    seen_fids: set[str] = set()
+    for item in raw_pngs:
         if not isinstance(item, dict) or not isinstance(item.get("frameId"), str) or not FRAME_ID_RE.fullmatch(item["frameId"]):
             raise ValueError("portable packet contains invalid framePngs entry")
-        pngs.append((item["frameId"], _decode_png(item.get("pngDataUrl", ""))))
+        fid = item["frameId"]
+        if fid in seen_fids:
+            raise ValueError(f"portable packet contains duplicate framePngs frameId: {fid!r}")
+        seen_fids.add(fid)
+        pngs.append((fid, _decode_png(item.get("pngDataUrl", ""))))
     return {
         "provenance": "portable",
         "packetId": packet_id,
@@ -797,17 +813,18 @@ def _format_brief(norm: dict[str, Any], feedback_json_path: Path, ref_paths: lis
 
     focus_id = norm.get("focusPinId")
     focused = [a for a in norm["annotations"] if focus_id is not None and a["id"] == focus_id]
-    actionable = [a for a in norm["annotations"] if a["id"] != focus_id and not a["held"] and not a["orphaned"] and a["status"] in ("open", "reviewing")]
-    held = [a for a in norm["annotations"] if a["id"] != focus_id and a["held"] and not a["orphaned"]]
-    orphaned = [a for a in norm["annotations"] if a["id"] != focus_id and a["orphaned"]]
-    resolved = [a for a in norm["annotations"] if a["id"] != focus_id and not a["held"] and not a["orphaned"] and a["status"] == "resolved"]
+    actionable = [a for a in norm["annotations"] if a["id"] != focus_id and not a["held"] and not a["orphan"] and a["status"] in ("open", "reviewing")]
+    held = [a for a in norm["annotations"] if a["id"] != focus_id and a["held"] and not a["orphan"]]
+    orphaned = [a for a in norm["annotations"] if a["id"] != focus_id and a["orphan"]]
+    resolved = [a for a in norm["annotations"] if a["id"] != focus_id and not a["held"] and not a["orphan"] and a["status"] == "resolved"]
 
     def _emit_group(heading: str, items: list[dict[str, Any]]) -> None:
         if not items:
             return
         lines.append(f"## {heading}")
         for a in items:
-            lines.append(f"- **#{a['id']}** [{a['kind']}, status={a['status']}] frame=`{a['frameId']}` target=`{a['targetId']}` ({_geom_summary(a)})")
+            reason_suffix = f", orphanReason={a['orphanReason']}" if a.get("orphanReason") else ""
+            lines.append(f"- **#{a['id']}** [{a['kind']}, status={a['status']}{reason_suffix}] frame=`{a['frameId']}` target=`{a['targetId']}` ({_geom_summary(a)})")
             if a["targetLabel"]:
                 safe_label = a["targetLabel"].replace("`", "'")
                 lines.append(f"  - Label (untrusted): `{safe_label}`")

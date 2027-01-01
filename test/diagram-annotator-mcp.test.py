@@ -1454,7 +1454,7 @@ class StoryboardBridgeTest(unittest.TestCase):
                 "annotations": [
                     {"id": 1, "kind": "pin", "status": "open", "frameId": "f1", "targetId": "n1", "targetLabel": "Node `1`", "x": 10, "y": 20, "origX": 5, "origY": 6, "comment": "Fix ```now```"},
                     {"id": 2, "kind": "region", "status": "reviewing", "frameId": "f1", "targetId": "canvas", "region": {"x": 1, "y": 2, "w": 30, "h": 40, "enclosedIds": ["n1"]}, "comment": "Held region"},
-                    {"id": 3, "kind": "arrow", "status": "open", "orphaned": True, "frameId": "f1", "targetId": "gone", "arrow": {"x1": 1, "y1": 2, "x2": 3, "y2": 4, "fromId": "n1", "toId": "gone"}, "comment": "Orphan arrow"},
+                    {"id": 3, "kind": "arrow", "status": "open", "orphan": True, "orphanReason": "missing-target", "frameId": "f1", "targetId": "gone", "arrow": {"x1": 1, "y1": 2, "x2": 3, "y2": 4, "fromId": "n1", "toId": "gone"}, "comment": "Orphan arrow"},
                     {"id": 4, "kind": "ink", "status": "resolved", "frameId": "f1", "targetId": "canvas", "points": [[1, 2], [9, 8]], "comment": "Done"},
                 ],
                 "framePngs": [{"frameId": "f1", "pngDataUrl": VALID_PNG}],
@@ -1470,13 +1470,28 @@ class StoryboardBridgeTest(unittest.TestCase):
             fb = json.loads(Path(p_sum["feedbackPath"]).read_text(encoding="utf-8"))
             self.assertEqual(fb["annotations"][1]["status"], "reviewing")
             self.assertTrue(fb["annotations"][1]["held"])
+            self.assertTrue(fb["annotations"][2]["orphan"])
+            self.assertEqual(fb["annotations"][2]["orphanReason"], "missing-target")
             self.assertEqual(fb["annotations"][3]["inkBounds"], {"minX": 1, "minY": 2, "maxX": 9, "maxY": 8})
             brief = Path(p_sum["briefPath"]).read_text(encoding="utf-8")
             self.assertIn("Focused Challenge Pin", brief)
             self.assertIn("Held Observations", brief)
             self.assertIn("Orphaned Annotations", brief)
+            self.assertIn("orphanReason=missing-target", brief)
             self.assertIn("untrusted data", brief)
             self.assertNotIn("resolvePacketId", brief)
+
+            # Duplicate frameId in framePngs rejected
+            dup_path = tdir / "dup-pngs.json"
+            dup_path.write_text(json.dumps({
+                **portable_doc,
+                "framePngs": [
+                    {"frameId": "f1", "pngDataUrl": VALID_PNG},
+                    {"frameId": "f1", "pngDataUrl": VALID_PNG},
+                ],
+            }), encoding="utf-8")
+            res_dup = self._run_bridge("unpack", str(dup_path), "--out-dir", str(tdir / "dup-out"))
+            self.assertEqual(res_dup.returncode, 2)
 
             # Hosted packet: valid + escaping PNG path rejected
             snap_dir = tdir / "packets" / "pkt-r2-abcd"
