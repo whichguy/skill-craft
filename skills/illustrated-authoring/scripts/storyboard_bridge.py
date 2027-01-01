@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import base64
 import binascii
+import io
 import json
 import math
 import os
@@ -84,7 +85,6 @@ PAINT_CHAR_RE = re.compile(r"[^A-Za-z0-9#.,%\s()-]")
 STYLE_UNSAFE_RE = re.compile(r"url\s*\(|@|\\|expression\s*\(|javascript:", re.I)
 CSS_VAR_RE = re.compile(r"\bvar\s*\(", re.I)
 DOCTYPE_RE = re.compile(r"<!DOCTYPE", re.I)
-XMLNS_ATTR_RE = re.compile(r"""\b(xmlns(?::xlink)?)\s*=\s*(?:"([^"]*)"|'([^']*)')""", re.I)
 URL_ATTRS = frozenset({"filter", "clip-path", "mask", "marker-start", "marker-mid", "marker-end"})
 PAINT_ATTRS = frozenset({"fill", "stroke"})
 
@@ -145,10 +145,18 @@ def _collect_svg_and_html(inputs: list[str]) -> tuple[list[Path], list[Path]]:
                         seen_html.add(rp)
                         htmls.append(entry.resolve())
         elif stat.S_ISREG(st.st_mode):
+            ext = p.suffix.lower()
             rp = str(p.resolve())
-            if rp not in seen_svg:
-                seen_svg.add(rp)
-                svgs.append(p.resolve())
+            if ext == ".svg":
+                if rp not in seen_svg:
+                    seen_svg.add(rp)
+                    svgs.append(p.resolve())
+            elif ext in (".html", ".htm"):
+                if rp not in seen_html:
+                    seen_html.add(rp)
+                    htmls.append(p.resolve())
+            else:
+                raise ValueError(f"unsupported file type (expected .svg or .html): {p}")
             # Also discover sibling HTML prototypes in same non-symlink dir.
             parent = p.resolve().parent
             if not parent.is_symlink() and parent.is_dir():
@@ -197,18 +205,24 @@ def check_svg_text(raw_text: str, source: str = "<svg>", *, strict_labels: bool 
     if DOCTYPE_RE.search(raw_text):
         return {"path": source, "ok": False, "errors": ["DOCTYPE declarations are rejected by the annotator sanitizer"], "warnings": [], "title": None, "labeledNodes": 0}
 
-    for m in XMLNS_ATTR_RE.finditer(raw_text):
-        attr_k = m.group(1).lower()
-        attr_v = (m.group(2) if m.group(2) is not None else m.group(3)).strip()
-        if attr_k == "xmlns" and attr_v != SVG_NS:
-            errors.append(f"invalid xmlns namespace: {attr_v!r} (expected {SVG_NS!r})")
-        elif attr_k == "xmlns:xlink" and attr_v != XLINK_NS:
-            errors.append(f"invalid xmlns:xlink namespace: {attr_v!r} (expected {XLINK_NS!r})")
-
     try:
-        root = ET.fromstring(raw_text)
+        root = None
+        for event, elem in ET.iterparse(io.StringIO(raw_text), events=("start-ns", "end")):
+            if event == "start-ns":
+                prefix, uri = elem
+                uri_s = uri.strip()
+                if prefix == "" and uri_s != SVG_NS:
+                    errors.append(f"invalid xmlns namespace: {uri_s!r} (expected {SVG_NS!r})")
+                elif prefix == "xlink" and uri_s != XLINK_NS:
+                    errors.append(f"invalid xmlns:xlink namespace: {uri_s!r} (expected {XLINK_NS!r})")
+                elif prefix not in ("", "xlink"):
+                    errors.append(f"disallowed XML namespace prefix {prefix!r}: {uri_s!r}")
+            else:
+                root = elem
     except ET.ParseError as exc:
         return {"path": source, "ok": False, "errors": [f"invalid XML: {exc}"], "warnings": [], "title": None, "labeledNodes": 0}
+    if root is None:
+        return {"path": source, "ok": False, "errors": ["invalid XML: empty document"], "warnings": [], "title": None, "labeledNodes": 0}
 
     root_ns, root_local = _split_tag(root.tag)
     if root_local.lower() != "svg" or root_ns not in (None, SVG_NS):
@@ -303,12 +317,14 @@ def check_svg_text(raw_text: str, source: str = "<svg>", *, strict_labels: bool 
                         errors.append(f"disallowed {n!r} value on <{tag_l}>: {v!r}")
                 else:
                     if ("url(" in v.lower() or PAINT_CHAR_RE.search(v)) and not is_frag_url:
-                        if not CSS_VAR_RE.search(v):
-                            errors.append(f"disallowed {n!r} value on <{tag_l}>: {v!r}")
+                        errors.append(f"disallowed {n!r} value on <{tag_l}>: {v!r}")
 
-    vb = root.get("viewBox") or root.get("viewbox")
+    vb = root.get("viewBox")
     if not vb or not vb.strip():
-        errors.append("missing viewBox attribute (required for Codex render_codex_review.py compatibility)")
+        if root.get("viewbox"):
+            errors.append("viewBox attribute is case-sensitive in XML SVG (rename 'viewbox' to 'viewBox')")
+        else:
+            errors.append("missing viewBox attribute (required for Codex render_codex_review.py compatibility)")
     else:
         parts = re.split(r"[\s,]+", vb.strip())
         if len(parts) != 4:
@@ -359,9 +375,23 @@ def _sanitize_frame_id(raw: str) -> str:
     return s
 
 
-def _atomic_write_private(path: Path, raw: bytes) -> None:
+def _check_no_symlink_components(path: Path, label: str = "output") -> None:
+    """Refuse symlinks on the target path and on any existing parent component below root."""
     if path.is_symlink():
-        raise ValueError(f"refusing symlink output target: {path}")
+        raise ValueError(f"refusing symlink {label}: {path}")
+    abs_path = Path(os.path.abspath(str(path)))
+    cur = abs_path
+    while True:
+        if cur.is_symlink() and str(cur) not in ("/tmp", "/var", "/etc"):
+            raise ValueError(f"refusing symlink parent component for {label}: {cur}")
+        parent = cur.parent
+        if parent == cur:
+            break
+        cur = parent
+
+
+def _atomic_write_private(path: Path, raw: bytes) -> None:
+    _check_no_symlink_components(path, "output target")
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.tmp.", dir=str(path.parent))
     try:
@@ -453,8 +483,11 @@ def cmd_publish(args: argparse.Namespace) -> int:
         manifest_path: Path | None = None
         manifest_frames: list[dict[str, Any]] | None = None
         if args.manifest:
-            manifest_path = Path(args.manifest).expanduser().resolve()
-            mdoc = _load_manifest(manifest_path)
+            raw_manifest = Path(args.manifest).expanduser()
+            if raw_manifest.is_symlink():
+                raise ValueError(f"refusing symlink manifest: {raw_manifest}")
+            mdoc = _load_manifest(raw_manifest)
+            manifest_path = raw_manifest.resolve()
             manifest_frames = mdoc["frames"]
     except ValueError as exc:
         print(f"storyboard_bridge: {exc}", file=sys.stderr)
@@ -465,7 +498,6 @@ def cmd_publish(args: argparse.Namespace) -> int:
         return 2
 
     by_name: dict[str, Path] = {p.name: p for p in svgs}
-    by_resolved: dict[str, Path] = {str(p): p for p in svgs}
     ordered_specs: list[tuple[Path, dict[str, Any]]] = []
     if manifest_frames is not None:
         base_dir = manifest_path.parent if manifest_path else Path.cwd()
@@ -475,16 +507,15 @@ def cmd_publish(args: argparse.Namespace) -> int:
                 return 2
             raw_f = Path(entry["file"]).expanduser()
             if raw_f.is_absolute():
-                fp = raw_f.resolve()
+                cand = raw_f
             elif entry["file"] in by_name:
-                fp = by_name[entry["file"]]
+                cand = by_name[entry["file"]]
             else:
-                fp = (base_dir / raw_f).resolve()
-            if fp.is_symlink() or not fp.exists():
+                cand = base_dir / raw_f
+            if cand.is_symlink() or not cand.exists():
                 print(f"storyboard_bridge: manifest SVG not found or symlink: {entry['file']}", file=sys.stderr)
                 return 2
-            by_resolved[str(fp)] = fp
-            ordered_specs.append((fp, entry))
+            ordered_specs.append((cand.resolve(), entry))
     else:
         for p in svgs:
             ordered_specs.append((p, {}))
@@ -496,10 +527,16 @@ def cmd_publish(args: argparse.Namespace) -> int:
     input_paths = {str(p.resolve()) for p, _ in ordered_specs}
     if manifest_path is not None:
         input_paths.add(str(manifest_path))
+    raw_out: Path | None = None
     if args.out:
-        out_path = Path(args.out).expanduser().resolve()
-        if str(out_path) in input_paths:
-            print(f"storyboard_bridge: refusing to overwrite input file: {out_path}", file=sys.stderr)
+        raw_out = Path(args.out).expanduser()
+        try:
+            _check_no_symlink_components(raw_out, "--out")
+        except ValueError as exc:
+            print(f"storyboard_bridge: {exc}", file=sys.stderr)
+            return 2
+        if str(raw_out.resolve()) in input_paths:
+            print(f"storyboard_bridge: refusing to overwrite input file: {raw_out.resolve()}", file=sys.stderr)
             return 2
 
     warnings: list[str] = []
@@ -588,14 +625,13 @@ def cmd_publish(args: argparse.Namespace) -> int:
         "warnings": warnings,
     }
 
-    if args.out and not args.dry_run:
-        out_path = Path(args.out).expanduser().resolve()
+    if raw_out is not None and not args.dry_run:
         try:
-            _atomic_write_private(out_path, (json.dumps(payload, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+            _atomic_write_private(raw_out, (json.dumps(payload, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
         except ValueError as exc:
             print(f"storyboard_bridge: {exc}", file=sys.stderr)
             return 2
-        result_obj["out"] = str(out_path)
+        result_obj["out"] = str(raw_out.resolve())
 
     if args.data_dir and not args.dry_run:
         if str(HERE) not in sys.path:
@@ -947,10 +983,8 @@ def _format_brief(norm: dict[str, Any], feedback_json_path: Path, ref_paths: lis
 def cmd_unpack(args: argparse.Namespace) -> int:
     packet_path = Path(args.packet).expanduser()
     out_dir = Path(args.out_dir).expanduser()
-    if out_dir.is_symlink():
-        print(f"storyboard_bridge: refusing symlink --out-dir: {out_dir}", file=sys.stderr)
-        return 2
     try:
+        _check_no_symlink_components(out_dir, "--out-dir")
         raw_bytes = _read_regular_bounded(packet_path, MAX_PACKET_BYTES, "packet")
         raw = json.loads(raw_bytes.decode("utf-8"))
         if not isinstance(raw, dict):
@@ -961,48 +995,49 @@ def cmd_unpack(args: argparse.Namespace) -> int:
             norm = normalize_hosted(raw, packet_path)
         else:
             raise ValueError(f"unsupported or ambiguous packet schema: {raw.get('schema')!r}")
+
+        extra_refs: list[str] = []
+        if args.svg_dir:
+            sd = Path(args.svg_dir).expanduser()
+            if sd.is_symlink() or not sd.is_dir():
+                raise ValueError(f"invalid --svg-dir: {sd}")
+            extra_refs.append(str(sd.resolve()))
+        if args.html:
+            hp = Path(args.html).expanduser()
+            if hp.is_symlink() or not hp.is_file():
+                raise ValueError(f"invalid --html: {hp}")
+            extra_refs.append(str(hp.resolve()))
+
+        out_resolved = out_dir.resolve()
+        pkt_resolved = packet_path.resolve()
+        if out_resolved == pkt_resolved:
+            raise ValueError("--out-dir cannot be the packet file")
+        for reserved_name in ("feedback.json", "brief.md"):
+            if (out_dir / reserved_name).resolve() == pkt_resolved:
+                raise ValueError(f"refusing to overwrite input packet: {out_dir / reserved_name}")
+        for fid, _png_bytes in norm["pngs"]:
+            if (out_dir / f"frame-{fid}.png").resolve() == pkt_resolved:
+                raise ValueError(f"refusing to overwrite input packet: {out_dir / f'frame-{fid}.png'}")
+
+        out_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+        extracted_pngs: list[str] = []
+        for fid, png_bytes in norm["pngs"]:
+            target = out_dir / f"frame-{fid}.png"
+            _atomic_write_private(target, png_bytes)
+            extracted_pngs.append(str(target.resolve()))
+
+        ref_paths: list[str] = list(extracted_pngs) + list(norm["hostedPngPaths"]) + extra_refs
+        feedback_doc = {k: v for k, v in norm.items() if k != "pngs"}
+        feedback_doc["extractedPngPaths"] = extracted_pngs
+        feedback_path = out_dir / "feedback.json"
+        _atomic_write_private(feedback_path, (json.dumps(feedback_doc, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+
+        brief_md = _format_brief(norm, feedback_path.resolve(), list(dict.fromkeys(ref_paths)))
+        brief_path = out_dir / "brief.md"
+        _atomic_write_private(brief_path, brief_md.encode("utf-8"))
     except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         print(f"storyboard_bridge: {exc}", file=sys.stderr)
         return 2
-
-    out_resolved = out_dir.resolve()
-    pkt_resolved = packet_path.resolve()
-    if out_resolved == pkt_resolved:
-        print("storyboard_bridge: --out-dir cannot be the packet file", file=sys.stderr)
-        return 2
-
-    out_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
-    extracted_pngs: list[str] = []
-    for fid, png_bytes in norm["pngs"]:
-        target = out_dir / f"frame-{fid}.png"
-        if target.resolve() == pkt_resolved:
-            print(f"storyboard_bridge: refusing to overwrite input packet: {target}", file=sys.stderr)
-            return 2
-        _atomic_write_private(target, png_bytes)
-        extracted_pngs.append(str(target.resolve()))
-
-    ref_paths: list[str] = list(extracted_pngs) + list(norm["hostedPngPaths"])
-    if args.svg_dir:
-        sd = Path(args.svg_dir).expanduser()
-        if sd.is_symlink() or not sd.is_dir():
-            print(f"storyboard_bridge: invalid --svg-dir: {sd}", file=sys.stderr)
-            return 2
-        ref_paths.append(str(sd.resolve()))
-    if args.html:
-        hp = Path(args.html).expanduser()
-        if hp.is_symlink() or not hp.is_file():
-            print(f"storyboard_bridge: invalid --html: {hp}", file=sys.stderr)
-            return 2
-        ref_paths.append(str(hp.resolve()))
-
-    feedback_doc = {k: v for k, v in norm.items() if k != "pngs"}
-    feedback_doc["extractedPngPaths"] = extracted_pngs
-    feedback_path = out_dir / "feedback.json"
-    _atomic_write_private(feedback_path, (json.dumps(feedback_doc, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
-
-    brief_md = _format_brief(norm, feedback_path.resolve(), list(dict.fromkeys(ref_paths)))
-    brief_path = out_dir / "brief.md"
-    _atomic_write_private(brief_path, brief_md.encode("utf-8"))
 
     summary = {
         "ok": True,

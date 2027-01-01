@@ -1611,6 +1611,81 @@ class StoryboardBridgeTest(unittest.TestCase):
             res_bad = self._run_bridge("unpack", str(bad_hosted), "--out-dir", str(tdir / "bad-out"))
             self.assertEqual(res_bad.returncode, 2)
 
+    def test_check_sanitizer_edge_fixes_symlinks_and_unpack_guards(self) -> None:
+        bridge = self._load_bridge()
+        # var() must NOT bypass url() or disallowed char checks
+        self.assertFalse(bridge.check_svg_text('<svg viewBox="0 0 100 100"><rect fill="var(--x) url(https://evil.com/leak)" id="r" data-label="R"/></svg>')["ok"])
+        self.assertFalse(bridge.check_svg_text('<svg viewBox="0 0 100 100"><rect fill="var(--brand_primary)" id="r" data-label="R"/></svg>')["ok"])
+        safe_var = bridge.check_svg_text('<svg viewBox="0 0 100 100"><rect fill="var(--brand)" id="r" data-label="R"/></svg>')
+        self.assertTrue(safe_var["ok"], safe_var)
+        self.assertTrue(any("var(" in w for w in safe_var["warnings"]))
+
+        # Lowercase viewbox rejected (case-sensitive in XML SVG)
+        lc_vb = bridge.check_svg_text('<svg viewbox="0 0 100 100"><rect id="r" data-label="R"/></svg>')
+        self.assertFalse(lc_vb["ok"])
+        self.assertTrue(any("case-sensitive" in e for e in lc_vb["errors"]))
+
+        # Literal xmlns text inside <text> must NOT false-fail
+        lit_xmlns = bridge.check_svg_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text id="t" data-label="T">xmlns="http://soap.sforce.com/2006/04/metadata"</text></svg>')
+        self.assertTrue(lit_xmlns["ok"], lit_xmlns)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tdir = Path(tmp)
+            good_svg = tdir / "a.svg"
+            good_svg.write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g id="g" data-label="G"/></svg>', encoding="utf-8")
+
+            # Symlink manifest refused
+            real_m = tdir / "m.json"
+            real_m.write_text(json.dumps({"frames": [{"file": "a.svg"}]}), encoding="utf-8")
+            sym_m = tdir / "sym-m.json"
+            sym_m.symlink_to(real_m)
+            self.assertEqual(self._run_bridge("publish", str(good_svg), "--round-id", "sym-t", "--title", "T", "--manifest", str(sym_m), "--dry-run").returncode, 2)
+
+            # Symlink manifest SVG refused
+            sym_svg = tdir / "sym.svg"
+            sym_svg.symlink_to(good_svg)
+            bad_m = tdir / "bad-m.json"
+            bad_m.write_text(json.dumps({"frames": [{"file": "sym.svg"}]}), encoding="utf-8")
+            self.assertEqual(self._run_bridge("publish", str(tdir), "--round-id", "sym-s", "--title", "T", "--manifest", str(bad_m), "--dry-run").returncode, 2)
+
+            # Symlink --out refused without overwriting target
+            victim = tdir / "victim.json"
+            victim.write_text("KEEP", encoding="utf-8")
+            sym_out = tdir / "out-link.json"
+            sym_out.symlink_to(victim)
+            self.assertEqual(self._run_bridge("publish", str(good_svg), "--round-id", "sym-o", "--title", "T", "--out", str(sym_out)).returncode, 2)
+            self.assertEqual(victim.read_text(encoding="utf-8"), "KEEP")
+
+            # Unsupported positional file refused
+            txt = tdir / "notes.txt"
+            txt.write_text("hi", encoding="utf-8")
+            self.assertEqual(self._run_bridge("check", str(txt)).returncode, 2)
+
+            # Hosted invalid packetId rejected & invalid --svg-dir does NOT create --out-dir
+            snap_dir = tdir / "packets" / "pkt-inj"
+            snap_dir.mkdir(parents=True)
+            inj = snap_dir / "packet.json"
+            inj.write_text(json.dumps({"roundId": "r1", "revision": 1, "packetId": 'pkt-1"\n## Injected', "annotations": []}), encoding="utf-8")
+            self.assertEqual(self._run_bridge("unpack", str(inj), "--out-dir", str(tdir / "inj-out")).returncode, 2)
+
+            port = tdir / "port.json"
+            port.write_text(json.dumps({
+                "schema": "diagram-annotator-review/v1",
+                "packetId": "pkt-port-1",
+                "action": "feedback",
+                "route": None,
+                "focusFrameId": "f1",
+                "focusPinId": None,
+                "heldPinIds": [],
+                "document": {"roundId": "r1", "revision": 1, "frames": [{"id": "f1"}]},
+                "annotations": [],
+                "framePngs": [{"frameId": "f1", "pngDataUrl": VALID_PNG}],
+            }), encoding="utf-8")
+            dirty_out = tdir / "must-not-exist"
+            res_dirty = self._run_bridge("unpack", str(port), "--out-dir", str(dirty_out), "--svg-dir", str(tdir / "missing-dir"))
+            self.assertEqual(res_dirty.returncode, 2)
+            self.assertFalse(dirty_out.exists())
+
 
 if __name__ == "__main__":
     unittest.main()
