@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2026-12-31
 
+### skill-craft 6.34.0
+
+- Skills: shape-and-ship 0.7.0
+
+### shape-and-ship 0.7.0
+
+- Add an opt-in design pilot for comparing visual proposals, reviewing rendered interactions and checking business results independently of delivery.
+
 ### skill-craft 6.33.0
 
 - Skills: question-cards 0.13.0, shape-and-ship 0.6.1
