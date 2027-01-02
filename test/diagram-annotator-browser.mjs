@@ -73,6 +73,15 @@ async function downloadJSON(page, selector) {
 
 async function draw(page, kind, points, comment) {
   await page.locator(`#toolSeg button[data-tool="${kind}"]`).click();
+  await page.evaluate(input => {
+    const svgRoot = document.querySelector("#svgStage > svg");
+    const bar = document.querySelector(".canvas-toolbar")?.getBoundingClientRect();
+    const minY = bar ? bar.bottom + 8 : 8;
+    const ys = input.map(([x, y]) => new DOMPoint(x, y).matrixTransform(svgRoot.getScreenCTM()).y);
+    if (Math.min(...ys) < minY || Math.max(...ys) > window.innerHeight - 8) {
+      window.scrollBy(0, Math.min(...ys) - minY);
+    }
+  }, points);
   const coords = await page.locator("#svgStage > svg").evaluate((svgRoot, input) =>
     input.map(([x, y]) => {
       const point = new DOMPoint(x, y).matrixTransform(svgRoot.getScreenCTM());
@@ -736,6 +745,30 @@ try {
   await mobilePage.goto(url);
   await openLocal(mobilePage, "mobile-coarse.json", doc);
   await pin(mobilePage, "node-author", "Touch popover layout check.");
+  // Coarse-pointer icon toolbar targets must be >= 44x44 with zero page overflow.
+  const coarseBar = await mobilePage.evaluate(() => {
+    const ids = ["annotateBtn", "snapBtn", "zoomBtn", "showResolvedBtn", "clearBtn"];
+    const buttons = [
+      ...ids.map(id => document.getElementById(id)),
+      ...document.querySelectorAll("#toolSeg button"),
+    ].filter(Boolean);
+    const rects = buttons.map(btn => {
+      const r = btn.getBoundingClientRect();
+      return { id: btn.id || btn.dataset.tool, w: r.width, h: r.height, hasSvg: Boolean(btn.querySelector("svg")) };
+    });
+    const finishRect = document.getElementById("finishBtn").getBoundingClientRect();
+    return {
+      docOverflow: document.documentElement.scrollWidth - window.innerWidth,
+      rects,
+      finishH: finishRect.height,
+    };
+  });
+  assert.ok(coarseBar.docOverflow <= 1, `Coarse page overflowed horizontally: ${JSON.stringify(coarseBar)}`);
+  assert.ok(coarseBar.finishH >= 44, `Expected >=44px Finish button height on coarse pointer: ${coarseBar.finishH}`);
+  for (const r of coarseBar.rects) {
+    assert.ok(r.hasSvg, `Expected SVG icon inside ${r.id}`);
+    assert.ok(r.w >= 44 && r.h >= 44, `Expected >=44x44 touch target for ${r.id}: ${JSON.stringify(r)}`);
+  }
   await row(mobilePage, 1).getByText("Touch popover layout check.").click();
   await mobilePage.locator("#popover.open").waitFor();
   const popBox = await mobilePage.evaluate(() => {
@@ -754,10 +787,155 @@ try {
   assert.ok(popBox.minH >= 44, `Expected >=44px min-height on coarse pointer: ${JSON.stringify(popBox)}`);
   await mobileCtx.close();
 
+  // 8. Icon persistence across state transitions, single-row toolbar geometry, and tall-diagram Send reachability.
+  const uxPage = await context.newPage();
+  await uxPage.setViewportSize({ width: 640, height: 900 });
+  await uxPage.goto(url);
+  await openLocal(uxPage, "toolbar-ux.json", doc);
+  await status(uxPage, "Click a node");
+
+  // Toggle every stateful icon button twice and exercise pin/clear/undo; icons and aria names must persist.
+  await uxPage.locator("#annotateBtn").click();
+  await uxPage.locator("#annotateBtn").click();
+  await uxPage.locator("#snapBtn").click();
+  await status(uxPage, "Pin snap: Exact.");
+  await uxPage.locator("#snapBtn").click();
+  await status(uxPage, "Pin snap: Corner.");
+  await uxPage.locator("#zoomBtn").click();
+  await status(uxPage, "View: Fit width.");
+  await uxPage.locator("#zoomBtn").click();
+  await status(uxPage, "View: Readable size.");
+  await uxPage.locator("#showResolvedBtn").click();
+  await status(uxPage, "Showing resolved annotations");
+  await uxPage.locator("#showResolvedBtn").click();
+  await status(uxPage, "Resolved annotations hidden");
+  await pin(uxPage, "node-author", "Icon persistence check.");
+  await uxPage.locator("#clearBtn").click();
+  await uxPage.locator("#undoRestoreBtn").click();
+  const iconState = await uxPage.evaluate(() => {
+    const check = (sel) => {
+      const el = document.querySelector(sel);
+      return el ? { hasSvg: Boolean(el.querySelector("svg")), label: el.getAttribute("aria-label") || el.textContent.trim(), pressed: el.getAttribute("aria-pressed") } : null;
+    };
+    return {
+      annotate: check("#annotateBtn"),
+      pin: check('#toolSeg button[data-tool="pin"]'),
+      region: check('#toolSeg button[data-tool="region"]'),
+      arrow: check('#toolSeg button[data-tool="arrow"]'),
+      ink: check('#toolSeg button[data-tool="ink"]'),
+      snap: check("#snapBtn"),
+      zoom: check("#zoomBtn"),
+      resolved: check("#showResolvedBtn"),
+      clear: check("#clearBtn"),
+      finish: check("#finishBtn"),
+    };
+  });
+  for (const [key, val] of Object.entries(iconState)) {
+    assert.ok(val && val.hasSvg, `Lost SVG icon for ${key}: ${JSON.stringify(val)}`);
+    assert.ok(val.label, `Missing accessible label for ${key}`);
+  }
+  assert.equal(iconState.clear.label, "Clear open (1)");
+
+  // Single-row toolbar at 640px and 520px fine pointer in worst-case Pin mode (Snap visible) + duplicate frame badge hidden.
+  for (const width of [640, 520]) {
+    await uxPage.setViewportSize({ width, height: 900 });
+    const barMetrics = await uxPage.evaluate(() => {
+      const bar = document.querySelector(".canvas-toolbar");
+      const barRect = bar.getBoundingClientRect();
+      const buttons = [...bar.querySelectorAll("button")].filter(btn => {
+        const style = getComputedStyle(btn);
+        const r = btn.getBoundingClientRect();
+        return style.display !== "none" && r.width > 0 && r.height > 0;
+      });
+      const centers = buttons.map(b => {
+        const r = b.getBoundingClientRect();
+        return r.top + r.height / 2;
+      });
+      const badge = document.getElementById("activeFrameBadge");
+      const mobileSelect = document.getElementById("mobileFrameSelect");
+      return {
+        docOverflow: document.documentElement.scrollWidth - window.innerWidth,
+        barHeight: barRect.height,
+        rowSpread: Math.max(...centers) - Math.min(...centers),
+        badgeVisible: getComputedStyle(badge).display !== "none",
+        selectVisible: getComputedStyle(mobileSelect).display !== "none",
+      };
+    });
+    assert.ok(barMetrics.docOverflow <= 1, `Horizontal page overflow at ${width}px: ${JSON.stringify(barMetrics)}`);
+    assert.ok(barMetrics.barHeight <= 48, `Toolbar wrapped at ${width}px: ${JSON.stringify(barMetrics)}`);
+    assert.ok(barMetrics.rowSpread <= 4, `Toolbar buttons not on one row at ${width}px: ${JSON.stringify(barMetrics)}`);
+    assert.equal(barMetrics.selectVisible, true, `Expected mobile frame select at ${width}px`);
+    assert.equal(barMetrics.badgeVisible, false, `Expected duplicate frame badge hidden at ${width}px`);
+  }
+
+  // Tall diagram: sticky #finishBtn stays reachable on scroll, and contextual #statusSendBtn works right beside #statusBar.
+  const tallDoc = {
+    roundId: "tall-reach", revision: 1, title: "Tall diagram",
+    frames: [{
+      id: "tall", label: "Tall",
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 720">
+        <g id="top-node" data-label="Top"><rect x="80" y="30" width="140" height="60" fill="#e0f2fe"/></g>
+        <g id="bottom-node" data-label="Bottom"><rect x="80" y="610" width="140" height="60" fill="#fef3c7"/></g>
+      </svg>`,
+    }],
+  };
+  await uxPage.setViewportSize({ width: 640, height: 480 });
+  await openLocal(uxPage, "tall.json", tallDoc);
+  await status(uxPage, "Click a node");
+  await uxPage.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await uxPage.locator("#svgStage #bottom-node rect").click({ position: { x: 60, y: 30 } });
+  await uxPage.locator("#popInput").fill("Bottom pin check.");
+  await uxPage.locator("#popInput").press("Enter");
+  await status(uxPage, "Added pin");
+  const stickyReachable = await uxPage.locator("#finishBtn").evaluate(btn => {
+    const r = btn.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return { inViewport: r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth, hitOk: Boolean(hit && btn.contains(hit)), disabled: btn.disabled };
+  });
+  assert.equal(stickyReachable.disabled, false);
+  assert.equal(stickyReachable.inViewport, true, `Expected sticky #finishBtn in viewport: ${JSON.stringify(stickyReachable)}`);
+  assert.equal(stickyReachable.hitOk, true, `Expected #finishBtn unobstructed: ${JSON.stringify(stickyReachable)}`);
+  await uxPage.locator("#statusSendBtn").scrollIntoViewIfNeeded();
+  const statusSendVisible = await uxPage.locator("#statusSendBtn").isVisible();
+  assert.equal(statusSendVisible, true, "Expected contextual #statusSendBtn visible beside #statusBar");
+  const statusPacket = await packet(uxPage, () => uxPage.locator("#statusSendBtn").click());
+  assert.equal(statusPacket.action, "feedback");
+  assert.equal(statusPacket.annotations.length, 1);
+
+  // 9. Majority-overlap (>= 50%) region tagging + zero-area horizontal edge preservation.
+  const overlapPage = await context.newPage();
+  await overlapPage.goto(url);
+  const overlapDoc = {
+    roundId: "overlap-bounds", revision: 1, title: "Overlap boundaries",
+    frames: [{
+      id: "bounds", label: "Bounds",
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 260">
+        <g id="source" data-label="Source"><rect x="80" y="75" width="120" height="70" fill="#e0f2fe"/></g>
+        <g id="destination" data-label="Destination"><rect x="255" y="75" width="120" height="70" fill="#e0f2fe"/></g>
+        <g id="edge-h" data-label="Horizontal Edge"><path d="M 100 200 H 190" stroke="#334155" stroke-width="2"/></g>
+      </svg>`,
+    }],
+  };
+  await openLocal(overlapPage, "overlap.json", overlapDoc);
+  await status(overlapPage, "Click a node");
+  // 80% of source (x=104..200 of 80..200) and 20.8% graze of destination (x=255..280 of 255..375)
+  await draw(overlapPage, "region", [[104, 42], [280, 152]], "80% overlap matches source only.");
+  // Exactly 50% of source (x=140..200 of 80..200)
+  await draw(overlapPage, "region", [[140, 52], [280, 162]], "Exact 50% overlap matches source.");
+  // 48.3% of source (x=142..200 of 80..200)
+  await draw(overlapPage, "region", [[142, 62], [280, 172]], "48.3% overlap matches nothing.");
+  // Zero-area horizontal edge enclosed completely
+  await draw(overlapPage, "region", [[85, 185], [210, 215]], "Zero-area horizontal edge preserved.");
+  const overlapPacket = await packet(overlapPage, () => overlapPage.locator("#finishBtn").click());
+  assert.deepEqual(overlapPacket.annotations[0].region.enclosedIds, ["source"]);
+  assert.deepEqual(overlapPacket.annotations[1].region.enclosedIds, ["source"]);
+  assert.deepEqual(overlapPacket.annotations[2].region.enclosedIds, []);
+  assert.deepEqual(overlapPacket.annotations[3].region.enclosedIds, ["edge-h"]);
+
   await checkCodexRelay();
   assert.deepEqual(errors, []);
   assert.deepEqual(remoteRequests, []);
-  process.stdout.write("Passed portable markup, PNG geometry, keyboard, layout filters, scoped Undo, reattachment, mobile frame selection, simulated hosted draft recovery, document isolation during delayed exports, and parity focus/cancellation/touch checks.\n");
+  process.stdout.write("Passed portable markup, PNG geometry, keyboard, layout filters, scoped Undo, reattachment, mobile frame selection, simulated hosted draft recovery, document isolation during delayed exports, compact icon toolbar, tall-diagram Send reachability, overlap boundaries, and parity focus/cancellation/touch checks.\n");
   process.stdout.write("Passed loopback Codex storyboard mount, explicit send, marked frame PNGs, restart and idempotent return, and continued editing with a fixture queue.\n");
 } finally {
   await browser.close();

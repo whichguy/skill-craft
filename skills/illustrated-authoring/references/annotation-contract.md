@@ -22,7 +22,7 @@ The review queue opens on **This frame**. Choose **All frames** to inspect conce
 | Kind | Packet fields | Behavior across revisions |
 | --- | --- | --- |
 | `pin` | Click point `x`, `y`; badge `pinX`, `pinY`; `targetId` and `targetLabel` | Reanchors to a moved node with the same ID. A removed target is marked orphaned. |
-| `region` | `region: {x, y, w, h, enclosedIds, enclosedLabels}` | Keeps the rectangle and recomputes which node bounds it fully contains. |
+| `region` | `region: {x, y, w, h, enclosedIds, enclosedLabels}` | Keeps the rectangle and recomputes matching nodes that are fully contained or have at least 50% of their bounding-box area inside the rectangle (reopening older drafts recomputes matches under this rule; downloaded packets remain immutable). |
 | `arrow` | `arrow: {x1, y1, x2, y2, fromId, fromLabel, toId, toLabel}` | Keeps both coordinates. A missing referenced endpoint is marked orphaned. An endpoint in open space uses `canvas`. |
 | `ink` | `points: [[x, y], ...]`, simplified to 2–80 points | Keeps the original stroke coordinates. |
 
