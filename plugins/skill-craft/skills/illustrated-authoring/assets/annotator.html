@@ -9,22 +9,23 @@
   html, body {
     margin: 0;
     padding: 0;
-    background: var(--color-background-primary, #f8fafc);
-    color: var(--color-text-primary, #0f172a);
+    background: var(--color-background-primary, light-dark(#f8fafc, #0b1120));
+    color: var(--color-text-primary, light-dark(#0f172a, #e2e8f0));
     font: 14px/1.4 var(--font-sans, system-ui, -apple-system, sans-serif);
   }
   .wrap { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; max-width: 1420px; margin: 0 auto; }
-  .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--color-border-primary, #cbd5e1); }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--color-border-primary, light-dark(#cbd5e1, #334155)); }
+  .title-block { flex: 1 1 260px; min-width: 0; }
   .title-block h1 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -0.01em; }
-  .title-block p { margin: 2px 0 0; font-size: 12px; color: var(--color-text-secondary, #475569); }
+  .title-block p { margin: 2px 0 0; font-size: 12px; color: var(--color-text-secondary, light-dark(#475569, #94a3b8)); }
   .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   button, a.btn {
     font: 500 12px/1.2 var(--font-sans, system-ui, sans-serif);
     padding: 7px 11px;
     border-radius: 7px;
-    border: 1px solid var(--color-border-primary, #cbd5e1);
-    background: var(--color-background-secondary, #ffffff);
-    color: var(--color-text-primary, #0f172a);
+    border: 1px solid var(--color-border-primary, light-dark(#cbd5e1, #334155));
+    background: var(--color-background-secondary, light-dark(#ffffff, #1e293b));
+    color: var(--color-text-primary, light-dark(#0f172a, #e2e8f0));
     cursor: pointer;
     text-decoration: none;
     display: inline-flex;
@@ -32,26 +33,24 @@
     gap: 5px;
   }
   button:disabled { opacity: 0.42; cursor: default; }
-  button.annotate-on { background: #fef2f2; color: #991b1b; border-color: #fca5a5; font-weight: 600; }
-  button.primary { background: #0f172a; color: #f8fafc; border-color: #0f172a; font-weight: 600; }
-  button.chip-on { border-color: #0284c7; color: #0369a1; background: #e0f2fe; }
+  button.primary { background: light-dark(#0f172a, #f8fafc); color: light-dark(#f8fafc, #0f172a); border-color: light-dark(#0f172a, #f8fafc); font-weight: 600; }
   .tool-seg {
     display: inline-flex;
-    border: 1px solid var(--color-border-primary, #cbd5e1);
-    border-radius: 7px;
+    border: 1px solid var(--color-border-primary, light-dark(#cbd5e1, #334155));
+    border-radius: 8px;
     overflow: hidden;
-    background: var(--color-background-secondary, #ffffff);
+    background: var(--color-background-secondary, light-dark(#ffffff, #1e293b));
   }
   .tool-seg button {
     border: 0;
-    border-right: 1px solid var(--color-border-primary, #cbd5e1);
+    border-right: 1px solid var(--color-border-primary, light-dark(#cbd5e1, #334155));
     border-radius: 0;
     padding: 6px 9px;
     font-size: 11.5px;
     background: transparent;
   }
   .tool-seg button:last-child { border-right: 0; }
-  .tool-seg button.tool-active { background: #0f172a; color: #f8fafc; font-weight: 600; }
+  .tool-seg button.tool-active { background: light-dark(#0f172a, #e2e8f0); color: light-dark(#f8fafc, #0f172a); font-weight: 600; }
   #svgStage svg.drag-tool { touch-action: none; user-select: none; }
   #svgStage svg.readable { min-width: 760px; }
   .filmstrip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 4px; }
@@ -60,54 +59,410 @@
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    border: 1.5px solid var(--color-border-primary, #cbd5e1);
+    border: 1.5px solid var(--color-border-primary, light-dark(#cbd5e1, #334155));
     border-radius: 8px;
-    background: #ffffff;
+    background: var(--color-background-secondary, light-dark(#ffffff, #1e293b));
     padding: 6px;
     cursor: pointer;
     text-align: left;
   }
-  .thumb.active { border-color: #dc2626; box-shadow: 0 0 0 1px #dc2626; }
-  .thumb img { width: 100%; height: 68px; display: block; pointer-events: none; }
-  .thumb .tlbl { margin-top: 4px; font-size: 11px; font-weight: 600; color: #0f172a; display: flex; justify-content: space-between; gap: 4px; }
-  .thumb .tcnt { color: #dc2626; font-variant-numeric: tabular-nums; }
+  .thumb.active { border-color: light-dark(#0f172a, #e2e8f0); box-shadow: 0 0 0 1px light-dark(#0f172a, #e2e8f0); }
+  .thumb img { width: 100%; height: 68px; display: block; pointer-events: none; background: #ffffff; border-radius: 4px; }
+  .thumb .tlbl { margin-top: 4px; font-size: 11px; font-weight: 600; color: var(--color-text-primary, light-dark(#0f172a, #e2e8f0)); display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+  .thumb .tlbl > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .thumb .tcnt { color: #dc2626; font-variant-numeric: tabular-nums; white-space: nowrap; flex: 0 0 auto; }
   .split-workbench {
     display: grid;
     grid-template-columns: minmax(0, 1.58fr) minmax(320px, 0.86fr);
     gap: 12px;
     align-items: start;
   }
-  .split-workbench.rail-collapsed { grid-template-columns: 1fr; }
-  .split-workbench.rail-collapsed .split-rail { display: none; }
-  .canvas-toolbar {
+  @media (min-width: 961px) {
+    .split-workbench.rail-collapsed { grid-template-columns: 1fr; }
+    .split-workbench.rail-collapsed .split-rail { display: none; }
+  }
+  .brief-details {
+    border: 1px solid var(--color-border-primary, light-dark(#e2e8f0, #334155));
+    border-radius: 9px;
+    background: var(--color-background-secondary, light-dark(#f8fafc, #111827));
+    font-size: 12px;
+  }
+  .brief-details > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 7px 11px;
+    font-weight: 600;
+    font-size: 11.5px;
+    color: var(--color-text-secondary, light-dark(#475569, #cbd5e1));
     display: flex;
-    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    user-select: none;
+  }
+  .brief-details > summary::-webkit-details-marker { display: none; }
+  .brief-details > summary::before {
+    content: "▸";
+    display: inline-block;
+    font-size: 11px;
+    transition: transform 0.12s ease;
+  }
+  .brief-details[open] > summary::before { transform: rotate(90deg); }
+  .brief-details .brief-strip {
+    border: 0;
+    border-top: 1px solid var(--color-border-primary, light-dark(#e2e8f0, #334155));
+    border-radius: 0 0 9px 9px;
+    background: transparent;
+  }
+  .frame-card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--color-border-primary, light-dark(#cbd5e1, #334155));
+    border-radius: 12px;
+    background: var(--color-background-secondary, light-dark(#ffffff, #111827));
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  }
+  .frame-card-head {
+    display: flex;
+    flex-wrap: nowrap;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
+    gap: 8px;
     padding: 7px 10px;
-    background: var(--color-background-secondary, #f8fafc);
-    border: 1px solid var(--color-border-primary, #cbd5e1);
-    border-radius: 9px;
+    background: var(--color-background-secondary, light-dark(#f8fafc, #1e293b));
+    border-bottom: 1px solid var(--color-border-primary, light-dark(#e2e8f0, #334155));
   }
-  .canvas-toolbar .group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-  .frame-badge {
-    font-size: 11px; font-weight: 700; color: #334155;
-    background: #e2e8f0; padding: 4px 8px; border-radius: 6px;
-    letter-spacing: 0.01em;
+  .frame-nav {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    flex: 1 1 auto;
   }
-  .mobile-frame-select {
+  .frame-nav-btn {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    justify-content: center;
+    font-size: 15px;
+    line-height: 1;
+    flex: 0 0 28px;
+    border-radius: 7px;
+  }
+  .frame-select {
     display: none;
-    width: 100%;
-    height: 36px;
-    padding: 0 10px;
+    min-width: 0;
+    max-width: 100%;
+    flex: 0 1 280px;
+    height: 28px;
+    padding: 0 22px 0 8px;
     -webkit-appearance: menulist;
     appearance: auto;
+    border-radius: 7px;
+    border: 1px solid var(--color-border-primary, light-dark(#cbd5e1, #475569));
+    background: var(--color-background-primary, light-dark(#ffffff, #0f172a));
+    color: var(--color-text-primary, light-dark(#0f172a, #e2e8f0));
+    font: 600 12px/1.2 var(--font-sans, system-ui, sans-serif);
+    text-overflow: ellipsis;
+  }
+  .frame-select.has-multi { display: block; }
+  .single-frame-title {
+    font-size: 12.5px;
+    font-weight: 650;
+    color: var(--color-text-primary, light-dark(#0f172a, #e2e8f0));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+  .frame-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 5px;
+    flex: 0 0 auto;
+  }
+  .frame-action-icon {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 7px;
+    flex: 0 0 28px;
+  }
+  .frame-action-icon svg,
+  .frame-actions button svg,
+  .tool-seg button svg,
+  .review-footer button svg {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+    display: block;
+    pointer-events: none;
+  }
+  .frame-actions .challenge {
+    height: 28px;
+    padding: 0 9px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 7px;
+    white-space: nowrap;
+  }
+  .frame-actions .challenge svg { width: 14px; height: 14px; flex-basis: 14px; }
+  .tool-dock {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    background: var(--color-background-secondary, light-dark(#f8fafc, #1e293b));
+    border-bottom: 1px solid var(--color-border-primary, light-dark(#e2e8f0, #334155));
+  }
+  .tool-dock .tool-seg {
+    flex-wrap: nowrap;
+    flex: 0 0 auto;
+    border-radius: 9px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  }
+  .tool-dock .tool-seg button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    min-width: 34px;
+    padding: 0 7px;
+    flex: 0 0 auto;
+  }
+  .tool-dock .tool-seg button svg {
+    width: 17px;
+    height: 17px;
+    flex: 0 0 17px;
+  }
+  .tool-dock .tool-hint {
+    font-size: 11.5px;
+    color: var(--color-text-secondary, light-dark(#64748b, #94a3b8));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .frame-card button:focus-visible,
+  .review-footer button:focus-visible { outline-offset: -2px; }
+  .frame-card .stage-card {
+    border: 0;
+    border-radius: 0;
+    padding: 12px;
+    background-color: light-dark(#f8fafc, #0f172a);
+    background-image: radial-gradient(light-dark(#cbd5e1, #334155) 1px, transparent 1px);
+    background-size: 16px 16px;
+  }
+  .frame-card .story-inline {
+    border: 0;
+    border-top: 1px solid var(--color-border-primary, light-dark(#e2e8f0, #334155));
+    border-left: 3px solid #dc2626;
+    border-radius: 0;
+    padding: 7px 11px;
+  }
+  .review-footer {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    background: var(--color-background-secondary, light-dark(#ffffff, #1e293b));
+    border: 1px solid var(--color-border-primary, light-dark(#cbd5e1, #334155));
+    border-radius: 10px;
+  }
+  .review-footer.has-alert {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    border-color: light-dark(#f59e0b, #d97706);
+    background: light-dark(#fffbeb, #272013);
+  }
+  .review-footer .status {
+    flex: 1 1 auto;
+    min-width: 0;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .review-footer.has-alert .status {
+    flex: 1 1 100%;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    color: light-dark(#78350f, #fde68a);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+  .review-footer.has-alert .footer-actions { margin-left: auto; }
+  .footer-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+  }
+  .footer-actions .primary {
+    height: 34px;
+    padding: 0 12px;
+    font-size: 12.5px;
     border-radius: 8px;
-    border: 1px solid var(--color-border-primary, #cbd5e1);
-    background: var(--color-background-secondary, #ffffff);
-    color: var(--color-text-primary, #0f172a);
-    font: 600 12px/36px var(--font-sans, system-ui, sans-serif);
+    white-space: nowrap;
+  }
+  .footer-actions .save-btn {
+    height: 34px;
+    padding: 0 10px;
+    font-size: 12px;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+  .btn-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    font: 700 10px/1 system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    background: #dc2626;
+    color: #ffffff;
+  }
+  button.primary .btn-badge {
+    background: light-dark(rgba(248, 250, 252, 0.24), rgba(15, 23, 42, 0.16));
+    color: inherit;
+  }
+  .btn-badge.relay-mobile-badge { display: none; }
+  .clear-inline-btn {
+    padding: 3px 7px;
+    font-size: 11px;
+    color: light-dark(#991b1b, #fca5a5);
+    border-color: light-dark(#fecaca, #7f1d1d);
+    background: light-dark(#fef2f2, #2b1417);
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+  .clear-inline-btn:disabled { opacity: 0.4; }
+  .pop-menu {
+    position: fixed;
+    z-index: 80;
+    min-width: 220px;
+    max-width: min(268px, calc(100vw - 16px));
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+    background: var(--color-background-primary, light-dark(#ffffff, #1e293b));
+    border: 1px solid var(--color-border-primary, light-dark(#cbd5e1, #475569));
+    border-radius: 10px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.25);
+    padding: 5px;
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .pop-menu.open { display: flex; }
+  .pop-menu-head {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--color-text-secondary, light-dark(#64748b, #94a3b8));
+    padding: 5px 9px 4px;
+  }
+  .pop-menu-sep {
+    height: 1px;
+    background: var(--color-border-primary, light-dark(#e2e8f0, #334155));
+    margin: 3px 4px;
+  }
+  .pop-menu-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    width: 100%;
+    text-align: left;
+    border: 0;
+    background: transparent;
+    padding: 6px 9px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--color-text-primary, light-dark(#0f172a, #e2e8f0));
+    cursor: pointer;
+  }
+  .pop-menu-item:hover,
+  .pop-menu-item:focus-visible {
+    background: var(--color-background-secondary, light-dark(#f1f5f9, #334155));
+  }
+  .pop-menu-item small {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--color-text-secondary, light-dark(#64748b, #94a3b8));
+  }
+  .pop-menu-item[role="menuitemcheckbox"] {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    font-weight: 500;
+  }
+  .pop-menu-check {
+    width: 15px;
+    height: 15px;
+    border-radius: 4px;
+    border: 1.5px solid var(--color-border-primary, light-dark(#94a3b8, #64748b));
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    line-height: 1;
+    flex: 0 0 15px;
+    color: transparent;
+  }
+  .pop-menu-item[aria-checked="true"] .pop-menu-check {
+    background: light-dark(#0f172a, #e2e8f0);
+    border-color: light-dark(#0f172a, #e2e8f0);
+    color: light-dark(#f8fafc, #0f172a);
+  }
+  .pop-menu-item.challenge-item:hover,
+  .pop-menu-item.challenge-item:focus-visible {
+    background: light-dark(#fffbeb, #422006);
+  }
+  @media (max-width: 520px) {
+    .tool-dock .tool-hint { display: none; }
+  }
+  @media (max-width: 480px) {
+    .frame-card-head { flex-wrap: wrap; gap: 6px; }
+    .frame-nav { flex: 1 1 100%; }
+    .frame-select { flex: 1 1 auto; max-width: none; }
+    .frame-actions { margin-left: auto; }
+  }
+  @media (max-width: 440px) {
+    .footer-actions .save-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .footer-actions .save-btn { padding: 0; gap: 0; justify-content: center; min-width: 44px; }
+    .footer-actions #finishBtnLabel { font-size: 12px; }
+    .btn-badge.relay-mobile-badge { display: inline-flex; }
+    .review-footer { flex-wrap: wrap; gap: 5px 8px; padding: 7px 9px; }
+    .review-footer .status { flex: 1 1 100%; font-size: 11px; }
+    .footer-actions { margin-left: auto; }
   }
   .undo-banner {
     display: flex;
@@ -116,9 +471,9 @@
     gap: 8px;
     padding: 7px 11px;
     border-radius: 8px;
-    background: #fffbeb;
-    border: 1px solid #fcd34d;
-    color: #92400e;
+    background: light-dark(#fffbeb, #272013);
+    border: 1px solid light-dark(#fcd34d, #92400e);
+    color: light-dark(#92400e, #fde68a);
     font-size: 12px;
   }
   .undo-banner .btns { display: flex; gap: 6px; }
@@ -127,34 +482,40 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    flex-wrap: wrap;
   }
-  .queue-counts { font-size: 11px; color: var(--color-text-secondary, #64748b); font-variant-numeric: tabular-nums; }
+  .rail-head-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .queue-counts { font-size: 11px; color: var(--color-text-secondary, light-dark(#64748b, #94a3b8)); font-variant-numeric: tabular-nums; }
   .pin-item.is-highlighted { border-color: #0284c7; background: light-dark(#f0f9ff, #0c4a6e); color: light-dark(#0f172a, #f0f9ff); }
   .pin-item.is-highlighted .pin-details { color: light-dark(#334155, #bae6fd); }
   .pin-item.is-highlighted .orphan-label { color: light-dark(#581c87, #e9d5ff); }
   .pin-group.is-highlighted circle, .pin-group.is-highlighted rect, .pin-group.is-highlighted line, .pin-group.is-highlighted polyline { filter: drop-shadow(0 0 3px rgba(2, 132, 199, 0.85)); }
-  .pin-details { margin-top: 3px; font-size: 11px; color: var(--color-text-secondary, #64748b); }
+  .pin-details { margin-top: 3px; font-size: 11px; color: var(--color-text-secondary, light-dark(#64748b, #94a3b8)); }
   .pin-details summary { cursor: pointer; user-select: none; }
-  .pin-details code { font-size: 10.5px; background: #f1f5f9; color: #0f172a; padding: 1px 4px; border-radius: 4px; }
-  .source-ref { grid-column: 1 / -1; border: 1px solid var(--color-border-primary, #cbd5e1); border-radius: 7px; padding: 8px 10px; background: var(--color-background-primary, #fff); }
+  .pin-details code { font-size: 10.5px; background: light-dark(#f1f5f9, #334155); color: light-dark(#0f172a, #e2e8f0); padding: 1px 4px; border-radius: 4px; }
+  .source-ref { grid-column: 1 / -1; border: 1px solid var(--color-border-primary, light-dark(#cbd5e1, #334155)); border-radius: 7px; padding: 8px 10px; background: var(--color-background-primary, light-dark(#fff, #0f172a)); }
   .source-ref-heading { font-weight: 700; margin-bottom: 3px; }
-  .source-ref-locator { display: block; color: var(--color-text-secondary, #475569); overflow-wrap: anywhere; margin-bottom: 5px; }
+  .source-ref-locator { display: block; color: var(--color-text-secondary, light-dark(#475569, #94a3b8)); overflow-wrap: anywhere; margin-bottom: 5px; }
   .source-ref-excerpt { display: block; border-left: 2px solid #94a3b8; padding-left: 8px; white-space: pre-wrap; margin: 5px 0; }
   .source-ref-relevance { display: block; }
-  .source-ref-warning { grid-column: 1 / -1; color: #854d0e; background: #fffbeb; border-radius: 6px; padding: 7px 9px; }
+  .source-ref-warning { grid-column: 1 / -1; color: light-dark(#854d0e, #fde68a); background: light-dark(#fffbeb, #272013); border-radius: 6px; padding: 7px 9px; }
   .source-context-control { cursor: pointer; }
   .source-context-control:focus circle, .source-context-control:focus-visible circle { stroke: #0f172a; stroke-width: 3; }
-  .source-context-popover { position: fixed; z-index: 1000; width: min(420px, calc(100vw - 24px)); max-height: min(70vh, 620px); overflow: auto; background: #fff; color: #0f172a; border: 1px solid #94a3b8; border-radius: 10px; box-shadow: 0 12px 34px rgb(15 23 42 / 28%); padding: 13px; }
+  .source-context-popover { position: fixed; z-index: 1000; width: min(420px, calc(100vw - 24px)); max-height: min(70vh, 620px); overflow: auto; background: light-dark(#fff, #1e293b); color: light-dark(#0f172a, #e2e8f0); border: 1px solid light-dark(#94a3b8, #475569); border-radius: 10px; box-shadow: 0 12px 34px rgb(15 23 42 / 28%); padding: 13px; }
   .source-context-popover.hidden { display: none; }
   .source-context-popover-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 9px; }
   .source-context-popover h3 { font-size: 14px; margin: 0; }
   .source-context-popover button { min-height: 30px; padding: 4px 8px; }
-  .source-context-entry { border-top: 1px solid #e2e8f0; padding-top: 9px; margin-top: 9px; }
+  .source-context-entry { border-top: 1px solid light-dark(#e2e8f0, #334155); padding-top: 9px; margin-top: 9px; }
   .source-context-entry h4 { font-size: 13px; margin: 0 0 3px; }
   .source-context-entry .source-ref-locator { font-size: 11px; }
-  .source-context-entry .source-ref-excerpt { margin: 5px 0; color: #334155; }
+  .source-context-entry .source-ref-excerpt { margin: 5px 0; color: light-dark(#334155, #cbd5e1); }
   .source-context-entry .source-ref-relevance { margin: 5px 0; }
-  .source-context-warning { color: #854d0e; background: #fffbeb; border-radius: 6px; padding: 7px 9px; font-size: 12px; }
+  .source-context-warning { color: light-dark(#854d0e, #fde68a); background: light-dark(#fffbeb, #272013); border-radius: 6px; padding: 7px 9px; font-size: 12px; }
   .split-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; position: sticky; top: 10px; }
   .split-rail { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .split-rail .story-card { grid-template-columns: 1fr; gap: 7px; padding: 9px 11px; font-size: 11.5px; line-height: 1.35; }
@@ -163,36 +524,35 @@
   .split-rail .thumb { flex: 0 0 auto; flex-direction: row; align-items: center; gap: 10px; padding: 5px 8px; }
   .split-rail .thumb img { width: 106px; height: 46px; flex: 0 0 106px; background: #f8fafc; border-radius: 4px; }
   .split-rail .thumb .tlbl { margin: 0; flex: 1 1 auto; flex-direction: column; align-items: flex-start; gap: 1px; }
-  .rail-heading { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--color-text-secondary, #64748b); margin: 1px 0 0; }
+  .rail-heading { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--color-text-secondary, light-dark(#64748b, #94a3b8)); margin: 1px 0 0; }
   /* Hide the duplicate inline dissent banner when the full Story Card sits right beside the diagram on desktop */
   .split-main .story-inline { display: none; }
   @media (max-width: 960px) {
     .split-workbench { grid-template-columns: 1fr; }
-    .split-workbench.rail-collapsed .split-rail { display: none; }
     .split-main { position: static; }
     .split-main .story-inline { display: block; }
-    .mobile-frame-select.has-multi { display: block; }
+    .desktop-only-item { display: none !important; }
     .split-rail .filmstrip { flex-direction: row; overflow-x: auto; }
     .split-rail .thumb { flex: 0 0 156px; flex-direction: column; align-items: stretch; gap: 4px; }
     .split-rail .thumb img { width: 100%; height: 64px; flex: none; }
     .split-rail .thumb .tlbl { flex-direction: row; align-items: center; }
   }
   .stage-card {
-    background: #ffffff;
-    border: 1px solid var(--color-border-primary, #cbd5e1);
+    background: light-dark(#ffffff, #0f172a);
+    border: 1px solid var(--color-border-primary, light-dark(#cbd5e1, #334155));
     border-radius: 10px;
     padding: 10px;
     overflow: auto;
     position: relative;
   }
-  #svgStage svg { width: 100%; height: auto; display: block; }
+  #svgStage svg { width: 100%; height: auto; display: block; background: #ffffff; border-radius: 8px; }
   .annotate-mode #svgStage svg { cursor: crosshair; }
   .pin-group { cursor: pointer; }
   button.icon-btn {
     padding: 7px 9px;
     font-size: 13px;
     line-height: 1;
-    color: var(--color-text-secondary, #475569);
+    color: var(--color-text-secondary, light-dark(#475569, #94a3b8));
   }
   .brief-strip {
     display: grid;
@@ -200,19 +560,19 @@
     gap: 8px;
     padding: 9px 12px;
     border-radius: 9px;
-    background: var(--color-background-secondary, #f1f5f9);
-    border: 1px solid var(--color-border-primary, #e2e8f0);
+    background: var(--color-background-secondary, light-dark(#f1f5f9, #111827));
+    border: 1px solid var(--color-border-primary, light-dark(#e2e8f0, #334155));
     font-size: 12px;
   }
-  .brief-strip b { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-secondary, #64748b); margin-bottom: 2px; }
+  .brief-strip b { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-secondary, light-dark(#64748b, #94a3b8)); margin-bottom: 2px; }
   .story-card {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
     gap: 8px;
     padding: 10px 12px;
     border-radius: 9px;
-    background: var(--color-background-secondary, #ffffff);
-    border: 1px solid var(--color-border-primary, #cbd5e1);
+    background: var(--color-background-secondary, light-dark(#ffffff, #1e293b));
+    border: 1px solid var(--color-border-primary, light-dark(#cbd5e1, #334155));
     font-size: 12px;
     line-height: 1.4;
   }
@@ -220,15 +580,15 @@
   .story-cell.why { border-color: #0284c7; }
   .story-cell.conseq { border-color: #d97706; }
   .story-cell.dissent { border-color: #dc2626; }
-  .story-cell b { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-secondary, #475569); margin-bottom: 2px; }
+  .story-cell b { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-secondary, light-dark(#475569, #94a3b8)); margin-bottom: 2px; }
   .story-cell.why b { color: light-dark(#0369a1, #7dd3fc); }
   .story-cell.conseq b { color: light-dark(#92400e, #fcd34d); }
   .story-cell.dissent b { color: light-dark(#991b1b, #fca5a5); }
   .status {
     font-size: 12px;
-    color: var(--color-text-secondary, #475569);
-    background: var(--color-background-secondary, #f1f5f9);
-    border: 1px solid var(--color-border-primary, #e2e8f0);
+    color: var(--color-text-secondary, light-dark(#475569, #cbd5e1));
+    background: var(--color-background-secondary, light-dark(#f1f5f9, #1e293b));
+    border: 1px solid var(--color-border-primary, light-dark(#e2e8f0, #334155));
     border-radius: 8px;
     padding: 8px 12px;
   }
@@ -239,9 +599,9 @@
     gap: 8px;
     font-size: 12px;
     padding: 6px 8px;
-    border: 1px solid var(--color-border-primary, #e2e8f0);
+    border: 1px solid var(--color-border-primary, light-dark(#e2e8f0, #334155));
     border-radius: 7px;
-    background: var(--color-background-secondary, #ffffff);
+    background: var(--color-background-secondary, light-dark(#ffffff, #1e293b));
     cursor: pointer;
   }
   .pin-dot {
@@ -253,7 +613,7 @@
   .pin-dot.resolved { background: #15803d; }
   .pin-item.orphan { border-color: #7e22ce; }
   .pin-dot.orphan { background: #7e22ce; border-radius: 4px; }
-  .orphan-label { font-weight: 700; color: var(--color-text-primary, #581c87); }
+  .orphan-label { font-weight: 700; color: var(--color-text-primary, light-dark(#581c87, #e9d5ff)); }
   .draft-notice { border-left: 3px solid #d97706; }
   .status-undo + .status-undo { margin-left: 4px; }
 
@@ -263,12 +623,10 @@
   .status-chip {
     display: inline-block; font: 600 10px/1 system-ui, sans-serif; padding: 2px 5px;
     border-radius: 4px; text-transform: uppercase; letter-spacing: 0.04em; margin-right: 4px;
-    background: #fee2e2; color: #991b1b;
+    background: light-dark(#fee2e2, #450a0a); color: light-dark(#991b1b, #fca5a5);
   }
-  .status-chip.reviewing { background: #fef3c7; color: #92400e; }
-  .status-chip.resolved { background: #dcfce7; color: #166534; }
-  .fresh-lbl { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--color-text-secondary, #475569); cursor: pointer; }
-  .fresh-lbl input { margin: 0; }
+  .status-chip.reviewing { background: light-dark(#fef3c7, #422006); color: light-dark(#92400e, #fde68a); }
+  .status-chip.resolved { background: light-dark(#dcfce7, #052e16); color: light-dark(#166534, #86efac); }
   button:focus-visible, a.btn:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid #0284c7; outline-offset: 2px; }
   .pin-group:focus-visible circle { stroke: #0284c7; stroke-width: 3.5; }
   .pin-group:focus-visible { outline: none; }
@@ -276,19 +634,19 @@
   .status-undo { margin-left: 8px; padding: 2px 8px; font-size: 11px; }
   .story-inline {
     font-size: 12px; padding: 6px 10px; border-left: 3px solid #dc2626;
-    background: var(--color-background-secondary, #fef2f2); border-radius: 6px;
-    color: var(--color-text-primary, #0f172a);
+    background: var(--color-background-secondary, light-dark(#fef2f2, #2b1417)); border-radius: 6px;
+    color: var(--color-text-primary, light-dark(#0f172a, #fee2e2));
   }
   .story-inline b { color: light-dark(#991b1b, #fca5a5); }
-  button.challenge { border-color: #d97706; color: #92400e; background: #fffbeb; }
+  button.challenge { border-color: #d97706; color: light-dark(#92400e, #fde68a); background: light-dark(#fffbeb, #3b2506); }
   .popover {
     position: fixed; z-index: 60; width: 286px;
     max-width: calc(100vw - 20px);
     max-height: calc(100vh - 20px);
     max-height: calc(100dvh - 20px);
     overflow-y: auto;
-    background: var(--color-background-primary, #ffffff);
-    border: 1px solid var(--color-border-primary, #cbd5e1);
+    background: var(--color-background-primary, light-dark(#ffffff, #1e293b));
+    border: 1px solid var(--color-border-primary, light-dark(#cbd5e1, #475569));
     border-radius: 10px;
     box-shadow: 0 12px 28px rgba(15, 23, 42, 0.2);
     padding: 10px;
@@ -299,25 +657,31 @@
   .popover.open { display: flex; }
   .pop-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; gap: 8px; }
   .pop-head strong { color: #dc2626; }
-  .pop-head span { color: var(--color-text-secondary, #64748b); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pop-head span { color: var(--color-text-secondary, light-dark(#64748b, #94a3b8)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .popover textarea {
     width: 100%; min-height: 58px; resize: vertical;
     font: 13px/1.35 var(--font-sans, system-ui, sans-serif);
-    border: 1px solid var(--color-border-primary, #cbd5e1);
+    border: 1px solid var(--color-border-primary, light-dark(#cbd5e1, #475569));
     border-radius: 6px; padding: 6px 8px;
-    background: var(--color-background-secondary, #f8fafc);
-    color: var(--color-text-primary, #0f172a);
+    background: var(--color-background-secondary, light-dark(#f8fafc, #0f172a));
+    color: var(--color-text-primary, light-dark(#0f172a, #e2e8f0));
   }
   .pop-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; }
   .pop-actions .right { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
   @media (pointer: coarse) {
-    button, a.btn, button.icon-btn, .tool-seg button, .pin-actions button, .status-undo, .mobile-frame-select {
+    button, a.btn, button.icon-btn, .frame-nav-btn, .frame-action-icon, .tool-seg button, .pin-actions button, .status-undo, .frame-select, .pop-menu-item, .clear-inline-btn {
       min-height: 44px;
     }
-    button.icon-btn, .pin-actions button, .pop-actions button {
+    button.icon-btn, .frame-nav-btn, .frame-action-icon, .tool-dock .tool-seg button, .frame-actions .challenge, .pin-actions button, .pop-actions button, .footer-actions .save-btn {
       min-width: 44px;
     }
-    .pin-item, .fresh-lbl {
+    .footer-actions .primary,
+    .footer-actions .save-btn {
+      min-width: 44px;
+      min-height: 44px;
+      height: 44px;
+    }
+    .pin-item {
       min-height: 44px;
     }
     .pin-details summary {
@@ -325,20 +689,20 @@
       align-items: center;
       min-height: 44px;
     }
-    .mobile-frame-select {
-      height: auto;
+    .frame-select {
+      height: 44px;
       line-height: 1.3;
-      font-size: 16px;
+      font-size: 15px;
     }
     .popover textarea {
       font-size: 16px;
     }
   }
   .export-box {
-    border: 1px solid var(--color-border-primary, #cbd5e1);
+    border: 1px solid var(--color-border-primary, light-dark(#cbd5e1, #334155));
     border-radius: 10px;
     padding: 12px;
-    background: var(--color-background-secondary, #ffffff);
+    background: var(--color-background-secondary, light-dark(#ffffff, #1e293b));
     display: none;
     flex-direction: column;
     gap: 10px;
@@ -347,8 +711,8 @@
   .export-box img { width: 100%; height: auto; display: block; border: 1px solid #e2e8f0; border-radius: 6px; background: #fff; }
   .export-box pre {
     margin: 0; padding: 10px; border-radius: 6px; font-size: 11px; line-height: 1.4;
-    background: var(--color-background-primary, #f8fafc);
-    border: 1px solid var(--color-border-primary, #e2e8f0);
+    background: var(--color-background-primary, light-dark(#f8fafc, #0f172a));
+    border: 1px solid var(--color-border-primary, light-dark(#e2e8f0, #334155));
     overflow-x: auto; white-space: pre-wrap;
   }
   .hidden { display: none !important; }
@@ -364,54 +728,111 @@
     <div class="controls">
       <button id="openFileBtn" type="button" class="hidden">Open local review file</button>
       <input id="reviewFile" type="file" accept=".svg,.json,image/svg+xml,application/json" hidden />
-      <button id="finishBtn" class="primary" disabled>Send feedback</button>
-      <button id="challengeDiagBtn" class="challenge" disabled>Challenge this frame</button>
-      <label class="fresh-lbl" title="Request a fresh neutral reviewer (vs. context-aware forked review). Only runs when you click Challenge."><input id="freshReviewerChk" type="checkbox" />Fresh reviewer</label>
-      <button id="exportIconBtn" title="Save review JSON, geometry JSON, and frame PNGs" aria-label="Export copy" disabled>⤓ Export</button>
-      <button id="toggleRailBtn" aria-pressed="true" title="Collapse or expand the storyboard &amp; annotations rail">Hide rail</button>
     </div>
   </header>
 
-  <section id="briefStrip" class="brief-strip hidden" aria-label="Diagram goal and outcome">
-    <div><b>What we're trying to do</b><span id="briefGoal"></span></div>
-    <div><b>What this diagram should achieve</b><span id="briefOutcome"></span></div>
-  </section>
+  <details id="briefDetails" class="brief-details hidden">
+    <summary>Goal &amp; outcome</summary>
+    <section id="briefStrip" class="brief-strip" aria-label="Diagram goal and outcome">
+      <div><b>What we're trying to do</b><span id="briefGoal"></span></div>
+      <div><b>What this diagram should achieve</b><span id="briefOutcome"></span></div>
+    </section>
+  </details>
 
   <div id="splitWorkbench" class="split-workbench">
     <div class="split-main">
-      <select id="mobileFrameSelect" class="mobile-frame-select" aria-label="Select storyboard frame"></select>
-      <div class="canvas-toolbar" role="toolbar" aria-label="Canvas markup and view tools">
-        <div class="group">
-          <button id="annotateBtn" class="annotate-on" aria-pressed="true" disabled>● Annotate: ON</button>
-          <div id="toolSeg" class="tool-seg" role="group" aria-label="Annotation tool">
-            <button type="button" data-tool="pin" class="tool-active" aria-pressed="true" title="Click a node, edge, or spot to drop a pin" disabled>Pin</button>
-            <button type="button" data-tool="region" aria-pressed="false" title="Drag a dashed box to enclose nodes or an area" disabled>Region</button>
-            <button type="button" data-tool="arrow" aria-pressed="false" title="Drag from source to target to draw a redirect arrow" disabled>Arrow</button>
-            <button type="button" data-tool="ink" aria-pressed="false" title="Draw a freehand highlight stroke" disabled>Ink</button>
+      <div class="frame-card">
+        <div class="frame-card-head">
+          <div class="frame-nav">
+            <button id="prevFrameBtn" type="button" class="frame-nav-btn hidden" aria-label="Previous frame" title="Previous frame">‹</button>
+            <select id="mobileFrameSelect" class="frame-select" aria-label="Select storyboard frame"></select>
+            <span id="singleFrameTitle" class="single-frame-title hidden"></span>
+            <button id="nextFrameBtn" type="button" class="frame-nav-btn hidden" aria-label="Next frame" title="Next frame">›</button>
           </div>
-          <button id="snapBtn" class="chip-on" aria-pressed="true" title="Snap pins to the top-right corner of clicked nodes so text stays legible">Snap: Corner</button>
+          <div class="frame-actions">
+            <button id="challengeDiagBtn" type="button" class="challenge" aria-haspopup="menu" aria-expanded="false" aria-label="Challenge this frame" title="Challenge this frame" disabled>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 1.5L3.5 9h4L7 14.5 12.5 7h-4L9 1.5z" />
+              </svg>
+              <span class="challenge-label">Challenge</span>
+              <span aria-hidden="true" style="font-size:10px;opacity:0.75;">▾</span>
+            </button>
+            <button id="saveFramePngBtn" type="button" class="frame-action-icon" aria-label="Save this frame as PNG" title="Save this frame as PNG" disabled>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M8 2.5v7.5" />
+                <polyline points="4.8,7 8,10.2 11.2,7" />
+                <path d="M2.5 12.5h11" />
+              </svg>
+            </button>
+            <button id="viewMenuBtn" type="button" class="frame-action-icon" aria-haspopup="menu" aria-expanded="false" aria-label="View options" title="View &amp; pin options">
+              <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <circle cx="3.5" cy="8" r="1.4" />
+                <circle cx="8" cy="8" r="1.4" />
+                <circle cx="12.5" cy="8" r="1.4" />
+              </svg>
+            </button>
+          </div>
         </div>
-        <div class="group">
-          <span id="activeFrameBadge" class="frame-badge hidden"></span>
-          <button id="zoomBtn" class="chip-on" aria-pressed="true" title="Keep diagram readable with horizontal scroll on narrow screens instead of shrinking labels">Readable size</button>
-          <button id="showResolvedBtn" aria-pressed="false" title="Show or hide resolved annotations on the canvas (list history stays visible)">Show resolved on canvas</button>
-          <button id="clearBtn" title="Clear OPEN annotations on this frame only (preserves reviewing and resolved)" disabled>Clear open</button>
+        <div class="tool-dock" role="toolbar" aria-label="Drawing tools">
+          <div id="toolSeg" class="tool-seg" role="group" aria-label="Drawing tool">
+            <button type="button" data-tool="select" aria-pressed="false" aria-label="Browse" title="Browse — inspect nodes without adding marks" disabled>
+              <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4.5 2.5l9.5 6.8-4.4.8 2.3 4.4-2 1-2.3-4.3-3.1 2.9z" />
+              </svg>
+            </button>
+            <button type="button" data-tool="pin" class="tool-active" aria-pressed="true" aria-label="Pin" title="Pin — click any node, edge, or space to add a note" disabled>
+              <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 15.5s4.8-4.6 4.8-8.1A4.8 4.8 0 0 0 4.2 7.4C4.2 10.9 9 15.5 9 15.5z" />
+                <circle cx="9" cy="7.3" r="1.6" />
+              </svg>
+            </button>
+            <button type="button" data-tool="region" aria-pressed="false" aria-label="Region" title="Region — drag a box to cover nodes or an area" disabled>
+              <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3.5" width="12" height="11" rx="2" stroke-dasharray="2.8 2.2" />
+              </svg>
+            </button>
+            <button type="button" data-tool="arrow" aria-pressed="false" aria-label="Arrow" title="Arrow — drag from source to target" disabled>
+              <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="3.5" y1="14.5" x2="14" y2="4" />
+                <polyline points="8.5,4 14,4 14,9.5" />
+              </svg>
+            </button>
+            <button type="button" data-tool="ink" aria-pressed="false" aria-label="Ink" title="Ink — draw a freehand highlight" disabled>
+              <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2.8 13c2-4.2 4 1.2 6.3-2.8s3.6-5.2 6.1-1.6" />
+              </svg>
+            </button>
+          </div>
+          <span id="toolHint" class="tool-hint">Click to add a numbered note</span>
         </div>
-      </div>
-      <div id="undoBanner" class="undo-banner hidden" role="status" aria-live="polite">
-        <span id="undoBannerText"></span>
-        <div class="btns">
-          <button id="undoRestoreBtn" type="button">Undo</button>
-          <button id="undoDismissBtn" type="button">Dismiss</button>
+        <div id="stageCard" class="stage-card">
+          <div id="svgStage"></div>
         </div>
+        <div id="inlineDissent" class="story-inline hidden" aria-live="polite"></div>
       </div>
-      <div id="inlineDissent" class="story-inline hidden" aria-live="polite"></div>
-      <div id="stageCard" class="stage-card">
-        <div id="svgStage"></div>
-      </div>
+      <footer class="review-footer" aria-label="Review status and submission">
+        <div id="statusBar" class="status" role="status">Click any node, edge, or space to add a numbered note.</div>
+        <div class="footer-actions">
+          <button id="saveMenuBtn" type="button" class="save-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Save a copy" title="Save review JSON, copy feedback prompt, or open snapshot panel" disabled>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 9.8V2.5" />
+              <polyline points="5,5.3 8,2.3 11,5.3" />
+              <path d="M2.8 8.5v3.8a1.2 1.2 0 0 0 1.2 1.2h8a1.2 1.2 0 0 0 1.2-1.2V8.5" />
+            </svg>
+            <span class="save-label">Save a copy ▾</span>
+          </button>
+          <button id="finishBtn" type="button" class="primary" disabled>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2L7.2 8.8" />
+              <path d="M14 2L9.6 14 7.2 8.8 2 6.4 14 2z" />
+            </svg>
+            <span id="finishBtnLabel">Send feedback</span>
+            <span id="finishBtnBadge" class="btn-badge hidden" aria-hidden="true"></span>
+          </button>
+        </div>
+      </footer>
       <section id="sourceContextPopover" class="source-context-popover hidden" role="dialog" aria-labelledby="sourceContextTitle" aria-modal="false" tabindex="-1"></section>
       <div id="draftNotice" class="status draft-notice hidden" role="status"></div>
-      <div id="statusBar" class="status" role="status">Ready. Annotate is ON — click any node, edge, or space to drop a numbered annotation.</div>
     </div>
     <aside id="splitRail" class="split-rail" aria-label="Storyboard narrative and review annotations">
       <div id="stepsHeading" class="rail-heading hidden">Storyboard steps</div>
@@ -420,7 +841,17 @@
       <section id="storyCard" class="story-card hidden" aria-label="Step story and trade-offs"></section>
       <div id="pinsHeadRow" class="rail-head-row hidden">
         <div id="pinsHeading" class="rail-heading">Annotations</div>
-        <div id="queueCounts" class="queue-counts"></div>
+        <div class="rail-head-meta">
+          <div id="queueCounts" class="queue-counts"></div>
+          <button id="clearBtn" type="button" class="clear-inline-btn" aria-label="Clear open" title="Clear open annotations on this frame only (preserves reviewing and resolved)" disabled>Clear open</button>
+        </div>
+      </div>
+      <div id="undoBanner" class="undo-banner hidden" role="status" aria-live="polite">
+        <span id="undoBannerText"></span>
+        <div class="btns">
+          <button id="undoRestoreBtn" type="button">Undo</button>
+          <button id="undoDismissBtn" type="button">Dismiss</button>
+        </div>
       </div>
       <div id="queueFilterSeg" class="tool-seg hidden" role="group" aria-label="Filter annotations by frame">
         <button type="button" data-filter="frame" class="tool-active" aria-pressed="true">This frame</button>
@@ -431,6 +862,14 @@
       </section>
     </aside>
   </div>
+
+  <section id="promptCopyBox" class="export-box hidden" aria-label="Copy feedback prompt">
+    <div class="bar" style="padding-bottom:8px;">
+      <strong style="font-size:13px;">Feedback prompt (ready to copy)</strong>
+      <button id="promptCopyCloseBtn" type="button">Close</button>
+    </div>
+    <textarea id="promptCopyText" readonly rows="8" style="width:100%;font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;padding:8px;border-radius:6px;border:1px solid var(--color-border-primary,light-dark(#cbd5e1,#475569));background:var(--color-background-primary,light-dark(#f8fafc,#0f172a));color:var(--color-text-primary,light-dark(#0f172a,#e2e8f0));"></textarea>
+  </section>
 
   <section id="exportBox" class="export-box">
     <div class="bar" style="padding-bottom:8px;">
@@ -449,6 +888,55 @@
   </section>
 </div>
 
+<div id="challengeMenu" class="pop-menu" role="menu" aria-label="Choose reviewer mode">
+  <div id="challengeMenuHead" class="pop-menu-head">Challenge this frame</div>
+  <button id="challengeForkedBtn" type="button" class="pop-menu-item challenge-item" role="menuitem">
+    <span>With our context</span>
+    <small>Considers what we've discussed in this chat</small>
+  </button>
+  <button id="challengeFreshBtn" type="button" class="pop-menu-item challenge-item" role="menuitem">
+    <span>Fresh eyes</span>
+    <small>Asks for an independent reviewer without chat history</small>
+  </button>
+</div>
+
+<div id="viewMenu" class="pop-menu" role="menu" aria-label="View and pin options">
+  <div class="pop-menu-head">Display</div>
+  <button id="viewFitItem" type="button" class="pop-menu-item" role="menuitemcheckbox" aria-checked="true">
+    <span class="pop-menu-check" aria-hidden="true">✓</span>
+    <span>Fit diagram to width</span>
+  </button>
+  <button id="viewSnapItem" type="button" class="pop-menu-item" role="menuitemcheckbox" aria-checked="true">
+    <span class="pop-menu-check" aria-hidden="true">✓</span>
+    <span>Snap pins to node corners</span>
+  </button>
+  <button id="viewResolvedItem" type="button" class="pop-menu-item" role="menuitemcheckbox" aria-checked="false">
+    <span class="pop-menu-check" aria-hidden="true">✓</span>
+    <span>Show resolved marks on canvas</span>
+  </button>
+  <button id="viewRailItem" type="button" class="pop-menu-item desktop-only-item" role="menuitemcheckbox" aria-checked="true">
+    <span class="pop-menu-check" aria-hidden="true">✓</span>
+    <span>Show sidebar</span>
+  </button>
+</div>
+
+<div id="saveMenu" class="pop-menu" role="menu" aria-label="Save a copy">
+  <div class="pop-menu-head">Save a copy</div>
+  <button id="saveReviewMenuItem" type="button" class="pop-menu-item" role="menuitem">
+    <span>Whole review (JSON)</span>
+    <small>All frames, images &amp; notes to reopen later</small>
+  </button>
+  <button id="copyPromptMenuItem" type="button" class="pop-menu-item" role="menuitem">
+    <span>Copy feedback prompt</span>
+    <small>Formatted feedback &amp; pins ready to paste</small>
+  </button>
+  <div class="pop-menu-sep" role="separator"></div>
+  <button id="inspectExportMenuItem" type="button" class="pop-menu-item" role="menuitem">
+    <span>Open snapshot panel</span>
+    <small>Preview screenshots, geometry &amp; handoff text</small>
+  </button>
+</div>
+
 <div id="popover" class="popover" role="dialog" aria-label="Annotation comment">
   <div class="pop-head">
     <strong id="popTitle">Pin #1</strong>
@@ -459,7 +947,7 @@
     <button id="popDelete" style="color:#dc2626;border-color:transparent;background:transparent;" class="hidden">Delete</button>
     <button id="popReattach" class="hidden" title="Click a new node or spot to move/reattach this annotation (preserves original coordinates)">Move</button>
     <button id="popToggleStatus" class="hidden">Resolve</button>
-    <button id="popChallenge" class="challenge hidden">Challenge</button>
+    <button id="popChallenge" class="challenge hidden" aria-haspopup="menu" aria-expanded="false">Challenge</button>
     <div class="right">
       <button id="popCancel">Cancel</button>
       <button id="popSave" style="background:#dc2626;color:#fff;border-color:#b91c1c;" disabled>Save pin</button>
@@ -493,21 +981,37 @@
   const frameDownloads = document.getElementById("frameDownloads");
   const missingEvidence = document.getElementById("missingEvidence");
   const toolButtons = [...document.querySelectorAll("#toolSeg button")];
+  const toolHint = document.getElementById("toolHint");
   const docTitle = document.getElementById("docTitle");
   const docDesc = document.getElementById("docDesc");
-  const annotateBtn = document.getElementById("annotateBtn");
-  const snapBtn = document.getElementById("snapBtn");
-  const zoomBtn = document.getElementById("zoomBtn");
-  const showResolvedBtn = document.getElementById("showResolvedBtn");
-  const freshReviewerChk = document.getElementById("freshReviewerChk");
+  const prevFrameBtn = document.getElementById("prevFrameBtn");
+  const nextFrameBtn = document.getElementById("nextFrameBtn");
+  const singleFrameTitle = document.getElementById("singleFrameTitle");
   const challengeDiagBtn = document.getElementById("challengeDiagBtn");
+  const saveFramePngBtn = document.getElementById("saveFramePngBtn");
+  const viewMenuBtn = document.getElementById("viewMenuBtn");
+  const challengeMenu = document.getElementById("challengeMenu");
+  const challengeMenuHead = document.getElementById("challengeMenuHead");
+  const challengeForkedBtn = document.getElementById("challengeForkedBtn");
+  const challengeFreshBtn = document.getElementById("challengeFreshBtn");
+  const viewMenu = document.getElementById("viewMenu");
+  const viewFitItem = document.getElementById("viewFitItem");
+  const viewSnapItem = document.getElementById("viewSnapItem");
+  const viewResolvedItem = document.getElementById("viewResolvedItem");
+  const viewRailItem = document.getElementById("viewRailItem");
+  const saveMenu = document.getElementById("saveMenu");
+  const saveMenuBtn = document.getElementById("saveMenuBtn");
+  const saveReviewMenuItem = document.getElementById("saveReviewMenuItem");
+  const copyPromptMenuItem = document.getElementById("copyPromptMenuItem");
+  const inspectExportMenuItem = document.getElementById("inspectExportMenuItem");
   const clearBtn = document.getElementById("clearBtn");
-  const exportIconBtn = document.getElementById("exportIconBtn");
   const relayElement = document.getElementById("codex-review-session");
   const relay = !bridge && relayElement ? JSON.parse(relayElement.textContent) : null;
   let lastSubmission = null;
   const finishBtn = document.getElementById("finishBtn");
-  const briefStrip = document.getElementById("briefStrip");
+  const finishBtnLabel = document.getElementById("finishBtnLabel");
+  const finishBtnBadge = document.getElementById("finishBtnBadge");
+  const briefDetails = document.getElementById("briefDetails");
   const briefGoal = document.getElementById("briefGoal");
   const briefOutcome = document.getElementById("briefOutcome");
   const inlineDissent = document.getElementById("inlineDissent");
@@ -517,10 +1021,8 @@
   const queueCounts = document.getElementById("queueCounts");
   const queueFilterSeg = document.getElementById("queueFilterSeg");
   const queueFilterButtons = [...queueFilterSeg.querySelectorAll("button[data-filter]")];
-  const toggleRailBtn = document.getElementById("toggleRailBtn");
   const splitWorkbench = document.getElementById("splitWorkbench");
   const mobileFrameSelect = document.getElementById("mobileFrameSelect");
-  const activeFrameBadge = document.getElementById("activeFrameBadge");
   const undoBanner = document.getElementById("undoBanner");
   const undoBannerText = document.getElementById("undoBannerText");
   const undoRestoreBtn = document.getElementById("undoRestoreBtn");
@@ -530,9 +1032,13 @@
   const stageCard = document.getElementById("stageCard");
   const svgStage = document.getElementById("svgStage");
   const statusBar = document.getElementById("statusBar");
+  const reviewFooter = document.querySelector(".review-footer");
   const pinSection = document.getElementById("pinSection");
   const pinList = document.getElementById("pinList");
   const exportBox = document.getElementById("exportBox");
+  const promptCopyBox = document.getElementById("promptCopyBox");
+  const promptCopyText = document.getElementById("promptCopyText");
+  const promptCopyCloseBtn = document.getElementById("promptCopyCloseBtn");
   const exportImg = document.getElementById("exportImg");
   const exportPacket = document.getElementById("exportPacket");
   const downloadPng = document.getElementById("downloadPng");
@@ -559,8 +1065,10 @@
   let dragState = null;
   let suppressNextClick = false;
   let snapCorner = true;
-  let readableSize = true;
+  let readableSize = false;
   let showResolved = false;
+  let pendingChallenge = null; // { action, pin, trigger }
+  let activeMenu = null; // { el, trigger }
   let annotations = []; // { id, frameId, frameLabel, x, y, pinX, pinY, targetId, targetLabel, status, comment, orphan? }
   let undoBackup = null;
   let lastTriggerEl = null;
@@ -581,8 +1089,10 @@
   let hostedLoadSeq = 0;
   const frameHistory = new Map();
 
-  function setStatus(msg) {
+  function setStatus(msg, isAlert = false) {
     statusBar.textContent = msg;
+    statusBar.title = msg;
+    if (reviewFooter) reviewFooter.classList.toggle("has-alert", Boolean(isAlert));
   }
 
   const SVG_ALLOWED_TAGS = new Set([
@@ -735,7 +1245,14 @@
   function hasExternalFocus() {
     const ae = document.activeElement;
     if (!ae || ae === document.body || ae === document.documentElement) return false;
-    return !((wrapEl && wrapEl.contains(ae)) || popover.contains(ae));
+    return !(
+      (wrapEl && wrapEl.contains(ae))
+      || popover.contains(ae)
+      || challengeMenu.contains(ae)
+      || viewMenu.contains(ae)
+      || saveMenu.contains(ae)
+      || (sourceContextPopover && sourceContextPopover.contains(ae))
+    );
   }
 
   function focusWithoutScroll(el) {
@@ -798,21 +1315,34 @@
       target = (el && !el.disabled && !el.classList.contains("hidden")) ? el : null;
     }
     if (focusWithoutScroll(target)) return;
+    if (typeof exporting !== "undefined" && exporting) return;
     if (saved.kind === "list-pin" || saved.kind === "svg-pin" || saved.kind === "thumb" || saved.kind === "id") {
-      if (focusWithoutScroll(annotateBtn)) return;
+      if (focusActiveTool()) return;
       focusWithoutScroll(docTitle);
     }
+  }
+
+  function getActiveToolBtn() {
+    return toolButtons.find(btn => btn.getAttribute("aria-pressed") === "true" && !btn.disabled) || toolButtons.find(btn => !btn.disabled) || null;
+  }
+
+  function focusActiveTool() {
+    const target = getActiveToolBtn();
+    return target ? focusWithoutScroll(target) : false;
   }
 
   function renderFilmstrip() {
     const multi = Boolean(currentDoc && currentDoc.frames.length >= 2);
     mobileFrameSelect.classList.toggle("has-multi", multi);
-    activeFrameBadge.classList.toggle("hidden", !currentDoc || !currentDoc.frames.length);
-    if (currentDoc && currentDoc.frames.length) {
+    prevFrameBtn.classList.toggle("hidden", !multi);
+    nextFrameBtn.classList.toggle("hidden", !multi);
+    prevFrameBtn.disabled = !multi || activeFrameIdx <= 0;
+    nextFrameBtn.disabled = !multi || activeFrameIdx >= (currentDoc ? currentDoc.frames.length - 1 : 0);
+    singleFrameTitle.classList.toggle("hidden", multi || !currentDoc || !currentDoc.frames.length);
+    if (currentDoc && currentDoc.frames.length && !multi) {
       const af = getActiveFrame();
-      activeFrameBadge.textContent = multi
-        ? `Frame ${activeFrameIdx + 1}/${currentDoc.frames.length}: ${af.label || af.id}`
-        : (af.label || af.id);
+      singleFrameTitle.textContent = af.label || af.id;
+      singleFrameTitle.title = af.label || af.id;
     }
     if (!multi) {
       filmstrip.classList.add("hidden");
@@ -871,6 +1401,7 @@
 
   function switchFrame(idx) {
     if (!currentDoc?.frames[idx]) return;
+    closeAllMenus(false);
     activeFrameIdx = idx;
     closePopover(false);
     renderActiveFrame();
@@ -878,6 +1409,8 @@
     renderPins();
   }
 
+  prevFrameBtn.addEventListener("click", () => { if (activeFrameIdx > 0) switchFrame(activeFrameIdx - 1); });
+  nextFrameBtn.addEventListener("click", () => { if (currentDoc && activeFrameIdx < currentDoc.frames.length - 1) switchFrame(activeFrameIdx + 1); });
   mobileFrameSelect.addEventListener("change", () => switchFrame(Number(mobileFrameSelect.value)));
 
   function renderStory(storyObj, scopeLabel = "", sourceRefs = [], sourceRefsWarnings = []) {
@@ -1057,8 +1590,13 @@
           x2 = Math.max(...corners.map(c => c[0]));
           y2 = Math.max(...corners.map(c => c[1]));
         }
+        const width = x2 - x1;
+        const height = y2 - y1;
         const fullyContained = x1 >= rect.x && x2 <= rx2 && y1 >= rect.y && y2 <= ry2;
-        if (fullyContained && (x2 - x1) < 600) {
+        const overlapW = Math.max(0, Math.min(x2, rx2) - Math.max(x1, rect.x));
+        const overlapH = Math.max(0, Math.min(y2, ry2) - Math.max(y1, rect.y));
+        const majorityOverlap = width > 0 && height > 0 && (2 * overlapW * overlapH >= width * height);
+        if ((fullyContained || majorityOverlap) && width < 600) {
           ids.push(gid);
           labels.push(textField(g.getAttribute("data-label"), 160) || gid);
         }
@@ -1082,7 +1620,7 @@
     if (!frame) return;
     const svgEl = sanitizeSvgMarkup(frame.svg);
     if (!svgEl) {
-      setStatus("Frame SVG could not be parsed.");
+      setStatus("Frame SVG could not be parsed.", true);
       return;
     }
     svgEl.removeAttribute("width");
@@ -1465,12 +2003,12 @@
     undoRestoreBtn.disabled = loadingDraft;
     undoDismissBtn.disabled = loadingDraft;
     clearBtn.disabled = frameOpenCount === 0 || loadingDraft;
-    clearBtn.textContent = frameOpenCount > 0 ? `Clear open (${frameOpenCount})` : "Clear open";
-    exportIconBtn.disabled = !frame || exporting || loadingDraft;
-    if (relay) {
-      finishBtn.textContent = `Finish & send to chat · ${annotations.length} saved`;
-    }
-    finishBtn.disabled = activeCount === 0 || exporting || loadingDraft;
+    syncClearBtn(frameOpenCount);
+    saveFramePngBtn.disabled = !frame || exporting || loadingDraft;
+    saveMenuBtn.disabled = !frame || exporting || loadingDraft;
+    syncFinishBtn(activeCount);
+    const sendDisabled = activeCount === 0 || exporting || loadingDraft;
+    finishBtn.disabled = sendDisabled;
     challengeDiagBtn.disabled = !frame || exporting || loadingDraft;
     const showQueue = total > 0;
     pinSection.classList.toggle("hidden", !showQueue);
@@ -1547,10 +2085,12 @@
       cBtn.type = "button";
       cBtn.className = "challenge";
       cBtn.textContent = "Challenge";
+      cBtn.setAttribute("aria-haspopup", "menu");
+      cBtn.setAttribute("aria-expanded", String(activeMenu?.el === challengeMenu && activeMenu?.trigger === cBtn));
       cBtn.disabled = exporting || loadingDraft;
       cBtn.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        challengePin(p);
+        openChallengeMenu("challenge_pin", p, cBtn);
       });
       actions.appendChild(cBtn);
       li.appendChild(dot);
@@ -1825,18 +2365,18 @@
 
     if (loadingDraft) return;
     if ([start.x, start.y, cur.x, cur.y].some(value => !validCoord(value))) {
-      setStatus("Draw markup within the supported coordinate range.");
+      setStatus("Draw markup within the supported coordinate range.", true);
       return;
     }
     if (kind === "region") {
       const x = Math.min(start.x, cur.x), y = Math.min(start.y, cur.y);
       const w = Math.abs(cur.x - start.x), h = Math.abs(cur.y - start.y);
       if (w > MAX_COORD || h > MAX_COORD) {
-        setStatus("Draw a smaller region within the supported coordinate range.");
+        setStatus("Draw a smaller region within the supported coordinate range.", true);
         return;
       }
       if (w < 12 || h < 12) {
-        setStatus("Region too small — drag a larger rectangle around the area you want to comment on.");
+        setStatus("Region too small — drag a larger rectangle around the area you want to comment on.", true);
         return;
       }
       const enclosed = findEnclosedNodes(svgEl, { x, y, w, h });
@@ -1857,7 +2397,7 @@
       }, ev.clientX, ev.clientY, true);
     } else if (kind === "arrow") {
       if (Math.hypot(cur.x - start.x, cur.y - start.y) < 16) {
-        setStatus("Arrow too short — drag from source to target.");
+        setStatus("Arrow too short — drag from source to target.", true);
         return;
       }
       const fromHit = hitNodeAtPoint(svgEl, start);
@@ -1909,11 +2449,11 @@
 
   function canAddMarkup() {
     if (nextId >= Number.MAX_SAFE_INTEGER) {
-      setStatus("This review has no available annotation IDs.");
+      setStatus("This review has no available annotation IDs.", true);
       return false;
     }
     if (annotations.length >= MAX_PINS) {
-      setStatus(`This review already has ${MAX_PINS} annotations. Delete one before adding another.`);
+      setStatus(`This review already has ${MAX_PINS} annotations. Delete one before adding another.`, true);
       return false;
     }
     return true;
@@ -1926,7 +2466,7 @@
     if (reattachPin && !loadingDraft && svgEl && frame) {
       const clickPt = clientToSvg(svgEl, ev.clientX, ev.clientY);
       if (![clickPt.x, clickPt.y].every(validCoord)) {
-        setStatus("Move the pin within the supported coordinate range.");
+        setStatus("Move the pin within the supported coordinate range.", true);
         return;
       }
       const hit = findTargetAndAnchor(svgEl, ev.target.closest?.(".pin-group") ? svgEl : ev.target, clickPt, frame.id, reattachPin.id);
@@ -1973,7 +2513,7 @@
     if (!svgEl || !frame) return;
     const clickPt = clientToSvg(svgEl, ev.clientX, ev.clientY);
     if (!validCoord(clickPt.x) || !validCoord(clickPt.y)) {
-      setStatus("Place pins within the supported coordinate range.");
+      setStatus("Place pins within the supported coordinate range.", true);
       return;
     }
     const hit = findTargetAndAnchor(svgEl, ev.target, clickPt, frame.id);
@@ -2163,7 +2703,7 @@
       const nextRow = visibleAfter.length
         ? visibleAfter[Math.min(Math.max(0, visIdx), visibleAfter.length - 1)]
         : null;
-      if (!focusWithoutScroll(nextRow) && !focusWithoutScroll(annotateBtn)) {
+      if (!focusWithoutScroll(nextRow) && !focusActiveTool()) {
         focusWithoutScroll(docTitle);
       }
     }
@@ -2182,26 +2722,103 @@
         ? svgStage.querySelector(`.pin-group[data-pin-id="${CSS.escape(pinId)}"]`)
         : pinList.querySelector(`.pin-item[data-pin-id="${CSS.escape(pinId)}"]`);
       const secondary = pinList.querySelector(`.pin-item[data-pin-id="${CSS.escape(pinId)}"]`);
-      if (!focusWithoutScroll(primary) && !focusWithoutScroll(secondary) && !focusWithoutScroll(annotateBtn)) {
+      if (!focusWithoutScroll(primary) && !focusWithoutScroll(secondary) && !focusActiveTool()) {
         focusWithoutScroll(docTitle);
       }
     }
     persistJsonOnly();
   });
+  function isElementInVisualViewport(el) {
+    if (!el || !el.isConnected) return false;
+    const vv = window.visualViewport;
+    const vw = vv ? vv.width : window.innerWidth;
+    const vh = vv ? vv.height : window.innerHeight;
+    const ox = vv ? vv.offsetLeft : 0;
+    const oy = vv ? vv.offsetTop : 0;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && r.bottom > oy && r.top < oy + vh && r.right > ox && r.left < ox + vw;
+  }
+
   popChallenge.addEventListener("click", () => {
     if (!editing || loadingDraft) return;
     const target = editing;
+    const rowEl = pinList.querySelector(`.pin-item[data-pin-id="${CSS.escape(String(target.id))}"]`);
+    const queueBtn = rowEl?.querySelector("button.challenge") || null;
+    const canvasPin = svgStage.querySelector(`.pin-group[data-pin-id="${CSS.escape(String(target.id))}"]`);
+    const anchorEl = isElementInVisualViewport(queueBtn) ? queueBtn
+      : isElementInVisualViewport(canvasPin) ? canvasPin
+      : challengeDiagBtn;
+    const focusTrigger = isElementInVisualViewport(queueBtn) ? queueBtn
+      : canvasPin || queueBtn || challengeDiagBtn;
     closePopover(false);
-    challengePin(target);
+    openChallengeMenu("challenge_pin", target, anchorEl, focusTrigger);
   });
-  showResolvedBtn.addEventListener("click", () => {
+  challengeDiagBtn.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    if (activeMenu?.el === challengeMenu && activeMenu?.trigger === challengeDiagBtn) {
+      closeAllMenus(true);
+      return;
+    }
+    openChallengeMenu("challenge_diagram", null, challengeDiagBtn);
+  });
+  viewMenuBtn.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    if (activeMenu?.el === viewMenu) { closeAllMenus(true); return; }
+    syncViewMenuItems();
+    openMenu(viewMenu, viewMenuBtn, "down-end");
+  });
+  saveMenuBtn.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    if (activeMenu?.el === saveMenu) { closeAllMenus(true); return; }
+    const rect = saveMenuBtn.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const placement = spaceBelow > rect.top && spaceBelow >= 200 ? "down-end" : "up-end";
+    openMenu(saveMenu, saveMenuBtn, placement);
+  });
+  saveFramePngBtn.addEventListener("click", () => saveCurrentFramePng());
+  saveReviewMenuItem.addEventListener("click", () => { closeAllMenus(true); triggerExportDownload("review"); });
+  copyPromptMenuItem.addEventListener("click", () => { closeAllMenus(true); copyFeedbackPrompt(); });
+  inspectExportMenuItem.addEventListener("click", () => { closeAllMenus(true); makePacket("export"); });
+  challengeForkedBtn.addEventListener("click", () => {
+    const req = pendingChallenge;
+    closeAllMenus(true);
+    if (!req) return;
+    makePacket(req.action, req.pin, "forked");
+  });
+  challengeFreshBtn.addEventListener("click", () => {
+    const req = pendingChallenge;
+    closeAllMenus(true);
+    if (!req) return;
+    makePacket(req.action, req.pin, "independent");
+  });
+  viewFitItem.addEventListener("click", () => {
+    readableSize = !readableSize;
+    syncViewMenuItems();
+    const svgEl = getActiveSvg();
+    if (svgEl) svgEl.classList.toggle("readable", readableSize);
+    setStatus(readableSize ? "View: Larger diagram (horizontal scroll)." : "View: Fit diagram to width.");
+    closeAllMenus(true);
+  });
+  viewSnapItem.addEventListener("click", () => {
+    snapCorner = !snapCorner;
+    syncViewMenuItems();
+    setStatus(snapCorner ? "Pin placement: Snap to node corners." : "Pin placement: Drop where clicked.");
+    closeAllMenus(true);
+  });
+  viewResolvedItem.addEventListener("click", () => {
     showResolved = !showResolved;
-    showResolvedBtn.classList.toggle("chip-on", showResolved);
-    showResolvedBtn.setAttribute("aria-pressed", String(showResolved));
+    syncViewMenuItems();
     if (currentDoc) reconcileAnnotationsToFrames(currentDoc.frames);
     renderPins();
+    setStatus(showResolved ? "Showing resolved marks on canvas." : "Resolved marks hidden on canvas (still listed in Annotations).");
+    closeAllMenus(true);
   });
-  challengeDiagBtn.addEventListener("click", () => challengeDiagram());
+  viewRailItem.addEventListener("click", () => {
+    railOpen = !railOpen;
+    splitWorkbench.classList.toggle("rail-collapsed", !railOpen);
+    syncViewMenuItems();
+    closeAllMenus(true);
+  });
   popInput.addEventListener("input", () => {
     popSave.disabled = !popInput.value.trim();
   });
@@ -2222,12 +2839,6 @@
       renderPins();
     });
   }
-  toggleRailBtn.addEventListener("click", () => {
-    railOpen = !railOpen;
-    splitWorkbench.classList.toggle("rail-collapsed", !railOpen);
-    toggleRailBtn.setAttribute("aria-pressed", String(railOpen));
-    toggleRailBtn.textContent = railOpen ? "Hide rail" : "Show rail";
-  });
   undoRestoreBtn.addEventListener("click", () => {
     if (loadingDraft) return;
     if (!undoBackup || undoBackup.mount !== mountSeq) {
@@ -2238,7 +2849,7 @@
     const existingIds = new Set(annotations.map(a => a.id));
     const restored = undoBackup.cleared.filter(a => !existingIds.has(a.id)).map(a => ({ ...a }));
     if (annotations.length + restored.length > MAX_PINS) {
-      setStatus(`Delete an annotation before restoring ${restored.length} cleared annotation(s).`);
+      setStatus(`Delete an annotation before restoring ${restored.length} cleared annotation(s).`, true);
       return;
     }
     annotations = [...annotations, ...restored].sort((a, b) => Number(a.id) - Number(b.id));
@@ -2248,7 +2859,7 @@
     renderPins();
     persistJsonOnly();
     if (!hasExternalFocus()) {
-      if (!focusWithoutScroll(annotateBtn)) focusWithoutScroll(docTitle);
+      if (!focusActiveTool()) focusWithoutScroll(docTitle);
     }
     setStatus(`Restored ${restored.length} cleared annotation(s); subsequent edits preserved.`);
   });
@@ -2256,7 +2867,7 @@
     undoBackup = null;
     undoBanner.classList.add("hidden");
     if (!hasExternalFocus()) {
-      if (!focusWithoutScroll(annotateBtn)) focusWithoutScroll(docTitle);
+      if (!focusActiveTool()) focusWithoutScroll(docTitle);
     }
   });
   popover.addEventListener("keydown", (ev) => {
@@ -2270,32 +2881,193 @@
     if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); if (!popSave.disabled) popSave.click(); }
   });
 
+  function closeAllMenus(restoreFocus = false) {
+    if (!activeMenu) return;
+    const { el, trigger } = activeMenu;
+    el.classList.remove("open");
+    if (trigger && trigger.getAttribute("aria-haspopup") === "menu") {
+      trigger.setAttribute("aria-expanded", "false");
+    }
+    activeMenu = null;
+    pendingChallenge = null;
+    if (restoreFocus) {
+      const restored = trigger && trigger.isConnected && !trigger.disabled && focusWithoutScroll(trigger);
+      if (!restored && !hasExternalFocus()) {
+        if (!focusActiveTool()) focusWithoutScroll(docTitle);
+      }
+    }
+  }
+
+  function positionActiveMenu() {
+    if (!activeMenu) return false;
+    const { el: menuEl, anchor: anchorEl, placement } = activeMenu;
+    if (!anchorEl || !anchorEl.isConnected) {
+      closeAllMenus(false);
+      return false;
+    }
+    const vv = window.visualViewport;
+    const vw = vv ? vv.width : window.innerWidth;
+    const vh = vv ? vv.height : window.innerHeight;
+    const ox = vv ? vv.offsetLeft : 0;
+    const oy = vv ? vv.offsetTop : 0;
+    const tr = anchorEl.getBoundingClientRect();
+    if (tr.bottom < oy || tr.top > oy + vh || tr.right < ox || tr.left > ox + vw) {
+      closeAllMenus(false);
+      return false;
+    }
+    const availW = Math.max(0, Math.floor(vw - 16));
+    const availH = Math.max(0, Math.floor(vh - 16));
+    menuEl.style.minWidth = `${Math.min(220, availW)}px`;
+    menuEl.style.maxWidth = `${Math.min(268, availW)}px`;
+    menuEl.style.maxHeight = `${availH}px`;
+    const mr = menuEl.getBoundingClientRect();
+    let left = placement.endsWith("end") ? tr.right - mr.width : tr.left;
+    left = Math.max(ox + 8, Math.min(left, ox + vw - mr.width - 8));
+    let top;
+    if (placement.startsWith("up")) {
+      top = tr.top - mr.height - 6;
+      if (top < oy + 8) top = tr.bottom + 6;
+    } else {
+      top = tr.bottom + 6;
+      if (top + mr.height > oy + vh - 8) top = tr.top - mr.height - 6;
+    }
+    top = Math.max(oy + 8, Math.min(top, oy + vh - mr.height - 8));
+    menuEl.style.left = `${Math.round(left)}px`;
+    menuEl.style.top = `${Math.round(top)}px`;
+    return true;
+  }
+
+  function openMenu(menuEl, anchorEl, placement = "down-end", focusTrigger = anchorEl) {
+    closeAllMenus(false);
+    closePopover(false);
+    menuEl.style.left = "0px";
+    menuEl.style.top = "0px";
+    menuEl.classList.add("open");
+    if (focusTrigger && focusTrigger.getAttribute("aria-haspopup") === "menu") {
+      focusTrigger.setAttribute("aria-expanded", "true");
+    }
+    activeMenu = { el: menuEl, anchor: anchorEl, trigger: focusTrigger, placement };
+    if (!positionActiveMenu()) return false;
+    const firstItem = [...menuEl.querySelectorAll("button:not(:disabled)")].find(b => b.offsetParent !== null);
+    if (firstItem) focusWithoutScroll(firstItem);
+    return true;
+  }
+
+  function openChallengeMenu(action, pin, anchorEl, focusTrigger = anchorEl) {
+    if (!currentDoc?.frames.length || exporting || loadingDraft) return false;
+    challengeMenuHead.textContent = pin ? `Challenge comment #${pin.id}` : "Challenge this frame";
+    const opened = openMenu(challengeMenu, anchorEl, "down-end", focusTrigger);
+    if (!opened) return false;
+    pendingChallenge = { action, pin, trigger: focusTrigger };
+    return true;
+  }
+
+  for (const menuEl of [challengeMenu, viewMenu, saveMenu]) {
+    menuEl.addEventListener("keydown", (ev) => {
+      if (!activeMenu || activeMenu.el !== menuEl) return;
+      if (ev.key === "Tab") {
+        closeAllMenus(false);
+        return;
+      }
+      const items = [...menuEl.querySelectorAll("button:not(:disabled)")].filter(b => b.offsetParent !== null);
+      if (!items.length) return;
+      const idx = items.indexOf(document.activeElement);
+      let next = null;
+      if (ev.key === "ArrowDown") {
+        ev.preventDefault();
+        next = items[(idx + 1 + items.length) % items.length];
+      } else if (ev.key === "ArrowUp") {
+        ev.preventDefault();
+        next = items[(idx - 1 + items.length) % items.length];
+      } else if (ev.key === "Home") {
+        ev.preventDefault();
+        next = items[0];
+      } else if (ev.key === "End") {
+        ev.preventDefault();
+        next = items[items.length - 1];
+      }
+      if (next && focusWithoutScroll(next) && typeof next.scrollIntoView === "function") {
+        next.scrollIntoView({ block: "nearest" });
+      }
+    });
+  }
+
+  function syncViewMenuItems() {
+    viewFitItem.setAttribute("aria-checked", String(!readableSize));
+    viewSnapItem.setAttribute("aria-checked", String(snapCorner));
+    viewResolvedItem.setAttribute("aria-checked", String(showResolved));
+    viewRailItem.setAttribute("aria-checked", String(railOpen));
+  }
+
+  document.addEventListener("pointerdown", (ev) => {
+    if (!activeMenu) return;
+    if (activeMenu.el.contains(ev.target) || activeMenu.trigger?.contains?.(ev.target)) return;
+    closeAllMenus(false);
+  }, true);
+  document.addEventListener("focusin", (ev) => {
+    if (!activeMenu) return;
+    if (activeMenu.el.contains(ev.target) || activeMenu.trigger?.contains?.(ev.target)) return;
+    closeAllMenus(false);
+  });
+  window.addEventListener("resize", positionActiveMenu);
+  window.addEventListener("scroll", (ev) => {
+    if (!activeMenu) return;
+    if (activeMenu.el.contains(ev.target)) return;
+    positionActiveMenu();
+  }, true);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", positionActiveMenu);
+    window.visualViewport.addEventListener("scroll", positionActiveMenu);
+  }
+
+  function syncClearBtn(frameOpenCount) {
+    const label = frameOpenCount > 0 ? `Clear open (${frameOpenCount})` : "Clear open";
+    clearBtn.setAttribute("aria-label", label);
+    clearBtn.textContent = label;
+    clearBtn.title = frameOpenCount > 0
+      ? `Clear ${frameOpenCount} open annotation(s) on this frame (preserves reviewing and resolved)`
+      : "Clear open annotations on this frame only (preserves reviewing and resolved)";
+  }
+
+  function syncFinishBtn(activeCount) {
+    if (relay) {
+      finishBtnLabel.textContent = `Finish & send to chat · ${annotations.length} saved`;
+      finishBtnBadge.classList.toggle("relay-mobile-badge", annotations.length > 0);
+      finishBtnBadge.classList.toggle("hidden", annotations.length === 0);
+      finishBtnBadge.textContent = annotations.length > 0 ? String(annotations.length) : "";
+      return;
+    }
+    const baseLabel = bridge ? "Send feedback" : "Prepare feedback";
+    finishBtnLabel.textContent = baseLabel;
+    finishBtnBadge.classList.remove("relay-mobile-badge");
+    finishBtnBadge.textContent = activeCount > 0 ? String(activeCount) : "";
+    finishBtnBadge.classList.toggle("hidden", activeCount === 0);
+  }
+
   function setActiveTool(tool) {
     onSvgPointerCancel();
     closePopover(false);
+    closeAllMenus(false);
     activeTool = tool;
+    const isSelect = tool === "select";
+    annotateMode = !isSelect && Boolean(currentDoc?.frames.length);
+    stageCard.classList.toggle("annotate-mode", annotateMode);
     for (const btn of toolButtons) {
       const on = btn.dataset.tool === tool;
       btn.classList.toggle("tool-active", on);
       btn.setAttribute("aria-pressed", String(on));
     }
-    if (!annotateMode) {
-      annotateMode = true;
-      stageCard.classList.add("annotate-mode");
-      annotateBtn.classList.add("annotate-on");
-      annotateBtn.setAttribute("aria-pressed", "true");
-      annotateBtn.textContent = "● Annotate: ON";
-    }
     const svgEl = getActiveSvg();
     if (svgEl) svgEl.classList.toggle("drag-tool", annotateMode && activeTool !== "pin");
-    snapBtn.classList.toggle("hidden", tool !== "pin");
     const hints = {
-      pin: "Pin tool — click any node, edge, or space to drop a numbered pin.",
-      region: "Region tool — drag a dashed rectangle around an area or multiple nodes.",
-      arrow: "Arrow tool — drag from source to target to sketch a redirect arrow.",
-      ink: "Ink tool — drag to draw a freehand highlight stroke.",
+      select: "Browse — click nodes to inspect references without adding marks",
+      pin: "Click to add a numbered note",
+      region: "Drag a box around nodes or an area",
+      arrow: "Drag from source to target",
+      ink: "Drag to draw a freehand highlight",
     };
-    setStatus(hints[tool] || hints.pin);
+    const msg = hints[tool] || hints.pin;
+    toolHint.textContent = msg;
   }
 
   for (const btn of toolButtons) {
@@ -2304,7 +3076,10 @@
 
   window.addEventListener("keydown", (ev) => {
     if (ev.key === "Escape") {
-      if (!sourceContextPopover.classList.contains("hidden")) {
+      if (activeMenu) {
+        ev.stopPropagation();
+        closeAllMenus(true);
+      } else if (!sourceContextPopover.classList.contains("hidden")) {
         ev.stopPropagation();
         closeSourceContextPopover();
       } else if (reattachPin) {
@@ -2315,37 +3090,6 @@
         setStatus("Canceled drawing.");
       }
     }
-  });
-
-  annotateBtn.addEventListener("click", () => {
-    annotateMode = !annotateMode;
-    stageCard.classList.toggle("annotate-mode", annotateMode);
-    annotateBtn.classList.toggle("annotate-on", annotateMode);
-    annotateBtn.setAttribute("aria-pressed", String(annotateMode));
-    annotateBtn.textContent = annotateMode ? "● Annotate: ON" : "● Annotate: Off";
-    const svgEl = getActiveSvg();
-    if (svgEl) svgEl.classList.toggle("drag-tool", annotateMode && activeTool !== "pin");
-    if (!annotateMode) {
-      onSvgPointerCancel();
-      closePopover();
-    }
-    setStatus(annotateMode ? `Annotate ON (${activeTool} tool active).` : "Annotate OFF.");
-  });
-
-  snapBtn.addEventListener("click", () => {
-    snapCorner = !snapCorner;
-    snapBtn.classList.toggle("chip-on", snapCorner);
-    snapBtn.setAttribute("aria-pressed", String(snapCorner));
-    snapBtn.textContent = snapCorner ? "Snap: Corner" : "Snap: Exact";
-  });
-
-  zoomBtn.addEventListener("click", () => {
-    readableSize = !readableSize;
-    zoomBtn.classList.toggle("chip-on", readableSize);
-    zoomBtn.setAttribute("aria-pressed", String(readableSize));
-    zoomBtn.textContent = readableSize ? "Readable size" : "Fit width";
-    const svgEl = getActiveSvg();
-    if (svgEl) svgEl.classList.toggle("readable", readableSize);
   });
 
   clearBtn.addEventListener("click", () => {
@@ -2739,7 +3483,7 @@
   function describeMarkup(pin) {
     const head = `${markupKindTitle(pin.kind)} #${pin.id} [${pin.frameId}]`;
     const geometry = formatMarkupMeta(pin);
-    if (pin.kind === "region") return `${head} ${geometry} enclosing ${pin.region.enclosedIds.join(", ") || "no nodes"}`;
+    if (pin.kind === "region") return `${head} ${geometry} covering ${pin.region.enclosedIds.join(", ") || "no nodes"}`;
     if (pin.kind === "arrow") return `${head} ${geometry} from #${pin.arrow.fromId} to #${pin.arrow.toId}`;
     if (pin.kind === "ink") return `${head} ${geometry}`;
     return `${head} on ${pin.targetLabel} ${geometry}`;
@@ -2750,8 +3494,10 @@
     const focus = doc.frames.find(frame => frame.id === packet.focusFrameId);
     const target = packet.annotations.find(pin => pin.id === packet.focusPinId);
     const route = packet.route === "independent" ? "fresh neutral independent" : "context-aware forked";
+    const meta = [`\`roundId=${doc.roundId}\``, `\`rev=${doc.revision}\``];
+    if (packet.packetId) meta.push(`\`packetId=${packet.packetId}\``);
     const lines = [
-      `Diagram review of ${doc.title} (\`roundId=${doc.roundId}\`, \`rev=${doc.revision}\`, \`packetId=${packet.packetId}\`)`,
+      `Diagram review of ${doc.title} (${meta.join(", ")})`,
       `Action: \`action=${packet.action}\`${packet.route ? `, \`route=${packet.route}\`` : ""}`,
     ];
     if (target) {
@@ -2855,6 +3601,7 @@
       frameDownloads.appendChild(link);
     }
     exportPacket.textContent = snapshotText(packet, saved);
+    copyPacketBtn.textContent = "Copy Packet";
     exportBox.classList.add("open");
   }
 
@@ -2878,15 +3625,15 @@
     return "standalone";
   }
 
-  async function makePacket(action, pin = null) {
-    if (!currentDoc?.frames.length || exporting || loadingDraft) return;
+  async function makePacket(action, pin = null, requestedRoute = null, options = {}) {
+    if (!currentDoc?.frames.length || exporting || loadingDraft) return { ok: false };
     const myMount = mountSeq;
     const doc = structuredClone(currentDoc);
     const pins = structuredClone(annotations);
     const focusFrameId = pin ? pin.frameId : getActiveFrame().id;
     const focusPinId = pin?.id ?? null;
     const route = action.startsWith("challenge_")
-      ? freshReviewerChk.checked ? "independent" : "forked" : null;
+      ? (requestedRoute === "independent" ? "independent" : "forked") : null;
     const idPart = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
     const packet = {
       schema: PACKET_SCHEMA,
@@ -2901,26 +3648,35 @@
       const history = frameHistory.get(`${doc.roundId}/${focusFrameId}`);
       if (history && history.revision < doc.revision) packet.historicalEvidence = { ...history };
     }
+    const savedFocus = captureWidgetFocus();
     exporting = true;
     renderPins();
     setStatus("Rendering review snapshot…");
     let localCopyReady = false;
+    const wantPanel = options.openPanel !== false;
+    const shouldReveal = (action === "export" && wantPanel)
+      || (!bridge && !relay && wantPanel)
+      || (Boolean(relay) && action !== "feedback" && wantPanel);
     try {
       reconcileAnnotationsToFrames(doc.frames, pins, false);
       for (const frame of doc.frames) {
         const sameFrame = pins.filter(p => p.frameId === frame.id);
         const pngDataUrl = await rasterizeFrameToPng(frame, sameFrame, focusPinId);
-        if (myMount !== mountSeq || loadingDraft) return;
+        if (myMount !== mountSeq || loadingDraft) return { ok: false };
         packet.framePngs.push({ frameId: frame.id, pngDataUrl });
       }
       if (relay && action === "feedback") {
         const key = JSON.stringify(pins);
         if (lastSubmission?.key !== key) lastSubmission = { key, packet: { ...packet, document: relay.document } };
       }
-      showPacket(relay && action === "feedback" ? lastSubmission.packet : packet);
+      const displayPacket = relay && action === "feedback" ? lastSubmission.packet : packet;
+      showPacket(displayPacket);
+      if (!shouldReveal) exportBox.classList.remove("open");
       localCopyReady = true;
       const reducedMotion = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      exportBox.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest" });
+      if (shouldReveal) {
+        exportBox.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest" });
+      }
       if (relay && action === "feedback") {
         const response = await fetch("/send-review", {
           method: "POST",
@@ -2930,20 +3686,21 @@
         const receipt = await response.json();
         if (!response.ok || !receipt.queued) throw new Error(receipt.error || "Check the chat before retrying.");
         setStatus("Queued for the originating Codex chat. Continue editing to send another review.");
-        return;
+        return { ok: true, packet: displayPacket, mount: myMount };
       }
       if (action === "export" || !bridge) {
         setStatus("Review snapshot ready. Download the JSON or individual frame PNGs.");
-        return;
+        return { ok: true, packet: displayPacket, mount: myMount };
       }
       if (draftSession) {
         if (draftSession.dirty || draftSession.writing) {
           await flushDraft(draftSession);
-          if (myMount !== mountSeq || loadingDraft) return;
+          if (myMount !== mountSeq || loadingDraft) return { ok: false };
         }
         if (draftSession.dirty || draftSession.error || draftSession.conflict) {
-          setStatus("Draft save failed. The downloadable review is still available; retry saving before sending to the conversation.");
-          return;
+          exportBox.classList.add("open");
+          setStatus("Draft save failed. The downloadable review is still available; retry saving before sending to the conversation.", true);
+          return { ok: false };
         }
       }
 
@@ -2969,7 +3726,7 @@
         ...(focused ? { pngDataUrl: focused.pngDataUrl } : {}),
         framePngs: packet.framePngs,
       });
-      if (myMount !== mountSeq || loadingDraft) return;
+      if (myMount !== mountSeq || loadingDraft) return { ok: false };
       if (!saved?.ok || saved.packetId !== packet.packetId) throw new Error("The host did not confirm the review packet.");
       const text = snapshotText(packet, saved);
       exportPacket.textContent = text;
@@ -2977,7 +3734,11 @@
         : action === "feedback" ? "Diagram feedback" : "Challenge diagram";
       const mode = await dispatchAction(text, label);
 
-      if (myMount !== mountSeq || loadingDraft) return;
+      if (myMount !== mountSeq || loadingDraft) return { ok: false };
+      if (mode === "standalone") {
+        exportBox.classList.add("open");
+        exportBox.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest" });
+      }
       if (pin && mode !== "standalone") {
         const live = annotations.find(a => a.id === pin.id);
         const captured = pins.find(a => a.id === pin.id);
@@ -2990,30 +3751,183 @@
       setStatus(mode === "sent" ? `Sent ${label.toLowerCase()} to the conversation.`
         : mode === "attached" ? `Attached ${label.toLowerCase()} for the next message.`
         : "Review snapshot ready. Download the JSON or copy the handoff text.");
+      return { ok: true, packet: displayPacket, mount: myMount };
     } catch (error) {
-      if (myMount !== mountSeq || loadingDraft) return;
+      if (myMount !== mountSeq || loadingDraft) return { ok: false };
+      if (localCopyReady) exportBox.classList.add("open");
       setStatus(localCopyReady
         ? `Host handoff failed. The downloadable review is still available. ${error.message}`
-        : `Could not export review. ${error.message}`);
+        : `Could not export review. ${error.message}`, true);
+      return { ok: false };
     } finally {
       if (myMount === mountSeq) {
         exporting = false;
         renderPins();
+        const ae = document.activeElement;
+        if (savedFocus && !hasExternalFocus() && (!ae || ae === document.body || ae === document.documentElement)) {
+          restoreWidgetFocus(savedFocus);
+        }
       }
     }
   }
 
-  function challengePin(pin) { return makePacket("challenge_pin", pin); }
-  function challengeDiagram() { return makePacket("challenge_diagram"); }
-  exportIconBtn.addEventListener("click", () => makePacket("export"));
+  async function deliverFileDownload({ filename, mimeType, dataUrl, text, anchorEl }) {
+    if (bridge && typeof bridge.canDownloadFile === "function" && bridge.canDownloadFile()) {
+      const payload = { filename, mimeType };
+      if (dataUrl) {
+        const comma = dataUrl.indexOf(",");
+        payload.blob = comma >= 0 ? dataUrl.slice(comma + 1) : dataUrl;
+      } else {
+        payload.text = text;
+      }
+      const res = await bridge.downloadFile(payload);
+      if (res?.isError === true) {
+        throw new Error(res.content?.[0]?.text || "Host refused the download.");
+      }
+      return "host";
+    }
+    if (anchorEl) {
+      anchorEl.click();
+    } else {
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+    return "browser";
+  }
+
+  function buildFeedbackPromptText() {
+    const doc = structuredClone(currentDoc);
+    const pins = structuredClone(annotations);
+    reconcileAnnotationsToFrames(doc.frames, pins, false);
+    const pkt = {
+      schema: PACKET_SCHEMA,
+      packetId: null,
+      createdAt: new Date().toISOString(),
+      action: "feedback",
+      route: null,
+      focusFrameId: getActiveFrame().id,
+      focusPinId: null,
+      document: doc,
+      annotations: pins,
+      heldPinIds: pins.filter(p => p.status === "reviewing").map(p => p.id),
+      framePngs: [],
+    };
+    return snapshotText(pkt, null);
+  }
+
+  async function copyFeedbackPrompt() {
+    if (!currentDoc?.frames.length || loadingDraft) return;
+    const myMount = mountSeq;
+    const text = buildFeedbackPromptText();
+    try {
+      await navigator.clipboard.writeText(text);
+      if (myMount !== mountSeq) return;
+      promptCopyBox.classList.add("hidden");
+      promptCopyBox.classList.remove("open");
+      setStatus("Copied feedback prompt to clipboard.");
+    } catch {
+      if (myMount !== mountSeq) return;
+      promptCopyText.value = text;
+      promptCopyBox.classList.remove("hidden");
+      promptCopyBox.classList.add("open");
+      promptCopyText.focus();
+      promptCopyText.select();
+      setStatus("Clipboard unavailable — select and copy from Feedback prompt below.", true);
+    }
+  }
+
+  promptCopyCloseBtn.addEventListener("click", () => {
+    promptCopyBox.classList.add("hidden");
+    promptCopyBox.classList.remove("open");
+    focusWithoutScroll(saveMenuBtn);
+  });
+
+  async function saveCurrentFramePng() {
+    const frame = getActiveFrame();
+    if (!frame || exporting || loadingDraft) return;
+    const myMount = mountSeq;
+    const roundId = currentDoc.roundId;
+    const frameSnap = structuredClone(frame);
+    const sameFrame = structuredClone(annotations.filter(a => a.frameId === frame.id));
+    const savedFocus = captureWidgetFocus();
+    exporting = true;
+    renderPins();
+    try {
+      setStatus(`Saving PNG for ${frameSnap.label || frameSnap.id}…`);
+      const pngDataUrl = await rasterizeFrameToPng(frameSnap, sameFrame, null);
+      if (myMount !== mountSeq || loadingDraft) return;
+      const mode = await deliverFileDownload({
+        filename: `${roundId}-${frameSnap.id}.png`,
+        mimeType: "image/png",
+        dataUrl: pngDataUrl,
+      });
+      if (myMount !== mountSeq || loadingDraft) return;
+      setStatus(mode === "host"
+        ? `Saved PNG for ${frameSnap.label || frameSnap.id}.`
+        : `Triggered PNG download for ${frameSnap.label || frameSnap.id}.`);
+    } catch (error) {
+      if (myMount !== mountSeq || loadingDraft) return;
+      setStatus(`Could not save PNG. ${error.message}`, true);
+    } finally {
+      if (myMount === mountSeq) {
+        exporting = false;
+        renderPins();
+        const ae = document.activeElement;
+        if (savedFocus && !hasExternalFocus() && (!ae || ae === document.body || ae === document.documentElement)) {
+          restoreWidgetFocus(savedFocus);
+        }
+      }
+    }
+  }
+
+  async function triggerExportDownload(kind) {
+    if (kind === "copy") return copyFeedbackPrompt();
+    const startMount = mountSeq;
+    const res = await makePacket("export", null, null, { openPanel: false });
+    if (!res?.ok || !res.packet || res.mount !== mountSeq || startMount !== mountSeq
+        || visiblePacket?.packetId !== res.packet.packetId) {
+      return;
+    }
+    try {
+      if (kind === "review") {
+        const mode = await deliverFileDownload({
+          filename: downloadReview.download || `${res.packet.document.roundId}-${res.packet.packetId}.json`,
+          mimeType: "application/json",
+          text: JSON.stringify(res.packet, null, 2),
+          anchorEl: downloadReview,
+        });
+        if (res.mount !== mountSeq || startMount !== mountSeq || visiblePacket?.packetId !== res.packet.packetId) return;
+        if (mode === "host") rememberPacket(res.packet);
+        setStatus(mode === "host" ? "Downloaded review JSON." : "Triggered review JSON download.");
+      }
+    } catch (error) {
+      if (res.mount !== mountSeq || startMount !== mountSeq || visiblePacket?.packetId !== res.packet.packetId) return;
+      setStatus(`Could not download review JSON. ${error.message}`, true);
+    }
+  }
+
+  function challengePin(pin, route = "forked") { return makePacket("challenge_pin", pin, route); }
+  function challengeDiagram(route = "forked") { return makePacket("challenge_diagram", null, route); }
   finishBtn.addEventListener("click", () => makePacket("feedback"));
 
   copyPacketBtn.addEventListener("click", async () => {
+    const myMount = mountSeq;
+    const myPacketId = visiblePacket?.packetId ?? null;
     try {
       await navigator.clipboard.writeText(exportPacket.textContent);
+      if (myMount !== mountSeq || (visiblePacket?.packetId ?? null) !== myPacketId) return;
       copyPacketBtn.textContent = "Copied!";
-      setTimeout(() => { copyPacketBtn.textContent = "Copy Packet"; }, 1400);
+      setTimeout(() => {
+        if (myMount === mountSeq && (visiblePacket?.packetId ?? null) === myPacketId) {
+          copyPacketBtn.textContent = "Copy Packet";
+        }
+      }, 1400);
     } catch {
+      if (myMount !== mountSeq || (visiblePacket?.packetId ?? null) !== myPacketId) return;
       copyPacketBtn.textContent = "Select & copy below";
     }
   });
@@ -3031,15 +3945,38 @@
     nextId = Math.max(0, ...pins.map(pin => pin.id)) + 1;
     docTitle.textContent = doc.frames.length ? `${doc.title} (rev ${doc.revision})` : doc.title;
     docDesc.textContent = doc.description;
-    briefStrip.classList.toggle("hidden", !doc.goal && !doc.outcome);
+    const hasBrief = Boolean(doc.goal || doc.outcome);
+    briefDetails.classList.toggle("hidden", !hasBrief);
+    briefDetails.open = hasBrief && window.innerWidth > 960;
     briefGoal.textContent = doc.goal || "—";
     briefOutcome.textContent = doc.outcome || "—";
+    closeAllMenus(false);
+    activeTool = doc.frames.length > 0 ? "pin" : "select";
     annotateMode = doc.frames.length > 0;
     stageCard.classList.toggle("annotate-mode", annotateMode);
-    annotateBtn.disabled = !annotateMode;
-    annotateBtn.classList.toggle("annotate-on", annotateMode);
-    annotateBtn.setAttribute("aria-pressed", String(annotateMode));
-    annotateBtn.textContent = annotateMode ? "● Annotate: ON" : "● Annotate: Off";
+    for (const btn of toolButtons) {
+      btn.disabled = !doc.frames.length;
+      const on = btn.dataset.tool === activeTool;
+      btn.classList.toggle("tool-active", on);
+      btn.setAttribute("aria-pressed", String(on));
+    }
+    toolHint.textContent = doc.frames.length > 0 ? "Click to add a numbered note" : "";
+    visiblePacket = null;
+    if (exportUrl) { URL.revokeObjectURL(exportUrl); exportUrl = ""; }
+    if (geometryUrl) { URL.revokeObjectURL(geometryUrl); geometryUrl = ""; }
+    downloadReview.removeAttribute("href");
+    downloadReview.removeAttribute("download");
+    downloadJson.removeAttribute("href");
+    downloadJson.removeAttribute("download");
+    downloadPng.removeAttribute("href");
+    downloadPng.removeAttribute("download");
+    exportImg.removeAttribute("src");
+    exportPacket.textContent = "";
+    copyPacketBtn.textContent = "Copy Packet";
+    promptCopyText.value = "";
+    promptCopyBox.classList.add("hidden");
+    promptCopyBox.classList.remove("open");
+    frameDownloads.replaceChildren();
     exportBox.classList.remove("open");
     renderStory(null);
     renderActiveFrame();
@@ -3061,7 +3998,7 @@
     try {
       doc = normalizeDocument(raw, true);
     } catch (error) {
-      setStatus(`Could not open diagram. ${error.message}`);
+      setStatus(`Could not open diagram. ${error.message}`, true);
       return;
     }
     pendingHostedDoc = doc;
@@ -3156,30 +4093,31 @@
       showPacket(packet);
       setStatus(`Opened review snapshot ${packet.packetId}. Export again to save any edits in a new snapshot.`);
     } catch (error) {
-      if (seq === importSeq) setStatus(`Could not open ${file.name}. ${error.message}`);
+      if (seq === importSeq) setStatus(`Could not open ${file.name}. ${error.message}`, true);
     }
   });
 
   if (relay) {
     if (relay.packet) {
       normalizePacket(relay.packet).then(saved => {
+        const originalKey = JSON.stringify(saved.annotations);
         useDocument(saved.document, saved.annotations, saved.focusFrameId);
-        lastSubmission = {key: JSON.stringify(saved.annotations), packet: relay.packet};
-        setStatus(relay.delivery === "uncertain" ? "Delivery unconfirmed. Check the originating chat before sending any further feedback." : "Resumed the submitted review. Select a frame to continue editing.");
-      }).catch(error => setStatus(`Could not resume review: ${error.message}`));
+        lastSubmission = {key: originalKey, packet: relay.packet};
+        setStatus(relay.delivery === "uncertain" ? "Delivery unconfirmed. Check the originating chat before sending any further feedback." : "Resumed the submitted review. Select a frame to continue editing.", relay.delivery === "uncertain");
+      }).catch(error => setStatus(`Could not resume review: ${error.message}`, true));
     } else {
       try { mountStandalone(relay.document); }
-      catch (error) { setStatus(`Could not open the bound storyboard: ${error.message}`); }
+      catch (error) { setStatus(`Could not open the bound storyboard: ${error.message}`, true); }
     }
     return;
   }
   window.__daMountDiagram = bridge ? mountHosted : mountStandalone;
   if (bridge) {
     bridge.onDiagram(mountHosted);
-    bridge.onError(msg => setStatus(`Host error: ${msg}`));
+    bridge.onError(msg => setStatus(`Host error: ${msg}`, true));
   } else {
     openFileBtn.classList.remove("hidden");
-    finishBtn.textContent = "Prepare feedback";
+    syncFinishBtn(0);
     docDesc.textContent = "Open a local SVG, storyboard JSON, or portable review packet.";
     setStatus("Choose a local file to start reviewing.");
   }
