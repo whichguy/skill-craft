@@ -15,6 +15,7 @@
   }
   .wrap { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; max-width: 1420px; margin: 0 auto; }
   .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--color-border-primary, #cbd5e1); }
+  .title-block { flex: 1 1 260px; min-width: 0; }
   .title-block h1 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -0.01em; }
   .title-block p { margin: 2px 0 0; font-size: 12px; color: var(--color-text-secondary, #475569); }
   .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -32,13 +33,12 @@
     gap: 5px;
   }
   button:disabled { opacity: 0.42; cursor: default; }
-  button.annotate-on { background: #fef2f2; color: #991b1b; border-color: #fca5a5; font-weight: 600; }
-  button.primary { background: #0f172a; color: #f8fafc; border-color: #0f172a; font-weight: 600; }
+  button.primary { background: light-dark(#0f172a, #f8fafc); color: light-dark(#f8fafc, #0f172a); border-color: light-dark(#0f172a, #f8fafc); font-weight: 600; }
   button.chip-on { border-color: #0284c7; color: #0369a1; background: #e0f2fe; }
   .tool-seg {
     display: inline-flex;
     border: 1px solid var(--color-border-primary, #cbd5e1);
-    border-radius: 7px;
+    border-radius: 8px;
     overflow: hidden;
     background: var(--color-background-secondary, #ffffff);
   }
@@ -51,7 +51,7 @@
     background: transparent;
   }
   .tool-seg button:last-child { border-right: 0; }
-  .tool-seg button.tool-active { background: #0f172a; color: #f8fafc; font-weight: 600; }
+  .tool-seg button.tool-active { background: light-dark(#0f172a, #e2e8f0); color: light-dark(#f8fafc, #0f172a); font-weight: 600; }
   #svgStage svg.drag-tool { touch-action: none; user-select: none; }
   #svgStage svg.readable { min-width: 760px; }
   .filmstrip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 4px; }
@@ -67,10 +67,11 @@
     cursor: pointer;
     text-align: left;
   }
-  .thumb.active { border-color: #dc2626; box-shadow: 0 0 0 1px #dc2626; }
+  .thumb.active { border-color: #0f172a; box-shadow: 0 0 0 1px #0f172a; }
   .thumb img { width: 100%; height: 68px; display: block; pointer-events: none; }
-  .thumb .tlbl { margin-top: 4px; font-size: 11px; font-weight: 600; color: #0f172a; display: flex; justify-content: space-between; gap: 4px; }
-  .thumb .tcnt { color: #dc2626; font-variant-numeric: tabular-nums; }
+  .thumb .tlbl { margin-top: 4px; font-size: 11px; font-weight: 600; color: #0f172a; display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+  .thumb .tlbl > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .thumb .tcnt { color: #dc2626; font-variant-numeric: tabular-nums; white-space: nowrap; flex: 0 0 auto; }
   .split-workbench {
     display: grid;
     grid-template-columns: minmax(0, 1.58fr) minmax(320px, 0.86fr);
@@ -79,103 +80,236 @@
   }
   .split-workbench.rail-collapsed { grid-template-columns: 1fr; }
   .split-workbench.rail-collapsed .split-rail { display: none; }
-  .canvas-toolbar {
+  .brief-details {
+    border: 1px solid var(--color-border-primary, #e2e8f0);
+    border-radius: 9px;
+    background: var(--color-background-secondary, #f8fafc);
+    font-size: 12px;
+  }
+  .brief-details > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 7px 11px;
+    font-weight: 600;
+    font-size: 11.5px;
+    color: var(--color-text-secondary, #475569);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    user-select: none;
+  }
+  .brief-details > summary::-webkit-details-marker { display: none; }
+  .brief-details > summary::before {
+    content: "▸";
+    display: inline-block;
+    font-size: 11px;
+    transition: transform 0.12s ease;
+  }
+  .brief-details[open] > summary::before { transform: rotate(90deg); }
+  .brief-details .brief-strip {
+    border: 0;
+    border-top: 1px solid var(--color-border-primary, #e2e8f0);
+    border-radius: 0 0 9px 9px;
+    background: transparent;
+  }
+  .frame-card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--color-border-primary, #cbd5e1);
+    border-radius: 12px;
+    background: var(--color-background-secondary, #ffffff);
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  }
+  .frame-card-head {
     display: flex;
     flex-wrap: nowrap;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
-    padding: 4px 6px;
+    gap: 8px;
+    padding: 7px 10px;
     background: var(--color-background-secondary, #f8fafc);
-    border: 1px solid var(--color-border-primary, #cbd5e1);
-    border-radius: 9px;
-    position: sticky;
-    top: 0;
-    z-index: 20;
+    border-bottom: 1px solid var(--color-border-primary, #e2e8f0);
   }
-  .toolbar-tools {
+  .frame-nav {
     display: flex;
     flex-wrap: nowrap;
     align-items: center;
     gap: 4px;
     min-width: 0;
     flex: 1 1 auto;
-    overflow-x: auto;
-    scrollbar-width: none;
   }
-  .toolbar-tools::-webkit-scrollbar { display: none; }
-  .toolbar-send {
+  .frame-nav-btn {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    justify-content: center;
+    font-size: 15px;
+    line-height: 1;
+    flex: 0 0 28px;
+    border-radius: 7px;
+  }
+  .frame-select {
+    display: none;
+    min-width: 0;
+    max-width: 100%;
+    flex: 0 1 280px;
+    height: 28px;
+    padding: 0 22px 0 8px;
+    -webkit-appearance: menulist;
+    appearance: auto;
+    border-radius: 7px;
+    border: 1px solid var(--color-border-primary, #cbd5e1);
+    background: var(--color-background-primary, #ffffff);
+    color: var(--color-text-primary, #0f172a);
+    font: 600 12px/1.2 var(--font-sans, system-ui, sans-serif);
+    text-overflow: ellipsis;
+  }
+  .frame-select.has-multi { display: block; }
+  .single-frame-title {
+    font-size: 12.5px;
+    font-weight: 650;
+    color: var(--color-text-primary, #0f172a);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+  .frame-actions {
     display: flex;
     flex-wrap: nowrap;
     align-items: center;
+    gap: 5px;
     flex: 0 0 auto;
-    padding-left: 6px;
-    border-left: 1px solid var(--color-border-primary, #cbd5e1);
   }
-  .toolbar-sep {
-    width: 1px;
-    height: 18px;
-    flex: 0 0 1px;
-    background: var(--color-border-primary, #cbd5e1);
-    margin: 0 2px;
-  }
-  .toolbar-icon-btn,
-  .canvas-toolbar .tool-seg button {
-    display: inline-flex;
-    align-items: center;
+  .frame-action-icon {
+    width: 28px;
+    height: 28px;
+    padding: 0;
     justify-content: center;
-    gap: 3px;
-    height: 28px;
-    min-width: 28px;
-    padding: 0 6px;
-    flex: 0 0 auto;
-    white-space: nowrap;
+    border-radius: 7px;
+    flex: 0 0 28px;
   }
-  .canvas-toolbar .tool-seg {
-    flex-wrap: nowrap;
-    flex: 0 0 auto;
-  }
-  .canvas-toolbar .tool-seg button {
-    padding: 0 6px;
-    height: 28px;
-    min-width: 28px;
-  }
-  .toolbar-icon-btn svg,
-  .canvas-toolbar .tool-seg button svg,
-  .toolbar-send button svg {
-    width: 15px;
-    height: 15px;
-    flex: 0 0 15px;
+  .frame-action-icon svg,
+  .frame-actions button svg,
+  .tool-seg button svg,
+  .review-footer button svg {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
     display: block;
     pointer-events: none;
   }
-  .toolbar-toggle-icon .icon-off { display: none; }
-  .toolbar-toggle-icon[aria-pressed="false"] .icon-on { display: none; }
-  .toolbar-toggle-icon[aria-pressed="false"] .icon-off { display: block; }
-  .toolbar-send .primary {
+  .frame-actions .challenge {
     height: 28px;
     padding: 0 9px;
     font-size: 12px;
+    font-weight: 600;
+    border-radius: 7px;
     white-space: nowrap;
   }
-  .btn-badge.relay-mobile-badge { display: none; }
-  .canvas-toolbar button:focus-visible { outline-offset: -2px; }
-  @media (max-width: 440px) {
-    .toolbar-send #finishBtnLabel {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      padding: 0;
-      margin: -1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border: 0;
-    }
-    .toolbar-send .primary {
-      padding: 0 8px;
-    }
-    .btn-badge.relay-mobile-badge { display: inline-flex; }
+  .frame-actions .challenge svg { width: 14px; height: 14px; flex-basis: 14px; }
+  .tool-dock {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    background: var(--color-background-secondary, #f8fafc);
+    border-bottom: 1px solid var(--color-border-primary, #e2e8f0);
+  }
+  .tool-dock .tool-seg {
+    flex-wrap: nowrap;
+    flex: 0 0 auto;
+    border-radius: 9px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  }
+  .tool-dock .tool-seg button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    min-width: 34px;
+    padding: 0 7px;
+    flex: 0 0 auto;
+  }
+  .tool-dock .tool-seg button svg {
+    width: 17px;
+    height: 17px;
+    flex: 0 0 17px;
+  }
+  .tool-dock .tool-hint {
+    font-size: 11.5px;
+    color: var(--color-text-secondary, #64748b);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .frame-card button:focus-visible,
+  .review-footer button:focus-visible { outline-offset: -2px; }
+  .frame-card .stage-card {
+    border: 0;
+    border-radius: 0;
+    padding: 12px;
+    background-color: light-dark(#f8fafc, #0f172a);
+    background-image: radial-gradient(light-dark(#cbd5e1, #334155) 1px, transparent 1px);
+    background-size: 16px 16px;
+  }
+  .frame-card .story-inline {
+    border: 0;
+    border-top: 1px solid var(--color-border-primary, #e2e8f0);
+    border-left: 3px solid #dc2626;
+    border-radius: 0;
+    padding: 7px 11px;
+  }
+  .review-footer {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    background: var(--color-background-secondary, #ffffff);
+    border: 1px solid var(--color-border-primary, #cbd5e1);
+    border-radius: 10px;
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.06);
+  }
+  .review-footer .status {
+    flex: 1 1 auto;
+    min-width: 0;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .footer-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+  }
+  .footer-actions .primary {
+    height: 34px;
+    padding: 0 12px;
+    font-size: 12.5px;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+  .footer-actions .save-btn {
+    height: 34px;
+    padding: 0 10px;
+    font-size: 12px;
+    border-radius: 8px;
+    white-space: nowrap;
   }
   .btn-badge {
     display: inline-flex;
@@ -191,46 +325,130 @@
     color: #ffffff;
   }
   button.primary .btn-badge {
-    background: rgba(248, 250, 252, 0.22);
+    background: light-dark(rgba(248, 250, 252, 0.24), rgba(15, 23, 42, 0.16));
     color: inherit;
   }
-  .frame-badge {
-    font-size: 11px; font-weight: 700; color: #334155;
-    background: #e2e8f0; padding: 4px 8px; border-radius: 6px;
-    letter-spacing: 0.01em;
-    max-width: 140px;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .btn-badge.relay-mobile-badge { display: none; }
+  .clear-inline-btn {
+    padding: 3px 7px;
+    font-size: 11px;
+    color: #991b1b;
+    border-color: #fecaca;
+    background: #fef2f2;
+    border-radius: 6px;
     white-space: nowrap;
-    flex: 0 1 auto;
   }
-  .status-row {
+  .clear-inline-btn:disabled { opacity: 0.4; }
+  .pop-menu {
+    position: fixed;
+    z-index: 80;
+    min-width: 220px;
+    max-width: min(268px, calc(100vw - 16px));
+    background: var(--color-background-primary, #ffffff);
+    border: 1px solid var(--color-border-primary, #cbd5e1);
+    border-radius: 10px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.2);
+    padding: 5px;
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .pop-menu.open { display: flex; }
+  .pop-menu-head {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--color-text-secondary, #64748b);
+    padding: 5px 9px 4px;
+  }
+  .pop-menu-sep {
+    height: 1px;
+    background: var(--color-border-primary, #e2e8f0);
+    margin: 3px 4px;
+  }
+  .pop-menu-item {
     display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    width: 100%;
+    text-align: left;
+    border: 0;
+    background: transparent;
+    padding: 6px 9px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--color-text-primary, #0f172a);
+    cursor: pointer;
+  }
+  .pop-menu-item:hover,
+  .pop-menu-item:focus-visible {
+    background: var(--color-background-secondary, #f1f5f9);
+  }
+  .pop-menu-item small {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--color-text-secondary, #64748b);
+  }
+  .pop-menu-item[role="menuitemcheckbox"] {
+    flex-direction: row;
     align-items: center;
     gap: 8px;
+    font-weight: 500;
   }
-  .status-row .status {
-    flex: 1 1 auto;
-    min-width: 0;
+  .pop-menu-check {
+    width: 15px;
+    height: 15px;
+    border-radius: 4px;
+    border: 1.5px solid var(--color-border-primary, #94a3b8);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    line-height: 1;
+    flex: 0 0 15px;
+    color: transparent;
   }
-  .status-send-btn {
-    flex: 0 0 auto;
-    white-space: nowrap;
-    padding: 7px 11px;
-    font-size: 12px;
+  .pop-menu-item[aria-checked="true"] .pop-menu-check {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #f8fafc;
   }
-  .mobile-frame-select {
-    display: none;
-    width: 100%;
-    height: 36px;
-    padding: 0 10px;
-    -webkit-appearance: menulist;
-    appearance: auto;
-    border-radius: 8px;
-    border: 1px solid var(--color-border-primary, #cbd5e1);
-    background: var(--color-background-secondary, #ffffff);
-    color: var(--color-text-primary, #0f172a);
-    font: 600 12px/36px var(--font-sans, system-ui, sans-serif);
+  .pop-menu-item.challenge-item:hover,
+  .pop-menu-item.challenge-item:focus-visible {
+    background: #fffbeb;
+  }
+  @media (max-width: 520px) {
+    .tool-dock .tool-hint { display: none; }
+    .frame-actions .challenge-label { display: none; }
+    .frame-actions .challenge { padding: 0 7px; }
+  }
+  @media (max-width: 480px) {
+    .frame-card-head { flex-wrap: wrap; gap: 6px; }
+    .frame-nav { flex: 1 1 100%; }
+    .frame-select { flex: 1 1 auto; max-width: none; }
+    .frame-actions { margin-left: auto; }
+  }
+  @media (max-width: 440px) {
+    .footer-actions .save-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .footer-actions .save-btn { padding: 0 9px; }
+    .footer-actions #finishBtnLabel { font-size: 12px; }
+    .btn-badge.relay-mobile-badge { display: inline-flex; }
+    .review-footer { flex-wrap: wrap; gap: 5px 8px; padding: 7px 9px; }
+    .review-footer .status { flex: 1 1 100%; font-size: 11px; }
+    .footer-actions { margin-left: auto; }
   }
   .undo-banner {
     display: flex;
@@ -250,6 +468,12 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    flex-wrap: wrap;
+  }
+  .rail-head-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
   .queue-counts { font-size: 11px; color: var(--color-text-secondary, #64748b); font-variant-numeric: tabular-nums; }
   .pin-item.is-highlighted { border-color: #0284c7; background: light-dark(#f0f9ff, #0c4a6e); color: light-dark(#0f172a, #f0f9ff); }
@@ -294,8 +518,7 @@
     .split-workbench.rail-collapsed .split-rail { display: none; }
     .split-main { position: static; }
     .split-main .story-inline { display: block; }
-    .mobile-frame-select.has-multi { display: block; }
-    .frame-badge.hide-mobile-dup { display: none; }
+    .desktop-only-item { display: none !important; }
     .split-rail .filmstrip { flex-direction: row; overflow-x: auto; }
     .split-rail .thumb { flex: 0 0 156px; flex-direction: column; align-items: stretch; gap: 4px; }
     .split-rail .thumb img { width: 100%; height: 64px; flex: none; }
@@ -436,18 +659,19 @@
   .pop-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; }
   .pop-actions .right { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
   @media (pointer: coarse) {
-    button, a.btn, button.icon-btn, .toolbar-icon-btn, .tool-seg button, .pin-actions button, .status-undo, .mobile-frame-select {
+    button, a.btn, button.icon-btn, .frame-nav-btn, .frame-action-icon, .tool-seg button, .pin-actions button, .status-undo, .frame-select, .pop-menu-item, .clear-inline-btn {
       min-height: 44px;
     }
-    button.icon-btn, .toolbar-icon-btn, .canvas-toolbar .tool-seg button, .pin-actions button, .pop-actions button {
+    button.icon-btn, .frame-nav-btn, .frame-action-icon, .tool-dock .tool-seg button, .frame-actions .challenge, .pin-actions button, .pop-actions button, .footer-actions .save-btn {
       min-width: 44px;
     }
-    .toolbar-send .primary {
+    .footer-actions .primary,
+    .footer-actions .save-btn {
       min-width: 44px;
       min-height: 44px;
       height: 44px;
     }
-    .pin-item, .fresh-lbl {
+    .pin-item {
       min-height: 44px;
     }
     .pin-details summary {
@@ -455,10 +679,10 @@
       align-items: center;
       min-height: 44px;
     }
-    .mobile-frame-select {
-      height: auto;
+    .frame-select {
+      height: 44px;
       line-height: 1.3;
-      font-size: 16px;
+      font-size: 15px;
     }
     .popover textarea {
       font-size: 16px;
@@ -494,134 +718,90 @@
     <div class="controls">
       <button id="openFileBtn" type="button" class="hidden">Open local review file</button>
       <input id="reviewFile" type="file" accept=".svg,.json,image/svg+xml,application/json" hidden />
-      <button id="challengeDiagBtn" class="challenge" disabled>Challenge this frame</button>
-      <label class="fresh-lbl" title="Request a fresh neutral reviewer (vs. context-aware forked review). Only runs when you click Challenge."><input id="freshReviewerChk" type="checkbox" />Fresh reviewer</label>
-      <button id="exportIconBtn" title="Save review JSON, geometry JSON, and frame PNGs" aria-label="Export copy" disabled>⤓ Export</button>
-      <button id="toggleRailBtn" aria-pressed="true" title="Collapse or expand the storyboard &amp; annotations rail">Hide rail</button>
     </div>
   </header>
 
-  <section id="briefStrip" class="brief-strip hidden" aria-label="Diagram goal and outcome">
-    <div><b>What we're trying to do</b><span id="briefGoal"></span></div>
-    <div><b>What this diagram should achieve</b><span id="briefOutcome"></span></div>
-  </section>
+  <details id="briefDetails" class="brief-details hidden">
+    <summary>Goal &amp; outcome</summary>
+    <section id="briefStrip" class="brief-strip" aria-label="Diagram goal and outcome">
+      <div><b>What we're trying to do</b><span id="briefGoal"></span></div>
+      <div><b>What this diagram should achieve</b><span id="briefOutcome"></span></div>
+    </section>
+  </details>
 
   <div id="splitWorkbench" class="split-workbench">
     <div class="split-main">
-      <select id="mobileFrameSelect" class="mobile-frame-select" aria-label="Select storyboard frame"></select>
-      <div class="canvas-toolbar" role="toolbar" aria-label="Canvas markup and view tools">
-        <div class="toolbar-tools">
-          <button id="annotateBtn" type="button" class="toolbar-icon-btn toolbar-toggle-icon annotate-on" aria-pressed="true" aria-label="Annotate" title="Annotate: ON — click to pause markup" disabled>
-            <svg class="icon-on" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="8" cy="8" r="5" fill="#dc2626" stroke="#dc2626" />
-              <circle cx="8" cy="8" r="2" fill="#ffffff" stroke="none" />
-            </svg>
-            <svg class="icon-off" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="8" cy="8" r="5" />
-              <line x1="4.5" y1="11.5" x2="11.5" y2="4.5" />
-            </svg>
-          </button>
-          <div id="toolSeg" class="tool-seg" role="group" aria-label="Annotation tool">
-            <button type="button" data-tool="pin" class="tool-active" aria-pressed="true" aria-label="Pin" title="Pin — click a node, edge, or spot to drop a pin" disabled>
+      <div class="frame-card">
+        <div class="frame-card-head">
+          <div class="frame-nav">
+            <button id="prevFrameBtn" type="button" class="frame-nav-btn hidden" aria-label="Previous frame" title="Previous frame">‹</button>
+            <select id="mobileFrameSelect" class="frame-select" aria-label="Select storyboard frame"></select>
+            <span id="singleFrameTitle" class="single-frame-title hidden"></span>
+            <button id="nextFrameBtn" type="button" class="frame-nav-btn hidden" aria-label="Next frame" title="Next frame">›</button>
+          </div>
+          <div class="frame-actions">
+            <button id="challengeDiagBtn" type="button" class="challenge" aria-haspopup="menu" aria-expanded="false" aria-label="Challenge this frame" title="Challenge this frame" disabled>
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M8 14s4.2-4.1 4.2-7.2A4.2 4.2 0 0 0 3.8 6.8C3.8 9.9 8 14 8 14z" />
-                <circle cx="8" cy="6.7" r="1.4" />
+                <path d="M9 1.5L3.5 9h4L7 14.5 12.5 7h-4L9 1.5z" />
+              </svg>
+              <span class="challenge-label">Challenge</span>
+              <span aria-hidden="true" style="font-size:10px;opacity:0.75;">▾</span>
+            </button>
+            <button id="saveFramePngBtn" type="button" class="frame-action-icon" aria-label="Save this frame as PNG" title="Save this frame as PNG" disabled>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M8 2.5v7.5" />
+                <polyline points="4.8,7 8,10.2 11.2,7" />
+                <path d="M2.5 12.5h11" />
               </svg>
             </button>
-            <button type="button" data-tool="region" aria-pressed="false" aria-label="Region" title="Region — drag a dashed box to cover nodes or an area" disabled>
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="2.5" y="3" width="11" height="10" rx="1.5" stroke-dasharray="2.5 2" />
-              </svg>
-            </button>
-            <button type="button" data-tool="arrow" aria-pressed="false" aria-label="Arrow" title="Arrow — drag from source to target to draw a redirect arrow" disabled>
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <line x1="3" y1="13" x2="12.5" y2="3.5" />
-                <polyline points="7.5,3.5 12.5,3.5 12.5,8.5" />
-              </svg>
-            </button>
-            <button type="button" data-tool="ink" aria-pressed="false" aria-label="Ink" title="Ink — draw a freehand highlight stroke" disabled>
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M2.5 11.5c1.8-3.8 3.6 1 5.6-2.5s3.2-4.8 5.4-1.5" />
+            <button id="viewMenuBtn" type="button" class="frame-action-icon" aria-haspopup="menu" aria-expanded="false" aria-label="View options" title="View &amp; pin options">
+              <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <circle cx="3.5" cy="8" r="1.4" />
+                <circle cx="8" cy="8" r="1.4" />
+                <circle cx="12.5" cy="8" r="1.4" />
               </svg>
             </button>
           </div>
-          <button id="snapBtn" type="button" class="toolbar-icon-btn toolbar-toggle-icon chip-on" aria-pressed="true" aria-label="Snap pins to corner" title="Snap: Corner — snap pins to the top-right corner of clicked nodes">
-            <svg class="icon-on" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="2.5" y="5" width="8.5" height="8.5" rx="1.5" />
-              <circle cx="11.5" cy="4.5" r="2.2" fill="currentColor" stroke="none" />
-            </svg>
-            <svg class="icon-off" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="8" cy="8" r="3.5" />
-              <line x1="8" y1="1.5" x2="8" y2="4" />
-              <line x1="8" y1="12" x2="8" y2="14.5" />
-              <line x1="1.5" y1="8" x2="4" y2="8" />
-              <line x1="12" y1="8" x2="14.5" y2="8" />
-            </svg>
-          </button>
-          <span class="toolbar-sep" aria-hidden="true"></span>
-          <button id="zoomBtn" type="button" class="toolbar-icon-btn toolbar-toggle-icon chip-on" aria-pressed="true" aria-label="Readable size" title="Readable size — keep labels legible with horizontal scroll on narrow screens">
-            <svg class="icon-on" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="7" cy="7" r="4.2" />
-              <line x1="10.2" y1="10.2" x2="13.5" y2="13.5" />
-              <line x1="7" y1="5.2" x2="7" y2="8.8" />
-              <line x1="5.2" y1="7" x2="8.8" y2="7" />
-            </svg>
-            <svg class="icon-off" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="2" y1="2.5" x2="2" y2="13.5" />
-              <line x1="14" y1="2.5" x2="14" y2="13.5" />
-              <line x1="4.5" y1="8" x2="11.5" y2="8" />
-              <polyline points="6.5,5.8 4.3,8 6.5,10.2" />
-              <polyline points="9.5,5.8 11.7,8 9.5,10.2" />
-            </svg>
-          </button>
-          <button id="showResolvedBtn" type="button" class="toolbar-icon-btn toolbar-toggle-icon" aria-pressed="false" aria-label="Show resolved on canvas" title="Show resolved annotations on canvas (hidden)">
-            <svg class="icon-on" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M1.8 8s2.4-4.2 6.2-4.2S14.2 8 14.2 8s-2.4 4.2-6.2 4.2S1.8 8 1.8 8z" />
-              <circle cx="8" cy="8" r="1.8" />
-            </svg>
-            <svg class="icon-off" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M1.8 8s2.4-4.2 6.2-4.2S14.2 8 14.2 8s-2.4 4.2-6.2 4.2S1.8 8 1.8 8z" />
-              <line x1="2.5" y1="13.5" x2="13.5" y2="2.5" />
-            </svg>
-          </button>
-          <button id="clearBtn" type="button" class="toolbar-icon-btn" aria-label="Clear open" title="Clear open annotations on this frame only (preserves reviewing and resolved)" disabled>
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="2.5" y1="4.2" x2="13.5" y2="4.2" />
-              <path d="M6 4.2V2.6h4v1.6" />
-              <path d="M4.2 4.2l.7 9h6.2l.7-9" />
-            </svg>
-            <span id="clearBtnBadge" class="btn-badge hidden" aria-hidden="true"></span>
-          </button>
-          <span id="activeFrameBadge" class="frame-badge hidden"></span>
         </div>
-        <div class="toolbar-send">
-          <button id="finishBtn" type="button" class="primary" disabled>
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M14 2L7.2 8.8" />
-              <path d="M14 2L9.6 14 7.2 8.8 2 6.4 14 2z" />
-            </svg>
-            <span id="finishBtnLabel">Send feedback</span>
-            <span id="finishBtnBadge" class="btn-badge hidden" aria-hidden="true"></span>
-          </button>
+        <div class="tool-dock" role="toolbar" aria-label="Drawing tools">
+          <div id="toolSeg" class="tool-seg" role="group" aria-label="Drawing tool">
+            <button type="button" data-tool="select" aria-pressed="false" aria-label="Browse" title="Browse — inspect nodes without adding marks" disabled>
+              <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4.5 2.5l9.5 6.8-4.4.8 2.3 4.4-2 1-2.3-4.3-3.1 2.9z" />
+              </svg>
+            </button>
+            <button type="button" data-tool="pin" class="tool-active" aria-pressed="true" aria-label="Pin" title="Pin — click any node, edge, or space to add a note" disabled>
+              <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 15.5s4.8-4.6 4.8-8.1A4.8 4.8 0 0 0 4.2 7.4C4.2 10.9 9 15.5 9 15.5z" />
+                <circle cx="9" cy="7.3" r="1.6" />
+              </svg>
+            </button>
+            <button type="button" data-tool="region" aria-pressed="false" aria-label="Region" title="Region — drag a box to cover nodes or an area" disabled>
+              <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3.5" width="12" height="11" rx="2" stroke-dasharray="2.8 2.2" />
+              </svg>
+            </button>
+            <button type="button" data-tool="arrow" aria-pressed="false" aria-label="Arrow" title="Arrow — drag from source to target" disabled>
+              <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="3.5" y1="14.5" x2="14" y2="4" />
+                <polyline points="8.5,4 14,4 14,9.5" />
+              </svg>
+            </button>
+            <button type="button" data-tool="ink" aria-pressed="false" aria-label="Ink" title="Ink — draw a freehand highlight" disabled>
+              <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2.8 13c2-4.2 4 1.2 6.3-2.8s3.6-5.2 6.1-1.6" />
+              </svg>
+            </button>
+          </div>
+          <span id="toolHint" class="tool-hint">Click to add a numbered note</span>
         </div>
-      </div>
-      <div id="undoBanner" class="undo-banner hidden" role="status" aria-live="polite">
-        <span id="undoBannerText"></span>
-        <div class="btns">
-          <button id="undoRestoreBtn" type="button">Undo</button>
-          <button id="undoDismissBtn" type="button">Dismiss</button>
+        <div id="stageCard" class="stage-card">
+          <div id="svgStage"></div>
         </div>
-      </div>
-      <div id="inlineDissent" class="story-inline hidden" aria-live="polite"></div>
-      <div id="stageCard" class="stage-card">
-        <div id="svgStage"></div>
+        <div id="inlineDissent" class="story-inline hidden" aria-live="polite"></div>
       </div>
       <section id="sourceContextPopover" class="source-context-popover hidden" role="dialog" aria-labelledby="sourceContextTitle" aria-modal="false" tabindex="-1"></section>
       <div id="draftNotice" class="status draft-notice hidden" role="status"></div>
-      <div class="status-row">
-        <div id="statusBar" class="status" role="status">Ready. Annotate is ON — click any node, edge, or space to drop a numbered annotation.</div>
-        <button id="statusSendBtn" type="button" class="primary status-send-btn hidden">Send now</button>
-      </div>
     </div>
     <aside id="splitRail" class="split-rail" aria-label="Storyboard narrative and review annotations">
       <div id="stepsHeading" class="rail-heading hidden">Storyboard steps</div>
@@ -630,7 +810,17 @@
       <section id="storyCard" class="story-card hidden" aria-label="Step story and trade-offs"></section>
       <div id="pinsHeadRow" class="rail-head-row hidden">
         <div id="pinsHeading" class="rail-heading">Annotations</div>
-        <div id="queueCounts" class="queue-counts"></div>
+        <div class="rail-head-meta">
+          <div id="queueCounts" class="queue-counts"></div>
+          <button id="clearBtn" type="button" class="clear-inline-btn" aria-label="Clear open" title="Clear open annotations on this frame only (preserves reviewing and resolved)" disabled>Clear open</button>
+        </div>
+      </div>
+      <div id="undoBanner" class="undo-banner hidden" role="status" aria-live="polite">
+        <span id="undoBannerText"></span>
+        <div class="btns">
+          <button id="undoRestoreBtn" type="button">Undo</button>
+          <button id="undoDismissBtn" type="button">Dismiss</button>
+        </div>
       </div>
       <div id="queueFilterSeg" class="tool-seg hidden" role="group" aria-label="Filter annotations by frame">
         <button type="button" data-filter="frame" class="tool-active" aria-pressed="true">This frame</button>
@@ -641,6 +831,28 @@
       </section>
     </aside>
   </div>
+
+  <footer class="review-footer" aria-label="Review status and submission">
+    <div id="statusBar" class="status" role="status">Click any node, edge, or space to add a numbered note.</div>
+    <div class="footer-actions">
+      <button id="saveMenuBtn" type="button" class="save-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Save a copy" title="Save image, review JSON, or copy feedback prompt" disabled>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 2.5v7.5" />
+          <polyline points="4.8,7 8,10.2 11.2,7" />
+          <path d="M2.5 12.5h11" />
+        </svg>
+        <span class="save-label">Save a copy ▴</span>
+      </button>
+      <button id="finishBtn" type="button" class="primary" disabled>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 2L7.2 8.8" />
+          <path d="M14 2L9.6 14 7.2 8.8 2 6.4 14 2z" />
+        </svg>
+        <span id="finishBtnLabel">Send feedback</span>
+        <span id="finishBtnBadge" class="btn-badge hidden" aria-hidden="true"></span>
+      </button>
+    </div>
+  </footer>
 
   <section id="exportBox" class="export-box">
     <div class="bar" style="padding-bottom:8px;">
@@ -657,6 +869,63 @@
     <img id="exportImg" alt="Annotated diagram PNG with pins and legend" />
     <pre id="exportPacket"></pre>
   </section>
+</div>
+
+<div id="challengeMenu" class="pop-menu" role="menu" aria-label="Choose reviewer mode">
+  <div id="challengeMenuHead" class="pop-menu-head">Challenge this frame</div>
+  <button id="challengeForkedBtn" type="button" class="pop-menu-item challenge-item" role="menuitem">
+    <span>With our context</span>
+    <small>Considers what we've discussed in this chat</small>
+  </button>
+  <button id="challengeFreshBtn" type="button" class="pop-menu-item challenge-item" role="menuitem">
+    <span>Fresh eyes</span>
+    <small>Asks for an independent reviewer without chat history</small>
+  </button>
+</div>
+
+<div id="viewMenu" class="pop-menu" role="menu" aria-label="View and pin options">
+  <div class="pop-menu-head">Display</div>
+  <button id="viewFitItem" type="button" class="pop-menu-item" role="menuitemcheckbox" aria-checked="true">
+    <span class="pop-menu-check" aria-hidden="true">✓</span>
+    <span>Fit diagram to width</span>
+  </button>
+  <button id="viewSnapItem" type="button" class="pop-menu-item" role="menuitemcheckbox" aria-checked="true">
+    <span class="pop-menu-check" aria-hidden="true">✓</span>
+    <span>Snap pins to node corners</span>
+  </button>
+  <button id="viewResolvedItem" type="button" class="pop-menu-item" role="menuitemcheckbox" aria-checked="false">
+    <span class="pop-menu-check" aria-hidden="true">✓</span>
+    <span>Show resolved marks on canvas</span>
+  </button>
+  <button id="viewRailItem" type="button" class="pop-menu-item desktop-only-item" role="menuitemcheckbox" aria-checked="true">
+    <span class="pop-menu-check" aria-hidden="true">✓</span>
+    <span>Show sidebar</span>
+  </button>
+</div>
+
+<div id="saveMenu" class="pop-menu" role="menu" aria-label="Save a copy">
+  <div class="pop-menu-head">Save a copy</div>
+  <button id="savePngMenuItem" type="button" class="pop-menu-item" role="menuitem">
+    <span>This frame as PNG</span>
+    <small>Image with your marks on the current frame</small>
+  </button>
+  <button id="saveReviewMenuItem" type="button" class="pop-menu-item" role="menuitem">
+    <span>Whole review (JSON)</span>
+    <small>All frames, images &amp; notes to reopen later</small>
+  </button>
+  <button id="copyPromptMenuItem" type="button" class="pop-menu-item" role="menuitem">
+    <span>Copy feedback prompt</span>
+    <small>Formatted text ready to paste into any chat</small>
+  </button>
+  <div class="pop-menu-sep" role="separator"></div>
+  <button id="saveGeoMenuItem" type="button" class="pop-menu-item" role="menuitem">
+    <span>Annotation geometry (JSON)</span>
+    <small>Compact coordinates &amp; comments only</small>
+  </button>
+  <button id="inspectExportMenuItem" type="button" class="pop-menu-item" role="menuitem">
+    <span>Inspect export panel</span>
+    <small>Preview screenshots &amp; raw handoff text</small>
+  </button>
 </div>
 
 <div id="popover" class="popover" role="dialog" aria-label="Annotation comment">
@@ -703,24 +972,39 @@
   const frameDownloads = document.getElementById("frameDownloads");
   const missingEvidence = document.getElementById("missingEvidence");
   const toolButtons = [...document.querySelectorAll("#toolSeg button")];
+  const toolHint = document.getElementById("toolHint");
   const docTitle = document.getElementById("docTitle");
   const docDesc = document.getElementById("docDesc");
-  const annotateBtn = document.getElementById("annotateBtn");
-  const snapBtn = document.getElementById("snapBtn");
-  const zoomBtn = document.getElementById("zoomBtn");
-  const showResolvedBtn = document.getElementById("showResolvedBtn");
-  const freshReviewerChk = document.getElementById("freshReviewerChk");
+  const prevFrameBtn = document.getElementById("prevFrameBtn");
+  const nextFrameBtn = document.getElementById("nextFrameBtn");
+  const singleFrameTitle = document.getElementById("singleFrameTitle");
   const challengeDiagBtn = document.getElementById("challengeDiagBtn");
+  const saveFramePngBtn = document.getElementById("saveFramePngBtn");
+  const viewMenuBtn = document.getElementById("viewMenuBtn");
+  const challengeMenu = document.getElementById("challengeMenu");
+  const challengeMenuHead = document.getElementById("challengeMenuHead");
+  const challengeForkedBtn = document.getElementById("challengeForkedBtn");
+  const challengeFreshBtn = document.getElementById("challengeFreshBtn");
+  const viewMenu = document.getElementById("viewMenu");
+  const viewFitItem = document.getElementById("viewFitItem");
+  const viewSnapItem = document.getElementById("viewSnapItem");
+  const viewResolvedItem = document.getElementById("viewResolvedItem");
+  const viewRailItem = document.getElementById("viewRailItem");
+  const saveMenu = document.getElementById("saveMenu");
+  const saveMenuBtn = document.getElementById("saveMenuBtn");
+  const savePngMenuItem = document.getElementById("savePngMenuItem");
+  const saveReviewMenuItem = document.getElementById("saveReviewMenuItem");
+  const copyPromptMenuItem = document.getElementById("copyPromptMenuItem");
+  const saveGeoMenuItem = document.getElementById("saveGeoMenuItem");
+  const inspectExportMenuItem = document.getElementById("inspectExportMenuItem");
   const clearBtn = document.getElementById("clearBtn");
-  const clearBtnBadge = document.getElementById("clearBtnBadge");
-  const exportIconBtn = document.getElementById("exportIconBtn");
   const relayElement = document.getElementById("codex-review-session");
   const relay = !bridge && relayElement ? JSON.parse(relayElement.textContent) : null;
   let lastSubmission = null;
   const finishBtn = document.getElementById("finishBtn");
   const finishBtnLabel = document.getElementById("finishBtnLabel");
   const finishBtnBadge = document.getElementById("finishBtnBadge");
-  const statusSendBtn = document.getElementById("statusSendBtn");
+  const briefDetails = document.getElementById("briefDetails");
   const briefStrip = document.getElementById("briefStrip");
   const briefGoal = document.getElementById("briefGoal");
   const briefOutcome = document.getElementById("briefOutcome");
@@ -731,10 +1015,8 @@
   const queueCounts = document.getElementById("queueCounts");
   const queueFilterSeg = document.getElementById("queueFilterSeg");
   const queueFilterButtons = [...queueFilterSeg.querySelectorAll("button[data-filter]")];
-  const toggleRailBtn = document.getElementById("toggleRailBtn");
   const splitWorkbench = document.getElementById("splitWorkbench");
   const mobileFrameSelect = document.getElementById("mobileFrameSelect");
-  const activeFrameBadge = document.getElementById("activeFrameBadge");
   const undoBanner = document.getElementById("undoBanner");
   const undoBannerText = document.getElementById("undoBannerText");
   const undoRestoreBtn = document.getElementById("undoRestoreBtn");
@@ -773,8 +1055,10 @@
   let dragState = null;
   let suppressNextClick = false;
   let snapCorner = true;
-  let readableSize = true;
+  let readableSize = false;
   let showResolved = false;
+  let pendingChallenge = null; // { action, pin, trigger }
+  let activeMenu = null; // { el, trigger }
   let annotations = []; // { id, frameId, frameLabel, x, y, pinX, pinY, targetId, targetLabel, status, comment, orphan? }
   let undoBackup = null;
   let lastTriggerEl = null;
@@ -1013,23 +1297,32 @@
     }
     if (focusWithoutScroll(target)) return;
     if (saved.kind === "list-pin" || saved.kind === "svg-pin" || saved.kind === "thumb" || saved.kind === "id") {
-      if (focusWithoutScroll(annotateBtn)) return;
+      if (focusActiveTool()) return;
       focusWithoutScroll(docTitle);
     }
+  }
+
+  function getActiveToolBtn() {
+    return toolButtons.find(btn => btn.getAttribute("aria-pressed") === "true" && !btn.disabled) || toolButtons.find(btn => !btn.disabled) || null;
+  }
+
+  function focusActiveTool() {
+    const target = getActiveToolBtn();
+    return target ? focusWithoutScroll(target) : false;
   }
 
   function renderFilmstrip() {
     const multi = Boolean(currentDoc && currentDoc.frames.length >= 2);
     mobileFrameSelect.classList.toggle("has-multi", multi);
-    activeFrameBadge.classList.toggle("hidden", !currentDoc || !currentDoc.frames.length);
-    activeFrameBadge.classList.toggle("hide-mobile-dup", multi);
-    if (currentDoc && currentDoc.frames.length) {
+    prevFrameBtn.classList.toggle("hidden", !multi);
+    nextFrameBtn.classList.toggle("hidden", !multi);
+    prevFrameBtn.disabled = !multi || activeFrameIdx <= 0;
+    nextFrameBtn.disabled = !multi || activeFrameIdx >= (currentDoc ? currentDoc.frames.length - 1 : 0);
+    singleFrameTitle.classList.toggle("hidden", multi || !currentDoc || !currentDoc.frames.length);
+    if (currentDoc && currentDoc.frames.length && !multi) {
       const af = getActiveFrame();
-      const badgeText = multi
-        ? `Frame ${activeFrameIdx + 1}/${currentDoc.frames.length}: ${af.label || af.id}`
-        : (af.label || af.id);
-      activeFrameBadge.textContent = badgeText;
-      activeFrameBadge.title = badgeText;
+      singleFrameTitle.textContent = af.label || af.id;
+      singleFrameTitle.title = af.label || af.id;
     }
     if (!multi) {
       filmstrip.classList.add("hidden");
@@ -1088,6 +1381,7 @@
 
   function switchFrame(idx) {
     if (!currentDoc?.frames[idx]) return;
+    closeAllMenus(false);
     activeFrameIdx = idx;
     closePopover(false);
     renderActiveFrame();
@@ -1095,6 +1389,8 @@
     renderPins();
   }
 
+  prevFrameBtn.addEventListener("click", () => { if (activeFrameIdx > 0) switchFrame(activeFrameIdx - 1); });
+  nextFrameBtn.addEventListener("click", () => { if (currentDoc && activeFrameIdx < currentDoc.frames.length - 1) switchFrame(activeFrameIdx + 1); });
   mobileFrameSelect.addEventListener("change", () => switchFrame(Number(mobileFrameSelect.value)));
 
   function renderStory(storyObj, scopeLabel = "", sourceRefs = [], sourceRefsWarnings = []) {
@@ -1688,12 +1984,11 @@
     undoDismissBtn.disabled = loadingDraft;
     clearBtn.disabled = frameOpenCount === 0 || loadingDraft;
     syncClearBtn(frameOpenCount);
-    exportIconBtn.disabled = !frame || exporting || loadingDraft;
+    saveFramePngBtn.disabled = !frame || exporting || loadingDraft;
+    saveMenuBtn.disabled = !frame || exporting || loadingDraft;
     syncFinishBtn(activeCount);
     const sendDisabled = activeCount === 0 || exporting || loadingDraft;
     finishBtn.disabled = sendDisabled;
-    statusSendBtn.disabled = sendDisabled;
-    statusSendBtn.classList.toggle("hidden", activeCount === 0 || exporting || loadingDraft || Boolean(relay));
     challengeDiagBtn.disabled = !frame || exporting || loadingDraft;
     const showQueue = total > 0;
     pinSection.classList.toggle("hidden", !showQueue);
@@ -1773,7 +2068,7 @@
       cBtn.disabled = exporting || loadingDraft;
       cBtn.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        challengePin(p);
+        openChallengeMenu("challenge_pin", p, cBtn);
       });
       actions.appendChild(cBtn);
       li.appendChild(dot);
@@ -2386,7 +2681,7 @@
       const nextRow = visibleAfter.length
         ? visibleAfter[Math.min(Math.max(0, visIdx), visibleAfter.length - 1)]
         : null;
-      if (!focusWithoutScroll(nextRow) && !focusWithoutScroll(annotateBtn)) {
+      if (!focusWithoutScroll(nextRow) && !focusActiveTool()) {
         focusWithoutScroll(docTitle);
       }
     }
@@ -2405,7 +2700,7 @@
         ? svgStage.querySelector(`.pin-group[data-pin-id="${CSS.escape(pinId)}"]`)
         : pinList.querySelector(`.pin-item[data-pin-id="${CSS.escape(pinId)}"]`);
       const secondary = pinList.querySelector(`.pin-item[data-pin-id="${CSS.escape(pinId)}"]`);
-      if (!focusWithoutScroll(primary) && !focusWithoutScroll(secondary) && !focusWithoutScroll(annotateBtn)) {
+      if (!focusWithoutScroll(primary) && !focusWithoutScroll(secondary) && !focusActiveTool()) {
         focusWithoutScroll(docTitle);
       }
     }
@@ -2414,17 +2709,75 @@
   popChallenge.addEventListener("click", () => {
     if (!editing || loadingDraft) return;
     const target = editing;
+    const fallbackTrigger = challengeDiagBtn;
     closePopover(false);
-    challengePin(target);
+    openChallengeMenu("challenge_pin", target, fallbackTrigger);
   });
-  showResolvedBtn.addEventListener("click", () => {
+  challengeDiagBtn.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    if (activeMenu?.el === challengeMenu && activeMenu?.trigger === challengeDiagBtn) {
+      closeAllMenus(true);
+      return;
+    }
+    openChallengeMenu("challenge_diagram", null, challengeDiagBtn);
+  });
+  viewMenuBtn.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    if (activeMenu?.el === viewMenu) { closeAllMenus(true); return; }
+    syncViewMenuItems();
+    openMenu(viewMenu, viewMenuBtn, "down-end");
+  });
+  saveMenuBtn.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    if (activeMenu?.el === saveMenu) { closeAllMenus(true); return; }
+    openMenu(saveMenu, saveMenuBtn, "up-end");
+  });
+  saveFramePngBtn.addEventListener("click", () => saveCurrentFramePng());
+  savePngMenuItem.addEventListener("click", () => { closeAllMenus(false); saveCurrentFramePng(); });
+  saveReviewMenuItem.addEventListener("click", () => { closeAllMenus(false); triggerExportDownload("review"); });
+  copyPromptMenuItem.addEventListener("click", () => { closeAllMenus(false); triggerExportDownload("copy"); });
+  saveGeoMenuItem.addEventListener("click", () => { closeAllMenus(false); triggerExportDownload("geometry"); });
+  inspectExportMenuItem.addEventListener("click", () => { closeAllMenus(false); makePacket("export"); });
+  challengeForkedBtn.addEventListener("click", () => {
+    const req = pendingChallenge;
+    closeAllMenus(false);
+    if (!req) return;
+    makePacket(req.action, req.pin, "forked");
+  });
+  challengeFreshBtn.addEventListener("click", () => {
+    const req = pendingChallenge;
+    closeAllMenus(false);
+    if (!req) return;
+    makePacket(req.action, req.pin, "independent");
+  });
+  viewFitItem.addEventListener("click", () => {
+    readableSize = !readableSize;
+    syncViewMenuItems();
+    const svgEl = getActiveSvg();
+    if (svgEl) svgEl.classList.toggle("readable", readableSize);
+    setStatus(readableSize ? "View: Larger diagram (horizontal scroll)." : "View: Fit diagram to width.");
+    closeAllMenus(true);
+  });
+  viewSnapItem.addEventListener("click", () => {
+    snapCorner = !snapCorner;
+    syncViewMenuItems();
+    setStatus(snapCorner ? "Pin placement: Snap to node corners." : "Pin placement: Drop where clicked.");
+    closeAllMenus(true);
+  });
+  viewResolvedItem.addEventListener("click", () => {
     showResolved = !showResolved;
-    syncShowResolvedBtn();
+    syncViewMenuItems();
     if (currentDoc) reconcileAnnotationsToFrames(currentDoc.frames);
     renderPins();
-    setStatus(showResolved ? "Showing resolved annotations on canvas." : "Resolved annotations hidden on canvas (still listed in Annotations).");
+    setStatus(showResolved ? "Showing resolved marks on canvas." : "Resolved marks hidden on canvas (still listed in Annotations).");
+    closeAllMenus(true);
   });
-  challengeDiagBtn.addEventListener("click", () => challengeDiagram());
+  viewRailItem.addEventListener("click", () => {
+    railOpen = !railOpen;
+    splitWorkbench.classList.toggle("rail-collapsed", !railOpen);
+    syncViewMenuItems();
+    closeAllMenus(true);
+  });
   popInput.addEventListener("input", () => {
     popSave.disabled = !popInput.value.trim();
   });
@@ -2445,12 +2798,6 @@
       renderPins();
     });
   }
-  toggleRailBtn.addEventListener("click", () => {
-    railOpen = !railOpen;
-    splitWorkbench.classList.toggle("rail-collapsed", !railOpen);
-    toggleRailBtn.setAttribute("aria-pressed", String(railOpen));
-    toggleRailBtn.textContent = railOpen ? "Hide rail" : "Show rail";
-  });
   undoRestoreBtn.addEventListener("click", () => {
     if (loadingDraft) return;
     if (!undoBackup || undoBackup.mount !== mountSeq) {
@@ -2471,7 +2818,7 @@
     renderPins();
     persistJsonOnly();
     if (!hasExternalFocus()) {
-      if (!focusWithoutScroll(annotateBtn)) focusWithoutScroll(docTitle);
+      if (!focusActiveTool()) focusWithoutScroll(docTitle);
     }
     setStatus(`Restored ${restored.length} cleared annotation(s); subsequent edits preserved.`);
   });
@@ -2479,7 +2826,7 @@
     undoBackup = null;
     undoBanner.classList.add("hidden");
     if (!hasExternalFocus()) {
-      if (!focusWithoutScroll(annotateBtn)) focusWithoutScroll(docTitle);
+      if (!focusActiveTool()) focusWithoutScroll(docTitle);
     }
   });
   popover.addEventListener("keydown", (ev) => {
@@ -2493,50 +2840,73 @@
     if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); if (!popSave.disabled) popSave.click(); }
   });
 
-  function syncAnnotateBtn() {
-    annotateBtn.classList.toggle("annotate-on", annotateMode);
-    annotateBtn.setAttribute("aria-pressed", String(annotateMode));
-    annotateBtn.setAttribute("aria-label", "Annotate");
-    annotateBtn.title = annotateMode
-      ? "Annotate: ON — click to pause markup"
-      : "Annotate: Off — click to resume markup";
+  function closeAllMenus(restoreFocus = false) {
+    if (!activeMenu) return;
+    const { el, trigger } = activeMenu;
+    el.classList.remove("open");
+    if (trigger && trigger.getAttribute("aria-haspopup") === "menu") {
+      trigger.setAttribute("aria-expanded", "false");
+    }
+    activeMenu = null;
+    pendingChallenge = null;
+    if (restoreFocus && trigger && trigger.isConnected) focusWithoutScroll(trigger);
   }
 
-  function syncSnapBtn() {
-    snapBtn.classList.toggle("chip-on", snapCorner);
-    snapBtn.setAttribute("aria-pressed", String(snapCorner));
-    snapBtn.setAttribute("aria-label", "Snap pins to corner");
-    snapBtn.title = snapCorner
-      ? "Snap: Corner — snap pins to the top-right corner of clicked nodes"
-      : "Snap: Exact — drop pins exactly where clicked";
+  function openMenu(menuEl, triggerEl, placement = "down-end") {
+    closeAllMenus(false);
+    closePopover(false);
+    menuEl.style.left = "0px";
+    menuEl.style.top = "0px";
+    menuEl.classList.add("open");
+    if (triggerEl && triggerEl.getAttribute("aria-haspopup") === "menu") {
+      triggerEl.setAttribute("aria-expanded", "true");
+    }
+    const tr = triggerEl.getBoundingClientRect();
+    const mr = menuEl.getBoundingClientRect();
+    let left = placement.endsWith("end") ? tr.right - mr.width : tr.left;
+    left = Math.max(8, Math.min(left, window.innerWidth - mr.width - 8));
+    let top;
+    if (placement.startsWith("up")) {
+      top = tr.top - mr.height - 6;
+      if (top < 8) top = Math.min(tr.bottom + 6, window.innerHeight - mr.height - 8);
+    } else {
+      top = tr.bottom + 6;
+      if (top + mr.height > window.innerHeight - 8) top = Math.max(8, tr.top - mr.height - 6);
+    }
+    menuEl.style.left = `${Math.round(left)}px`;
+    menuEl.style.top = `${Math.round(top)}px`;
+    activeMenu = { el: menuEl, trigger: triggerEl };
+    const firstItem = menuEl.querySelector("button:not(:disabled)");
+    if (firstItem) focusWithoutScroll(firstItem);
   }
 
-  function syncZoomBtn() {
-    zoomBtn.classList.toggle("chip-on", readableSize);
-    zoomBtn.setAttribute("aria-pressed", String(readableSize));
-    zoomBtn.setAttribute("aria-label", "Readable size");
-    zoomBtn.title = readableSize
-      ? "Readable size — keep labels legible with horizontal scroll on narrow screens"
-      : "Fit width — scale diagram to fit container width";
+  function openChallengeMenu(action, pin, triggerEl) {
+    if (!currentDoc?.frames.length || exporting || loadingDraft) return;
+    challengeMenuHead.textContent = pin ? `Challenge comment #${pin.id}` : "Challenge this frame";
+    openMenu(challengeMenu, triggerEl, "down-end");
+    pendingChallenge = { action, pin, trigger: triggerEl };
   }
 
-  function syncShowResolvedBtn() {
-    showResolvedBtn.classList.toggle("chip-on", showResolved);
-    showResolvedBtn.setAttribute("aria-pressed", String(showResolved));
-    showResolvedBtn.setAttribute("aria-label", "Show resolved on canvas");
-    showResolvedBtn.title = showResolved
-      ? "Show resolved annotations on canvas (shown)"
-      : "Show resolved annotations on canvas (hidden)";
+  function syncViewMenuItems() {
+    viewFitItem.setAttribute("aria-checked", String(!readableSize));
+    viewSnapItem.setAttribute("aria-checked", String(snapCorner));
+    viewResolvedItem.setAttribute("aria-checked", String(showResolved));
+    viewRailItem.setAttribute("aria-checked", String(railOpen));
   }
+
+  document.addEventListener("click", (ev) => {
+    if (!activeMenu) return;
+    if (activeMenu.el.contains(ev.target) || activeMenu.trigger?.contains?.(ev.target)) return;
+    closeAllMenus(false);
+  });
 
   function syncClearBtn(frameOpenCount) {
     const label = frameOpenCount > 0 ? `Clear open (${frameOpenCount})` : "Clear open";
     clearBtn.setAttribute("aria-label", label);
+    clearBtn.textContent = label;
     clearBtn.title = frameOpenCount > 0
       ? `Clear ${frameOpenCount} open annotation(s) on this frame (preserves reviewing and resolved)`
       : "Clear open annotations on this frame only (preserves reviewing and resolved)";
-    clearBtnBadge.textContent = frameOpenCount > 0 ? String(frameOpenCount) : "";
-    clearBtnBadge.classList.toggle("hidden", frameOpenCount === 0);
   }
 
   function syncFinishBtn(activeCount) {
@@ -2552,33 +2922,33 @@
     finishBtnBadge.classList.remove("relay-mobile-badge");
     finishBtnBadge.textContent = activeCount > 0 ? String(activeCount) : "";
     finishBtnBadge.classList.toggle("hidden", activeCount === 0);
-    statusSendBtn.textContent = bridge ? "Send now" : "Prepare now";
   }
 
   function setActiveTool(tool) {
     onSvgPointerCancel();
     closePopover(false);
+    closeAllMenus(false);
     activeTool = tool;
+    const isSelect = tool === "select";
+    annotateMode = !isSelect && Boolean(currentDoc?.frames.length);
+    stageCard.classList.toggle("annotate-mode", annotateMode);
     for (const btn of toolButtons) {
       const on = btn.dataset.tool === tool;
       btn.classList.toggle("tool-active", on);
       btn.setAttribute("aria-pressed", String(on));
     }
-    if (!annotateMode) {
-      annotateMode = true;
-      stageCard.classList.add("annotate-mode");
-      syncAnnotateBtn();
-    }
     const svgEl = getActiveSvg();
     if (svgEl) svgEl.classList.toggle("drag-tool", annotateMode && activeTool !== "pin");
-    snapBtn.classList.toggle("hidden", tool !== "pin");
     const hints = {
-      pin: "Pin tool — click any node, edge, or space to drop a numbered pin.",
-      region: "Region tool — drag a dashed rectangle around an area or multiple nodes.",
-      arrow: "Arrow tool — drag from source to target to sketch a redirect arrow.",
-      ink: "Ink tool — drag to draw a freehand highlight stroke.",
+      select: "Browse — click nodes to inspect references without adding marks",
+      pin: "Click to add a numbered note",
+      region: "Drag a box around nodes or an area",
+      arrow: "Drag from source to target",
+      ink: "Drag to draw a freehand highlight",
     };
-    setStatus(hints[tool] || hints.pin);
+    const msg = hints[tool] || hints.pin;
+    toolHint.textContent = msg;
+    setStatus(msg);
   }
 
   for (const btn of toolButtons) {
@@ -2587,7 +2957,10 @@
 
   window.addEventListener("keydown", (ev) => {
     if (ev.key === "Escape") {
-      if (!sourceContextPopover.classList.contains("hidden")) {
+      if (activeMenu) {
+        ev.stopPropagation();
+        closeAllMenus(true);
+      } else if (!sourceContextPopover.classList.contains("hidden")) {
         ev.stopPropagation();
         closeSourceContextPopover();
       } else if (reattachPin) {
@@ -2598,33 +2971,6 @@
         setStatus("Canceled drawing.");
       }
     }
-  });
-
-  annotateBtn.addEventListener("click", () => {
-    annotateMode = !annotateMode;
-    stageCard.classList.toggle("annotate-mode", annotateMode);
-    syncAnnotateBtn();
-    const svgEl = getActiveSvg();
-    if (svgEl) svgEl.classList.toggle("drag-tool", annotateMode && activeTool !== "pin");
-    if (!annotateMode) {
-      onSvgPointerCancel();
-      closePopover();
-    }
-    setStatus(annotateMode ? `Annotate ON (${activeTool} tool active).` : "Annotate OFF.");
-  });
-
-  snapBtn.addEventListener("click", () => {
-    snapCorner = !snapCorner;
-    syncSnapBtn();
-    setStatus(snapCorner ? "Pin snap: Corner." : "Pin snap: Exact.");
-  });
-
-  zoomBtn.addEventListener("click", () => {
-    readableSize = !readableSize;
-    syncZoomBtn();
-    const svgEl = getActiveSvg();
-    if (svgEl) svgEl.classList.toggle("readable", readableSize);
-    setStatus(readableSize ? "View: Readable size." : "View: Fit width.");
   });
 
   clearBtn.addEventListener("click", () => {
@@ -3157,7 +3503,7 @@
     return "standalone";
   }
 
-  async function makePacket(action, pin = null) {
+  async function makePacket(action, pin = null, requestedRoute = null, options = {}) {
     if (!currentDoc?.frames.length || exporting || loadingDraft) return;
     const myMount = mountSeq;
     const doc = structuredClone(currentDoc);
@@ -3165,7 +3511,7 @@
     const focusFrameId = pin ? pin.frameId : getActiveFrame().id;
     const focusPinId = pin?.id ?? null;
     const route = action.startsWith("challenge_")
-      ? freshReviewerChk.checked ? "independent" : "forked" : null;
+      ? (requestedRoute === "independent" ? "independent" : "forked") : null;
     const idPart = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
     const packet = {
       schema: PACKET_SCHEMA,
@@ -3184,6 +3530,7 @@
     renderPins();
     setStatus("Rendering review snapshot…");
     let localCopyReady = false;
+    const shouldReveal = action === "export" || (!bridge && !relay && options.openPanel !== false);
     try {
       reconcileAnnotationsToFrames(doc.frames, pins, false);
       for (const frame of doc.frames) {
@@ -3196,10 +3543,14 @@
         const key = JSON.stringify(pins);
         if (lastSubmission?.key !== key) lastSubmission = { key, packet: { ...packet, document: relay.document } };
       }
-      showPacket(relay && action === "feedback" ? lastSubmission.packet : packet);
+      const displayPacket = relay && action === "feedback" ? lastSubmission.packet : packet;
+      showPacket(displayPacket);
+      if (!shouldReveal) exportBox.classList.remove("open");
       localCopyReady = true;
       const reducedMotion = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      exportBox.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest" });
+      if (shouldReveal) {
+        exportBox.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest" });
+      }
       if (relay && action === "feedback") {
         const response = await fetch("/send-review", {
           method: "POST",
@@ -3221,6 +3572,7 @@
           if (myMount !== mountSeq || loadingDraft) return;
         }
         if (draftSession.dirty || draftSession.error || draftSession.conflict) {
+          exportBox.classList.add("open");
           setStatus("Draft save failed. The downloadable review is still available; retry saving before sending to the conversation.");
           return;
         }
@@ -3271,6 +3623,7 @@
         : "Review snapshot ready. Download the JSON or copy the handoff text.");
     } catch (error) {
       if (myMount !== mountSeq || loadingDraft) return;
+      if (localCopyReady) exportBox.classList.add("open");
       setStatus(localCopyReady
         ? `Host handoff failed. The downloadable review is still available. ${error.message}`
         : `Could not export review. ${error.message}`);
@@ -3282,11 +3635,48 @@
     }
   }
 
-  function challengePin(pin) { return makePacket("challenge_pin", pin); }
-  function challengeDiagram() { return makePacket("challenge_diagram"); }
-  exportIconBtn.addEventListener("click", () => makePacket("export"));
+  async function saveCurrentFramePng() {
+    const frame = getActiveFrame();
+    if (!frame || exporting || loadingDraft) return;
+    try {
+      setStatus(`Saving PNG for ${frame.label || frame.id}…`);
+      const sameFrame = annotations.filter(a => a.frameId === frame.id);
+      const pngDataUrl = await rasterizeFrameToPng(frame, sameFrame, null);
+      const a = document.createElement("a");
+      a.href = pngDataUrl;
+      a.download = `${currentDoc.roundId}-${frame.id}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setStatus(`Saved PNG for ${frame.label || frame.id}.`);
+    } catch (error) {
+      setStatus(`Could not save PNG. ${error.message}`);
+    }
+  }
+
+  async function triggerExportDownload(kind) {
+    await makePacket("export", null, null, { openPanel: false });
+    if (!visiblePacket) return;
+    if (kind === "review") {
+      downloadReview.click();
+      setStatus("Downloaded review JSON.");
+    } else if (kind === "geometry") {
+      downloadJson.click();
+      setStatus("Downloaded annotation geometry JSON.");
+    } else if (kind === "copy") {
+      try {
+        await navigator.clipboard.writeText(exportPacket.textContent);
+        setStatus("Copied feedback prompt to clipboard.");
+      } catch {
+        exportBox.classList.add("open");
+        setStatus("Clipboard unavailable — select and copy from Review snapshot below.");
+      }
+    }
+  }
+
+  function challengePin(pin, route = "forked") { return makePacket("challenge_pin", pin, route); }
+  function challengeDiagram(route = "forked") { return makePacket("challenge_diagram", null, route); }
   finishBtn.addEventListener("click", () => makePacket("feedback"));
-  statusSendBtn.addEventListener("click", () => makePacket("feedback"));
 
   copyPacketBtn.addEventListener("click", async () => {
     try {
@@ -3311,13 +3701,22 @@
     nextId = Math.max(0, ...pins.map(pin => pin.id)) + 1;
     docTitle.textContent = doc.frames.length ? `${doc.title} (rev ${doc.revision})` : doc.title;
     docDesc.textContent = doc.description;
-    briefStrip.classList.toggle("hidden", !doc.goal && !doc.outcome);
+    const hasBrief = Boolean(doc.goal || doc.outcome);
+    briefDetails.classList.toggle("hidden", !hasBrief);
+    briefDetails.open = hasBrief && window.innerWidth > 960;
     briefGoal.textContent = doc.goal || "—";
     briefOutcome.textContent = doc.outcome || "—";
+    closeAllMenus(false);
+    activeTool = doc.frames.length > 0 ? "pin" : "select";
     annotateMode = doc.frames.length > 0;
     stageCard.classList.toggle("annotate-mode", annotateMode);
-    annotateBtn.disabled = !annotateMode;
-    syncAnnotateBtn();
+    for (const btn of toolButtons) {
+      btn.disabled = !doc.frames.length;
+      const on = btn.dataset.tool === activeTool;
+      btn.classList.toggle("tool-active", on);
+      btn.setAttribute("aria-pressed", String(on));
+    }
+    toolHint.textContent = doc.frames.length > 0 ? "Click to add a numbered note" : "";
     exportBox.classList.remove("open");
     renderStory(null);
     renderActiveFrame();

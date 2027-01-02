@@ -757,7 +757,7 @@ function extract(startMarker, endMarker) {
   return html.slice(s, e);
 }
 const flushSrc = extract("  async function flushDraft(state) {", "  popSave.addEventListener");
-const makeSrc = extract("  async function makePacket(action, pin = null) {", "  function challengePin");
+const makeSrc = extract("  async function makePacket(action, pin = null, requestedRoute = null, options = {}) {", "  async function saveCurrentFramePng()");
 const statusLog = [];
 const events = [];
 let draftShouldFail = true;
@@ -770,9 +770,8 @@ const ctx = {
   exporting: false,
   mountSeq: 1,
   PACKET_SCHEMA: "s",
-  freshReviewerChk: { checked: false },
   frameHistory: new Map(),
-  exportBox: { scrollIntoView() {} },
+  exportBox: { scrollIntoView() {}, classList: { add() {}, remove() {} } },
   exportPacket: { textContent: "" },
   crypto: { getRandomValues(arr) { arr.fill(1); return arr; } },
   relay: null,

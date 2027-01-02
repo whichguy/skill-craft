@@ -49,7 +49,11 @@ async function openLocal(page, name, value, useChooser = false) {
 }
 
 async function pin(page, target, comment) {
-  await page.locator(`#svgStage #${target} rect`).click({ position: { x: 55, y: 70 } });
+  const rect = page.locator(`#svgStage #${target} rect`);
+  await rect.waitFor();
+  const box = await rect.boundingBox();
+  assert.ok(box && box.width > 4 && box.height > 4, `Expected visible rect for ${target}`);
+  await rect.click({ position: { x: Math.round(box.width * 0.5), y: Math.round(box.height * 0.78) } });
   await page.locator("#popInput").fill(comment);
   await page.locator("#popInput").press("Enter");
   await status(page, "Added pin");
@@ -67,6 +71,15 @@ async function packet(page, trigger) {
   return downloadJSON(page, "#downloadReview");
 }
 
+async function readQueuedPacket(page) {
+  assert.equal(await page.locator("#exportBox.open").count(), 0, "Expected #exportBox to stay closed on successful relay send");
+  return page.evaluate(async () => {
+    const href = document.querySelector("#downloadReview")?.getAttribute("href");
+    if (!href) throw new Error("Missing #downloadReview href");
+    return JSON.parse(await (await fetch(href)).text());
+  });
+}
+
 async function downloadJSON(page, selector) {
   const [download] = await Promise.all([page.waitForEvent("download"), page.locator(selector).click()]);
   return JSON.parse(await readFile(await download.path()));
@@ -76,12 +89,13 @@ async function draw(page, kind, points, comment) {
   await page.locator(`#toolSeg button[data-tool="${kind}"]`).click();
   await page.evaluate(input => {
     const svgRoot = document.querySelector("#svgStage > svg");
-    const bar = document.querySelector(".canvas-toolbar")?.getBoundingClientRect();
-    const minY = bar ? bar.bottom + 8 : 8;
+    const topChrome = document.querySelector(".tool-dock")?.getBoundingClientRect();
+    const bottomFooter = document.querySelector(".review-footer")?.getBoundingClientRect();
+    const minY = topChrome ? Math.max(8, topChrome.bottom + 8) : 8;
+    const maxY = bottomFooter ? Math.min(window.innerHeight - 8, bottomFooter.top - 8) : window.innerHeight - 8;
     const ys = input.map(([x, y]) => new DOMPoint(x, y).matrixTransform(svgRoot.getScreenCTM()).y);
-    if (Math.min(...ys) < minY || Math.max(...ys) > window.innerHeight - 8) {
-      window.scrollBy(0, Math.min(...ys) - minY);
-    }
+    if (Math.min(...ys) < minY) window.scrollBy(0, Math.min(...ys) - minY);
+    else if (Math.max(...ys) > maxY) window.scrollBy(0, Math.max(...ys) - maxY);
   }, points);
   const coords = await page.locator("#svgStage > svg").evaluate((svgRoot, input) =>
     input.map(([x, y]) => {
@@ -95,6 +109,17 @@ async function draw(page, kind, points, comment) {
   await page.locator("#popInput").fill(comment);
   await page.locator("#popInput").press("Enter");
   await status(page, `Added ${kind}`);
+}
+
+async function openExportPanel(page) {
+  await page.locator("#saveMenuBtn").click();
+  await page.locator("#inspectExportMenuItem").click();
+}
+
+async function chooseChallenge(page, trigger, choice = "With our context") {
+  await trigger.click();
+  await page.locator("#challengeMenu.open").waitFor();
+  await page.locator("#challengeMenu").getByRole("menuitem", { name: new RegExp(choice) }).click();
 }
 
 async function readPixelPatch(page, url, coordinates) {
@@ -167,7 +192,7 @@ async function checkCodexRelay() {
       await assert.rejects(readFile(queueLog), { code: "ENOENT" });
       await finish.click();
       await status(page, "Queued for the originating Codex chat");
-      const exported = await packet(page);
+      const exported = await readQueuedPacket(page);
       assert.deepEqual(exported.framePngs.map(frame => frame.frameId), ["draft", "gate", "publish"]);
       assert.ok(exported.framePngs.every(frame => frame.pngDataUrl.startsWith("data:image/png;base64,")));
       const [first] = await attempts();
@@ -198,7 +223,7 @@ async function checkCodexRelay() {
       const finish = page.getByRole("button", { name: /Finish & send to chat/ });
       await finish.click();
       await status(page, "Queued for the originating Codex chat");
-      legacyPacketId = (await packet(page)).packetId;
+      legacyPacketId = (await readQueuedPacket(page)).packetId;
       assert.equal((await attempts()).length, 3);
     });
     const legacyPath = resolve(state, `${thread}-${sourceHash}`, legacyPacketId, "review.json");
@@ -215,7 +240,7 @@ async function checkCodexRelay() {
       const finish = page.getByRole("button", { name: /Finish & send to chat/ });
       await finish.click();
       await status(page, "Queued for the originating Codex chat");
-      const migrated = await packet(page);
+      const migrated = await readQueuedPacket(page);
       assert.notEqual(migrated.packetId, legacyPacketId);
       assert.deepEqual(migrated.annotations.find(a => a.id === legacyRegion.id).region.enclosedIds, ["node-author"]);
       assert.equal((await attempts()).length, 4);
@@ -321,12 +346,12 @@ try {
   assert.ok(Math.abs(markerCoordinates[1] - 92) < 0.01);
   assert.equal(await page.locator("#pinList [data-pin-id]").count(), 0);
   await sourceDialog.getByRole("button", { name: "Close source context" }).click();
-  const firstSourcePacket = await packet(page, () => page.locator("#exportIconBtn").click());
+  const firstSourcePacket = await packet(page, () => openExportPanel(page));
   assert.deepEqual(firstSourcePacket.document.frames[0].sourceRefsWarnings, ["ambiguous:duplicate-id", "ambiguous-target-source:ambiguous-node"]);
   assert.equal(firstSourcePacket.document.frames[0].sourceRefs.length, 1);
   await openLocal(page, "source-context-roundtrip.json", firstSourcePacket);
   await page.getByRole("button", { name: "Show source context for Ask First (BEH-816)" }).waitFor();
-  const reopenedSourcePacket = await packet(page, () => page.locator("#exportIconBtn").click());
+  const reopenedSourcePacket = await packet(page, () => openExportPanel(page));
   assert.deepEqual(reopenedSourcePacket.document.frames[0].sourceRefsWarnings, ["ambiguous:duplicate-id", "ambiguous-target-source:ambiguous-node"]);
   assert.equal(await page.getByRole("button", { name: "Show source context for Ask First (BEH-816)" }).count(), 1);
 
@@ -336,7 +361,7 @@ try {
   await page.getByRole("button", { name: /Decision/ }).click();
   await pin(page, "node-gate", "Check the outcome before publication.");
   await pin(page, "node-gate", "Keep the reason visible.");
-  const initial = await packet(page, () => page.locator("#exportIconBtn").click());
+  const initial = await packet(page, () => openExportPanel(page));
   assert.equal(initial.schema, "diagram-annotator-review/v1");
   assert.deepEqual(initial.framePngs.map(f => f.frameId), ["draft", "gate", "publish"]);
   assert.equal(new Set(initial.framePngs.map(f => f.pngDataUrl)).size, 3);
@@ -363,7 +388,8 @@ try {
   assert.equal(await marker.locator("circle").getAttribute("stroke-dasharray"), "3 2");
   assert.match(await row(fresh, 2).getAttribute("aria-label"), /resolved/i);
 
-  const removed = await packet(fresh, () => row(fresh, 3).getByRole("button", { name: "Challenge" }).click());
+  const removed = await packet(fresh, () => chooseChallenge(fresh, row(fresh, 3).getByRole("button", { name: "Challenge" }), "With our context"));
+  assert.equal(removed.route, "forked");
   assert.equal(removed.focusFrameId, "gate");
   assert.equal(removed.focusPinId, 3);
   assert.equal(removed.annotations[2].orphanReason, "missing-frame");
@@ -373,7 +399,8 @@ try {
   assert.equal(await fresh.locator("#downloadPng").isVisible(), false);
   assert.match(await fresh.locator("#missingEvidence").textContent(), new RegExp(initial.packetId));
 
-  const orphan = await packet(fresh, () => row(fresh, 1).getByRole("button", { name: "Challenge" }).click());
+  const orphan = await packet(fresh, () => chooseChallenge(fresh, row(fresh, 1).getByRole("button", { name: "Challenge" }), "Fresh eyes"));
+  assert.equal(orphan.route, "independent");
   assert.equal(orphan.annotations[0].orphanReason, "missing-target");
   assert.equal(orphan.focusFrameId, "draft");
   assert.deepEqual(orphan.heldPinIds, [3]);
@@ -394,9 +421,22 @@ try {
   assert.ok(feedback.annotations.every(p => !p.orphan));
   assert.ok(feedback.annotations[0].pinX > initial.annotations[0].pinX);
   assert.notEqual(feedback.packetId, initial.packetId);
-  const challenge = await packet(fresh, () => fresh.locator("#challengeDiagBtn").click());
+  // Test switching frames closes an open Challenge menu so Frame 4's menu cannot challenge Frame 3.
+  await fresh.locator("#challengeDiagBtn").click();
+  await fresh.locator("#challengeMenu.open").waitFor();
+  await fresh.locator("#nextFrameBtn").click();
+  assert.equal(await fresh.locator("#challengeMenu.open").count(), 0);
+  const challenge = await packet(fresh, () => chooseChallenge(fresh, fresh.locator("#challengeDiagBtn"), "With our context"));
   assert.equal(challenge.action, "challenge_diagram");
+  assert.equal(challenge.route, "forked");
+  assert.equal(challenge.focusFrameId, "gate");
   assert.deepEqual(challenge.heldPinIds, [1, 3]);
+  // Verify direct PNG download does not open #exportBox.
+  await fresh.locator("#saveMenuBtn").click();
+  await fresh.locator("#saveMenu.open").waitFor();
+  await fresh.keyboard.press("Escape");
+  const [pngDownload] = await Promise.all([fresh.waitForEvent("download"), fresh.locator("#saveFramePngBtn").click()]);
+  assert.match(pngDownload.suggestedFilename(), /\.png$/);
 
   const layout = await context.newPage();
   await layout.goto(url);
@@ -412,9 +452,11 @@ try {
   assert.equal(await layout.locator("#svgStage #node-author").count(), 1);
   assert.equal(await layout.locator("#popover").isVisible(), true);
   await layout.locator("#popInput").press("Escape");
-  await layout.getByRole("button", { name: "Hide rail" }).click();
+  await layout.locator("#viewMenuBtn").click();
+  await layout.locator("#viewRailItem").click();
   assert.equal(await layout.locator("#splitRail").isVisible(), false);
-  await layout.getByRole("button", { name: "Show rail" }).click();
+  await layout.locator("#viewMenuBtn").click();
+  await layout.locator("#viewRailItem").click();
   assert.equal(await layout.locator("#splitRail").isVisible(), true);
 
   await gate.click();
@@ -428,7 +470,7 @@ try {
   await layout.locator("#popToggleStatus").click();
   await layout.getByRole("button", { name: "Undo", exact: true }).click();
   assert.equal(await counts.innerText(), "2 open · 1 reviewing · 1 resolved");
-  const mergedUndo = await packet(layout, () => layout.locator("#exportIconBtn").click());
+  const mergedUndo = await packet(layout, () => openExportPanel(layout));
   assert.deepEqual(mergedUndo.annotations.map(pin => [pin.id, pin.status]), [
     [1, "resolved"], [2, "open"], [3, "reviewing"], [4, "open"],
   ]);
@@ -441,7 +483,7 @@ try {
     return [point.x, point.y];
   });
   await layout.mouse.click(...relocate);
-  const moved = await packet(layout, () => layout.locator("#exportIconBtn").click());
+  const moved = await packet(layout, () => openExportPanel(layout));
   const originalPin = mergedUndo.annotations.find(pin => pin.id === 2);
   const movedPin = moved.annotations.find(pin => pin.id === 2);
   assert.deepEqual([movedPin.origX, movedPin.origY], [originalPin.x, originalPin.y]);
@@ -451,7 +493,7 @@ try {
   await openLocal(layout, "other-round.json", { ...doc, roundId: "other-round" });
   await status(layout, "Click a node");
   assert.equal(await layout.getByRole("button", { name: "Undo", exact: true }).isVisible(), false);
-  const newRound = await packet(layout, () => layout.locator("#exportIconBtn").click());
+  const newRound = await packet(layout, () => openExportPanel(layout));
   assert.equal(newRound.document.roundId, "other-round");
   assert.deepEqual(newRound.annotations, []);
   await layout.setViewportSize({ width: 480, height: 900 });
@@ -468,7 +510,7 @@ try {
   const markupDoc = { ...doc, roundId: "geometry", frames: [markupFrame, doc.frames[2]] };
   await openLocal(marking, "geometry.json", markupDoc);
   await status(marking, "Click a node");
-  const clean = await packet(marking, () => marking.locator("#exportIconBtn").click());
+  const clean = await packet(marking, () => openExportPanel(marking));
   await draw(marking, "region", [[55, 50], [280, 160]], "This area contains the complete source node.");
   await draw(marking, "arrow", [[135, 100], [305, 100]], "Connect these nodes in this direction.");
   await draw(marking, "ink", [[45, 190], [110, 210], [165, 216]], "Highlight the lower path.");
@@ -520,7 +562,7 @@ try {
   };
   await openLocal(markupFresh, "geometry-revision.json", markupRevision);
   await status(markupFresh, "including 1 orphaned");
-  const shifted = await packet(markupFresh, () => row(markupFresh, 2).getByRole("button", { name: "Challenge" }).click());
+  const shifted = await packet(markupFresh, () => chooseChallenge(markupFresh, row(markupFresh, 2).getByRole("button", { name: "Challenge" }), "With our context"));
   assert.equal(shifted.focusFrameId, "markup");
   assert.equal(shifted.focusPinId, 2);
   assert.deepEqual(shifted.heldPinIds, [3]);
@@ -532,7 +574,7 @@ try {
   assert.match(await markupFresh.locator("#svgStage .pin-group[data-pin-id='2']").getAttribute("aria-label"), /Arrow.*target removed/);
   await openLocal(markupFresh, "geometry-no-frame.json", { ...markupRevision, revision: 3, frames: [doc.frames[2]] });
   await status(markupFresh, "including 3 orphaned");
-  const historical = await packet(markupFresh, () => row(markupFresh, 3).getByRole("button", { name: "Challenge" }).click());
+  const historical = await packet(markupFresh, () => chooseChallenge(markupFresh, row(markupFresh, 3).getByRole("button", { name: "Challenge" }), "With our context"));
   assert.equal(historical.historicalEvidence.packetId, shifted.packetId);
   assert.deepEqual(historical.framePngs.map(frame => frame.frameId), ["publish"]);
   assert.equal(await markupFresh.locator("#downloadPng").isVisible(), false);
@@ -591,7 +633,7 @@ try {
   await hosted.goto(url);
   await hosted.evaluate(doc => window.fixture.open(doc), doc);
   await status(hosted, "Could not load saved draft");
-  assert.equal(await hosted.locator("#annotateBtn").isDisabled(), true);
+  assert.equal(await hosted.locator('#toolSeg button[data-tool="pin"]').isDisabled(), true);
   assert.equal(await hosted.evaluate(() => window.fixture.writes.length), 0);
   await hosted.evaluate(() => { window.fixture.loadFailure = false; });
   await hosted.getByRole("button", { name: "Retry loading draft" }).click();
@@ -633,7 +675,7 @@ try {
   assert.equal(writesAfterReconcile, 6);
   const hostedChallenge = row(hosted, 1).getByRole("button", { name: "Challenge" });
   await hosted.evaluate(() => { window.fixture.rejectMessage = true; });
-  const refused = await packet(hosted, () => hostedChallenge.click());
+  const refused = await packet(hosted, () => chooseChallenge(hosted, hostedChallenge, "With our context"));
   await status(hosted, "Host handoff failed");
   assert.equal(refused.annotations[0].status, "open");
   assert.deepEqual(await hosted.evaluate(() => ({
@@ -647,7 +689,7 @@ try {
     window.fixture.contextOnly = true;
     window.fixture.rejectContext = true;
   });
-  const contextRefused = await packet(hosted, () => hostedChallenge.click());
+  const contextRefused = await packet(hosted, () => chooseChallenge(hosted, hostedChallenge, "With our context"));
   await status(hosted, "fixture context denied");
   assert.equal(contextRefused.annotations[0].status, "open");
   assert.equal(await hosted.evaluate(() => window.fixture.writes.length), writesAfterReconcile);
@@ -658,12 +700,12 @@ try {
   await pin(hosted, "node-replacement", "Keep this second concern on hold during the first challenge.");
   await hosted.waitForFunction(() => window.fixture.stored.length === 2);
   const heldId = await hosted.evaluate(() => window.fixture.stored[1].id);
-  await hostedChallenge.click();
+  await chooseChallenge(hosted, hostedChallenge, "Fresh eyes");
   await status(hosted, "Attached challenge pin #1");
   await hosted.waitForFunction(() => window.fixture.stored[0]?.status === "reviewing");
   const savedChallenge = await hosted.evaluate(() => window.fixture.packets.at(-1));
   assert.equal(savedChallenge.action, "challenge_pin");
-  assert.ok(["forked", "independent"].includes(savedChallenge.route));
+  assert.equal(savedChallenge.route, "independent");
   assert.equal(savedChallenge.focusFrameId, "draft");
   assert.equal(savedChallenge.focusPinId, 1);
   assert.deepEqual(savedChallenge.heldPinIds, [heldId]);
@@ -677,7 +719,7 @@ try {
   await hosted.waitForFunction(() => window.fixture.stored.some(mark => mark.kind === "ink"));
   const hostedMark = await hosted.evaluate(() => window.fixture.stored.find(mark => mark.kind === "ink"));
   assert.ok(hostedMark.points.length >= 3);
-  const hostedExport = await packet(hosted, () => hosted.locator("#exportIconBtn").click());
+  const hostedExport = await packet(hosted, () => openExportPanel(hosted));
   assert.deepEqual(hostedExport.annotations.find(mark => mark.kind === "ink").points, hostedMark.points);
 
   // Pause each async stage of a hosted export while a different packet takes over the workbench.
@@ -760,18 +802,18 @@ try {
   // Delete the only pin on gate while draft still has pin #2.
   await row(parity, 1).press("Enter");
   await parity.locator("#popDelete").click();
-  assert.equal(await parity.evaluate(() => document.activeElement?.id), "annotateBtn");
+  assert.equal(await parity.evaluate(() => document.activeElement?.dataset?.tool), "pin");
 
   // 3. Clear open focuses #undoRestoreBtn; Undo restores pins and moves focus cleanly; Dismiss also restores focus.
   await parity.locator('#filmstrip .thumb[data-frame-id="draft"]').click();
   await parity.locator("#clearBtn").click();
   assert.equal(await parity.evaluate(() => document.activeElement?.id), "undoRestoreBtn");
   await parity.locator("#undoRestoreBtn").click();
-  assert.equal(await parity.evaluate(() => document.activeElement?.id), "annotateBtn");
+  assert.equal(await parity.evaluate(() => document.activeElement?.dataset?.tool), "pin");
   await parity.locator("#clearBtn").click();
   assert.equal(await parity.evaluate(() => document.activeElement?.id), "undoRestoreBtn");
   await parity.locator("#undoDismissBtn").click();
-  assert.equal(await parity.evaluate(() => document.activeElement?.id), "annotateBtn");
+  assert.equal(await parity.evaluate(() => document.activeElement?.dataset?.tool), "pin");
 
   // 4. External focus outside .wrap is never stolen by renderPins / closePopover.
   await pin(parity, "node-author", "External focus check.");
@@ -781,7 +823,7 @@ try {
     document.body.appendChild(ext);
     ext.focus();
   });
-  await parity.locator("#showResolvedBtn").dispatchEvent("click");
+  await parity.locator("#viewResolvedItem").dispatchEvent("click");
   assert.equal(await parity.evaluate(() => document.activeElement?.id), "ext-host-input");
 
   // 5. Nested <parsererror> inside malformed SVG is rejected rather than silently truncated.
@@ -804,19 +846,18 @@ try {
   await hosted.getByRole("button", { name: "Pin", exact: true }).click();
   await pin(hosted, "node-author", "Canceled challenge must stay open.");
   await hosted.waitForFunction(() => window.fixture.generation === 1);
-  await row(hosted, 1).getByRole("button", { name: "Challenge" }).click();
+  await chooseChallenge(hosted, row(hosted, 1).getByRole("button", { name: "Challenge" }), "With our context");
   await status(hosted, "Host handoff failed");
   assert.equal(await hosted.evaluate(() => window.fixture.stored[0]?.status), "open");
 
-  // 7. Coarse-pointer 360x480 viewport: popover actions wrap with zero horizontal overflow and stay in viewport.
+  // 7. Coarse-pointer 360x480 viewport: popover actions and Frame Card controls are >=44x44 with zero page overflow.
   const mobileCtx = await browser.newContext({ offline: true, viewport: { width: 360, height: 480 }, hasTouch: true, isMobile: true });
   const mobilePage = await mobileCtx.newPage();
   await mobilePage.goto(url);
   await openLocal(mobilePage, "mobile-coarse.json", doc);
   await pin(mobilePage, "node-author", "Touch popover layout check.");
-  // Coarse-pointer icon toolbar targets must be >= 44x44 with zero page overflow.
   const coarseBar = await mobilePage.evaluate(() => {
-    const ids = ["annotateBtn", "snapBtn", "zoomBtn", "showResolvedBtn", "clearBtn"];
+    const ids = ["prevFrameBtn", "nextFrameBtn", "challengeDiagBtn", "saveFramePngBtn", "viewMenuBtn", "saveMenuBtn", "finishBtn"];
     const buttons = [
       ...ids.map(id => document.getElementById(id)),
       ...document.querySelectorAll("#toolSeg button"),
@@ -825,20 +866,20 @@ try {
       const r = btn.getBoundingClientRect();
       return { id: btn.id || btn.dataset.tool, w: r.width, h: r.height, hasSvg: Boolean(btn.querySelector("svg")) };
     });
-    const finishRect = document.getElementById("finishBtn").getBoundingClientRect();
     return {
       docOverflow: document.documentElement.scrollWidth - window.innerWidth,
       rects,
-      finishW: finishRect.width,
-      finishH: finishRect.height,
     };
   });
   assert.ok(coarseBar.docOverflow <= 1, `Coarse page overflowed horizontally: ${JSON.stringify(coarseBar)}`);
-  assert.ok(coarseBar.finishW >= 44 && coarseBar.finishH >= 44, `Expected >=44x44 Finish button on coarse pointer: ${coarseBar.finishW}x${coarseBar.finishH}`);
   for (const r of coarseBar.rects) {
-    assert.ok(r.hasSvg, `Expected SVG icon inside ${r.id}`);
     assert.ok(r.w >= 44 && r.h >= 44, `Expected >=44x44 touch target for ${r.id}: ${JSON.stringify(r)}`);
   }
+  await mobilePage.locator("#challengeDiagBtn").click();
+  const menuHeights = await mobilePage.evaluate(() =>
+    [...document.querySelectorAll("#challengeMenu button")].map(b => b.getBoundingClientRect().height));
+  assert.ok(menuHeights.every(h => h >= 44), `Expected >=44px Challenge menu items: ${JSON.stringify(menuHeights)}`);
+  await mobilePage.keyboard.press("Escape");
   await row(mobilePage, 1).getByText("Touch popover layout check.").click();
   await mobilePage.locator("#popover.open").waitFor();
   const popBox = await mobilePage.evaluate(() => {
@@ -857,29 +898,38 @@ try {
   assert.ok(popBox.minH >= 44, `Expected >=44px min-height on coarse pointer: ${JSON.stringify(popBox)}`);
   await mobileCtx.close();
 
-  // 8. Icon persistence across state transitions, single-row toolbar geometry, and tall-diagram Send reachability.
+  // 8. Frame Card layout: 5-icon Browse+markup dock, View menu options, single footer Send button, and tall-diagram reachability.
   const uxPage = await context.newPage();
   await uxPage.setViewportSize({ width: 640, height: 900 });
   await uxPage.goto(url);
   await openLocal(uxPage, "toolbar-ux.json", doc);
   await status(uxPage, "Click a node");
 
-  // Toggle every stateful icon button twice and exercise pin/clear/undo; icons and aria names must persist.
-  await uxPage.locator("#annotateBtn").click();
-  await uxPage.locator("#annotateBtn").click();
-  await uxPage.locator("#snapBtn").click();
-  await status(uxPage, "Pin snap: Exact.");
-  await uxPage.locator("#snapBtn").click();
-  await status(uxPage, "Pin snap: Corner.");
-  await uxPage.locator("#zoomBtn").click();
-  await status(uxPage, "View: Fit width.");
-  await uxPage.locator("#zoomBtn").click();
-  await status(uxPage, "View: Readable size.");
-  await uxPage.locator("#showResolvedBtn").click();
-  await status(uxPage, "Showing resolved annotations");
-  await uxPage.locator("#showResolvedBtn").click();
-  await status(uxPage, "Resolved annotations hidden");
-  await pin(uxPage, "node-author", "Icon persistence check.");
+  // Exercise Browse mode + View menu options (default Fit width, Snap, Resolved).
+  await uxPage.locator('#toolSeg button[data-tool="select"]').click();
+  await status(uxPage, "Browse");
+  await uxPage.locator('#toolSeg button[data-tool="pin"]').click();
+  await uxPage.locator("#viewMenuBtn").click();
+  assert.equal(await uxPage.locator("#viewFitItem").getAttribute("aria-checked"), "true");
+  await uxPage.locator("#viewFitItem").click();
+  await status(uxPage, "Larger diagram");
+  await uxPage.locator("#viewMenuBtn").click();
+  await uxPage.locator("#viewFitItem").click();
+  await status(uxPage, "Fit diagram to width");
+  await uxPage.locator("#viewMenuBtn").click();
+  await uxPage.locator("#viewSnapItem").click();
+  await status(uxPage, "Drop where clicked");
+  await uxPage.locator("#viewMenuBtn").click();
+  await uxPage.locator("#viewSnapItem").click();
+  await status(uxPage, "Snap to node corners");
+  await uxPage.locator("#viewMenuBtn").click();
+  await uxPage.locator("#viewResolvedItem").click();
+  await status(uxPage, "Showing resolved marks");
+  await uxPage.locator("#viewMenuBtn").click();
+  await uxPage.locator("#viewResolvedItem").click();
+  await status(uxPage, "Resolved marks hidden");
+
+  await pin(uxPage, "node-author", "Frame Card persistence check.");
   await uxPage.locator("#clearBtn").click();
   await uxPage.locator("#undoRestoreBtn").click();
   const iconState = await uxPage.evaluate(() => {
@@ -888,57 +938,42 @@ try {
       return el ? { hasSvg: Boolean(el.querySelector("svg")), label: el.getAttribute("aria-label") || el.textContent.trim(), pressed: el.getAttribute("aria-pressed") } : null;
     };
     return {
-      annotate: check("#annotateBtn"),
+      select: check('#toolSeg button[data-tool="select"]'),
       pin: check('#toolSeg button[data-tool="pin"]'),
       region: check('#toolSeg button[data-tool="region"]'),
       arrow: check('#toolSeg button[data-tool="arrow"]'),
       ink: check('#toolSeg button[data-tool="ink"]'),
-      snap: check("#snapBtn"),
-      zoom: check("#zoomBtn"),
-      resolved: check("#showResolvedBtn"),
-      clear: check("#clearBtn"),
+      challenge: check("#challengeDiagBtn"),
+      png: check("#saveFramePngBtn"),
+      view: check("#viewMenuBtn"),
+      save: check("#saveMenuBtn"),
       finish: check("#finishBtn"),
+      sendButtons: document.querySelectorAll("#finishBtn, #statusSendBtn").length,
     };
   });
   for (const [key, val] of Object.entries(iconState)) {
+    if (key === "sendButtons") continue;
     assert.ok(val && val.hasSvg, `Lost SVG icon for ${key}: ${JSON.stringify(val)}`);
     assert.ok(val.label, `Missing accessible label for ${key}`);
   }
-  assert.equal(iconState.clear.label, "Clear open (1)");
+  assert.equal(iconState.sendButtons, 1, "Expected exactly one Send/Prepare button in the Frame Card UI");
+  assert.equal(await uxPage.locator("#clearBtn").getAttribute("aria-label"), "Clear open (1)");
 
-  // Single-row toolbar at 640px and 520px fine pointer in worst-case Pin mode (Snap visible) + duplicate frame badge hidden.
   for (const width of [640, 520]) {
     await uxPage.setViewportSize({ width, height: 900 });
-    const barMetrics = await uxPage.evaluate(() => {
-      const bar = document.querySelector(".canvas-toolbar");
-      const barRect = bar.getBoundingClientRect();
-      const buttons = [...bar.querySelectorAll("button")].filter(btn => {
-        const style = getComputedStyle(btn);
-        const r = btn.getBoundingClientRect();
-        return style.display !== "none" && r.width > 0 && r.height > 0;
-      });
-      const centers = buttons.map(b => {
-        const r = b.getBoundingClientRect();
-        return r.top + r.height / 2;
-      });
-      const badge = document.getElementById("activeFrameBadge");
-      const mobileSelect = document.getElementById("mobileFrameSelect");
-      return {
-        docOverflow: document.documentElement.scrollWidth - window.innerWidth,
-        barHeight: barRect.height,
-        rowSpread: Math.max(...centers) - Math.min(...centers),
-        badgeVisible: getComputedStyle(badge).display !== "none",
-        selectVisible: getComputedStyle(mobileSelect).display !== "none",
-      };
-    });
-    assert.ok(barMetrics.docOverflow <= 1, `Horizontal page overflow at ${width}px: ${JSON.stringify(barMetrics)}`);
-    assert.ok(barMetrics.barHeight <= 48, `Toolbar wrapped at ${width}px: ${JSON.stringify(barMetrics)}`);
-    assert.ok(barMetrics.rowSpread <= 4, `Toolbar buttons not on one row at ${width}px: ${JSON.stringify(barMetrics)}`);
-    assert.equal(barMetrics.selectVisible, true, `Expected mobile frame select at ${width}px`);
-    assert.equal(barMetrics.badgeVisible, false, `Expected duplicate frame badge hidden at ${width}px`);
+    const metrics = await uxPage.evaluate(() => ({
+      docOverflow: document.documentElement.scrollWidth - window.innerWidth,
+      dockSpread: (() => {
+        const btns = [...document.querySelectorAll("#toolSeg button")];
+        const cs = btns.map(b => { const r = b.getBoundingClientRect(); return r.top + r.height / 2; });
+        return Math.max(...cs) - Math.min(...cs);
+      })(),
+    }));
+    assert.ok(metrics.docOverflow <= 1, `Horizontal page overflow at ${width}px: ${JSON.stringify(metrics)}`);
+    assert.ok(metrics.dockSpread <= 4, `Tool dock wrapped at ${width}px: ${JSON.stringify(metrics)}`);
   }
 
-  // Tall diagram: sticky #finishBtn stays reachable on scroll, and contextual #statusSendBtn works right beside #statusBar.
+  // Tall diagram: bottom sticky .review-footer keeps the single #finishBtn reachable and unobstructed.
   const tallDoc = {
     roundId: "tall-reach", revision: 1, title: "Tall diagram",
     frames: [{
@@ -953,24 +988,25 @@ try {
   await openLocal(uxPage, "tall.json", tallDoc);
   await status(uxPage, "Click a node");
   await uxPage.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await uxPage.locator("#svgStage #bottom-node rect").click({ position: { x: 60, y: 30 } });
+  const bottomRect = uxPage.locator("#svgStage #bottom-node rect");
+  await bottomRect.waitFor();
+  const bottomBox = await bottomRect.boundingBox();
+  assert.ok(bottomBox && bottomBox.width > 4 && bottomBox.height > 4, "Expected visible rect for bottom-node");
+  await bottomRect.click({ position: { x: Math.round(bottomBox.width * 0.5), y: Math.round(bottomBox.height * 0.72) } });
   await uxPage.locator("#popInput").fill("Bottom pin check.");
   await uxPage.locator("#popInput").press("Enter");
   await status(uxPage, "Added pin");
-  const stickyReachable = await uxPage.locator("#finishBtn").evaluate(btn => {
+  const footerReachable = await uxPage.locator("#finishBtn").evaluate(btn => {
     const r = btn.getBoundingClientRect();
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return { inViewport: r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth, hitOk: Boolean(hit && btn.contains(hit)), disabled: btn.disabled };
   });
-  assert.equal(stickyReachable.disabled, false);
-  assert.equal(stickyReachable.inViewport, true, `Expected sticky #finishBtn in viewport: ${JSON.stringify(stickyReachable)}`);
-  assert.equal(stickyReachable.hitOk, true, `Expected #finishBtn unobstructed: ${JSON.stringify(stickyReachable)}`);
-  await uxPage.locator("#statusSendBtn").scrollIntoViewIfNeeded();
-  const statusSendVisible = await uxPage.locator("#statusSendBtn").isVisible();
-  assert.equal(statusSendVisible, true, "Expected contextual #statusSendBtn visible beside #statusBar");
-  const statusPacket = await packet(uxPage, () => uxPage.locator("#statusSendBtn").click());
-  assert.equal(statusPacket.action, "feedback");
-  assert.equal(statusPacket.annotations.length, 1);
+  assert.equal(footerReachable.disabled, false);
+  assert.equal(footerReachable.inViewport, true, `Expected footer #finishBtn in viewport: ${JSON.stringify(footerReachable)}`);
+  assert.equal(footerReachable.hitOk, true, `Expected footer #finishBtn unobstructed: ${JSON.stringify(footerReachable)}`);
+  const footerPacket = await packet(uxPage, () => uxPage.locator("#finishBtn").click());
+  assert.equal(footerPacket.action, "feedback");
+  assert.equal(footerPacket.annotations.length, 1);
 
   // 9. Majority-overlap (>= 50%) region tagging + zero-area horizontal edge preservation.
   const overlapPage = await context.newPage();
