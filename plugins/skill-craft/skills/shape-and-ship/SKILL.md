@@ -2,7 +2,7 @@
 name: shape-and-ship
 description: >-
   Shape a feature idea with the user and carry agreed work through verified delivery.
-version: 0.9.2
+version: 0.9.3
 license: MIT
 platforms:
   - linux
@@ -74,7 +74,7 @@ Stop at decisive evidence or the stated limit. Record results, limits and choice
 
 ## Show the first outcome
 
-After safety and risk prerequisites, check the cheapest likely blocker on the intended route. Exercise the owner’s primary path end to end under intended permissions. At the first useful result or blocker, tell the owner what happened, what remains unproved and what runs next. Report verified recovery before broader tests. Correct stale updates when evidence changes. Tie success to the actual downstream effect on that transaction, actor, target and build. Keep pending effects open. Continue authorized work without waiting for feedback. Expand from the nearest meaningful variant through refusal, interruption, recovery and affected consumers. Preserve all required checks and independent review.
+After safety and risk prerequisites, check the cheapest likely blocker on the intended route. Exercise the owner’s primary path end to end under intended permissions. When ordinary input must achieve the outcome, a pass with extra guidance proves only assisted recovery. Keep the ordinary case open until verified under its original conditions. At the first useful result or blocker, tell the owner what happened, what remains unproved and what runs next. Report verified recovery before broader tests. Correct stale updates when evidence changes. Tie success to the actual downstream effect on that transaction, actor, target and build. Keep pending effects open. Continue authorized work without waiting for feedback. Expand from the nearest meaningful variant through refusal, interruption, recovery and affected consumers. Preserve all required checks and independent review.
 
 ## Coordinate evidence
 

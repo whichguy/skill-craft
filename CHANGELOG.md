@@ -4,6 +4,14 @@ Written by scripts/release.py.
 
 ## 2027-01-01
 
+### skill-craft 6.39.1
+
+- Skills: shape-and-ship 0.9.3
+
+### shape-and-ship 0.9.3
+
+- Keep ordinary-input failures open when only a guided retry succeeds. Show how to record both results and verify a genuine retry.
+
 ### skill-craft 6.39.0
 
 - Skills: illustrated-authoring 0.9.0
