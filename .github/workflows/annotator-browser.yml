@@ -9,6 +9,7 @@ on:
       - 'skills/illustrated-authoring/scripts/serve_codex_review.py'
       - 'scripts/build-diagram-annotator-bridge.mjs'
       - 'test/diagram-annotator-browser.mjs'
+      - 'test/fixtures/codex-review-relay/**'
       - '.github/workflows/annotator-browser.yml'
   pull_request:
     paths:
@@ -17,6 +18,7 @@ on:
       - 'skills/illustrated-authoring/scripts/serve_codex_review.py'
       - 'scripts/build-diagram-annotator-bridge.mjs'
       - 'test/diagram-annotator-browser.mjs'
+      - 'test/fixtures/codex-review-relay/**'
       - '.github/workflows/annotator-browser.yml'
   workflow_dispatch:
 

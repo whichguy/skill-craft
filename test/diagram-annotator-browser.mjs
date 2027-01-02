@@ -1136,9 +1136,51 @@ try {
   assert.equal(copied.dl, 0);
   assert.equal(copied.clip, 1);
   assert.match(copied.text, /action=feedback/);
+  assert.doesNotMatch(copied.text, /packetId=/);
   assert.match(copied.text, /Verify feedback prompt text\./);
   assert.match(copied.text, /Inspect the frame-specific evidence and respond to the open pins/);
   await b1Page.close();
+
+  // M1 (clipboard fallback isolation): denied clipboard opens #promptCopyBox without mutating #exportBox.
+  const clipFailPage = await context.newPage();
+  await clipFailPage.goto(url);
+  await openLocal(clipFailPage, "m1-clip.json", { ...doc, roundId: "m1-clip" });
+  await status(clipFailPage, "Click a node");
+  await pin(clipFailPage, "node-author", "Pin A.");
+  await clipFailPage.evaluate(() => {
+    window.__origClipWrite = navigator.clipboard?.writeText;
+    if (navigator.clipboard) navigator.clipboard.writeText = async () => { throw new Error("denied"); };
+  });
+  await clipFailPage.locator("#saveMenuBtn").click();
+  await clipFailPage.locator("#copyPromptMenuItem").click();
+  await clipFailPage.locator("#promptCopyBox.open").waitFor();
+  assert.equal(await clipFailPage.locator("#exportBox.open").count(), 0, "Clipboard fallback must not open #exportBox");
+  assert.match(await clipFailPage.locator("#promptCopyText").inputValue(), /Pin A\./);
+  assert.doesNotMatch(await clipFailPage.locator("#promptCopyText").inputValue(), /packetId=/);
+  await clipFailPage.locator("#promptCopyCloseBtn").click();
+  assert.equal(await clipFailPage.locator("#promptCopyBox.open").count(), 0);
+  // Create snapshot with Pin A, then add Pin B and trigger denied copy — old snapshot text must stay untouched.
+  await openExportPanel(clipFailPage);
+  await clipFailPage.locator("#exportBox.open").waitFor();
+  const snapBefore = await clipFailPage.locator("#exportPacket").innerText();
+  await pin(clipFailPage, "node-author", "Pin B.");
+  await clipFailPage.locator("#saveMenuBtn").click();
+  await clipFailPage.locator("#copyPromptMenuItem").click();
+  await clipFailPage.locator("#promptCopyBox.open").waitFor();
+  assert.equal(await clipFailPage.locator("#exportPacket").innerText(), snapBefore, "Clipboard fallback must preserve existing #exportPacket");
+  assert.match(await clipFailPage.locator("#promptCopyText").inputValue(), /Pin B\./);
+  await clipFailPage.close();
+
+  // M2 (keyboard focus restoration across temporary exporting disable).
+  const focusPage = await context.newPage();
+  await focusPage.goto(url);
+  await openLocal(focusPage, "m2-focus.json", { ...doc, roundId: "m2-focus" });
+  await status(focusPage, "Click a node");
+  await focusPage.locator("#saveFramePngBtn").focus();
+  await focusPage.locator("#saveFramePngBtn").press("Enter");
+  await status(focusPage, "Triggered PNG download");
+  assert.equal(await focusPage.evaluate(() => document.activeElement?.id), "saveFramePngBtn", "Focus must return to PNG trigger after export completes");
+  await focusPage.close();
 
   // M2: Delayed PNG save interrupted by document replacement downloads 0 files and preserves new doc status.
   const m2Page = await context.newPage();
@@ -1219,10 +1261,15 @@ try {
   await status(dlHostPage, "Click a node");
   await dlHostPage.locator("#saveFramePngBtn").click();
   await status(dlHostPage, "Saved PNG for Author");
+  await dlHostPage.locator("#saveMenuBtn").click();
+  await dlHostPage.locator("#saveReviewMenuItem").click();
+  await status(dlHostPage, "Downloaded review JSON.");
   const hdl = await dlHostPage.evaluate(() => window.__hostDownloads);
-  assert.equal(hdl.length, 1);
+  assert.equal(hdl.length, 2);
   assert.equal(hdl[0].mimeType, "image/png");
   assert.ok(typeof hdl[0].blob === "string" && hdl[0].blob.length > 20);
+  assert.equal(hdl[1].mimeType, "application/json");
+  assert.ok(typeof hdl[1].text === "string" && hdl[1].text.includes("framePngs"));
   await dlHostCtx.close();
 
   // M3: Collapsing desktop sidebar recovers cleanly below 960px and restores above 960px.
@@ -1372,6 +1419,7 @@ try {
   await m4Page.evaluate(() => { window.__r2Resolvers[0].rej(new Error("late-clip-fail")); });
   await m4Page.waitForTimeout(80);
   assert.equal(await m4Page.locator("#exportBox.open").count(), 0, "Late clipboard failure must not open doc B exportBox");
+  assert.equal(await m4Page.locator("#promptCopyBox.open").count(), 0, "Late clipboard failure must not open doc B promptCopyBox");
   assert.match(await m4Page.locator("#statusBar").innerText(), /Click a node/);
   await m4Page.locator("#saveMenuBtn").click();
   await m4Page.locator("#copyPromptMenuItem").click();

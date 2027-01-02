@@ -863,6 +863,14 @@
     </aside>
   </div>
 
+  <section id="promptCopyBox" class="export-box hidden" aria-label="Copy feedback prompt">
+    <div class="bar" style="padding-bottom:8px;">
+      <strong style="font-size:13px;">Feedback prompt (ready to copy)</strong>
+      <button id="promptCopyCloseBtn" type="button">Close</button>
+    </div>
+    <textarea id="promptCopyText" readonly rows="8" style="width:100%;font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;padding:8px;border-radius:6px;border:1px solid var(--color-border-primary,light-dark(#cbd5e1,#475569));background:var(--color-background-primary,light-dark(#f8fafc,#0f172a));color:var(--color-text-primary,light-dark(#0f172a,#e2e8f0));"></textarea>
+  </section>
+
   <section id="exportBox" class="export-box">
     <div class="bar" style="padding-bottom:8px;">
       <strong style="font-size:13px;">Review snapshot</strong>
@@ -1028,6 +1036,9 @@
   const pinSection = document.getElementById("pinSection");
   const pinList = document.getElementById("pinList");
   const exportBox = document.getElementById("exportBox");
+  const promptCopyBox = document.getElementById("promptCopyBox");
+  const promptCopyText = document.getElementById("promptCopyText");
+  const promptCopyCloseBtn = document.getElementById("promptCopyCloseBtn");
   const exportImg = document.getElementById("exportImg");
   const exportPacket = document.getElementById("exportPacket");
   const downloadPng = document.getElementById("downloadPng");
@@ -1304,6 +1315,7 @@
       target = (el && !el.disabled && !el.classList.contains("hidden")) ? el : null;
     }
     if (focusWithoutScroll(target)) return;
+    if (typeof exporting !== "undefined" && exporting) return;
     if (saved.kind === "list-pin" || saved.kind === "svg-pin" || saved.kind === "thumb" || saved.kind === "id") {
       if (focusActiveTool()) return;
       focusWithoutScroll(docTitle);
@@ -3482,8 +3494,10 @@
     const focus = doc.frames.find(frame => frame.id === packet.focusFrameId);
     const target = packet.annotations.find(pin => pin.id === packet.focusPinId);
     const route = packet.route === "independent" ? "fresh neutral independent" : "context-aware forked";
+    const meta = [`\`roundId=${doc.roundId}\``, `\`rev=${doc.revision}\``];
+    if (packet.packetId) meta.push(`\`packetId=${packet.packetId}\``);
     const lines = [
-      `Diagram review of ${doc.title} (\`roundId=${doc.roundId}\`, \`rev=${doc.revision}\`, \`packetId=${packet.packetId}\`)`,
+      `Diagram review of ${doc.title} (${meta.join(", ")})`,
       `Action: \`action=${packet.action}\`${packet.route ? `, \`route=${packet.route}\`` : ""}`,
     ];
     if (target) {
@@ -3634,9 +3648,7 @@
       const history = frameHistory.get(`${doc.roundId}/${focusFrameId}`);
       if (history && history.revision < doc.revision) packet.historicalEvidence = { ...history };
     }
-    const triggerToRestore = (document.activeElement && document.activeElement !== document.body && document.activeElement !== document.documentElement)
-      ? document.activeElement
-      : null;
+    const savedFocus = captureWidgetFocus();
     exporting = true;
     renderPins();
     setStatus("Rendering review snapshot…");
@@ -3751,10 +3763,9 @@
       if (myMount === mountSeq) {
         exporting = false;
         renderPins();
-        if (triggerToRestore && triggerToRestore.isConnected && !triggerToRestore.disabled
-            && typeof hasExternalFocus === "function" && !hasExternalFocus()
-            && (document.activeElement === document.body || document.activeElement === document.documentElement)) {
-          focusWithoutScroll(triggerToRestore);
+        const ae = document.activeElement;
+        if (savedFocus && !hasExternalFocus() && (!ae || ae === document.body || ae === document.documentElement)) {
+          restoreWidgetFocus(savedFocus);
         }
       }
     }
@@ -3792,10 +3803,9 @@
     const doc = structuredClone(currentDoc);
     const pins = structuredClone(annotations);
     reconcileAnnotationsToFrames(doc.frames, pins, false);
-    const idPart = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
     const pkt = {
       schema: PACKET_SCHEMA,
-      packetId: `pkt-${idPart}`,
+      packetId: null,
       createdAt: new Date().toISOString(),
       action: "feedback",
       route: null,
@@ -3816,15 +3826,25 @@
     try {
       await navigator.clipboard.writeText(text);
       if (myMount !== mountSeq) return;
+      promptCopyBox.classList.add("hidden");
+      promptCopyBox.classList.remove("open");
       setStatus("Copied feedback prompt to clipboard.");
     } catch {
       if (myMount !== mountSeq) return;
-      exportPacket.textContent = text;
-      copyPacketBtn.textContent = "Copy Packet";
-      exportBox.classList.add("open");
-      setStatus("Clipboard unavailable — select and copy from Review snapshot below.", true);
+      promptCopyText.value = text;
+      promptCopyBox.classList.remove("hidden");
+      promptCopyBox.classList.add("open");
+      promptCopyText.focus();
+      promptCopyText.select();
+      setStatus("Clipboard unavailable — select and copy from Feedback prompt below.", true);
     }
   }
+
+  promptCopyCloseBtn.addEventListener("click", () => {
+    promptCopyBox.classList.add("hidden");
+    promptCopyBox.classList.remove("open");
+    focusWithoutScroll(saveMenuBtn);
+  });
 
   async function saveCurrentFramePng() {
     const frame = getActiveFrame();
@@ -3833,9 +3853,7 @@
     const roundId = currentDoc.roundId;
     const frameSnap = structuredClone(frame);
     const sameFrame = structuredClone(annotations.filter(a => a.frameId === frame.id));
-    const triggerToRestore = (document.activeElement && document.activeElement !== document.body && document.activeElement !== document.documentElement)
-      ? document.activeElement
-      : null;
+    const savedFocus = captureWidgetFocus();
     exporting = true;
     renderPins();
     try {
@@ -3858,10 +3876,9 @@
       if (myMount === mountSeq) {
         exporting = false;
         renderPins();
-        if (triggerToRestore && triggerToRestore.isConnected && !triggerToRestore.disabled
-            && typeof hasExternalFocus === "function" && !hasExternalFocus()
-            && (document.activeElement === document.body || document.activeElement === document.documentElement)) {
-          focusWithoutScroll(triggerToRestore);
+        const ae = document.activeElement;
+        if (savedFocus && !hasExternalFocus() && (!ae || ae === document.body || ae === document.documentElement)) {
+          restoreWidgetFocus(savedFocus);
         }
       }
     }
@@ -3884,6 +3901,7 @@
           anchorEl: downloadReview,
         });
         if (res.mount !== mountSeq || startMount !== mountSeq || visiblePacket?.packetId !== res.packet.packetId) return;
+        if (mode === "host") rememberPacket(res.packet);
         setStatus(mode === "host" ? "Downloaded review JSON." : "Triggered review JSON download.");
       }
     } catch (error) {
@@ -3955,6 +3973,9 @@
     exportImg.removeAttribute("src");
     exportPacket.textContent = "";
     copyPacketBtn.textContent = "Copy Packet";
+    promptCopyText.value = "";
+    promptCopyBox.classList.add("hidden");
+    promptCopyBox.classList.remove("open");
     frameDownloads.replaceChildren();
     exportBox.classList.remove("open");
     renderStory(null);
