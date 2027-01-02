@@ -369,6 +369,32 @@ class PackageTests(unittest.TestCase):
             self.assertEqual(json.loads(result.stdout)["consistent"], code == 0)
             self.assertNotIn("do-not-echo", result.stdout + result.stderr)
 
+    def test_guided_success_does_not_close_an_ordinary_request(self):
+        root = PLUGINS / "skill-craft/skills/shape-and-ship"
+        guide = (root / "references/acceptance.md").read_text(encoding="utf-8")
+        packet = json.loads(guide.split("```json\n")[2].split("```")[0])
+        ordinary, guided = packet["events"]
+        cases = packet["expected"]
+
+        def check(rows, gaps, expected=cases):
+            payload = dict(packet, expected=expected, length=len(rows), events=rows)
+            result = subprocess.run(
+                [sys.executable, "-I", "-B", str(root / "scripts/acceptance.py")],
+                input=json.dumps(payload), capture_output=True, text=True, cwd=self.temp.name)
+            self.assertEqual(result.returncode, int(bool(gaps)), result.stderr)
+            self.assertEqual(json.loads(result.stdout)["gaps"], gaps)
+
+        check(packet["events"], {"ordinary": "fail"})
+        check([dict(guided, seq=1)], {"ordinary": "missing"})
+        check([ordinary, dict(guided, case="ordinary")], {"ordinary": "stale"})
+        check(packet["events"], {"ordinary": "held"},
+              dict(cases, ordinary=dict(cases["ordinary"], state="held")))
+        check(packet["events"], {"ordinary": "fail"},
+              dict(cases, guided=dict(cases["guided"], state="required")))
+        retry = dict(ordinary, seq=3, attempt="run3", status="pass", proof="p3")
+        check([ordinary, guided, retry], {})
+        check([ordinary, dict(guided, status="fail"), retry], {})
+
     def test_shape_groups_only_current_case_evidence(self):
         script = PLUGINS / "skill-craft/skills/shape-and-ship/scripts/acceptance.py"
         base = dict(task="a", source="request", actor="member", target="stage", revision="v1")

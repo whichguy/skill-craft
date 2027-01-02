@@ -36,3 +36,25 @@ Exit 0 means consistent supplied cases only. Exit 1 reports unresolved cases or 
 For grouped work, add an optional top-level `journeys` map, e.g. `{"read":"access","deny":"access"}` for the example above. Assign every expected case to exactly one group before reviewing outcomes. Use opaque IDs. Count obligations and groups separately. The output `journeys.by_id` explains `journeys.counts`. Ignoring authorized exclusions, a group with all cases passing is `all_passed`, some passing is `partial`, all missing is `missing`, otherwise `unresolved`. A group with only exclusions is `excluded`. Show holds, failures, conflicts and stale evidence from `gaps` alongside totals. Never infer partial progress by subtraction.
 
 Group counts describe supplied cases only. For live totals use only live obligations with verified proof. Include a separate joint case for the ordered path on the same transaction and combined build. A set of isolated passes cannot satisfy it. Distinguish the unedited model output, reviewer changes and delivered result with separate cases. A reviewer repair can make delivery pass while the draft still fails. Keep unknown evidence visible.
+
+## When a retry changes the input
+
+Bind each outcome to the conditions that matter to the request. An authorized retry under the same conditions gets a new attempt on the same case. Preserve the first result. If first-attempt success is itself required, verify a fresh start separately from recovery.
+
+For example, a member requests three distinct suggestions. Two repeat. Supplying category hints produces three distinct results. Record the assisted run under its own case and outcome. Here the agreed scope (`brief1`) requires only the ordinary request, so the extra diagnostic is excluded from totals. If both paths are required, require both. Never exclude an obligation without an authorized scope decision. The checker cannot detect a mislabeled receipt.
+
+```json
+{
+  "expected": {
+    "ordinary": {"task":"ideas","source":"brief1","actor":"member","outcome":"distinct","revision":"r1","target":"stage","state":"required"},
+    "guided": {"task":"ideas","source":"brief1","actor":"member","outcome":"distinct-hinted","revision":"r1","target":"stage","state":"excluded"}
+  },
+  "length": 2,
+  "events": [
+    {"task":"ideas","seq":1,"case":"ordinary","source":"brief1","actor":"member","outcome":"distinct","revision":"r1","target":"stage","attempt":"run1","status":"fail","proof":"p1"},
+    {"task":"ideas","seq":2,"case":"guided","source":"brief1","actor":"member","outcome":"distinct-hinted","revision":"r1","target":"stage","attempt":"run2","status":"pass","proof":"p2"}
+  ]
+}
+```
+
+Exit 1 leaves `ordinary` failed. Report what extra help worked and what remains unproved.
