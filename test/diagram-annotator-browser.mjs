@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
+import { createHash } from "node:crypto";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, resolve } from "node:path";
@@ -186,6 +187,74 @@ async function checkCodexRelay() {
       await status(page, "Queued for the originating Codex chat");
       assert.equal((await attempts()).length, 2);
     });
+    // Legacy region migration: when reconciliation updates enclosedIds on resume, Finish must send a fresh packet.
+    let legacyPacketId = "";
+    const sourceBytes = await readFile(source);
+    const sourceHash = createHash("sha256").update(sourceBytes).digest("hex").slice(0, 24);
+    await withRelay(async page => {
+      await status(page, /Resumed.*review/);
+      await page.locator('#filmstrip .thumb[data-frame-id="draft"]').click();
+      await draw(page, "region", [[104, 50], [220, 160]], "Legacy partial region.");
+      const finish = page.getByRole("button", { name: /Finish & send to chat/ });
+      await finish.click();
+      await status(page, "Queued for the originating Codex chat");
+      legacyPacketId = (await packet(page)).packetId;
+      assert.equal((await attempts()).length, 3);
+    });
+    const legacyPath = resolve(state, `${thread}-${sourceHash}`, legacyPacketId, "review.json");
+    const legacyJson = JSON.parse(await readFile(legacyPath, "utf8"));
+    const legacyRegion = legacyJson.annotations.find(a => a.kind === "region");
+    legacyRegion.targetLabel = "Region";
+    legacyRegion.region.enclosedIds = [];
+    legacyRegion.region.enclosedLabels = [];
+    await writeFile(legacyPath, JSON.stringify(legacyJson));
+    await withRelay(async page => {
+      await status(page, /Resumed.*review/);
+      await page.locator('#filmstrip .thumb[data-frame-id="draft"]').click();
+      await row(page, legacyRegion.id).getByText("Region: node-author").waitFor();
+      const finish = page.getByRole("button", { name: /Finish & send to chat/ });
+      await finish.click();
+      await status(page, "Queued for the originating Codex chat");
+      const migrated = await packet(page);
+      assert.notEqual(migrated.packetId, legacyPacketId);
+      assert.deepEqual(migrated.annotations.find(a => a.id === legacyRegion.id).region.enclosedIds, ["node-author"]);
+      assert.equal((await attempts()).length, 4);
+      // Repeating Finish with unchanged reconciled annotations must stay idempotent.
+      await finish.click();
+      await status(page, "Queued for the originating Codex chat");
+      assert.equal((await attempts()).length, 4);
+    });
+    // Mobile 360px coarse-pointer check on active relay Finish button (must stay >= 44x44 with visible badge).
+    const mobileRelayCtx = await browser.newContext({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true });
+    const child = spawn(process.env.PYTHON || "python3", ["-B", relay, source, "--state-dir", state], {
+      cwd: runtime,
+      env: { ...process.env, PATH: `${fixture}${delimiter}${process.env.PATH}`, CODEX_THREAD_ID: thread,
+        REVIEW_QUEUE_LOG: queueLog, REVIEW_QUEUE_UNKNOWN: "" },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    const closed = once(child, "close");
+    try {
+      const ready = await Promise.race([
+        once(child.stdout, "data", { signal: AbortSignal.timeout(5000) }).then(([d]) => d.toString().trim()),
+        closed.then(([code]) => { throw new Error(`Relay exited (${code})`); }),
+      ]);
+      const mp = await mobileRelayCtx.newPage();
+      await mp.goto(ready);
+      await status(mp, /Resumed.*review/);
+      const relayBox = await mp.evaluate(() => {
+        const btn = document.getElementById("finishBtn");
+        const r = btn.getBoundingClientRect();
+        const badge = document.getElementById("finishBtnBadge");
+        return { w: r.width, h: r.height, badgeVisible: getComputedStyle(badge).display !== "none" && !badge.classList.contains("hidden"), badgeText: badge.textContent };
+      });
+      assert.ok(relayBox.w >= 44 && relayBox.h >= 44, `Expected >=44x44 mobile relay Finish button: ${JSON.stringify(relayBox)}`);
+      assert.equal(relayBox.badgeVisible, true, `Expected relay saved-count badge visible at 360px: ${JSON.stringify(relayBox)}`);
+      assert.ok(Number(relayBox.badgeText) >= 1, `Expected positive relay badge count: ${JSON.stringify(relayBox)}`);
+    } finally {
+      child.kill();
+      await closed;
+      await mobileRelayCtx.close();
+    }
     assert.deepEqual(observedOrigins, relayOrigins);
   } finally {
     await relayContext.close();
@@ -760,11 +829,12 @@ try {
     return {
       docOverflow: document.documentElement.scrollWidth - window.innerWidth,
       rects,
+      finishW: finishRect.width,
       finishH: finishRect.height,
     };
   });
   assert.ok(coarseBar.docOverflow <= 1, `Coarse page overflowed horizontally: ${JSON.stringify(coarseBar)}`);
-  assert.ok(coarseBar.finishH >= 44, `Expected >=44px Finish button height on coarse pointer: ${coarseBar.finishH}`);
+  assert.ok(coarseBar.finishW >= 44 && coarseBar.finishH >= 44, `Expected >=44x44 Finish button on coarse pointer: ${coarseBar.finishW}x${coarseBar.finishH}`);
   for (const r of coarseBar.rects) {
     assert.ok(r.hasSvg, `Expected SVG icon inside ${r.id}`);
     assert.ok(r.w >= 44 && r.h >= 44, `Expected >=44x44 touch target for ${r.id}: ${JSON.stringify(r)}`);

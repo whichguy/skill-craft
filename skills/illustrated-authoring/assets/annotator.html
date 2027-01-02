@@ -158,6 +158,8 @@
     font-size: 12px;
     white-space: nowrap;
   }
+  .btn-badge.relay-mobile-badge { display: none; }
+  .canvas-toolbar button:focus-visible { outline-offset: -2px; }
   @media (max-width: 440px) {
     .toolbar-send #finishBtnLabel {
       position: absolute;
@@ -173,6 +175,7 @@
     .toolbar-send .primary {
       padding: 0 8px;
     }
+    .btn-badge.relay-mobile-badge { display: inline-flex; }
   }
   .btn-badge {
     display: inline-flex;
@@ -440,6 +443,8 @@
       min-width: 44px;
     }
     .toolbar-send .primary {
+      min-width: 44px;
+      min-height: 44px;
       height: 44px;
     }
     .pin-item, .fresh-lbl {
@@ -2537,12 +2542,14 @@
   function syncFinishBtn(activeCount) {
     if (relay) {
       finishBtnLabel.textContent = `Finish & send to chat · ${annotations.length} saved`;
-      finishBtnBadge.classList.add("hidden");
-      finishBtnBadge.textContent = "";
+      finishBtnBadge.classList.toggle("relay-mobile-badge", annotations.length > 0);
+      finishBtnBadge.classList.toggle("hidden", annotations.length === 0);
+      finishBtnBadge.textContent = annotations.length > 0 ? String(annotations.length) : "";
       return;
     }
     const baseLabel = bridge ? "Send feedback" : "Prepare feedback";
     finishBtnLabel.textContent = baseLabel;
+    finishBtnBadge.classList.remove("relay-mobile-badge");
     finishBtnBadge.textContent = activeCount > 0 ? String(activeCount) : "";
     finishBtnBadge.classList.toggle("hidden", activeCount === 0);
     statusSendBtn.textContent = bridge ? "Send now" : "Prepare now";
@@ -3434,8 +3441,9 @@
   if (relay) {
     if (relay.packet) {
       normalizePacket(relay.packet).then(saved => {
+        const originalKey = JSON.stringify(saved.annotations);
         useDocument(saved.document, saved.annotations, saved.focusFrameId);
-        lastSubmission = {key: JSON.stringify(saved.annotations), packet: relay.packet};
+        lastSubmission = {key: originalKey, packet: relay.packet};
         setStatus(relay.delivery === "uncertain" ? "Delivery unconfirmed. Check the originating chat before sending any further feedback." : "Resumed the submitted review. Select a frame to continue editing.");
       }).catch(error => setStatus(`Could not resume review: ${error.message}`));
     } else {
