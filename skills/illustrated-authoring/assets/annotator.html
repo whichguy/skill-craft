@@ -305,6 +305,7 @@
     text-overflow: clip;
     color: light-dark(#78350f, #fde68a);
     font-weight: 500;
+    overflow-wrap: anywhere;
   }
   .review-footer.has-alert .footer-actions { margin-left: auto; }
   .footer-actions {
@@ -2378,18 +2379,18 @@
 
     if (loadingDraft) return;
     if ([start.x, start.y, cur.x, cur.y].some(value => !validCoord(value))) {
-      setStatus("Draw markup within the supported coordinate range.");
+      setStatus("Draw markup within the supported coordinate range.", true);
       return;
     }
     if (kind === "region") {
       const x = Math.min(start.x, cur.x), y = Math.min(start.y, cur.y);
       const w = Math.abs(cur.x - start.x), h = Math.abs(cur.y - start.y);
       if (w > MAX_COORD || h > MAX_COORD) {
-        setStatus("Draw a smaller region within the supported coordinate range.");
+        setStatus("Draw a smaller region within the supported coordinate range.", true);
         return;
       }
       if (w < 12 || h < 12) {
-        setStatus("Region too small — drag a larger rectangle around the area you want to comment on.");
+        setStatus("Region too small — drag a larger rectangle around the area you want to comment on.", true);
         return;
       }
       const enclosed = findEnclosedNodes(svgEl, { x, y, w, h });
@@ -2410,7 +2411,7 @@
       }, ev.clientX, ev.clientY, true);
     } else if (kind === "arrow") {
       if (Math.hypot(cur.x - start.x, cur.y - start.y) < 16) {
-        setStatus("Arrow too short — drag from source to target.");
+        setStatus("Arrow too short — drag from source to target.", true);
         return;
       }
       const fromHit = hitNodeAtPoint(svgEl, start);
@@ -2462,11 +2463,11 @@
 
   function canAddMarkup() {
     if (nextId >= Number.MAX_SAFE_INTEGER) {
-      setStatus("This review has no available annotation IDs.");
+      setStatus("This review has no available annotation IDs.", true);
       return false;
     }
     if (annotations.length >= MAX_PINS) {
-      setStatus(`This review already has ${MAX_PINS} annotations. Delete one before adding another.`);
+      setStatus(`This review already has ${MAX_PINS} annotations. Delete one before adding another.`, true);
       return false;
     }
     return true;
@@ -2741,13 +2742,30 @@
     }
     persistJsonOnly();
   });
+  function isElementInVisualViewport(el) {
+    if (!el || !el.isConnected) return false;
+    const vv = window.visualViewport;
+    const vw = vv ? vv.width : window.innerWidth;
+    const vh = vv ? vv.height : window.innerHeight;
+    const ox = vv ? vv.offsetLeft : 0;
+    const oy = vv ? vv.offsetTop : 0;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && r.bottom > oy && r.top < oy + vh && r.right > ox && r.left < ox + vw;
+  }
+
   popChallenge.addEventListener("click", () => {
     if (!editing || loadingDraft) return;
     const target = editing;
     const rowEl = pinList.querySelector(`.pin-item[data-pin-id="${CSS.escape(String(target.id))}"]`);
-    const trigger = rowEl?.querySelector("button.challenge") || rowEl || challengeDiagBtn;
+    const queueBtn = rowEl?.querySelector("button.challenge") || null;
+    const canvasPin = svgStage.querySelector(`.pin-group[data-pin-id="${CSS.escape(String(target.id))}"]`);
+    const anchorEl = isElementInVisualViewport(queueBtn) ? queueBtn
+      : isElementInVisualViewport(canvasPin) ? canvasPin
+      : challengeDiagBtn;
+    const focusTrigger = isElementInVisualViewport(queueBtn) ? queueBtn
+      : canvasPin || queueBtn || challengeDiagBtn;
     closePopover(false);
-    openChallengeMenu("challenge_pin", target, trigger);
+    openChallengeMenu("challenge_pin", target, anchorEl, focusTrigger);
   });
   challengeDiagBtn.addEventListener("click", (ev) => {
     ev.stopPropagation();
@@ -2894,23 +2912,27 @@
   }
 
   function positionActiveMenu() {
-    if (!activeMenu) return;
-    const { el: menuEl, trigger: triggerEl, placement } = activeMenu;
-    if (!triggerEl || !triggerEl.isConnected) {
+    if (!activeMenu) return false;
+    const { el: menuEl, anchor: anchorEl, placement } = activeMenu;
+    if (!anchorEl || !anchorEl.isConnected) {
       closeAllMenus(false);
-      return;
+      return false;
     }
     const vv = window.visualViewport;
     const vw = vv ? vv.width : window.innerWidth;
     const vh = vv ? vv.height : window.innerHeight;
     const ox = vv ? vv.offsetLeft : 0;
     const oy = vv ? vv.offsetTop : 0;
-    const tr = triggerEl.getBoundingClientRect();
+    const tr = anchorEl.getBoundingClientRect();
     if (tr.bottom < oy || tr.top > oy + vh || tr.right < ox || tr.left > ox + vw) {
       closeAllMenus(false);
-      return;
+      return false;
     }
-    menuEl.style.maxHeight = `${Math.max(80, Math.floor(vh - 16))}px`;
+    const availW = Math.max(0, Math.floor(vw - 16));
+    const availH = Math.max(0, Math.floor(vh - 16));
+    menuEl.style.minWidth = `${Math.min(220, availW)}px`;
+    menuEl.style.maxWidth = `${Math.min(268, availW)}px`;
+    menuEl.style.maxHeight = `${availH}px`;
     const mr = menuEl.getBoundingClientRect();
     let left = placement.endsWith("end") ? tr.right - mr.width : tr.left;
     left = Math.max(ox + 8, Math.min(left, ox + vw - mr.width - 8));
@@ -2925,28 +2947,32 @@
     top = Math.max(oy + 8, Math.min(top, oy + vh - mr.height - 8));
     menuEl.style.left = `${Math.round(left)}px`;
     menuEl.style.top = `${Math.round(top)}px`;
+    return true;
   }
 
-  function openMenu(menuEl, triggerEl, placement = "down-end") {
+  function openMenu(menuEl, anchorEl, placement = "down-end", focusTrigger = anchorEl) {
     closeAllMenus(false);
     closePopover(false);
     menuEl.style.left = "0px";
     menuEl.style.top = "0px";
     menuEl.classList.add("open");
-    if (triggerEl && triggerEl.getAttribute("aria-haspopup") === "menu") {
-      triggerEl.setAttribute("aria-expanded", "true");
+    if (focusTrigger && focusTrigger.getAttribute("aria-haspopup") === "menu") {
+      focusTrigger.setAttribute("aria-expanded", "true");
     }
-    activeMenu = { el: menuEl, trigger: triggerEl, placement };
-    positionActiveMenu();
+    activeMenu = { el: menuEl, anchor: anchorEl, trigger: focusTrigger, placement };
+    if (!positionActiveMenu()) return false;
     const firstItem = [...menuEl.querySelectorAll("button:not(:disabled)")].find(b => b.offsetParent !== null);
     if (firstItem) focusWithoutScroll(firstItem);
+    return true;
   }
 
-  function openChallengeMenu(action, pin, triggerEl) {
-    if (!currentDoc?.frames.length || exporting || loadingDraft) return;
+  function openChallengeMenu(action, pin, anchorEl, focusTrigger = anchorEl) {
+    if (!currentDoc?.frames.length || exporting || loadingDraft) return false;
     challengeMenuHead.textContent = pin ? `Challenge comment #${pin.id}` : "Challenge this frame";
-    openMenu(challengeMenu, triggerEl, "down-end");
-    pendingChallenge = { action, pin, trigger: triggerEl };
+    const opened = openMenu(challengeMenu, anchorEl, "down-end", focusTrigger);
+    if (!opened) return false;
+    pendingChallenge = { action, pin, trigger: focusTrigger };
+    return true;
   }
 
   for (const menuEl of [challengeMenu, viewMenu, saveMenu]) {
@@ -2959,18 +2985,22 @@
       const items = [...menuEl.querySelectorAll("button:not(:disabled)")].filter(b => b.offsetParent !== null);
       if (!items.length) return;
       const idx = items.indexOf(document.activeElement);
+      let next = null;
       if (ev.key === "ArrowDown") {
         ev.preventDefault();
-        focusWithoutScroll(items[(idx + 1 + items.length) % items.length]);
+        next = items[(idx + 1 + items.length) % items.length];
       } else if (ev.key === "ArrowUp") {
         ev.preventDefault();
-        focusWithoutScroll(items[(idx - 1 + items.length) % items.length]);
+        next = items[(idx - 1 + items.length) % items.length];
       } else if (ev.key === "Home") {
         ev.preventDefault();
-        focusWithoutScroll(items[0]);
+        next = items[0];
       } else if (ev.key === "End") {
         ev.preventDefault();
-        focusWithoutScroll(items[items.length - 1]);
+        next = items[items.length - 1];
+      }
+      if (next && focusWithoutScroll(next) && typeof next.scrollIntoView === "function") {
+        next.scrollIntoView({ block: "nearest" });
       }
     });
   }
@@ -3794,8 +3824,10 @@
     } else if (kind === "copy") {
       try {
         await navigator.clipboard.writeText(exportPacket.textContent);
+        if (res.mount !== mountSeq || startMount !== mountSeq || visiblePacket?.packetId !== res.packet.packetId) return;
         setStatus("Copied feedback prompt to clipboard.");
       } catch {
+        if (res.mount !== mountSeq || startMount !== mountSeq || visiblePacket?.packetId !== res.packet.packetId) return;
         exportBox.classList.add("open");
         setStatus("Clipboard unavailable — select and copy from Review snapshot below.");
       }
@@ -3807,11 +3839,19 @@
   finishBtn.addEventListener("click", () => makePacket("feedback"));
 
   copyPacketBtn.addEventListener("click", async () => {
+    const myMount = mountSeq;
+    const myPacketId = visiblePacket?.packetId ?? null;
     try {
       await navigator.clipboard.writeText(exportPacket.textContent);
+      if (myMount !== mountSeq || (visiblePacket?.packetId ?? null) !== myPacketId) return;
       copyPacketBtn.textContent = "Copied!";
-      setTimeout(() => { copyPacketBtn.textContent = "Copy Packet"; }, 1400);
+      setTimeout(() => {
+        if (myMount === mountSeq && (visiblePacket?.packetId ?? null) === myPacketId) {
+          copyPacketBtn.textContent = "Copy Packet";
+        }
+      }, 1400);
     } catch {
+      if (myMount !== mountSeq || (visiblePacket?.packetId ?? null) !== myPacketId) return;
       copyPacketBtn.textContent = "Select & copy below";
     }
   });
@@ -3856,6 +3896,7 @@
     downloadPng.removeAttribute("download");
     exportImg.removeAttribute("src");
     exportPacket.textContent = "";
+    copyPacketBtn.textContent = "Copy Packet";
     frameDownloads.replaceChildren();
     exportBox.classList.remove("open");
     renderStory(null);
@@ -3994,7 +4035,7 @@
   window.__daMountDiagram = bridge ? mountHosted : mountStandalone;
   if (bridge) {
     bridge.onDiagram(mountHosted);
-    bridge.onError(msg => setStatus(`Host error: ${msg}`));
+    bridge.onError(msg => setStatus(`Host error: ${msg}`, true));
   } else {
     openFileBtn.classList.remove("hidden");
     syncFinishBtn(0);

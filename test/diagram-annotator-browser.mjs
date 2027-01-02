@@ -1200,8 +1200,21 @@ try {
   await m4Page.keyboard.press("Escape");
   assert.equal(await m4Page.evaluate(() => document.activeElement?.textContent), "Challenge");
   assert.equal(await m4Page.evaluate(() => Boolean(document.activeElement?.closest(".pin-item[data-pin-id=\"1\"]"))), true);
-  // M5: Short coarse viewport clamp + scrollability
-  await m4Page.setViewportSize({ width: 360, height: 340 });
+  // R1: Canvas-originated Challenge stays open when the queue row is offscreen / rail collapsed,
+  // and Escape restores focus to the visible canvas pin.
+  await m4Page.setViewportSize({ width: 640, height: 500 });
+  await m4Page.evaluate(() => window.scrollTo(0, 0));
+  const queueOffscreen = await m4Page.locator('#pinList .pin-item[data-pin-id="1"]').evaluate(el => el.getBoundingClientRect().top > window.innerHeight);
+  assert.equal(queueOffscreen, true, "Setup: pin queue row must be below the viewport");
+  await m4Page.locator('#svgStage .pin-group[data-pin-id="1"]').click({ force: true });
+  await m4Page.locator("#popChallenge").click();
+  await m4Page.locator("#challengeMenu.open").waitFor();
+  await m4Page.keyboard.press("Escape");
+  assert.equal(await m4Page.locator("#challengeMenu.open").count(), 0);
+  assert.equal(await m4Page.evaluate(() => document.activeElement?.getAttribute("data-pin-id")), "1");
+
+  // M5 + R3: Short viewport clamp + scrollability + End/Home keep focused item visible inside scrollport.
+  await m4Page.setViewportSize({ width: 360, height: 220 });
   await m4Page.locator("#saveMenuBtn").scrollIntoViewIfNeeded();
   await m4Page.locator("#saveMenuBtn").click();
   await m4Page.waitForSelector("#saveMenu.open");
@@ -1209,24 +1222,81 @@ try {
     const r = el.getBoundingClientRect();
     return { top: r.top, bottom: r.bottom, overflowY: getComputedStyle(el).overflowY, items: el.querySelectorAll("button").length };
   });
-  assert.ok(saveMenuRect.top >= 7 && saveMenuRect.bottom <= 341, `Save menu clipped on short viewport: ${JSON.stringify(saveMenuRect)}`);
+  assert.ok(saveMenuRect.top >= 7 && saveMenuRect.bottom <= 221, `Save menu clipped on short viewport: ${JSON.stringify(saveMenuRect)}`);
   assert.equal(saveMenuRect.overflowY, "auto");
   assert.equal(saveMenuRect.items, 5);
+  await m4Page.keyboard.press("End");
+  const endVis = await m4Page.evaluate(() => {
+    const m = document.getElementById("saveMenu").getBoundingClientRect();
+    const b = document.activeElement.getBoundingClientRect();
+    return { id: document.activeElement?.id, top: b.top, bottom: b.bottom, mTop: m.top, mBottom: m.bottom };
+  });
+  assert.equal(endVis.id, "inspectExportMenuItem");
+  assert.ok(endVis.top >= endVis.mTop - 1 && endVis.bottom <= endVis.mBottom + 1, `Focused End item not visible in menu scrollport: ${JSON.stringify(endVis)}`);
+  await m4Page.keyboard.press("Home");
+  const homeVis = await m4Page.evaluate(() => {
+    const m = document.getElementById("saveMenu").getBoundingClientRect();
+    const b = document.activeElement.getBoundingClientRect();
+    return { id: document.activeElement?.id, top: b.top, bottom: b.bottom, mTop: m.top, mBottom: m.bottom };
+  });
+  assert.equal(homeVis.id, "savePngMenuItem");
+  assert.ok(homeVis.top >= homeVis.mTop - 1 && homeVis.bottom <= homeVis.mBottom + 1, `Focused Home item not visible in menu scrollport: ${JSON.stringify(homeVis)}`);
   await m4Page.keyboard.press("Escape");
 
-  // M6: Alert status wraps unclipped on narrow viewports
-  await m4Page.evaluate(() => {
-    const sb = document.getElementById("statusBar");
-    const rf = document.querySelector(".review-footer");
-    sb.textContent = "Delivery unconfirmed. Check the originating chat before sending any further feedback.";
-    rf.classList.add("has-alert");
+  // M6 + R4: Real application alert via setStatus wraps unclipped on narrow viewports.
+  await m4Page.setViewportSize({ width: 360, height: 640 });
+  await m4Page.locator('#toolSeg button[data-tool="arrow"]').click();
+  const shortPts = await m4Page.evaluate(() => {
+    const svg = document.querySelector("#svgStage > svg");
+    svg.scrollIntoView({ block: "center" });
+    const ctm = svg.getScreenCTM();
+    const a = new DOMPoint(100, 100).matrixTransform(ctm);
+    const b = new DOMPoint(104, 102).matrixTransform(ctm);
+    return { ax: a.x, ay: a.y, bx: b.x, by: b.y };
   });
+  await m4Page.mouse.move(shortPts.ax, shortPts.ay);
+  await m4Page.mouse.down();
+  await m4Page.mouse.move(shortPts.bx, shortPts.by);
+  await m4Page.mouse.up();
+  await status(m4Page, "Arrow too short");
   const alertFit = await m4Page.evaluate(() => {
+    const rf = document.querySelector(".review-footer");
     const sb = document.getElementById("statusBar");
-    return { sw: sb.scrollWidth, cw: sb.clientWidth, ws: getComputedStyle(sb).whiteSpace };
+    return { hasAlert: rf.classList.contains("has-alert"), sw: sb.scrollWidth, cw: sb.clientWidth, ws: getComputedStyle(sb).whiteSpace };
   });
+  assert.equal(alertFit.hasAlert, true, "Real recovery guidance must trigger .has-alert");
   assert.equal(alertFit.ws, "normal");
   assert.ok(alertFit.sw <= alertFit.cw + 1, `Alert status clipped horizontally: ${JSON.stringify(alertFit)}`);
+
+  // R2: Deferred clipboard resolution/rejection after doc replacement must not clobber doc B.
+  await openLocal(m4Page, "r2-a.json", { ...doc, roundId: "r2-a" });
+  await status(m4Page, "Click a node");
+  await m4Page.evaluate(() => {
+    window.__r2Resolvers = [];
+    const orig = navigator.clipboard?.writeText;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText = () => new Promise((res, rej) => window.__r2Resolvers.push({ res, rej }));
+    }
+    window.__restoreR2 = () => { if (orig && navigator.clipboard) navigator.clipboard.writeText = orig; };
+  });
+  await m4Page.locator("#saveMenuBtn").click();
+  await m4Page.locator("#copyPromptMenuItem").click();
+  await m4Page.waitForFunction(() => window.__r2Resolvers.length === 1);
+  await openLocal(m4Page, "r2-b.json", { ...docB, roundId: "r2-b" });
+  await status(m4Page, "Click a node");
+  await m4Page.evaluate(() => { window.__r2Resolvers[0].rej(new Error("late-clip-fail")); });
+  await m4Page.waitForTimeout(80);
+  assert.equal(await m4Page.locator("#exportBox.open").count(), 0, "Late clipboard failure must not open doc B exportBox");
+  assert.match(await m4Page.locator("#statusBar").innerText(), /Click a node/);
+  await m4Page.locator("#saveMenuBtn").click();
+  await m4Page.locator("#copyPromptMenuItem").click();
+  await m4Page.waitForFunction(() => window.__r2Resolvers.length === 2);
+  await openLocal(m4Page, "r2-c.json", { ...doc, roundId: "r2-c" });
+  await status(m4Page, "Click a node");
+  await m4Page.evaluate(() => { window.__r2Resolvers[1].res(); });
+  await m4Page.waitForTimeout(80);
+  assert.match(await m4Page.locator("#statusBar").innerText(), /Click a node/);
+  await m4Page.evaluate(() => window.__restoreR2());
   await m4Page.close();
 
   // m2: Dark appearance keeps opaque backing on transparent SVG and dark body surface.
