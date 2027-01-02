@@ -31,10 +31,15 @@ const revised = { ...doc, revision: 2, resolvePins: [2], frames: [
 ] };
 const errors = [];
 const remoteRequests = [];
-context.on("page", page => page.on("pageerror", error => errors.push(error.message)));
-context.on("request", request => {
-  if (/^https?:/.test(request.url())) remoteRequests.push(request.url());
-});
+function watchContext(ctx, { checkRemote = true } = {}) {
+  ctx.on("page", page => page.on("pageerror", error => errors.push(error.message)));
+  if (checkRemote) {
+    ctx.on("request", request => {
+      if (/^https?:/.test(request.url())) remoteRequests.push(request.url());
+    });
+  }
+}
+watchContext(context);
 const status = (page, hasText) => page.locator("#statusBar, #draftNotice, #undoBanner").filter({ hasText }).first().waitFor();
 const row = (page, id) => page.locator(`#pinList [data-pin-id="${id}"]`);
 const allFrames = page => page.getByRole("button", { name: "All frames", exact: true });
@@ -269,6 +274,7 @@ async function checkCodexRelay() {
     });
     // Mobile 360px coarse-pointer check on active relay Finish button (must stay >= 44x44 with visible badge).
     const mobileRelayCtx = await browser.newContext({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true });
+    watchContext(mobileRelayCtx, { checkRemote: false });
     const child = spawn(process.env.PYTHON || "python3", ["-B", relay, source, "--state-dir", state], {
       cwd: runtime,
       env: { ...process.env, PATH: `${fixture}${delimiter}${process.env.PATH}`, CODEX_THREAD_ID: thread,
@@ -872,6 +878,7 @@ try {
 
   // 7. Coarse-pointer 360x480 viewport: popover actions and Frame Card controls are >=44x44 with zero page overflow.
   const mobileCtx = await browser.newContext({ offline: true, viewport: { width: 360, height: 480 }, hasTouch: true, isMobile: true });
+  watchContext(mobileCtx);
   const mobilePage = await mobileCtx.newPage();
   await mobilePage.goto(url);
   await openLocal(mobilePage, "mobile-coarse.json", doc);
@@ -927,8 +934,9 @@ try {
 
   // Exercise Browse mode + View menu options (default Fit width, Snap, Resolved).
   await uxPage.locator('#toolSeg button[data-tool="select"]').click();
-  await status(uxPage, "Browse");
+  assert.match(await uxPage.locator("#toolHint").innerText(), /Browse/);
   await uxPage.locator('#toolSeg button[data-tool="pin"]').click();
+  assert.match(await uxPage.locator("#toolHint").innerText(), /numbered note/);
   await uxPage.locator("#viewMenuBtn").click();
   assert.equal(await uxPage.locator("#viewFitItem").getAttribute("aria-checked"), "true");
   await uxPage.locator("#viewFitItem").click();
@@ -977,7 +985,26 @@ try {
     assert.ok(val.label, `Missing accessible label for ${key}`);
   }
   assert.equal(iconState.sendButtons, 1, "Expected exactly one Send/Prepare button in the Frame Card UI");
+  // B4: Frame PNG icon and footer Save a copy icon must be visually distinct SVGs.
+  const distinctIcons = await uxPage.evaluate(() => {
+    const a = document.querySelector("#saveFramePngBtn svg")?.innerHTML.trim();
+    const b = document.querySelector("#saveMenuBtn svg")?.innerHTML.trim();
+    return Boolean(a && b && a !== b);
+  });
+  assert.equal(distinctIcons, true, "Frame PNG and Save a copy buttons must use distinct SVG icons");
   assert.equal(await uxPage.locator("#clearBtn").getAttribute("aria-label"), "Clear open (1)");
+
+  // B1 + B5: Non-sticky review footer sits directly below .frame-card and above .split-rail at <= 960px.
+  const multiFrameOrder = await uxPage.evaluate(() => {
+    const fc = document.querySelector(".frame-card").getBoundingClientRect();
+    const rf = document.querySelector(".review-footer");
+    const rfr = rf.getBoundingClientRect();
+    const rail = document.querySelector(".split-rail").getBoundingClientRect();
+    return { pos: getComputedStyle(rf).position, belowCard: rfr.top >= fc.bottom - 1, aboveRail: rfr.bottom <= rail.top + 1 };
+  });
+  assert.notEqual(multiFrameOrder.pos, "sticky", "Review footer must not be sticky");
+  assert.equal(multiFrameOrder.belowCard, true, `Footer must sit below .frame-card: ${JSON.stringify(multiFrameOrder)}`);
+  assert.equal(multiFrameOrder.aboveRail, true, `Footer must sit above .split-rail on narrow/inline view: ${JSON.stringify(multiFrameOrder)}`);
 
   for (const width of [640, 520]) {
     await uxPage.setViewportSize({ width, height: 900 });
@@ -1094,10 +1121,23 @@ try {
   await b1Page.locator("#saveMenuBtn").click();
   await b1Page.locator("#saveReviewMenuItem").click();
   await status(b1Page, "Could not export review. forced-raster-fail");
+  assert.deepEqual(await b1Page.evaluate(() => ({ dl: window.__b1Dl, clip: window.__b1Clip })), { dl: 0, clip: 0 });
+  // B2: Copy feedback prompt works WITHOUT rasterizing even when canvas.toDataURL throws,
+  // and copies a real action=feedback prompt with instructions and pins.
+  await pin(b1Page, "node-b", "Verify feedback prompt text.");
+  await b1Page.evaluate(() => {
+    window.__b1Copied = "";
+    if (navigator.clipboard) navigator.clipboard.writeText = async (t) => { window.__b1Clip += 1; window.__b1Copied = t; };
+  });
   await b1Page.locator("#saveMenuBtn").click();
   await b1Page.locator("#copyPromptMenuItem").click();
-  await status(b1Page, "Could not export review. forced-raster-fail");
-  assert.deepEqual(await b1Page.evaluate(() => { const r = { dl: window.__b1Dl, clip: window.__b1Clip }; window.__restoreB1(); return r; }), { dl: 0, clip: 0 });
+  await status(b1Page, "Copied feedback prompt to clipboard.");
+  const copied = await b1Page.evaluate(() => { const r = { dl: window.__b1Dl, clip: window.__b1Clip, text: window.__b1Copied }; window.__restoreB1(); return r; });
+  assert.equal(copied.dl, 0);
+  assert.equal(copied.clip, 1);
+  assert.match(copied.text, /action=feedback/);
+  assert.match(copied.text, /Verify feedback prompt text\./);
+  assert.match(copied.text, /Inspect the frame-specific evidence and respond to the open pins/);
   await b1Page.close();
 
   // M2: Delayed PNG save interrupted by document replacement downloads 0 files and preserves new doc status.
@@ -1131,11 +1171,15 @@ try {
 
   // B2: Hosted bridge with neither canSend nor canContext reveals #exportBox with challenge packet.
   const noSendCtx = await browser.newContext({ offline: true });
+  watchContext(noSendCtx);
   const noSendPage = await noSendCtx.newPage();
   await noSendPage.addInitScript(() => {
     window.__daHostBridge = {
+      onDiagram: () => {},
+      onError: () => {},
       canSend: () => false,
       canContext: () => false,
+      canDownloadFile: () => false,
       saveAnnotations: async (args) => ({ ok: true, packetId: args.packetId }),
       loadDraft: async () => null,
       openDiagram: () => {},
@@ -1151,6 +1195,35 @@ try {
   assert.equal(noSendPkt.action, "challenge_diagram");
   assert.equal(noSendPkt.route, "independent");
   await noSendCtx.close();
+
+  // B3: Host ui/download-file bridge path reports "Saved PNG" when host supports it; browser fallback says "Triggered".
+  const dlHostCtx = await browser.newContext({ offline: true });
+  watchContext(dlHostCtx);
+  const dlHostPage = await dlHostCtx.newPage();
+  await dlHostPage.addInitScript(() => {
+    window.__hostDownloads = [];
+    window.__daHostBridge = {
+      onDiagram: () => {},
+      onError: () => {},
+      canSend: () => true,
+      canContext: () => false,
+      canDownloadFile: () => true,
+      downloadFile: async (payload) => { window.__hostDownloads.push(payload); return { ok: true }; },
+      saveAnnotations: async (args) => ({ ok: true, packetId: args.packetId }),
+      sendMessage: async () => ({ ok: true }),
+      loadAnnotations: async () => ({ roundId: "roundtrip", found: false, annotations: [], revision: 1, draftGeneration: 0 }),
+    };
+  });
+  await dlHostPage.goto(url);
+  await dlHostPage.evaluate(d => window.__daMountDiagram(d), doc);
+  await status(dlHostPage, "Click a node");
+  await dlHostPage.locator("#saveFramePngBtn").click();
+  await status(dlHostPage, "Saved PNG for Author");
+  const hdl = await dlHostPage.evaluate(() => window.__hostDownloads);
+  assert.equal(hdl.length, 1);
+  assert.equal(hdl[0].mimeType, "image/png");
+  assert.ok(typeof hdl[0].blob === "string" && hdl[0].blob.length > 20);
+  await dlHostCtx.close();
 
   // M3: Collapsing desktop sidebar recovers cleanly below 960px and restores above 960px.
   const m3Page = await context.newPage();
@@ -1214,7 +1287,7 @@ try {
   assert.equal(await m4Page.evaluate(() => document.activeElement?.getAttribute("data-pin-id")), "1");
 
   // M5 + R3: Short viewport clamp + scrollability + End/Home keep focused item visible inside scrollport.
-  await m4Page.setViewportSize({ width: 360, height: 220 });
+  await m4Page.setViewportSize({ width: 360, height: 140 });
   await m4Page.locator("#saveMenuBtn").scrollIntoViewIfNeeded();
   await m4Page.locator("#saveMenuBtn").click();
   await m4Page.waitForSelector("#saveMenu.open");
@@ -1222,9 +1295,9 @@ try {
     const r = el.getBoundingClientRect();
     return { top: r.top, bottom: r.bottom, overflowY: getComputedStyle(el).overflowY, items: el.querySelectorAll("button").length };
   });
-  assert.ok(saveMenuRect.top >= 7 && saveMenuRect.bottom <= 221, `Save menu clipped on short viewport: ${JSON.stringify(saveMenuRect)}`);
+  assert.ok(saveMenuRect.top >= 7 && saveMenuRect.bottom <= 141, `Save menu clipped on short viewport: ${JSON.stringify(saveMenuRect)}`);
   assert.equal(saveMenuRect.overflowY, "auto");
-  assert.equal(saveMenuRect.items, 5);
+  assert.equal(saveMenuRect.items, 3);
   await m4Page.keyboard.press("End");
   const endVis = await m4Page.evaluate(() => {
     const m = document.getElementById("saveMenu").getBoundingClientRect();
@@ -1239,8 +1312,20 @@ try {
     const b = document.activeElement.getBoundingClientRect();
     return { id: document.activeElement?.id, top: b.top, bottom: b.bottom, mTop: m.top, mBottom: m.bottom };
   });
-  assert.equal(homeVis.id, "savePngMenuItem");
+  assert.equal(homeVis.id, "saveReviewMenuItem");
   assert.ok(homeVis.top >= homeVis.mTop - 1 && homeVis.bottom <= homeVis.mBottom + 1, `Focused Home item not visible in menu scrollport: ${JSON.stringify(homeVis)}`);
+  await m4Page.keyboard.press("Escape");
+
+  // R5 boundary: ultra-narrow/ultra-short viewport (210x90) clamps below previous 220px/80px floors.
+  await m4Page.setViewportSize({ width: 210, height: 90 });
+  await m4Page.locator("#saveMenuBtn").scrollIntoViewIfNeeded();
+  await m4Page.locator("#saveMenuBtn").click();
+  await m4Page.waitForSelector("#saveMenu.open");
+  const tinyRect = await m4Page.locator("#saveMenu").evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return { width: r.width, height: r.height };
+  });
+  assert.ok(tinyRect.width <= 210 - 15 && tinyRect.height <= 90 - 15, `Menu exceeded 210x90 viewport clamp: ${JSON.stringify(tinyRect)}`);
   await m4Page.keyboard.press("Escape");
 
   // M6 + R4: Real application alert via setStatus wraps unclipped on narrow viewports.
@@ -1301,6 +1386,7 @@ try {
 
   // m2: Dark appearance keeps opaque backing on transparent SVG and dark body surface.
   const darkCtx = await browser.newContext({ offline: true, colorScheme: "dark", viewport: { width: 640, height: 700 } });
+  watchContext(darkCtx);
   const darkPage = await darkCtx.newPage();
   await darkPage.goto(url);
   await openLocal(darkPage, "dark.json", doc);

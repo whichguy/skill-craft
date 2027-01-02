@@ -757,11 +757,12 @@ function extract(startMarker, endMarker) {
   return html.slice(s, e);
 }
 const flushSrc = extract("  async function flushDraft(state) {", "  popSave.addEventListener");
-const makeSrc = extract("  async function makePacket(action, pin = null, requestedRoute = null, options = {}) {", "  async function saveCurrentFramePng()");
+const makeSrc = extract("  async function makePacket(action, pin = null, requestedRoute = null, options = {}) {", "  async function deliverFileDownload(");
 const statusLog = [];
 const events = [];
 let draftShouldFail = true;
 const ctx = {
+  document: { activeElement: null, body: {}, documentElement: {} },
   currentDoc: { roundId: "r", revision: 2, title: "T", frames: [{ id: "f1", label: "F1", svg: "<svg/>" }] },
   annotations: [{ id: 1, frameId: "f1", kind: "pin", status: "open", comment: "c", x: 1, y: 1, pinX: 1, pinY: 1, orphan: true }],
   draftSession: { generation: 0, dirty: true, writing: false, writePromise: null, error: "", conflict: false },
@@ -797,7 +798,7 @@ const ctx = {
   renderDraftNotice: () => {},
   persistJsonOnly: () => {},
   mountHosted: () => {},
-  setStatus: (m) => statusLog.push(m),
+  setStatus: (m, isAlert) => statusLog.push(isAlert ? `ALERT:${m}` : m),
   structuredClone,
   Number, Date, Array, Uint8Array, Error, JSON,
 };

@@ -34,7 +34,6 @@
   }
   button:disabled { opacity: 0.42; cursor: default; }
   button.primary { background: light-dark(#0f172a, #f8fafc); color: light-dark(#f8fafc, #0f172a); border-color: light-dark(#0f172a, #f8fafc); font-weight: 600; }
-  button.chip-on { border-color: #0284c7; color: #0369a1; background: #e0f2fe; }
   .tool-seg {
     display: inline-flex;
     border: 1px solid var(--color-border-primary, light-dark(#cbd5e1, #334155));
@@ -276,10 +275,6 @@
     background: var(--color-background-secondary, light-dark(#ffffff, #1e293b));
     border: 1px solid var(--color-border-primary, light-dark(#cbd5e1, #334155));
     border-radius: 10px;
-    position: sticky;
-    bottom: 0;
-    z-index: 20;
-    box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.06);
   }
   .review-footer.has-alert {
     flex-wrap: wrap;
@@ -350,9 +345,9 @@
   .clear-inline-btn {
     padding: 3px 7px;
     font-size: 11px;
-    color: #991b1b;
-    border-color: #fecaca;
-    background: #fef2f2;
+    color: light-dark(#991b1b, #fca5a5);
+    border-color: light-dark(#fecaca, #7f1d1d);
+    background: light-dark(#fef2f2, #2b1417);
     border-radius: 6px;
     white-space: nowrap;
   }
@@ -443,8 +438,6 @@
   }
   @media (max-width: 520px) {
     .tool-dock .tool-hint { display: none; }
-    .frame-actions .challenge-label { display: none; }
-    .frame-actions .challenge { padding: 0 7px; }
   }
   @media (max-width: 480px) {
     .frame-card-head { flex-wrap: wrap; gap: 6px; }
@@ -478,9 +471,9 @@
     gap: 8px;
     padding: 7px 11px;
     border-radius: 8px;
-    background: #fffbeb;
-    border: 1px solid #fcd34d;
-    color: #92400e;
+    background: light-dark(#fffbeb, #272013);
+    border: 1px solid light-dark(#fcd34d, #92400e);
+    color: light-dark(#92400e, #fde68a);
     font-size: 12px;
   }
   .undo-banner .btns { display: flex; gap: 6px; }
@@ -509,20 +502,20 @@
   .source-ref-locator { display: block; color: var(--color-text-secondary, light-dark(#475569, #94a3b8)); overflow-wrap: anywhere; margin-bottom: 5px; }
   .source-ref-excerpt { display: block; border-left: 2px solid #94a3b8; padding-left: 8px; white-space: pre-wrap; margin: 5px 0; }
   .source-ref-relevance { display: block; }
-  .source-ref-warning { grid-column: 1 / -1; color: #854d0e; background: #fffbeb; border-radius: 6px; padding: 7px 9px; }
+  .source-ref-warning { grid-column: 1 / -1; color: light-dark(#854d0e, #fde68a); background: light-dark(#fffbeb, #272013); border-radius: 6px; padding: 7px 9px; }
   .source-context-control { cursor: pointer; }
   .source-context-control:focus circle, .source-context-control:focus-visible circle { stroke: #0f172a; stroke-width: 3; }
-  .source-context-popover { position: fixed; z-index: 1000; width: min(420px, calc(100vw - 24px)); max-height: min(70vh, 620px); overflow: auto; background: #fff; color: #0f172a; border: 1px solid #94a3b8; border-radius: 10px; box-shadow: 0 12px 34px rgb(15 23 42 / 28%); padding: 13px; }
+  .source-context-popover { position: fixed; z-index: 1000; width: min(420px, calc(100vw - 24px)); max-height: min(70vh, 620px); overflow: auto; background: light-dark(#fff, #1e293b); color: light-dark(#0f172a, #e2e8f0); border: 1px solid light-dark(#94a3b8, #475569); border-radius: 10px; box-shadow: 0 12px 34px rgb(15 23 42 / 28%); padding: 13px; }
   .source-context-popover.hidden { display: none; }
   .source-context-popover-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 9px; }
   .source-context-popover h3 { font-size: 14px; margin: 0; }
   .source-context-popover button { min-height: 30px; padding: 4px 8px; }
-  .source-context-entry { border-top: 1px solid #e2e8f0; padding-top: 9px; margin-top: 9px; }
+  .source-context-entry { border-top: 1px solid light-dark(#e2e8f0, #334155); padding-top: 9px; margin-top: 9px; }
   .source-context-entry h4 { font-size: 13px; margin: 0 0 3px; }
   .source-context-entry .source-ref-locator { font-size: 11px; }
-  .source-context-entry .source-ref-excerpt { margin: 5px 0; color: #334155; }
+  .source-context-entry .source-ref-excerpt { margin: 5px 0; color: light-dark(#334155, #cbd5e1); }
   .source-context-entry .source-ref-relevance { margin: 5px 0; }
-  .source-context-warning { color: #854d0e; background: #fffbeb; border-radius: 6px; padding: 7px 9px; font-size: 12px; }
+  .source-context-warning { color: light-dark(#854d0e, #fde68a); background: light-dark(#fffbeb, #272013); border-radius: 6px; padding: 7px 9px; font-size: 12px; }
   .split-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; position: sticky; top: 10px; }
   .split-rail { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .split-rail .story-card { grid-template-columns: 1fr; gap: 7px; padding: 9px 11px; font-size: 11.5px; line-height: 1.35; }
@@ -551,7 +544,6 @@
     padding: 10px;
     overflow: auto;
     position: relative;
-    scroll-margin-top: 52px;
   }
   #svgStage svg { width: 100%; height: auto; display: block; background: #ffffff; border-radius: 8px; }
   .annotate-mode #svgStage svg { cursor: crosshair; }
@@ -631,12 +623,10 @@
   .status-chip {
     display: inline-block; font: 600 10px/1 system-ui, sans-serif; padding: 2px 5px;
     border-radius: 4px; text-transform: uppercase; letter-spacing: 0.04em; margin-right: 4px;
-    background: #fee2e2; color: #991b1b;
+    background: light-dark(#fee2e2, #450a0a); color: light-dark(#991b1b, #fca5a5);
   }
-  .status-chip.reviewing { background: #fef3c7; color: #92400e; }
-  .status-chip.resolved { background: #dcfce7; color: #166534; }
-  .fresh-lbl { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--color-text-secondary, light-dark(#475569, #94a3b8)); cursor: pointer; }
-  .fresh-lbl input { margin: 0; }
+  .status-chip.reviewing { background: light-dark(#fef3c7, #422006); color: light-dark(#92400e, #fde68a); }
+  .status-chip.resolved { background: light-dark(#dcfce7, #052e16); color: light-dark(#166534, #86efac); }
   button:focus-visible, a.btn:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid #0284c7; outline-offset: 2px; }
   .pin-group:focus-visible circle { stroke: #0284c7; stroke-width: 3.5; }
   .pin-group:focus-visible { outline: none; }
@@ -820,6 +810,27 @@
         </div>
         <div id="inlineDissent" class="story-inline hidden" aria-live="polite"></div>
       </div>
+      <footer class="review-footer" aria-label="Review status and submission">
+        <div id="statusBar" class="status" role="status">Click any node, edge, or space to add a numbered note.</div>
+        <div class="footer-actions">
+          <button id="saveMenuBtn" type="button" class="save-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Save a copy" title="Save review JSON, copy feedback prompt, or open snapshot panel" disabled>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 9.8V2.5" />
+              <polyline points="5,5.3 8,2.3 11,5.3" />
+              <path d="M2.8 8.5v3.8a1.2 1.2 0 0 0 1.2 1.2h8a1.2 1.2 0 0 0 1.2-1.2V8.5" />
+            </svg>
+            <span class="save-label">Save a copy ▾</span>
+          </button>
+          <button id="finishBtn" type="button" class="primary" disabled>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2L7.2 8.8" />
+              <path d="M14 2L9.6 14 7.2 8.8 2 6.4 14 2z" />
+            </svg>
+            <span id="finishBtnLabel">Send feedback</span>
+            <span id="finishBtnBadge" class="btn-badge hidden" aria-hidden="true"></span>
+          </button>
+        </div>
+      </footer>
       <section id="sourceContextPopover" class="source-context-popover hidden" role="dialog" aria-labelledby="sourceContextTitle" aria-modal="false" tabindex="-1"></section>
       <div id="draftNotice" class="status draft-notice hidden" role="status"></div>
     </div>
@@ -851,28 +862,6 @@
       </section>
     </aside>
   </div>
-
-  <footer class="review-footer" aria-label="Review status and submission">
-    <div id="statusBar" class="status" role="status">Click any node, edge, or space to add a numbered note.</div>
-    <div class="footer-actions">
-      <button id="saveMenuBtn" type="button" class="save-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Save a copy" title="Save image, review JSON, or copy feedback prompt" disabled>
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M8 2.5v7.5" />
-          <polyline points="4.8,7 8,10.2 11.2,7" />
-          <path d="M2.5 12.5h11" />
-        </svg>
-        <span class="save-label">Save a copy ▴</span>
-      </button>
-      <button id="finishBtn" type="button" class="primary" disabled>
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M14 2L7.2 8.8" />
-          <path d="M14 2L9.6 14 7.2 8.8 2 6.4 14 2z" />
-        </svg>
-        <span id="finishBtnLabel">Send feedback</span>
-        <span id="finishBtnBadge" class="btn-badge hidden" aria-hidden="true"></span>
-      </button>
-    </div>
-  </footer>
 
   <section id="exportBox" class="export-box">
     <div class="bar" style="padding-bottom:8px;">
@@ -925,26 +914,18 @@
 
 <div id="saveMenu" class="pop-menu" role="menu" aria-label="Save a copy">
   <div class="pop-menu-head">Save a copy</div>
-  <button id="savePngMenuItem" type="button" class="pop-menu-item" role="menuitem">
-    <span>This frame as PNG</span>
-    <small>Image with your marks on the current frame</small>
-  </button>
   <button id="saveReviewMenuItem" type="button" class="pop-menu-item" role="menuitem">
     <span>Whole review (JSON)</span>
     <small>All frames, images &amp; notes to reopen later</small>
   </button>
   <button id="copyPromptMenuItem" type="button" class="pop-menu-item" role="menuitem">
     <span>Copy feedback prompt</span>
-    <small>Formatted text ready to paste into any chat</small>
+    <small>Formatted feedback &amp; pins ready to paste</small>
   </button>
   <div class="pop-menu-sep" role="separator"></div>
-  <button id="saveGeoMenuItem" type="button" class="pop-menu-item" role="menuitem">
-    <span>Annotation geometry (JSON)</span>
-    <small>Compact coordinates &amp; comments only</small>
-  </button>
   <button id="inspectExportMenuItem" type="button" class="pop-menu-item" role="menuitem">
-    <span>Inspect export panel</span>
-    <small>Preview screenshots &amp; raw handoff text</small>
+    <span>Open snapshot panel</span>
+    <small>Preview screenshots, geometry &amp; handoff text</small>
   </button>
 </div>
 
@@ -958,7 +939,7 @@
     <button id="popDelete" style="color:#dc2626;border-color:transparent;background:transparent;" class="hidden">Delete</button>
     <button id="popReattach" class="hidden" title="Click a new node or spot to move/reattach this annotation (preserves original coordinates)">Move</button>
     <button id="popToggleStatus" class="hidden">Resolve</button>
-    <button id="popChallenge" class="challenge hidden">Challenge</button>
+    <button id="popChallenge" class="challenge hidden" aria-haspopup="menu" aria-expanded="false">Challenge</button>
     <div class="right">
       <button id="popCancel">Cancel</button>
       <button id="popSave" style="background:#dc2626;color:#fff;border-color:#b91c1c;" disabled>Save pin</button>
@@ -1012,10 +993,8 @@
   const viewRailItem = document.getElementById("viewRailItem");
   const saveMenu = document.getElementById("saveMenu");
   const saveMenuBtn = document.getElementById("saveMenuBtn");
-  const savePngMenuItem = document.getElementById("savePngMenuItem");
   const saveReviewMenuItem = document.getElementById("saveReviewMenuItem");
   const copyPromptMenuItem = document.getElementById("copyPromptMenuItem");
-  const saveGeoMenuItem = document.getElementById("saveGeoMenuItem");
   const inspectExportMenuItem = document.getElementById("inspectExportMenuItem");
   const clearBtn = document.getElementById("clearBtn");
   const relayElement = document.getElementById("codex-review-session");
@@ -1025,7 +1004,6 @@
   const finishBtnLabel = document.getElementById("finishBtnLabel");
   const finishBtnBadge = document.getElementById("finishBtnBadge");
   const briefDetails = document.getElementById("briefDetails");
-  const briefStrip = document.getElementById("briefStrip");
   const briefGoal = document.getElementById("briefGoal");
   const briefOutcome = document.getElementById("briefOutcome");
   const inlineDissent = document.getElementById("inlineDissent");
@@ -1100,14 +1078,10 @@
   let hostedLoadSeq = 0;
   const frameHistory = new Map();
 
-  function setStatus(msg, alertOverride = null) {
+  function setStatus(msg, isAlert = false) {
     statusBar.textContent = msg;
     statusBar.title = msg;
-    const isAlert = alertOverride === true || (alertOverride !== false && (
-      /^(Could not|Host handoff failed|Draft save failed|Delivery unconfirmed|Delete an annotation|Clipboard unavailable|Unable to|Failed)/i.test(msg)
-      || /check the (originating )?chat/i.test(msg)
-    ));
-    if (reviewFooter) reviewFooter.classList.toggle("has-alert", isAlert);
+    if (reviewFooter) reviewFooter.classList.toggle("has-alert", Boolean(isAlert));
   }
 
   const SVG_ALLOWED_TAGS = new Set([
@@ -1634,7 +1608,7 @@
     if (!frame) return;
     const svgEl = sanitizeSvgMarkup(frame.svg);
     if (!svgEl) {
-      setStatus("Frame SVG could not be parsed.");
+      setStatus("Frame SVG could not be parsed.", true);
       return;
     }
     svgEl.removeAttribute("width");
@@ -2480,7 +2454,7 @@
     if (reattachPin && !loadingDraft && svgEl && frame) {
       const clickPt = clientToSvg(svgEl, ev.clientX, ev.clientY);
       if (![clickPt.x, clickPt.y].every(validCoord)) {
-        setStatus("Move the pin within the supported coordinate range.");
+        setStatus("Move the pin within the supported coordinate range.", true);
         return;
       }
       const hit = findTargetAndAnchor(svgEl, ev.target.closest?.(".pin-group") ? svgEl : ev.target, clickPt, frame.id, reattachPin.id);
@@ -2527,7 +2501,7 @@
     if (!svgEl || !frame) return;
     const clickPt = clientToSvg(svgEl, ev.clientX, ev.clientY);
     if (!validCoord(clickPt.x) || !validCoord(clickPt.y)) {
-      setStatus("Place pins within the supported coordinate range.");
+      setStatus("Place pins within the supported coordinate range.", true);
       return;
     }
     const hit = findTargetAndAnchor(svgEl, ev.target, clickPt, frame.id);
@@ -2784,13 +2758,14 @@
   saveMenuBtn.addEventListener("click", (ev) => {
     ev.stopPropagation();
     if (activeMenu?.el === saveMenu) { closeAllMenus(true); return; }
-    openMenu(saveMenu, saveMenuBtn, "up-end");
+    const rect = saveMenuBtn.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const placement = spaceBelow > rect.top && spaceBelow >= 200 ? "down-end" : "up-end";
+    openMenu(saveMenu, saveMenuBtn, placement);
   });
   saveFramePngBtn.addEventListener("click", () => saveCurrentFramePng());
-  savePngMenuItem.addEventListener("click", () => { closeAllMenus(true); saveCurrentFramePng(); });
   saveReviewMenuItem.addEventListener("click", () => { closeAllMenus(true); triggerExportDownload("review"); });
-  copyPromptMenuItem.addEventListener("click", () => { closeAllMenus(true); triggerExportDownload("copy"); });
-  saveGeoMenuItem.addEventListener("click", () => { closeAllMenus(true); triggerExportDownload("geometry"); });
+  copyPromptMenuItem.addEventListener("click", () => { closeAllMenus(true); copyFeedbackPrompt(); });
   inspectExportMenuItem.addEventListener("click", () => { closeAllMenus(true); makePacket("export"); });
   challengeForkedBtn.addEventListener("click", () => {
     const req = pendingChallenge;
@@ -2862,7 +2837,7 @@
     const existingIds = new Set(annotations.map(a => a.id));
     const restored = undoBackup.cleared.filter(a => !existingIds.has(a.id)).map(a => ({ ...a }));
     if (annotations.length + restored.length > MAX_PINS) {
-      setStatus(`Delete an annotation before restoring ${restored.length} cleared annotation(s).`);
+      setStatus(`Delete an annotation before restoring ${restored.length} cleared annotation(s).`, true);
       return;
     }
     annotations = [...annotations, ...restored].sort((a, b) => Number(a.id) - Number(b.id));
@@ -3081,7 +3056,6 @@
     };
     const msg = hints[tool] || hints.pin;
     toolHint.textContent = msg;
-    setStatus(msg);
   }
 
   for (const btn of toolButtons) {
@@ -3613,6 +3587,7 @@
       frameDownloads.appendChild(link);
     }
     exportPacket.textContent = snapshotText(packet, saved);
+    copyPacketBtn.textContent = "Copy Packet";
     exportBox.classList.add("open");
   }
 
@@ -3659,6 +3634,9 @@
       const history = frameHistory.get(`${doc.roundId}/${focusFrameId}`);
       if (history && history.revision < doc.revision) packet.historicalEvidence = { ...history };
     }
+    const triggerToRestore = (document.activeElement && document.activeElement !== document.body && document.activeElement !== document.documentElement)
+      ? document.activeElement
+      : null;
     exporting = true;
     renderPins();
     setStatus("Rendering review snapshot…");
@@ -3709,7 +3687,7 @@
         }
         if (draftSession.dirty || draftSession.error || draftSession.conflict) {
           exportBox.classList.add("open");
-          setStatus("Draft save failed. The downloadable review is still available; retry saving before sending to the conversation.");
+          setStatus("Draft save failed. The downloadable review is still available; retry saving before sending to the conversation.", true);
           return { ok: false };
         }
       }
@@ -3767,13 +3745,84 @@
       if (localCopyReady) exportBox.classList.add("open");
       setStatus(localCopyReady
         ? `Host handoff failed. The downloadable review is still available. ${error.message}`
-        : `Could not export review. ${error.message}`);
+        : `Could not export review. ${error.message}`, true);
       return { ok: false };
     } finally {
       if (myMount === mountSeq) {
         exporting = false;
         renderPins();
+        if (triggerToRestore && triggerToRestore.isConnected && !triggerToRestore.disabled
+            && typeof hasExternalFocus === "function" && !hasExternalFocus()
+            && (document.activeElement === document.body || document.activeElement === document.documentElement)) {
+          focusWithoutScroll(triggerToRestore);
+        }
       }
+    }
+  }
+
+  async function deliverFileDownload({ filename, mimeType, dataUrl, text, anchorEl }) {
+    if (bridge && typeof bridge.canDownloadFile === "function" && bridge.canDownloadFile()) {
+      const payload = { filename, mimeType };
+      if (dataUrl) {
+        const comma = dataUrl.indexOf(",");
+        payload.blob = comma >= 0 ? dataUrl.slice(comma + 1) : dataUrl;
+      } else {
+        payload.text = text;
+      }
+      const res = await bridge.downloadFile(payload);
+      if (res?.isError === true) {
+        throw new Error(res.content?.[0]?.text || "Host refused the download.");
+      }
+      return "host";
+    }
+    if (anchorEl) {
+      anchorEl.click();
+    } else {
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+    return "browser";
+  }
+
+  function buildFeedbackPromptText() {
+    const doc = structuredClone(currentDoc);
+    const pins = structuredClone(annotations);
+    reconcileAnnotationsToFrames(doc.frames, pins, false);
+    const idPart = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
+    const pkt = {
+      schema: PACKET_SCHEMA,
+      packetId: `pkt-${idPart}`,
+      createdAt: new Date().toISOString(),
+      action: "feedback",
+      route: null,
+      focusFrameId: getActiveFrame().id,
+      focusPinId: null,
+      document: doc,
+      annotations: pins,
+      heldPinIds: pins.filter(p => p.status === "reviewing").map(p => p.id),
+      framePngs: [],
+    };
+    return snapshotText(pkt, null);
+  }
+
+  async function copyFeedbackPrompt() {
+    if (!currentDoc?.frames.length || loadingDraft) return;
+    const myMount = mountSeq;
+    const text = buildFeedbackPromptText();
+    try {
+      await navigator.clipboard.writeText(text);
+      if (myMount !== mountSeq) return;
+      setStatus("Copied feedback prompt to clipboard.");
+    } catch {
+      if (myMount !== mountSeq) return;
+      exportPacket.textContent = text;
+      copyPacketBtn.textContent = "Copy Packet";
+      exportBox.classList.add("open");
+      setStatus("Clipboard unavailable — select and copy from Review snapshot below.", true);
     }
   }
 
@@ -3784,53 +3833,62 @@
     const roundId = currentDoc.roundId;
     const frameSnap = structuredClone(frame);
     const sameFrame = structuredClone(annotations.filter(a => a.frameId === frame.id));
+    const triggerToRestore = (document.activeElement && document.activeElement !== document.body && document.activeElement !== document.documentElement)
+      ? document.activeElement
+      : null;
     exporting = true;
     renderPins();
     try {
       setStatus(`Saving PNG for ${frameSnap.label || frameSnap.id}…`);
       const pngDataUrl = await rasterizeFrameToPng(frameSnap, sameFrame, null);
       if (myMount !== mountSeq || loadingDraft) return;
-      const a = document.createElement("a");
-      a.href = pngDataUrl;
-      a.download = `${roundId}-${frameSnap.id}.png`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setStatus(`Saved PNG for ${frameSnap.label || frameSnap.id}.`);
+      const mode = await deliverFileDownload({
+        filename: `${roundId}-${frameSnap.id}.png`,
+        mimeType: "image/png",
+        dataUrl: pngDataUrl,
+      });
+      if (myMount !== mountSeq || loadingDraft) return;
+      setStatus(mode === "host"
+        ? `Saved PNG for ${frameSnap.label || frameSnap.id}.`
+        : `Triggered PNG download for ${frameSnap.label || frameSnap.id}.`);
     } catch (error) {
       if (myMount !== mountSeq || loadingDraft) return;
-      setStatus(`Could not save PNG. ${error.message}`);
+      setStatus(`Could not save PNG. ${error.message}`, true);
     } finally {
       if (myMount === mountSeq) {
         exporting = false;
         renderPins();
+        if (triggerToRestore && triggerToRestore.isConnected && !triggerToRestore.disabled
+            && typeof hasExternalFocus === "function" && !hasExternalFocus()
+            && (document.activeElement === document.body || document.activeElement === document.documentElement)) {
+          focusWithoutScroll(triggerToRestore);
+        }
       }
     }
   }
 
   async function triggerExportDownload(kind) {
+    if (kind === "copy") return copyFeedbackPrompt();
     const startMount = mountSeq;
     const res = await makePacket("export", null, null, { openPanel: false });
     if (!res?.ok || !res.packet || res.mount !== mountSeq || startMount !== mountSeq
         || visiblePacket?.packetId !== res.packet.packetId) {
       return;
     }
-    if (kind === "review") {
-      downloadReview.click();
-      setStatus("Downloaded review JSON.");
-    } else if (kind === "geometry") {
-      downloadJson.click();
-      setStatus("Downloaded annotation geometry JSON.");
-    } else if (kind === "copy") {
-      try {
-        await navigator.clipboard.writeText(exportPacket.textContent);
+    try {
+      if (kind === "review") {
+        const mode = await deliverFileDownload({
+          filename: downloadReview.download || `${res.packet.document.roundId}-${res.packet.packetId}.json`,
+          mimeType: "application/json",
+          text: JSON.stringify(res.packet, null, 2),
+          anchorEl: downloadReview,
+        });
         if (res.mount !== mountSeq || startMount !== mountSeq || visiblePacket?.packetId !== res.packet.packetId) return;
-        setStatus("Copied feedback prompt to clipboard.");
-      } catch {
-        if (res.mount !== mountSeq || startMount !== mountSeq || visiblePacket?.packetId !== res.packet.packetId) return;
-        exportBox.classList.add("open");
-        setStatus("Clipboard unavailable — select and copy from Review snapshot below.");
+        setStatus(mode === "host" ? "Downloaded review JSON." : "Triggered review JSON download.");
       }
+    } catch (error) {
+      if (res.mount !== mountSeq || startMount !== mountSeq || visiblePacket?.packetId !== res.packet.packetId) return;
+      setStatus(`Could not download review JSON. ${error.message}`, true);
     }
   }
 
@@ -3919,7 +3977,7 @@
     try {
       doc = normalizeDocument(raw, true);
     } catch (error) {
-      setStatus(`Could not open diagram. ${error.message}`);
+      setStatus(`Could not open diagram. ${error.message}`, true);
       return;
     }
     pendingHostedDoc = doc;
@@ -4014,7 +4072,7 @@
       showPacket(packet);
       setStatus(`Opened review snapshot ${packet.packetId}. Export again to save any edits in a new snapshot.`);
     } catch (error) {
-      if (seq === importSeq) setStatus(`Could not open ${file.name}. ${error.message}`);
+      if (seq === importSeq) setStatus(`Could not open ${file.name}. ${error.message}`, true);
     }
   });
 
@@ -4024,11 +4082,11 @@
         const originalKey = JSON.stringify(saved.annotations);
         useDocument(saved.document, saved.annotations, saved.focusFrameId);
         lastSubmission = {key: originalKey, packet: relay.packet};
-        setStatus(relay.delivery === "uncertain" ? "Delivery unconfirmed. Check the originating chat before sending any further feedback." : "Resumed the submitted review. Select a frame to continue editing.");
-      }).catch(error => setStatus(`Could not resume review: ${error.message}`));
+        setStatus(relay.delivery === "uncertain" ? "Delivery unconfirmed. Check the originating chat before sending any further feedback." : "Resumed the submitted review. Select a frame to continue editing.", relay.delivery === "uncertain");
+      }).catch(error => setStatus(`Could not resume review: ${error.message}`, true));
     } else {
       try { mountStandalone(relay.document); }
-      catch (error) { setStatus(`Could not open the bound storyboard: ${error.message}`); }
+      catch (error) { setStatus(`Could not open the bound storyboard: ${error.message}`, true); }
     }
     return;
   }

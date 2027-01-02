@@ -99,6 +99,20 @@ window.__daHostBridge = {
     const caps = app.getHostCapabilities();
     return Boolean(caps && caps.updateModelContext);
   },
+  canDownloadFile() {
+    if (!connected) return false;
+    const caps = app.getHostCapabilities();
+    return Boolean(caps && caps.downloadFile);
+  },
+  async downloadFile({ filename, mimeType, text, blob }) {
+    const safeName = String(filename || "download").replace(/[^A-Za-z0-9._-]+/g, "-").slice(0, 120) || "download";
+    const resource = { uri: "file:///" + safeName, mimeType: mimeType || "application/octet-stream" };
+    if (typeof blob === "string") resource.blob = blob;
+    else resource.text = String(text ?? "");
+    return await app.downloadFile({
+      contents: [{ type: "resource", resource }],
+    });
+  },
   async sendMessage({ text }) {
     return await app.sendMessage({
       role: "user",

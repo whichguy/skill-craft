@@ -1,0 +1,53 @@
+name: annotator-browser
+run-name: Annotator browser ${{ github.event_name }}
+
+on:
+  push:
+    paths:
+      - 'skills/illustrated-authoring/assets/annotator.html'
+      - 'skills/illustrated-authoring/assets/diagram-annotator-ext-apps-bridge.min.js'
+      - 'skills/illustrated-authoring/scripts/serve_codex_review.py'
+      - 'scripts/build-diagram-annotator-bridge.mjs'
+      - 'test/diagram-annotator-browser.mjs'
+      - '.github/workflows/annotator-browser.yml'
+  pull_request:
+    paths:
+      - 'skills/illustrated-authoring/assets/annotator.html'
+      - 'skills/illustrated-authoring/assets/diagram-annotator-ext-apps-bridge.min.js'
+      - 'skills/illustrated-authoring/scripts/serve_codex_review.py'
+      - 'scripts/build-diagram-annotator-bridge.mjs'
+      - 'test/diagram-annotator-browser.mjs'
+      - '.github/workflows/annotator-browser.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+          check-latest: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '*'
+          check-latest: true
+          package-manager-cache: false
+      - name: Build packages
+        run: python3 -B scripts/build-packages.py "$RUNNER_TEMP/skill-craft-pkg"
+      - name: Install Playwright Chromium
+        working-directory: ${{ runner.temp }}
+        run: |
+          npm init -y >/dev/null 2>&1
+          npm install --no-save playwright-core
+          npx playwright-core install chromium
+          npx playwright-core install-deps chromium
+      - name: Run Diagram Annotator browser tests
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/node_modules/playwright-core/index.mjs
+        run: node test/diagram-annotator-browser.mjs "$RUNNER_TEMP/skill-craft-pkg/plugins/skill-craft/skills/illustrated-authoring/assets/annotator.html"
