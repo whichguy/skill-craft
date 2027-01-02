@@ -248,6 +248,24 @@ async function checkCodexRelay() {
       await finish.click();
       await status(page, "Queued for the originating Codex chat");
       assert.equal((await attempts()).length, 4);
+      // B2: Relay Challenge must reveal #exportBox with the immutable challenge packet without posting to queue.
+      await chooseChallenge(page, page.locator("#challengeDiagBtn"), "Fresh eyes");
+      await page.locator("#exportBox.open").waitFor();
+      const relayChallenge = JSON.parse(await page.evaluate(async () =>
+        await (await fetch(document.querySelector("#downloadReview").href)).text()));
+      assert.equal(relayChallenge.action, "challenge_diagram");
+      assert.equal(relayChallenge.route, "independent");
+      assert.equal(relayChallenge.focusFrameId, "draft");
+      assert.equal((await attempts()).length, 4);
+      await page.evaluate(() => document.getElementById("exportBox").classList.remove("open"));
+      await chooseChallenge(page, row(page, legacyRegion.id).getByRole("button", { name: "Challenge" }), "With our context");
+      await page.locator("#exportBox.open").waitFor();
+      const relayPinChallenge = JSON.parse(await page.evaluate(async () =>
+        await (await fetch(document.querySelector("#downloadReview").href)).text()));
+      assert.equal(relayPinChallenge.action, "challenge_pin");
+      assert.equal(relayPinChallenge.route, "forked");
+      assert.equal(relayPinChallenge.focusPinId, legacyRegion.id);
+      assert.equal((await attempts()).length, 4);
     });
     // Mobile 360px coarse-pointer check on active relay Finish button (must stay >= 44x44 with visible badge).
     const mobileRelayCtx = await browser.newContext({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true });
@@ -431,12 +449,14 @@ try {
   assert.equal(challenge.route, "forked");
   assert.equal(challenge.focusFrameId, "gate");
   assert.deepEqual(challenge.heldPinIds, [1, 3]);
-  // Verify direct PNG download does not open #exportBox.
+  // Verify direct PNG download does not open #exportBox (starting from closed state).
+  await fresh.evaluate(() => document.getElementById("exportBox").classList.remove("open"));
   await fresh.locator("#saveMenuBtn").click();
   await fresh.locator("#saveMenu.open").waitFor();
   await fresh.keyboard.press("Escape");
   const [pngDownload] = await Promise.all([fresh.waitForEvent("download"), fresh.locator("#saveFramePngBtn").click()]);
   assert.match(pngDownload.suggestedFilename(), /\.png$/);
+  assert.equal(await fresh.locator("#exportBox.open").count(), 0, "Direct PNG download must keep #exportBox closed");
 
   const layout = await context.newPage();
   await layout.goto(url);
@@ -1032,11 +1052,196 @@ try {
   await draw(overlapPage, "region", [[142, 62], [280, 172]], "48.3% overlap matches nothing.");
   // Zero-area horizontal edge enclosed completely
   await draw(overlapPage, "region", [[85, 185], [210, 215]], "Zero-area horizontal edge preserved.");
-  const overlapPacket = await packet(overlapPage, () => overlapPage.locator("#finishBtn").click());
+  await overlapPage.locator("#finishBtn").click();
+  const overlapPacket = await packet(overlapPage);
   assert.deepEqual(overlapPacket.annotations[0].region.enclosedIds, ["source"]);
   assert.deepEqual(overlapPacket.annotations[1].region.enclosedIds, ["source"]);
   assert.deepEqual(overlapPacket.annotations[2].region.enclosedIds, []);
   assert.deepEqual(overlapPacket.annotations[3].region.enclosedIds, ["edge-h"]);
+
+  // 10. Astra repair regressions: B1/M1/M2/B2/M3/M4/M5/M6/m2.
+  // B1 + M1: quick-Save stays closed on success, and failed export never reuses prior packet A.
+  const b1Page = await context.newPage();
+  await b1Page.goto(url);
+  await openLocal(b1Page, "doc-a.json", doc);
+  await status(b1Page, "Click a node");
+  await b1Page.locator("#saveMenuBtn").click();
+  const [quickDl] = await Promise.all([b1Page.waitForEvent("download"), b1Page.locator("#saveReviewMenuItem").click()]);
+  assert.match(quickDl.suggestedFilename(), /^roundtrip-pkt-.*\.json$/);
+  assert.equal(await b1Page.locator("#exportBox.open").count(), 0, "Quick Save JSON must not open #exportBox");
+  const docB = { roundId: "doc-b", revision: 1, title: "Doc B", frames: [{ id: "fb", label: "FB", svg: svg("node-b") }] };
+  await openLocal(b1Page, "doc-b.json", docB);
+  await status(b1Page, "Click a node");
+  assert.equal(await b1Page.locator("#downloadReview").getAttribute("href"), null, "Document mount must clear previous #downloadReview href");
+  await b1Page.evaluate(() => {
+    window.__b1Dl = 0;
+    window.__b1Clip = 0;
+    const origClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      if (this.id === "downloadReview" || this.id === "downloadJson" || /\.png$/i.test(this.download || "")) window.__b1Dl += 1;
+      return origClick.call(this);
+    };
+    const origClip = navigator.clipboard?.writeText;
+    if (navigator.clipboard) navigator.clipboard.writeText = async () => { window.__b1Clip += 1; };
+    const origCreate = document.createElement.bind(document);
+    document.createElement = (tag, opts) => {
+      const el = origCreate(tag, opts);
+      if (tag === "canvas") el.toDataURL = () => { throw new Error("forced-raster-fail"); };
+      return el;
+    };
+    window.__restoreB1 = () => { HTMLAnchorElement.prototype.click = origClick; if (origClip) navigator.clipboard.writeText = origClip; document.createElement = origCreate; };
+  });
+  await b1Page.locator("#saveMenuBtn").click();
+  await b1Page.locator("#saveReviewMenuItem").click();
+  await status(b1Page, "Could not export review. forced-raster-fail");
+  await b1Page.locator("#saveMenuBtn").click();
+  await b1Page.locator("#copyPromptMenuItem").click();
+  await status(b1Page, "Could not export review. forced-raster-fail");
+  assert.deepEqual(await b1Page.evaluate(() => { const r = { dl: window.__b1Dl, clip: window.__b1Clip }; window.__restoreB1(); return r; }), { dl: 0, clip: 0 });
+  await b1Page.close();
+
+  // M2: Delayed PNG save interrupted by document replacement downloads 0 files and preserves new doc status.
+  const m2Page = await context.newPage();
+  await m2Page.goto(url);
+  await openLocal(m2Page, "m2-a.json", doc);
+  await status(m2Page, "Click a node");
+  await m2Page.evaluate(() => {
+    window.__m2Dl = 0;
+    const origClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      if (/\.png$/i.test(this.download || "")) window.__m2Dl += 1;
+      return origClick.call(this);
+    };
+    window.__OrigImage = window.Image;
+    window.Image = class DelayedImage extends window.__OrigImage {
+      set src(v) {
+        this.__src = v;
+        setTimeout(() => { super.src = v; }, 120);
+      }
+      get src() { return this.__src; }
+    };
+    window.__restoreM2 = () => { HTMLAnchorElement.prototype.click = origClick; window.Image = window.__OrigImage; };
+  });
+  await m2Page.locator("#saveFramePngBtn").click();
+  await openLocal(m2Page, "m2-b.json", docB);
+  await status(m2Page, "Click a node");
+  await m2Page.waitForTimeout(220);
+  assert.equal(await m2Page.evaluate(() => { const n = window.__m2Dl; window.__restoreM2(); return n; }), 0);
+  await m2Page.close();
+
+  // B2: Hosted bridge with neither canSend nor canContext reveals #exportBox with challenge packet.
+  const noSendCtx = await browser.newContext({ offline: true });
+  const noSendPage = await noSendCtx.newPage();
+  await noSendPage.addInitScript(() => {
+    window.__daHostBridge = {
+      canSend: () => false,
+      canContext: () => false,
+      saveAnnotations: async (args) => ({ ok: true, packetId: args.packetId }),
+      loadDraft: async () => null,
+      openDiagram: () => {},
+    };
+  });
+  await noSendPage.goto(url);
+  await openLocal(noSendPage, "nosend.json", doc);
+  await status(noSendPage, "Click a node");
+  await chooseChallenge(noSendPage, noSendPage.locator("#challengeDiagBtn"), "Fresh eyes");
+  await noSendPage.locator("#exportBox.open").waitFor();
+  const noSendPkt = JSON.parse(await noSendPage.evaluate(async () =>
+    await (await fetch(document.querySelector("#downloadReview").href)).text()));
+  assert.equal(noSendPkt.action, "challenge_diagram");
+  assert.equal(noSendPkt.route, "independent");
+  await noSendCtx.close();
+
+  // M3: Collapsing desktop sidebar recovers cleanly below 960px and restores above 960px.
+  const m3Page = await context.newPage();
+  await m3Page.setViewportSize({ width: 1280, height: 800 });
+  await m3Page.goto(url);
+  await openLocal(m3Page, "m3.json", doc);
+  await pin(m3Page, "node-author", "Must stay visible on narrow.");
+  await m3Page.locator("#viewMenuBtn").click();
+  await m3Page.locator("#viewRailItem").click();
+  assert.equal(await m3Page.locator(".split-rail").isVisible(), false);
+  await m3Page.setViewportSize({ width: 640, height: 700 });
+  assert.equal(await m3Page.locator(".split-rail").isVisible(), true, "Rail must be visible <=960px even when desktop collapsed");
+  assert.equal(await m3Page.locator("#clearBtn").isVisible(), true);
+  await m3Page.setViewportSize({ width: 1280, height: 800 });
+  assert.equal(await m3Page.locator(".split-rail").isVisible(), false, "Desktop collapsed preference must resume >960px");
+  await m3Page.close();
+
+  // M4 + M5: Menu Arrow/Home/End/Tab keyboard nav, per-pin aria-haspopup, popover Challenge trigger restore, capture click close, and 360x340 short viewport clamp.
+  const m4Page = await context.newPage();
+  await m4Page.setViewportSize({ width: 640, height: 700 });
+  await m4Page.goto(url);
+  await openLocal(m4Page, "m4.json", doc);
+  await pin(m4Page, "node-author", "Menu keyboard test.");
+  const pinChallengeBtn = row(m4Page, 1).getByRole("button", { name: "Challenge" });
+  assert.equal(await pinChallengeBtn.getAttribute("aria-haspopup"), "menu");
+  await m4Page.locator("#viewMenuBtn").click();
+  await m4Page.waitForSelector("#viewMenu.open");
+  assert.equal(await m4Page.evaluate(() => document.activeElement?.id), "viewFitItem");
+  await m4Page.keyboard.press("ArrowDown");
+  assert.equal(await m4Page.evaluate(() => document.activeElement?.id), "viewSnapItem");
+  await m4Page.keyboard.press("End");
+  assert.equal(await m4Page.evaluate(() => document.activeElement?.id), "viewResolvedItem");
+  await m4Page.keyboard.press("Home");
+  assert.equal(await m4Page.evaluate(() => document.activeElement?.id), "viewFitItem");
+  await m4Page.keyboard.press("Tab");
+  assert.equal(await m4Page.locator("#viewMenu.open").count(), 0, "Tab must close menu");
+  // Capture-phase outside click on SVG pin closes menu
+  await m4Page.locator("#challengeDiagBtn").click();
+  await m4Page.waitForSelector("#challengeMenu.open");
+  await m4Page.locator('#svgStage .pin-group[data-pin-id="1"]').click({ force: true });
+  assert.equal(await m4Page.locator("#challengeMenu.open").count(), 0, "Clicking SVG pin must dismiss open menu");
+  // Popover Challenge Escape restores focus to the pin's Challenge button, not frame Challenge
+  await m4Page.locator("#popover #popCancel").click();
+  await row(m4Page, 1).getByText("Menu keyboard test.").click();
+  await m4Page.locator("#popChallenge").click();
+  await m4Page.waitForSelector("#challengeMenu.open");
+  await m4Page.keyboard.press("Escape");
+  assert.equal(await m4Page.evaluate(() => document.activeElement?.textContent), "Challenge");
+  assert.equal(await m4Page.evaluate(() => Boolean(document.activeElement?.closest(".pin-item[data-pin-id=\"1\"]"))), true);
+  // M5: Short coarse viewport clamp + scrollability
+  await m4Page.setViewportSize({ width: 360, height: 340 });
+  await m4Page.locator("#saveMenuBtn").scrollIntoViewIfNeeded();
+  await m4Page.locator("#saveMenuBtn").click();
+  await m4Page.waitForSelector("#saveMenu.open");
+  const saveMenuRect = await m4Page.locator("#saveMenu").evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return { top: r.top, bottom: r.bottom, overflowY: getComputedStyle(el).overflowY, items: el.querySelectorAll("button").length };
+  });
+  assert.ok(saveMenuRect.top >= 7 && saveMenuRect.bottom <= 341, `Save menu clipped on short viewport: ${JSON.stringify(saveMenuRect)}`);
+  assert.equal(saveMenuRect.overflowY, "auto");
+  assert.equal(saveMenuRect.items, 5);
+  await m4Page.keyboard.press("Escape");
+
+  // M6: Alert status wraps unclipped on narrow viewports
+  await m4Page.evaluate(() => {
+    const sb = document.getElementById("statusBar");
+    const rf = document.querySelector(".review-footer");
+    sb.textContent = "Delivery unconfirmed. Check the originating chat before sending any further feedback.";
+    rf.classList.add("has-alert");
+  });
+  const alertFit = await m4Page.evaluate(() => {
+    const sb = document.getElementById("statusBar");
+    return { sw: sb.scrollWidth, cw: sb.clientWidth, ws: getComputedStyle(sb).whiteSpace };
+  });
+  assert.equal(alertFit.ws, "normal");
+  assert.ok(alertFit.sw <= alertFit.cw + 1, `Alert status clipped horizontally: ${JSON.stringify(alertFit)}`);
+  await m4Page.close();
+
+  // m2: Dark appearance keeps opaque backing on transparent SVG and dark body surface.
+  const darkCtx = await browser.newContext({ offline: true, colorScheme: "dark", viewport: { width: 640, height: 700 } });
+  const darkPage = await darkCtx.newPage();
+  await darkPage.goto(url);
+  await openLocal(darkPage, "dark.json", doc);
+  await status(darkPage, "Click a node");
+  const darkColors = await darkPage.evaluate(() => ({
+    bodyBg: getComputedStyle(document.body).backgroundColor,
+    svgBg: getComputedStyle(document.querySelector("#svgStage > svg")).backgroundColor,
+  }));
+  assert.equal(darkColors.svgBg, "rgb(255, 255, 255)");
+  assert.notEqual(darkColors.bodyBg, "rgb(248, 250, 252)", `Expected dark body background in dark colorScheme, got ${darkColors.bodyBg}`);
+  await darkCtx.close();
 
   await checkCodexRelay();
   assert.deepEqual(errors, []);

@@ -813,10 +813,17 @@ vm.runInNewContext(`${flushSrc}\n${makeSrc}\nthis.flushDraft = flushDraft; this.
   events.length = 0;
   draftShouldFail = false;
   ctx.draftSession.error = "";
-  await ctx.makePacket("challenge_pin", ctx.annotations[0]);
+  const okRes = await ctx.makePacket("challenge_pin", ctx.annotations[0]);
+  assert.equal(okRes.ok, true);
   assert.deepEqual(events, ["local_packet", "draft", "packet", "dispatch"]);
   assert.equal(ctx.draftSession.dirty, false);
   assert.equal(ctx.draftSession.generation, 1);
+
+  // 3. Raster failure returns { ok: false } so callers never reuse a prior packet.
+  ctx.rasterizeFrameToPng = async () => { throw new Error("boom-raster"); };
+  const failRes = await ctx.makePacket("export", null, null, { openPanel: false });
+  assert.equal(failRes.ok, false);
+  assert.match(statusLog.at(-1), /Could not export review\. boom-raster/);
   console.log("ok");
 })().catch((err) => { console.error(err); process.exit(1); });
 """
